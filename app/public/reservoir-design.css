@@ -764,3 +764,6 @@ html, body { background: #111217 !important; }
   33% { opacity: .59; filter: brightness(.55) saturate(1.2); }
   66% { opacity: .78; filter: saturate(.4) brightness(.74); }
 }
+
+/* Installed app: size the page from the full screen height. dvh and 100% stop 68px short under the translucent status bar. */
+html.rsv-standalone, html.rsv-standalone body, html.rsv-standalone #root, html.rsv-standalone #root .dfp-root { height: 100vh; height: 100lvh !important; }
