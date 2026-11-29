@@ -177,7 +177,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .rsv-page:is(.rsv-operations,.rsv-team,.rsv-finance) {
   container-type: inline-size;
   background:
-    linear-gradient(180deg, transparent 24%, #11121744 51%, #0b0c10a6 100%),
     #111217 !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header {
@@ -261,7 +260,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"]::after { background: #51aaf9; }
-#root .dfp-root:has(.rsv-operations) > div { background-color: #121318 !important; }
+#root .dfp-root:has(.rsv-operations) > div { background-color: #111217 !important; }
 @container (min-width: 650px) {
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rxd-scroll { padding-bottom: 30px !important; }
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header { height: 188px !important; }
@@ -308,7 +307,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: var(--rsv-orange); }
-#root .dfp-root:has(.rsv-team) > div { background-color: #121318 !important; }
+#root .dfp-root:has(.rsv-team) > div { background-color: #111217 !important; }
 
 .rsv-preview-status:empty { display: none; }
 .rsv-preview-status {
@@ -426,7 +425,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: #A8CE3818 !important;
   border-color: #A8CE3855 !important;
 }
-#root .dfp-root:has(.rsv-finance) > div { background-color: #121318 !important; }
+#root .dfp-root:has(.rsv-finance) > div { background-color: #111217 !important; }
 #root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] {
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   border-radius: 10px !important;
