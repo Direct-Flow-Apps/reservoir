@@ -724,3 +724,19 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .dfp-root nav[aria-label="Quick options"][data-active="home"] button[aria-current="page"]::after { background: var(--rsv-orange) !important; }
 
 .rsv-team .rsv-weather > div:first-child { flex: 1 !important; }
+
+/* Footer: Home and Operations use the app's own icons (Bootstrap house, double cog). */
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"])::before { content: none !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > :is(svg,span) { visibility: visible !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; }
+
+/* Weather tile: fixed sizes. */
+.rsv-team .rsv-weather > div:first-child span { font-size: 18px !important; }
+
+/* Page colour behind the phone status bar. */
+html, body { background-color: #0d0e12 !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) { background: transparent !important; box-shadow: none !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; fill: currentColor !important; stroke: none; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 26px !important; height: 26px !important; }
