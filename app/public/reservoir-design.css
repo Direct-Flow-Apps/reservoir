@@ -73,6 +73,9 @@
   border: 0 !important;
   box-shadow: none !important;
   color: #f3f4f6;
+  margin-top: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
 }
 #root nav[aria-label="Main menu"] > :first-child {
   background: #202126 !important;
@@ -94,7 +97,9 @@
 }
 #root nav[aria-label="Quick options"] > div {
   gap: clamp(2px, 2.7vw, 18px) !important;
-  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: space-evenly;
   overflow-x: auto;
   scrollbar-width: none;
   padding: 0 14px;
