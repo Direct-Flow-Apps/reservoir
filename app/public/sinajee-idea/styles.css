@@ -117,7 +117,7 @@ dialog p { line-height: 1.55; }
 }
 @media (max-width: 767px) {
   :root { --curve: clamp(14px, 3.6vw, 24px); }
-  .shell { width: min(100%, 590px); padding: max(20px, min(7.5vw, 45px), env(safe-area-inset-top)) 5.15% max(22px, env(safe-area-inset-bottom)); }
+  .shell { width: min(100%, 590px); padding: max(20px, min(7.5vw, 45px), env(safe-area-inset-top)) 5.15% 122px; }
   .topbar { margin: 0 0 3.5%; min-height: clamp(50px, 12.3vw, 73px); gap: 4%; padding: 5px 4.3%; }
   .brand { font-size: clamp(19px, 4.1vw, 26px); }
   .launcher { border: 0; padding: 5px; }
@@ -175,7 +175,7 @@ dialog p { line-height: 1.55; }
   .forecast li + li { border-left: 1px solid #42434a; }
   .forecast .icon { width: clamp(14px, 3.7vw, 23px); height: auto; }
   .forecast li:first-child .icon { color: var(--lime); }
-  .dock { display: flex; justify-content: space-between; align-items: center; gap: 3px; padding: 8px 3.4%; margin-top: 6.3%; background: linear-gradient(145deg, #232427, #17181b); }
+  .dock { position: fixed; left: 16px; right: 16px; bottom: 30px; z-index: 10; height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 3px; padding: 0 3.4%; background: linear-gradient(145deg, #232427, #17181b); }
   .dock button { flex: 1; flex-direction: column; padding: 4px 1px; gap: 3px; font-size: clamp(10px, 2.5vw, 15px); }
   .dock .icon { width: clamp(20px, 4.9vw, 30px); height: auto; }
   .dock .selected { color: var(--lime); }

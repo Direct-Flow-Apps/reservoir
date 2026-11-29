@@ -168,7 +168,7 @@ function render() {
         ${keyDates(false)}
       </div>
       <div class="desktop-secondary">${quickPanel(false)}${resourcesPanel()}${supportPanel()}</div>`;
-  app.innerHTML = `${header(isPhone)}<main class="dashboard">${dashboard}</main>${isPhone ? dock() : ''}`;
+  app.innerHTML = `${isPhone ? '' : header(false)}<main class="dashboard">${dashboard}</main>${isPhone ? dock() : ''}`;
 }
 
 function menuRows(items) {
