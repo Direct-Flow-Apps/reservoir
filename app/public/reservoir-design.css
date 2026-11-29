@@ -214,7 +214,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   border: 1px solid #bfc5d28c;
   background:
     radial-gradient(ellipse at 100% 100%, #969ba24f,transparent 44%),
-    linear-gradient(155deg,#464951 0%,#272930 14%,#191b21 62%,#25282d 100%) !important;
+    linear-gradient(155deg,#34363e 0%,#1e2026 8%,#191b21 62%,#25282d 100%) !important;
   box-shadow: inset 0 1px 2px #ffffff57, inset -1px -1px 5px #b0b6c52f, 0 7px 14px #0007 !important;
 }
 :is(.rsv-operations-grid,.rsv-team-grid,.rsv-finance .rxd-scroll) .rsv-label {
@@ -517,7 +517,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .rsv-team-grid .rsv-card,
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] {
   border-color: #9c9fa765 !important;
-  background: linear-gradient(165deg, #37393f, #191b20 55%, #121318) !important;
+  background: linear-gradient(165deg, #2d2f35 0%, #191b20 8%, #15161b 55%, #121318 100%) !important;
   box-shadow: inset 0 1px 2px #c6cad447, 0 6px 13px #0008 !important;
 }
 
@@ -732,3 +732,22 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team .rsv-header [data-voice-diamond] button { background: transparent !important; border-radius: 10px !important; }
 .rsv-team .rsv-header [data-voice-diamond] { position: fixed !important; }
 .rsv-team .rsv-header [data-voice-diamond] { left: calc(4% + 44px) !important; width: 36px !important; height: 36px !important; box-sizing: border-box; }
+
+/* Footer icons: Bootstrap Icons, envelope is the Weir logo. */
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Home"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-house%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-gear%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0%22/%3E%0A  %3Cpath d=%22M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label^="Notifications"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-bell%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Tasks"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-list-task%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath fill-rule=%22evenodd%22 d=%22M2 2.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5zM3 3H2v1h1z%22/%3E%0A  %3Cpath d=%22M5 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M5.5 7a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1z%22/%3E%0A  %3Cpath fill-rule=%22evenodd%22 d=%22M1.5 7a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5zM2 7h1v1H2zm0 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm1 .5H2v1h1z%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button::before { width: 24px; height: 24px; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Outlook"]::before {
+  background: url("/weir-logo.png") center / contain no-repeat;
+  mask: none;
+  -webkit-mask: none;
+}
+/* Footer colour follows the footer's own active item, so it changes with the underline and never lags behind the page swap. */
+#root .dfp-root nav[aria-label="Quick options"][data-active="operations"] button[aria-current="page"] { color: #51aaf9 !important; }
+#root .dfp-root nav[aria-label="Quick options"][data-active="operations"] button[aria-current="page"]::after { background: #51aaf9 !important; }
+#root .dfp-root nav[aria-label="Quick options"][data-active="payfin"] button[aria-current="page"] { color: #A8CE38 !important; }
+#root .dfp-root nav[aria-label="Quick options"][data-active="payfin"] button[aria-current="page"]::after { background: #A8CE38 !important; }
+#root .dfp-root nav[aria-label="Quick options"][data-active="home"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
+#root .dfp-root nav[aria-label="Quick options"][data-active="home"] button[aria-current="page"]::after { background: var(--rsv-orange) !important; }
