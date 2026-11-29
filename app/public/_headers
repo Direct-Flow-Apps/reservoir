@@ -9,3 +9,9 @@
 
 /sinajee-footer.css
   Cache-Control: no-cache
+
+/sinajee-bar
+  Cache-Control: no-store
+
+/sinajee-bar.html
+  Cache-Control: no-store
