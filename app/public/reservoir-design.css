@@ -766,3 +766,9 @@ html, body { background: #111217 !important; }
   33% { opacity: .59; filter: brightness(.55) saturate(1.2); }
   66% { opacity: .78; filter: saturate(.4) brightness(.74); }
 }
+
+/* Light preview: the dark design inverted, with pictures turned back so they keep their own colours. Switch with /sinajee?light=1 and /sinajee?light=0. */
+html.rsv-light, html.rsv-light body { background: #eeede8 !important; }
+html.rsv-light #rsv-bar { background: #eeede8; }
+html.rsv-light #root { filter: invert(1) hue-rotate(180deg); }
+html.rsv-light #root :is(img, video, canvas, svg image, .rsv-weather, [data-rsv-tile="ppe"] > div > *, [data-rsv-tile="injuryreport"] > div > *) { filter: invert(1) hue-rotate(180deg); }
