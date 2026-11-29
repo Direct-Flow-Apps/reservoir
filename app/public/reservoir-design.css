@@ -741,8 +741,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .dfp-root, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: transparent !important; }
 
 /* The one background of the app. Everything else sits on top of it. */
-html { background: #111217 !important; }
-body { background: transparent !important; }
+html, body { background: #111217 !important; }
 
 /* Team home icon test: every icon 20 long side, 1.1 px line weight. Weather and the PPE and First Aid artwork are exempt. */
 #root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage), nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) { width: 20px !important; height: 20px !important; }
