@@ -739,3 +739,14 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 
 /* The one background of the app. Everything else sits on top of it. */
 html, body { background: #111217 !important; }
+
+/* Team home icon test: every icon 20 long side, 1.1 px line weight. Weather and the PPE and First Aid artwork are exempt. */
+#root .dfp-root:has(.rsv-team) :is(.rsv-team, nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(.rsv-team) :is(.rsv-team, nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) :is([stroke-width], path, circle, line, rect) { vector-effect: non-scaling-stroke; }
+#root .dfp-root:has(.rsv-team) :is(.rsv-team, nav[aria-label="Quick options"], [data-voice-diamond]) svg[fill="none"]:not([viewBox="0 0 447 447"]) :is([stroke-width]) { stroke-width: 1.1px !important; }
+#root .dfp-root:has(.rsv-team) svg[stroke][fill="none"], #root .dfp-root:has(.rsv-team) svg[stroke] { stroke-width: 1.1px !important; }
+#root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button::before { width: 20px; height: 20px; }
+#root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(.rsv-team) .rsv-team-shortcuts button svg { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(.rsv-team) button[aria-label="Sign out"] svg { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(.rsv-team) .rsv-team button svg [stroke] { stroke-width: 1.1px !important; vector-effect: non-scaling-stroke; }
