@@ -765,5 +765,7 @@ html, body { background: #111217 !important; }
   66% { opacity: .78; filter: saturate(.4) brightness(.74); }
 }
 
-/* Installed app: size the page from the full screen height. dvh and 100% stop 68px short under the translucent status bar. */
-html.rsv-standalone, html.rsv-standalone body, html.rsv-standalone #root, html.rsv-standalone #root .dfp-root { height: 100vh; height: 100lvh !important; }
+/* Installed app on iOS: the phone sizes the window 68px short of the screen and clips anything fixed to it. Letting the page be a normal full height document (not fixed) is the known way to draw into that last 68px. */
+html.rsv-standalone { position: static !important; width: 100% !important; height: auto !important; min-height: calc(100% + env(safe-area-inset-top)) !important; overflow: hidden !important; }
+html.rsv-standalone body { position: static !important; width: 100% !important; height: 100vh; height: 100lvh !important; overflow: hidden !important; }
+html.rsv-standalone #root, html.rsv-standalone #root .dfp-root { height: 100vh; height: 100lvh !important; }
