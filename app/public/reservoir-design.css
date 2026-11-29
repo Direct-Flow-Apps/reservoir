@@ -177,10 +177,12 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .rsv-page:is(.rsv-operations,.rsv-team,.rsv-finance) {
   container-type: inline-size;
   background:
-    linear-gradient(180deg, transparent 24%, #11121744 51%, #0b0c10a6 100%) !important;
+    linear-gradient(180deg, transparent 24%, #11121744 51%, #0b0c10a6 100%),
+    url("./operations-background.jpg") center top / cover no-repeat,
+    #111217 !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header {
-  height: calc(clamp(124px, 34cqi, 210px) + 0px) !important;
+  height: calc(clamp(124px, 34cqi, 210px) + env(safe-area-inset-top, 0px)) !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header-art { visibility: hidden; }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header-title .rsv-heading {
@@ -253,14 +255,14 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 :is(.rsv-operations-grid,.rsv-team-grid,.rsv-finance .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"]) :is(svg,img) { width: 85%; max-width: 98px; height: auto; }
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] {
-  margin: 8px 3.5% 11px;
+  margin: 8px 3.5% max(11px,env(safe-area-inset-bottom, 0px));
   padding-bottom: 0 !important;
   border-radius: clamp(12px,5vw,29px) !important;
   border: 1px solid #9c9fa765 !important;
 }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"]::after { background: #51aaf9; }
-#root .dfp-root:has(.rsv-operations) > div { background-color: transparent !important; background-image: none !important; }
+#root .dfp-root:has(.rsv-operations) > div { background-color: #121318 !important; }
 @container (min-width: 650px) {
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rxd-scroll { padding-bottom: 30px !important; }
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header { height: 188px !important; }
@@ -307,7 +309,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: var(--rsv-orange); }
-#root .dfp-root:has(.rsv-team) > div { background-color: transparent !important; background-image: none !important; }
+#root .dfp-root:has(.rsv-team) > div { background-color: #121318 !important; }
 
 .rsv-preview-status:empty { display: none; }
 .rsv-preview-status {
@@ -326,7 +328,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 .rsv-preview-back {
   position: absolute;
-  top: calc(12px + 0px);
+  top: calc(12px + env(safe-area-inset-top, 0px));
   left: 4%;
   z-index: 10;
   width: 44px;
@@ -339,7 +341,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-preview-voice {
   position: absolute;
   z-index: 10;
-  top: calc(8px + 0px);
+  top: calc(8px + env(safe-area-inset-top, 0px));
   right: 10px;
   width: 44px;
   height: 44px;
@@ -355,7 +357,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 
 .rsv-preview-signout {
   position: absolute;
-  top: calc(12px + 0px);
+  top: calc(12px + env(safe-area-inset-top, 0px));
   left: 4%;
   z-index: 10;
   width: 44px;
@@ -425,7 +427,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: #A8CE3818 !important;
   border-color: #A8CE3855 !important;
 }
-#root .dfp-root:has(.rsv-finance) > div { background-color: transparent !important; background-image: none !important; }
+#root .dfp-root:has(.rsv-finance) > div { background-color: #121318 !important; }
 #root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] {
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   border-radius: 10px !important;
@@ -525,7 +527,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   width: 100%;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding: max(28px, 0px) 22px max(70px, env(safe-area-inset-bottom, 0px));
+  padding: max(28px, env(safe-area-inset-top, 0px)) 22px max(70px, env(safe-area-inset-bottom, 0px));
   color: #f8f8fa;
   background: #14151a url("./operations-background.jpg") center top / cover no-repeat;
   font-family: var(--rsv-font);
@@ -641,6 +643,13 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 .rsv-team .rsv-weather > div:first-child span { font-size: clamp(1rem,4.2cqi,1.5rem) !important; }
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px !important; }
+.rsv-team .rsv-header [data-voice-diamond] {
+  left: auto !important;
+  right: 4% !important;
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  width: 44px !important;
+  height: 44px !important;
+}
 .rsv-team .rsv-header [data-voice-diamond] svg { color: #fff; stroke: #fff; }
 
 /* Footer base icons at the app line weight. */
@@ -682,18 +691,18 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] { border-radius: clamp(15px,3.8vw,28px) !important; }
 .rsv-team .rsv-weather { height: clamp(49px,14cqi,95px) !important; min-height: 0 !important; padding: 3px 6px !important; overflow: hidden; }
 .rsv-team .rsv-header [data-voice-diamond] {
-  position: fixed !important;
-  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
-  left: calc(4% + 44px) !important;
   right: auto !important;
-  width: 36px !important; height: 36px !important;
-  box-sizing: border-box;
+  left: calc(4% + 52px) !important;
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  width: 44px !important; height: 44px !important;
   border-radius: 10px;
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   border: 1px solid #c5c9d44f !important;
   box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
 }
 .rsv-team .rsv-header [data-voice-diamond] button { background: transparent !important; border-radius: 10px !important; }
+.rsv-team .rsv-header [data-voice-diamond] { position: fixed !important; }
+.rsv-team .rsv-header [data-voice-diamond] { left: calc(4% + 44px) !important; width: 36px !important; height: 36px !important; box-sizing: border-box; }
 
 /* Footer icons: Bootstrap Icons, envelope is the Weir logo. */
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Home"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-house%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z%22/%3E%0A%3C/svg%3E"); }
@@ -727,16 +736,5 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; fill: currentColor !important; stroke: none; }
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 22px !important; height: 22px !important; }
 
-/* The background is its own full screen layer on the page itself. Everything else keeps its normal position below the status bar. */
-html {
-  position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important;
-  background: #111217 url("./operations-background.jpg") center top / cover no-repeat !important;
-}
-body {
-  position: fixed !important; top: env(safe-area-inset-top, 0px) !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
-  width: auto !important; height: auto !important; background: transparent !important;
-}
-#root { height: 100% !important; }
-#root .dfp-root { height: 100% !important; min-height: 0; }
-#root .dfp-root, #root .dfp-root > div, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: transparent !important; }
-#root .dfp-root div[style*="background-color: rgb(18, 19, 24)"] { background-color: transparent !important; }
+/* No light flash between screens: everything behind a screen is dark. */
+#root .dfp-root, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: #111217 !important; }
