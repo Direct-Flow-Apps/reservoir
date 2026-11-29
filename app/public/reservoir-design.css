@@ -196,14 +196,14 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root :has(> .rsv-operations) > button[aria-label="Back"],
 #root :has(.rsv-operations) > .dfp-screen + button[aria-label="Back"],
 .rsv-operations button[aria-label="Back"] {
-  background: linear-gradient(145deg,#f8f9fb,#b2b6bd) !important;
-  color: #15161a !important;
+  background: linear-gradient(150deg,#34363d,#181a20) !important;
+  color: #f5f5fa !important;
   border-radius: 10px !important;
-  box-shadow: inset 0 1px 0 #ffffffd9;
+  border: 1px solid #c5c9d44f !important; box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
 }
 #root :has(> .rsv-operations) > button[aria-label="Back"] svg,
 #root :has(.rsv-operations) > .dfp-screen + button[aria-label="Back"] svg,
-.rsv-operations button[aria-label="Back"] svg { stroke: #15161a !important; }
+.rsv-operations button[aria-label="Back"] svg { stroke: #f5f5fa !important; }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rxd-scroll { padding: 0 4cqi 12px !important; }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rxd-scroll > [aria-hidden="true"] { min-height: 22px !important; }
 :is(.rsv-operations-grid,.rsv-team-grid,.rsv-finance .rxd-scroll) { gap: clamp(8px,2.4cqi,20px) !important; }
@@ -298,12 +298,12 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team .rsv-header button[aria-label="Menu"]::before { content: "⋯"; color: #fff; font: 700 1.25rem system-ui; }
 #root :has(.rsv-team) > .dfp-screen + button[aria-label="Sign out"],
 #root .rsv-preview-content:has(.rsv-team) > button.rsv-preview-signout {
-  background: linear-gradient(145deg,#f8f9fb,#b2b6bd) !important;
-  color: #15161a;
+  background: linear-gradient(150deg,#34363d,#181a20) !important;
+  color: #f5f5fa;
   border-radius: 10px;
-  box-shadow: inset 0 1px 0 #ffffffd9;
+  border: 1px solid #c5c9d44f !important; box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
 }
-#root :has(.rsv-team) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #15161a; }
+#root :has(.rsv-team) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f5f5fa; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] {
   margin-inline: 4%;
 }
@@ -404,7 +404,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team-shortcuts button:is(:hover, :focus-visible) { background: #ffffff14; }
 .rsv-team-shortcuts button svg { flex: none; }
 .rsv-team .rsv-header button[aria-label="Menu"] { visibility: hidden; }
-.rsv-preview-content > .rsv-preview-back { z-index: 30; background: linear-gradient(145deg,#f8f9fb,#b2b6bd); border-radius: 10px; color: #15161a; }
+.rsv-preview-content > .rsv-preview-back { z-index: 30; background: linear-gradient(150deg,#34363d,#181a20); border-radius: 10px; color: #f5f5fa; }
 
 /* Finance keeps its existing groups and uses the shared green finish. */
 #root .rsv-finance .rxd-scroll > .rsv-card {
@@ -429,10 +429,10 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-finance) > div { background-color: #121318 !important; }
 #root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] {
-  background: linear-gradient(145deg,#f8f9fb,#b2b6bd) !important;
+  background: linear-gradient(150deg,#34363d,#181a20) !important;
   border-radius: 10px !important;
 }
-#root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] svg { stroke: #15161a !important; }
+#root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] svg { stroke: #f5f5fa !important; }
 
 /* Weather keeps its live readings over a moving sky. */
 #root .rsv-welcome [data-rsv-tile="personal"] > div > span {
@@ -678,3 +678,57 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   height: 44px !important;
 }
 .rsv-team .rsv-header [data-voice-diamond] svg { color: #fff; stroke: #fff; }
+
+/* Footer base icons at the app line weight. */
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"]) > :is(img,svg,span) { visibility: hidden; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button::before {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%,-50%);
+  width: 25px;
+  height: 25px;
+  background: currentColor;
+  mask: var(--ops-nav-icon,none) center / contain no-repeat;
+}
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:not([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"])::before { content: none; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Home"] {
+  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E");
+}
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] {
+  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3h4l.5 3 2 .9 2.5-1.5 2 3.5-2.2 1.9v2.4l2.2 1.9-2 3.5-2.5-1.5-2 .9-.5 3h-4l-.5-3-2-.9L5 18.6l-2-3.5 2.2-1.9v-2.4L3 8.9l2-3.5 2.5 1.5 2-.9z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+}
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label^="Notifications"] {
+  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10m-8 13a2 2 0 0 0 4 0'/%3E%3C/svg%3E");
+}
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Outlook"] {
+  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 7 9 7 9-7'/%3E%3C/svg%3E");
+}
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Tasks"] {
+  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1'/%3E%3C/svg%3E");
+}
+
+
+
+
+/* Tayler's adjustments 29.11 pass 2 */
+.rsv-team-shortcuts button span { display: none !important; }
+.rsv-team-shortcuts button svg { width: 22px !important; height: 22px !important; }
+.rsv-team-shortcuts { border-radius: clamp(15px,3.8cqi,28px) !important; min-height: 48px; }
+#root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] { border-radius: clamp(15px,3.8vw,28px) !important; }
+.rsv-team .rsv-weather { height: clamp(49px,14cqi,95px) !important; min-height: 0 !important; padding: 3px 6px !important; overflow: hidden; }
+.rsv-team .rsv-weather > div:nth-child(2) { height: calc(100% - 2px) !important; min-height: 0 !important; padding: 0 2px !important; }
+.rsv-team .rsv-weather > div:nth-child(2) svg { max-height: 60%; width: auto; }
+.rsv-team .rsv-header [data-voice-diamond] {
+  right: auto !important;
+  left: calc(4% + 52px) !important;
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  width: 44px !important; height: 44px !important;
+  border-radius: 10px;
+  background: linear-gradient(150deg,#34363d,#181a20) !important;
+  border: 1px solid #c5c9d44f !important;
+  box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
+}
+.rsv-team .rsv-header [data-voice-diamond] button { background: transparent !important; border-radius: 10px !important; }
+.rsv-team .rsv-header [data-voice-diamond] { position: fixed !important; }
+.rsv-team .rsv-header [data-voice-diamond] { left: calc(4% + 44px) !important; width: 36px !important; height: 36px !important; box-sizing: border-box; }
