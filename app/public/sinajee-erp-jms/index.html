@@ -9,6 +9,12 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden"><defs>
+<linearGradient id="staff-ribbon-main" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a3a10" stop-opacity=".05"/><stop offset=".48" stop-color="#8a4412" stop-opacity=".44"/><stop offset=".8" stop-color="#e0702a" stop-opacity=".82"/><stop offset="1" stop-color="#ff873f"/></linearGradient>
+<linearGradient id="staff-ribbon-fold" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8a4412" stop-opacity=".04"/><stop offset=".66" stop-color="#a24d16" stop-opacity=".22"/><stop offset="1" stop-color="#ff873f" stop-opacity=".55"/></linearGradient>
+<linearGradient id="staff-ribbon-edge" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffa066" stop-opacity="0"/><stop offset=".73" stop-color="#ffa066" stop-opacity=".5"/><stop offset="1" stop-color="#ffb98a" stop-opacity=".9"/></linearGradient>
+<symbol id="staff-corner-ribbon" viewBox="0 0 180 160" preserveAspectRatio="none"><path fill="url(#staff-ribbon-main)" d="M0 160C55 159 92 145 119 110C145 79 160 30 180 0V160Z"/><path fill="url(#staff-ribbon-fold)" d="M54 160C91 147 124 112 180 92V160Z"/><path fill="none" stroke="url(#staff-ribbon-edge)" stroke-width="1" vector-effect="non-scaling-stroke" d="M51 160C90 148 125 112 180 92"/></symbol>
+</defs></svg>
   <div id="app" class="shell"></div>
   <dialog aria-labelledby="dialog-title">
     <form method="dialog"><button class="close" aria-label="Close">×</button></form>

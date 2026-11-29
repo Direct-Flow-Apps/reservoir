@@ -143,6 +143,7 @@ function resourcesPanel() {
 
 function supportPanel() {
   return `<section class="support surface" aria-labelledby="support-title">
+    <svg class="corner-ribbon" aria-hidden="true" focusable="false"><use href="#staff-corner-ribbon" width="100%" height="100%"/></svg>
     <div class="card-heading"><div class="heading-label">${icon('help')}<h2 id="support-title">Need Help?</h2></div></div>
     <p>Find answers, submit a request or contact support.</p>
     ${control('Support', 'Get Support ' + icon('arrow'), 'primary')}
