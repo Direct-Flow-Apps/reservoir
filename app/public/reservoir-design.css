@@ -188,23 +188,24 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-finance { --home-accent: #A8CE38; }
 .rsv-company { --home-accent: #aab3c4; }
 .rsv-culturepage { --home-accent: #ff873f; }
-#root .rsv-page:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) {
+.rsv-personal { --home-accent: #ff873f; }
+#root .rsv-page:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) {
   container-type: inline-size;
   background:
     transparent !important;
 }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header {
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header {
   height: calc(clamp(124px, 34cqi, 210px) + env(safe-area-inset-top, 0px)) !important;
 }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header-art { visibility: hidden; }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header-title .rsv-heading {
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header-art { visibility: hidden; }
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header-title .rsv-heading {
   color: #fff !important;
   line-height: .99 !important;
   letter-spacing: -.045em !important;
   font-size: clamp(1.85rem, 7.8cqi, 3.2rem) !important;
 }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header-title .rsv-heading span:nth-child(2) { color: var(--home-accent) !important; }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header-title { padding-top: clamp(10px, 5cqi, 22px) !important; }
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header-title .rsv-heading span:nth-child(2) { color: var(--home-accent) !important; }
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header-title { padding-top: clamp(10px, 5cqi, 22px) !important; }
 #root :has(> .rsv-operations) > button[aria-label="Back"],
 #root :has(.rsv-operations) > .dfp-screen + button[aria-label="Back"],
 .rsv-operations button[aria-label="Back"] {
@@ -216,11 +217,11 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root :has(> .rsv-operations) > button[aria-label="Back"] svg,
 #root :has(.rsv-operations) > .dfp-screen + button[aria-label="Back"] svg,
 .rsv-operations button[aria-label="Back"] svg { stroke: #f5f5fa !important; }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rxd-scroll { padding: 0 4cqi 12px !important; }
-:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rxd-scroll > [aria-hidden="true"] { min-height: 22px !important; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) { gap: clamp(8px,2.4cqi,20px) !important; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) > div { gap: clamp(8px,2.1cqi,18px) !important; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-card {
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rxd-scroll { padding: 0 4cqi 12px !important; }
+:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rxd-scroll > [aria-hidden="true"] { min-height: 22px !important; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) { gap: clamp(8px,2.4cqi,20px) !important; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) > div { gap: clamp(8px,2.1cqi,18px) !important; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-card {
   padding: clamp(9px,3cqi,22px) !important;
   border-radius: clamp(15px,3.8cqi,28px) !important;
   border: 1px solid #bfc5d28c;
@@ -229,20 +230,20 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
     linear-gradient(155deg,#34363e 0%,#1e2026 8%,#191b21 62%,#25282d 100%) !important;
   box-shadow: inset 0 1px 2px #ffffff57, inset -1px -1px 5px #b0b6c52f, 0 7px 14px #0007 !important;
 }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-label {
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-label {
   color: #edeef0 !important;
   font-size: clamp(.59rem,2.3cqi,.81rem) !important;
   letter-spacing: .155em !important;
 }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-heading {
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-heading {
   color: #fff !important;
   font-size: clamp(.82rem,3.3cqi,1.36rem) !important;
   letter-spacing: -.03em !important;
 }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-heading span[style*="color"] { color: var(--home-accent) !important; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-rule { background: var(--home-accent) !important; opacity: 1; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-card > [style*="display: grid"] { gap: clamp(5px,1.7cqi,12px) !important; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile > div {
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-heading span[style*="color"] { color: var(--home-accent) !important; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-rule { background: var(--home-accent) !important; opacity: 1; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-card > [style*="display: grid"] { gap: clamp(5px,1.7cqi,12px) !important; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-tile > div {
   width: 100% !important;
   height: auto !important;
   min-height: clamp(49px,14cqi,95px);
@@ -253,33 +254,33 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   border: 1px solid #c5c9d44f;
   border-radius: clamp(8px,2.6cqi,16px) !important;
 }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile > div > span {
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-tile > div > span {
   color: #f5f5fa !important;
   font-family: var(--rsv-font) !important;
   font-size: clamp(.64rem,2.4cqi,.88rem) !important;
   overflow-wrap: anywhere;
 }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile span span { color: var(--home-accent) !important; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile > div > svg[stroke]:not([stroke="none"]) { stroke: #f5f5fa; }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"],[data-rsv-tile="ppeedit"],[data-rsv-tile="ppeorders"]) > div {
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-tile span span { color: var(--home-accent) !important; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-tile > div > svg[stroke]:not([stroke="none"]) { stroke: #f5f5fa; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"],[data-rsv-tile="ppeedit"],[data-rsv-tile="ppeorders"]) > div {
   background: #fff !important;
   padding: 3px !important;
 }
-:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"]) :is(svg,img) { width: 85%; max-width: 98px; height: auto; }
+:is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"]) :is(svg,img) { width: 85%; max-width: 98px; height: auto; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"]::after { background: #51aaf9; }
 #root .dfp-root:has(.rsv-operations) > div { background-color: transparent !important; }
 @container (min-width: 650px) {
-  :is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rxd-scroll { padding-bottom: 30px !important; }
-  :is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header { height: 188px !important; }
-  :is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage)) .rsv-header-title { padding-top: 18px !important; }
+  :is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rxd-scroll { padding-bottom: 30px !important; }
+  :is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header { height: 188px !important; }
+  :is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) .rsv-header-title { padding-top: 18px !important; }
 }
 
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button {
   color: #f4f5f9 !important;
   background: transparent !important;
 }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 
 
 /* Keep Team cards at their natural height within the original columns. */
@@ -299,17 +300,17 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: radial-gradient(circle closest-side, white 97%, transparent 99%);
 }
 .rsv-team :is([data-rsv-tile="myemail"],[data-rsv-tile="myincentives"]) > div { border-color: #ff873f80; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header :is([data-voice-diamond], button[aria-label="Menu"]) { border-radius: 8px; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header button[aria-label="Menu"] { border: 1px solid #ffffff4e !important; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header button[aria-label="Menu"]::before { content: "⋯"; color: #fff; font: 700 1.25rem system-ui; }
-#root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Sign out"],
-#root .rsv-preview-content:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > button.rsv-preview-signout {
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header :is([data-voice-diamond], button[aria-label="Menu"]) { border-radius: 8px; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header button[aria-label="Menu"] { border: 1px solid #ffffff4e !important; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header button[aria-label="Menu"]::before { content: "⋯"; color: #fff; font: 700 1.25rem system-ui; }
+#root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > .dfp-screen + button[aria-label="Sign out"],
+#root .rsv-preview-content:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > button.rsv-preview-signout {
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   color: #f5f5fa;
   border-radius: 10px;
   border: 1px solid #c5c9d44f !important; box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
 }
-#root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f5f5fa; }
+#root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f5f5fa; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: var(--rsv-orange); }
 #root .dfp-root:has(.rsv-team) > div { background-color: transparent !important; }
@@ -406,11 +407,11 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 .rsv-team-shortcuts button:is(:hover, :focus-visible) { background: #ffffff14; }
 .rsv-team-shortcuts button svg { flex: none; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header button[aria-label="Menu"] { visibility: hidden; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header button[aria-label="Menu"] { visibility: hidden; }
 .rsv-preview-content > .rsv-preview-back { z-index: 30; background: linear-gradient(150deg,#34363d,#181a20); border-radius: 10px; color: #f5f5fa; }
 
 /* Finance keeps its existing groups and uses the shared green finish. */
-#root :is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll > .rsv-card {
+#root :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll > .rsv-card {
   margin: 0;
   border-color: #777b855e;
   background:
@@ -418,24 +419,24 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
     linear-gradient(155deg, #32343a, #22242a 20%, #17191e 65%, #202227) !important;
   box-shadow: inset 0 1px 2px #ffffff22, inset -1px -1px 5px #b0b6c514, 0 7px 14px #0008 !important;
 }
-:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll > .rsv-card > [style*="display: grid"] { width: 100% !important; }
-:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-tile > div { color: #f5f5fa !important; }
-:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-tile > div > svg { color: #f5f5fa; }
-:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-tile > div > svg [stroke]:not([stroke="none"]) { stroke: #f5f5fa; }
-:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-tile > div > svg [fill]:not([fill="none"]) { fill: #f5f5fa; }
+:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rxd-scroll > .rsv-card > [style*="display: grid"] { width: 100% !important; }
+:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-tile > div { color: #f5f5fa !important; }
+:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-tile > div > svg { color: #f5f5fa; }
+:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-tile > div > svg [stroke]:not([stroke="none"]) { stroke: #f5f5fa; }
+:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-tile > div > svg [fill]:not([fill="none"]) { fill: #f5f5fa; }
 #root .dfp-root:has(.rsv-finance) nav[aria-label="Quick options"] button[aria-current="page"] { color: #A8CE38 !important; }
 #root .dfp-root:has(.rsv-finance) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: #A8CE38; }
-#root .dfp-root:has(:is(.rsv-finance,.rsv-company,.rsv-culturepage)) nav[aria-label="Main menu"] button[aria-current="page"] {
+#root .dfp-root:has(:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) nav[aria-label="Main menu"] button[aria-current="page"] {
   color: #A8CE38 !important;
   background: #A8CE3818 !important;
   border-color: #A8CE3855 !important;
 }
-#root .dfp-root:has(:is(.rsv-finance,.rsv-company,.rsv-culturepage)) > div { background-color: transparent !important; }
-#root :has(:is(.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Back"] {
+#root .dfp-root:has(:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > div { background-color: transparent !important; }
+#root :has(:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > .dfp-screen + button[aria-label="Back"] {
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   border-radius: 10px !important;
 }
-#root :has(:is(.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Back"] svg { stroke: #f5f5fa !important; }
+#root :has(:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > .dfp-screen + button[aria-label="Back"] svg { stroke: #f5f5fa !important; }
 
 /* Weather keeps its live readings over a moving sky. */
 #root .rsv-welcome [data-rsv-tile="personal"] > div > span {
@@ -509,7 +510,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 
 
 
-#root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f2f3f6; }
+#root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f2f3f6; }
 
 
 
@@ -643,19 +644,19 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   padding: 3px 5px !important;
 }
 .rsv-team .rsv-weather > div:first-child span { font-size: clamp(1rem,4.2cqi,1.5rem) !important; }
-#root .dfp-root:has(:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px !important; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] {
+#root .dfp-root:has(:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px !important; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header [data-voice-diamond] {
   left: auto !important;
   right: 4% !important;
   top: calc(12px + env(safe-area-inset-top, 0px)) !important;
   width: 44px !important;
   height: 44px !important;
 }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] svg { color: #fff; stroke: #fff; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header [data-voice-diamond] svg { color: #fff; stroke: #fff; }
 
 /* Footer base icons at the app line weight. */
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"]) > :is(img,svg,span) { visibility: hidden; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button::before {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"]) > :is(img,svg,span) { visibility: hidden; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button::before {
   content: "";
   position: absolute;
   inset: 50% auto auto 50%;
@@ -665,20 +666,20 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: currentColor;
   mask: var(--ops-nav-icon,none) center / contain no-repeat;
 }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:not([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"])::before { content: none; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Home"] {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:not([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"])::before { content: none; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Home"] {
   --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E");
 }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Operations"] {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Operations"] {
   --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3h4l.5 3 2 .9 2.5-1.5 2 3.5-2.2 1.9v2.4l2.2 1.9-2 3.5-2.5-1.5-2 .9-.5 3h-4l-.5-3-2-.9L5 18.6l-2-3.5 2.2-1.9v-2.4L3 8.9l2-3.5 2.5 1.5 2-.9z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
 }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label^="Notifications"] {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label^="Notifications"] {
   --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10m-8 13a2 2 0 0 0 4 0'/%3E%3C/svg%3E");
 }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Outlook"] {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Outlook"] {
   --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 7 9 7 9-7'/%3E%3C/svg%3E");
 }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Tasks"] {
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Tasks"] {
   --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1'/%3E%3C/svg%3E");
 }
 
@@ -690,7 +691,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team-shortcuts button svg { width: 22px !important; height: 22px !important; }
 .rsv-team-shortcuts { border-radius: clamp(15px,3.8cqi,28px) !important; min-height: 48px; }
 .rsv-team .rsv-weather { height: clamp(49px,14cqi,95px) !important; min-height: 0 !important; padding: 3px 6px !important; overflow: hidden; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] {
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header [data-voice-diamond] {
   right: auto !important;
   left: calc(4% + 52px) !important;
   top: calc(12px + env(safe-area-inset-top, 0px)) !important;
@@ -700,17 +701,17 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   border: 1px solid #c5c9d44f !important;
   box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
 }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] button { background: transparent !important; border-radius: 10px !important; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] { position: fixed !important; }
-:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] { left: calc(4% + 44px) !important; width: 36px !important; height: 36px !important; box-sizing: border-box; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header [data-voice-diamond] button { background: transparent !important; border-radius: 10px !important; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header [data-voice-diamond] { position: fixed !important; }
+:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) .rsv-header [data-voice-diamond] { left: calc(4% + 44px) !important; width: 36px !important; height: 36px !important; box-sizing: border-box; }
 
 /* Footer icons: Bootstrap Icons, envelope is the Weir logo. */
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Home"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-house%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z%22/%3E%0A%3C/svg%3E"); }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Operations"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-gear%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0%22/%3E%0A  %3Cpath d=%22M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z%22/%3E%0A%3C/svg%3E"); }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label^="Notifications"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-bell%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6%22/%3E%0A%3C/svg%3E"); }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Tasks"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-list-task%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath fill-rule=%22evenodd%22 d=%22M2 2.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5zM3 3H2v1h1z%22/%3E%0A  %3Cpath d=%22M5 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M5.5 7a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1z%22/%3E%0A  %3Cpath fill-rule=%22evenodd%22 d=%22M1.5 7a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5zM2 7h1v1H2zm0 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm1 .5H2v1h1z%22/%3E%0A%3C/svg%3E"); }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button::before { width: 22px; height: 22px; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Outlook"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.32' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='M3 7.5l9 6.5 9-6.5'/%3E%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Home"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-house%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 0 0 0 .708.708L2 8.207V13.5A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5V8.207l.646.647a.5.5 0 0 0 .708-.708L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293zM13 7.207V13.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V7.207l5-5z%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Operations"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-gear%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0%22/%3E%0A  %3Cpath d=%22M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label^="Notifications"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-bell%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath d=%22M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Tasks"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22black%22 class=%22bi bi-list-task%22 viewBox=%220 0 16 16%22%3E%0A  %3Cpath fill-rule=%22evenodd%22 d=%22M2 2.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5V3a.5.5 0 0 0-.5-.5zM3 3H2v1h1z%22/%3E%0A  %3Cpath d=%22M5 3.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M5.5 7a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1zm0 4a.5.5 0 0 0 0 1h9a.5.5 0 0 0 0-1z%22/%3E%0A  %3Cpath fill-rule=%22evenodd%22 d=%22M1.5 7a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5H2a.5.5 0 0 1-.5-.5zM2 7h1v1H2zm0 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5zm1 .5H2v1h1z%22/%3E%0A%3C/svg%3E"); }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button::before { width: 22px; height: 22px; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Outlook"] { --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.32' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='M3 7.5l9 6.5 9-6.5'/%3E%3C/svg%3E"); }
 /* Footer colour follows the footer's own active item, so it changes with the underline and never lags behind the page swap. */
 #root .dfp-root nav[aria-label="Quick options"][data-active="operations"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root nav[aria-label="Quick options"][data-active="operations"] button[aria-current="page"]::after { background: #51aaf9 !important; }
@@ -722,19 +723,19 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team .rsv-weather > div:first-child { flex: 1 !important; }
 
 /* Footer: Home and Operations use the app's own icons (Bootstrap house, double cog). */
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"])::before { content: none !important; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > :is(svg,span) { visibility: visible !important; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"])::before { content: none !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > :is(svg,span) { visibility: visible !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; }
 
 /* Weather tile: fixed sizes. */
 .rsv-team .rsv-weather > div:first-child span { font-size: 18px !important; }
 
 /* Page colour behind the phone status bar. */
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) { background: transparent !important; box-shadow: none !important; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; fill: currentColor !important; stroke: none; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 22px !important; height: 22px !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) { background: transparent !important; box-shadow: none !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; fill: currentColor !important; stroke: none; }
+#root .dfp-root:has(:is(.rsv-operations, .rsv-team, :is(.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal))) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 22px !important; height: 22px !important; }
 
 /* No light flash between screens: everything behind a screen is dark. */
 #root .dfp-root, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: transparent !important; }
@@ -743,14 +744,14 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 html, body { background: #111217 !important; }
 
 /* Team home icon test: every icon 20 long side, 1.1 px line weight. Weather and the PPE and First Aid artwork are exempt. */
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage), nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) { width: 20px !important; height: 20px !important; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage), nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) :is([stroke-width], path, circle, line, rect) { vector-effect: non-scaling-stroke; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage), nav[aria-label="Quick options"], [data-voice-diamond]) svg[fill="none"]:not([viewBox="0 0 447 447"]) :is([stroke-width]) { stroke-width: 1.1px !important; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) svg[stroke][fill="none"], #root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) svg[stroke] { stroke-width: 1.1px !important; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) nav[aria-label="Quick options"] button::before { width: 20px; height: 20px; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 20px !important; height: 20px !important; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) button[aria-label="Sign out"] svg { width: 20px !important; height: 20px !important; }
-#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) :is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) button svg [stroke] { stroke-width: 1.1px !important; vector-effect: non-scaling-stroke; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal), nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal), nav[aria-label="Quick options"], [data-voice-diamond]) svg:not([viewBox="0 0 447 447"]):not([viewBox="0 0 48 48"]) :is([stroke-width], path, circle, line, rect) { vector-effect: non-scaling-stroke; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) :is(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal), nav[aria-label="Quick options"], [data-voice-diamond]) svg[fill="none"]:not([viewBox="0 0 447 447"]) :is([stroke-width]) { stroke-width: 1.1px !important; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) svg[stroke][fill="none"], #root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) svg[stroke] { stroke-width: 1.1px !important; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) nav[aria-label="Quick options"] button::before { width: 20px; height: 20px; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) button[aria-label="Sign out"] svg { width: 20px !important; height: 20px !important; }
+#root .dfp-root:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal)) :is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage,.rsv-personal) button svg [stroke] { stroke-width: 1.1px !important; vector-effect: non-scaling-stroke; }
 
 /* No underline under the active footer icon: the coloured icon already shows the screen. */
 #root nav[aria-label="Quick options"] button[aria-current="page"]::after { display: none !important; content: none !important; }
