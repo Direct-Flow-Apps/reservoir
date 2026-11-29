@@ -62,10 +62,16 @@
 .rsv-tile > div { border-radius: 12px !important; }
 .rsv-weather { font-variant-numeric: tabular-nums; }
 
-#root nav[aria-label="Main menu"],
-#root nav[aria-label="Quick options"] {
+#root nav[aria-label="Main menu"] {
   background: var(--rsv-night) !important;
   border-color: #ffffff20 !important;
+  color: #f3f4f6;
+}
+/* The footer dock is the app's own: its height, padding and position are untouched. It is transparent, and the glass sits on the row that holds the icons. */
+#root nav[aria-label="Quick options"] {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
   color: #f3f4f6;
 }
 #root nav[aria-label="Main menu"] > :first-child {
@@ -86,16 +92,17 @@
   background: #ff873f19 !important;
   border-color: #ff873f58 !important;
 }
-#root nav[aria-label="Quick options"] {
-  border-top: 1px solid #ffffff20 !important;
-  padding-bottom: 0 !important;
-}
 #root nav[aria-label="Quick options"] > div {
   gap: clamp(2px, 2.7vw, 18px) !important;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 0 4px;
+  padding: 0 14px;
+  border-radius: clamp(15px, 3.8vw, 28px);
+  background: linear-gradient(165deg, rgba(45, 47, 53, .78) 0%, rgba(21, 22, 27, .72) 55%, rgba(18, 19, 24, .72) 100%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px #9c9fa765, inset 0 1px 2px #c6cad447, 0 6px 13px #0008;
 }
 #root nav[aria-label="Quick options"] button { position: relative; color: #f0f0f2 !important; }
 #root nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
@@ -254,12 +261,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   padding: 3px !important;
 }
 :is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"]) :is(svg,img) { width: 85%; max-width: 98px; height: auto; }
-#root .dfp-root:has(:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] {
-  margin: 8px 3.5% 0;
-  padding-bottom: 0 !important;
-  border-radius: clamp(12px,5vw,29px) !important;
-  border: 1px solid #9c9fa765 !important;
-}
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"]::after { background: #51aaf9; }
 #root .dfp-root:has(.rsv-operations) > div { background-color: transparent !important; }
@@ -304,9 +305,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   border: 1px solid #c5c9d44f !important; box-shadow: inset 0 1px 0 #ffffff27, 0 4px 7px #0006;
 }
 #root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f5f5fa; }
-#root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] {
-  margin-inline: 4%;
-}
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: var(--rsv-orange); }
 #root .dfp-root:has(.rsv-team) > div { background-color: transparent !important; }
@@ -493,8 +491,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 
 /* Shared surface lighting from the developer shortcuts bar. */
 #root .rsv-team-shortcuts,
-#root .rsv-team-grid .rsv-card,
-#root .dfp-root:has(:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] {
+#root .rsv-team-grid .rsv-card {
   border-color: #9c9fa765 !important;
   background: linear-gradient(165deg, #2d2f35 0%, #191b20 8%, #15161b 55%, #121318 100%) !important;
   box-shadow: inset 0 1px 2px #c6cad447, 0 6px 13px #0008 !important;
@@ -514,8 +511,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 
 
 /* The two Team bars share an opaque edge so the artwork behind them cannot tint it. */
-#root .rsv-team-shortcuts,
-#root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] {
+#root .rsv-team-shortcuts {
   border-color: #5f626a !important;
 }
 
@@ -688,7 +684,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team-shortcuts button span { display: none !important; }
 .rsv-team-shortcuts button svg { width: 22px !important; height: 22px !important; }
 .rsv-team-shortcuts { border-radius: clamp(15px,3.8cqi,28px) !important; min-height: 48px; }
-#root .dfp-root:has(:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] { border-radius: clamp(15px,3.8vw,28px) !important; }
 .rsv-team .rsv-weather { height: clamp(49px,14cqi,95px) !important; min-height: 0 !important; padding: 3px 6px !important; overflow: hidden; }
 :is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] {
   right: auto !important;
@@ -763,15 +758,4 @@ html, body { background: #111217 !important; }
   0% { opacity: .78; filter: none; }
   33% { opacity: .59; filter: brightness(.55) saturate(1.2); }
   66% { opacity: .78; filter: saturate(.4) brightness(.74); }
-}
-
-
-/* The footer is a flex sibling of the scrollable screen. Reserve the safe area once. */
-#root {
-  --rsv-footer-gap: 11px;
-  --rsv-bottom-safe-area: env(safe-area-inset-bottom, 0px);
-}
-#root .dfp-root nav[aria-label="Quick options"] {
-  flex-shrink: 0;
-  margin-bottom: calc(var(--rsv-bottom-safe-area) + var(--rsv-footer-gap)) !important;
 }
