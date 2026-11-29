@@ -6,3 +6,6 @@
   Cache-Control: no-cache
 /reservoir-design.css
   Cache-Control: no-cache
+
+/sinajee-idea/*
+  Cache-Control: no-cache
