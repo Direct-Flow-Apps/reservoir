@@ -178,7 +178,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   container-type: inline-size;
   background:
     linear-gradient(180deg, transparent 24%, #11121744 51%, #0b0c10a6 100%),
-    url("./operations-background.jpg") center top / cover no-repeat,
     #111217 !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header {
@@ -529,7 +528,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   box-sizing: border-box;
   padding: max(28px, env(safe-area-inset-top, 0px)) 22px max(70px, env(safe-area-inset-bottom, 0px));
   color: #f8f8fa;
-  background: #14151a url("./operations-background.jpg") center top / cover no-repeat;
+  background: #14151a;
   font-family: var(--rsv-font);
 }
 .rsv-auth-main {
