@@ -177,7 +177,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .rsv-page:is(.rsv-operations,.rsv-team,.rsv-finance) {
   container-type: inline-size;
   background:
-    #111217 !important;
+    transparent !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header {
   height: calc(clamp(124px, 34cqi, 210px) + env(safe-area-inset-top, 0px)) !important;
@@ -260,7 +260,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"]::after { background: #51aaf9; }
-#root .dfp-root:has(.rsv-operations) > div { background-color: #111217 !important; }
+#root .dfp-root:has(.rsv-operations) > div { background-color: transparent !important; }
 @container (min-width: 650px) {
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rxd-scroll { padding-bottom: 30px !important; }
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header { height: 188px !important; }
@@ -307,7 +307,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: var(--rsv-orange); }
-#root .dfp-root:has(.rsv-team) > div { background-color: #111217 !important; }
+#root .dfp-root:has(.rsv-team) > div { background-color: transparent !important; }
 
 .rsv-preview-status:empty { display: none; }
 .rsv-preview-status {
@@ -425,7 +425,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: #A8CE3818 !important;
   border-color: #A8CE3855 !important;
 }
-#root .dfp-root:has(.rsv-finance) > div { background-color: #111217 !important; }
+#root .dfp-root:has(.rsv-finance) > div { background-color: transparent !important; }
 #root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] {
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   border-radius: 10px !important;
@@ -735,4 +735,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 22px !important; height: 22px !important; }
 
 /* No light flash between screens: everything behind a screen is dark. */
-#root .dfp-root, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: #111217 !important; }
+#root .dfp-root, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: transparent !important; }
+
+/* The one background of the app. Everything else sits on top of it. */
+html, body { background: #111217 !important; }
