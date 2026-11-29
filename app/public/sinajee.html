@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="/sinajee-icon-512.png">
 <style>html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;width:100%;background:#434343}#root{height:100%}</style>
 <script>try{var f=sessionStorage.getItem("rsvFade");if(f){sessionStorage.removeItem("rsvFade");var st=document.createElement("style");st.textContent="html,body{background:"+f+"!important}#root{animation:rsvIn .4s ease both}@keyframes rsvIn{from{opacity:0}to{opacity:1}}";document.head.appendChild(st);setTimeout(function(){try{st.remove()}catch(e){}},2500)}}catch(e){}</script>
-<link rel="stylesheet" href="/reservoir-design.css?t=1795938465">
+<link rel="stylesheet" href="/reservoir-design.css?t=1795938756">
 <script>try{if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches)document.documentElement.classList.add("rsv-standalone")}catch(e){}</script>
 <script id="sinajee-autoupdate">
 (function(){var cur=function(s){var m=s.match(/Sinajee-Test\.js\?t=(\d+)/),c=s.match(/reservoir-design\.css\?t=(\d+)/);return m&&c?m[1]+"-"+c[1]:""};
@@ -21,21 +21,12 @@ var mine=cur(document.documentElement.outerHTML);
 function check(){fetch("/sinajee.html?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var n=cur(t);if(n&&mine&&n!==mine){location.replace("/sinajee.html?v="+Date.now())}}).catch(function(){})}
 check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});setInterval(check,60000)})();
 </script>
-<script id="sinajee-diag">
-(function(){function mk(c){var e=document.createElement("div");e.style.cssText="position:fixed;left:0;top:0;width:0;visibility:hidden;pointer-events:none;"+c;document.documentElement.appendChild(e);return e}
-window.addEventListener("load",function(){var P={vh:mk("height:100vh"),dvh:mk("height:100dvh"),svh:mk("height:100svh"),lvh:mk("height:100lvh"),pct:mk("height:100%"),it:mk("height:env(safe-area-inset-top)"),ib:mk("height:env(safe-area-inset-bottom)")};
-var o=document.createElement("pre");o.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483647;margin:0;padding:8px 10px;background:#000c;color:#7CFC00;font:11px/1.35 monospace;border:1px solid #7CFC00;border-radius:8px;pointer-events:none;white-space:pre";document.documentElement.appendChild(o);
-function r(e){return e?Math.round(e.getBoundingClientRect().height)+" / bot "+Math.round(e.getBoundingClientRect().bottom):"-"}
-function u(){var n=document.querySelector('nav[aria-label="Quick options"]'),dr=document.querySelector(".dfp-root");
-o.textContent="innerH "+innerHeight+"  screenH "+screen.height+"\nvisualVP "+Math.round(visualViewport.height)+"  clientH "+document.documentElement.clientHeight+"\n100vh "+Math.round(P.vh.getBoundingClientRect().height)+"  100dvh "+Math.round(P.dvh.getBoundingClientRect().height)+"\n100svh "+Math.round(P.svh.getBoundingClientRect().height)+"  100lvh "+Math.round(P.lvh.getBoundingClientRect().height)+"\nhtml% "+Math.round(P.pct.getBoundingClientRect().height)+"\ninset top "+Math.round(P.it.getBoundingClientRect().height)+"  bottom "+Math.round(P.ib.getBoundingClientRect().height)+"\nbody "+r(document.body)+"\n#root "+r(document.getElementById("root"))+"\n.dfp-root "+r(dr)+"\nfooter "+r(n)+"\nstandalone "+(navigator.standalone===true)}
-u();setInterval(u,700)})})();
-</script>
 </head>
 <body>
 <div id="root"></div>
 <div id="rsv-fail" style="display:none;box-sizing:border-box;min-height:100vh;padding:56px 24px;background:#434343;color:#fff;font-family:-apple-system,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.45">Reservoir did not load.<br><br>Close the app and open it again. If it keeps happening, send Tayler a screenshot of this screen.<br><br><span style="font-size:12px;color:#aaa">Full-Reservoir-2026.11.18-v1</span><br><br><span id="rsv-why" style="font-size:11px;color:#8c8c8c;word-break:break-word"></span></div>
 <script>window.rsvErr="";window.rsvShow=function(){var r=document.getElementById("root"),f=document.getElementById("rsv-fail");if(f&&r&&!r.firstChild){if(window.rsvErr){var d=document.getElementById("rsv-why");if(d)d.textContent=window.rsvErr}f.style.display="block"}};window.addEventListener("error",function(e){window.rsvErr=String(e.message||"error")+(e.filename?" ("+String(e.filename).split("/").pop()+":"+e.lineno+")":"");window.rsvShow()});window.addEventListener("unhandledrejection",function(e){window.rsvErr=String(e.reason&&(e.reason.message||e.reason));window.rsvShow()});(function(){var r=document.getElementById("root");if(r&&window.MutationObserver){new MutationObserver(function(){var f=document.getElementById("rsv-fail");if(r.firstChild&&f)f.style.display="none"}).observe(r,{childList:true})}})();setTimeout(window.rsvShow,30000)</script>
 <script>window.RSV_VIEWONLY=true</script>
-<script src="/Sinajee-Test.js?t=1795938465" onerror="(function(n){var go=function(){var s=document.createElement('script');s.src='/Sinajee-Test.js?t=1795938465?r='+Date.now();s.onerror=function(){if(++n<6)setTimeout(go,n*3000);else window.rsvShow()};document.body.appendChild(s)};go()})(0)"></script>
+<script src="/Sinajee-Test.js?t=1795938756" onerror="(function(n){var go=function(){var s=document.createElement('script');s.src='/Sinajee-Test.js?t=1795938756?r='+Date.now();s.onerror=function(){if(++n<6)setTimeout(go,n*3000);else window.rsvShow()};document.body.appendChild(s)};go()})(0)"></script>
 </body>
 </html>
