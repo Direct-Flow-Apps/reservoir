@@ -165,16 +165,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #df-audit.dashboard-home .dashboard-metric:last-child { border-color: #ffffff2a; }
 #df-audit .brand { color: var(--orange); }
 
-.rsv-team .rsv-header::after {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  bottom: 0;
-  left: 22%;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #ff873f, #ffb975, transparent);
-}
+
 .rsv-team .rsv-header-title .rsv-heading span:last-child { color: var(--rsv-orange) !important; }
 .rsv-team .rsv-weather > div:first-child { gap: 2px !important; }
 .rsv-team .rsv-weather > div:first-child span { font-size: clamp(1rem, 4.6cqi, 1.4rem) !important; }
@@ -283,33 +274,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: transparent !important;
 }
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"]) > :is(img,svg,span) { visibility: hidden; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button::before {
-  content: "";
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%,-50%);
-  width: 25px;
-  height: 25px;
-  background: currentColor;
-  mask: var(--ops-nav-icon,none) center / contain no-repeat;
-}
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:not([aria-label="Home"],[aria-label="Operations"],[aria-label^="Notifications"],[aria-label="Outlook"],[aria-label="Tasks"])::before { content: none; }
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Home"] {
-  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E");
-}
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] {
-  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3h4l.5 3 2 .9 2.5-1.5 2 3.5-2.2 1.9v2.4l2.2 1.9-2 3.5-2.5-1.5-2 .9-.5 3h-4l-.5-3-2-.9L5 18.6l-2-3.5 2.2-1.9v-2.4L3 8.9l2-3.5 2.5 1.5 2-.9z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
-}
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label^="Notifications"] {
-  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 8-3 8-3 10h18c0-2-3-2-3-10m-8 13a2 2 0 0 0 4 0'/%3E%3C/svg%3E");
-}
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Outlook"] {
-  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 7 9 7 9-7'/%3E%3C/svg%3E");
-}
-#root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Tasks"] {
-  --ops-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1'/%3E%3C/svg%3E");
-}
 
 
 /* Keep Team cards at their natural height within the original columns. */
@@ -403,7 +367,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   border: 0;
 }
 
-.rsv-team .rsv-header::after { content: none; }
+
 
 /* Apply the interface font through the legacy inline styles. */
 #root :where(div,span,p,button,input,textarea,select,label,a,h1,h2,h3,h4,h5,h6,strong,small,li,th,td,summary):not(:where([contenteditable],[contenteditable] *,svg *)),
@@ -549,7 +513,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 
 /* Shared surface lighting from the developer shortcuts bar. */
-#root .rsv-team .rsv-header::before,
 #root .rsv-team-shortcuts,
 #root .rsv-team-grid .rsv-card,
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] {
@@ -559,68 +522,17 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 
 /* Team’s page title and existing controls sit inside the same header surface. */
-.rsv-team .rsv-header {
-  height: calc(98px + env(safe-area-inset-top, 0px)) !important;
-}
-.rsv-team .rsv-header::before {
-  content: "";
-  position: absolute;
-  inset: calc(12px + env(safe-area-inset-top, 0px)) 4% auto;
-  height: 74px;
-  box-sizing: border-box;
-  border: 1px solid;
-  border-radius: clamp(13px, 4cqi, 24px);
-  pointer-events: none;
-}
-.rsv-team .rsv-header .rsv-header-title {
-  position: absolute;
-  top: calc(24px + env(safe-area-inset-top, 0px));
-  inset-inline: calc(4% + 60px);
-  padding: 0 !important;
-}
-.rsv-team .rsv-header .rsv-header-title .rsv-heading {
-  font-size: clamp(1.25rem, 5.6cqi, 2rem) !important;
-  line-height: 1.05 !important;
-  white-space: normal !important;
-}
-.rsv-team .rsv-header [data-voice-diamond] {
-  top: calc(27px + env(safe-area-inset-top, 0px)) !important;
-  right: calc(4cqi + 7px) !important;
-  left: auto !important;
-  width: 44px !important;
-  height: 44px !important;
-}
-#root :has(.rsv-team) > .dfp-screen + button[aria-label="Sign out"],
-#root .rsv-preview-content:has(.rsv-team) > button.rsv-preview-signout {
-  top: calc(27px + env(safe-area-inset-top, 0px)) !important;
-  left: calc(4% + 7px) !important;
-  width: 44px !important;
-  height: 44px !important;
-  color: #f2f3f6;
-  background: #ffffff0d !important;
-  box-shadow: none;
-}
-#root :has(.rsv-team) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f2f3f6; }
-.rsv-team .rsv-header [data-voice-diamond] button {
-  background: #ffffff0d !important;
-  border-radius: 10px !important;
-}
-@container (min-width: 650px) {
-  .rsv-team .rsv-header {
-    height: 109px !important;
-  }
-  .rsv-team .rsv-header .rsv-header-title {
-    top: 30px;
-    left: calc(4% + 20px);
-  }
-}
 
-.rsv-preview-content:has(.rsv-team) > button.rsv-preview-voice {
-  top: calc(27px + env(safe-area-inset-top, 0px));
-  right: calc(4% + 7px);
-  border-radius: 10px;
-  background: #ffffff0d;
-}
+
+
+
+
+
+#root :has(.rsv-team) > .dfp-screen + button[aria-label="Sign out"] svg { stroke: #f2f3f6; }
+
+
+
+
 
 /* The two Team bars share an opaque edge so the artwork behind them cannot tint it. */
 #root .rsv-team-shortcuts,
@@ -742,3 +654,27 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   .rsv-auth-main, .rsv-auth[data-locked="true"] .rsv-auth-main { margin-top: 0; }
   .rsv-auth-credit { bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Reservoir test page adjustments: no bold anywhere, tile height weather, one footer underline position. */
+#root :where(*):not(svg *) { font-weight: 400 !important; }
+.rsv-team .rsv-weather {
+  min-height: clamp(49px,14cqi,95px) !important;
+  height: auto !important;
+  padding: 3px 5px !important;
+}
+.rsv-team .rsv-weather > div:nth-child(2) {
+  min-height: 0 !important;
+  width: clamp(40px,11cqi,56px) !important;
+  padding: 2px !important;
+}
+.rsv-team .rsv-weather > div:nth-child(2)::before { font-size: .55rem; }
+.rsv-team .rsv-weather > div:first-child span { font-size: clamp(1rem,4.2cqi,1.5rem) !important; }
+#root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px !important; }
+.rsv-team .rsv-header [data-voice-diamond] {
+  left: auto !important;
+  right: 4% !important;
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  width: 44px !important;
+  height: 44px !important;
+}
+.rsv-team .rsv-header [data-voice-diamond] svg { color: #fff; stroke: #fff; }
