@@ -15,3 +15,9 @@
 
 /sinajee-bar.html
   Cache-Control: no-store
+
+/sinajee-plain
+  Cache-Control: no-store
+
+/sinajee-plain.html
+  Cache-Control: no-store
