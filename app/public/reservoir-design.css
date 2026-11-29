@@ -304,7 +304,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 :is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header button[aria-label="Menu"]::before { content: "⋯"; color: #fff; font: 700 1.25rem system-ui; }
 #root :has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > .dfp-screen + button[aria-label="Sign out"],
 #root .rsv-preview-content:has(:is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage)) > button.rsv-preview-signout {
-  top: calc(22px + env(safe-area-inset-top, 0px)) !important;
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   color: #f5f5fa;
   border-radius: 10px;
@@ -648,7 +647,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 :is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] {
   left: auto !important;
   right: 4% !important;
-  top: calc(22px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
   width: 44px !important;
   height: 44px !important;
 }
@@ -694,7 +693,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 :is(.rsv-team,.rsv-operations,.rsv-finance,.rsv-company,.rsv-culturepage) .rsv-header [data-voice-diamond] {
   right: auto !important;
   left: calc(4% + 52px) !important;
-  top: calc(22px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
   width: 44px !important; height: 44px !important;
   border-radius: 10px;
   background: linear-gradient(150deg,#34363d,#181a20) !important;
