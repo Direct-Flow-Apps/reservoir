@@ -483,27 +483,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   font-size: clamp(1.15rem, 5.1cqi, 1.9rem) !important;
   font-weight: 700;
 }
-.rsv-team .rsv-weather > div:nth-child(2) {
-  width: clamp(47px, 13cqi, 63px) !important;
-  height: auto !important;
-  min-height: 55px;
-  padding: 4px 2px !important;
-  border: 1px solid #ffffff42;
-  border-radius: 7px !important;
-  background: #15243cbc !important;
-}
-.rsv-team .rsv-weather > div:nth-child(2)::before {
-  content: "UV";
-  font-size: .61rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-}
-.rsv-team .rsv-weather > div:nth-child(2) > div:last-child {
-  max-width: 100%;
-  text-align: center;
-  font-size: .63rem !important;
-  white-space: normal !important;
-}
 @keyframes reservoir-sky-drift {
   from { transform: translateX(-5%); }
   to { transform: translateX(5%); }
@@ -662,12 +641,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   height: auto !important;
   padding: 3px 5px !important;
 }
-.rsv-team .rsv-weather > div:nth-child(2) {
-  min-height: 0 !important;
-  width: clamp(40px,11cqi,56px) !important;
-  padding: 2px !important;
-}
-.rsv-team .rsv-weather > div:nth-child(2)::before { font-size: .55rem; }
 .rsv-team .rsv-weather > div:first-child span { font-size: clamp(1rem,4.2cqi,1.5rem) !important; }
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px !important; }
 .rsv-team .rsv-header [data-voice-diamond] {
@@ -717,8 +690,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team-shortcuts { border-radius: clamp(15px,3.8cqi,28px) !important; min-height: 48px; }
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,.rsv-finance)) nav[aria-label="Quick options"] { border-radius: clamp(15px,3.8vw,28px) !important; }
 .rsv-team .rsv-weather { height: clamp(49px,14cqi,95px) !important; min-height: 0 !important; padding: 3px 6px !important; overflow: hidden; }
-.rsv-team .rsv-weather > div:nth-child(2) { height: calc(100% - 2px) !important; min-height: 0 !important; padding: 0 2px !important; }
-.rsv-team .rsv-weather > div:nth-child(2) svg { max-height: 60%; width: auto; }
 .rsv-team .rsv-header [data-voice-diamond] {
   right: auto !important;
   left: calc(4% + 52px) !important;
@@ -751,3 +722,5 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .dfp-root nav[aria-label="Quick options"][data-active="payfin"] button[aria-current="page"]::after { background: #A8CE38 !important; }
 #root .dfp-root nav[aria-label="Quick options"][data-active="home"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root nav[aria-label="Quick options"][data-active="home"] button[aria-current="page"]::after { background: var(--rsv-orange) !important; }
+
+.rsv-team .rsv-weather > div:first-child { flex: 1 !important; }
