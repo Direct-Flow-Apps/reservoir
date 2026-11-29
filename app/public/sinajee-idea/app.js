@@ -39,17 +39,11 @@ const sections = {
   events: ['Events', 'Find upcoming meetings and company events.']
 };
 
-const staffDesign = new URLSearchParams(location.search).get('design') === 'staff';
-document.body.classList.toggle('staff-design', staffDesign);
-
 const staffSections = {
   safety: ['Safety', 'Workplace safety information and reporting.'],
   forms: ['Forms', 'Find the right forms and checklists for staff requests.']
 };
 
-const nav = [
-  ['home', 'Home'], ['hub', 'Hub'], ['search', 'Search'], ['saved', 'Saved'], ['more', 'More']
-];
 const staffNav = [['home', 'Home', 'home'], ['resources', 'Resources', 'resources'], ['saved', 'Favourites', 'star'], ['more', 'More', 'hub']];
 const staffTiles = [
   ['safety', 'Safety', 'safety'], ['policies', 'Policies', 'document'], ['learning', 'Training', 'learning'],
@@ -80,13 +74,11 @@ const staffEntries = [
   { id: 'safety-guide', section: 'safety', icon: 'safety', title: 'Workplace Safety Guide', summary: 'Reporting hazards and near misses', meta: 'Guide', detail: 'Make sure you are safe first. Notify your supervisor about any hazard or near miss and follow your workplace incident reporting procedure.' },
   { id: 'staff-request', section: 'forms', icon: 'forms', title: 'Staff Request Checklist', summary: 'Information to prepare before submitting a request', meta: 'Checklist', detail: 'Prepare your department, request description, required date, and any supporting documents before sending a request to the relevant team.' }
 ];
-const visibleEntries = staffDesign ? [...entries, ...staffEntries] : entries;
-if (staffDesign) {
-  Object.assign(sections, staffSections);
-  sections.learning[0] = 'Training';
-  sections.events[0] = 'Key Dates';
-  sections.updates[0] = 'Announcements';
-}
+const visibleEntries = [...entries, ...staffEntries];
+Object.assign(sections, staffSections);
+sections.learning[0] = 'Training';
+sections.events[0] = 'Key Dates';
+sections.updates[0] = 'Announcements';
 
 const saved = new Set(stored('cc.saved', []));
 let read = stored('cc.read', false);
@@ -94,24 +86,19 @@ let query = '';
 let toastTimer;
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#detail');
-const titles = { ...Object.fromEntries(nav), notifications: 'Notifications', profile: 'Profile' };
+const titles = { ...Object.fromEntries(staffNav), notifications: 'Notifications', profile: 'Profile' };
 
 for (const [key, [title]] of Object.entries(sections)) titles[key] = title;
 function navLink(key, label, glyph = key) {
   return `<a class="nav-link" href="#${key}">${icon(key === 'notifications' ? 'bell' : glyph)}<span>${label}</span></a>`;
 }
 
-if (staffDesign) {
-  titles.saved = 'Favourites';
-  document.querySelector('.reference-header').hidden = true;
-  const header = document.querySelector('.staff-header');
-  header.hidden = false;
-  header.querySelectorAll('[data-route]').forEach(button => {
-    const glyph = { more: 'menu', search: 'search', notifications: 'bell', profile: 'profile' };
-    button.innerHTML = icon(glyph[button.dataset.route]);
-  });
+const staffHeader = document.querySelector('.staff-header');
+const headerIcons = { more: 'menu', search: 'search', notifications: 'bell', profile: 'profile' };
+for (const button of staffHeader.querySelectorAll('[data-route]')) {
+  button.innerHTML = icon(headerIcons[button.dataset.route]);
 }
-document.querySelector('#nav').innerHTML = (staffDesign ? staffNav : nav).map(args => navLink(...args)).join('');
+document.querySelector('#nav').innerHTML = staffNav.map(args => navLink(...args)).join('');
 
 function staffTileGrid() {
   return `<section class="staff-tiles" aria-label="Staff services">
@@ -133,20 +120,6 @@ function heading(title, subtitle) {
   return `<div class="view-heading"><h1>${title}</h1><p>${subtitle}</p></div>`;
 }
 
-function tiles() {
-  return `<div class="tiles">${Object.entries(sections).map(([key, [label]], index) =>
-    `<a class="tile" href="#${key}"><img src="assets/${key}-tile.png" width="${key === 'people' ? 189 : 191}" height="${index < 3 ? 174 : 169}" alt="${label}"></a>`).join('')}</div>`;
-}
-
-function latestUpdates() {
-  return `<section class="latest" aria-label="Latest Updates">
-    <img src="assets/latest-updates.png" width="599" height="381" alt="">
-    <a class="all-updates" href="#updates" aria-label="View all updates"></a>
-    ${entries.slice(0, 3).map((item, index) =>
-      `<button class="latest-row latest-row-${index + 1}" data-open="${item.id}" aria-label="${item.title}. ${item.summary}"></button>`).join('')}
-  </section>`;
-}
-
 function list(items, empty) {
   return `<div class="results">${items.length ? items.map(item => `
     <div class="row">
@@ -163,15 +136,11 @@ function route() {
 
 function render() {
   const key = route();
-  document.title = `${titles[key]} · CoreConnect`;
+  document.title = `${titles[key]} · Staff Intranet`;
   document.body.classList.toggle('home-view', key === 'home');
-  document.querySelector('.bell').setAttribute('aria-label', read ? 'Notifications' : 'Notifications, unread updates');
-  document.querySelector('.reference-header').classList.toggle('all-read', read);
-  if (staffDesign) {
-    const bell = document.querySelector('.staff-bell');
-    bell.classList.toggle('unread', !read);
-    bell.setAttribute('aria-label', read ? 'Notifications' : 'Notifications, unread updates');
-  }
+  const bell = document.querySelector('.staff-bell');
+  bell.classList.toggle('unread', !read);
+  bell.setAttribute('aria-label', read ? 'Notifications' : 'Notifications, unread updates');
   for (const link of document.querySelectorAll('#nav a')) {
     if (link.hash === '#' + key || (sections[key] && link.hash === '#hub')) {
       link.setAttribute('aria-current', link.hash === '#' + key ? 'page' : 'location');
@@ -179,17 +148,10 @@ function render() {
       link.removeAttribute('aria-current');
     }
   }
-  if (key === 'home' && staffDesign) {
+  if (key === 'home') {
     main.innerHTML = staffHome();
-  } else if (key === 'home') {
-    const hour = new Date().getHours();
-    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    main.innerHTML = `
-      <section class="greeting"><h1>${greeting}</h1><p>Company Hub</p></section>
-      <section aria-label="Company Hub">${tiles()}</section>
-      ${latestUpdates()}`;
   } else if (key === 'hub') {
-    main.innerHTML = heading('Company Hub', 'Browse the company directory, resources, and updates.') + (staffDesign ? staffTileGrid() : tiles());
+    main.innerHTML = heading('Company Hub', 'Browse the company directory, resources, and updates.') + staffTileGrid();
   } else if (key === 'search') {
     main.innerHTML = heading('Search', 'Find updates, people, resources, policies, and events.') +
       `<label class="search-field">${icon('search')}<input type="search" aria-label="Search the workspace" placeholder="Search the workspace..." autocomplete="off"></label><div id="search-results"></div>`;
@@ -204,13 +166,12 @@ function render() {
     main.innerHTML = heading('Notifications', read ? 'You’re all caught up.' : 'You have new workspace updates.') +
       (read ? '' : '<p class="section-head"><button class="secondary" data-read>Mark all as read</button></p>') + list(entries.slice(0, 3), '');
   } else if (key === 'profile') {
-    main.innerHTML = heading('Profile', 'Your CoreConnect workspace profile.') + '<div class="panel"><span class="profile">AM</span><h2>Alex Morgan</h2><p>Demo employee profile</p></div>';
+    main.innerHTML = heading('Profile', 'Your Staff Intranet profile.') + '<div class="panel"><span class="profile">AM</span><h2>Alex Morgan</h2><p>Demo employee profile</p></div>';
   } else if (key === 'more') {
     main.innerHTML = heading('More', 'Workspace activity and account information.') + `
       <div class="panel more-links">
         ${navLink('notifications', 'Notifications')}
         ${navLink('profile', 'Profile')}
-        <a class="nav-link" href="${staffDesign ? './#home' : '?design=staff#home'}">${icon('hub')}${staffDesign ? 'Original CoreConnect design' : 'Staff Intranet design'}</a>
       </div>`;
   } else {
     main.innerHTML = heading(...sections[key]) + list(key === 'updates' ? entries.slice(0, 3) : visibleEntries.filter(item => item.section === key), 'No items yet.');
