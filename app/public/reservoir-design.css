@@ -88,7 +88,7 @@
 }
 #root nav[aria-label="Quick options"] {
   border-top: 1px solid #ffffff20 !important;
-  padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 0 !important;
 }
 #root nav[aria-label="Quick options"] > div {
   gap: clamp(2px, 2.7vw, 18px) !important;
@@ -255,7 +255,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 :is(.rsv-operations-grid,.rsv-team-grid,:is(.rsv-finance,.rsv-company,.rsv-culturepage) .rxd-scroll) .rsv-tile:is([data-rsv-tile="number1300"],[data-rsv-tile="vba"],[data-rsv-tile="samios"],[data-rsv-tile="harris"]) :is(svg,img) { width: 85%; max-width: 98px; height: auto; }
 #root .dfp-root:has(:is(.rsv-operations,.rsv-team,:is(.rsv-finance,.rsv-company,.rsv-culturepage))) nav[aria-label="Quick options"] {
-  margin: 8px 3.5% 11px;
+  margin: 8px 3.5% 0;
   padding-bottom: 0 !important;
   border-radius: clamp(12px,5vw,29px) !important;
   border: 1px solid #9c9fa765 !important;
@@ -763,4 +763,15 @@ html, body { background: #111217 !important; }
   0% { opacity: .78; filter: none; }
   33% { opacity: .59; filter: brightness(.55) saturate(1.2); }
   66% { opacity: .78; filter: saturate(.4) brightness(.74); }
+}
+
+
+/* The footer is a flex sibling of the scrollable screen. Reserve the safe area once. */
+#root {
+  --rsv-footer-gap: 11px;
+  --rsv-bottom-safe-area: env(safe-area-inset-bottom, 0px);
+}
+#root .dfp-root nav[aria-label="Quick options"] {
+  flex-shrink: 0;
+  margin-bottom: calc(var(--rsv-bottom-safe-area) + var(--rsv-footer-gap)) !important;
 }
