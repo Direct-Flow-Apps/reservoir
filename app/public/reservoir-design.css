@@ -177,12 +177,10 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 #root .rsv-page:is(.rsv-operations,.rsv-team,.rsv-finance) {
   container-type: inline-size;
   background:
-    linear-gradient(180deg, transparent 24%, #11121744 51%, #0b0c10a6 100%),
-    url("./operations-background.jpg") center top / cover no-repeat,
-    #111217 !important;
+    linear-gradient(180deg, transparent 24%, #11121744 51%, #0b0c10a6 100%) !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header {
-  height: calc(clamp(124px, 34cqi, 210px) + env(safe-area-inset-top, 0px)) !important;
+  height: calc(clamp(124px, 34cqi, 210px) + 0px) !important;
 }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header-art { visibility: hidden; }
 :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header-title .rsv-heading {
@@ -262,7 +260,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"] { color: #51aaf9 !important; }
 #root .dfp-root:has(.rsv-operations) nav[aria-label="Quick options"] button[aria-current="page"]::after { background: #51aaf9; }
-#root .dfp-root:has(.rsv-operations) > div { background-color: #121318 !important; }
+#root .dfp-root:has(.rsv-operations) > div { background-color: transparent !important; background-image: none !important; }
 @container (min-width: 650px) {
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rxd-scroll { padding-bottom: 30px !important; }
   :is(.rsv-operations,.rsv-team,.rsv-finance) .rsv-header { height: 188px !important; }
@@ -309,7 +307,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"] { color: var(--rsv-orange) !important; }
 #root .dfp-root:has(.rsv-team) nav[aria-label="Quick options"] button[aria-current="page"]::after { bottom: 7px; background: var(--rsv-orange); }
-#root .dfp-root:has(.rsv-team) > div { background-color: #121318 !important; }
+#root .dfp-root:has(.rsv-team) > div { background-color: transparent !important; background-image: none !important; }
 
 .rsv-preview-status:empty { display: none; }
 .rsv-preview-status {
@@ -328,7 +326,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 }
 .rsv-preview-back {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + 0px);
   left: 4%;
   z-index: 10;
   width: 44px;
@@ -341,7 +339,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-preview-voice {
   position: absolute;
   z-index: 10;
-  top: calc(8px + env(safe-area-inset-top, 0px));
+  top: calc(8px + 0px);
   right: 10px;
   width: 44px;
   height: 44px;
@@ -357,7 +355,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 
 .rsv-preview-signout {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + 0px);
   left: 4%;
   z-index: 10;
   width: 44px;
@@ -427,7 +425,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   background: #A8CE3818 !important;
   border-color: #A8CE3855 !important;
 }
-#root .dfp-root:has(.rsv-finance) > div { background-color: #121318 !important; }
+#root .dfp-root:has(.rsv-finance) > div { background-color: transparent !important; background-image: none !important; }
 #root :has(.rsv-finance) > .dfp-screen + button[aria-label="Back"] {
   background: linear-gradient(150deg,#34363d,#181a20) !important;
   border-radius: 10px !important;
@@ -527,7 +525,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   width: 100%;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding: max(28px, env(safe-area-inset-top, 0px)) 22px max(70px, env(safe-area-inset-bottom, 0px));
+  padding: max(28px, 0px) 22px max(70px, env(safe-area-inset-bottom, 0px));
   color: #f8f8fa;
   background: #14151a url("./operations-background.jpg") center top / cover no-repeat;
   font-family: var(--rsv-font);
@@ -646,7 +644,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team .rsv-header [data-voice-diamond] {
   left: auto !important;
   right: 4% !important;
-  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(12px + 0px) !important;
   width: 44px !important;
   height: 44px !important;
 }
@@ -693,7 +691,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team .rsv-header [data-voice-diamond] {
   right: auto !important;
   left: calc(4% + 52px) !important;
-  top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(12px + 0px) !important;
   width: 44px !important; height: 44px !important;
   border-radius: 10px;
   background: linear-gradient(150deg,#34363d,#181a20) !important;
@@ -735,16 +733,21 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
 .rsv-team .rsv-weather > div:first-child span { font-size: 18px !important; }
 
 /* Page colour behind the phone status bar. */
-html, body { background-color: #0d0e12 !important; }
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) { background: transparent !important; box-shadow: none !important; }
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > span { background-color: currentColor !important; }
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button:is([aria-label="Home"],[aria-label="Operations"]) > svg { color: currentColor !important; fill: currentColor !important; stroke: none; }
 #root .dfp-root:has(:is(.rsv-operations, .rsv-team, .rsv-finance)) nav[aria-label="Quick options"] button[aria-label="Operations"] span { width: 26px !important; height: 26px !important; }
 
-/* No light flash between screens: everything behind a screen is dark. */
-#root .dfp-root, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: #111217 !important; }
-
-/* Fill the whole phone screen, top and bottom, when run from the Home Screen. */
-html, body { position: fixed !important; top: 0; left: 0; right: 0; bottom: 0; width: auto !important; height: auto !important; }
+/* The background is its own full screen layer on the page itself. Everything else keeps its normal position below the status bar. */
+html {
+  position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important;
+  background: #111217 url("./operations-background.jpg") center top / cover no-repeat !important;
+}
+body {
+  position: fixed !important; top: env(safe-area-inset-top, 0px) !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  width: auto !important; height: auto !important; background: transparent !important;
+}
 #root { height: 100% !important; }
-#root .dfp-root { height: 100% !important; min-height: 100%; }
+#root .dfp-root { height: 100% !important; min-height: 0; }
+#root .dfp-root, #root .dfp-root > div, #root .dfp-screen, #root :has(> .dfp-screen) { background-color: transparent !important; }
+#root .dfp-root div[style*="background-color: rgb(18, 19, 24)"] { background-color: transparent !important; }
