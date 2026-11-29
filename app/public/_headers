@@ -9,3 +9,6 @@
 
 /sinajee-idea/*
   Cache-Control: no-cache
+
+/sinajee-erp-jms/*
+  Cache-Control: no-cache
