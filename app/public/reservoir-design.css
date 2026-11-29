@@ -30,9 +30,6 @@
 }
 
 #root .dfp-root { font-family: var(--rsv-font) !important; }
-#root .dfp-root > div,
-#root .dfp-screen,
-#root .dfp-screen-out { background-image: none !important; }
 #root :is(button, input, textarea, select, a, [tabindex]):focus-visible {
   outline: 2px solid var(--rsv-orange) !important;
   outline-offset: 3px;
