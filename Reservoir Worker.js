@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w372";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w373";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8135,6 +8135,15 @@ async function tsAutoRun(env) {
   ["Tayler", "Andrew"].forEach((n, i) => { if (!people.some((p) => TS_AUTO_NAMES[i].test(String(p.name || "")))) out.push(`${n}: not found in the Xero payroll list with an email and an active status, so nothing is run for him.`); });
   return out;
 }
+// One time only: Adamsons invoice 20262183 was ticked as entered by hand by mistake, so it goes back to a failed line with its Retry showing.
+async function invReopenAdamsons(env) {
+  await settingsTable(env);
+  const key = "invoices.reopen.20262183";
+  if (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first()) return;
+  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'reopened', 'Reservoir', datetime('now'))").bind(key).run();
+  const r = await env.DB.prepare("UPDATE invoice_history SET status = 'error', manual = 0, retried = 0, detail = 'The PDF could not be read.' WHERE manual = 1 AND (number = '20262183' OR (supplier LIKE '%Adamson%' AND at >= datetime('now', '-2 days')))").run();
+  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(`reopened ${(r.meta && r.meta.changes) || 0} line`, key).run();
+}
 // 6pm every Monday, anyone who has not submitted last week's timesheet is told to submit it. Once a week only, and anyone whose week is already waiting for approval, in Xero or submitted in Reservoir is left alone.
 async function tsMondayReminder(env) {
   const now = tsMelbourne(new Date());
@@ -9929,6 +9938,7 @@ export default {
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
+    ctx.waitUntil(invReopenAdamsons(env).catch((e) => console.log("invoice reopen failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
     ctx.waitUntil(dailyOpsAlert(env).catch((e) => console.log("daily ops alert failed", String(e && e.message || e))));
