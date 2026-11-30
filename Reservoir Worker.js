@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w363";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w364";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8553,6 +8553,169 @@ const incidentOut = (r, full) => {
   if (full) Object.assign(o, { locationKind: r.location_kind, aroflo: r.aroflo_task || "", description: r.description, injured: arr(r.injured), witnesses: arr(r.witnesses), actionTaken: r.action_taken, photos: arr(r.photo_ids), assignedAt: r.assigned_at || "" });
   return o;
 };
+// ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
+let qualityReady = false;
+async function qualityTables(env) {
+  if (qualityReady) return;
+  qualityReady = true;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS quality_jobs (id TEXT PRIMARY KEY, ref TEXT, name TEXT, client TEXT, address TEXT, plumber TEXT, status TEXT NOT NULL DEFAULT 'waiting', source TEXT, found_at TEXT, updated_at TEXT, started_at TEXT, started_by TEXT, start_lat REAL, start_lng REAL, start_acc REAL, skipped_at TEXT, skipped_by TEXT, finished_at TEXT)").run();
+  } catch (e) { qualityReady = false; throw e; }
+}
+// Reads a setting from app_settings.
+async function qualityGet(env, key) {
+  await settingsTable(env);
+  const r = await env.DB.prepare("SELECT value, at FROM app_settings WHERE key = ?").bind(key).first();
+  return r ? { value: r.value, at: r.at } : null;
+}
+async function qualitySet(env, key, value) {
+  await settingsTable(env);
+  await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, at) VALUES (?, ?, datetime('now'))").bind(key, value).run();
+}
+// One AroFlo task record turned into the few fields Quality shows. Anything AroFlo does not send stays blank.
+function qualityShape(rec) {
+  const flat = arofloFlat(rec, "", [], 0).filter(([, v]) => v !== "" && v !== "(empty list)");
+  const pick = (re, skip) => { const f = flat.find(([k]) => re.test(k) && !(skip && skip.test(k))); return f ? String(f[1]).trim() : ""; };
+  const idv = rec && typeof rec === "object" ? String(rec.id ?? rec.taskId ?? rec.ID ?? "") : "";
+  const number = pick(/(^|\.)(taskNumber|jobNumber|number)$/i, /(client|customer|project|invoice|purchase|quote)/i) || idv;
+  const name = pick(/(^|\.)(taskName|name|title)$/i, /(client|customer|user|person|org|project|site|location|assign)/i) || pick(/(^|\.)(summary|description)$/i, /(client|customer|photo|document|note)/i).slice(0, 80);
+  const sh = arofloShape(rec);
+  const groups = {};
+  flat.forEach(([k, v]) => {
+    if (!/(assign|technician|resource|worker|employee|user)/i.test(k) || !/(givenName|familyName|fullName|(^|\.)name)$/i.test(k) || /(client|customer|created|posted|inserted|updated|org|contact)/i.test(k)) return;
+    const g = k.slice(0, Math.max(0, k.lastIndexOf(".")));
+    groups[g] = (groups[g] ? groups[g] + " " : "") + String(v);
+  });
+  const plumbers = Array.from(new Set(Object.values(groups)));
+  const date = (() => { const f = flat.find(([k, v]) => /(complet|finish|modif|updated)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v))); return f ? String(f[1]).slice(0, 10) : ""; })();
+  return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: String(sh.address || "").slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
+}
+const QUALITY_TO_INVOICE = (rec) => arofloFlat(rec, "", [], 0).some(([k, v]) => /sub.?status/i.test(k) && /^to\s*invoice$/i.test(String(v).trim()));
+// Reads AroFlo for tasks in the To Invoice substatus and adds the ones Quality has not seen. The way AroFlo is asked is found once and kept: a filter AroFlo honours when it does, otherwise the newest pages are read and checked here. What AroFlo answered is kept as a log the dashboard can show.
+async function qualitySweep(env, why) {
+  await qualityTables(env);
+  const steps = [];
+  const out = { ok: false, added: 0, found: 0 };
+  try {
+    if (!env.AROFLO_TOKEN) { steps.push("The AROFLO_TOKEN secret is not set on the Worker."); return out; }
+    const first = await qualityGet(env, "quality.sweep.first");
+    const goLive = first ? null : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    if (!first) await qualitySet(env, "quality.sweep.first", new Date().toISOString());
+    let recs = [];
+    let used = "";
+    const saved = await qualityGet(env, "quality.sweep.query");
+    const stale = saved && saved.value === "scan" && saved.at && Date.now() - Date.parse(String(saved.at).replace(" ", "T") + "Z") > 24 * 3600 * 1000;
+    const qs = [];
+    if (saved && saved.value && saved.value !== "scan") qs.push(saved.value);
+    else if (!saved || stale) ["?subStatus=To%20Invoice", "?substatus=To%20Invoice", "?subStatusName=To%20Invoice", "?status=To%20Invoice", "?filter=subStatus%3DTo%20Invoice"].forEach((q) => qs.push(q));
+    for (const q of qs) {
+      const r = await arofloGet(env, "/tasks" + q);
+      const list = r.ok ? arofloList(r.json) : null;
+      const good = !!list && list.length > 0 && list.every(QUALITY_TO_INVOICE);
+      steps.push(`GET /tasks${q} answered ${r.status}${list ? `, ${list.length} tasks${good ? ", all To Invoice" : ", not filtered"}` : ""}`);
+      if (good) {
+        used = q;
+        recs = list.slice();
+        const lastPage = arofloLastPage(arofloMeta(r.json), list.length) || 1;
+        for (let pg = 2; pg <= Math.min(lastPage, 6); pg++) {
+          const rp = await arofloGet(env, "/tasks" + q + "&page=" + pg);
+          const lp = rp.ok ? arofloList(rp.json) : null;
+          if (lp) recs = recs.concat(lp.filter(QUALITY_TO_INVOICE));
+        }
+        await qualitySet(env, "quality.sweep.query", q);
+        break;
+      }
+    }
+    if (!used) {
+      if (!saved || stale || saved.value !== "scan") await qualitySet(env, "quality.sweep.query", "scan");
+      const p1 = await arofloGet(env, "/tasks");
+      const l1 = p1.ok ? arofloList(p1.json) : null;
+      if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
+      const lastPage = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
+      steps.push(`No filter worked, so the newest pages are read and checked here. AroFlo has ${lastPage} page${lastPage === 1 ? "" : "s"} of tasks.`);
+      let seenField = false, scanned = 0;
+      const pages = lastPage > 1 ? [] : [l1];
+      for (let pg = lastPage; lastPage > 1 && pg >= 1 && pg > lastPage - 6; pg--) {
+        const rp = pg === 1 && l1 ? { ok: true, json: p1.json } : await arofloGet(env, "/tasks?page=" + pg);
+        const lp = rp.ok ? arofloList(rp.json) : null;
+        if (lp) pages.push(lp);
+        else steps.push(`Page ${pg} answered ${rp.status} with no list.`);
+      }
+      for (const lp of pages) for (const rec of lp) {
+        scanned++;
+        if (arofloFlat(rec, "", [], 0).some(([k]) => /sub.?status/i.test(k))) seenField = true;
+        if (QUALITY_TO_INVOICE(rec)) recs.push(rec);
+      }
+      steps.push(`${scanned} tasks checked. ${seenField ? "Tasks carry a substatus field." : "No task carried a substatus field, so To Invoice cannot be read from the list."}`);
+    }
+    out.found = recs.length;
+    const now = new Date().toISOString();
+    for (const rec of recs) {
+      const s = qualityShape(rec);
+      if (!s.id) continue;
+      const exists = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(s.id).first();
+      if (exists) continue;
+      const status = goLive && s.date && s.date < goLive ? "before" : goLive && !s.date ? "before" : "waiting";
+      await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'sweep', ?, ?)").bind(s.id, "QC" + s.id, s.name, s.client, s.address, s.plumber, status, now, now).run();
+      if (status === "waiting") out.added++;
+    }
+    steps.push(`${recs.length} To Invoice tasks found, ${out.added} new ${out.added === 1 ? "job" : "jobs"} added to the waiting list.`);
+    out.ok = true;
+  } catch (e) {
+    steps.push("The sweep stopped: " + String(e && e.message || e).slice(0, 200));
+  } finally {
+    try { await qualitySet(env, "quality.sweep.log", JSON.stringify({ at: new Date().toISOString(), why: why || "", steps })); } catch (e) { /* the log is only a help */ }
+  }
+  return out;
+}
+async function qualityRoutes(request, env, user, url) {
+  if (!url.pathname.startsWith("/api/quality")) return null;
+  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  await qualityTables(env);
+  const me = String(user.name || "").trim().split(/\s+/)[0] || "";
+  const now = new Date().toISOString();
+  if (url.pathname === "/api/quality/jobs" && request.method === "GET") {
+    const log = await qualityGet(env, "quality.sweep.log");
+    let last = 0;
+    try { last = Date.parse(JSON.parse(log && log.value || "{}").at) || 0; } catch (e) { last = 0; }
+    if (url.searchParams.get("refresh") === "1" || Date.now() - last > 4 * 60 * 1000) await qualitySweep(env, "dashboard");
+    const rows = ((await env.DB.prepare("SELECT id, ref, name, client, address, plumber, status, source, found_at, started_at, started_by, skipped_at, skipped_by, finished_at FROM quality_jobs WHERE status <> 'before' ORDER BY found_at DESC, rowid DESC LIMIT 500").all()).results) || [];
+    const hidden = await env.DB.prepare("SELECT COUNT(*) AS n FROM quality_jobs WHERE status = 'before'").first();
+    const lg = await qualityGet(env, "quality.sweep.log");
+    let sweep = null;
+    try { sweep = lg ? JSON.parse(lg.value) : null; } catch (e) { sweep = null; }
+    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? sweep : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+  }
+  if (request.method !== "POST") return reply(env, 404, { error: "not found" });
+  let b = {};
+  try { b = await request.json(); } catch (e) { b = {}; }
+  const id = String(b.id || b.number || "").trim();
+  if (!/^[A-Za-z0-9_.-]{1,40}$/.test(id)) return reply(env, 400, { error: "That job number is not valid" });
+  if (url.pathname === "/api/quality/skip") {
+    const r = await env.DB.prepare("UPDATE quality_jobs SET status = 'skipped', skipped_at = ?, skipped_by = ?, updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, me, now, id).run();
+    return reply(env, 200, { ok: !!(r.meta && r.meta.changes), worker: WORKER_BUILD });
+  }
+  if (url.pathname === "/api/quality/start") {
+    const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc);
+    const geo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    const r = await env.DB.prepare("UPDATE quality_jobs SET status = 'drafting', started_at = ?, started_by = ?, start_lat = ?, start_lng = ?, start_acc = ?, updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, me, geo ? lat : null, geo ? lng : null, Number.isFinite(acc) ? acc : null, now, id).run();
+    return reply(env, 200, { ok: !!(r.meta && r.meta.changes), worker: WORKER_BUILD });
+  }
+  if (url.pathname === "/api/quality/add") {
+    const have = await env.DB.prepare("SELECT id, status FROM quality_jobs WHERE id = ?").bind(id).first();
+    if (have) {
+      if (have.status === "before") await env.DB.prepare("UPDATE quality_jobs SET status = 'waiting', source = 'manual', updated_at = ? WHERE id = ?").bind(now, id).run();
+      return reply(env, 200, { ok: true, existing: have.status !== "before", worker: WORKER_BUILD });
+    }
+    const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(id)}`);
+    const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!j || !j.ok) return reply(env, 200, { ok: false, error: "That job was not found in AroFlo.", worker: WORKER_BUILD });
+    await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, '', 'waiting', 'manual', ?, ?)").bind(id, "QC" + id, String(j.taskName || "").slice(0, 120), String(j.client || "").slice(0, 120), String(j.address || "").slice(0, 300), now, now).run();
+    return reply(env, 200, { ok: true, worker: WORKER_BUILD });
+  }
+  return reply(env, 404, { error: "not found" });
+}
 async function incidentRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/incidents")) return null;
   const email = String(user.email || "").trim().toLowerCase();
@@ -9641,7 +9804,7 @@ export default {
     // A one minute trigger only tidies pictures out of the body of received email, and nothing else.
     if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
-    if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeExportTest(env).catch((e) => console.log("export test failed", String(e && e.message || e)))); ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("hold sweep failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeExportTest(env).catch((e) => console.log("export test failed", String(e && e.message || e)))); ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(qualitySweep(env, "cron").catch((e) => console.log("quality sweep failed", String(e && e.message || e)))); ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("hold sweep failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     // Every run checks the automatic timesheets and the payroll sweeps. The leave sync keeps its own schedule and is skipped on the half hourly one.
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
@@ -9798,6 +9961,8 @@ export default {
     if (mailReply) return mailReply;
     const arofloReply = await arofloRoutes(request, env, user, url);
     if (arofloReply) return arofloReply;
+    const qualityReply = await qualityRoutes(request, env, user, url);
+    if (qualityReply) return qualityReply;
 
     if (url.pathname === "/api/policies/acks" && request.method === "GET") {
       // The signed in person's own acknowledgements. The latest one for each policy.
