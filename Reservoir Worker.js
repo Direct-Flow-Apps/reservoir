@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w362";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w363";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7359,6 +7359,16 @@ async function todosTable(env) {
         const r = await env.DB.prepare("UPDATE todo_items SET ws = ?, updated_at = ? WHERE id LIKE 'qc-test-%'").bind(hit.name, now).run();
         await migMark(env, "todo_quality_component_v3", `${(r.meta && r.meta.changes) || 0} test cases moved`);
       }
+    }
+  } catch (e) { todosReady = false; }
+  // One time, 30 November 2026: the Quality steps and test cases are put in the order they are worked through, each test straight after the step it proves.
+  try {
+    if (!(await migDone(env, "todo_quality_component_v4"))) {
+      const now = new Date().toISOString();
+      const order = ["qc-step-01", "qc-test-t01", "qc-test-t02", "qc-step-02", "qc-test-t03", "qc-step-03", "qc-test-t04", "qc-step-04", "qc-test-t05", "qc-step-05", "qc-test-t06", "qc-step-06", "qc-test-t07", "qc-step-07", "qc-test-t25", "qc-step-08", "qc-step-09", "qc-test-t08", "qc-test-t09", "qc-step-10", "qc-test-t10", "qc-step-11", "qc-step-12", "qc-test-t12", "qc-test-t15", "qc-step-13", "qc-test-t11", "qc-step-14", "qc-test-t13", "qc-test-t14", "qc-step-15", "qc-test-t16", "qc-test-t18", "qc-test-t19", "qc-test-t27", "qc-step-16", "qc-test-t17", "qc-step-17", "qc-test-t20", "qc-step-18", "qc-test-t21", "qc-test-t22", "qc-step-19", "qc-test-t23", "qc-test-t24", "qc-step-20", "qc-test-t26", "qc-step-21", "qc-step-22"];
+      let n = 0;
+      for (let i = 0; i < order.length; i++) { const r = await env.DB.prepare("UPDATE todo_items SET ord = ?, updated_at = ? WHERE id = ?").bind(i + 1, now, order[i]).run(); n += (r.meta && r.meta.changes) || 0; }
+      await migMark(env, "todo_quality_component_v4", `${n} items ordered`);
     }
   } catch (e) { todosReady = false; }
 }
