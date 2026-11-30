@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w364";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w365";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8554,6 +8554,7 @@ const incidentOut = (r, full) => {
   return o;
 };
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
+const QUALITY_FROM = "2026-11-23";
 let qualityReady = false;
 async function qualityTables(env) {
   if (qualityReady) return;
@@ -8598,9 +8599,12 @@ async function qualitySweep(env, why) {
   const out = { ok: false, added: 0, found: 0 };
   try {
     if (!env.AROFLO_TOKEN) { steps.push("The AROFLO_TOKEN secret is not set on the Worker."); return out; }
-    const first = await qualityGet(env, "quality.sweep.first");
-    const goLive = first ? null : new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    if (!first) await qualitySet(env, "quality.sweep.first", new Date().toISOString());
+    // Quality starts from Monday 23.11.2026. Jobs found earlier that were held back by an older start date are cleared once so this sweep sorts them again.
+    const goLive = QUALITY_FROM;
+    if (!(await qualityGet(env, "quality.sweep.from"))) {
+      await env.DB.prepare("DELETE FROM quality_jobs WHERE status = 'before' AND source = 'sweep'").run();
+      await qualitySet(env, "quality.sweep.from", QUALITY_FROM);
+    }
     let recs = [];
     let used = "";
     const saved = await qualityGet(env, "quality.sweep.query");
@@ -8655,7 +8659,7 @@ async function qualitySweep(env, why) {
       if (!s.id) continue;
       const exists = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(s.id).first();
       if (exists) continue;
-      const status = goLive && s.date && s.date < goLive ? "before" : goLive && !s.date ? "before" : "waiting";
+      const status = s.date && s.date < goLive ? "before" : "waiting";
       await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'sweep', ?, ?)").bind(s.id, "QC" + s.id, s.name, s.client, s.address, s.plumber, status, now, now).run();
       if (status === "waiting") out.added++;
     }
