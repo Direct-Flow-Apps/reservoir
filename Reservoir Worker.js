@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w358";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w359";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3411,7 +3411,12 @@ async function burnettsParse(bytes) {
   const dm = dateText.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/);
   const mi = dm ? ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(dm[2].toLowerCase()) : -1;
   const neg = [near("Total Exc GST", 300), near("Total Inc GST", 300)].some((t) => /^\(.*\)$|^-|-$|CR$/i.test(String(t).trim())) || items.some((i) => /credit/i.test(i.t) && /note|tax credit/i.test(i.t));
-  if (neg || ex < 0 || inc < 0) return { credit: true };
+  if (neg || ex < 0 || inc < 0) {
+    // A credit note carries its own number and date; the amounts are read as positive figures so Xero can raise a supplier credit note. The original invoice is named in the line text ("Refund for Invoice:11110931").
+    const ref = (items.map((i) => i.t.match(/Refund for Invoice:?\s*(\d{4,})/i)).find((m) => m) || [])[1] || "";
+    const cEx = Math.abs(ex) || 0, cInc = Math.abs(inc) || 0, cGst = Math.abs(gst) || Math.round((cInc - cEx) * 100) / 100;
+    return { credit: true, refInv: ref, number: /^\d{4,}$/.test(number) ? number : "", date: dm && mi >= 0 ? `${dm[3]}-${String(mi + 1).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "", ex: cEx, gst: cGst, inc: cInc, read: { exT: near("Total Exc GST", 300), gstT: near("GST", 300), incT: near("Total Inc GST", 300) } };
+  }
   if (!/^\d{4,}$/.test(number) || !dm || mi < 0 || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
   return { number, date: `${dm[3]}-${String(mi + 1).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}`, ex, gst, inc, order: near("Cust Order #.", 380) };
 }
@@ -4279,11 +4284,26 @@ async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
   let attached = "";
   const at = await xf(env, `api.xro/2.0/CreditNotes/${cn.CreditNoteID}/Attachments/${encodeURIComponent(fileName)}`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes });
   if (!at.ok) attached = `PDF not attached (Xero ${at.status}: ${String(await at.text()).replace(/\s+/g, " ").slice(0, 120)})`;
-  const alloc = "";
+  // The credit is applied to the invoice it refunds, when that invoice is in Xero, approved and still owing. Only as much as the credit or the invoice has left is applied; anything that stops it is said in the note and the credit note stays in Xero unallocated.
+  let alloc = "";
+  if (parsed.refInv && cn.Status === "AUTHORISED") {
+    try {
+      const ir = await xf(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(`Type=="ACCPAY" AND InvoiceNumber=="${parsed.refInv}" AND Contact.ContactID==Guid("${contact.contact_id}")`)}`);
+      const inv = ir.ok ? (((await ir.json()).Invoices) || []).find((x) => x.Status !== "DELETED" && x.Status !== "VOIDED") : null;
+      if (!ir.ok) alloc = `not applied to invoice ${parsed.refInv} (Xero ${ir.status})`;
+      else if (!inv) alloc = `invoice ${parsed.refInv} is not in Xero, so the credit is not applied`;
+      else if (inv.Status !== "AUTHORISED" || !(Number(inv.AmountDue) > 0)) alloc = `invoice ${parsed.refInv} is ${inv.Status === "PAID" ? "already paid" : inv.Status.toLowerCase()}, so the credit is not applied`;
+      else {
+        const amount = Math.round(Math.min(Number(cn.RemainingCredit != null ? cn.RemainingCredit : cn.Total), Number(inv.AmountDue)) * 100) / 100;
+        const ar = await xf(env, `api.xro/2.0/CreditNotes/${cn.CreditNoteID}/Allocations`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ Allocations: [{ Invoice: { InvoiceID: inv.InvoiceID }, Amount: amount }] }) });
+        alloc = ar.ok ? `applied $${amount.toFixed(2)} to invoice ${parsed.refInv}` : `not applied to invoice ${parsed.refInv} (Xero ${ar.status}: ${String(await ar.text()).replace(/\s+/g, " ").slice(0, 100)})`;
+      }
+    } catch (e) { alloc = `not applied to invoice ${parsed.refInv} (${String(e && e.message || e).slice(0, 80)})`; }
+  }
   return { ok: true, status: cn.Status, id: cn.CreditNoteID, note: [status === "DRAFT" && why ? `left as draft (${why})` : "", `credit note ${xNumber}${reused ? ` (${reused} was used by a deleted credit note)` : ""}, total ${cn.Total}`, alloc, attached].filter(Boolean).join(". ") };
 }
 const INVOICE_MAIL_RULES = [
-  { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", parse: (b) => burnettsParse(b) },
+  { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
   { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
@@ -4664,8 +4684,13 @@ async function eomGenericStatement(bytes) {
   const rows = {};
   for (const i of items) (rows[`${i.page}|${Math.round(i.y / 3)}`] = rows[`${i.page}|${Math.round(i.y / 3)}`] || []).push(i);
   const lines = [];
+  // Payments we made to the supplier are not invoices or credits. A row whose type is Payment is left out, and so is everything under a "Payment Summary" heading, which repeats those payments (the page's y runs upward, so below the heading is a lower y).
+  const paySummary = {};
+  for (const i of items) if (/^payments?\s+(summary|history|received|details)$/i.test(i.t.trim()) && (paySummary[i.page] === undefined || i.y > paySummary[i.page])) paySummary[i.page] = i.y;
   for (const k of Object.keys(rows)) {
     const r = rows[k].sort((a, b) => a.x - b.x);
+    if (r.some((i) => /^payments?$/i.test(i.t.trim()))) continue;
+    if (paySummary[r[0].page] !== undefined && r[0].y < paySummary[r[0].page]) continue;
     const dateItem = r.find((i) => toDate(i.t));
     if (!dateItem) continue;
     const amounts = r.filter((i) => moneyRe.test(i.t.trim()));
