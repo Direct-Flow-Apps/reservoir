@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w370";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w372";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3927,8 +3927,9 @@ async function adamsonsParse(bytes) {
   if (isNeg(incT) || inc < 0 || items.some((i) => /credit note/i.test(i.t))) return { credit: true };
   const nk = idx((k) => t[k] === "Invoice" && t[k + 1] === "Number");
   const number = nk < 0 ? "" : t[nk + 2] || "";
-  const dk = idx((k) => t[k] === "Invoice" && t[k + 1] === "Date");
-  const dm = dk < 0 ? null : [t[dk + 2], t[dk + 3], t[dk + 4]];
+  // The day, month and year can arrive as separate items or with the month and year joined, so the date is read from the text after "Invoice Date".
+  const dtm = t.join(" ").match(/Invoice\s*Date\s*(\d{1,2})\s*([A-Za-z]{3})[A-Za-z]*\s*(\d{4})/i);
+  const dm = dtm ? [dtm[1], dtm[2], dtm[3]] : null;
   const mi = dm ? mon.indexOf(String(dm[1]).slice(0, 3).toLowerCase()) : -1;
   const due = ((t.join(" ").match(/Due\s*Date:\s*(\d{1,2})\s*([A-Za-z]{3})\s*(\d{4})/i)) || null);
   const dmi = due ? mon.indexOf(due[2].toLowerCase()) : -1;
@@ -8134,6 +8135,31 @@ async function tsAutoRun(env) {
   ["Tayler", "Andrew"].forEach((n, i) => { if (!people.some((p) => TS_AUTO_NAMES[i].test(String(p.name || "")))) out.push(`${n}: not found in the Xero payroll list with an email and an active status, so nothing is run for him.`); });
   return out;
 }
+// 6pm every Monday, anyone who has not submitted last week's timesheet is told to submit it. Once a week only, and anyone whose week is already waiting for approval, in Xero or submitted in Reservoir is left alone.
+async function tsMondayReminder(env) {
+  const now = tsMelbourne(new Date());
+  if (now.dow !== 1 || now.mins < 18 * 60 || now.mins >= 20 * 60) return;
+  await settingsTable(env);
+  const key = `ts.monday.reminder.${now.date}`;
+  if (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first()) return;
+  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'sending', 'Reservoir', datetime('now'))").bind(key).run();
+  await tsTables(env);
+  await timesheetDraftsTable(env);
+  const week = tsAddDays(now.date, -7);
+  const people = ((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || [];
+  const told = [];
+  for (const who of people) {
+    const email = String(who.email).toLowerCase();
+    if (await tsDuplicate(env, who.employee_id, email, week)) continue;
+    const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, tsAppKey(week)).first();
+    let period = null;
+    try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
+    if (period && period.status === "submitted") continue;
+    await notify(env, { to: email, kind: "timesheet", title: "Submit your timesheet", body: "Please submit your timesheet.", link: "timesheets", by: "Reminder" });
+    told.push(String(who.name || email));
+  }
+  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(told.length ? `reminded ${told.join(", ")}`.slice(0, 400) : "everyone had submitted", key).run();
+}
 async function tsSubmitRoutes(request, env, user, url, parts) {
   const rawEnv = Object.prototype.hasOwnProperty.call(env, "__callerTier") ? Object.getPrototypeOf(env) : env;
   const email = String(user.email || "").trim().toLowerCase();
@@ -9299,7 +9325,7 @@ async function invFindEmail(env, addr, folderId, msgKey, imid) {
   return err ? { err } : { m: null };
 }
 // Retry a failed invoice from scratch: forget what was sent, take the ERROR! tag off the email and run it again, Xero first. The line moves to the successful history, or stays under errors with the new reason.
-// A line gets one retry. If it fails, the line is flagged retried and the screen swaps the retry for a tick, so the invoice is entered by hand and ticked off.
+// A line can be retried as often as needed. Once a retry has failed the line is flagged retried and the screen shows a tick beside the retry, so the invoice can be entered by hand and ticked off.
 async function invRetry(env, actor, id) {
   await settingsTable(env);
   await invHistoryTable(env);
@@ -9903,6 +9929,7 @@ export default {
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
+    ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
     ctx.waitUntil(dailyOpsAlert(env).catch((e) => console.log("daily ops alert failed", String(e && e.message || e))));
     ctx.waitUntil(tsResendSalaried(env).catch((e) => console.log("resend salaried failed", String(e && e.message || e))));
