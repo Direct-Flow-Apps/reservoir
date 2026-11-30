@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.28-w355";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w356";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7085,10 +7085,19 @@ async function tsPushXero(env, sub) {
   const problem = add(picked.ordinaryItem, "ord", "ordinary") || add(picked.ot15Item, "ot15", "overtime under 2 hours") || add(picked.ot2Item, "ot2", "overtime over 2 hours");
   if (problem) return { fail: problem };
   const baseLines = lines.slice();
+  // A draft already in Xero for this week (started in Xero Me) is overwritten, not duplicated: its TimesheetID goes with the hours so Xero updates it. Anything past draft is left alone and reported.
+  let draftId = "";
+  const held = await xeroFetch(env, `payroll.xro/1.0/Timesheets?where=${encodeURIComponent(`EmployeeID=Guid("${sub.employee_id}")`)}&page=1`);
+  if (!held.ok) return { fail: `Could not check Xero for an existing timesheet. ${await xeroWhy(held)}` };
+  for (const t of ((await held.json()).Timesheets || [])) {
+    if (xeroDate(t.StartDate) !== sub.week_start) continue;
+    if (String(t.Status || "").toUpperCase() === "DRAFT") draftId = t.TimesheetID;
+    else if (String(t.Status || "").toUpperCase() !== "REJECTED") return { fail: "Xero already has a timesheet for that week that is past draft." };
+  }
   const send = async (status, withPh) => {
     const sendLines = withPh && phItem && phTotal > 0 ? [...baseLines, { EarningsRateID: phItem.EarningsRateID, NumberOfUnits: phUnits }] : baseLines;
     if (!sendLines.length) return { fail: "There are no hours to send." };
-    const body = [{ EmployeeID: sub.employee_id, StartDate: `${sub.week_start}T00:00:00`, EndDate: `${sub.week_end}T00:00:00`, Status: status, TimesheetLines: sendLines }];
+    const body = [{ ...draftId ? { TimesheetID: draftId } : {}, EmployeeID: sub.employee_id, StartDate: `${sub.week_start}T00:00:00`, EndDate: `${sub.week_end}T00:00:00`, Status: status, TimesheetLines: sendLines }];
     const r = await xeroFetch(env, "payroll.xro/1.0/Timesheets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) return { fail: await xeroWhy(r) };
     let j;
@@ -7137,7 +7146,7 @@ async function tsEmployee(env, email) {
 }
 async function tsDuplicate(env, employeeId, email, week) {
   await timesheetTable(env);
-  const inXero = await env.DB.prepare("SELECT id FROM xero_timesheets WHERE employee_id = ? AND start_date = ? AND (status IS NULL OR upper(status) <> 'REJECTED') LIMIT 1").bind(employeeId, week).first();
+  const inXero = await env.DB.prepare("SELECT id FROM xero_timesheets WHERE employee_id = ? AND start_date = ? AND (status IS NULL OR upper(status) NOT IN ('REJECTED', 'DRAFT')) LIMIT 1").bind(employeeId, week).first();
   if (inXero) return "Xero already has a timesheet for that week.";
   const mine = await env.DB.prepare("SELECT status FROM timesheet_submissions WHERE email = ? AND week_start = ? AND status IN ('pending','sent') LIMIT 1").bind(email, week).first();
   if (mine) return mine.status === "pending" ? "That week is already waiting for approval." : "That week has already been sent to Xero.";
