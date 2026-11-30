@@ -209,7 +209,7 @@ const toB64 = (buf) => {
   return btoa(out);
 };
 
-// Reads a stored file's details and which folder it sits in. Only files inside Fleet Management or Receipts are ever touched.
+// Reads a stored file's details and which folder it sits in. Only files inside Fleet Management or Finance / Receipts are ever touched.
 async function driveMeta(env, id) {
   const r = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${id}?select=id,name,file,parentReference`);
   if (!r.ok) return null;
@@ -219,7 +219,7 @@ async function driveMeta(env, id) {
   try { path = decodeURIComponent(path); } catch (e) { /* keep as is */ }
   const i = path.indexOf("root:/");
   m.folder = i >= 0 ? path.slice(i + 6) : "";
-  if (!(m.folder.startsWith("Fleet Management/") || m.folder.startsWith("Receipts/"))) return null;
+  if (!(m.folder.startsWith("Fleet Management/") || m.folder.startsWith("Finance/Receipts/"))) return null;
   return m;
 }
 
@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w359";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w360";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11007,7 +11007,7 @@ export default {
           if (bytes.byteLength > MAX_UPLOAD) return reply(env, 413, { error: "file too large" });
           const stamp = `${(row.po_number || "PPE").replace(/[^A-Za-z0-9-]/g, "")}-${profileKey(row.name) || "staff"}-${fileName}`;
           let item;
-          try { item = await uploadToSharePoint(env, ["Receipts", "PPE"], stamp, bytes, request.headers.get("Content-Type"), false); }
+          try { item = await uploadToSharePoint(env, ["Finance", "Receipts", "PPE"], stamp, bytes, request.headers.get("Content-Type"), false); }
           catch (e) { console.log("ppe receipt upload failed", String(e && e.message || e)); return reply(env, 502, { error: "The receipt could not be uploaded" }); }
           await env.DB.prepare("UPDATE ppe_orders SET receipt_item = ? WHERE id = ?").bind(item.id || "", row.id).run();
           await markReceived();
@@ -11559,7 +11559,7 @@ export default {
       try {
         const meta = await driveMeta(env, xm[1]);
         if (!meta) return reply(env, 404, { error: "not found", detail: "the file is no longer in SharePoint or its id is not valid", worker: WORKER_BUILD });
-        if (meta.folder.startsWith("Receipts/Reimbursements") && user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+        if (meta.folder.startsWith("Finance/Receipts/Reimbursements") && user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
         await sendToXero(env, user, meta, await request.arrayBuffer());
         // Remember when and for whom a reimbursement went, so the draft bill Xero makes can be given that person as its contact.
         try { await receiptMarkSent(env, xm[1]); } catch (e) { /* the send already worked */ }
@@ -11663,7 +11663,7 @@ export default {
       if (!bytes.byteLength) return reply(env, 400, { error: "empty file" });
       if (bytes.byteLength > MAX_UPLOAD) return reply(env, 413, { error: "file too large" });
       try {
-        const item = await uploadToSharePoint(env, ["Receipts", kind], fileName, bytes, request.headers.get("Content-Type"), false);
+        const item = await uploadToSharePoint(env, ["Finance", "Receipts", kind], fileName, bytes, request.headers.get("Content-Type"), false);
         return reply(env, 200, { itemId: item.id, name: item.name || fileName });
       } catch (e) {
         return reply(env, 502, { error: "upload failed" });
