@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w365";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w366";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8555,6 +8555,8 @@ const incidentOut = (r, full) => {
 };
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
 const QUALITY_FROM = "2026-11-23";
+// Only Rough In, Fit Off and Appliances tasks are audited.
+const QUALITY_STAGE = /^(rough[\s-]?in|fit[\s-]?off|appliances)\b/i;
 let qualityReady = false;
 async function qualityTables(env) {
   if (qualityReady) return;
@@ -8656,7 +8658,7 @@ async function qualitySweep(env, why) {
     const now = new Date().toISOString();
     for (const rec of recs) {
       const s = qualityShape(rec);
-      if (!s.id) continue;
+      if (!s.id || !QUALITY_STAGE.test(s.name)) continue;
       const exists = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(s.id).first();
       if (exists) continue;
       const status = s.date && s.date < goLive ? "before" : "waiting";
@@ -8672,6 +8674,47 @@ async function qualitySweep(env, why) {
   }
   return out;
 }
+// Seed data: Rough In, Fit Off and Appliances tasks completed in the last two weeks, added once as waiting jobs marked source "seed" so they can be cleared again. AroFlo is read newest pages first and checked here, because the list filters are unproven.
+async function qualitySeed(env) {
+  await qualityTables(env);
+  const steps = [];
+  const out = { ok: false, added: 0 };
+  try {
+    if (!env.AROFLO_TOKEN) { steps.push("The AROFLO_TOKEN secret is not set on the Worker."); return out; }
+    const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    const p1 = await arofloGet(env, "/tasks");
+    const l1 = p1.ok ? arofloList(p1.json) : null;
+    if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
+    const lastPage = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
+    const recs = [];
+    for (let pg = lastPage; pg >= 1 && pg > lastPage - 15; pg--) {
+      const rp = pg === 1 ? { ok: true, json: p1.json } : await arofloGet(env, "/tasks?page=" + pg);
+      const lp = rp.ok ? arofloList(rp.json) : null;
+      if (!lp) { steps.push(`Page ${pg} answered ${rp.status} with no list.`); continue; }
+      lp.forEach((rec) => recs.push(rec));
+    }
+    let checked = 0, stage = 0, done = 0;
+    const now = new Date().toISOString();
+    for (const rec of recs) {
+      checked++;
+      const s = qualityShape(rec);
+      if (!s.id || !QUALITY_STAGE.test(s.name)) continue;
+      stage++;
+      const complete = arofloFlat(rec, "", [], 0).some(([k, v]) => /status/i.test(k) && !/sub.?status/i.test(k) && /^complet/i.test(String(v).trim()));
+      if (!complete || (s.date && s.date < since)) continue;
+      done++;
+      const r = await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'waiting', 'seed', ?, ?)").bind(s.id, "QC" + s.id, s.name, s.client, s.address, s.plumber, now, now).run();
+      if (r.meta && r.meta.changes) out.added++;
+    }
+    steps.push(`Seed: ${checked} tasks checked over ${Math.min(lastPage, 15)} newest pages, ${stage} were Rough In, Fit Off or Appliances, ${done} completed in the last two weeks, ${out.added} added.`);
+    out.ok = true;
+  } catch (e) {
+    steps.push("The seed stopped: " + String(e && e.message || e).slice(0, 200));
+  } finally {
+    try { await qualitySet(env, "quality.seed.log", JSON.stringify({ at: new Date().toISOString(), steps })); } catch (e) { /* the log is only a help */ }
+  }
+  return out;
+}
 async function qualityRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/quality")) return null;
   if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
@@ -8682,13 +8725,23 @@ async function qualityRoutes(request, env, user, url) {
     const log = await qualityGet(env, "quality.sweep.log");
     let last = 0;
     try { last = Date.parse(JSON.parse(log && log.value || "{}").at) || 0; } catch (e) { last = 0; }
+    if (!(await qualityGet(env, "quality.seed.done"))) {
+      await qualitySet(env, "quality.seed.done", new Date().toISOString());
+      await qualitySeed(env);
+    }
     if (url.searchParams.get("refresh") === "1" || Date.now() - last > 4 * 60 * 1000) await qualitySweep(env, "dashboard");
     const rows = ((await env.DB.prepare("SELECT id, ref, name, client, address, plumber, status, source, found_at, started_at, started_by, skipped_at, skipped_by, finished_at FROM quality_jobs WHERE status <> 'before' ORDER BY found_at DESC, rowid DESC LIMIT 500").all()).results) || [];
     const hidden = await env.DB.prepare("SELECT COUNT(*) AS n FROM quality_jobs WHERE status = 'before'").first();
     const lg = await qualityGet(env, "quality.sweep.log");
+    let seedSteps = [];
+    try { const sl = await qualityGet(env, "quality.seed.log"); seedSteps = sl ? JSON.parse(sl.value).steps || [] : []; } catch (e) { seedSteps = []; }
     let sweep = null;
     try { sweep = lg ? JSON.parse(lg.value) : null; } catch (e) { sweep = null; }
-    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? sweep : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? (sweep ? { ...sweep, steps: (sweep.steps || []).concat(seedSteps) } : sweep) : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+  }
+  if (url.pathname === "/api/quality/clear-seed" && request.method === "POST") {
+    const r = await env.DB.prepare("DELETE FROM quality_jobs WHERE source = 'seed'").run();
+    return reply(env, 200, { ok: true, removed: (r.meta && r.meta.changes) || 0, worker: WORKER_BUILD });
   }
   if (request.method !== "POST") return reply(env, 404, { error: "not found" });
   let b = {};
