@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w367";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w368";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7017,33 +7017,53 @@ async function arofloRoutes(request, env, user, url) {
       const taskNameF = nameFlat.find(([k]) => /^(taskName|name|title|summary|description)$/i.test(k)) || nameFlat.find(([k]) => /(^|\.)(taskName|title|summary)$/i.test(k));
       return reply(env, 200, { ok: true, collection: coll, id, taskName: taskNameF ? String(taskNameF[1]).slice(0, 200) : "", description: (() => { const d = nameFlat.find(([k]) => /(^|\.)(description|details|summary|jobDescription|taskDescription)$/i.test(k) && !/(photo|document|note)/i.test(k)); return d ? String(d[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""; })(), number: shape.number || want, client: bestName ? String(bestName[1]) : shape.client, address: siteAddress || shape.address, fields: jobFlat.slice(0, 120), notes: subs.notes || [], documents: subs.documents || subs.attachments || subs.files || subs.photos || [], haveNotes: !!subs.notes, haveDocs: !!(subs.documents || subs.attachments || subs.files || subs.photos), steps, worker: WORKER_BUILD });
     }
-    // One task pulled raw, every field AroFlo sends for it. Reads the single task record and also finds the same task inside the list, because the two can carry different fields.
+    // One task pulled raw, every field AroFlo sends for it. AroFlo does not look a task up by its task number, so the list is searched for the number, then the task is read again by the id AroFlo gave it.
     if (url.pathname === "/api/aroflo/task-fields") {
       const want = String(url.searchParams.get("number") || "").trim();
       if (!want || !/^[A-Za-z0-9_.-]{1,40}$/.test(want)) return reply(env, 400, { error: "Enter a task number" });
       const steps = [];
       const out = { ok: false, detail: null, listed: null, steps, worker: WORKER_BUILD };
-      const idOf = (rec) => String(rec && (rec.id ?? rec.taskId ?? rec.ID) || "");
-      const numOf = (rec) => arofloShape(rec).number;
-      const r = await arofloGet(env, `/tasks/${encodeURIComponent(want)}`);
-      steps.push(`GET /tasks/${want} answered ${r.status}`);
-      if (r.ok && r.json && typeof r.json === "object") {
-        const rec = (r.json.data && typeof r.json.data === "object" && !Array.isArray(r.json.data)) ? r.json.data : r.json;
-        out.detail = arofloFlat(rec, "", [], 0).map(([k, v]) => [k, String(v).slice(0, 400)]);
-      }
+      const NUMBER_KEY = /(number|num|no|ref|code|id)$/i;
+      const findMatch = (list) => {
+        for (const rec of list) {
+          const flat = arofloFlat(rec, "", [], 0);
+          const m = flat.find(([k, v]) => NUMBER_KEY.test(k) && String(v).trim() === want);
+          if (m) return { rec, flat, key: m[0] };
+        }
+        return null;
+      };
       const first = await arofloGet(env, "/tasks");
       const l0 = first.ok ? arofloList(first.json) : null;
-      if (l0) {
-        const lastPage = arofloLastPage(arofloMeta(first.json), l0.length) || 1;
-        let hit = l0.find((x) => numOf(x) === want || idOf(x) === want);
-        for (let pg = lastPage; !hit && pg >= 1 && pg > lastPage - 12 && lastPage > 1; pg--) {
-          const rp = await arofloGet(env, `/tasks?page=${pg}`);
-          const lp = rp.ok ? arofloList(rp.json) : null;
-          if (lp) hit = lp.find((x) => numOf(x) === want || idOf(x) === want);
+      if (!l0) {
+        steps.push(`GET /tasks answered ${first.status} with no list`);
+        return reply(env, 200, out);
+      }
+      const lastPage = arofloLastPage(arofloMeta(first.json), l0.length) || 1;
+      const sample = l0[0] ? arofloFlat(l0[0], "", [], 0).filter(([k]) => NUMBER_KEY.test(k)).map(([k, v]) => `${k}=${String(v).slice(0, 40)}`).join(", ") : "";
+      steps.push(`GET /tasks answered ${first.status}, ${l0.length} tasks on page 1, ${lastPage} pages`);
+      steps.push(`First task on page 1 carries these number fields: ${sample || "none"}`);
+      let hit = findMatch(l0), scanned = 1;
+      const order = [];
+      for (let a = 2, b = lastPage; a <= b; a++, b--) { order.push(a); if (b > a) order.push(b); }
+      for (let k = 0; !hit && k < order.length && scanned < 60; k += 6) {
+        const batch = order.slice(k, k + 6);
+        const rs = await Promise.all(batch.map((pg) => arofloGet(env, `/tasks?page=${pg}`)));
+        scanned += batch.length;
+        for (const rp of rs) { const lp = rp.ok ? arofloList(rp.json) : null; if (lp && !hit) hit = findMatch(lp); }
+      }
+      steps.push(hit ? `Found in the task list, matched on the field ${hit.key}, after reading ${scanned} pages` : `Not found in the task list after reading ${scanned} of ${lastPage} pages`);
+      if (hit) {
+        out.listed = hit.flat.map(([k, v]) => [k, String(v).slice(0, 400)]);
+        const tid = String(hit.rec.id ?? hit.rec.taskId ?? hit.rec.ID ?? "");
+        if (tid) {
+          const r = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
+          steps.push(`GET /tasks/${tid} answered ${r.status}`);
+          if (r.ok && r.json && typeof r.json === "object") {
+            const rec = (r.json.data && typeof r.json.data === "object" && !Array.isArray(r.json.data)) ? r.json.data : r.json;
+            out.detail = arofloFlat(rec, "", [], 0).map(([k, v]) => [k, String(v).slice(0, 400)]);
+          }
         }
-        steps.push(`The task list was searched${hit ? " and the task was found" : " and the task was not found"}`);
-        if (hit) out.listed = arofloFlat(hit, "", [], 0).map(([k, v]) => [k, String(v).slice(0, 400)]);
-      } else steps.push(`GET /tasks answered ${first.status} with no list`);
+      }
       out.ok = !!(out.detail || out.listed);
       return reply(env, 200, out);
     }
