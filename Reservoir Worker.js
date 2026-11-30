@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w357";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w358";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7880,6 +7880,19 @@ async function tsOfficeRoute(env, user) {
   const byWeek = new Map();
   for (const r of latest.values()) { if (!byWeek.has(r.week_start)) byWeek.set(r.week_start, []); byWeek.get(r.week_start).push(r); }
   const filed = (week) => !!filedEnd && tsAddDays(week, 6) <= filedEnd;
+  // What each person typed in for the week (start, finish and unpaid break), copied straight from their own timesheet so the director sees exactly what they see.
+  const draftBy = new Map();
+  try {
+    await timesheetDraftsTable(env);
+    const keys = [...new Set([...byWeek.keys(), ...[...xeroBy.keys()].map((k) => k.split("|")[1]), lastMonday].map(tsAppKey))];
+    const ds = ((await env.DB.prepare(`SELECT email, week_start, data FROM timesheet_drafts WHERE week_start IN (${keys.map(() => "?").join(",")})`).bind(...keys).all()).results) || [];
+    for (const d of ds) { try { draftBy.set(`${String(d.email).toLowerCase()}|${d.week_start}`, JSON.parse(d.data)); } catch (e) { /* a damaged draft is skipped */ } }
+  } catch (e) { /* the screen shows hours only */ }
+  const withDetail = (c, week) => {
+    const per = c.state === "notsubmitted" || String(c.id).startsWith("xero:") ? null : draftBy.get(`${String(c.email).toLowerCase()}|${tsAppKey(week)}`);
+    if (!per || !Array.isArray(per.days)) return c;
+    return { ...c, days: c.days.map((d, i) => { const pd = per.days[i] || {}; return { ...d, entries: Array.isArray(pd.entries) ? pd.entries.map((e) => ({ id: String(e.id || ""), start: Number(e.start) || 0, end: Number(e.end) || 0 })) : [], breakMins: Number(pd.breakMins) || 0 }; }) };
+  };
   const card = (r, who) => {
     if (!r) return { id: "", name: who.name, email: who.email, state: "notsubmitted", total: 0, days: [], auto: "", error: "" };
     const out = tsRowOut(r);
@@ -7897,9 +7910,9 @@ async function tsOfficeRoute(env, user) {
       if (r) used.add(r.id);
       const xr = !r && xeroBy.get(`${who.email}|${week}`);
       if (!r && !xr && who.casual) continue;
-      cards.push({ ...(xr ? xeroCard(xr, who) : card(r, who)), name: who.name });
+      cards.push({ ...withDetail(xr ? xeroCard(xr, who) : card(r, who), week), name: who.name });
     }
-    rows.filter((r) => !used.has(r.id)).forEach((r) => cards.push(card(r, { name: r.name || r.email, email: r.email })));
+    rows.filter((r) => !used.has(r.id)).forEach((r) => cards.push(withDetail(card(r, { name: r.name || r.email, email: r.email }), week)));
     return { week, weekEnd: tsAddDays(week, 6), payDate: tsAddDays(week, 10), cards };
   };
   const weeks = new Set(byWeek.keys());
