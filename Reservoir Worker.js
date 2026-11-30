@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w374";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w375";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8144,26 +8144,26 @@ async function invReopenAdamsons(env) {
   const r = await env.DB.prepare("UPDATE invoice_history SET status = 'error', manual = 0, retried = 0, detail = 'The PDF could not be read.' WHERE manual = 1 AND (number = '20262183' OR (supplier LIKE '%Adamson%' AND at >= datetime('now', '-2 days')))").run();
   await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(`reopened ${(r.meta && r.meta.changes) || 0} line`, key).run();
 }
-// One time only: Chad Lyons submitted his timesheet before he started using Reservoir, so his latest waiting week goes back to a draft for Tayler to check and submit again. A week already sent to Xero is left alone.
+// One time only: Chad Lyons's timesheet for 23.11.2026 to 29.11.2026 goes back to a draft so Tayler can check it and submit it again. Reservoir's copy is reset and its waiting or sent record is removed. A timesheet Xero already holds is not touched.
 async function tsReopenChad(env) {
   await settingsTable(env);
   await tsTables(env);
   await timesheetDraftsTable(env);
-  const key = "timesheets.reopen.chad.20261201";
+  const key = "timesheets.reopen.chad.20261123";
   if (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first()) return;
   await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'looking', 'Reservoir', datetime('now'))").bind(key).run();
-  const sub = await env.DB.prepare("SELECT id, email, week_start FROM timesheet_submissions WHERE status = 'pending' AND (lower(email) LIKE 'chad%' OR lower(name) LIKE 'chad%') ORDER BY week_start DESC LIMIT 1").first();
-  if (!sub) { await env.DB.prepare("UPDATE app_settings SET detail = 'no waiting timesheet found' WHERE key = ?").bind(key).run(); return; }
-  const draft = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(sub.email, tsAppKey(sub.week_start)).first();
+  const week = "2026-11-23";
+  const draft = await env.DB.prepare("SELECT email, data FROM timesheet_drafts WHERE lower(email) LIKE 'chad%' AND week_start = ?").bind(tsAppKey(week)).first();
+  if (!draft) { await env.DB.prepare("UPDATE app_settings SET detail = 'no saved week found' WHERE key = ?").bind(key).run(); return; }
   let period = null;
-  try { period = draft ? JSON.parse(draft.data) : null; } catch (e) { period = null; }
-  if (period) {
-    period.status = "draft";
-    delete period.approval; delete period.submittedAt; delete period.xeroStatus; delete period.note;
-    await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), sub.email, tsAppKey(sub.week_start)).run();
-  }
-  await env.DB.prepare("DELETE FROM timesheet_submissions WHERE id = ?").bind(sub.id).run();
-  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(`week ${sub.week_start} back to draft${period ? "" : " (no saved draft found)"}`, key).run();
+  try { period = JSON.parse(draft.data); } catch (e) { period = null; }
+  if (!period) { await env.DB.prepare("UPDATE app_settings SET detail = 'saved week could not be read' WHERE key = ?").bind(key).run(); return; }
+  const was = String(period.status || "");
+  period.status = "draft";
+  delete period.approval; delete period.submittedAt; delete period.xeroStatus; delete period.note;
+  await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), draft.email, tsAppKey(week)).run();
+  const gone = await env.DB.prepare("DELETE FROM timesheet_submissions WHERE lower(email) = lower(?) AND week_start = ?").bind(draft.email, week).run();
+  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(`week ${week} was ${was || "blank"}, now draft, ${(gone.meta && gone.meta.changes) || 0} record removed`, key).run();
 }
 // 6pm every Monday, anyone who has not submitted last week's timesheet is told to submit it. Once a week only, and anyone whose week is already waiting for approval, in Xero or submitted in Reservoir is left alone.
 async function tsMondayReminder(env) {
