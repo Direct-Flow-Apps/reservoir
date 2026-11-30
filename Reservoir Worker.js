@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w361";
+const WORKER_BUILD = "Reservoir-Worker-2026.11.30-w362";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7348,6 +7348,17 @@ async function todosTable(env) {
         await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES (?, ?, ?, '', ?, '', NULL, 0, ?, '', 'Tayler', ?, ?)").bind(r[0], r[1], r[2], ws, o, today, now).run();
       }
       await migMark(env, "todo_quality_component_v2", `${rows.length} items added`);
+    }
+  } catch (e) { todosReady = false; }
+  // One time, 30 November 2026: the Quality test cases move into the Quality Component workspace so the plan steps and tests sit in one list.
+  try {
+    if (!(await migDone(env, "todo_quality_component_v3"))) {
+      const now = new Date().toISOString();
+      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) = 'quality component'").first();
+      if (hit && hit.name) {
+        const r = await env.DB.prepare("UPDATE todo_items SET ws = ?, updated_at = ? WHERE id LIKE 'qc-test-%'").bind(hit.name, now).run();
+        await migMark(env, "todo_quality_component_v3", `${(r.meta && r.meta.changes) || 0} test cases moved`);
+      }
     }
   } catch (e) { todosReady = false; }
 }
