@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w368";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w369";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8605,6 +8605,7 @@ const incidentOut = (r, full) => {
 };
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
 const QUALITY_FROM = "2026-11-23";
+const QUALITY_PAGES = 20;
 // Only Rough In, Fit Off and Appliances tasks are audited.
 const QUALITY_STAGE = /^(rough[\s-]?in|fit[\s-]?off|appliances)\b/i;
 let qualityReady = false;
@@ -8643,8 +8644,14 @@ function qualityShape(rec) {
   const date = (() => { const f = flat.find(([k, v]) => /(complet|finish|modif|updated)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v))); return f ? String(f[1]).slice(0, 10) : ""; })();
   return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: String(sh.address || "").slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
 }
-const QUALITY_TO_INVOICE = (rec) => arofloFlat(rec, "", [], 0).some(([k, v]) => /sub.?status/i.test(k) && /^to\s*invoice$/i.test(String(v).trim()));
-// Reads AroFlo for tasks in the To Invoice substatus and adds the ones Quality has not seen. The way AroFlo is asked is found once and kept: a filter AroFlo honours when it does, otherwise the newest pages are read and checked here. What AroFlo answered is kept as a log the dashboard can show.
+// A task Quality picks up: In Progress with the substatus To Invoice. AroFlo writes substatus names with a leading dash, such as "- To Invoice".
+const QUALITY_READY = (rec) => {
+  const flat = arofloFlat(rec, "", [], 0);
+  const status = flat.find(([k]) => /^status$/i.test(k));
+  const sub = flat.find(([k]) => /^substatus\.name$/i.test(k));
+  return !!status && /^in[\s_]?progress$/i.test(String(status[1]).trim()) && !!sub && /^[-\s]*to\s*invoice$/i.test(String(sub[1]).trim());
+};
+// Reads the newest AroFlo task pages for In Progress tasks with the substatus To Invoice and adds the ones Quality has not seen. What AroFlo answered is kept in the sweep log so the screen can show it.
 async function qualitySweep(env, why) {
   await qualityTables(env);
   const steps = [];
@@ -8657,53 +8664,32 @@ async function qualitySweep(env, why) {
       await env.DB.prepare("DELETE FROM quality_jobs WHERE status = 'before' AND source = 'sweep'").run();
       await qualitySet(env, "quality.sweep.from", QUALITY_FROM);
     }
-    let recs = [];
-    let used = "";
-    const saved = await qualityGet(env, "quality.sweep.query");
-    const stale = saved && saved.value === "scan" && saved.at && Date.now() - Date.parse(String(saved.at).replace(" ", "T") + "Z") > 24 * 3600 * 1000;
-    const qs = [];
-    if (saved && saved.value && saved.value !== "scan") qs.push(saved.value);
-    else if (!saved || stale) ["?subStatus=To%20Invoice", "?substatus=To%20Invoice", "?subStatusName=To%20Invoice", "?status=To%20Invoice", "?filter=subStatus%3DTo%20Invoice"].forEach((q) => qs.push(q));
-    for (const q of qs) {
-      const r = await arofloGet(env, "/tasks" + q);
-      const list = r.ok ? arofloList(r.json) : null;
-      const good = !!list && list.length > 0 && list.every(QUALITY_TO_INVOICE);
-      steps.push(`GET /tasks${q} answered ${r.status}${list ? `, ${list.length} tasks${good ? ", all To Invoice" : ", not filtered"}` : ""}`);
-      if (good) {
-        used = q;
-        recs = list.slice();
-        const lastPage = arofloLastPage(arofloMeta(r.json), list.length) || 1;
-        for (let pg = 2; pg <= Math.min(lastPage, 6); pg++) {
-          const rp = await arofloGet(env, "/tasks" + q + "&page=" + pg);
-          const lp = rp.ok ? arofloList(rp.json) : null;
-          if (lp) recs = recs.concat(lp.filter(QUALITY_TO_INVOICE));
-        }
-        await qualitySet(env, "quality.sweep.query", q);
-        break;
-      }
-    }
-    if (!used) {
-      if (!saved || stale || saved.value !== "scan") await qualitySet(env, "quality.sweep.query", "scan");
-      const p1 = await arofloGet(env, "/tasks");
-      const l1 = p1.ok ? arofloList(p1.json) : null;
-      if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
-      const lastPage = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
-      steps.push(`No filter worked, so the newest pages are read and checked here. AroFlo has ${lastPage} page${lastPage === 1 ? "" : "s"} of tasks.`);
-      let seenField = false, scanned = 0;
-      const pages = lastPage > 1 ? [] : [l1];
-      for (let pg = lastPage; lastPage > 1 && pg >= 1 && pg > lastPage - 6; pg--) {
-        const rp = pg === 1 && l1 ? { ok: true, json: p1.json } : await arofloGet(env, "/tasks?page=" + pg);
+    // AroFlo lists tasks newest first, so the newest pages are page 1 onward. They are read in small groups and every task is checked here.
+    const recs = [];
+    const p1 = await arofloGet(env, "/tasks");
+    const l1 = p1.ok ? arofloList(p1.json) : null;
+    if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
+    const lastPage = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
+    const readTo = Math.min(lastPage, QUALITY_PAGES);
+    const pages = [l1];
+    for (let pg = 2; pg <= readTo; pg += 5) {
+      const batch = [];
+      for (let q = pg; q < pg + 5 && q <= readTo; q++) batch.push(q);
+      const rs = await Promise.all(batch.map((q) => arofloGet(env, "/tasks?page=" + q)));
+      rs.forEach((rp, i) => {
         const lp = rp.ok ? arofloList(rp.json) : null;
         if (lp) pages.push(lp);
-        else steps.push(`Page ${pg} answered ${rp.status} with no list.`);
-      }
-      for (const lp of pages) for (const rec of lp) {
-        scanned++;
-        if (arofloFlat(rec, "", [], 0).some(([k]) => /sub.?status/i.test(k))) seenField = true;
-        if (QUALITY_TO_INVOICE(rec)) recs.push(rec);
-      }
-      steps.push(`${scanned} tasks checked. ${seenField ? "Tasks carry a substatus field." : "No task carried a substatus field, so To Invoice cannot be read from the list."}`);
+        else steps.push(`Page ${batch[i]} answered ${rp.status} with no list.`);
+      });
     }
+    let scanned = 0, inProgress = 0;
+    for (const lp of pages) for (const rec of lp) {
+      scanned++;
+      const st = arofloFlat(rec, "", [], 0).find(([k]) => /^status$/i.test(k));
+      if (st && /^in[\s_]?progress$/i.test(String(st[1]).trim())) inProgress++;
+      if (QUALITY_READY(rec)) recs.push(rec);
+    }
+    steps.push(`The newest ${readTo} of ${lastPage} pages were read. ${scanned} tasks checked, ${inProgress} In Progress.`);
     out.found = recs.length;
     const now = new Date().toISOString();
     for (const rec of recs) {
@@ -8715,7 +8701,7 @@ async function qualitySweep(env, why) {
       await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'sweep', ?, ?)").bind(s.id, "QC" + s.id, s.name, s.client, s.address, s.plumber, status, now, now).run();
       if (status === "waiting") out.added++;
     }
-    steps.push(`${recs.length} To Invoice tasks found, ${out.added} new ${out.added === 1 ? "job" : "jobs"} added to the waiting list.`);
+    steps.push(`${recs.length} In Progress tasks with the substatus To Invoice found, ${out.added} new ${out.added === 1 ? "job" : "jobs"} added to the waiting list.`);
     out.ok = true;
   } catch (e) {
     steps.push("The sweep stopped: " + String(e && e.message || e).slice(0, 200));
