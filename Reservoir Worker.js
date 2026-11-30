@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w376";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w377";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4452,6 +4452,33 @@ async function approvalScan(env, boxes) {
   }
   return { added, info };
 }
+// True when a JPEG carries camera details: its Exif block holds the camera make or model. The picture arrives as base64, and only its first 64 KB is read, which is where the Exif block sits.
+function jpegHasCamera(b64) {
+  try {
+    const text = String(b64 || "").slice(0, 87380);
+    const bin = atob(text.slice(0, text.length - (text.length % 4)));
+    const u = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    if (u[0] !== 0xFF || u[1] !== 0xD8) return false;
+    let p = 2;
+    while (p + 4 < u.length && u[p] === 0xFF) {
+      const marker = u[p + 1];
+      const len = (u[p + 2] << 8) | u[p + 3];
+      if (marker === 0xE1 && u[p + 4] === 0x45 && u[p + 5] === 0x78 && u[p + 6] === 0x69 && u[p + 7] === 0x66) {
+        const t = p + 10;
+        const le = u[t] === 0x49;
+        const r16 = (o) => le ? u[o] | (u[o + 1] << 8) : (u[o] << 8) | u[o + 1];
+        const r32 = (o) => le ? (u[o] | (u[o + 1] << 8) | (u[o + 2] << 16) | (u[o + 3] << 24)) >>> 0 : ((u[o] << 24) | (u[o + 1] << 16) | (u[o + 2] << 8) | u[o + 3]) >>> 0;
+        const ifd = t + r32(t + 4);
+        const count = r16(ifd);
+        for (let i = 0; i < count; i++) { const tag = r16(ifd + 2 + i * 12); if (tag === 0x010F || tag === 0x0110) return true; }
+        return false;
+      }
+      if (marker === 0xDA || len < 2) return false;
+      p += 2 + len;
+    }
+  } catch (e) { /* not readable, so it is treated as a graphic */ }
+  return false;
+}
 async function mailGraph(env, address, qs) {
   // qs is a path inside the mailbox, or the full next page link Graph handed back.
   const target = qs.startsWith(GRAPH + "/") ? qs : `/users/${encodeURIComponent(address)}${qs}`;
@@ -5301,7 +5328,7 @@ async function mailRoutes(request, env, user, url) {
       const m = r.json || {};
       const html = !!(m.body && String(m.body.contentType || "").toLowerCase() === "html");
       let shown = String((m.body && m.body.content) || "").slice(0, 1500000);
-      // Big pictures sitting in the body of the current email (not the quoted trail, not small logos) are taken out of the view and listed as attachments called Attachment 1, Attachment 2. Nothing is changed in Exchange. Replies build their trail from this cleaned view, so the pictures stay out of reply trails. Everybody.
+      // Camera photos sitting in the body of the current email (not the quoted trail) are taken out of the view and listed as attachments called Attachment 1, Attachment 2. A camera photo is a JPEG carrying camera details (the make or model of the camera). Logos, banners, signatures and other graphics have none and stay where they are. Nothing is changed in Exchange. Replies build their trail from this cleaned view, so the pictures stay out of reply trails. Everybody.
       const movedPics = [];
       if (html && !m.isDraft && /<img/i.test(shown)) {
         const cutAt = shown.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
@@ -5309,12 +5336,12 @@ async function mailRoutes(request, env, user, url) {
         const rest = cutAt >= 0 ? shown.slice(cutAt) : "";
         let n = (m.attachments || []).filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
         try {
-          const big = (m.attachments || []).filter((x) => Number(x.size || 0) >= 30000 && /^image\//i.test(String(x.contentType || "")) && x.isInline).slice(0, 10);
+          const big = (m.attachments || []).filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10);
           const cids = new Map();
           for (const a of big) {
-            let g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}?$select=id,contentId`);
-            if (!g.ok) g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`);
-            const c = g.ok && g.json ? String(g.json.contentId || "").replace(/^<|>$/g, "") : "";
+            const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`);
+            if (!g.ok || !g.json || !jpegHasCamera(g.json.contentBytes)) continue;
+            const c = String(g.json.contentId || "").replace(/^<|>$/g, "");
             if (c) cids.set(c, a);
           }
           for (const tag of (top.match(/<img\b[^>]*>/gi) || [])) {
@@ -6136,13 +6163,16 @@ async function picClean(env) {
           if (/^cid:/i.test(src)) {
             const cid = src.slice(4).replace(/^<|>$/g, "");
             const a = atts.find((x) => String(x.contentId || "").replace(/^<|>$/g, "") === cid);
-            if (a && a.size >= 30000 && /^image\//i.test(a.contentType || "")) { jobs.push({ a, tag }); newTop = newTop.replace(tag, ""); }
+            if (a && a.size >= 30000 && /^image\/jpe?g$/i.test(a.contentType || "")) {
+              const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(a.id)}`);
+              if (g.ok && g.json && jpegHasCamera(g.json.contentBytes)) { jobs.push({ a, tag }); newTop = newTop.replace(tag, ""); }
+            }
           } else if (/^data:image\//i.test(src) && src.length > 40000) {
             const mm = src.match(/^data:(image\/[a-z+.-]+);base64,(.+)$/i);
-            if (mm) { jobs.push({ data: mm[2], type: mm[1], tag }); newTop = newTop.replace(tag, ""); }
+            if (mm && /^image\/jpe?g$/i.test(mm[1]) && jpegHasCamera(mm[2])) { jobs.push({ data: mm[2], type: mm[1], tag }); newTop = newTop.replace(tag, ""); }
           }
         }
-        if (!jobs.length) { await mark("only small pictures"); continue; }
+        if (!jobs.length) { await mark("no camera photos"); continue; }
         const patch = await mailDo(env, addr, `/messages/${encodeURIComponent(m.id)}`, "PATCH", { body: { contentType: "html", content: newTop + rest } });
         if (!patch.ok) { await mark("body edit refused " + patch.status); continue; }
         let made = 0;
