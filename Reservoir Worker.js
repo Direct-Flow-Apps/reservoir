@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w380";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w381";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9268,10 +9268,10 @@ async function tsXeroPullSchedule(env) {
   if (now.date >= "2026-10-26") await xeroPullOnce(env, "oneoff.contacts_pull_20261026", "One off contacts pull", contactsPullFn);
   if (now.dow >= 1 && now.dow <= 5 && now.mins >= 18 * 60 && now.mins < 19 * 60) await xeroPullOnce(env, `sweep.contacts_pull.${now.date}`, "Weekday contacts pull", contactsPullFn);
 }
-// ---- Accounts mailbox invoice pickup. Supplier emails are moved into the accPay Sweep folder the moment they arrive (inbox rules this Worker creates), Microsoft pings the Worker for each one, and the Worker makes the bill in Xero, then sends it to AroFlo, marks it read and archives it. Xero goes first and nothing is sent to AroFlo unless the bill is in, so a failed invoice has gone nowhere. There is no email to Xero fallback. A failed invoice stays in the accPay Sweep folder tagged ERROR! and is fixed from Reservoir (Retry); a credit or an email with no PDF goes back to the inbox. The half hourly cron is the backstop for a missed ping. ----
-// The folder the accounts payable sweep works from. Found by name ignoring case and spaces, so only the spelling "accPay Sweep" is needed.
-const INV_FOLDER_KEY = "accpaysweep";
-const INV_FOLDER_LABEL = "accPay Sweep";
+// ---- Accounts mailbox invoice pickup. Supplier emails are moved into the Weir Sweep folder the moment they arrive (inbox rules this Worker creates), Microsoft pings the Worker for each one, and the Worker makes the bill in Xero, then sends it to AroFlo, marks it read and archives it. Xero goes first and nothing is sent to AroFlo unless the bill is in, so a failed invoice has gone nowhere. There is no email to Xero fallback. A failed invoice stays in the Weir Sweep folder tagged ERROR! and is fixed from Reservoir (Retry); a credit or an email with no PDF goes back to the inbox. The half hourly cron is the backstop for a missed ping. ----
+// The folder the accounts payable sweep works from. Found by name ignoring case and spaces, so either "Weir Sweep" or the old "Weir Sweep" is found.
+const INV_FOLDER_KEYS = ["weirsweep", "accpaysweep"];
+const INV_FOLDER_LABEL = "Weir Sweep";
 const invHash = (s) => { s = String(s); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const invRulesSorted = () => [...INVOICE_MAIL_RULES].sort((a, b) => a.name.localeCompare(b.name));
 let invFolderCache = "";
@@ -9382,7 +9382,7 @@ async function invFolderId(env, addr) {
   const q = "?$top=100&$select=id,displayName";
   for (const path of ["/mailFolders", "/mailFolders/inbox/childFolders"]) {
     const r = await mailGraph(env, addr, path + q);
-    const f = r.ok && r.json && r.json.value && r.json.value.find((x) => String(x.displayName || "").toLowerCase().replace(/\s+/g, "") === INV_FOLDER_KEY);
+    const f = r.ok && r.json && r.json.value && r.json.value.find((x) => INV_FOLDER_KEYS.includes(String(x.displayName || "").toLowerCase().replace(/\s+/g, "")));
     if (f && f.id) { invFolderCache = f.id; return f.id; }
   }
   return "";
@@ -9485,9 +9485,9 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
   }
   return { ok: true, found: true, subject: String(hit.subject || "").slice(0, 120), received: hit.receivedDateTime || "", items, archived, failed: failed.join(". ") };
 }
-// The email behind a failed invoice, for a retry. Read from the accPay Sweep folder only: by the email's own id when the history line has it, then by looking through the folder.
+// The email behind a failed invoice, for a retry. Read from the Weir Sweep folder only: by the email's own id when the history line has it, then by looking through the folder.
 async function invFindEmail(env, addr, folderId, msgKey, imid) {
-  if (!folderId) return { err: "The accPay Sweep folder could not be found in the Accounts mailbox." };
+  if (!folderId) return { err: "The Weir Sweep folder could not be found in the Accounts mailbox." };
   const sel = "$select=subject,receivedDateTime,categories,from,internetMessageId,parentFolderId";
   const same = (m) => invHash(m.internetMessageId || m.id) === msgKey;
   const look = async (path) => { const r = await mailGraph(env, addr, path); return r.ok ? { m: ((r.json && r.json.value) || []).find(same) || null } : { err: mailWhy(r) }; };
@@ -9526,7 +9526,7 @@ async function invRetry(env, actor, id) {
     const found = await invFindEmail(env, addr, folderId, msgKey, row.imid);
     if (found.err) return stop(found.err);
     const hit = found.m;
-    if (!hit) return stop("The email for this invoice is not in the accPay Sweep folder.");
+    if (!hit) return stop("The email for this invoice is not in the Weir Sweep folder.");
     const rule = invMatchRule(hit);
     if (!rule) return stop("No supplier rule matches that email any more.");
     const cats = (hit.categories || []).filter((c) => String(c).toLowerCase() !== "error!");
@@ -9552,7 +9552,7 @@ async function invRetry(env, actor, id) {
 }
 // A Samios credit note email. The Credits button does only these; the automatic runs and the normal invoice press do them along with the invoices.
 const invIsCreditMail = (m, rule) => !!(rule && rule.creditNotes && /credit note/i.test(String(m.subject || "")));
-// Emails waiting in the accPay Sweep folder, matched to a supplier rule, in supplier order (A to Z). creditsOnly gives just the credit notes.
+// Emails waiting in the Weir Sweep folder, matched to a supplier rule, in supplier order (A to Z). creditsOnly gives just the credit notes.
 async function invFolderHits(env, addr, folderId, creditsOnly) {
   const f = "receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true";
   const r = await mailGraph(env, addr, `/mailFolders/${folderId}/messages?$top=50&$select=subject,receivedDateTime,categories,from,internetMessageId&$filter=${encodeURIComponent(f)}&$orderby=receivedDateTime desc`);
@@ -9569,7 +9569,7 @@ async function invFolderHits(env, addr, folderId, creditsOnly) {
   hits.sort((a, b) => a.rule.name.localeCompare(b.rule.name) || String(a.m.receivedDateTime).localeCompare(String(b.m.receivedDateTime)));
   return { err: "", hits };
 }
-// The Worker's own run (a Microsoft ping or the half hourly backstop). Does up to max emails from the accPay Sweep folder.
+// The Worker's own run (a Microsoft ping or the half hourly backstop). Does up to max emails from the Weir Sweep folder.
 async function invMailSweep(env, max) {
   if (!env.AROFLO_BILLS_EMAIL) return;
   const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
@@ -9619,7 +9619,7 @@ async function invSubscribe(env) {
   if (r.ok && j.id) await save(j.id);
   else console.log("mail subscription failed", r.status, JSON.stringify(j).slice(0, 300));
 }
-// The server side rules that move supplier mail into the accPay Sweep folder as it arrives. Needs MailboxSettings.ReadWrite on the Reservoir Directories app. Done again only when the rules or folder change.
+// The server side rules that move supplier mail into the Weir Sweep folder as it arrives. Needs MailboxSettings.ReadWrite on the Reservoir Directories app. Done again only when the rules or folder change.
 async function invRulesSync(env) {
   if (!env.GRAPH_CLIENT_SECRET) return;
   await settingsTable(env);
@@ -10155,7 +10155,7 @@ export default {
     if (earlyUrl.pathname === "/api/app/push" && request.method === "GET") return reply(env, 200, { force: APP_FORCE_UPDATE });
     if (earlyUrl.pathname === "/api/ping" && request.method === "GET") return reply(env, 200, { worker: WORKER_BUILD, xeroMe: true, xeroStaff: true });
     if (earlyUrl.pathname === "/api/invoices/notify" && request.method === "POST") {
-      // Microsoft pings here when mail lands in the accPay Sweep folder. The first call after the registration is made carries a validation token that must be echoed back.
+      // Microsoft pings here when mail lands in the Weir Sweep folder. The first call after the registration is made carries a validation token that must be echoed back.
       const vt = earlyUrl.searchParams.get("validationToken");
       if (vt) return new Response(vt, { status: 200, headers: { "Content-Type": "text/plain" } });
       try {
@@ -11960,7 +11960,7 @@ export default {
     }
 
     if (url.pathname === "/api/invoices/mailbox" && request.method === "POST") {
-      // Do the next waiting supplier email in the Accounts mailbox: first the accPay Sweep folder, then the inbox (A to Z by supplier). One email per press.
+      // Do the next waiting supplier email in the Accounts mailbox: first the Weir Sweep folder, then the inbox (A to Z by supplier). One email per press.
       if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
       if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
       if (!env.AROFLO_BILLS_EMAIL) return reply(env, 501, { error: "not set", detail: "AROFLO_BILLS_EMAIL is not set on the Worker" });
