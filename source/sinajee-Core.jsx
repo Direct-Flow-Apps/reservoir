@@ -1,11 +1,9 @@
-// sinajee-Core-2026.12.02-v2
+// sinajee-Core-2026.12.02-v3
 // Core: sign in, access tiers, lock screen, menu, header, footer, shared look, Team Home, Hub, Sandbox and Development, shared Worker services, and the main app
 import { createPortal as rxCreatePortal } from "react-dom";
-import { createRoot as rxCreateRoot } from "react-dom/client";
-import * as SNJ_CORE from "./sinajee-Core.jsx";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-// Shared registry. Each component file adds the names the main app needs, then Core starts the app.
+// Shared registry. Each component file adds the names the main app needs, then the build starts the app.
 export var RSV = {};
 
 
@@ -11171,16 +11169,3 @@ function Reservoir() {
 
 export default Reservoir;
 
-// Boot. Core shares itself with the component files, loads each component's own js file listed in sinajee-components.json, then starts the app.
-if (typeof window !== "undefined") {
-  window.__SNJ = SNJ_CORE;
-  window.__SNJ_LIB = { React, createPortal: rxCreatePortal };
-  window.__rxPortal = (t, e, n) => rxCreatePortal(t, e, n);
-  const snjFail = (why) => { window.rsvErr = String(why); if (typeof window.rsvShow === "function") window.rsvShow(); };
-  const snjScript = (file) => new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = "/" + file; s.onload = resolve; s.onerror = () => reject(new Error("Could not load " + file)); document.body.appendChild(s); });
-  fetch("/sinajee-components.json", { cache: "no-store" })
-    .then((r) => { if (!r.ok) throw new Error("Component list " + r.status); return r.json(); })
-    .then((list) => Promise.all(Object.keys(list.components).map((k) => snjScript(list.components[k]))))
-    .then(() => { rxCreateRoot(document.getElementById("root")).render(React.createElement(Reservoir)); })
-    .catch(snjFail);
-}
