@@ -3181,13 +3181,15 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     busy && !wide && !asked && jsx("div", { style: { fontSize: 13, color: MX.grey, margin: "20px 0" }, children: "Reading the folder" }, "busy"),
     asked && (busy || searchMore || msgs.length > 0) && jsx(MxCard, { "data-search-status": "1", role: "status", "aria-live": "polite", style: { marginTop: 0, marginBottom: 12, padding: "10px 14px", backgroundColor: MX_URGENT_BG, border: `2px solid ${MX.red}` }, children: jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }, children: [
       jsx("style", { children: "@keyframes mxspin { to { transform: rotate(360deg); } }" }),
-      jsxs("div", { style: { minWidth: 0, fontSize: 11, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }, children: [
-        busy || searchMore ? jsx("span", { style: { width: 11, height: 11, boxSizing: "border-box", borderRadius: "50%", border: "2px solid rgba(0,0,0,0.12)", borderTopColor: MX.red, display: "inline-block", animation: "mxspin 0.8s linear infinite" } }) : null,
-        jsx("span", { style: { fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: MX.red }, children: busy || searchMore ? `Searching${scope === "quick" && searchWhere ? " " + searchWhere : scope === "full" ? " Every Folder" : ""}:` : "Search Complete:" }),
-        jsx("span", { style: { fontSize: 13.5, color: MX.ink }, children: `${msgsExact.length} Found${msgsLoose.length ? `, ${msgsLoose.length} Not Exact` : ""}` })
+      jsxs("div", { style: { minWidth: 0, fontSize: 11, display: "flex", alignItems: "center", gap: 8 }, children: [
+        busy || searchMore ? jsx("span", { style: { width: 11, height: 11, flexShrink: 0, boxSizing: "border-box", borderRadius: "50%", border: "2px solid rgba(0,0,0,0.12)", borderTopColor: MX.red, display: "inline-block", animation: "mxspin 0.8s linear infinite" } }) : null,
+        jsxs("div", { style: { minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }, children: [
+          jsx("span", { style: { fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: MX.red }, children: busy || searchMore ? `Searching${scope === "quick" && searchWhere ? " " + searchWhere : scope === "full" ? " Every Folder" : ""}:` : "Search Complete:" }),
+          jsx("span", { style: { color: MX.ink }, children: `${msgsExact.length} Found${msgsLoose.length ? `, ${msgsLoose.length} Not Exact` : ""}` })
+        ] })
       ] }),
       jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }, children: [
-        scope === "quick" && !busy && !searchMore ? jsx("button", { type: "button", "aria-label": "Full Search, every folder", title: "Full Search, every folder", onClick: runFull, style: { width: 36, height: 36, margin: 0, padding: 0, borderRadius: 10, border: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_Folder, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }) }) : null,
+        scope === "quick" && !busy && !searchMore ? jsx(MxCircle, { Icon: L_Folder, aria: "Full Search, every folder", onClick: runFull }) : null,
         jsx(MxSortBtn, { k: qSort, rev: false, onKey: (v) => setQSort(v), onRev: () => {}, showTo: false, byFolder: scope === "quick" })
       ] })
     ] }) }, "sstatus"),
