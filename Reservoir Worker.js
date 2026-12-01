@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w385";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w386";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4482,7 +4482,12 @@ async function galvinsRead(doc) {
   pg.forEach((p, i) => {
     const t = p.it.find((q) => /^Tax Invoice:\s*\d+/i.test(q.t.trim()));
     const cr = p.it.find((q) => /^(tax )?credit( note)?\b/i.test(q.t.trim()));
-    if (t) invs.push({ number: t.t.match(/(\d+)/)[1], pages: [i], credit: false });
+    const prev = invs[invs.length - 1];
+    if (t) {
+      // The second and later pages of one invoice repeat "Tax Invoice: number" at the top, so the same number as the invoice before is the same invoice.
+      const number = t.t.match(/(\d+)/)[1];
+      if (prev && !prev.credit && prev.number === number) prev.pages.push(i); else invs.push({ number, pages: [i], credit: false });
+    }
     else if (cr && !invs.length) invs.push({ number: "", pages: [i], credit: true });
     else if (invs.length) invs[invs.length - 1].pages.push(i);
   });
