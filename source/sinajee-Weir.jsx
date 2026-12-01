@@ -2352,6 +2352,29 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     setTimeout(forceBody, 0);
   };
   const entryFocus = () => { if (!mouseIn.current) forceBody(); };
+  // Each line is checked once. The answer for a line is kept, so a check only sends the lines that are new or changed, and a line being checked is never sent twice.
+  const lineMemo = useRef(new Map());
+  const mxFixLines = (texts, spacing) => {
+    const memo = lineMemo.current;
+    const key = (t) => spacing + "|" + t;
+    const need = [...new Set(texts.filter((t) => t.trim() && !memo.has(key(t))))];
+    if (need.length) {
+      const call = mailApi.act("fixlines", { id: reply || kind === "forward" ? box : from, lines: need, spacing });
+      need.forEach((t, i) => {
+        const p = call.then((r) => {
+          if (!r || r.ok === false || !Array.isArray(r.lines)) { const e = new Error("fixlines"); e.userMsg = (r && r.error) || "The correction tool could not run just now."; throw e; }
+          return typeof r.lines[i] === "string" ? r.lines[i] : t;
+        });
+        memo.set(key(t), p);
+        p.catch(() => { if (memo.get(key(t)) === p) memo.delete(key(t)); });
+      });
+    }
+    return Promise.all(texts.map((t) => (t.trim() ? memo.get(key(t)) : t))).then((lines) => ({ ok: true, lines, changed: lines.filter((l, i) => l !== texts[i]).length }));
+  };
+  // Lines that have just been corrected are already right, so they are never checked again.
+  const mxKnow = (lines) => {
+    lines.forEach((l) => String(l).split("\n").forEach((piece) => { if (piece.trim()) [0, 1].forEach((sp) => { if (!lineMemo.current.has(sp + "|" + piece)) lineMemo.current.set(sp + "|" + piece, Promise.resolve(piece)); }); }));
+  };
   const fixBody = () => {
     const el = ed.current;
     if (fixBusy || !el) return;
@@ -2361,28 +2384,21 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     setFixBusy(true);
     // Line spacing rules (paragraph splitting, blank line tidy) are being tested on Tayler's sign in only. Everybody else gets spelling, grammar and punctuation only.
     const spacingOn = /tayler\s+reid/i.test(`${(MAIL_ME.ent && MAIL_ME.ent.first) || ""} ${(MAIL_ME.ent && MAIL_ME.ent.last) || ""} ${MAIL_ME.fullName || ""} ${MAIL_ME.name || ""}`);
-    mailApi.act("fixlines", { id: reply || kind === "forward" ? box : from, lines: ls.map((l) => l.text), spacing: spacingOn ? 1 : 0 }).then((r) => {
+    mxFixLines(ls.map((l) => l.text), spacingOn ? 1 : 0).then((r) => {
       setFixBusy(false);
-      if (!r || r.ok === false) { setErr((r && r.error) || "The correction tool could not run just now."); return; }
-      mxSetLines(ls, r.lines || []);
+      mxSetLines(ls, r.lines);
+      mxKnow(r.lines);
       mxCapFirst(el);
       if (spacingOn) { mxTidy(el); mxSingleGaps(el); }
       fixedSig.current = mxLines(el).map((l) => l.text).join("\n");
       try { el.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
       if (!r.changed) setErr("Nothing needed correcting.");
-    }).catch(() => { setFixBusy(false); setErr("The correction tool could not run just now."); });
+    }).catch((e) => { setFixBusy(false); setErr((e && e.userMsg) || "The correction tool could not run just now."); });
   };
-  // The writing check runs while the email is being written, a moment after typing stops, so Send finds the answer already waiting. Each distinct text is checked once.
-  const pre = useRef({ sig: "", p: null });
+  // The writing check runs while the email is being written, a moment after typing stops, so Send finds the answer already waiting.
+  const preSig = useRef("");
   const preIdle = useRef({ sig: "", at: 0 });
-  const mxCheck = (cur) => {
-    const sig = cur.join("\n");
-    if (pre.current.p && pre.current.sig === sig) return pre.current.p;
-    const p = mailApi.act("fixlines", { id: reply || kind === "forward" ? box : from, lines: cur });
-    pre.current = { sig, p };
-    p.catch(() => { if (pre.current.p === p) pre.current = { sig: "", p: null }; });
-    return p;
-  };
+  const mxCheck = (cur) => mxFixLines(cur, 0);
   const preTick = useRef(null);
   preTick.current = () => {
     const el = ed.current;
@@ -2391,11 +2407,11 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     if (!cur.length) return;
     cur[0] = cur[0].replace(/^(\s*)([a-z])/, (m, a, b) => a + b.toUpperCase());
     const sig = cur.join("\n");
-    if (sig === fixedSig.current || sig === pre.current.sig) return;
+    if (sig === fixedSig.current || sig === preSig.current) return;
     if (sig !== preIdle.current.sig) { preIdle.current = { sig, at: Date.now() }; return; }
-    if (Date.now() - preIdle.current.at >= 1500) mxCheck(cur);
+    if (Date.now() - preIdle.current.at >= 600) { preSig.current = sig; mxCheck(cur).catch(() => { if (preSig.current === sig) preSig.current = ""; }); }
   };
-  useEffect(() => { const t = setInterval(() => preTick.current && preTick.current(), 700); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => preTick.current && preTick.current(), 250); return () => clearInterval(t); }, []);
   const send = () => {
     if (!ready || busy) return;
     if (when && new Date(when).getTime() < Date.now() + 60000) { setErr("Pick a send time that is still ahead."); return; }
