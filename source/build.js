@@ -1,11 +1,11 @@
 // sinajee build: combines the ten JSX files into one js file.
-// usage: node build.js <out dir> live|preview <bundle name, e.g. Full-Reservoir-2026.12.02-v1> ["one line note of what changed"]
+// usage: node build.js <out dir> live|preview <bundle name, e.g. Reservoir-2026.12.02-v1> ["one line note of what changed"]
 // live sets PREVIEW_BYPASS_AUTH to false. preview leaves it true. The bundle name is written into APP_VERSION.
 // Versions: a file's version goes up once per live build, and only if the file changed since the last live build. The note is added to the change log in the header of each file that went up. Preview builds never touch the files.
 const fs = require("fs"), path = require("path");
 const esbuild = require("esbuild");
 const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
-if (!out || !["live", "preview"].includes(mode) || !/^Full-Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || "")) { console.error("usage: node build.js <out dir> live|preview Full-Reservoir-YYYY.MM.DD-vN"); process.exit(1); }
+if (!out || !["live", "preview"].includes(mode) || !/^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || "")) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN"); process.exit(1); }
 const crypto = require("crypto");
 const ALL = ["Core", "Weir", "Quality", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ".");

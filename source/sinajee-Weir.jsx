@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.02-v1
+// sinajee-Weir-2026.12.02-v2
+// log sinajee-Weir-2026.12.02-v2: Bundle named Reservoir-date-vN, update check follows
 // Weir Mail: mail API, shell, list, reading pane, compose, EmailBox
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -1240,7 +1241,7 @@ function MxSettingsPanel({ onClose, onChange }) {
       jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Contact Approvals" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: "New senders waiting for you to approve, change or skip." })] }),
       jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: MX.ink, style: { flexShrink: 0 } })
     ] }, "apv"),
-    sub ? null : jsx("div", { key: "ver", style: { fontSize: 12, color: MX.grey, marginTop: 10, paddingTop: 10, textAlign: "center" }, children: String(APP_VERSION).replace(/^Full-Reservoir-/, "").replace("-", " ") })
+    sub ? null : jsx("div", { key: "ver", style: { fontSize: 12, color: MX.grey, marginTop: 10, paddingTop: 10, textAlign: "center" }, children: String(APP_VERSION).replace(/^Reservoir-/, "").replace("-", " ") })
   ] }) });
 }
 

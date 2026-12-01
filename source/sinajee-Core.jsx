@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.02-v3
+// sinajee-Core-2026.12.02-v4
+// log sinajee-Core-2026.12.02-v4: Bundle named Reservoir-date-vN, update check follows
 // Core: sign in, access tiers, lock screen, menu, header, footer, shared look, Team Home, Hub, Sandbox and Development, shared Worker services, and the main app
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -7205,7 +7206,7 @@ var SANDBOX_ACC = { ground: "#2B2B2B", main: "#FFFFFF", light: "#FFFFFF", dark: 
 function DevelopmentHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
-  const ver = String(APP_VERSION).replace(/^Full-Reservoir-/, "");
+  const ver = String(APP_VERSION).replace(/^Reservoir-/, "");
   return jsxs("div", { style: SCREEN_COL, children: [jsx(TopBar, { title: `Development ${ver}` }), jsxs("div", { style: HOME_BODY, children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
@@ -10449,7 +10450,7 @@ export async function weirUpdateNow() {
   try {
     const res = await fetch(`${window.location.pathname}?chk=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return "error";
-    const m = (await res.text()).match(/src="\/?(Full-Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
+    const m = (await res.text()).match(/src="\/?(Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
     if (!m) return "error";
     if (m[1] === APP_VERSION) return "current";
     if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
@@ -10542,7 +10543,7 @@ function useAutoUpdate() {
         if (!res.ok) return;
         try { localStorage.setItem("weirUpdChecked", today); } catch (e) {}
         const html = await res.text();
-        const m = html.match(/src="\/?(Full-Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
+        const m = html.match(/src="\/?(Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
         if (m) m[0] = m[1];
         if (!m || m[0] === APP_VERSION) return;
         UPDATE_STATE.pending = true;
