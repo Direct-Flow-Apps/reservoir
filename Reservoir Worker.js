@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w379";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w380";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6559,8 +6559,29 @@ async function arofloRoutes(request, env, user, url) {
       };
       const email = String(user.email || "").toLowerCase();
       const first = String(user.name || "").split(/\s+/)[0].toLowerCase();
+      const disc = await arofloDiscover(env);
+      const known = [];
+      disc.forEach((d) => (d.paths || []).forEach((q) => { if (/user|schedul|overhead|timesheet|org|calendar|leave/i.test(q)) known.push(q); }));
+      log.push(known.length ? `AroFlo lists these routes: ${known.join(", ").slice(0, 900)}` : "AroFlo did not publish a route list.");
+      let orgId = "";
+      for (const p of ["/organisations", "/organizations", "/orgs", "/organisation", "/me", "/account"]) {
+        const r = await call("GET", p);
+        log.push(`GET ${p} answered ${r.status}${r.status === 200 ? ": " + r.text.slice(0, 200) : ""}`);
+        if (r.status !== 200) continue;
+        const flat = arofloFlat(r.json, "", [], 0);
+        const hit = flat.find(([k]) => /(^|\.)(orgId|organisationId|organizationId|id)$/i.test(k));
+        if (hit) { orgId = String(hit[1]); log.push(`Found orgId ${orgId} from ${p}.`); break; }
+      }
+      if (!orgId) {
+        const t = await call("GET", "/tasks");
+        const flat = t.json ? arofloFlat(arofloList(t.json) && arofloList(t.json)[0] || t.json, "", [], 0) : [];
+        const hit = flat.find(([k]) => /org/i.test(k));
+        log.push(`GET /tasks answered ${t.status}. Org fields: ${flat.filter(([k]) => /org/i.test(k)).map(([k, v]) => k + "=" + v).join(", ") || "none"}`);
+        if (hit) orgId = String(hit[1]);
+      }
       let uid = "";
-      for (const p of ["/users", "/users?page=1", "/staff", "/people"]) {
+      const oq = orgId ? "orgId=" + encodeURIComponent(orgId) : "";
+      for (const p of ["/users" + (oq ? "?" + oq : ""), "/users?" + (oq ? oq + "&" : "") + "page=1"]) {
         const r = await call("GET", p);
         log.push(`GET ${p} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
         if (r.status !== 200) continue;
@@ -6571,7 +6592,8 @@ async function arofloRoutes(request, env, user, url) {
       }
       if (!uid) { log.push("Could not find the user in AroFlo, so nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
       let oid = "";
-      for (const p of ["/overheads", "/timesheetoverheads", "/timesheets/overheads", "/timesheet-overheads"]) {
+      for (const p0 of ["/overheads", "/timesheetoverheads", "/timesheets/overheads", "/timesheet-overheads"]) {
+        const p = p0 + (oq ? "?" + oq : "");
         const r = await call("GET", p);
         log.push(`GET ${p} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
         if (r.status !== 200) continue;
@@ -6592,7 +6614,8 @@ async function arofloRoutes(request, env, user, url) {
       if (!oid) log.push("No Annual Leave overhead id found. Trying the creates anyway by name.");
       for (const [m, p, b] of tries) {
         if (!oid) { delete b.overheadId; delete b.overhead; b.overheadName = "Annual Leave"; }
-        const r = await call(m, p, b);
+        if (orgId) b.orgId = orgId;
+        const r = await call(m, p + (orgId && m === "POST" ? "?orgId=" + encodeURIComponent(orgId) : ""), b);
         log.push(`${m} ${p} answered ${r.status}: ${r.text.slice(0, 260)}`);
         if (r.status >= 200 && r.status < 300) { done = true; log.push("AroFlo accepted this one. Check the AroFlo calendar for " + day + "."); break; }
       }
