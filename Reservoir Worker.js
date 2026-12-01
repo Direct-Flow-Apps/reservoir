@@ -4660,7 +4660,7 @@ async function galvinsSplit(bytes) {
 
 const INVOICE_MAIL_RULES = [
   { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
-  { name: "Galvins", fromDomain: "galvins.com.au", subject: "", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
+  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
   { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
