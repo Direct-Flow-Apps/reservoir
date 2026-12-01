@@ -4397,7 +4397,7 @@ function pdfBalanced(t, key) {
   const r = t.slice(j).match(/^(\d+ \d+ R)/);
   return r ? r[1] : "";
 }
-async function pdfPageText(doc, n) {
+async function galPageText(doc, n) {
   const d = doc.dictOf(n) || "";
   const c = d.match(/\/Contents\s*(\[[^\]]*\]|\d+ \d+ R)/);
   let out = "";
@@ -4468,7 +4468,7 @@ const galvinsDate = (t) => { const m = String(t).trim().match(/^(\d{1,2})\/(\d{1
 // Every invoice in a Galvins PDF: number, dates, purchase order, lines, charges and totals. Returns null when the PDF is not a Galvins invoice or does not add up.
 async function galvinsRead(doc) {
   const pg = [];
-  for (const n of doc.pages) { const txt = await pdfPageText(doc, n); pg.push({ n, txt, it: pdfRuns(txt) }); }
+  for (const n of doc.pages) { const txt = await galPageText(doc, n); pg.push({ n, txt, it: pdfRuns(txt) }); }
   if (!pg.length) return null;
   const invs = [];
   pg.forEach((p, i) => {
