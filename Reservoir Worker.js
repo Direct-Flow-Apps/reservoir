@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w381";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w382";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4328,8 +4328,339 @@ async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
   }
   return { ok: true, status: cn.Status, id: cn.CreditNoteID, note: [status === "DRAFT" && why ? `left as draft (${why})` : "", `credit note ${xNumber}${reused ? ` (${reused} was used by a deleted credit note)` : ""}, total ${cn.Total}`, alloc, attached].filter(Boolean).join(". ") };
 }
+// ---- Galvins Plumbing Supplies. Their invoice PDF holds several invoices (one per page or more), and the delivery fee sits in a "Miscellaneous Charges" box instead of a line, so the invoice does not add up in AroFlo. Each invoice is cut out on its own. One with a charge is rebuilt for AroFlo with the charge as a line, no footer and a DFP internal note; the untouched original goes to Xero.
+const PDFW_H = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const PDFW_B = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,556,556,778,556,556,500,389,280,389,584];
+const pdfStrW = (s, size, bold) => { const t = bold ? PDFW_B : PDFW_H; let w = 0; for (const ch of String(s)) { const c = ch.charCodeAt(0); w += c >= 32 && c <= 126 ? t[c - 32] : 556; } return w * size / 1000; };
+const pdfEsc = (s) => String(s).replace(/[^\x20-\x7e]/g, "?").replace(/[\\()]/g, (c) => "\\" + c);
+async function pdfInflateZ(u8) {
+  for (const cut of [0, 1, 2]) {
+    try { return new Uint8Array(await new Response(new Blob([u8.subarray(0, u8.length - cut)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); } catch (e) { /* try with the line end taken off */ }
+  }
+  // Galvins writes a window size the header does not match, which the built in reader refuses, so the small reader does it.
+  try { return inflateBytes(u8); } catch (e) { return null; }
+}
+async function pdfDeflateZ(u8) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer()); }
+// Reads a plain (not object stream) PDF: its objects, its page list and the streams.
+function pdfParse(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const bin = new TextDecoder("latin1").decode(u8);
+  const objs = new Map();
+  const re = /(?:^|[\r\n])(\d+) (\d+) obj\b/g;
+  let m;
+  while ((m = re.exec(bin))) {
+    const s = m.index + m[0].length;
+    let e = bin.indexOf("endobj", s);
+    if (e < 0) e = bin.length;
+    objs.set(Number(m[1]), { s, e });
+    re.lastIndex = e;
+  }
+  const k = (n) => { const o = objs.get(n); if (!o) return null; const q = bin.indexOf("stream", o.s); return q >= 0 && q < o.e ? q : -1; };
+  const dictOf = (n) => { const o = objs.get(n); if (!o) return null; const q = k(n); return bin.slice(o.s, q >= 0 ? q : o.e); };
+  const streamOf = (n) => {
+    const o = objs.get(n); const q = k(n);
+    if (!o || q < 0) return null;
+    let a = q + 6;
+    if (bin[a] === "\r") a++;
+    if (bin[a] === "\n") a++;
+    let b = bin.lastIndexOf("endstream", o.e);
+    if (b < a) return null;
+    while (b > a && (u8[b - 1] === 10 || u8[b - 1] === 13)) b--;
+    return u8.subarray(a, b);
+  };
+  const refs = (t) => [...String(t).matchAll(/(\d+) \d+ R\b/g)].map((x) => Number(x[1]));
+  const pages = [];
+  const seen = new Set();
+  const walk = (n) => {
+    const d = dictOf(n);
+    if (d == null || seen.has(n)) return;
+    seen.add(n);
+    if (/\/Type\s*\/Pages\b/.test(d)) { const kk = d.match(/\/Kids\s*\[([^\]]*)\]/); if (kk) for (const r of refs(kk[1])) walk(r); }
+    else if (/\/Type\s*\/Page\b/.test(d)) pages.push(n);
+  };
+  let root = 0;
+  for (const n of objs.keys()) { const d = dictOf(n); if (d && /\/Type\s*\/Catalog\b/.test(d)) { const p = d.match(/\/Pages\s+(\d+) \d+ R/); if (p) root = Number(p[1]); break; } }
+  if (root) walk(root);
+  return { u8, bin, objs, dictOf, streamOf, refs, pages };
+}
+// The text after a key up to its matching close, for example the << >> that follows /Resources.
+function pdfBalanced(t, key) {
+  const i = t.indexOf(key);
+  if (i < 0) return "";
+  let j = i + key.length;
+  while (/\s/.test(t[j])) j++;
+  if (t.startsWith("<<", j)) {
+    let depth = 0, p = j;
+    for (; p < t.length; p++) { if (t.startsWith("<<", p)) { depth++; p++; } else if (t.startsWith(">>", p)) { depth--; p++; if (!depth) return t.slice(j, p + 1); } }
+    return "";
+  }
+  const r = t.slice(j).match(/^(\d+ \d+ R)/);
+  return r ? r[1] : "";
+}
+async function pdfPageText(doc, n) {
+  const d = doc.dictOf(n) || "";
+  const c = d.match(/\/Contents\s*(\[[^\]]*\]|\d+ \d+ R)/);
+  let out = "";
+  if (c) for (const r of doc.refs(c[1])) {
+    const s = doc.streamOf(r);
+    if (!s) continue;
+    const dd = doc.dictOf(r) || "";
+    const raw = /FlateDecode/.test(dd) ? await pdfInflateZ(s) : s;
+    if (raw) out += new TextDecoder("latin1").decode(raw) + "\n";
+  }
+  return out;
+}
+const pdfUnesc = (s) => s.replace(/\\([0-7]{1,3}|[\s\S])/g, (m, c) => /^[0-7]+$/.test(c) ? String.fromCharCode(parseInt(c, 8)) : ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f" }[c] || c));
+// Text runs drawn as BT /F size Tf ... x y Td (text) Tj ET, which is how this PDF writer places every piece of text.
+function pdfRuns(txt) {
+  const out = [];
+  const re = /BT\s+\/(\w+)\s+([\d.]+)\s+Tf[^()]*?(-?[\d.]+)\s+(-?[\d.]+)\s+Td\s*\(((?:\\[\s\S]|[^\\)])*)\)\s*Tj/g;
+  let m;
+  while ((m = re.exec(txt))) out.push({ f: m[1], size: Number(m[2]), x: Number(m[3]), y: Number(m[4]), t: pdfUnesc(m[5]) });
+  return out;
+}
+// Builds a new PDF from pages: each page is { res, contents: [{ ref } | { data, flate }] }. Original objects the pages need are copied; the new pages are written fresh with no footer, annotations or outline.
+async function pdfAssemble(doc, pages) {
+  const keep = new Set();
+  const collect = (n) => { if (keep.has(n) || !doc.objs.has(n)) return; keep.add(n); for (const r of doc.refs(doc.dictOf(n))) collect(r); };
+  for (const p of pages) { for (const r of doc.refs(p.res)) collect(r); for (const c of p.contents) if (c.ref) collect(c.ref); }
+  let next = Math.max(...doc.objs.keys()) + 1;
+  const catalog = next++, tree = next++;
+  const enc = (s) => new TextEncoder().encode(s);
+  const chunks = [];
+  let off = 0;
+  const put = (u) => { chunks.push(u); off += u.length; };
+  const offs = new Map();
+  const wr = (n, body) => { offs.set(n, off); put(enc(`${n} 0 obj\n`)); put(body); put(enc("\nendobj\n")); };
+  put(Uint8Array.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+  for (const n of [...keep].sort((a, b) => a - b)) { const o = doc.objs.get(n); wr(n, doc.u8.subarray(o.s, o.e)); }
+  const kids = [];
+  for (const p of pages) {
+    const cr = [];
+    for (const c of p.contents) {
+      if (c.ref) { cr.push(c.ref); continue; }
+      const n = next++;
+      const body = c.flate ? await pdfDeflateZ(c.data) : c.data;
+      const head = enc(`<< /Length ${body.length}${c.flate ? " /Filter /FlateDecode" : ""} >>\nstream\n`);
+      const all = new Uint8Array(head.length + body.length + 10);
+      all.set(head, 0); all.set(body, head.length); all.set(enc("\nendstream"), head.length + body.length);
+      wr(n, all.subarray(0, head.length + body.length + 10));
+      cr.push(n);
+    }
+    const pn = next++;
+    wr(pn, enc(`<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 595.44 841.68] /Resources ${p.res} /Contents [ ${cr.map((r) => r + " 0 R").join(" ")} ] >>`));
+    kids.push(pn);
+  }
+  wr(tree, enc(`<< /Type /Pages /Kids [ ${kids.map((k) => k + " 0 R").join(" ")} ] /Count ${kids.length} >>`));
+  wr(catalog, enc(`<< /Type /Catalog /Pages ${tree} 0 R >>`));
+  const xr = off;
+  let x = `xref\n0 ${next}\n0000000000 65535 f \n`;
+  for (let n = 1; n < next; n++) x += offs.has(n) ? `${String(offs.get(n)).padStart(10, "0")} 00000 n \n` : "0000000000 65535 f \n";
+  x += `trailer\n<< /Size ${next} /Root ${catalog} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+  put(enc(x));
+  const out = new Uint8Array(off);
+  let p = 0;
+  for (const c of chunks) { out.set(c, p); p += c.length; }
+  return out;
+}
+const galvinsMoney = (t) => { const s = String(t).trim(); return /^\$?-?[\d,]+\.\d{2}$/.test(s) ? Number(s.replace(/[$,]/g, "")) : null; };
+const galvinsDate = (t) => { const m = String(t).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}` : ""; };
+// Every invoice in a Galvins PDF: number, dates, purchase order, lines, charges and totals. Returns null when the PDF is not a Galvins invoice or does not add up.
+async function galvinsRead(doc) {
+  const pg = [];
+  for (const n of doc.pages) { const txt = await pdfPageText(doc, n); pg.push({ n, txt, it: pdfRuns(txt) }); }
+  if (!pg.length) return null;
+  const invs = [];
+  pg.forEach((p, i) => {
+    const t = p.it.find((q) => /^Tax Invoice:\s*\d+/i.test(q.t.trim()));
+    const cr = p.it.find((q) => /^(tax )?credit( note)?\b/i.test(q.t.trim()));
+    if (t) invs.push({ number: t.t.match(/(\d+)/)[1], pages: [i], credit: false });
+    else if (cr && !invs.length) invs.push({ number: "", pages: [i], credit: true });
+    else if (invs.length) invs[invs.length - 1].pages.push(i);
+  });
+  if (!invs.length) return null;
+  for (const v of invs) {
+    if (v.credit) continue;
+    const first = pg[v.pages[0]], last = pg[v.pages[v.pages.length - 1]];
+    const side = (p, label, low) => { const l = p.it.filter((q) => q.t.trim() === label).sort((x, y) => low ? x.y - y.y : y.y - x.y)[0]; return l ? p.it.filter((q) => Math.abs(q.y - l.y) < 3.5 && q.x > l.x + 5 && q !== l) : []; };
+    v.date = (side(first, "Invoice Date:").map((q) => galvinsDate(q.t)).find((d) => d)) || "";
+    v.due = (side(first, "Due Date:").map((q) => galvinsDate(q.t)).find((d) => d)) || "";
+    const po = side(first, "PO Number:").sort((a, b) => a.x - b.x)[0];
+    v.po = po ? po.t.trim() : "";
+    const val = (label) => { const c = side(last, label, true).map((q) => ({ x: q.x, n: galvinsMoney(q.t) })).filter((q) => q.n !== null).sort((a, b) => b.x - a.x)[0]; return c ? c.n : null; };
+    v.linesTotal = val("Lines Total"); v.miscTotal = val("Misc. Total"); v.handling = val("Handling Fee. Total"); v.gst = val("GST"); v.inc = val("Total");
+    if (v.miscTotal === null) v.miscTotal = 0;
+    if (v.handling === null) v.handling = 0;
+    if (!v.date || v.linesTotal === null || v.gst === null || !(v.inc > 0) || Math.abs(v.linesTotal + v.miscTotal + v.handling + v.gst - v.inc) > 0.02) return null;
+    // The lines, from every page of the invoice.
+    v.lines = []; v.misc = [];
+    for (const pi of v.pages) {
+      const p = pg[pi];
+      const head = p.it.find((q) => q.t.trim() === "Part Num");
+      const topY = head ? head.y - 2 : 900;
+      const marks = p.it.filter((q) => ["Miscellaneous Charges:", "Banking Details:", "Lines Total"].includes(q.t.trim())).map((q) => q.y);
+      const rows = p.it.filter((q) => q.x < 45 && /^\d+$/.test(q.t.trim()) && q.y < topY).sort((a, b) => b.y - a.y);
+      rows.forEach((r, ri) => {
+        const near = (lo, hi) => p.it.filter((q) => Math.abs(q.y - r.y) < 2.5 && q.x >= lo && q.x < hi).sort((a, b) => a.x - b.x).map((q) => q.t.trim()).join(" ").replace(/\s+/g, " ").trim();
+        const miscYs = p.it.filter((q) => q.x < 45 && /^\d+\.\)$/.test(q.t.trim()) && q.y < r.y).map((q) => q.y + 28);
+        const floor = Math.max(0, ...[...marks.filter((y) => y < r.y), ...miscYs, rows[ri + 1] ? rows[ri + 1].y + 4 : 0]);
+        const more = p.it.filter((q) => q.x >= 105 && q.x < 305 && q.y < r.y - 5 && q.y > floor && galvinsMoney(q.t) === null).sort((a, b) => b.y - a.y || a.x - b.x).map((q) => q.t.trim());
+        const desc = [near(105, 305), ...more].filter(Boolean);
+        v.lines.push({ no: r.t.trim(), part: near(50, 105), desc, qty: near(305, 345), unit: near(345, 380), price: near(380, 430), lt: galvinsMoney(near(430, 480)), gst: near(480, 525), inc: near(525, 600) });
+      });
+      for (const r of p.it.filter((q) => q.x < 45 && /^\d+\.\)$/.test(q.t.trim()))) {
+        const amt = p.it.filter((q) => Math.abs(q.y - r.y) < 2.5 && q.x >= 200 && q.x < 300).map((q) => galvinsMoney(q.t)).find((n) => n !== null);
+        const desc = p.it.filter((q) => Math.abs(q.y - r.y) < 2.5 && q.x >= 50 && q.x < 200).sort((a, b) => a.x - b.x).map((q) => q.t.trim()).join(" ").trim();
+        if (amt !== undefined && desc) v.misc.push({ desc, amt });
+      }
+    }
+    if (v.miscTotal > 0 || v.handling > 0) {
+      const lsum = Math.round(v.lines.reduce((a, l) => a + (l.lt || 0), 0) * 100) / 100;
+      const msum = Math.round(v.misc.reduce((a, c) => a + c.amt, 0) * 100) / 100;
+      if (!v.lines.length || v.lines.some((l) => l.lt === null) || Math.abs(lsum - v.linesTotal) > 0.02 || Math.abs(msum - v.miscTotal) > 0.02) return null;
+    }
+  }
+  return { pg, invs };
+}
+// The invoice rebuilt for AroFlo: the original top of the invoice (kept exactly as Galvins printed it), then every line with each Miscellaneous Charge as a line of its own, the totals, and the DFP internal note. No footer.
+async function galvinsRebuild(doc, read, v) {
+  const first = read.pg[v.pages[0]];
+  const bal = (t) => { const s = t.replace(/\((?:\\[\s\S]|[^\\)])*\)/g, "()"); return (s.match(/(^|\s)q(?=\s|$)/g) || []).length - (s.match(/(^|\s)Q(?=\s|$)/g) || []).length; };
+  // Everything drawn below the table heading (the old rows, boxes, totals, bank details and footer) is cut out of the page, not just hidden, so nothing of it is left to be read.
+  const dropped = new Set();
+  const lines = first.txt.split(/\r?\n/);
+  let li = 0;
+  const isOpen = (l) => /^q\s/.test(l) && !/\bQ\s*$/.test(l);
+  const parseBlocks = () => {
+    const out = [];
+    while (li < lines.length) {
+      const l = lines[li];
+      if (l.trim() === "Q") return out;
+      if (isOpen(l)) { li++; const kids = parseBlocks(); const close = li < lines.length ? lines[li] : "Q"; li++; out.push({ open: l, kids, close }); }
+      else { out.push({ line: l }); li++; }
+    }
+    return out;
+  };
+  const tree = [];
+  while (li < lines.length) { tree.push(...parseBlocks()); if (li < lines.length) { tree.push({ line: lines[li] }); li++; } }
+  const textOf = (n) => n.line !== undefined ? n.line : n.open + "\n" + n.kids.map(textOf).join("\n") + "\n" + n.close;
+  const rectTop = (l) => { const m = l.match(/^q\s+(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) re W n/); return m ? { top: Number(m[2]) + Number(m[4]), h: Number(m[4]) } : null; };
+  const CUT = 500.9;
+  const keep = (n) => {
+    let m;
+    if (n.line !== undefined) {
+      const l = n.line;
+      const rt = rectTop(l);
+      if (rt && rt.top < CUT) return false;
+      if ((m = l.match(/(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) re f\s*$/))) return Number(m[2]) + Number(m[4]) >= CUT;
+      if ((m = l.match(/(-?[\d.]+) (-?[\d.]+) m (-?[\d.]+) (-?[\d.]+) l S\s*$/))) return Math.max(Number(m[2]), Number(m[4])) >= CUT;
+      if (/\(Page \d+ of \d+\)/.test(l)) return false;
+      return true;
+    }
+    const rt = rectTop(n.open);
+    if (rt && rt.top < CUT) return false;
+    if (rt && rt.h < 100 && /\(Page \d+ of \d+\)/.test(textOf(n))) return false;
+    return true;
+  };
+  const prune = (nodes) => nodes.filter((n) => { if (keep(n)) { if (n.kids) n.kids = prune(n.kids); return true; } for (const d of textOf(n).matchAll(/\/(\w+) Do\b/g)) dropped.add(d[1]); return false; });
+  let orig = prune(tree).map(textOf).join("\n");
+  const b = bal(orig);
+  if (b > 0) orig += "\nQ".repeat(b);
+  else if (b < 0) return null;
+  let res = pdfBalanced(doc.dictOf(first.n) || "", "/Resources");
+  if (/^\d+ \d+ R$/.test(res)) res = (doc.dictOf(Number(res.split(" ")[0])) || "").trim();
+  if (!res) return null;
+  for (const nm of dropped) res = res.replace(new RegExp("/" + nm + " \\d+ \\d+ R"), "");
+  // Layout of the Galvins table.
+  const X0 = 20.348, X1 = 571.833, BAND = 501.395, MARGIN = 40;
+  const F = (name, size, x, y, t, rgb) => `BT /${name} ${size} Tf ${rgb || "0 0 0"} rg ${x.toFixed(3)} ${y.toFixed(3)} Td (${pdfEsc(t)}) Tj ET\n`;
+  const R = (size, rx, y, t, bold) => F(bold ? "F8" : "F7", size, rx - pdfStrW(t, size, bold), y, t);
+  const C = (size, cx, y, t) => F("F7", size, cx - pdfStrW(t, size, false) / 2, y, t);
+  const wrap = (t, w) => { const out = []; let cur = ""; for (const word of String(t).split(/\s+/)) { const tryw = cur ? cur + " " + word : word; if (pdfStrW(tryw, 8, false) <= w || !cur) cur = tryw; else { out.push(cur); cur = word; } } if (cur) out.push(cur); return out; };
+  const rowsAll = v.lines.map((l) => ({ no: l.no, part: l.part, desc: l.desc.flatMap((d) => wrap(d, 196)), qty: l.qty, unit: l.unit, price: l.price, lt: (l.lt || 0).toFixed(2), gst: l.gst, inc: l.inc }));
+  let next = Math.max(0, ...v.lines.map((l) => Number(l.no) || 0)) + 1;
+  const f2 = (n) => (Math.round(n * 100) / 100).toFixed(2);
+  for (const c of v.misc) rowsAll.push({ no: String(next++), part: /deliver/i.test(c.desc) ? "DELIVERY" : c.desc.replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, 12), desc: wrap(c.desc, 196), qty: "1", unit: "EA", price: f2(c.amt), lt: f2(c.amt), gst: "0.00", inc: f2(c.amt) });
+  if (v.handling > 0) rowsAll.push({ no: String(next++), part: "HANDLING", desc: ["Handling Fee"], qty: "1", unit: "EA", price: f2(v.handling), lt: f2(v.handling), gst: "0.00", inc: f2(v.handling) });
+  const linesEx = Math.round((v.linesTotal + v.miscTotal + v.handling) * 100) / 100;
+  const pages = [];
+  const clip = (y0, h) => `q 0 ${y0} 595.44 ${h} re W n\n${orig}\nQ\n`;
+  const newPage = (isFirst) => {
+    if (isFirst) { pages.push({ ops: clip(500.9, 341), y: BAND }); return; }
+    const top = 685, dy = top - 523.395;
+    pages.push({ ops: clip(691, 150.68) + `q 1 0 0 1 0 ${dy.toFixed(3)} cm 0 500.9 595.44 24 re W n\n${orig}\nQ\n`, y: BAND + dy });
+  };
+  newPage(true);
+  const grey = "0.827 0.827 0.827 RG 0.5 w\n";
+  for (const r of rowsAll) {
+    const h = r.desc.length * 10 + 6.72;
+    let pgi = pages[pages.length - 1];
+    if (pgi.y - h < MARGIN) { newPage(false); pgi = pages[pages.length - 1]; }
+    const top = pgi.y, bot = top - h, base = top - 11.013;
+    pgi.ops += grey + `${X0} ${top.toFixed(3)} m ${X0} ${bot.toFixed(3)} l S ${X1} ${top.toFixed(3)} m ${X1} ${bot.toFixed(3)} l S ${X0} ${bot.toFixed(3)} m ${X1} ${bot.toFixed(3)} l S\n`;
+    pgi.ops += C(8, 36.0, base, r.no) + F("F7", 8, 53.856, base, r.part) + r.desc.map((d, i) => F("F7", 8, 107.28, base - i * 10, d)).join("");
+    pgi.ops += C(8, 327.28, base, r.qty) + C(8, 361.9, base, r.unit) + R(8, 420.65, base, r.price) + R(8, 474.03, base, r.lt) + R(8, 517.4, base, r.gst) + R(8, 568.88, base, r.inc);
+    pgi.y = bot;
+  }
+  // The totals box goes on the same page as the last line when it fits; the internal note goes under it, or beside it when there is no room under it, or the box and note start the next page.
+  let pgi = pages[pages.length - 1];
+  const rh = 16.56;
+  if (pgi.y - 14 < 88.3) { newPage(false); pgi = pages[pages.length - 1]; }
+  const bt = pgi.y - 14;
+  const tot = [["Lines Total", f2(linesEx)], ["Handling Fee. Total", "0.00"], ["GST", f2(v.gst)]];
+  pgi.ops += "0.827 0.827 0.827 RG 0.75 w\n" + `348.474 ${bt.toFixed(3)} 223.297 ${(-rh * 4).toFixed(3)} re S\n`;
+  tot.forEach(([a, n], i) => { const y = bt - i * rh - 11.8; pgi.ops += R(10, 506.8, y, a) + R(10, 570.0, y, n); });
+  const ty = bt - 3 * rh - 11.8;
+  pgi.ops += F("F8", 10, 392.9, ty, "AUD") + R(10, 507.2, ty, "Total", true) + R(10, 570.0, ty, "$" + f2(v.inc), true);
+  const ny = bt >= 147.2 ? bt - 4 * rh - 30 : bt - 14;
+  const OR = "0.949 0.42 0.129";
+  pgi.ops += F("F8", 11, 25, ny, "DFP INTERNAL DOCUMENT.", OR) + F("F8", 11, 25, ny - 14, "Copy for processing within AroFlo only.", OR) + F("F8", 11, 25, ny - 26, "Original from Galvins is stored in Xero.", OR);
+  // Page numbers: the original "Page 1 of 1" is covered and written again.
+  const pm = first.txt.match(/BT\s+\/(\w+)\s+([\d.]+)\s+Tf[^()]*?(-?[\d.]+)\s+(-?[\d.]+)\s+Td\s*\(Page \d+ of \d+\)\s*Tj/);
+  const out = [];
+  for (let i = 0; i < pages.length; i++) {
+    let ops = pages[i].ops;
+    if (pm) ops += F(pm[1], Number(pm[2]), Number(pm[3]), Number(pm[4]), `Page ${i + 1} of ${pages.length}`);
+    out.push({ res, contents: [{ data: new TextEncoder().encode(ops), flate: true }] });
+  }
+  return pdfAssemble(doc, out);
+}
+// One Galvins PDF in, one piece out per invoice: { number, parsed, orig (what Xero keeps), aro (what AroFlo gets), name }.
+async function galvinsSplit(bytes) {
+  const u8 = new Uint8Array(bytes);
+  const doc = pdfParse(u8);
+  const read = await galvinsRead(doc);
+  if (!read) return [];
+  const out = [];
+  for (const v of read.invs) {
+    if (v.credit) { out.push({ number: "", parsed: { credit: true }, orig: u8, aro: u8, name: "credit.pdf" }); continue; }
+    let orig = u8;
+    if (read.invs.length > 1) {
+      const pages = [];
+      for (const pi of v.pages) {
+        const n = read.pg[pi].n;
+        let res = pdfBalanced(doc.dictOf(n) || "", "/Resources");
+        if (/^\d+ \d+ R$/.test(res)) res = (doc.dictOf(Number(res.split(" ")[0])) || "").trim();
+        const c = (doc.dictOf(n) || "").match(/\/Contents\s*(\[[^\]]*\]|\d+ \d+ R)/);
+        if (!res || !c) return [];
+        pages.push({ res, contents: doc.refs(c[1]).map((r) => ({ ref: r })) });
+      }
+      orig = await pdfAssemble(doc, pages);
+    }
+    let aro = orig, rebuilt = false;
+    if (v.miscTotal > 0 || v.handling > 0) {
+      const rb = await galvinsRebuild(doc, read, v);
+      if (!rb) return [];
+      aro = rb; rebuilt = true;
+    }
+    out.push({ number: v.number, parsed: { number: v.number, date: v.date, due: v.due || undefined, ex: Math.round((v.inc - v.gst) * 100) / 100, gst: v.gst, inc: v.inc, order: v.po || "" }, orig, aro, rebuilt, name: `GAL-INV-${v.number}.pdf` });
+  }
+  return out;
+}
+
 const INVOICE_MAIL_RULES = [
   { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
+  { name: "Galvins", fromDomain: "galvins.com.au", subject: "", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
   { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
@@ -5673,65 +6004,7 @@ async function mailRoutes(request, env, user, url) {
       }
       if (act === "remit" && msg) {
         if (box.id !== "accounts") return reply(env, 200, { ok: false, error: "Only the Accounts mailbox can process remittances.", worker: WORKER_BUILD });
-        const fail = (error) => reply(env, 200, { ok: false, error, worker: WORKER_BUILD });
-        const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,name,isInline,contentType`);
-        const pdfs = ((al && al.json && al.json.value) || []).filter((x) => !x.isInline && (/\.pdf$/i.test(x.name || "") || /pdf/i.test(x.contentType || "")));
-        if (!pdfs.length) return fail("There is no PDF remittance on this email.");
-        let rem = null;
-        for (const p of pdfs) {
-          const ar = await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(p.id)}/$value`);
-          if (!ar.ok) continue;
-          try { rem = await remittanceParse(new Uint8Array(await ar.arrayBuffer())); } catch (e) { rem = null; }
-          if (rem) break;
-        }
-        if (!rem) return fail("The remittance could not be read. No invoice numbers were found.");
-        const nums = [...new Set(rem.lines.map((l) => l.number))];
-        const found = {};
-        for (let i = 0; i < nums.length; i += 40) {
-          const xr = await xeroFetch(env, "api.xro/2.0/Invoices?InvoiceNumbers=" + encodeURIComponent(nums.slice(i, i + 40).join(",")));
-          if (!xr.ok) return fail("Xero answered " + xr.status + " when looking up the invoices.");
-          for (const inv of ((await xr.json()).Invoices || [])) if (inv.Type === "ACCREC") (found[String(inv.InvoiceNumber).toUpperCase()] = found[String(inv.InvoiceNumber).toUpperCase()] || []).push(inv);
-        }
-        const rows = rem.lines.map((l) => {
-          const list = found[l.number] || [];
-          const inv = list.find((q) => q.Status === "AUTHORISED") || list[0];
-          let problem = "";
-          if (!inv) problem = "Not found in Xero";
-          else if (list.filter((q) => q.Status === "AUTHORISED").length > 1) problem = "More than one invoice has this number";
-          else if (inv.Status === "PAID") problem = "Already paid";
-          else if (inv.Status !== "AUTHORISED") problem = "Status is " + inv.Status;
-          else if (inv.CurrencyCode && inv.CurrencyCode !== "AUD") problem = "Not in AUD";
-          else if (Math.round(l.pay * 100) > Math.round(inv.AmountDue * 100)) problem = "Remittance is more than the amount due ($" + inv.AmountDue.toFixed(2) + ")";
-          return { number: l.number, pay: l.pay, id: inv ? inv.InvoiceID : "", contact: inv && inv.Contact ? inv.Contact.Name : "", due: inv ? inv.AmountDue : 0, problem };
-        });
-        const sum = Math.round(rows.reduce((a, r) => a + r.pay, 0) * 100) / 100;
-        // If any invoice number is not in Xero, or the invoices do not add up to the remittance total, Reservoir does not guess.
-        if (rows.some((r) => !r.id) || Math.abs(sum - rem.total) > 0.005) return fail("Reservoir could not match this remittance to Xero" + (rows.some((r) => !r.id) ? " (" + rows.filter((r) => !r.id).map((r) => r.number).join(", ") + " not found)" : " (the invoices do not add up to the total)") + ". Please process it manually.");
-        let problem = rows.find((r) => r.problem) ? "Some invoices need attention." : "";
-        if (!problem && Math.abs(sum - rem.total) > 0.005) problem = "The invoices add up to $" + sum.toFixed(2) + " but the remittance total is $" + rem.total.toFixed(2) + ".";
-        if (!problem && new Set(rows.map((r) => r.contact)).size > 1) problem = "The invoices belong to more than one customer.";
-        if (!problem && rows.length > 200) problem = "More than 200 invoices.";
-        // The bank account the deposit lands in.
-        const ac = await xeroFetch(env, "api.xro/2.0/Accounts?where=" + encodeURIComponent('Type=="BANK"'));
-        const acJson = ac.ok ? await ac.json() : null;
-        const banks = acJson ? (acJson.Accounts || []).filter((q) => q.Status === "ACTIVE") : [];
-        const bank = (env.XERO_REMIT_ACCOUNT && banks.find((q) => q.AccountID === env.XERO_REMIT_ACCOUNT || q.Name === env.XERO_REMIT_ACCOUNT || q.Code === env.XERO_REMIT_ACCOUNT)) || banks.find((q) => /operating/i.test(q.Name));
-        if (!problem && !bank) problem = ac.ok ? "No Operating Account found. Xero has: " + banks.map((q) => q.Name).join(", ") + "." : "Xero answered " + ac.status + " when looking up the bank accounts.";
-        const customer = rows[0] && rows[0].contact ? rows[0].contact : rem.payer;
-        const date = rem.date || new Date().toISOString().slice(0, 10);
-        if (!body.go) return reply(env, 200, { ok: true, customer, date, total: rem.total, sum, bank: bank ? bank.Name : "", rows: rows.map((r) => ({ number: r.number, pay: r.pay, problem: r.problem })), problem, worker: WORKER_BUILD });
-        if (problem) return fail(problem);
-        const ref = (customer + " remittance " + date.split("-").reverse().join(".")).slice(0, 255);
-        const pr = await xeroFetch(env, "api.xro/2.0/BatchPayments", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ BatchPayments: [{ Account: { AccountID: bank.AccountID }, Reference: ref, Date: date, Payments: rows.map((r) => ({ Invoice: { InvoiceID: r.id }, Amount: r.pay })) }] }) });
-        let pj = null; try { pj = await pr.json(); } catch (e) { pj = null; }
-        const bp = pj && (pj.BatchPayments || [])[0];
-        if (!pr.ok || !bp || !bp.BatchPaymentID) {
-          const ve = bp && (bp.ValidationErrors || []).map((q) => q.Message).join(" ") || (pj && (pj.Message || pj.Detail)) || "";
-          return fail("Xero would not create the batch. " + (ve || "Xero answered " + pr.status + ".") + " Nothing was changed.");
-        }
-        await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true });
-        const ar2 = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" });
-        return reply(env, 200, { ok: true, done: true, count: rows.length, total: sum, newId: String((ar2.ok && ar2.json && ar2.json.id) || ""), archived: ar2.ok, worker: WORKER_BUILD });
+        return reply(env, 200, await remitCore(env, addr, msg, !!body.go));
       }
       if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" }); return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : done(ar); }
       if (act === "movefolder" && msg) {
@@ -9268,6 +9541,141 @@ async function tsXeroPullSchedule(env) {
   if (now.date >= "2026-10-26") await xeroPullOnce(env, "oneoff.contacts_pull_20261026", "One off contacts pull", contactsPullFn);
   if (now.dow >= 1 && now.dow <= 5 && now.mins >= 18 * 60 && now.mins < 19 * 60) await xeroPullOnce(env, `sweep.contacts_pull.${now.date}`, "Weekday contacts pull", contactsPullFn);
 }
+// Reads a customer remittance advice PDF from an email in the Accounts mailbox. Returns { rem } or { error }.
+async function remitRead(env, addr, msg) {
+  const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,name,isInline,contentType`);
+  const pdfs = ((al && al.json && al.json.value) || []).filter((x) => !x.isInline && (/\.pdf$/i.test(x.name || "") || /pdf/i.test(x.contentType || "")));
+  if (!pdfs.length) return { error: "There is no PDF remittance on this email." };
+  let rem = null;
+  for (const p of pdfs) {
+    const ar = await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(p.id)}/$value`);
+    if (!ar.ok) continue;
+    try { rem = await remittanceParse(new Uint8Array(await ar.arrayBuffer())); } catch (e) { rem = null; }
+    if (rem) break;
+  }
+  if (!rem) return { error: "The remittance could not be read. No invoice numbers were found." };
+  return { rem };
+}
+// Matches a remittance to Xero and, when go is true, creates the one batch payment and archives the email. Returns the answer object. Nothing is guessed: any doubt stops it with a plain reason.
+async function remitCore(env, addr, msg, go, pre) {
+  const reply = (e, st, obj) => obj;
+  const fail = (error) => ({ ok: false, error, worker: WORKER_BUILD });
+  const got = pre || await remitRead(env, addr, msg);
+  if (got.error) return fail(got.error);
+  const rem = got.rem;
+const nums = [...new Set(rem.lines.map((l) => l.number))];
+  const found = {};
+  for (let i = 0; i < nums.length; i += 40) {
+    const xr = await xeroFetch(env, "api.xro/2.0/Invoices?InvoiceNumbers=" + encodeURIComponent(nums.slice(i, i + 40).join(",")));
+    if (!xr.ok) return fail("Xero answered " + xr.status + " when looking up the invoices.");
+    for (const inv of ((await xr.json()).Invoices || [])) if (inv.Type === "ACCREC") (found[String(inv.InvoiceNumber).toUpperCase()] = found[String(inv.InvoiceNumber).toUpperCase()] || []).push(inv);
+  }
+  const rows = rem.lines.map((l) => {
+    const list = found[l.number] || [];
+    const inv = list.find((q) => q.Status === "AUTHORISED") || list[0];
+    let problem = "";
+    if (!inv) problem = "Not found in Xero";
+    else if (list.filter((q) => q.Status === "AUTHORISED").length > 1) problem = "More than one invoice has this number";
+    else if (inv.Status === "PAID") problem = "Already paid";
+    else if (inv.Status !== "AUTHORISED") problem = "Status is " + inv.Status;
+    else if (inv.CurrencyCode && inv.CurrencyCode !== "AUD") problem = "Not in AUD";
+    else if (Math.round(l.pay * 100) > Math.round(inv.AmountDue * 100)) problem = "Remittance is more than the amount due ($" + inv.AmountDue.toFixed(2) + ")";
+    return { number: l.number, pay: l.pay, id: inv ? inv.InvoiceID : "", contact: inv && inv.Contact ? inv.Contact.Name : "", due: inv ? inv.AmountDue : 0, problem };
+  });
+  const sum = Math.round(rows.reduce((a, r) => a + r.pay, 0) * 100) / 100;
+  // If any invoice number is not in Xero, or the invoices do not add up to the remittance total, Reservoir does not guess.
+  if (rows.some((r) => !r.id) || Math.abs(sum - rem.total) > 0.005) return fail("Reservoir could not match this remittance to Xero" + (rows.some((r) => !r.id) ? " (" + rows.filter((r) => !r.id).map((r) => r.number).join(", ") + " not found)" : " (the invoices do not add up to the total)") + ". Please process it manually.");
+  let problem = rows.find((r) => r.problem) ? "Some invoices need attention." : "";
+  if (!problem && Math.abs(sum - rem.total) > 0.005) problem = "The invoices add up to $" + sum.toFixed(2) + " but the remittance total is $" + rem.total.toFixed(2) + ".";
+  if (!problem && new Set(rows.map((r) => r.contact)).size > 1) problem = "The invoices belong to more than one customer.";
+  if (!problem && rows.length > 200) problem = "More than 200 invoices.";
+  // The bank account the deposit lands in.
+  const ac = await xeroFetch(env, "api.xro/2.0/Accounts?where=" + encodeURIComponent('Type=="BANK"'));
+  const acJson = ac.ok ? await ac.json() : null;
+  const banks = acJson ? (acJson.Accounts || []).filter((q) => q.Status === "ACTIVE") : [];
+  const bank = (env.XERO_REMIT_ACCOUNT && banks.find((q) => q.AccountID === env.XERO_REMIT_ACCOUNT || q.Name === env.XERO_REMIT_ACCOUNT || q.Code === env.XERO_REMIT_ACCOUNT)) || banks.find((q) => /operating/i.test(q.Name));
+  if (!problem && !bank) problem = ac.ok ? "No Operating Account found. Xero has: " + banks.map((q) => q.Name).join(", ") + "." : "Xero answered " + ac.status + " when looking up the bank accounts.";
+  const customer = rows[0] && rows[0].contact ? rows[0].contact : rem.payer;
+  const date = rem.date || new Date().toISOString().slice(0, 10);
+  if (!go) return reply(env, 200, { ok: true, customer, date, total: rem.total, sum, bank: bank ? bank.Name : "", rows: rows.map((r) => ({ number: r.number, pay: r.pay, problem: r.problem })), problem, worker: WORKER_BUILD });
+  if (problem) return fail(problem);
+  const ref = (customer + " remittance " + date.split("-").reverse().join(".")).slice(0, 255);
+  const pr = await xeroFetch(env, "api.xro/2.0/BatchPayments", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ BatchPayments: [{ Account: { AccountID: bank.AccountID }, Reference: ref, Date: date, Payments: rows.map((r) => ({ Invoice: { InvoiceID: r.id }, Amount: r.pay })) }] }) });
+  let pj = null; try { pj = await pr.json(); } catch (e) { pj = null; }
+  const bp = pj && (pj.BatchPayments || [])[0];
+  if (!pr.ok || !bp || !bp.BatchPaymentID) {
+    const ve = bp && (bp.ValidationErrors || []).map((q) => q.Message).join(" ") || (pj && (pj.Message || pj.Detail)) || "";
+    return fail("Xero would not create the batch. " + (ve || "Xero answered " + pr.status + ".") + " Nothing was changed.");
+  }
+  await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true });
+  const ar2 = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" });
+  return reply(env, 200, { ok: true, done: true, count: rows.length, total: sum, newId: String((ar2.ok && ar2.json && ar2.json.id) || ""), archived: ar2.ok, worker: WORKER_BUILD });
+}
+
+// ---- Remittance advices in the Accounts mailbox. An email whose subject, or whose PDF name, says "remittance" is moved into the Weir Sweep folder as it arrives. One invoice on it: the email is archived and nothing else is done (Xero's bank reconciliation matches a single invoice by its number or amount). More than one invoice: the invoices are matched in Xero, one batch payment is made in the Operating Account and the email is archived. Anything that does not match, or cannot be read, goes back to the inbox tagged ERROR! with a notice for Tayler. Emails without "remittance" in the subject or the PDF name are never touched.
+const remitNamed = (s) => /remittance/i.test(String(s || ""));
+async function remitHasPdfNamed(env, addr, id) {
+  const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(id)}/attachments?$select=name,isInline,contentType`);
+  return !!(al && al.ok && ((al.json && al.json.value) || []).some((x) => !x.isInline && (/\.pdf$/i.test(x.name || "") || /pdf/i.test(x.contentType || "")) && remitNamed(x.name)));
+}
+// Emails waiting in the Weir Sweep folder that are remittances: no supplier rule matches them and either the subject or a PDF name says remittance.
+async function remitFolderHits(env, addr, folderId) {
+  const f = "receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true";
+  const r = await mailGraph(env, addr, `/mailFolders/${folderId}/messages?$top=50&$select=subject,receivedDateTime,categories,from,internetMessageId&$filter=${encodeURIComponent(f)}&$orderby=receivedDateTime desc`);
+  if (!r.ok) return [];
+  const hits = [];
+  for (const m of (r.json && r.json.value) || []) {
+    if (invMatchRule(m)) continue;
+    if ((m.categories || []).some((c) => String(c).toLowerCase() === "error!")) continue;
+    if (remitNamed(m.subject) || (await remitHasPdfNamed(env, addr, m.id))) hits.push(m);
+  }
+  hits.sort((a, b) => String(a.receivedDateTime).localeCompare(String(b.receivedDateTime)));
+  return hits;
+}
+// One remittance email. Never guesses: any doubt tags it ERROR!, moves it to the inbox and tells Tayler why.
+async function remitAuto(env, addr, m) {
+  const msgUrl = `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(m.id)}`;
+  const patch = (body) => graphFetch(env, msgUrl, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  const moveTo = (dest) => graphFetch(env, msgUrl + "/move", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destinationId: dest }) }).catch(() => null);
+  const back = async (why) => {
+    await patch({ categories: [...new Set([...(m.categories || []), "ERROR!"])] });
+    await moveTo("inbox");
+    try {
+      const tiers = await accessTiers(env);
+      for (const to of Object.keys(tiers).filter((e) => /^tayler[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Unsuccessful remittance sweep", body: `${String(m.subject || "Remittance").slice(0, 80)}: ${String(why).slice(0, 160)}`, link: "invoices", by: "Reservoir" });
+    } catch (e) { console.log("remittance notice failed", String(e && e.message || e)); }
+    return { ok: false, error: why };
+  };
+  const got = await remitRead(env, addr, m.id);
+  if (got.error) return back(got.error);
+  const rem = got.rem;
+  if (Math.abs(rem.sum - rem.total) > 0.005) return back("The invoice lines add up to $" + rem.sum.toFixed(2) + " but the remittance total is $" + rem.total.toFixed(2) + ". Please process it manually.");
+  if (rem.lines.length === 1) {
+    await patch({ isRead: true });
+    const mv = await moveTo("archive");
+    return { ok: true, single: true, archived: !!(mv && mv.ok) };
+  }
+  const r = await remitCore(env, addr, m.id, true, got);
+  if (!r.ok) return back(r.error || "It did not go through.");
+  return { ok: true, count: r.count, total: r.total };
+}
+// Remittances whose PDF is named remittance but whose subject is not are still in the inbox, because no inbox rule can see a PDF's name. Each new inbox email with a PDF is looked at once and moved into the Weir Sweep folder when a PDF name says remittance. Only mail received after the first run is looked at.
+async function remitInboxScan(env, addr, folderId) {
+  const row = await env.DB.prepare("SELECT detail FROM app_settings WHERE key = 'invmail.remit.since'").first();
+  if (!row) { await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES ('invmail.remit.since', '1', ?, 'Reservoir', datetime('now'))").bind(new Date().toISOString()).run(); return; }
+  const f = `receivedDateTime ge ${row.detail} and hasAttachments eq true`;
+  const r = await mailGraph(env, addr, `/mailFolders/inbox/messages?$top=30&$select=subject,receivedDateTime,categories,from,internetMessageId&$filter=${encodeURIComponent(f)}&$orderby=receivedDateTime desc`);
+  if (!r.ok) return;
+  for (const m of (r.json && r.json.value) || []) {
+    if (remitNamed(m.subject) || invMatchRule(m)) continue;
+    if ((m.categories || []).some((c) => String(c).toLowerCase() === "error!")) continue;
+    const key = "invmail.rscan." + invHash(m.internetMessageId || m.id);
+    if (await env.DB.prepare("SELECT key FROM app_settings WHERE key = ?").bind(key).first()) continue;
+    await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', '', 'Reservoir', datetime('now'))").bind(key).run();
+    if (await remitHasPdfNamed(env, addr, m.id)) await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(m.id)}/move`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destinationId: folderId }) }).catch(() => null);
+  }
+}
+
 // ---- Accounts mailbox invoice pickup. Supplier emails are moved into the Weir Sweep folder the moment they arrive (inbox rules this Worker creates), Microsoft pings the Worker for each one, and the Worker makes the bill in Xero, then sends it to AroFlo, marks it read and archives it. Xero goes first and nothing is sent to AroFlo unless the bill is in, so a failed invoice has gone nowhere. There is no email to Xero fallback. A failed invoice stays in the Weir Sweep folder tagged ERROR! and is fixed from Reservoir (Retry); a credit or an email with no PDF goes back to the inbox. The half hourly cron is the backstop for a missed ping. ----
 // The folder the accounts payable sweep works from. Found by name ignoring case and spaces, so either "Weir Sweep" or the old "Weir Sweep" is found.
 const INV_FOLDER_KEYS = ["weirsweep", "accpaysweep"];
@@ -9416,6 +9824,14 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     const res = await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(hit.id)}/attachments/${encodeURIComponent(p.id)}/$value`);
     if (!res.ok) { got.push({ p, bad: true }); continue; }
     const buf = await res.arrayBuffer();
+    // A supplier whose one PDF holds several invoices is cut into one piece per invoice: Xero keeps the original pages, AroFlo gets the piece that suits it.
+    if (rule.split) {
+      let pieces = [];
+      try { pieces = await rule.split(buf); } catch (e) { pieces = []; }
+      if (!pieces.length) got.push({ p, buf, parsed: null });
+      for (const pc of pieces) got.push({ p: { ...p, name: pc.name }, buf: pc.orig, aro: pc.aro, parsed: pc.parsed });
+      continue;
+    }
     let parsed = null;
     try { parsed = await rule.parse(buf); } catch (e) { parsed = null; }
     got.push({ p, buf, parsed });
@@ -9437,7 +9853,7 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     items.push(it);
     if (g.big) { failed.push(`${fname} is over 3.5 MB`); allOk = false; continue; }
     if (g.bad) { failed.push(`${fname} could not be read`); allOk = false; continue; }
-    const b64 = toB64(g.buf);
+    const b64 = toB64(g.aro || g.buf);
     const key = `invmail.${msgKey}.${invHash(fname + ":" + (p.size || ""))}`;
     // A retry starts this file again from nothing: forget that it was ever sent to Xero or AroFlo.
     if (redo === true || redo === invHash(fname)) await env.DB.prepare("DELETE FROM app_settings WHERE key IN (?, ?)").bind(key + ".xero", key + ".aroflo").run();
@@ -9462,7 +9878,9 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
   let archived = "";
   if (!allOk) {
     const tag = await patch({ categories: [...new Set([...(hit.categories || []), "ERROR!"])] });
-    archived = tag && tag.ok ? (inFolder ? `left in the ${INV_FOLDER_LABEL} folder and tagged ERROR!` : "left in the mailbox and tagged ERROR!") : "left in the mailbox (could not tag it ERROR!)";
+    // An error never waits in the Weir Sweep folder where nobody looks: it goes back to the inbox with the ERROR! tag.
+    const back = inFolder ? await moveTo("inbox") : { ok: true };
+    archived = tag && tag.ok ? (back && back.ok ? "moved to the inbox and tagged ERROR!" : `tagged ERROR! but could not be moved to the inbox (Microsoft ${back ? back.status : "no answer"})`) : "left in the mailbox (could not tag it ERROR!)";
     for (const it of items) await invHistoryAdd(env, msgKey + ":" + invHash(it.file), rule.name, it.number || it.file, "error", failed.join(". ") || it.xeroNote, hit.internetMessageId);
     // Tayler and Andrey are told when an invoice fails the first time. A retry that fails shows on the screen instead.
     if (redo === undefined) {
@@ -9492,15 +9910,18 @@ async function invFindEmail(env, addr, folderId, msgKey, imid) {
   const same = (m) => invHash(m.internetMessageId || m.id) === msgKey;
   const look = async (path) => { const r = await mailGraph(env, addr, path); return r.ok ? { m: ((r.json && r.json.value) || []).find(same) || null } : { err: mailWhy(r) }; };
   let err = "";
-  if (imid) {
-    const a = await look(`/mailFolders/${folderId}/messages?$top=10&${sel}&$filter=${encodeURIComponent(`internetMessageId eq '${String(imid).replace(/'/g, "''")}'`)}`);
-    if (a.m) return a;
-    err = a.err || err;
+  // A failed email is in the inbox (errors go back there), or still in the Weir Sweep folder from before.
+  for (const where of [folderId, "inbox"]) {
+    if (imid) {
+      const a = await look(`/mailFolders/${where}/messages?$top=10&${sel}&$filter=${encodeURIComponent(`internetMessageId eq '${String(imid).replace(/'/g, "''")}'`)}`);
+      if (a.m) return a;
+      err = a.err || err;
+    }
+    const plain = `?$top=100&${sel}&$filter=${encodeURIComponent("receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true")}&$orderby=receivedDateTime desc`;
+    const c = await look(`/mailFolders/${where}/messages${plain}`);
+    if (c.m) return c;
+    err = c.err || err;
   }
-  const plain = `?$top=100&${sel}&$filter=${encodeURIComponent("receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true")}&$orderby=receivedDateTime desc`;
-  const c = await look(`/mailFolders/${folderId}/messages${plain}`);
-  if (c.m) return c;
-  err = c.err || err;
   return err ? { err } : { m: null };
 }
 // Retry a failed invoice from scratch: forget what was sent, take the ERROR! tag off the email and run it again, Xero first. The line moves to the successful history, or stays under errors with the new reason.
@@ -9526,7 +9947,7 @@ async function invRetry(env, actor, id) {
     const found = await invFindEmail(env, addr, folderId, msgKey, row.imid);
     if (found.err) return stop(found.err);
     const hit = found.m;
-    if (!hit) return stop("The email for this invoice is not in the Weir Sweep folder.");
+    if (!hit) return stop("The email for this invoice is not in the Weir Sweep folder or the inbox.");
     const rule = invMatchRule(hit);
     if (!rule) return stop("No supplier rule matches that email any more.");
     const cats = (hit.categories || []).filter((c) => String(c).toLowerCase() !== "error!");
@@ -9585,6 +10006,14 @@ async function invMailSweep(env, max) {
     n++;
     try { await invProcessHit(env, { name: "Reservoir" }, addr, rule, m, true); } catch (e) { console.log("invoice pickup failed", String(e && e.message || e)); }
   }
+  // Remittance advices in the same folder.
+  if (n >= max) return;
+  for (const m of await remitFolderHits(env, addr, folderId)) {
+    if (n >= max) break;
+    if (!(await invClaim(env, "invmail.claim." + invHash(m.internetMessageId || m.id)))) continue;
+    n++;
+    try { await remitAuto(env, addr, m); } catch (e) { console.log("remittance pickup failed", String(e && e.message || e)); }
+  }
 }
 async function invSha(s) {
   const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -9626,7 +10055,7 @@ async function invRulesSync(env) {
   const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
   const folderId = await invFolderId(env, addr);
   if (!folderId) return;
-  const sig = invHash(JSON.stringify(INVOICE_MAIL_RULES.map((r) => [r.name, r.from || "", r.fromDomain || "", r.subject, r.alsoSubject || []])) + folderId);
+  const sig = invHash(JSON.stringify(INVOICE_MAIL_RULES.map((r) => [r.name, r.from || "", r.fromDomain || "", r.subject, r.alsoSubject || []])) + folderId + "remit1");
   const row = await env.DB.prepare("SELECT detail FROM app_settings WHERE key = 'invmail.rules_sync'").first();
   if (row && row.detail === sig) return;
   const base = `/users/${encodeURIComponent(addr)}/mailFolders/inbox/messageRules`;
@@ -9639,11 +10068,20 @@ async function invRulesSync(env) {
   for (let i = 0; i < sorted.length; i++) {
     const r = sorted[i];
     const name = `Reservoir invoices: ${r.name}`;
-    const body = JSON.stringify({ displayName: name, sequence: i + 1, isEnabled: true, conditions: { senderContains: [r.from ? r.from : "@" + r.fromDomain], subjectContains: [r.subject, ...(r.alsoSubject || [])], hasAttachments: true }, actions: { moveToFolder: folderId, stopProcessingRules: true } });
+    const body = JSON.stringify({ displayName: name, sequence: i + 1, isEnabled: true, conditions: { senderContains: [r.from ? r.from : "@" + r.fromDomain], subjectContains: [r.subject, ...(r.alsoSubject || [])].filter(Boolean), hasAttachments: true }, actions: { moveToFolder: folderId, stopProcessingRules: true } });
     const res = have[name]
       ? await graphFetch(env, `${base}/${have[name]}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body })
       : await graphFetch(env, base, { method: "POST", headers: { "Content-Type": "application/json" }, body });
     if (!res.ok) { ok = false; console.log("mail rule failed", name, res.status, (await res.text()).slice(0, 200)); if (res.status === 403) break; }
+  }
+  // Remittance advices: any email with a PDF whose subject says remittance goes into the Weir Sweep folder too.
+  {
+    const name = "Reservoir invoices: Remittance";
+    const body = JSON.stringify({ displayName: name, sequence: sorted.length + 1, isEnabled: true, conditions: { subjectContains: ["remittance"], hasAttachments: true }, actions: { moveToFolder: folderId, stopProcessingRules: true } });
+    const res = have[name]
+      ? await graphFetch(env, `${base}/${have[name]}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body })
+      : await graphFetch(env, base, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    if (!res.ok) { ok = false; console.log("mail rule failed", name, res.status, (await res.text()).slice(0, 200)); }
   }
   if (ok) await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES ('invmail.rules_sync', '1', ?, 'Reservoir', datetime('now'))").bind(sig).run();
 }
@@ -9767,6 +10205,7 @@ async function invMailCron(env) {
   await invRebuildHistory(env, 15000);
   await invRulesSync(env);
   await invSubscribe(env);
+  try { const ra = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts")); const rf = await invFolderId(env, ra); if (rf) await remitInboxScan(env, ra, rf); } catch (e) { console.log("remittance scan failed", String(e && e.message || e)); }
   await invMailSweep(env, 2);
   await invHistoryTidy(env);
 }
