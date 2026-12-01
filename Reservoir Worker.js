@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w383";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w382";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4192,17 +4192,9 @@ function billDueDate(iso) {
   while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
-// The supplier's Xero contact, from the saved contacts list. A supplier added in Xero after the last refresh is not in that list yet, so when nothing matches the list is refreshed once from Xero and looked at again.
-async function xeroContactRows(env, rule) {
-  const look = async () => ((await env.DB.prepare("SELECT contact_id, name FROM xero_contacts WHERE REPLACE(REPLACE(name_lc, char(8217), ''), char(39), '') LIKE ?").bind(`%${rule.contact.toLowerCase()}%`).all()).results) || [];
-  await xeroContactsTable(env);
-  let rows = await look();
-  if (!rows.length) { try { await xeroContactsSync(env); } catch (e) { console.log("contacts refresh failed", String(e && e.message || e)); } rows = await look(); }
-  return rows;
-}
 async function xeroBillFromPdf(env, rule, bytes, fileName, parsed) {
   await xeroContactsTable(env);
-  const rows = await xeroContactRows(env, rule);
+  const rows = ((await env.DB.prepare("SELECT contact_id, name FROM xero_contacts WHERE REPLACE(REPLACE(name_lc, char(8217), ''), char(39), '') LIKE ?").bind(`%${rule.contact.toLowerCase()}%`).all()).results) || [];
   if (rows.length !== 1) return { ok: false, note: rows.length ? `${rows.length} Xero contacts match ${rule.contact}` : `no Xero contact matches ${rule.contact}` };
   const contact = rows[0];
   const dup = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(`Type=="ACCPAY" AND InvoiceNumber=="${parsed.number}" AND Contact.ContactID==Guid("${contact.contact_id}")`)}`);
@@ -4265,7 +4257,7 @@ async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
     return { ok: false, note: `The credit note could not be read from the PDF${r}`.slice(0, 220) };
   }
   await xeroContactsTable(env);
-  const rows = await xeroContactRows(env, rule);
+  const rows = ((await env.DB.prepare("SELECT contact_id, name FROM xero_contacts WHERE REPLACE(REPLACE(name_lc, char(8217), ''), char(39), '') LIKE ?").bind(`%${rule.contact.toLowerCase()}%`).all()).results) || [];
   if (rows.length !== 1) return { ok: false, note: rows.length ? `${rows.length} Xero contacts match ${rule.contact}` : `no Xero contact matches ${rule.contact}` };
   const contact = rows[0];
   // Xero will not reuse the number of a deleted or voided credit note (it tries to edit the dead one), so a number that was deleted is saved with -2, -3 and so on, and the Reference keeps the real number.
@@ -7432,6 +7424,98 @@ async function arofloRoutes(request, env, user, url) {
       const nameFlat = jobFlat.filter(([k, v]) => v !== "" && v !== "(empty list)");
       const taskNameF = nameFlat.find(([k]) => /^(taskName|name|title|summary|description)$/i.test(k)) || nameFlat.find(([k]) => /(^|\.)(taskName|title|summary)$/i.test(k));
       return reply(env, 200, { ok: true, collection: coll, id, taskName: taskNameF ? String(taskNameF[1]).slice(0, 200) : "", description: (() => { const d = nameFlat.find(([k]) => /(^|\.)(description|details|summary|jobDescription|taskDescription)$/i.test(k) && !/(photo|document|note)/i.test(k)); return d ? String(d[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""; })(), number: shape.number || want, client: bestName ? String(bestName[1]) : shape.client, address: siteAddress || shape.address, fields: jobFlat.slice(0, 120), notes: subs.notes || [], documents: subs.documents || subs.attachments || subs.files || subs.photos || [], haveNotes: !!subs.notes, haveDocs: !!(subs.documents || subs.attachments || subs.files || subs.photos), steps, worker: WORKER_BUILD });
+    }
+    // Timesheet and labour report. Read only: nothing is ever written to AroFlo. Lists every route AroFlo publishes that has to do with time, labour, schedules or users, which methods each route allows (so what could be changed from outside AroFlo), and every field of a live sample record with an example value. Fields in AroFlo's published schema carry its own read only mark where it gives one.
+    if (url.pathname === "/api/aroflo/timesheet-fields") {
+      const steps = [];
+      const routes = [];
+      const fields = [];
+      const out = { ok: false, steps, routes, fields, worker: WORKER_BUILD };
+      const TIMEY = /time|labou?r|hour|work|sheet|schedul|overhead|attend|clock|roster|shift|user|staff|worker|resource/i;
+      const FIELD = /time|hour|labou?r|start|finish|end|date|duration|break|min|rate|cost|user|staff|worker|status|approved|locked|invoice|created|modified|updated|type|note/i;
+      const HTTP = ["get", "put", "post", "patch", "delete"];
+      let spec = null;
+      for (const p of ["/openapi.json", "/swagger.json", "/docs/json"]) {
+        try { const r = await arofloGet(env, p); if (r.json && r.json.paths) { spec = r.json; steps.push(`AroFlo publishes its route list at ${p}: ${Object.keys(r.json.paths).length} routes.`); break; } } catch (e) { /* try the next */ }
+      }
+      if (!spec) steps.push("AroFlo does not publish a route list, so likely routes were tried one at a time.");
+      const resolve = (node, depth) => {
+        if (!node || typeof node !== "object" || depth > 4) return node;
+        if (node.$ref && spec) { const parts = String(node.$ref).replace(/^#\//, "").split("/"); let cur = spec; for (const k of parts) cur = cur && cur[k]; return resolve(cur, depth + 1); }
+        return node;
+      };
+      const schemaFields = (schema, prefix, depth, out2) => {
+        const sc = resolve(schema, 0);
+        if (!sc || depth > 3 || out2.length > 250) return out2;
+        if (sc.type === "array" && sc.items) return schemaFields(sc.items, prefix, depth + 1, out2);
+        for (const k of ["allOf", "oneOf", "anyOf"]) if (Array.isArray(sc[k])) sc[k].forEach((x) => schemaFields(x, prefix, depth + 1, out2));
+        const props = sc.properties || {};
+        for (const k of Object.keys(props)) {
+          const pr = resolve(props[k], 0) || {};
+          out2.push([prefix ? prefix + "." + k : k, `${pr.type || (pr.properties ? "object" : "")}${pr.format ? " " + pr.format : ""}${pr.enum ? " one of " + pr.enum.slice(0, 8).join("/") : ""}${pr.description ? ", " + String(pr.description).slice(0, 80) : ""}`, pr.readOnly === true ? "read only" : pr.readOnly === false ? "writable" : ""]);
+          if (pr.type === "object" || pr.properties || pr.type === "array") schemaFields(pr, prefix ? prefix + "." + k : k, depth + 1, out2);
+        }
+        return out2;
+      };
+      const wanted = [];
+      if (spec) {
+        for (const path of Object.keys(spec.paths)) {
+          if (!TIMEY.test(path)) continue;
+          const item = spec.paths[path] || {};
+          const methods = HTTP.filter((m) => item[m]).map((m) => m.toUpperCase());
+          routes.push({ path, methods: methods.join(", "), summary: HTTP.map((m) => item[m] && item[m].summary ? `${m.toUpperCase()}: ${String(item[m].summary).slice(0, 80)}` : "").filter(Boolean).join(" | "), changeable: methods.some((m) => m !== "GET") ? "Yes, the route allows " + methods.filter((m) => m !== "GET").join(", ") : "No, read only" });
+          if (item.get) {
+            const params = (item.get.parameters || []).map((q) => resolve(q, 0)).filter(Boolean).map((q) => `${q.name}${q.required ? "*" : ""}`);
+            if (params.length) routes[routes.length - 1].params = params.join(", ");
+            const resp = item.get.responses && (item.get.responses["200"] || item.get.responses["default"]);
+            const content = resp && resolve(resp, 0) && resolve(resp, 0).content;
+            const sch = content && (content["application/json"] || content[Object.keys(content)[0]]) && (content["application/json"] || content[Object.keys(content)[0]]).schema;
+            if (sch) schemaFields(sch, "", 0, []).filter(([k]) => FIELD.test(k) || TIMEY.test(path)).slice(0, 80).forEach(([k, t, ro]) => fields.push([path, k, t, ro || (methods.some((m) => m !== "GET") ? "route allows changes, field not marked" : "read only")]));
+          }
+          if (!/\{/.test(path) && item.get) wanted.push(path);
+        }
+        steps.push(`${routes.length} routes mention time, labour, hours, schedules, overheads or users.`);
+      } else {
+        for (const p of ["/timesheets", "/timesheet", "/labour", "/labor", "/worklogs", "/hours", "/schedules", "/schedule", "/overheads", "/users", "/tasks"]) wanted.push(p);
+      }
+      // Live samples. Each readable list route gets one page read, and the first record's fields are listed with a real value as the example.
+      const samples = {};
+      for (const path of wanted.slice(0, 14)) {
+        try {
+          const r = await arofloGet(env, path);
+          let allow = "";
+          try { const o = await fetch(AROFLO_BASE + path, { method: "OPTIONS", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json" } }); allow = o.headers.get("allow") || o.headers.get("access-control-allow-methods") || ""; } catch (e) { allow = ""; }
+          if (!spec) routes.push({ path, methods: r.status === 200 ? "GET" : "", summary: `GET answered ${r.status}`, changeable: allow ? "Route says it allows " + allow : "Not stated (nothing was written to find out)" });
+          else { const hit = routes.find((x) => x.path === path); if (hit) hit.summary = `${hit.summary ? hit.summary + " | " : ""}live GET answered ${r.status}${allow ? ", allows " + allow : ""}`; }
+          const list = r.ok ? arofloList(r.json) : null;
+          if (list && list.length) {
+            samples[path] = list[0];
+            steps.push(`GET ${path} answered ${r.status}, ${list.length} records on the first page.`);
+            arofloFlat(list[0], "", [], 0).filter(([k]) => FIELD.test(k)).slice(0, 80).forEach(([k, v]) => fields.push([path, k, "e.g. " + String(v).slice(0, 80), "live field"]));
+          } else if (r.ok) steps.push(`GET ${path} answered ${r.status} with no list.`);
+          else steps.push(`GET ${path} answered ${r.status}.`);
+        } catch (e) { steps.push(`GET ${path} failed: ${String(e && e.message || e).slice(0, 100)}`); }
+      }
+      // Time and labour recorded against a task: the first task's own sub routes.
+      const task = samples["/tasks"];
+      const tid = task ? String(task.id ?? task.taskId ?? task.ID ?? "") : "";
+      if (tid) {
+        for (const sub of ["timesheets", "labour", "labor", "worklogs", "hours", "schedules", "time"]) {
+          try {
+            const r = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}/${sub}`);
+            steps.push(`GET /tasks/{id}/${sub} answered ${r.status}.`);
+            const list = r.ok ? arofloList(r.json) : null;
+            if (list && list.length) arofloFlat(list[0], "", [], 0).slice(0, 80).forEach(([k, v]) => fields.push([`/tasks/{id}/${sub}`, k, "e.g. " + String(v).slice(0, 80), "live field"]));
+          } catch (e) { /* not a route */ }
+        }
+        try {
+          const r = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
+          if (r.ok && r.json) arofloFlat(r.json, "", [], 0).filter(([k]) => /time|hour|labou?r|worklog|timesheet|duration|schedul/i.test(k)).slice(0, 80).forEach(([k, v]) => fields.push(["/tasks/{id}", k, "e.g. " + String(v).slice(0, 80), "live field"]));
+        } catch (e) { /* the task record is a bonus */ }
+      }
+      out.ok = routes.length > 0 || fields.length > 0;
+      out.fields = fields.slice(0, 600);
+      return reply(env, 200, out);
     }
     // One task pulled raw, every field AroFlo sends for it. AroFlo does not look a task up by its task number, so the list is searched for the number, then the task is read again by the id AroFlo gave it.
     if (url.pathname === "/api/aroflo/task-fields") {
