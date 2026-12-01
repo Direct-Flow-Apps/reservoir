@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w377";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.01-w379";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2955,6 +2955,31 @@ async function leaveReplan(env, row, kind, from, to) {
     await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, from_date, to_date, status, source, asked_type, days, split_of, created_at) VALUES (?, ?, ?, ?, 'unpaid', ?, ?, ?, 'pending', 'reservoir', 'personal', ?, ?, ?)").bind(id, row.email, row.name || "", row.employee_id || null, LEAVE_LABELS.unpaid, unpaid[0].date, unpaid[unpaid.length - 1].date, JSON.stringify(unpaid), row.id, row.created_at || new Date().toISOString().replace("T", " ").slice(0, 19)).run();
   }
   return { ok: true, split: unpaid.length > 0 };
+}
+// At Approve, annual leave is checked against the balance Xero holds right now. If the hours are there nothing changes. If they are not, the hours the person has are approved as annual leave and the rest of each day goes as unpaid leave, a second request that is approved with it. With no annual hours at all the whole request becomes unpaid.
+async function leaveSplitAnnual(env, row) {
+  const work = leaveWorkDays(row.from_date, row.to_date);
+  if (!work.length) return;
+  const DAY = await leaveDayHours(env, row.email);
+  let avail = await leaveAvail(env, row.email, "annual", row.id, row.created_at);
+  const need = leavePlanOf(row, DAY);
+  const paid = [], unpaid = [];
+  for (const d of need) {
+    const take = Math.round(Math.min(d.hours, avail) * 100) / 100;
+    avail = Math.round((avail - take) * 100) / 100;
+    if (take > 0) paid.push({ date: d.date, hours: take });
+    const left = Math.round((d.hours - take) * 100) / 100;
+    if (left > 0) unpaid.push({ date: d.date, hours: left });
+  }
+  if (!unpaid.length) return;
+  if (!paid.length) {
+    await env.DB.prepare("UPDATE xero_leave SET type = 'unpaid', type_name = ?, days = ?, asked_type = 'annual' WHERE id = ?").bind(LEAVE_LABELS.unpaid, JSON.stringify(unpaid), row.id).run();
+    return;
+  }
+  await env.DB.prepare("DELETE FROM xero_leave WHERE split_of = ? AND status = 'pending'").bind(row.id).run();
+  await env.DB.prepare("UPDATE xero_leave SET type = 'annual', type_name = ?, days = ?, asked_type = 'annual' WHERE id = ?").bind(LEAVE_LABELS.annual, JSON.stringify(paid), row.id).run();
+  const id = `lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+  await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, from_date, to_date, status, source, asked_type, days, split_of, created_at) VALUES (?, ?, ?, ?, 'unpaid', ?, ?, ?, 'pending', 'reservoir', 'annual', ?, ?, ?)").bind(id, row.email, row.name || "", row.employee_id || null, LEAVE_LABELS.unpaid, unpaid[0].date, unpaid[unpaid.length - 1].date, JSON.stringify(unpaid), row.id, row.created_at).run();
 }
 async function leaveCreate(env, o) {
   const id = `lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
@@ -6431,7 +6456,7 @@ async function mailDraftsSweep(env) {
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -6517,6 +6542,62 @@ async function arofloRoutes(request, env, user, url) {
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
     }
     // Status test. Reads a task's status and substatus, tries to change them, and tries to change the filter of a document already on the task. Every write is checked by reading the task again, because AroFlo answers 204 even when it ignores a body. Directors only, and only when a button is pressed.
+    // A test only. Finds the signed in director in AroFlo, finds the Annual Leave overhead, then tries to put it on their calendar for one day. Reports exactly what AroFlo answered for every step and stops at the first attempt it accepts.
+    if (url.pathname === "/api/aroflo/overhead-test") {
+      let body = {};
+      try { body = await request.json(); } catch (e) { body = {}; }
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : "2026-12-09";
+      const H = { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" };
+      const log = [];
+      const call = async (method, path, payload) => {
+        try {
+          const res = await fetch(AROFLO_BASE + path, { method, headers: H, ...(payload !== undefined ? { body: JSON.stringify(payload) } : null) });
+          const t = (await res.text()).replace(/\s+/g, " ");
+          let json = null; try { json = JSON.parse(t); } catch (e) { json = null; }
+          return { status: res.status, text: t.slice(0, 400), json };
+        } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null }; }
+      };
+      const email = String(user.email || "").toLowerCase();
+      const first = String(user.name || "").split(/\s+/)[0].toLowerCase();
+      let uid = "";
+      for (const p of ["/users", "/users?page=1", "/staff", "/people"]) {
+        const r = await call("GET", p);
+        log.push(`GET ${p} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
+        if (r.status !== 200) continue;
+        const list = arofloList(r.json) || [];
+        log.push(`${list.length} users on that page. First record: ${JSON.stringify(list[0] || {}).slice(0, 260)}`);
+        const hit = list.find((u) => { const flat = JSON.stringify(u || {}).toLowerCase(); return (email && flat.includes(email)) || (first && new RegExp('"(first)?name"\\s*:\\s*"' + first).test(flat)); });
+        if (hit) { uid = String(hit.id ?? hit.userId ?? hit.ID ?? ""); log.push(`Matched user id ${uid}.`); break; }
+      }
+      if (!uid) { log.push("Could not find the user in AroFlo, so nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
+      let oid = "";
+      for (const p of ["/overheads", "/timesheetoverheads", "/timesheets/overheads", "/timesheet-overheads"]) {
+        const r = await call("GET", p);
+        log.push(`GET ${p} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
+        if (r.status !== 200) continue;
+        const list = arofloList(r.json) || [];
+        log.push(`Overheads: ${list.map((o) => `${o.id ?? o.overheadId ?? ""}=${o.name ?? o.overhead ?? ""}`).join(", ").slice(0, 400)}`);
+        const hit = list.find((o) => /annual\s*leave/i.test(String(o && (o.name || o.overhead || o.overheadName) || "")));
+        if (hit) { oid = String(hit.id ?? hit.overheadId ?? hit.ID ?? ""); log.push(`Matched Annual Leave overhead id ${oid}.`); break; }
+      }
+      const start = `${day}T08:00:00+11:00`, end = `${day}T15:36:00+11:00`;
+      const tries = [
+        ["POST", "/schedules", { scheduledToType: "USER", scheduledToId: uid, overheadId: oid, startDateTime: start, endDateTime: end, type: "overhead" }],
+        ["POST", "/schedules", { scheduleToType: "USER", scheduleToId: uid, overhead: oid, startDateTime: start, endDateTime: end }],
+        ["POST", "/timesheets", { userId: uid, overheadId: oid, startDateTime: start, endDateTime: end, note: "Reservoir test" }],
+        ["POST", `/users/${encodeURIComponent(uid)}/schedules`, { overheadId: oid, startDateTime: start, endDateTime: end }],
+        ["POST", `/users/${encodeURIComponent(uid)}/timesheets`, { overheadId: oid, startDateTime: start, endDateTime: end }]
+      ];
+      let done = false;
+      if (!oid) log.push("No Annual Leave overhead id found. Trying the creates anyway by name.");
+      for (const [m, p, b] of tries) {
+        if (!oid) { delete b.overheadId; delete b.overhead; b.overheadName = "Annual Leave"; }
+        const r = await call(m, p, b);
+        log.push(`${m} ${p} answered ${r.status}: ${r.text.slice(0, 260)}`);
+        if (r.status >= 200 && r.status < 300) { done = true; log.push("AroFlo accepted this one. Check the AroFlo calendar for " + day + "."); break; }
+      }
+      return reply(env, 200, { ok: done, log, worker: WORKER_BUILD });
+    }
     if (url.pathname === "/api/aroflo/status-test") {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
@@ -8465,6 +8546,8 @@ async function leaveRoutes(request, env, user, url) {
       const away = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND from_date <= ? AND to_date >= ?").bind(today, today).all()).results) || [];
       const balances = new Map();
       const dm = await leaveDayMap(env);
+      // Balances are read from Xero as the office opens the list, so the figure is never older than the last pay run.
+      for (const e of [...new Set(rows.filter((r) => r.status === "pending").map((r) => r.email))]) await leaveRefreshBalances(env, e);
       const withBalance = async (r) => {
         const out = leaveOut(r, dm);
         if (r.status === "pending") {
@@ -8494,11 +8577,24 @@ async function leaveRoutes(request, env, user, url) {
         await leaveReplan(env, row, want, row.from_date, row.to_date);
         live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
       }
+      if (live.type === "annual" && !live.split_of) {
+        await leaveRefreshBalances(env, row.email);
+        await leaveSplitAnnual(env, live);
+        live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
+      }
       const pushed = leaveDaysOf(live) ? await leavePushDays(env, live) : await leavePushXero(env, live, { type: live.type, from: live.from_date, to: live.to_date });
       if (pushed.fail) return reply(env, 502, { error: "Xero did not take the leave, so it is still waiting here", detail: pushed.fail });
       await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(pushed.id, leaveActor(user), row.id).run();
+      // The unpaid part of a split goes through with the main request.
+      let note = "";
+      const parts2 = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE split_of = ? AND status = 'pending'").bind(row.id).all()).results) || [];
+      for (const p of parts2) {
+        const out = await leavePushDays(env, p);
+        if (out.fail) { note = `The main leave is approved, but the unpaid part did not go to Xero and is still waiting. ${out.fail}`; continue; }
+        await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(out.id, leaveActor(user), p.id).run();
+      }
       await leaveRefreshBalances(env, row.email);
-      return reply(env, 200, { ok: true });
+      return reply(env, 200, { ok: true, ...note ? { note } : {} });
     }
     if (parts.length === 4 && parts[3] === "retype" && method === "POST") {
       if (!office) return reply(env, 403, { error: "forbidden" });
