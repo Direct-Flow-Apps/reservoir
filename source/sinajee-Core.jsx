@@ -1942,7 +1942,8 @@ export var leaveApi = {
     return Promise.resolve({ items: leaveSim.items.filter((x) => x.status === "pending" || x.cancelRequested || x.editRequested || x.status !== "pending" && x.decided).map((x) => {
       const dh = /^(Tayler|Mitch|Andrew)/.test(x.name || "") ? 8 : 7.6;
       const plan = x.plan || leaveDays({ from: x.from, to: x.to }).map((d) => ({ date: isoKeyOf(d), hours: dh }));
-      return { ...x, plan, dayHours: dh, hours: x.plan ? x.hours : Math.round(plan.reduce((a, d) => a + d.hours, 0) * 100) / 100 };
+      const ntc = x.status === "declined" ? RSV.noticeSim.list.find((n) => n.kind === "leavedecline" && n.data && n.data.leaveId === x.id) : null;
+      return { ...x, plan, dayHours: dh, hours: x.plan ? x.hours : Math.round(plan.reduce((a, d) => a + d.hours, 0) * 100) / 100, ...ntc ? { acknowledgedAt: ntc.read ? todayISO() : "" } : null };
     }), away: leaveSim.items.filter((x) => x.status === "approved" && x.from <= today && x.to >= today).map((x) => ({ ...x })) });
   },
   adjust(r, p) {
@@ -1976,7 +1977,7 @@ export var leaveApi = {
     if (path === "decide") {
       x.status = action === "approve" ? "approved" : "declined";
       x.declineNote = action === "approve" ? "" : String(note || "");
-      if (action !== "approve") RSV.noticeSim.list.unshift({ id: `ld${Date.now()}`, kind: "leavedecline", title: "Leave Request Declined", body: String(note || ""), createdAt: new Date().toISOString(), todo: false, read: false, link: "leave" });
+      if (action !== "approve") RSV.noticeSim.list.unshift({ id: `ld${Date.now()}`, kind: "leavedecline", title: "Leave Request Declined", body: String(note || ""), createdAt: new Date().toISOString(), todo: false, read: false, link: "leave", data: { leaveId } });
       x.decided = true;
     } else if (path === "decide-cancel") {
       x.cancelRequested = false;
