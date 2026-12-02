@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w409";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w410";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6922,12 +6922,12 @@ async function arofloRoutes(request, env, user, url) {
         let found = null;
         const o = encodeURIComponent(orgId);
         // Every day around the entry, in both zones, in one run. Each line gives the count, and any entry that is the one made, or named Annual Leave, is shown in full.
-        for (const zone of ["USER", "TASK"]) {
-          for (const d of ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]) {
-            const g = await call("GET", `/schedules?orgId=${o}&scheduleZone=${zone}&currentDate=${d}`);
+        for (const [zone, zid] of [["USER", uid], ["USER", ""]]) {
+          for (const d of ["2026-11-09", "2026-12-08", "2026-12-09", "2026-12-10"]) {
+            const g = await call("GET", `/schedules?orgId=${o}&scheduleZone=${zone}&currentDate=${d}${zid ? "&zoneId=" + encodeURIComponent(zid) : ""}`);
             const items = g.json && Array.isArray(g.json.items) ? g.json.items : [];
             const hit = items.filter((x) => x && (x.id === lastId.value || /annual\s*leave/i.test(JSON.stringify(x).slice(0, 4000))));
-            log.push(`${zone} ${d}: ${g.status}, ${items.length} entries${g.status >= 400 ? ", " + g.text.slice(0, 120) : ""}${g.json && !items.length ? ", " + g.text.slice(0, 160) : ""}`);
+            log.push(`${zone}${zid ? " zoneId" : ""} ${d}: ${g.status}, ${items.length} entries${g.status >= 400 ? ", " + g.text.slice(0, 120) : ""}${g.json && !items.length ? ", " + g.text.slice(0, 160) : ""}`);
             for (const x of hit.slice(0, 2)) { log.push(`  match: ${flatOf(x)}`); if (x.id === lastId.value) found = x; }
           }
         }
