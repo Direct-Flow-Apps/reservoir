@@ -18,3 +18,4 @@ Once only setup (Tayler)
 3. On that Worker add variables, copied from reservoir-api: TENANT_ID, CLIENT_ID, ALLOWED_ORIGIN (same value as live), GRAPH_CLIENT_ID, GRAPH_CLIENT_SECRET (secret), GRAPH_SITE_ID, MAIL_SENDER, MAILBOX_ENQUIRIES. Add API_ORIGIN = https://sandbox.directflow.workers.dev. Optional, read only use: AROFLO_TOKEN, GEOSCAPE_KEY. Do not copy any Xero value.
 4. Entra, the Reservoir app, single page application redirect addresses: add the Reservoir site address followed by /sandbox.
 5. Open https://sandbox.directflow.workers.dev/api/ping to watch the copy: phase goes schema, rows, done. When done, Marty removes the LIVE_DB line from wrangler.sandbox.jsonc and pushes, which cuts the Worker off from live data.
+
