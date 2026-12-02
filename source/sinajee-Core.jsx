@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.02-v10
+// sinajee-Core-2026.12.02-v11
+// log sinajee-Core-2026.12.02-v11: Declined leave history shows acknowledged
 // log sinajee-Core-2026.12.02-v10: Declined leave reason, acknowledge pop up, Worker number on Development
 // log sinajee-Core-2026.12.02-v9: Development title shows the Worker number
 // log sinajee-Core-2026.12.02-v8: History cards show a Xero line only when it failed

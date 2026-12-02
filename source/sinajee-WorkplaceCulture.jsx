@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.02-v2
+// sinajee-WorkplaceCulture-2026.12.02-v3
+// log sinajee-WorkplaceCulture-2026.12.02-v3: Declined leave history shows acknowledged
 // log sinajee-WorkplaceCulture-2026.12.02-v2: Declined leave reason, acknowledge pop up, Worker number on Development
 // Workplace Culture: policies admin, team requests, team changes, incentives, games
 import { createPortal as rxCreatePortal } from "react-dom";
