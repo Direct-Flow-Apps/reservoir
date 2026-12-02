@@ -2372,12 +2372,14 @@ function ReceiptsScreen({ requests, onSubmit, onBack }) {
   const [ask, setAsk] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [note, setNote] = useState("");
   const wide = useDesktop();
   const mine = requests.filter((r) => r.kind === "receipt" && r.by === SIGNED_IN_AS);
   const ready = files.length > 0 && !!kind;
   const reset = () => {
     clear();
     setKind("");
+    setNote("");
     setAsk(null);
   };
   const send = async () => {
@@ -2385,7 +2387,7 @@ function ReceiptsScreen({ requests, onSubmit, onBack }) {
     setBusy(true);
     setMsg("");
     try {
-      onSubmit(await buildReceiptRecord(files, kind));
+      onSubmit(await buildReceiptRecord(files, kind, kind === "reimbursement" && note.trim() ? { text: note.trim().slice(0, 300) } : {}));
       reset();
     } catch (e) {
       setMsg(e.message || "That did not go through. Try again.");
@@ -2427,7 +2429,7 @@ function ReceiptsScreen({ requests, onSubmit, onBack }) {
       files.length > 0 && jsxs(Fragment, { children: [jsx(RxDCard, { label: "Selection", headline: "Your *Uploads*", children: jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }, children: files.map((x, i) => jsxs("div", { style: { position: "relative", aspectRatio: "3 / 4", borderRadius: 7, backgroundColor: RXD.pale, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }, children: [
         x.url ? jsx("img", { src: x.url, alt: `Receipt photo ${i + 1}`, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 11, color: RXD.ink, padding: 6, textAlign: "center", overflowWrap: "anywhere" }, children: x.file.name }),
         jsx("button", { type: "button", onClick: () => dropOne(i), "aria-label": `Remove photo ${i + 1}`, style: { position: "absolute", top: 4, right: 4, width: 24, height: 24, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 14, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-      ] }, i)) }) }, "ph"), jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: askSend, disabled: !ready || busy, aria: busy ? "Sending" : "Send Receipt" }) }, "rd")] }),
+      ] }, i)) }) }, "ph"), kind === "reimbursement" && jsx(RxDCard, { label: "Optional", headline: "*Notes*", ruleColor: RXD.blue, children: jsx("textarea", { "aria-label": "Notes for the office", rows: 3, maxLength: 300, value: note, onChange: (e) => setNote(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 14, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } }) }, "nt"), jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: askSend, disabled: !ready || busy, aria: busy ? "Sending" : "Send Receipt" }) }, "rd")] }),
       ...rcMonthCards(mine, false, "No receipts yet")
     ] }),
     ask && jsx(ServiceConfirm, { lines: ask.lines, onConfirm: ask.onConfirm, confirmLabel: ask.confirmLabel, alt: ask.alt, onCancel: () => setAsk(null) })
