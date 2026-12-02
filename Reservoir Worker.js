@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w416";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w417";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6961,7 +6961,7 @@ async function arofloRoutes(request, env, user, url) {
       }
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
     }
-    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar, then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo reads the times it is sent as UTC (a bug they are fixing), so the Geelong time is converted to UTC before it is sent. Directors only, and only when the button is pressed.
+    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar, then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
     if (url.pathname === "/api/aroflo/overhead-test") {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
@@ -6991,12 +6991,10 @@ async function arofloRoutes(request, env, user, url) {
         if (hit) { uid = String(hit.id); log.push(`Matched ${hit.givenName} ${hit.familyName}, user ${uid}.`); break; }
       }
       if (!uid) { log.push(`Could not find ${email} in AroFlo, so nothing was created.`); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
-      // 7:30am to 4pm Geelong (UTC+11 in December), sent as UTC.
-      const [yy, mm, dd] = day.split("-").map(Number);
-      const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
-      const start = iso(Date.UTC(yy, mm - 1, dd, 7, 30) - 11 * 3600000), end = iso(Date.UTC(yy, mm - 1, dd, 16, 0) - 11 * 3600000);
+      // 7:30am to 4pm local time.
+      const start = `${day}T07:30:00`, end = `${day}T16:00:00`;
       const made = await call("POST", "/schedules", { eventType: "ADHOC", title: "Annual Leave", description: "Annual Leave", resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
-      log.push(`POST /schedules (ADHOC, ${start} to ${end} as UTC) answered ${made.status}: ${made.text.slice(0, 260)}`);
+      log.push(`POST /schedules (ADHOC, ${start} to ${end} local) answered ${made.status}: ${made.text.slice(0, 260)}`);
       const madeId = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
       if (made.status < 200 || made.status >= 300 || !madeId) return reply(env, 200, { ok: false, log, worker: WORKER_BUILD });
       const back = await call("GET", `/schedules?scheduleZone=USER&zoneId=${encodeURIComponent(uid)}&currentDate=${day}`);
