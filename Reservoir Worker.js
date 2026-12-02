@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w415";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w416";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6961,8 +6961,7 @@ async function arofloRoutes(request, env, user, url) {
       }
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
     }
-    // Status test. Reads a task's status and substatus, tries to change them, and tries to change the filter of a document already on the task. Every write is checked by reading the task again, because AroFlo answers 204 even when it ignores a body. Directors only, and only when a button is pressed.
-    // A test only. Finds the signed in director in AroFlo, finds the Annual Leave overhead, then tries to put it on their calendar for one day. Reports exactly what AroFlo answered for every step and stops at the first attempt it accepts.
+    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar, then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo reads the times it is sent as UTC (a bug they are fixing), so the Geelong time is converted to UTC before it is sent. Directors only, and only when the button is pressed.
     if (url.pathname === "/api/aroflo/overhead-test") {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
@@ -6974,120 +6973,39 @@ async function arofloRoutes(request, env, user, url) {
           const res = await fetch(AROFLO_BASE + path, { method, headers: H, ...(payload !== undefined ? { body: JSON.stringify(payload) } : null) });
           const t = (await res.text()).replace(/\s+/g, " ");
           let json = null; try { json = JSON.parse(t); } catch (e) { json = null; }
-          const hdr = []; res.headers.forEach((v, k) => hdr.push([k, v]));
-          return { status: res.status, text: t.slice(0, 400), json, hdr };
+          return { status: res.status, text: t.slice(0, 400), json };
         } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null }; }
       };
       const email = String(user.email || "").toLowerCase();
       const first = String(user.name || "").split(/\s+/)[0].toLowerCase();
-      const disc = await arofloDiscover(env);
-      const known = [];
-      disc.forEach((d) => (d.paths || []).forEach((q) => { if (/user|schedul|overhead|timesheet|org|calendar|leave/i.test(q)) known.push(q); }));
-      log.push(known.length ? `AroFlo lists these routes: ${known.join(", ").slice(0, 900)}` : "AroFlo did not publish a route list.");
-      // The users route will not answer without an orgId, so it is looked for in every place AroFlo could put it: the token's own claims, the answer headers, the top of the task list answer and the fields of the first task. Everything found is listed so a refusal shows exactly what was there.
-      let orgId = "";
-      const orgKey = /(^|[._-])(org|organisation|organization|site|tenant|account|company)(id)?$|orgid|organisationid|organizationid/i;
-      const take = (where, k, v) => { log.push(`${where}: ${k} = ${String(v).slice(0, 80)}`); if (!orgId && /^[A-Za-z0-9_-]{1,64}$/.test(String(v)) && /org/i.test(k)) orgId = String(v); };
-      try {
-        const part = String(env.AROFLO_TOKEN || "").split(".");
-        if (part.length === 3) {
-          const claims = JSON.parse(atob(part[1].replace(/-/g, "+").replace(/_/g, "/")));
-          log.push(`Token claims: ${Object.keys(claims).join(", ")}`);
-          Object.entries(claims).forEach(([k, v]) => { if (orgKey.test(k) && typeof v !== "object") take("Token claim", k, v); });
-        } else log.push("The token is not a signed token with readable claims.");
-      } catch (e) { log.push("The token claims could not be read."); }
-      const t = await call("GET", "/tasks");
-      log.push(`GET /tasks answered ${t.status}.`);
-      (t.hdr || []).forEach(([k, v]) => { if (orgKey.test(k)) take("Header", k, v); });
-      if (t.json && typeof t.json === "object") {
-        log.push(`Top of the /tasks answer: ${Object.keys(t.json).join(", ").slice(0, 200)}`);
-        arofloFlat(t.json, "", [], 0).filter(([k]) => orgKey.test(k.split(".").pop().replace(/\[\d+\]/g, ""))).slice(0, 12).forEach(([k, v]) => take("Task field", k, v));
-      }
-      // The business units carry the orgids AroFlo asks for. Their route name is not published, so the likely names are tried and the first that answers with a list is used.
-      const orgIds = orgId ? [orgId] : [];
-      if (!orgId) {
-        for (const bp of ["/businessunits", "/business-units", "/business_units", "/businessUnits", "/orgs/business-units"]) {
-          const r = await call("GET", bp);
-          log.push(`GET ${bp} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 100)}`);
-          if (r.status !== 200) continue;
-          const list = arofloList(r.json) || [];
-          log.push(`${list.length} business units. First record: ${JSON.stringify(list[0] || {}).slice(0, 260)}`);
-          list.forEach((u) => { const k = Object.keys(u || {}).find((x) => /^org_?id$|^orgid$/i.test(x)) || Object.keys(u || {}).find((x) => /^id$/i.test(x)); if (k && u[k] !== undefined && !orgIds.includes(String(u[k]))) orgIds.push(String(u[k])); });
-          if (orgIds.length) break;
-        }
-        if (!orgIds.length) log.push("No orgId found anywhere, so the users route is tried without one.");
-      }
+      const bu = await call("GET", "/businessunits");
+      log.push(`GET /businessunits answered ${bu.status}${bu.status === 200 ? "" : ": " + bu.text}`);
+      const orgIds = ((bu.json && arofloList(bu.json)) || []).map((b) => String(b && b.id || "")).filter(Boolean);
       let uid = "";
-      let oq = "";
-      for (const oid0 of orgIds.length ? orgIds.slice(0, 6) : [""]) {
-        const q = oid0 ? "orgId=" + encodeURIComponent(oid0) : "";
-        const r = await call("GET", "/users" + (q ? "?" + q : ""));
-        log.push(`GET /users${q ? "?" + q : ""} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
+      for (const org of orgIds.slice(0, 6)) {
+        const r = await call("GET", `/users?orgId=${encodeURIComponent(org)}`);
+        log.push(`GET /users for ${org} answered ${r.status}${r.status === 200 ? "" : ": " + r.text}`);
         if (r.status !== 200) continue;
-        const list = arofloList(r.json) || [];
-        log.push(`${list.length} users on that page. First record: ${JSON.stringify(list[0] || {}).slice(0, 260)}`);
-        for (const u of list) log.push(`User ${u && (u.id ?? u.userId ?? u.ID)}: ${[u && (u.firstName ?? u.firstname), u && (u.surname ?? u.lastName ?? u.lastname), u && u.name].filter(Boolean).join(" ")} | ${u && u.email}`);
-        log.push(`Signed in as ${email}, first name ${first}.`);
-        const hit = list.find((u) => { const flat = JSON.stringify(u || {}).toLowerCase(); return (email && flat.includes(email)) || (first && new RegExp('"(first)?name"\\s*:\\s*"' + first).test(flat)); });
-        if (hit) { uid = String(hit.id ?? hit.userId ?? hit.ID ?? ""); orgId = oid0; oq = q; log.push(`Matched user id ${uid}.`); break; }
+        const list = (r.json && arofloList(r.json)) || [];
+        const hit = list.find((u) => String(u && u.email || "").toLowerCase() === email) || list.find((u) => String(u && u.givenName || "").toLowerCase() === first);
+        if (hit) { uid = String(hit.id); log.push(`Matched ${hit.givenName} ${hit.familyName}, user ${uid}.`); break; }
       }
-      if (!uid) { log.push("Could not find the user in AroFlo, so nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
-      let oid = "";
-      for (const p0 of ["/overheads", "/timesheetoverheads", "/timesheets/overheads", "/timesheet-overheads"]) {
-        const p = p0 + (oq ? "?" + oq : "");
-        const r = await call("GET", p);
-        log.push(`GET ${p} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
-        if (r.status !== 200) continue;
-        const list = arofloList(r.json) || [];
-        log.push(`Overheads: ${list.map((o) => `${o.id ?? o.overheadId ?? ""}=${o.name ?? o.overhead ?? ""}`).join(", ").slice(0, 400)}`);
-        const hit = list.find((o) => /annual\s*leave/i.test(String(o && (o.name || o.overhead || o.overheadName) || "")));
-        if (hit) { oid = String(hit.id ?? hit.overheadId ?? hit.ID ?? ""); log.push(`Matched Annual Leave overhead id ${oid}.`); break; }
-      }
-      const start = `${day}T08:00:00+11:00`, end = `${day}T15:36:00+11:00`;
-      // AroFlo has answered in turn: orgId, then resources, then eventType. AroFlo accepts eventType TASK or ADHOC only, so both are tried on /schedules with the person as a resource. Every answer is listed, so a refusal names the next field or the allowed values.
-      const when = { title: "Annual Leave", overheadId: oid, startDateTime: start, endDateTime: end };
-      const tries = [["ADHOC", "USER"], ["ADHOC", "user"], ["TASK", "USER"]].map(([et, rt]) => ["POST", "/schedules", { eventType: et, resources: [{ resourceId: uid, resourceType: rt }], ...when }]);
-      let done = false;
-      if (!oid) log.push("No Annual Leave overhead id found. Trying the creates anyway by name.");
-      await settingsTable(env);
-      await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value, detail, by_name, at) VALUES ('aroflo.leavetest.id', 'K3TG00F771R', 'leave test entry', 'Reservoir', datetime('now'))").run();
-      const lastId = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'aroflo.leavetest.id'").first();
-      // The entry made last time is read back from AroFlo instead of making another one.
-      const flatOf = (rec) => arofloFlat(rec, "", [], 0).filter(([k]) => !/_links|logo|address|phone|position|isArchived/i.test(k)).map(([k, v]) => `${k}=${String(v).slice(0, 50)}`).join(", ").slice(0, 1400);
-      if (lastId && lastId.value) {
-        // AroFlo does not allow a read by id on /schedules, so the list is read and the entry is picked out of it.
-        let found = null;
-        const o = encodeURIComponent(orgId);
-        // Every day around the entry, in both zones, in one run. Each line gives the count, and any entry that is the one made, or named Annual Leave, is shown in full.
-        for (const [zone, zid] of [["USER", uid], ["USER", ""]]) {
-          for (const d of ["2026-11-09", "2026-12-08", "2026-12-09", "2026-12-10"]) {
-            const g = await call("GET", `/schedules?orgId=${o}&scheduleZone=${zone}&currentDate=${d}${zid ? "&zoneId=" + encodeURIComponent(zid) : ""}`);
-            const items = g.json && Array.isArray(g.json.items) ? g.json.items : [];
-            const hit = items.filter((x) => x && (x.id === lastId.value || /annual\s*leave/i.test(JSON.stringify(x).slice(0, 4000))));
-            log.push(`${zone}${zid ? " zoneId" : ""} ${d}: ${g.status}, ${items.length} entries${g.status >= 400 ? ", " + g.text.slice(0, 120) : ""}${g.json && !items.length ? ", " + g.text.slice(0, 160) : ""}`);
-            for (const x of hit.slice(0, 2)) { log.push(`  match: ${flatOf(x)}`); if (x.id === lastId.value) found = x; }
-          }
-        }
-        log.push(found ? `Found ${lastId.value}.` : `Entry ${lastId.value} was not in any of those lists.`);
-        return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
-      }
-      for (const [m, p, b] of tries) {
-        if (!oid) { delete b.overheadId; delete b.overhead; b.overheadName = "Annual Leave"; }
-        if (orgId) b.orgId = orgId;
-        const r = await call(m, p + (orgId && m === "POST" ? "?orgId=" + encodeURIComponent(orgId) : ""), b);
-        log.push(`${m} ${p} answered ${r.status}: ${r.text.slice(0, 260)}`);
-        if (r.status >= 200 && r.status < 300) {
-          done = true; log.push("AroFlo accepted this one. Check the AroFlo calendar for " + day + ".");
-          const made = r.json && Array.isArray(r.json.items) ? r.json.items[0] : null;
-          if (made && made.id) {
-            await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES ('aroflo.leavetest.id', ?, 'leave test entry', 'Reservoir', datetime('now'))").bind(String(made.id)).run();
-            log.push(`Made: ${flatOf(made)}`);
-          }
-          break;
-        }
-      }
-      return reply(env, 200, { ok: done, log, worker: WORKER_BUILD });
+      if (!uid) { log.push(`Could not find ${email} in AroFlo, so nothing was created.`); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
+      // 7:30am to 4pm Geelong (UTC+11 in December), sent as UTC.
+      const [yy, mm, dd] = day.split("-").map(Number);
+      const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
+      const start = iso(Date.UTC(yy, mm - 1, dd, 7, 30) - 11 * 3600000), end = iso(Date.UTC(yy, mm - 1, dd, 16, 0) - 11 * 3600000);
+      const made = await call("POST", "/schedules", { eventType: "ADHOC", title: "Annual Leave", description: "Annual Leave", resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
+      log.push(`POST /schedules (ADHOC, ${start} to ${end} as UTC) answered ${made.status}: ${made.text.slice(0, 260)}`);
+      const madeId = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
+      if (made.status < 200 || made.status >= 300 || !madeId) return reply(env, 200, { ok: false, log, worker: WORKER_BUILD });
+      const back = await call("GET", `/schedules?scheduleZone=USER&zoneId=${encodeURIComponent(uid)}&currentDate=${day}`);
+      const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
+      const found = items.find((x) => x && String(x.id) === madeId);
+      log.push(`GET /schedules for ${day} answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the calendar, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
+      return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
     }
+    // Status test. Reads a task's status and substatus, tries to change them, and tries to change the filter of a document already on the task. Every write is checked by reading the task again, because AroFlo answers 204 even when it ignores a body. Directors only, and only when a button is pressed.
     if (url.pathname === "/api/aroflo/status-test") {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
