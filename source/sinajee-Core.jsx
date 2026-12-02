@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.02-v8
+// sinajee-Core-2026.12.02-v9
+// log sinajee-Core-2026.12.02-v9: Development title shows the Worker number
 // log sinajee-Core-2026.12.02-v8: History cards show a Xero line only when it failed
 // log sinajee-Core-2026.12.02-v7: AroFlo Timesheets tile opens its screen
 // log sinajee-Core-2026.12.02-v6: AroFlo Timesheets tile opens its screen
@@ -7211,7 +7212,13 @@ function DevelopmentHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
   const ver = String(APP_VERSION).replace(/^Reservoir-/, "");
-  return jsxs("div", { style: SCREEN_COL, children: [jsx(TopBar, { title: `Development ${ver}` }), jsxs("div", { style: HOME_BODY, children: [
+  const [workerNo, setWorkerNo] = useState("");
+  useEffect(() => {
+    let live = true;
+    accessApi.mine().then((d) => { if (live && d && d.worker) setWorkerNo(String(d.worker).split("-").pop()); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return jsxs("div", { style: SCREEN_COL, children: [jsx(TopBar, { title: `Development ${ver}${workerNo ? " Worker " + workerNo : ""}` }), jsxs("div", { style: HOME_BODY, children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
     jsx("div", { style: { flexGrow: 1, minHeight: 20 } }),
