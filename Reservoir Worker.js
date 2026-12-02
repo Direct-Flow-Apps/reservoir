@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w389";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w390";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4673,7 +4673,7 @@ async function galvinsSplit(bytes) {
 
 const INVOICE_MAIL_RULES = [
   { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
-  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
+  { name: "Galvins", off: true, fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
   { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
@@ -9804,7 +9804,8 @@ async function remitInboxScan(env, addr, folderId) {
 const INV_FOLDER_KEYS = ["weirsweep", "accpaysweep"];
 const INV_FOLDER_LABEL = "Weir Sweep";
 const invHash = (s) => { s = String(s); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
-const invRulesSorted = () => [...INVOICE_MAIL_RULES].sort((a, b) => a.name.localeCompare(b.name));
+// A rule marked off is not matched, not swept and has no mail rule in the Accounts inbox, so that supplier's mail is left alone until it is switched back on.
+const invRulesSorted = () => [...INVOICE_MAIL_RULES].filter((r) => !r.off).sort((a, b) => a.name.localeCompare(b.name));
 let invFolderCache = "";
 async function invHistoryTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS invoice_history (id INTEGER PRIMARY KEY AUTOINCREMENT, msg TEXT, supplier TEXT, number TEXT, status TEXT, detail TEXT, at TEXT DEFAULT (datetime('now')), month TEXT)").run();
@@ -10178,7 +10179,7 @@ async function invRulesSync(env) {
   const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
   const folderId = await invFolderId(env, addr);
   if (!folderId) return;
-  const sig = invHash(JSON.stringify(INVOICE_MAIL_RULES.map((r) => [r.name, r.from || "", r.fromDomain || "", r.subject, r.alsoSubject || []])) + folderId + "remit1");
+  const sig = invHash(JSON.stringify(INVOICE_MAIL_RULES.map((r) => [r.name, r.off || false, r.from || "", r.fromDomain || "", r.subject, r.alsoSubject || []])) + folderId + "remit1");
   const row = await env.DB.prepare("SELECT detail FROM app_settings WHERE key = 'invmail.rules_sync'").first();
   if (row && row.detail === sig) return;
   const base = `/users/${encodeURIComponent(addr)}/mailFolders/inbox/messageRules`;
@@ -10196,6 +10197,12 @@ async function invRulesSync(env) {
       ? await graphFetch(env, `${base}/${have[name]}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body })
       : await graphFetch(env, base, { method: "POST", headers: { "Content-Type": "application/json" }, body });
     if (!res.ok) { ok = false; console.log("mail rule failed", name, res.status, (await res.text()).slice(0, 200)); if (res.status === 403) break; }
+  }
+  for (const r of INVOICE_MAIL_RULES.filter((x) => x.off)) {
+    const name = `Reservoir invoices: ${r.name}`;
+    if (!have[name]) continue;
+    const res = await graphFetch(env, `${base}/${have[name]}`, { method: "DELETE" });
+    if (!res.ok && res.status !== 404) { ok = false; console.log("mail rule removal failed", name, res.status); }
   }
   // Remittance advices: any email with a PDF whose subject says remittance goes into the Weir Sweep folder too.
   {
