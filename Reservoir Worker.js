@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w410";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w411";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6891,6 +6891,8 @@ async function arofloRoutes(request, env, user, url) {
         if (r.status !== 200) continue;
         const list = arofloList(r.json) || [];
         log.push(`${list.length} users on that page. First record: ${JSON.stringify(list[0] || {}).slice(0, 260)}`);
+        for (const u of list) log.push(`User ${u && (u.id ?? u.userId ?? u.ID)}: ${[u && (u.firstName ?? u.firstname), u && (u.surname ?? u.lastName ?? u.lastname), u && u.name].filter(Boolean).join(" ")} | ${u && u.email}`);
+        log.push(`Signed in as ${email}, first name ${first}.`);
         const hit = list.find((u) => { const flat = JSON.stringify(u || {}).toLowerCase(); return (email && flat.includes(email)) || (first && new RegExp('"(first)?name"\\s*:\\s*"' + first).test(flat)); });
         if (hit) { uid = String(hit.id ?? hit.userId ?? hit.ID ?? ""); orgId = oid0; oq = q; log.push(`Matched user id ${uid}.`); break; }
       }
