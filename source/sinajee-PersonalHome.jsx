@@ -370,6 +370,7 @@ var LEAVE_DAY_LABELS = { annual_leave: "Annual Leave", personal_leave: "Personal
 var noticeSim = { list: [] };
 
 var noticesApi = {
+  simList() { return noticeSim.list.slice(); },
   list() { return PREVIEW_BYPASS_AUTH ? Promise.resolve({ notices: noticeSim.list.slice() }) : profileApi("/api/notices"); },
   read(id) {
     if (PREVIEW_BYPASS_AUTH) { noticeSim.list = noticeSim.list.map((n) => n.id === id ? { ...n, read: true } : n); return Promise.resolve({ ok: true }); }

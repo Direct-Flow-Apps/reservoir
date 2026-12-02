@@ -1975,6 +1975,7 @@ export var leaveApi = {
     if (path === "decide") {
       x.status = action === "approve" ? "approved" : "declined";
       x.declineNote = action === "approve" ? "" : String(note || "");
+      if (action !== "approve") RSV.noticeSim.list.unshift({ id: `ld${Date.now()}`, kind: "leavedecline", title: "Leave Request Declined", body: String(note || ""), createdAt: new Date().toISOString(), todo: false, read: false, link: "leave" });
       x.decided = true;
     } else if (path === "decide-cancel") {
       x.cancelRequested = false;
@@ -8521,12 +8522,21 @@ function ReservoirTeam({ auth }) {
   const [mailReload, setMailReload] = useState(0);
   const [, setOffTick] = useState(0);
   useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && ACCESS_LEVELS[r.temp.tier] && !VIEW_AS) ACCESS = ACCESS_LEVELS[r.temp.tier]; setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
-  const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve() : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
+  const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve().then(() => setNotices((c) => [...noticesApi.simList().filter((n) => !c.some((x) => x.id === n.id)), ...c])) : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
   useEffect(() => {
     if (!auth.signedIn) return void 0;
     loadNotices();
     return void 0;
   }, [auth.signedIn, liveTick, viewName, screen === "notices"]);
+  // A declined leave request raises a notice. The person has to acknowledge it before carrying on, and then lands on their leave screen.
+  const leaveDeclined = notices.find((n) => n.kind === "leavedecline" && !n.read);
+  const ackLeaveDeclined = () => {
+    if (!leaveDeclined) return;
+    const id = leaveDeclined.id;
+    setNotices((c) => c.map((x) => x.id === id ? { ...x, read: true } : x));
+    noticesApi.read(id).then(() => {}, () => {});
+    setScreen("leave");
+  };
   const inboxUnread = notices.filter((n) => n.todo ? !n.done : !n.read).length;
   const submitPeriod = async () => {
     const key = activeKey;
@@ -9661,7 +9671,7 @@ function ReservoirTeam({ auth }) {
         fleet,
         setFleet,
         staff,
-        onLeaveDecide: (r, action, note) => leaveApi.decide(r, action, note).then((res) => { loadOfficeLeave(); return res; }),
+        onLeaveDecide: (r, action, note) => leaveApi.decide(r, action, note).then((res) => { loadOfficeLeave(); loadNotices(); return res; }),
         onProcessDetails: processDetails,
         onProcessPpe: processPpe,
         canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
@@ -10266,7 +10276,7 @@ function ReservoirTeam({ auth }) {
   );
   const pdfOpen = screen === "policyview" || screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
   const tiltBlock = landscapeNow && !desktop && !pdfOpen;
-  return jsxs(Fragment, { children: [rootEl, tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
+  return jsxs(Fragment, { children: [rootEl, leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(SubmittedPopup, { onClose: ackLeaveDeclined, title: "Leave Request Declined", message: "Please acknowledge your leave request has been declined due to being outside of policy." }) }), tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
     jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs and email can be read in landscape mode." }),
     jsx("span", { style: { fontSize: 15 }, children: "Tilt your phone back to continue using the app." })
   ] })] });
