@@ -690,7 +690,117 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w413";
+// ---- Sandbox lock. Switched on only when the Worker has SANDBOX = "1" (the Sandbox Worker). On the live Worker sandboxEnv stays null and every call goes straight through. ----
+// In Sandbox every outgoing call is checked here. Reads go through. Mail that would be sent is redirected to one inbox (Tayler). Every other write to Microsoft, Xero or AroFlo is refused. Xero and AroFlo writes open only when their own test switch is set on the Sandbox Worker.
+let sandboxEnv = null;
+const realFetch = globalThis.fetch.bind(globalThis);
+function fetch(input, init) { return sandboxEnv ? sandboxFetch(input, init) : realFetch(input, init); }
+const sandboxMailTo = () => String((sandboxEnv && sandboxEnv.SANDBOX_MAIL_TO) || "tayler@directflow.com.au").toLowerCase();
+const sandboxBlock = (why) => { console.log("sandbox blocked: " + why); return new Response(JSON.stringify({ error: { code: "SandboxBlocked", message: "Blocked in Sandbox: " + why } }), { status: 403, headers: { "Content-Type": "application/json" } }); };
+const sandboxAuth = (init) => { const h = (init && init.headers) || {}; return h instanceof Headers ? h.get("Authorization") : (h.Authorization || h.authorization || ""); };
+const sandboxRecipients = () => [{ emailAddress: { address: sandboxMailTo() } }];
+async function sandboxDraft(msgUrl, init) {
+  // A message may only be changed or sent from Sandbox when it is a draft.
+  const r = await realFetch(msgUrl + "?$select=isDraft,subject", { headers: { Authorization: sandboxAuth(init) } });
+  if (!r.ok) return null;
+  const j = await r.json().catch(() => null);
+  return j && j.isDraft === true ? j : null;
+}
+async function sandboxGraph(input, init, url, method) {
+  const path = url.pathname.replace(/^\/v1\.0/, "");
+  const target = String(input);
+  if (method === "POST" && path === "/$batch") {
+    let j = null;
+    try { j = JSON.parse(String(init.body)); } catch (e) { j = null; }
+    const reqs = j && Array.isArray(j.requests) ? j.requests : null;
+    if (reqs && reqs.every((x) => String(x && x.method || "GET").toUpperCase() === "GET")) return realFetch(input, init);
+    return sandboxBlock("a batch that writes to Microsoft");
+  }
+  if (method === "POST" && /^\/users\/[^/]+\/sendMail$/.test(path)) {
+    let j = null;
+    try { j = JSON.parse(String(init.body)); } catch (e) { j = null; }
+    if (!j || !j.message) return sandboxBlock("sendMail with no message");
+    const m = j.message;
+    m.toRecipients = sandboxRecipients(); m.ccRecipients = []; m.bccRecipients = []; delete m.replyTo;
+    m.subject = /^\[Sandbox\]/.test(String(m.subject || "")) ? m.subject : "[Sandbox] " + String(m.subject || "");
+    j.saveToSentItems = false;
+    return realFetch(input, { ...init, body: JSON.stringify(j) });
+  }
+  const msg = /^(\/users\/[^/]+\/messages\/[^/]+)(\/.*)?$/.exec(path);
+  if (method === "POST" && msg && msg[2] === "/send") {
+    const d = await sandboxDraft(GRAPH + msg[1], init);
+    if (!d) return sandboxBlock("send of something that is not a draft");
+    const p = await realFetch(GRAPH + msg[1], { method: "PATCH", headers: { Authorization: sandboxAuth(init), "Content-Type": "application/json" }, body: JSON.stringify({ toRecipients: sandboxRecipients(), ccRecipients: [], bccRecipients: [], subject: /^\[Sandbox\]/.test(String(d.subject || "")) ? d.subject : "[Sandbox] " + String(d.subject || "") }) });
+    if (!p.ok) return sandboxBlock("could not redirect the draft before sending");
+    return realFetch(input, init);
+  }
+  if (method === "POST" && msg && /^\/(createReply|createReplyAll|createForward)$/.test(msg[2] || "")) return realFetch(input, init);
+  if (method === "POST" && /^\/users\/[^/]+\/(mailFolders\/[^/]+\/)?messages$/.test(path)) return realFetch(input, init);
+  if (method === "POST" && msg && /^\/attachments(\/createUploadSession)?$/.test(msg[2] || "")) {
+    if (!(await sandboxDraft(GRAPH + msg[1], init))) return sandboxBlock("attachment on something that is not a draft");
+    return realFetch(input, init);
+  }
+  if (method === "PATCH" && msg && !msg[2]) {
+    let j = null;
+    try { j = JSON.parse(String(init.body)); } catch (e) { j = null; }
+    const safe = ["subject", "body", "toRecipients", "ccRecipients", "bccRecipients", "importance"];
+    if (!j || !Object.keys(j).every((k) => safe.includes(k))) return sandboxBlock("change to an email");
+    if (!(await sandboxDraft(GRAPH + msg[1], init))) return sandboxBlock("change to something that is not a draft");
+    return realFetch(input, init);
+  }
+  return sandboxBlock(method + " " + path);
+}
+async function sandboxFetch(input, init) {
+  const isReq = typeof Request !== "undefined" && input instanceof Request;
+  const url = new URL(isReq ? input.url : String(input));
+  const method = String((init && init.method) || (isReq && input.method) || "GET").toUpperCase();
+  if (method === "GET" || method === "HEAD") return realFetch(input, init);
+  const host = url.hostname;
+  if (host === "login.microsoftonline.com" && /\/oauth2\/v2\.0\/token$/.test(url.pathname)) return realFetch(input, init);
+  if (host === "graph.microsoft.com") return sandboxGraph(input, init, url, method);
+  if ((host === "identity.xero.com" || host === "api.xero.com") && sandboxEnv.SANDBOX_XERO === "demo") return realFetch(input, init);
+  if (host === "api.aroflo.com" && sandboxEnv.SANDBOX_AROFLO === "test") return realFetch(input, init);
+  return sandboxBlock(method + " " + host + url.pathname);
+}
+// Sandbox database copy. Runs once a minute from the Sandbox Worker's own trigger while the temporary LIVE_DB binding is on it, copies every table from live into the Sandbox database in small steps, and stops when done. Xero sign in, push subscriptions and stored secrets are never copied. Reads live only.
+async function sandboxSeed(env) {
+  if (!env.LIVE_DB || !env.DB) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS sandbox_seed (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT)").run();
+  const row = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first();
+  let st = row && row.state ? JSON.parse(row.state) : { phase: "schema", ti: 0, last: 0, copied: 0, started: new Date().toISOString() };
+  if (st.phase === "done") return;
+  const save = () => env.DB.prepare("INSERT INTO sandbox_seed (id, state) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET state = excluded.state").bind(JSON.stringify(st)).run();
+  const SKIP_ROWS = ["xero_auth", "push_subs"];
+  const t0 = Date.now();
+  if (st.phase === "schema") {
+    const objs = ((await env.LIVE_DB.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%' AND type IN ('table', 'index') ORDER BY type DESC, name").all()).results) || [];
+    st.tables = objs.filter((o) => o.type === "table").map((o) => o.name);
+    for (const o of objs) { try { await env.DB.prepare(o.sql).run(); } catch (e) { if (!/already exists/i.test(String(e && e.message || e))) console.log("sandbox seed schema", o.name, String(e && e.message || e)); } }
+    st.phase = "rows"; st.ti = 0; st.last = 0;
+    await save();
+  }
+  while (st.phase === "rows" && Date.now() - t0 < 20000) {
+    if (st.ti >= st.tables.length) { st.phase = "done"; st.finished = new Date().toISOString(); await save(); return; }
+    const t = st.tables[st.ti];
+    if (SKIP_ROWS.includes(t)) { st.ti++; st.last = 0; continue; }
+    const filter = t === "app_settings" ? " AND key NOT LIKE 'secret.%'" : "";
+    const rows = ((await env.LIVE_DB.prepare(`SELECT rowid AS __r, * FROM "${t}" WHERE rowid > ?${filter} ORDER BY rowid LIMIT 150`).bind(st.last).all()).results) || [];
+    if (!rows.length) { st.ti++; st.last = 0; await save(); continue; }
+    const stmts = [env.DB.prepare("PRAGMA defer_foreign_keys = on")];
+    for (const r of rows) {
+      const cols = Object.keys(r).filter((k) => k !== "__r");
+      stmts.push(env.DB.prepare(`INSERT OR REPLACE INTO "${t}" (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).bind(...cols.map((c) => (Array.isArray(r[c]) ? new Uint8Array(r[c]) : r[c]))));
+    }
+    await env.DB.batch(stmts);
+    st.last = rows[rows.length - 1].__r; st.copied += rows.length;
+    await save();
+  }
+}
+async function sandboxState(env) {
+  try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
+}
+
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w414";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10787,6 +10897,8 @@ async function mergeExportTest(env) {
 export default {
   // Runs on a Cloudflare cron trigger if one is added (for example Thursday early morning). It only refreshes leave balances and leave history from Xero into D1.
   async scheduled(event, env, ctx) {
+    // Sandbox: no jobs of any kind run. The only thing a Sandbox trigger does is copy the database from live until that is finished.
+    if (env && env.SANDBOX === "1") { sandboxEnv = env; ctx.waitUntil(sandboxSeed(env).catch((e) => console.log("sandbox seed failed", String(e && e.message || e)))); return; }
     // A one minute trigger only tidies pictures out of the body of received email, and nothing else.
     if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
@@ -10824,6 +10936,7 @@ export default {
   },
   async fetch(request, rawEnv, ctx) {
     MAIL_CTX = ctx;
+    if (rawEnv && rawEnv.SANDBOX === "1") sandboxEnv = rawEnv;
     let env = rawEnv;
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(env) });
     // The /sinajee page is view only. It marks every request, and any save, send or push from it is answered as done without being run.
@@ -10842,7 +10955,7 @@ export default {
       return new Response(dlRes.body, { status: 200, headers: { ...cors(env), "Access-Control-Allow-Origin": "*", "Content-Type": dlRes.headers.get("Content-Type") || "application/octet-stream", "Content-Disposition": `attachment; filename="${nm}"`, "Cache-Control": "no-store" } });
     }
     if (earlyUrl.pathname === "/api/app/push" && request.method === "GET") return reply(env, 200, { force: APP_FORCE_UPDATE });
-    if (earlyUrl.pathname === "/api/ping" && request.method === "GET") return reply(env, 200, { worker: WORKER_BUILD, xeroMe: true, xeroStaff: true });
+    if (earlyUrl.pathname === "/api/ping" && request.method === "GET") return reply(env, 200, { worker: WORKER_BUILD, xeroMe: true, xeroStaff: true, ...(sandboxEnv ? { sandbox: await sandboxState(env) } : {}) });
     if (earlyUrl.pathname === "/api/invoices/notify" && request.method === "POST") {
       // Microsoft pings here when mail lands in the Weir Sweep folder. The first call after the registration is made carries a validation token that must be echoed back.
       const vt = earlyUrl.searchParams.get("validationToken");

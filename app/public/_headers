@@ -2,6 +2,10 @@
   Cache-Control: no-store
 /sinajee.html
   Cache-Control: no-store
+/sandbox
+  Cache-Control: no-store
+/sandbox.html
+  Cache-Control: no-store
 /Sinajee-Test.js
   Cache-Control: no-cache
 /reservoir-design.css

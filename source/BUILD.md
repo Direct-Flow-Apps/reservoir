@@ -19,3 +19,5 @@ Steps for a bundle
 8. Reply "Done" and send the bundle files.
 
 A preview build (`preview` instead of `live`) leaves auth bypass on and does not bump versions. Never deploy a preview bundle.
+
+Sandbox: see source/SANDBOX.md. Work happens on branch `sandbox`. Never push the Worker file or JSX to main until Tayler says "test approved". Live Worker and index.html only change at deploy.

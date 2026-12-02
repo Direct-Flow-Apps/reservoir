@@ -1,0 +1,14 @@
+{
+  "name": "sandbox",
+  "main": "Reservoir Worker.js",
+  "compatibility_date": "2026-10-08",
+  "placement": { "mode": "smart" },
+  "keep_vars": true,
+  "vars": { "SANDBOX": "1" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sandbox", "database_id": "PUT-SANDBOX-DATABASE-ID-HERE" },
+    { "binding": "LIVE_DB", "database_name": "reservoir", "database_id": "9aef3882-4dcf-480e-9ff9-2c379abdcccb" }
+  ],
+  "ai": { "binding": "AI" },
+  "triggers": { "crons": ["* * * * *"] }
+}

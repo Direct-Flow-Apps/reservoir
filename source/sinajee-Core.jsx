@@ -2755,7 +2755,7 @@ var fleetItem = (id, group, name, o = {}) => ({
   ...o
 });
 
-export var FLEET_API_URL = "https://reservoir-api.directflow.workers.dev";
+export var FLEET_API_URL = (typeof window !== "undefined" && window.RSV_API) || "https://reservoir-api.directflow.workers.dev";
 
 // Task List writes in flight, so the live refresh never overwrites a change that has not reached the server yet.
 var todoWrites = { busy: 0, last: 0 };
@@ -10307,7 +10307,7 @@ async function loadMsal() {
     msalLoaded = import("@azure/msal-browser").then((lib) => ({
       lib,
       app: new lib.PublicClientApplication({
-        auth: { clientId: MSAL_CLIENT_ID, authority: `https://login.microsoftonline.com/${MSAL_TENANT_ID}`, redirectUri: window.location.origin, postLogoutRedirectUri: window.location.origin, navigateToLoginRequestUrl: false },
+        auth: { clientId: MSAL_CLIENT_ID, authority: `https://login.microsoftonline.com/${MSAL_TENANT_ID}`, redirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), postLogoutRedirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), navigateToLoginRequestUrl: false },
         cache: { cacheLocation: "localStorage" }
       })
     }));
@@ -10368,7 +10368,7 @@ function msGoSignIn() {
 async function signOut(account) {
   const { app } = await loadMsal();
   await app.clearCache({ account });
-  let back = window.location.origin;
+  let back = window.location.origin + (window.RSV_API ? "/sandbox" : "");
   try { const st = rsvStart(); if (st === "mail") back += "/weir"; } catch (e) { }
   window.location.replace(back);
 }
