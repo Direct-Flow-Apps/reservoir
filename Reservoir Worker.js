@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w401";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w402";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7960,6 +7960,17 @@ async function todosTable(env) {
         for (let i = 0; i < order.length; i++) { const r = await env.DB.prepare("UPDATE todo_items SET ord = ?, updated_at = ? WHERE id = ?").bind(i + 1, now, order[i]).run(); n += (r.meta && r.meta.changes) || 0; }
         await migMark(env, "todo_quality_component_v5", `T28 added, ${n} items ordered`);
       }
+    }
+  } catch (e) { todosReady = false; }
+  // One time, 2 December 2026: a Dev List task in the Payroll & Finance workspace to review the leave approval and decline screens.
+  try {
+    if (!(await migDone(env, "todo_dev_leave_review_v1"))) {
+      const now = new Date().toISOString();
+      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) = 'dev: payroll & finance'").first();
+      const ws = hit && hit.name ? hit.name : "Dev: Payroll & Finance";
+      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
+      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-leave-review-20261202', 'Review leave approval and decline screens', '', '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind(ws, now.slice(0, 10), now).run();
+      await migMark(env, "todo_dev_leave_review_v1", "task added");
     }
   } catch (e) { todosReady = false; }
 }
