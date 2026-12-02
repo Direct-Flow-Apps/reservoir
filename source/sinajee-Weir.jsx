@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.02-v3
+// sinajee-Weir-2026.12.02-v4
+// log sinajee-Weir-2026.12.02-v4: Weir email view: text wraps inside the email, shrink never below 0.73
 // log sinajee-Weir-2026.12.02-v3: WeirFix keeps each line's answer; search status on two lines
 // log sinajee-Weir-2026.12.02-v2: Bundle named Reservoir-date-vN, update check follows
 // Weir Mail: mail API, shell, list, reading pane, compose, EmailBox
@@ -205,7 +206,7 @@ var MAIL_ADDRESS = { tayler: "tayler@directflow.com.au", jobs: "dfpjobs@directfl
 // The email body in a locked frame: no scripts, nothing sent out except the pictures the email itself carries, links open in a new tab.
 function mailFrameDoc(html) {
   const csp = "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box}table{table-layout:auto}pre{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
@@ -1909,7 +1910,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
       let w = need();
       if (w > base + 1) { f.style.width = `${w}px`; w = Math.max(w, need()); } else w = base > room ? base : 0;
       const tall = Math.max(120, d.documentElement.scrollHeight, d.body.scrollHeight);
-      const k = w ? Math.floor(room / w * 10000) / 10000 : 1;
+      const k = w ? Math.max(0.73, Math.floor(room / w * 10000) / 10000) : 1;
       f.style.width = w ? `${w}px` : "100%"; f.style.height = `${tall}px`; f.style.transform = k < 1 ? `scale(${k})` : "none";
       setFrame((p) => p.w === w && p.h === tall && p.k === k ? p : { w, h: tall, k });
     } catch (x) {} };
@@ -2026,7 +2027,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
       ] })
     ] }) }, "files"),
     odOpen && res && res.attachments && res.attachments.length ? jsx(MxSaveOneDrive, { box, msgId, atts: res.attachments, onClose: () => setOdOpen(false) }, "odp") : null,
-    ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflow: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
+    ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
 
   ] });
 }
