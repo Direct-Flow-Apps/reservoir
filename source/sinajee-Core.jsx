@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.02-v7
+// sinajee-Core-2026.12.02-v8
+// log sinajee-Core-2026.12.02-v8: History cards show a Xero line only when it failed
 // log sinajee-Core-2026.12.02-v7: AroFlo Timesheets tile opens its screen
 // log sinajee-Core-2026.12.02-v6: AroFlo Timesheets tile opens its screen
 // log sinajee-Core-2026.12.02-v5: AroFlo Timesheets tile opens its screen
@@ -5465,7 +5466,7 @@ function RxDRcRow({ r, first, showBy }) {
       canResend ? jsx(RxDSend, { onClick: () => resend !== "busy" && doResend(), disabled: resend === "busy", aria: "Resend to Xero" }, "resend") : null
     ] }),
     resend === "done" && !r.xero ? jsx("div", { style: { fontSize: 12, color: RXD.grey, paddingBottom: 10, marginLeft: 48 }, children: "Sent to Xero again. Checking Xero." }) : null,
-    r.xero ? jsx("div", { style: { fontSize: 12, color: r.xero === "ok" ? RXD.spareGreen : r.xero === "missing" ? DANGER_RED : RXD.grey, paddingBottom: 10, marginLeft: 48 }, children: r.xero === "ok" ? "Confirmed in Xero." : r.xero === "missing" ? "Not seen in Xero. Press send to try again." : "Sent to Xero. Waiting for it to appear." }) : null,
+    r.xero === "missing" ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, paddingBottom: 10, marginLeft: 48 }, children: "Not seen in Xero. Press send to try again." }) : null,
     err ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, paddingBottom: 10, marginLeft: 48 }, children: err }) : null
   ] });
 }
