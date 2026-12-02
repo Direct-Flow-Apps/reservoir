@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w403";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w404";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6912,12 +6912,31 @@ async function arofloRoutes(request, env, user, url) {
       const tries = [["ADHOC", "USER"], ["ADHOC", "user"], ["TASK", "USER"]].map(([et, rt]) => ["POST", "/schedules", { eventType: et, resources: [{ resourceId: uid, resourceType: rt }], ...when }]);
       let done = false;
       if (!oid) log.push("No Annual Leave overhead id found. Trying the creates anyway by name.");
+      await settingsTable(env);
+      await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value, detail, by_name, at) VALUES ('aroflo.leavetest.id', 'K3TG00F771R', 'leave test entry', 'Reservoir', datetime('now'))").run();
+      const lastId = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'aroflo.leavetest.id'").first();
+      // The entry made last time is read back from AroFlo instead of making another one.
+      const flatOf = (rec) => arofloFlat(rec, "", [], 0).filter(([k]) => !/_links|logo|address|phone|position|isArchived/i.test(k)).map(([k, v]) => `${k}=${String(v).slice(0, 50)}`).join(", ").slice(0, 1400);
+      if (lastId && lastId.value) {
+        const g = await call("GET", `/schedules/${encodeURIComponent(lastId.value)}?orgId=${encodeURIComponent(orgId)}`);
+        const rec = g.json && (Array.isArray(g.json.items) ? g.json.items[0] : g.json.data || g.json);
+        log.push(`GET /schedules/${lastId.value} answered ${g.status}. ${rec ? flatOf(rec) : g.text.slice(0, 300)}`);
+        return reply(env, 200, { ok: g.status >= 200 && g.status < 300, log, worker: WORKER_BUILD });
+      }
       for (const [m, p, b] of tries) {
         if (!oid) { delete b.overheadId; delete b.overhead; b.overheadName = "Annual Leave"; }
         if (orgId) b.orgId = orgId;
         const r = await call(m, p + (orgId && m === "POST" ? "?orgId=" + encodeURIComponent(orgId) : ""), b);
         log.push(`${m} ${p} answered ${r.status}: ${r.text.slice(0, 260)}`);
-        if (r.status >= 200 && r.status < 300) { done = true; log.push("AroFlo accepted this one. Check the AroFlo calendar for " + day + "."); break; }
+        if (r.status >= 200 && r.status < 300) {
+          done = true; log.push("AroFlo accepted this one. Check the AroFlo calendar for " + day + ".");
+          const made = r.json && Array.isArray(r.json.items) ? r.json.items[0] : null;
+          if (made && made.id) {
+            await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES ('aroflo.leavetest.id', ?, 'leave test entry', 'Reservoir', datetime('now'))").bind(String(made.id)).run();
+            log.push(`Made: ${flatOf(made)}`);
+          }
+          break;
+        }
       }
       return reply(env, 200, { ok: done, log, worker: WORKER_BUILD });
     }
