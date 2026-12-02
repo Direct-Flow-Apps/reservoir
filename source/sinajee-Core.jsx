@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.03-v1
+// sinajee-Core-2026.12.03-v2
+// log sinajee-Core-2026.12.03-v2: Sandbox: menu title shows Sandbox when on the Sandbox page
 // log sinajee-Core-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
 // log sinajee-Core-2026.12.02-v11: Declined leave history shows acknowledged
 // log sinajee-Core-2026.12.02-v10: Declined leave reason, acknowledge pop up, Worker number on Development
@@ -8045,7 +8046,7 @@ function SideNav({ active, onPick, company, developer, senior, business, mail, o
   const navGroup = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map(navItem);
   const navRule = (k) => jsx("div", { "aria-hidden": "true", style: { height: 1, background: C.line, margin: "6px 10px" } }, k);
   return jsxs("nav", { "aria-label": "Main menu", style: { flex: "0 0 210px", width: 210, boxSizing: "border-box", backgroundColor: C.white, borderRight: `1px solid ${C.dark}`, display: "flex", flexDirection: "column", padding: "20px 12px", gap: 6, overflowY: "auto" }, children: [
-    jsx("div", { style: { height: 54, margin: "-20px -12px 8px", padding: "0 22px", display: "flex", alignItems: "center", boxSizing: "border-box", fontFamily: TOP_HEADER.fontFamily, letterSpacing: TOP_HEADER.letterSpacing, fontSize: TOP_HEADER.titleSize, fontWeight: TOP_HEADER.titleWeight, color: C.text, borderBottom: `1px solid ${C.line}` }, children: "Reservoir" }),
+    jsx("div", { style: { height: 54, margin: "-20px -12px 8px", padding: "0 22px", display: "flex", alignItems: "center", boxSizing: "border-box", fontFamily: TOP_HEADER.fontFamily, letterSpacing: TOP_HEADER.letterSpacing, fontSize: TOP_HEADER.titleSize, fontWeight: TOP_HEADER.titleWeight, color: C.text, borderBottom: `1px solid ${C.line}` }, children: window.RSV_API ? "Sandbox" : "Reservoir" }),
     ...navGroup(["home", "operations", "company", "audit", "culture", "payfin"]),
     navRule("r1"),
     ...navGroup(["email", "todo"]),

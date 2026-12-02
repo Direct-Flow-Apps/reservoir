@@ -13,8 +13,9 @@ h = h.replace("<title>Reservoir</title>", "<title>Sandbox</title>")
 h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir">', '<meta name="apple-mobile-web-app-title" content="Sandbox">')
 h = h.replace('<meta name="theme-color" content="#434343">', '<meta name="theme-color" content="#C0392B">')
 h = re.sub(r"Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+", bundle, h)
-ribbon = ('<div style="position:fixed;top:0;left:0;right:0;height:3px;background:#C0392B;z-index:2147483647;pointer-events:none"></div>'
-          '<div style="position:fixed;top:0;right:8px;background:#C0392B;color:#fff;font:700 10px Arial,sans-serif;letter-spacing:.08em;padding:1px 6px;border-radius:0 0 4px 4px;z-index:2147483647;pointer-events:none">SANDBOX</div>')
+ribbon = ('<div style="position:fixed;top:0;left:0;right:0;height:8px;background:#C0392B;z-index:2147483647;pointer-events:none"></div>'
+          '<div style="position:fixed;top:0;right:12px;background:#C0392B;color:#fff;font:700 20px Arial,sans-serif;letter-spacing:.08em;padding:2px 12px;border-radius:0 0 6px 6px;z-index:2147483647;pointer-events:none">SANDBOX</div>'
+          '<div style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;z-index:2147483646;pointer-events:none;overflow:hidden"><span style="font:800 22vw Arial,sans-serif;letter-spacing:.06em;color:#C0392B;opacity:.07;transform:rotate(-18deg);white-space:nowrap;user-select:none">SANDBOX</span></div>')
 h = h.replace('<div id="root"></div>', '<div id="root"></div>' + ribbon, 1)
 first = re.search(r'<script src="/Reservoir-', h)
 assert first, "script tag not found"
