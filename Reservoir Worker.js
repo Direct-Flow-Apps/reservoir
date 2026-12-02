@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w387";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w388";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6839,7 +6839,8 @@ async function arofloRoutes(request, env, user, url) {
           const res = await fetch(AROFLO_BASE + path, { method, headers: H, ...(payload !== undefined ? { body: JSON.stringify(payload) } : null) });
           const t = (await res.text()).replace(/\s+/g, " ");
           let json = null; try { json = JSON.parse(t); } catch (e) { json = null; }
-          return { status: res.status, text: t.slice(0, 400), json };
+          const hdr = []; res.headers.forEach((v, k) => hdr.push([k, v]));
+          return { status: res.status, text: t.slice(0, 400), json, hdr };
         } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null }; }
       };
       const email = String(user.email || "").toLowerCase();
@@ -6848,22 +6849,26 @@ async function arofloRoutes(request, env, user, url) {
       const known = [];
       disc.forEach((d) => (d.paths || []).forEach((q) => { if (/user|schedul|overhead|timesheet|org|calendar|leave/i.test(q)) known.push(q); }));
       log.push(known.length ? `AroFlo lists these routes: ${known.join(", ").slice(0, 900)}` : "AroFlo did not publish a route list.");
+      // The users route will not answer without an orgId, so it is looked for in every place AroFlo could put it: the token's own claims, the answer headers, the top of the task list answer and the fields of the first task. Everything found is listed so a refusal shows exactly what was there.
       let orgId = "";
-      for (const p of ["/organisations", "/organizations", "/orgs", "/organisation", "/me", "/account"]) {
-        const r = await call("GET", p);
-        log.push(`GET ${p} answered ${r.status}${r.status === 200 ? ": " + r.text.slice(0, 200) : ""}`);
-        if (r.status !== 200) continue;
-        const flat = arofloFlat(r.json, "", [], 0);
-        const hit = flat.find(([k]) => /(^|\.)(orgId|organisationId|organizationId|id)$/i.test(k));
-        if (hit) { orgId = String(hit[1]); log.push(`Found orgId ${orgId} from ${p}.`); break; }
+      const orgKey = /(^|[._-])(org|organisation|organization|site|tenant|account|company)(id)?$|orgid|organisationid|organizationid/i;
+      const take = (where, k, v) => { log.push(`${where}: ${k} = ${String(v).slice(0, 80)}`); if (!orgId && /^[A-Za-z0-9_-]{1,64}$/.test(String(v)) && /org/i.test(k)) orgId = String(v); };
+      try {
+        const part = String(env.AROFLO_TOKEN || "").split(".");
+        if (part.length === 3) {
+          const claims = JSON.parse(atob(part[1].replace(/-/g, "+").replace(/_/g, "/")));
+          log.push(`Token claims: ${Object.keys(claims).join(", ")}`);
+          Object.entries(claims).forEach(([k, v]) => { if (orgKey.test(k) && typeof v !== "object") take("Token claim", k, v); });
+        } else log.push("The token is not a signed token with readable claims.");
+      } catch (e) { log.push("The token claims could not be read."); }
+      const t = await call("GET", "/tasks");
+      log.push(`GET /tasks answered ${t.status}.`);
+      (t.hdr || []).forEach(([k, v]) => { if (orgKey.test(k)) take("Header", k, v); });
+      if (t.json && typeof t.json === "object") {
+        log.push(`Top of the /tasks answer: ${Object.keys(t.json).join(", ").slice(0, 200)}`);
+        arofloFlat(t.json, "", [], 0).filter(([k]) => orgKey.test(k.split(".").pop().replace(/\[\d+\]/g, ""))).slice(0, 12).forEach(([k, v]) => take("Task field", k, v));
       }
-      if (!orgId) {
-        const t = await call("GET", "/tasks");
-        const flat = t.json ? arofloFlat(arofloList(t.json) && arofloList(t.json)[0] || t.json, "", [], 0) : [];
-        const hit = flat.find(([k]) => /org/i.test(k));
-        log.push(`GET /tasks answered ${t.status}. Org fields: ${flat.filter(([k]) => /org/i.test(k)).map(([k, v]) => k + "=" + v).join(", ") || "none"}`);
-        if (hit) orgId = String(hit[1]);
-      }
+      if (!orgId) log.push("No orgId found anywhere, so the users route is tried without one.");
       let uid = "";
       const oq = orgId ? "orgId=" + encodeURIComponent(orgId) : "";
       for (const p of ["/users" + (oq ? "?" + oq : ""), "/users?" + (oq ? oq + "&" : "") + "page=1"]) {
