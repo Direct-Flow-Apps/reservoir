@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w391";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w392";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6907,14 +6907,9 @@ async function arofloRoutes(request, env, user, url) {
         if (hit) { oid = String(hit.id ?? hit.overheadId ?? hit.ID ?? ""); log.push(`Matched Annual Leave overhead id ${oid}.`); break; }
       }
       const start = `${day}T08:00:00+11:00`, end = `${day}T15:36:00+11:00`;
-      // AroFlo answered the first try with "Please provide a value for the 'resources' field", and every other create route answered 404, so only /schedules is tried now, with the person as a resource in each likely shape. Each answer is listed, so a refusal names the next field it wants.
+      // AroFlo has answered in turn: orgId, then resources, then eventType. Only /schedules is tried, with the person as a resource and each likely eventType. Every answer is listed, so a refusal names the next field or the allowed values.
       const when = { overheadId: oid, startDateTime: start, endDateTime: end };
-      const tries = [
-        ["POST", "/schedules", { resources: [{ type: "USER", id: uid }], ...when }],
-        ["POST", "/schedules", { resources: [uid], ...when }],
-        ["POST", "/schedules", { resources: [{ userId: uid }], ...when }],
-        ["POST", "/schedules", { resources: [{ id: uid }], overhead: { id: oid }, startDateTime: start, endDateTime: end }]
-      ];
+      const tries = ["OVERHEAD", "overhead", "TIMESHEET_OVERHEAD", "EVENT"].map((et) => ["POST", "/schedules", { eventType: et, resources: [{ type: "USER", id: uid }], ...when }]);
       let done = false;
       if (!oid) log.push("No Annual Leave overhead id found. Trying the creates anyway by name.");
       for (const [m, p, b] of tries) {
