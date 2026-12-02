@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.02-v4
+// sinajee-Weir-2026.12.02-v5
+// log sinajee-Weir-2026.12.02-v5: Weir Send applies the writing corrections and sends
 // log sinajee-Weir-2026.12.02-v4: Weir email view: text wraps inside the email, shrink never below 0.73
 // log sinajee-Weir-2026.12.02-v3: WeirFix keeps each line's answer; search status on two lines
 // log sinajee-Weir-2026.12.02-v2: Bundle named Reservoir-date-vN, update check follows
@@ -2427,16 +2428,18 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
       if (draftId) mailApi.act("discarddraft", { id: from, msg: draftId }).catch(() => {});
       onClose(true);
     }).catch((e) => { setErr(String(e && e.message || e).slice(0, 200)); setBusy(false); });
-    // Writing check on Send, for Tayler only for now. The first word always gets a capital. If the writing is not up to standard, the email is held and he is told to use the correction tool (the orange cog). A failed check never stops the email.
+    // Writing check on Send, for Tayler only for now. The first word always gets a capital. Any correction the check finds is applied to the email and the email is then sent. A failed check never stops the email.
     if (!PREVIEW_BYPASS_AUTH && !xeroTo && writtenText().trim().length > 3) {
       mxCapFirst(ed.current);
       const cur = mxLines(ed.current).map((l) => l.text);
       if (cur.length && fixedSig.current !== cur.join("\n")) {
+        const ls = mxLines(ed.current);
         mxCheck(cur).then((r) => {
           if (r && r.ok && r.changed > 0) {
-            setBusy(false);
-            setErr("Your email doesn't meet company standards for spelling, grammar and punctuation.\n\nPlease use WeirFix before sending. {logo}");
-            return;
+            mxSetLines(ls, r.lines);
+            mxKnow(r.lines);
+            mxCapFirst(ed.current);
+            fixedSig.current = mxLines(ed.current).map((l) => l.text).join("\n");
           }
           go();
         }).catch(() => go());
