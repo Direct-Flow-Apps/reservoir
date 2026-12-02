@@ -6,8 +6,7 @@
   "keep_vars": true,
   "vars": { "SANDBOX": "1" },
   "d1_databases": [
-    { "binding": "DB", "database_name": "sandbox", "database_id": "62865df8-1192-4210-a4b5-671d53ddaf8f" },
-    { "binding": "LIVE_DB", "database_name": "reservoir", "database_id": "9aef3882-4dcf-480e-9ff9-2c379abdcccb" }
+    { "binding": "DB", "database_name": "sandbox", "database_id": "62865df8-1192-4210-a4b5-671d53ddaf8f" }
   ],
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["* * * * *"] }
