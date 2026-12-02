@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w411";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w412";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9671,6 +9671,34 @@ async function morningCountPush(env) {
     await env.DB.prepare("INSERT INTO push_held (endpoint) VALUES (?)").bind(r.endpoint).run();
   }));
 }
+// One read only look at what Microsoft says is in the DFP Jobs Deleted Items folder, sent to Tayler as a notice. It runs once.
+async function deletedDiagTayler(env) {
+  if (!env.GRAPH_CLIENT_SECRET) return;
+  await settingsTable(env);
+  const key = "oneoff.deleted_diag_20261202";
+  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
+  if (done) return;
+  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'started', 'One off', datetime('now'))").bind(key).run();
+  const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "jobs"));
+  const out = [];
+  const short = (r) => r.ok ? "ok" : `HTTP ${r.status} ${String(r.text || "").replace(/\s+/g, " ").slice(0, 160)}`;
+  try {
+    const f = await mailGraph(env, addr, "/mailFolders/deleteditems?$select=displayName,totalItemCount,unreadItemCount,childFolderCount");
+    out.push(`Folder: ${short(f)} ${f.ok && f.json ? `name ${f.json.displayName}, total ${f.json.totalItemCount}, unread ${f.json.unreadItemCount}, subfolders ${f.json.childFolderCount}` : ""}`);
+    const c = await mailGraph(env, addr, "/mailFolders/deleteditems/messages?$top=1&$select=id&$count=true");
+    out.push(`Emails counted: ${short(c)} ${c.ok && c.json ? `count ${c.json["@odata.count"]}` : ""}`);
+    const fields = "$select=createdDateTime,sentDateTime,subject,receivedDateTime,isRead,parentFolderId";
+    const l = await mailGraph(env, addr, `/mailFolders/deleteditems/messages?$top=40&${fields}`);
+    const rows = (l.ok && l.json && l.json.value) || [];
+    out.push(`Weir style read: ${short(l)} returned ${rows.length}${l.json && l.json["@odata.nextLink"] ? ", more pages" : ""}`);
+    const x = await mailGraph(env, addr, "/mailFolders/deleteditems/messages?$top=40&$select=id,subject,receivedDateTime,isRead&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x1081')");
+    out.push(`With the extra property: ${short(x)} returned ${(x.ok && x.json && x.json.value || []).length}`);
+    const t = await mailGraph(env, addr, "/mailFolders/deleteditems/childFolders?$top=50&$select=displayName,totalItemCount,unreadItemCount");
+    out.push(`Subfolders: ${short(t)} ${((t.ok && t.json && t.json.value) || []).map((k) => `${k.displayName} ${k.totalItemCount}/${k.unreadItemCount}`).join(", ")}`);
+  } catch (e) { out.push("Failed: " + String(e && e.message || e).slice(0, 200)); }
+  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(out.join(" | ").slice(0, 900), key).run();
+  await notify(env, { to: "tayler@directflow.com.au", kind: "info", title: "Deleted Items check, DFP Jobs", body: out.join("\n").slice(0, 900), link: "", by: "Reservoir" });
+}
 async function leaveUndoTayler(env) {
   await settingsTable(env);
   const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'oneoff.leave_remove_tayler_20261202'").first();
@@ -10775,6 +10803,7 @@ export default {
     ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e))));
     ctx.waitUntil(deletedSweep(env).catch((e) => console.log("deleted sweep failed", String(e && e.message || e))));
     ctx.waitUntil(mergeJunkSweep(env).catch((e) => console.log("junk sweep failed", String(e && e.message || e))));
+    ctx.waitUntil(deletedDiagTayler(env).catch((e) => console.log("deleted diag failed", String(e && e.message || e))));
     ctx.waitUntil(leaveUndoTayler(env).catch((e) => console.log("leave undo failed", String(e && e.message || e))));
     ctx.waitUntil(pushOneOffAndrey(env).catch((e) => console.log("one off failed", String(e && e.message || e))));
     ctx.waitUntil(mailSubscribe(env).catch((e) => console.log("mail subscribe failed", String(e && e.message || e))));
