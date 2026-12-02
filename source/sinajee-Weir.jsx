@@ -2559,7 +2559,6 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
   const [dropOver, setDropOver] = useState(false);
   const addFiles = (picked) => {
     Array.from(picked || []).forEach((f) => {
-      if (f.size > 3 * 1024 * 1024) { setErr(`${f.name} is over 3 MB. Send larger files another way.`); return; }
       const rd = new FileReader();
       rd.onload = () => { const d = String(rd.result || ""); setFiles((cur) => [...cur, { name: f.name, type: f.type || "application/octet-stream", size: f.size, data: d.slice(d.indexOf(",") + 1) }]); };
       rd.readAsDataURL(f);

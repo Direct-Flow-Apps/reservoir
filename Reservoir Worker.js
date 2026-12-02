@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w414";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w415";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5402,7 +5402,28 @@ async function mailEmbedLogo(env, body) {
   } catch (e) { console.log("logo embed failed", String(e && e.message || e)); }
 }
 function mailAtts(list) {
-  return (Array.isArray(list) ? list : []).slice(0, 8).filter((a) => a && a.name && typeof a.data === "string" && a.data.length < 4500000).map((a) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: String(a.name).slice(0, 150), contentType: String(a.type || "application/octet-stream").slice(0, 100), contentBytes: a.data, ...(a.cid ? { isInline: true, contentId: String(a.cid).slice(0, 60) } : {}) }));
+  return (Array.isArray(list) ? list : []).slice(0, 8).filter((a) => a && a.name && typeof a.data === "string" && a.data.length > 0).map((a) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: String(a.name).slice(0, 150), contentType: String(a.type || "application/octet-stream").slice(0, 100), contentBytes: a.data, ...(a.cid ? { isInline: true, contentId: String(a.cid).slice(0, 60) } : {}) }));
+}
+// Adds one attachment to a draft. Microsoft takes a file under 3 MB in one call; anything bigger has to go through an upload session in pieces.
+async function mailAttachDraft(env, addr, draftId, a) {
+  const path = `/messages/${encodeURIComponent(draftId)}/attachments`;
+  if (String(a.contentBytes || "").length < 3900000) return mailDo(env, addr, path, "POST", a);
+  const bin = atob(a.contentBytes);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const item = { attachmentType: "file", name: a.name, size: bytes.length, contentType: a.contentType };
+  if (a.isInline) { item.isInline = true; item.contentId = a.contentId; }
+  const us = await mailDo(env, addr, `${path}/createUploadSession`, "POST", { AttachmentItem: item });
+  const url = us.json && us.json.uploadUrl;
+  if (!us.ok || !url) return us.ok ? { ok: false, status: 502, json: null, text: "no upload address" } : us;
+  const step = 10 * 327680;
+  let last = null;
+  for (let at = 0; at < bytes.length; at += step) {
+    const part = bytes.subarray(at, Math.min(at + step, bytes.length));
+    last = await fetch(url, { method: "PUT", headers: { "Content-Length": String(part.length), "Content-Range": `bytes ${at}-${at + part.length - 1}/${bytes.length}` }, body: part });
+    if (!last.ok) return { ok: false, status: last.status, json: null, text: await last.text().catch(() => "") };
+  }
+  return { ok: true, status: last ? last.status : 200, json: null, text: "" };
 }
 const mailWhenOk = (v) => { const t = Date.parse(String(v || "")); return t && t > Date.now() + 30000 ? new Date(t).toISOString() : ""; };
 // Reply and forward: make the draft, put the typed words (in Calibri 11) above the quoted mail, then send it. extra can carry the formatted body, attachments, importance, a send time, or noSend to keep it as a draft.
@@ -5477,7 +5498,7 @@ async function mailDraftSend(env, addr, msg, op, text, to, extra) {
   const upd = await mailDo(env, addr, `/messages/${encodeURIComponent(id)}`, "PATCH", patch);
   mark("patch");
   if (!upd.ok) return upd;
-  const attRes = await Promise.all(mailAtts(x.attachments).map((a) => mailDo(env, addr, `/messages/${encodeURIComponent(id)}/attachments`, "POST", a)));
+  const attRes = await Promise.all(mailAtts(x.attachments).map((a) => mailAttachDraft(env, addr, id, a)));
   const attBad = attRes.find((r) => !r.ok);
   if (attBad) return attBad;
   mark("atts");
@@ -6442,7 +6463,7 @@ async function mailRoutes(request, env, user, url) {
         if (!at && atts.reduce((n, a) => n + String(a.contentBytes || "").length, 0) < 2500000) return done(await mailDo(env, addr, "/sendMail", "POST", { message: atts.length ? { ...msgObj, attachments: atts } : msgObj, saveToSentItems: true }));
         const made = await mailDo(env, addr, "/messages", "POST", at && !holdNew ? { ...msgObj, singleValueExtendedProperties: [{ id: "SystemTime 0x3FEF", value: at }] } : msgObj);
         if (!made.ok || !made.json || !made.json.id) return done(made);
-        for (const a of atts) { const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(made.json.id)}/attachments`, "POST", a); if (!ar.ok) return done(ar); }
+        for (const a of atts) { const ar = await mailAttachDraft(env, addr, made.json.id, a); if (!ar.ok) return done(ar); }
         if (holdNew) { await mailHoldAdd(env, addr, made.json.id, at, user.email); return reply(env, 200, { ok: true, held: at, worker: WORKER_BUILD }); }
         return done(await mailDo(env, addr, `/messages/${encodeURIComponent(made.json.id)}/send`, "POST"));
       }
@@ -6453,7 +6474,7 @@ async function mailRoutes(request, env, user, url) {
           if (u.ok) {
             const have = await mailGraph(env, addr, `/messages/${encodeURIComponent(id)}/attachments?$select=name`);
             const names = new Set(((have.ok && have.json && have.json.value) || []).map((x) => String(x.name || "")));
-            for (const a of mailAtts(body.attachments)) if (!names.has(a.name)) await mailDo(env, addr, `/messages/${encodeURIComponent(id)}/attachments`, "POST", a);
+            for (const a of mailAtts(body.attachments)) if (!names.has(a.name)) await mailAttachDraft(env, addr, id, a);
           }
           return u.ok ? reply(env, 200, { ok: true, draftId: id, worker: WORKER_BUILD }) : done(u); }
         let made;
@@ -6461,7 +6482,7 @@ async function mailRoutes(request, env, user, url) {
         else if ((String(body.kind) === "reply" || String(body.kind) === "replyall") && msg) made = await mailDraftSend(env, addr, msg, String(body.kind) === "reply" ? "createReply" : "createReplyAll", body.comment, mailRecipients(body.to), { ...body, noSend: true });
         else {
           made = await mailDo(env, addr, "/messages", "POST", draftBody());
-          if (made.ok && made.json && made.json.id) for (const a of mailAtts(body.attachments)) await mailDo(env, addr, `/messages/${encodeURIComponent(made.json.id)}/attachments`, "POST", a);
+          if (made.ok && made.json && made.json.id) for (const a of mailAtts(body.attachments)) await mailAttachDraft(env, addr, made.json.id, a);
         }
         return made.ok && made.json && made.json.id ? reply(env, 200, { ok: true, draftId: made.json.id, worker: WORKER_BUILD }) : done(made);
       }
