@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w399";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w400";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9616,14 +9616,12 @@ async function morningCountPush(env) {
 }
 async function leaveUndoTayler(env) {
   await settingsTable(env);
-  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'oneoff.leave_undo_tayler_20261202'").first();
+  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'oneoff.leave_remove_tayler_20261202'").first();
   if (done) return;
   const rows = ((await env.DB.prepare("SELECT id FROM xero_leave WHERE lower(email) = 'tayler@directflow.com.au' AND status = 'declined' AND source = 'reservoir' AND decided_at >= '2026-12-01'").all()).results) || [];
-  for (const r of rows) {
-    await env.DB.prepare("UPDATE xero_leave SET status = 'pending', decided_by = NULL, decided_at = NULL, decline_note = NULL WHERE id = ? OR split_of = ?").bind(r.id, r.id).run();
-    await env.DB.prepare("DELETE FROM notices WHERE kind = 'leavedecline' AND lower(to_email) = 'tayler@directflow.com.au'").run();
-  }
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('oneoff.leave_undo_tayler_20261202', '1', ?, 'One off', datetime('now'))").bind(`reversed ${rows.length}`).run();
+  for (const r of rows) await env.DB.prepare("DELETE FROM xero_leave WHERE id = ? OR split_of = ?").bind(r.id, r.id).run();
+  if (rows.length) await env.DB.prepare("DELETE FROM notices WHERE kind = 'leavedecline' AND lower(to_email) = 'tayler@directflow.com.au'").run();
+  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('oneoff.leave_remove_tayler_20261202', '1', ?, 'One off', datetime('now'))").bind(`removed ${rows.length}`).run();
 }
 async function pushOneOffAndrey(env) {
   const now = tsMelbourne(new Date());
