@@ -12,6 +12,8 @@ h = open(os.path.join(pub, "index.html"), encoding="utf-8").read()
 h = h.replace("<title>Reservoir</title>", "<title>Sandbox</title>")
 h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir">', '<meta name="apple-mobile-web-app-title" content="Sandbox">')
 h = h.replace('<meta name="theme-color" content="#434343">', '<meta name="theme-color" content="#C0392B">')
+h = re.sub(r'<link rel="apple-touch-icon" href="[^"]*">', '<link rel="apple-touch-icon" href="/sinajee-icon-180.png">', h, count=1)
+h = re.sub(r'<link rel="icon" type="image/png" href="[^"]*">', '<link rel="icon" type="image/png" href="/sinajee-icon-512.png">', h, count=1)
 h = re.sub(r"Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+", bundle, h)
 ribbon = ('<div style="position:fixed;top:0;left:0;right:0;height:8px;background:#C0392B;z-index:2147483647;pointer-events:none"></div>'
           '<div style="position:fixed;top:0;right:12px;background:#C0392B;color:#fff;font:700 20px Arial,sans-serif;letter-spacing:.08em;padding:2px 12px;border-radius:0 0 6px 6px;z-index:2147483647;pointer-events:none">SANDBOX</div>'
