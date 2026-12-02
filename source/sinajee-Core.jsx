@@ -1904,7 +1904,7 @@ function leaveSimClash(name, from, to, exceptId) {
 export var leaveApi = {
   me() {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/me");
-    return Promise.resolve({ balance: { found: true, hasLeave: !LEAVE_SIM_NONE.includes(SEED_USER_NAME), annualHours: ANNUAL_LEAVE_BALANCE_HOURS, personalHours: 38 }, items: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && (x.status === "pending" || x.status === "approved")).map((x) => ({ ...x })) });
+    return Promise.resolve({ balance: { found: true, hasLeave: !LEAVE_SIM_NONE.includes(SEED_USER_NAME), annualHours: ANNUAL_LEAVE_BALANCE_HOURS, personalHours: 38 }, items: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && (x.status === "pending" || x.status === "approved")).map((x) => ({ ...x })), declined: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && x.status === "declined").map((x) => ({ ...x })) });
   },
   request(p) {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/request", { method: "POST", body: JSON.stringify(p) });
@@ -1966,14 +1966,15 @@ export var leaveApi = {
     Object.assign(x, { type, actualType: type, typeName: LEAVE_TYPES[type].label });
     return Promise.resolve({ ok: true });
   },
-  decide(r, action) {
+  decide(r, action, note) {
     const leaveId = r.leaveId || r.id;
     const path = r.kind === "leavecancel" ? "decide-cancel" : r.kind === "leaveedit" ? "decide-edit" : "decide";
-    if (!PREVIEW_BYPASS_AUTH) return profileApi(`/api/leave/${encodeURIComponent(leaveId)}/${path}`, { method: "POST", body: JSON.stringify({ decision: action }) });
+    if (!PREVIEW_BYPASS_AUTH) return profileApi(`/api/leave/${encodeURIComponent(leaveId)}/${path}`, { method: "POST", body: JSON.stringify({ decision: action, note: note || "" }) });
     const x = leaveSim.items.find((y) => y.id === leaveId);
     if (!x) return Promise.reject(new Error("not found"));
     if (path === "decide") {
       x.status = action === "approve" ? "approved" : "declined";
+      x.declineNote = action === "approve" ? "" : String(note || "");
       x.decided = true;
     } else if (path === "decide-cancel") {
       x.cancelRequested = false;
@@ -8360,11 +8361,11 @@ function ReservoirTeam({ auth }) {
       alive = false;
     };
   }, [screen]);
-  const [leaveData, setLeaveData] = useState({ items: [], balance: null, loaded: false, error: "" });
+  const [leaveData, setLeaveData] = useState({ items: [], declined: [], balance: null, loaded: false, error: "" });
   const [leaveEditing, setLeaveEditing] = useState(null);
   const [leaveNotice, setLeaveNotice] = useState(null);
   const loadMyLeave = () => leaveApi.me().then(
-    (d) => setLeaveData({ items: d.items || [], balance: d.balance || null, loaded: true, error: "" }),
+    (d) => setLeaveData({ items: d.items || [], declined: d.declined || [], balance: d.balance || null, loaded: true, error: "" }),
     (e) => setLeaveData((x) => ({ ...x, loaded: true, error: `Could not read your leave. ${String(e && e.message || e).slice(0, 160)}` }))
   );
   // Leave is read from the database each time the Leave screen opens, and again when a request or change is made.
@@ -9660,8 +9661,7 @@ function ReservoirTeam({ auth }) {
         fleet,
         setFleet,
         staff,
-        onLeaveDecide: (r, action) => leaveApi.decide(r, action).then((res) => { loadOfficeLeave(); return res; }),
-        onLeaveAdjust: (r, p) => leaveApi.adjust(r, p).then((res) => { loadOfficeLeave(); return res; }),
+        onLeaveDecide: (r, action, note) => leaveApi.decide(r, action, note).then((res) => { loadOfficeLeave(); return res; }),
         onProcessDetails: processDetails,
         onProcessPpe: processPpe,
         canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
@@ -9952,6 +9952,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "leave") {
     view = jsx(LeaveScreen, {
       leave: leaveData.items,
+      declined: leaveData.declined || [],
       balance: leaveData.balance,
       loaded: leaveData.loaded,
       error: leaveData.error,

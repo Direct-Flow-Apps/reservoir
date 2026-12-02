@@ -421,7 +421,7 @@ function leaveIsPaid(l, now) {
   return leavePayDay(l) <= now;
 }
 
-function LeaveScreen({ leave, balance, loaded, error, onBack, onRequest, onEdit, onCancel, notice, onDismissNotice }) {
+function LeaveScreen({ leave, declined, balance, loaded, error, onBack, onRequest, onEdit, onCancel, notice, onDismissNotice }) {
   const [confirm, setConfirm] = useState(null);
   const now = new Date();
   const annualHours = balance && typeof balance.annualHours === "number" ? balance.annualHours : null;
@@ -457,7 +457,12 @@ function LeaveScreen({ leave, balance, loaded, error, onBack, onRequest, onEdit,
       jsx(RxDCard, { label: "Leave", headline: "Request New *Leave*", corner: jsx(RxDSend, { onClick: onRequest, aria: "Request Leave" }) }, "requestnew"),
       rxCard("pending", "Waiting", "*Pending* Leave", pending, void 0, "No pending leave yet", RXD.spareBlue),
       rxCard("comingup", "Approved", "*Approved* Leave", comingUp, void 0, "No approved leave yet", RXD.spareGreen),
-      rxCard("history", "History", "Leave *History*", history, void 0, "No leave history yet")
+      rxCard("history", "History", "Leave *History*", history, void 0, "No leave history yet"),
+      (declined || []).length > 0 && jsx(RxDCard, { label: "Declined", headline: "*Declined* Leave", accentColor: RXD.orange, ruleColor: RXD.orange, children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: (declined || []).map((l, i) => {
+        const n = leaveDays(l).length;
+        const range = l.from === l.to ? fmtDMY(parseISO(l.from)) : `${fmtDMY(parseISO(l.from))} to ${fmtDMY(parseISO(l.to))}`;
+        return jsx(RxDFRow, { first: i === 0, label: leaveLabel(l), value: `${range} [${n} ${n === 1 ? "day" : "days"}]`, tag: "Declined", note: l.declineNote ? `Reason: ${l.declineNote}` : void 0 }, l.id);
+      }) }) }, "declined")
     ] }),
     confirm && jsx(LeaveCancelPopup, { l: confirm, onKeep: () => setConfirm(null), onConfirm: () => {
       onCancel(confirm);

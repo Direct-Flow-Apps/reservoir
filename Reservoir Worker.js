@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w394";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w395";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2793,7 +2793,7 @@ async function leaveTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_leave (id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, employee_id TEXT, type TEXT NOT NULL, type_name TEXT, leave_type_id TEXT, from_date TEXT NOT NULL, to_date TEXT NOT NULL, status TEXT NOT NULL, cancel_requested INTEGER NOT NULL DEFAULT 0, edit_requested INTEGER NOT NULL DEFAULT 0, new_type TEXT, new_from TEXT, new_to TEXT, xero_id TEXT, source TEXT, xero_note TEXT, created_at TEXT DEFAULT (datetime('now')), decided_by TEXT, decided_at TEXT)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_leave_email ON xero_leave (email, from_date)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_leave_xero ON xero_leave (xero_id)").run();
-  for (const col of ["asked_type TEXT", "days TEXT", "split_of TEXT"]) {
+  for (const col of ["asked_type TEXT", "days TEXT", "split_of TEXT", "decline_note TEXT"]) {
     try { await env.DB.prepare(`ALTER TABLE xero_leave ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ }
   }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_leave_apps (xero_id TEXT PRIMARY KEY, leave_id TEXT NOT NULL)").run();
@@ -2871,7 +2871,7 @@ const leaveShownType = (r) => (r.type === "unpaid" && r.asked_type ? r.asked_typ
 function leaveOut(r, dm) {
   const dh = leaveDayFrom(dm, r.email, r.name);
   const shown = leaveShownType(r);
-  return { id: r.id, name: r.name || "", email: r.email, type: shown, typeName: shown === r.type ? (r.type_name || LEAVE_LABELS[r.type] || "Leave") : (LEAVE_LABELS[shown] || "Leave"), actualType: r.type, hours: leaveHoursOf(r, dh), dayHours: dh, plan: leavePlanOf(r, dh), splitOf: r.split_of || "", unpaidPart: r.type === "unpaid" && !!r.asked_type, from: r.from_date, to: r.to_date, status: r.status, cancelRequested: Number(r.cancel_requested) === 1, editRequested: Number(r.edit_requested) === 1, newType: r.new_type || "", newFrom: r.new_from || "", newTo: r.new_to || "", createdAt: r.created_at || "", decidedAt: r.decided_at || "", decidedBy: r.decided_by || "", xeroNote: r.xero_note || "" };
+  return { id: r.id, name: r.name || "", email: r.email, type: shown, typeName: shown === r.type ? (r.type_name || LEAVE_LABELS[r.type] || "Leave") : (LEAVE_LABELS[shown] || "Leave"), actualType: r.type, hours: leaveHoursOf(r, dh), dayHours: dh, plan: leavePlanOf(r, dh), splitOf: r.split_of || "", unpaidPart: r.type === "unpaid" && !!r.asked_type, from: r.from_date, to: r.to_date, status: r.status, cancelRequested: Number(r.cancel_requested) === 1, editRequested: Number(r.edit_requested) === 1, newType: r.new_type || "", newFrom: r.new_from || "", newTo: r.new_to || "", createdAt: r.created_at || "", decidedAt: r.decided_at || "", decidedBy: r.decided_by || "", xeroNote: r.xero_note || "", declineNote: r.decline_note || "" };
 }
 function leaveActor(user) {
   return user.viewAs && user.realUser ? `${user.realUser.name} (viewing as ${user.name})` : user.name;
@@ -8906,7 +8906,8 @@ async function leaveRoutes(request, env, user, url) {
       const rows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE email = ? AND status IN ('pending', 'approved') AND to_date >= ? AND split_of IS NULL ORDER BY from_date DESC").bind(email, since).all()).results) || [];
       const bal = await leaveBalances(env, email);
       const dm = await leaveDayMap(env);
-      return reply(env, 200, { balance: { found: bal.found, hasLeave: bal.hasLeave, annualHours: bal.annualHours, personalHours: bal.personalHours, syncedAt: bal.syncedAt, dayHours: leaveDayFrom(dm, email, user.name) }, items: rows.map((x) => leaveOut(x, dm)), worker: WORKER_BUILD });
+      const declinedRows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE email = ? AND status = 'declined' AND split_of IS NULL AND decided_at >= ? ORDER BY from_date DESC").bind(email, melbourneDay(Date.now() - 90 * 86400000)).all()).results) || [];
+      return reply(env, 200, { balance: { found: bal.found, hasLeave: bal.hasLeave, annualHours: bal.annualHours, personalHours: bal.personalHours, syncedAt: bal.syncedAt, dayHours: leaveDayFrom(dm, email, user.name) }, items: rows.map((x) => leaveOut(x, dm)), declined: declinedRows.map((x) => leaveOut(x, dm)), worker: WORKER_BUILD });
     }
     if (parts.length === 3 && parts[2] === "request" && method === "POST") {
       if (!email) return reply(env, 400, { error: "No email on your sign in" });
@@ -8981,7 +8982,8 @@ async function leaveRoutes(request, env, user, url) {
       if (!row || row.status !== "pending") return reply(env, 409, { error: "That request is no longer waiting" });
       const b = await body();
       if (b.decision === "decline") {
-        await env.DB.prepare("UPDATE xero_leave SET status = 'declined', decided_by = ?, decided_at = datetime('now') WHERE id = ? OR (split_of = ? AND status = 'pending')").bind(leaveActor(user), row.id, row.id).run();
+        const why = String(b.note || "").trim().slice(0, 300);
+        await env.DB.prepare("UPDATE xero_leave SET status = 'declined', decided_by = ?, decided_at = datetime('now'), decline_note = ? WHERE id = ? OR (split_of = ? AND status = 'pending')").bind(leaveActor(user), why, row.id, row.id).run();
         return reply(env, 200, { ok: true });
       }
       if (b.decision !== "approve") return reply(env, 400, { error: "bad decision" });

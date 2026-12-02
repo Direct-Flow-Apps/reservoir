@@ -484,51 +484,6 @@ function RxDLvHoursField({ value, onChange, aria }) {
   return jsx("input", { "aria-label": aria, inputMode: "decimal", value, onChange: (e) => onChange(e.target.value.replace(/[^0-9.]/g, "")), style: { width: 96, height: 40, boxSizing: "border-box", border: 0, outline: "none", borderRadius: 7, padding: "0 12px", backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, textAlign: "right", flexShrink: 0 } });
 }
 
-function LeaveEditScreen({ r, onSave, onBack }) {
-  const plan = r.plan || [];
-  const [type, setType] = useState(r.leaveType === "unpaid" ? "personal" : r.leaveType);
-  const [hrs, setHrs] = useState(() => plan.map((x) => String(Math.round((Number(x.hours) || 0) * 10000) / 10000)));
-  const [busy, setBusy] = useState(false);
-  const [pop, setPop] = useState("");
-  const nums = hrs.map((h) => h.trim() === "" ? NaN : Number(h));
-  const okAll = nums.length > 0 && nums.every((n) => Number.isFinite(n) && n >= 0 && n <= 24);
-  const valid = okAll && nums.some((n) => n > 0);
-  const total = Math.round(nums.reduce((a, n) => a + (Number.isFinite(n) ? n : 0), 0) * 10000) / 10000;
-  const money = (n) => `${Math.round((Number(n) || 0) * 100) / 100} hrs`;
-  const save = () => {
-    if (busy) return;
-    if (!okAll) { setPop("Hours must be numbers from 0 to 24."); return; }
-    if (!valid) { setPop("Every day is at 0. Go back and decline the request instead."); return; }
-    setBusy(true);
-    Promise.resolve(onSave({ type: r.splitOf ? void 0 : type, days: plan.map((x, i) => ({ date: x.date, hours: nums[i] })) })).catch((e) => {
-      setPop(String(e && e.message || e).slice(0, 220) || "That did not save. Try again.");
-      setBusy(false);
-    });
-  };
-  const dayName = (iso) => `${DOW[parseISO(iso).getDay()]} ${fmtDMY(parseISO(iso))}`;
-  const name = preferredFull(r.byName || r.by);
-  const parts = name.split(" ");
-  const head = parts.length > 1 ? `${parts.slice(0, -1).join(" ")} *${parts[parts.length - 1]}*` : `*${name}*`;
-  const sub = r.balance ? `Personal ${money(r.balance.personalHours)}, annual ${money(r.balance.annualHours)}.` : "";
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
-  return jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
-    jsxs(RxDPage, { onBack, headline: "Edit\n*Leave*", children: [
-      jsx(RxDCard, { dark: true, strip: RXD.spareGreen, noRule: true, label: "Leave Request", headline: head, children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, marginTop: 6, fontSize: 12, letterSpacing: "-0.01em", color: RXD.pale, lineHeight: 1.3 }, children: r.splitOf ? "The unpaid part of a personal leave request. Only the hours can change here." : sub }) }, "who"),
-      !r.splitOf && jsx(RxDCard, { label: "Leave", headline: "Leave *Type*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, children: jsx(RxDRqSelect, { aria: "Leave type", value: type, onChange: setType, options: XERO_LEAVE_TYPES.map((k) => ({ value: k, label: LEAVE_TYPES[k].label })) }) }, "type"),
-      jsx(RxDCard, { label: "Hours", headline: "Each *Day*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, children: jsxs("div", { style: body, children: [
-        ...plan.map((x, i) => jsxs("div", { style: { borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}`, padding: `${RXD_GAP}px 0`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [
-          jsx("span", { children: dayName(x.date) }),
-          jsx(RxDLvHoursField, { aria: `Hours on ${dayName(x.date)}`, value: hrs[i], onChange: (v) => setHrs((h) => h.map((q, j) => j === i ? v : q)) })
-        ] }, x.date)),
-        jsx("div", { style: { borderTop: `1px solid ${RXD.pale}`, padding: `${RXD_GAP}px 0` }, children: jsx(RxDTpLine, { left: "Total", right: money(total) }) })
-      ] }) }, "hours"),
-      jsx(RxDCard, { headline: "Ready to *Save*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, corner: jsx(RxDSend, { onClick: save, disabled: busy, aria: "Save leave changes" }) }, "save")
-    ] }),
-    pop && jsx(SubmittedPopup, { onClose: () => setPop(""), title: "Edit Leave", message: pop })
-  ] }) });
-}
-
-// Office leave requests in the DFP block style, same pattern as Team Receipts: one blue card per waiting item with its tiles, its own send card under it, then the history by month.
 function RxDLvPill({ status, kind }) {
   const map = { approved: [RXD.spareGreen, "Approved"], declined: [DANGER_RED, "Declined"], cancelled: [RXD.grey, "Cancelled"], actioned: [RXD.grey, "Cancelled"] };
   const [bg, text] = kind === "leavecancel" && status === "declined" ? [RXD.spareGreen, "Kept"] : map[status] || [RXD.grey, "Saved"];
@@ -551,8 +506,10 @@ function lvMonthCards(list, rangeOf) {
   return groups.map((g) => jsx(RxDCard, { label: "History", headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
 }
 
-function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onEdit, onAsk }) {
+function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onAsk }) {
   const [busy, setBusy] = useState(false);
+  const [choice, setChoice] = useState("");
+  const [why, setWhy] = useState("");
   const hrsText = (n) => `${Math.round((Number(n) || 0) * 100) / 100} hrs`;
   const name = preferredFull(r.byName || r.by);
   const parts = name.split(" ");
@@ -578,7 +535,7 @@ function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onEdit, onAsk }) {
         r.unpaidPart && r.splitOf ? "The unpaid part of their leave." : balLine,
         r.date ? `Submitted ${fmtDMY(parseISO(r.date))}` : ""
       ].filter(Boolean);
-  const go = (action) => { onAsk(null); if (busy) return; setBusy(true); Promise.resolve(onGo(action)).then(() => setBusy(false), () => setBusy(false)); };
+  const go = (action, note) => { onAsk(null); if (busy) return; setBusy(true); Promise.resolve(onGo(action, note)).then(() => setBusy(false), () => setBusy(false)); };
   const noWord = kind === "new" ? "Decline" : "Keep Leave";
   const yesAction = kind === "new" ? "approve" : kind === "cancel" ? "cancel" : "apply";
   const noAction = kind === "new" ? "decline" : "keep";
@@ -586,8 +543,13 @@ function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onEdit, onAsk }) {
   const sendHead = kind === "new" ? "Leave *Approved*" : kind === "cancel" ? "Leave *Cancelled*" : "Change *Applied*";
   const askYes = () => !busy && onAsk({ red: false, headline: `Confirm to *${yesHead}*`, text: `${name}, ${range}`, title: label, onConfirm: () => go(yesAction) });
   const askNo = () => !busy && onAsk({ red: true, headline: `Confirm to *${noWord}*`, text: `${name}, ${range}`, title: label, onConfirm: () => go(noAction) });
-  const tileRow = canEdit ? jsxs("div", { style: { position: "absolute", top: RXD_GAP, right: 18, zIndex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }, children: [
-    kind === "new" ? jsx(RxDTpTile, { Icon: L_Pencil, bg: RXD.ink, onClick: () => !busy && onEdit(), disabled: busy, aria: `Edit ${label} for ${name}` }) : null,
+  const askChoice = () => {
+    if (busy || !choice || (choice === "decline" && !why.trim())) return;
+    const note = choice === "decline" ? why.trim() : "";
+    onAsk({ red: choice === "decline", headline: `Confirm to *${choice === "decline" ? "Decline" : "Approve"}*`, text: `${name}, ${range}`, title: label, onConfirm: () => go(choice, note) });
+  };
+  const chip = (id, text) => jsx("button", { type: "button", onClick: () => setChoice(id), disabled: busy, "aria-pressed": choice === id, "aria-label": `${text} ${label} for ${name}`, style: { flex: "1 1 0", minWidth: 0, height: 52, borderRadius: 7, border: choice === id ? 0 : `1px solid ${RXD.pale}`, padding: 0, margin: 0, boxSizing: "border-box", backgroundColor: choice === id ? (id === "decline" ? DANGER_RED : RXD.blue) : "#ececea", color: choice === id ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, cursor: busy ? "default" : "pointer" }, children: text }, id);
+  const tileRow = kind !== "new" && canEdit ? jsxs("div", { style: { position: "absolute", top: RXD_GAP, right: 18, zIndex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }, children: [
     jsx("button", { type: "button", onClick: askNo, disabled: busy, "aria-label": `${noWord} ${label} for ${name}`, style: { width: 34, height: 34, flexShrink: 0, boxSizing: "border-box", padding: 0, margin: 0, borderRadius: 7, border: `1px solid ${DANGER_RED}`, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", cursor: busy ? "default" : "pointer", opacity: busy ? 0.45 : 1 }, children: jsx(L_X, { size: 18, strokeWidth: ICON.stroke, color: DANGER_RED }) })
   ] }) : null;
   const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
@@ -596,11 +558,13 @@ function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onEdit, onAsk }) {
       jsx("div", { style: { padding: `${RXD_GAP}px 0`, fontFamily: ALLER_FONT, fontWeight: 400, display: "flex", flexDirection: "column", gap: 3 }, children: lines.map((t, i) => typeof t === "string" ? jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.25, overflowWrap: "anywhere" }, children: t }, i) : jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12, color: RXD.grey, lineHeight: 1.25 }, children: [jsx("span", { style: { overflowWrap: "anywhere" }, children: t.left }), jsx("span", { style: { flexShrink: 0 }, children: t.right })] }, i)) }),
       tileRow
     ] }) }),
-    canEdit ? jsx(RxDCard, { label: "Ready to decide", headline: sendHead, ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, corner: jsx(RxDSend, { onClick: askYes, disabled: busy, aria: `${yesHead} ${label} for ${name}` }) }) : null
+    canEdit && kind === "new" ? jsx(RxDCard, { label: "Ready to decide", headline: choice === "decline" ? "Leave *Declined*" : choice === "approve" ? "Leave *Approved*" : "Leave *Decision*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, corner: jsx(RxDSend, { onClick: askChoice, disabled: busy || !choice || (choice === "decline" && !why.trim()), aria: `Send decision on ${label} for ${name}` }), children: jsx("div", { style: { display: "flex", gap: 8, marginTop: 6 }, children: [chip("approve", "Approved"), chip("decline", "Declined")] }) }) : null,
+    canEdit && kind === "new" && choice === "decline" ? jsx(RxDCard, { label: "Reason For Declining", headline: "Why It Was *Declined*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, children: jsx(RxDRqArea, { aria: "Reason for declining (required). This goes to their leave screen.", value: why, onChange: setWhy, placeholder: "Reason for declining (required)", rows: 3 }) }) : null,
+    canEdit && kind !== "new" ? jsx(RxDCard, { label: "Ready to decide", headline: sendHead, ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, corner: jsx(RxDSend, { onClick: askYes, disabled: busy, aria: `${yesHead} ${label} for ${name}` }) }) : null
   ] });
 }
 
-function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDecide, onLeaveAdjust, onProcessDetails, onProcessPpe, canEdit, onBack, onOpenRequest, onSeen, leaveOnly, ppeOnly }) {
+function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDecide, onProcessDetails, onProcessPpe, canEdit, onBack, onOpenRequest, onSeen, leaveOnly, ppeOnly }) {
   const [procNote, setProcNote] = useState("");
   const [launch, setLaunch] = useState(null);
   useEffect(() => {
@@ -651,7 +615,6 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
   }));
   const [openReqId, setOpenReqId] = useState(null);
   useEffect(() => { if (openReqId && onSeen) onSeen(); }, [openReqId]);
-  const [editLeaveId, setEditLeaveId] = useState(null);
   const [lvAsk, setLvAsk] = useState(null);
   const [openVeh, setOpenVeh] = useState(null);
   const injuries = requests.filter((r) => r.kind === "injury");
@@ -662,9 +625,9 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
   const newLeaves = leaves.filter((r) => r.status === "new");
   const cancels = requests.filter((r) => r.kind === "leavecancel");
   const newCancels = cancels.filter((r) => r.status === "new");
-  const leaveGo = (r, action) => {
+  const leaveGo = (r, action, note) => {
     setProcNote("");
-    Promise.resolve(onLeaveDecide(r, action)).then((res) => { if (res && res.note) setProcNote(res.note); }).catch((e) => setProcNote(`Could not do that. ${String(e && e.message || e).slice(0, 220)}`));
+    Promise.resolve(onLeaveDecide(r, action, note)).then((res) => { if (res && res.note) setProcNote(res.note); }).catch((e) => setProcNote(`Could not do that. ${String(e && e.message || e).slice(0, 220)}`));
   };
   const newEdits = requests.filter((r) => r.kind === "leaveedit" && r.status === "new");
   const leaveRange = (r) => r.from === r.to ? fmtDMY(parseISO(r.from)) : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}`;
@@ -697,11 +660,6 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
   const reqLive = reqApproved.filter((r) => !r.officeAlert);
   const attention = newReqs.length + reqLive.length + newInjuries.length + newChanges.length + vehicles.length + vehicleOfficeUpdates(fleet).length + reqUpdates.length + newPpe.length;
   const nothing = !attention && !ppeOpen.length && !newReceipts.length && !reqApproved.length && !reqHistory.length;
-  const editLeaveReq = editLeaveId && leaves.find((r) => r.id === editLeaveId);
-  if (editLeaveReq) return jsx(LeaveEditScreen, { r: editLeaveReq, onSave: (p) => Promise.resolve(onLeaveAdjust(editLeaveReq, p)).then(() => {
-    setEditLeaveId(null);
-    setProcNote("Saved. Check it over, then press Approve.");
-  }), onBack: () => setEditLeaveId(null) });
   if (ppeOnly) {
     return jsxs("div", { children: [
       jsx(TopBar, { title: "PPE Orders", onBack }),
@@ -721,8 +679,8 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
     const waitingN = newLeaves.length + newCancels.length + newEdits.length;
     return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
       jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs(RxDPage, { onBack, headline: "Leave\n*Requests*", children: [
-        jsx(RxDCard, { dark: true, strip: RXD.spareGreen, noRule: true, label: "Leave", headline: waitingN ? `${waitingN} *Waiting*` : "All *Clear*", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, marginTop: 6, fontSize: 12, letterSpacing: "-0.01em", color: RXD.pale }, children: waitingN ? "Approve, edit or decline each request" : "No leave is waiting for a decision" }) }, "top"),
-        ...newLeaves.map((r) => jsx(RxDLvPending, { r, kind: "new", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a), onEdit: () => { setProcNote(""); setEditLeaveId(r.id); } }, r.id)),
+        jsx(RxDCard, { dark: true, strip: RXD.spareGreen, noRule: true, label: "Leave", headline: waitingN ? `${waitingN} *Waiting*` : "All *Clear*", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, marginTop: 6, fontSize: 12, letterSpacing: "-0.01em", color: RXD.pale }, children: waitingN ? "Approve or decline each request" : "No leave is waiting for a decision" }) }, "top"),
+        ...newLeaves.map((r) => jsx(RxDLvPending, { r, kind: "new", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a, n) => leaveGo(r, a, n) }, r.id)),
         ...newCancels.map((r) => jsx(RxDLvPending, { r, kind: "cancel", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
         ...newEdits.map((r) => jsx(RxDLvPending, { r, kind: "edit", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
         ...lvMonthCards(leaveClosed, leaveRange)
