@@ -1,0 +1,21 @@
+# How to build and deploy Reservoir (read this first in any new chat)
+
+Repo: Direct-Flow-Apps/reservoir, branch main. Pushing to main deploys by itself (Workers Builds). Checks to watch on the commit: "Workers Builds: reservoir" (app files) and "reservoir-api" (Worker). Both must be success.
+
+Layout: source/ holds the ten sinajee-*.jsx files, build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
+
+Access: if the repo is not in the session, call add_repo for Direct-Flow-Apps/reservoir with push access, clone it, and register it. Never ask Tayler for a Mac folder.
+
+Develop only edits the JSX files (and the Worker file for backend changes). Nothing is built without the command "Build and new bundle please" (or "build and test" / "deploy" as Tayler uses them).
+
+Steps for a bundle
+1. In source/ run `npm i esbuild react react-dom` once if node_modules is missing.
+2. Pick the name Reservoir-YYYY.MM.DD-vN (Melbourne date, N restarts at v1 each new date, check app/public for existing names).
+3. `node build.js ../app/public live Reservoir-YYYY.MM.DD-vN "one line of what changed"`. Live mode bumps the version stamp and log in each changed JSX file, updates versions.json, sets PREVIEW_BYPASS_AUTH false and writes the bundle name into APP_VERSION. APP_VERSION must match the bundle file name or the app reloads to the home screen on every return.
+4. Point index.html at the new bundle (both the script src and the onerror retry path), then run `python3 make-entries.py ../app/public` to regenerate mail.html and weir.html.
+5. Test: serve app/public with `python3 -m http.server 8793` and run `python3 load-check.py` (needs playwright and chrome). All three pages must load with no errors. Report only failures, or say "100% ready".
+6. Worker changes: bump WORKER_BUILD (Reservoir-Worker-YYYY.MM.DD-wN) in Reservoir Worker.js.
+7. Commit and push to main. Poll the two check runs until both succeed.
+8. Reply "Done" and send the bundle files.
+
+A preview build (`preview` instead of `live`) leaves auth bypass on and does not bump versions. Never deploy a preview bundle.
