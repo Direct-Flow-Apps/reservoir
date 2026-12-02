@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w404";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w405";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6918,10 +6918,18 @@ async function arofloRoutes(request, env, user, url) {
       // The entry made last time is read back from AroFlo instead of making another one.
       const flatOf = (rec) => arofloFlat(rec, "", [], 0).filter(([k]) => !/_links|logo|address|phone|position|isArchived/i.test(k)).map(([k, v]) => `${k}=${String(v).slice(0, 50)}`).join(", ").slice(0, 1400);
       if (lastId && lastId.value) {
-        const g = await call("GET", `/schedules/${encodeURIComponent(lastId.value)}?orgId=${encodeURIComponent(orgId)}`);
-        const rec = g.json && (Array.isArray(g.json.items) ? g.json.items[0] : g.json.data || g.json);
-        log.push(`GET /schedules/${lastId.value} answered ${g.status}. ${rec ? flatOf(rec) : g.text.slice(0, 300)}`);
-        return reply(env, 200, { ok: g.status >= 200 && g.status < 300, log, worker: WORKER_BUILD });
+        // AroFlo does not allow a read by id on /schedules, so the list is read and the entry is picked out of it.
+        let found = null, tried = [];
+        for (const q of [`?orgId=${encodeURIComponent(orgId)}`, `?orgId=${encodeURIComponent(orgId)}&userId=${encodeURIComponent(uid)}`, `?orgId=${encodeURIComponent(orgId)}&startDate=${day}&endDate=${day}`]) {
+          const g = await call("GET", "/schedules" + q);
+          const items = g.json && Array.isArray(g.json.items) ? g.json.items : [];
+          tried.push(`GET /schedules${q.replace(orgId, "ORG").replace(uid, "USER")} answered ${g.status}, ${items.length} entries${g.status >= 400 ? ": " + g.text.slice(0, 160) : ""}`);
+          found = items.find((x) => x && x.id === lastId.value) || null;
+          if (found) break;
+        }
+        log.push(...tried);
+        log.push(found ? `Found ${lastId.value}: ${flatOf(found)}` : `Entry ${lastId.value} was not in those lists.`);
+        return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
       }
       for (const [m, p, b] of tries) {
         if (!oid) { delete b.overheadId; delete b.overhead; b.overheadName = "Annual Leave"; }
