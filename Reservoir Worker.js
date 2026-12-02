@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w386";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w387";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5960,12 +5960,11 @@ async function mailRoutes(request, env, user, url) {
           if (r !== orig[i]) changed++;
           return r;
         });
-        // Paragraphs: a long block of writing is broken into paragraphs between sentences. No words change. If the AI's answer is not the same text, the block is split every three sentences instead.
-        for (let i = 0; i < fixed.length; i++) {
-          const ln = fixed[i];
-          if (!body.spacing || !sent.has(i) || ln.length < 300) continue;
+        // Paragraphs: a long block of writing is broken into paragraphs between sentences. No words change. If the AI's answer is not the same text, the block is split every three sentences instead. Every long line is laid out at the same time.
+        await Promise.all(fixed.map(async (ln, i) => {
+          if (!body.spacing || !sent.has(i) || ln.length < 300) return;
           const sents = ln.match(/[^.!?]+[.!?]+(?:\s+|$)/g);
-          if (!sents || sents.length < 3 || sents.join("").replace(/\s+/g, " ").trim() !== ln.replace(/\s+/g, " ").trim()) continue;
+          if (!sents || sents.length < 3 || sents.join("").replace(/\s+/g, " ").trim() !== ln.replace(/\s+/g, " ").trim()) return;
           let parts = null;
           try {
             const po = await env.AI.run(MODEL, { messages: [{ role: "system", content: "You lay out business emails. Insert the marker ||| between sentences where a new paragraph should start, at natural changes of topic, roughly every two to four sentences. Do not change, add or remove any other character. Reply with the text only." }, { role: "user", content: ln }], max_tokens: 1024, temperature: 0 });
@@ -5976,14 +5975,14 @@ async function mailRoutes(request, env, user, url) {
             if (ps.length > 1 && ps.join(" ").replace(/\s+/g, " ") === ln.replace(/\s+/g, " ").trim()) parts = ps;
           } catch (e) {}
           if (!parts) { parts = []; for (let k = 0; k < sents.length; k += 3) parts.push(sents.slice(k, k + 3).join("").trim()); }
-          if (parts.length < 2) continue;
-          if (fixed[i] === orig[i]) changed++;
+          if (parts.length < 2) return;
+          if (ln === orig[i]) changed++;
           fixed[i] = parts.join("\n");
-        }
+        }));
         const u = (out && out.usage) || {};
         const tin = uin + (Number(u.prompt_tokens) || Math.ceil((sys.length + send.reduce((n, x) => n + x.t.length, 0)) / 4)), tout = uout + (Number(u.completion_tokens) || Math.ceil(txt.length / 4));
         const neurons = tin * 26668 / 1e6 + tout * 204805 / 1e6;
-        try { await env.DB.prepare("INSERT INTO ai_usage (day, calls, tin, tout, neurons) VALUES (?1, 1, ?2, ?3, ?4) ON CONFLICT(day) DO UPDATE SET calls = calls + 1, tin = tin + ?2, tout = tout + ?3, neurons = neurons + ?4").bind(new Date().toISOString().slice(0, 10), tin, tout, neurons).run(); } catch (e) {}
+        mailAfter(env.DB.prepare("INSERT INTO ai_usage (day, calls, tin, tout, neurons) VALUES (?1, 1, ?2, ?3, ?4) ON CONFLICT(day) DO UPDATE SET calls = calls + 1, tin = tin + ?2, tout = tout + ?3, neurons = neurons + ?4").bind(new Date().toISOString().slice(0, 10), tin, tout, neurons).run());
         return reply(env, 200, { ok: true, lines: fixed, changed, worker: WORKER_BUILD });
       }
       if (act === "catadd") {

@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.02-v2
+// sinajee-Weir-2026.12.02-v3
+// log sinajee-Weir-2026.12.02-v3: WeirFix keeps each line's answer; search status on two lines
 // log sinajee-Weir-2026.12.02-v2: Bundle named Reservoir-date-vN, update check follows
 // Weir Mail: mail API, shell, list, reading pane, compose, EmailBox
 import { createPortal as rxCreatePortal } from "react-dom";
