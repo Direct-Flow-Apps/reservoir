@@ -5402,7 +5402,7 @@ async function mailEmbedLogo(env, body) {
   } catch (e) { console.log("logo embed failed", String(e && e.message || e)); }
 }
 function mailAtts(list) {
-  return (Array.isArray(list) ? list : []).slice(0, 8).filter((a) => a && a.name && typeof a.data === "string" && a.data.length > 0).map((a) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: String(a.name).slice(0, 150), contentType: String(a.type || "application/octet-stream").slice(0, 100), contentBytes: a.data, ...(a.cid ? { isInline: true, contentId: String(a.cid).slice(0, 60) } : {}) }));
+  return (Array.isArray(list) ? list : []).filter((a) => a && a.name && typeof a.data === "string" && a.data.length > 0).map((a) => ({ "@odata.type": "#microsoft.graph.fileAttachment", name: String(a.name).slice(0, 150), contentType: String(a.type || "application/octet-stream").slice(0, 100), contentBytes: a.data, ...(a.cid ? { isInline: true, contentId: String(a.cid).slice(0, 60) } : {}) }));
 }
 // Adds one attachment to a draft. Microsoft takes a file under 3 MB in one call; anything bigger has to go through an upload session in pieces.
 async function mailAttachDraft(env, addr, draftId, a) {
