@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w417";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w418";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6961,7 +6961,7 @@ async function arofloRoutes(request, env, user, url) {
       }
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
     }
-    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar, then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
+    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar (the user whose name matches theirs, then the one with their email), then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
     if (url.pathname === "/api/aroflo/overhead-test") {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
@@ -6977,7 +6977,6 @@ async function arofloRoutes(request, env, user, url) {
         } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null }; }
       };
       const email = String(user.email || "").toLowerCase();
-      const first = String(user.name || "").split(/\s+/)[0].toLowerCase();
       const bu = await call("GET", "/businessunits");
       log.push(`GET /businessunits answered ${bu.status}${bu.status === 200 ? "" : ": " + bu.text}`);
       const orgIds = ((bu.json && arofloList(bu.json)) || []).map((b) => String(b && b.id || "")).filter(Boolean);
@@ -6987,7 +6986,8 @@ async function arofloRoutes(request, env, user, url) {
         log.push(`GET /users for ${org} answered ${r.status}${r.status === 200 ? "" : ": " + r.text}`);
         if (r.status !== 200) continue;
         const list = (r.json && arofloList(r.json)) || [];
-        const hit = list.find((u) => String(u && u.email || "").toLowerCase() === email) || list.find((u) => String(u && u.givenName || "").toLowerCase() === first);
+        const fullName = String(user.name || "").trim().toLowerCase();
+        const hit = list.find((u) => `${u && u.givenName || ""} ${u && u.familyName || ""}`.trim().toLowerCase() === fullName) || list.find((u) => String(u && u.email || "").toLowerCase() === email);
         if (hit) { uid = String(hit.id); log.push(`Matched ${hit.givenName} ${hit.familyName}, user ${uid}.`); break; }
       }
       if (!uid) { log.push(`Could not find ${email} in AroFlo, so nothing was created.`); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
