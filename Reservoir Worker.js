@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w388";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w389";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6868,17 +6868,31 @@ async function arofloRoutes(request, env, user, url) {
         log.push(`Top of the /tasks answer: ${Object.keys(t.json).join(", ").slice(0, 200)}`);
         arofloFlat(t.json, "", [], 0).filter(([k]) => orgKey.test(k.split(".").pop().replace(/\[\d+\]/g, ""))).slice(0, 12).forEach(([k, v]) => take("Task field", k, v));
       }
-      if (!orgId) log.push("No orgId found anywhere, so the users route is tried without one.");
+      // The business units carry the orgids AroFlo asks for. Their route name is not published, so the likely names are tried and the first that answers with a list is used.
+      const orgIds = orgId ? [orgId] : [];
+      if (!orgId) {
+        for (const bp of ["/businessunits", "/business-units", "/business_units", "/businessUnits", "/orgs/business-units"]) {
+          const r = await call("GET", bp);
+          log.push(`GET ${bp} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 100)}`);
+          if (r.status !== 200) continue;
+          const list = arofloList(r.json) || [];
+          log.push(`${list.length} business units. First record: ${JSON.stringify(list[0] || {}).slice(0, 260)}`);
+          list.forEach((u) => { const k = Object.keys(u || {}).find((x) => /^org_?id$|^orgid$/i.test(x)) || Object.keys(u || {}).find((x) => /^id$/i.test(x)); if (k && u[k] !== undefined && !orgIds.includes(String(u[k]))) orgIds.push(String(u[k])); });
+          if (orgIds.length) break;
+        }
+        if (!orgIds.length) log.push("No orgId found anywhere, so the users route is tried without one.");
+      }
       let uid = "";
-      const oq = orgId ? "orgId=" + encodeURIComponent(orgId) : "";
-      for (const p of ["/users" + (oq ? "?" + oq : ""), "/users?" + (oq ? oq + "&" : "") + "page=1"]) {
-        const r = await call("GET", p);
-        log.push(`GET ${p} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
+      let oq = "";
+      for (const oid0 of orgIds.length ? orgIds.slice(0, 6) : [""]) {
+        const q = oid0 ? "orgId=" + encodeURIComponent(oid0) : "";
+        const r = await call("GET", "/users" + (q ? "?" + q : ""));
+        log.push(`GET /users${q ? "?" + q : ""} answered ${r.status}${r.status === 200 ? "" : ": " + r.text.slice(0, 160)}`);
         if (r.status !== 200) continue;
         const list = arofloList(r.json) || [];
         log.push(`${list.length} users on that page. First record: ${JSON.stringify(list[0] || {}).slice(0, 260)}`);
         const hit = list.find((u) => { const flat = JSON.stringify(u || {}).toLowerCase(); return (email && flat.includes(email)) || (first && new RegExp('"(first)?name"\\s*:\\s*"' + first).test(flat)); });
-        if (hit) { uid = String(hit.id ?? hit.userId ?? hit.ID ?? ""); log.push(`Matched user id ${uid}.`); break; }
+        if (hit) { uid = String(hit.id ?? hit.userId ?? hit.ID ?? ""); orgId = oid0; oq = q; log.push(`Matched user id ${uid}.`); break; }
       }
       if (!uid) { log.push("Could not find the user in AroFlo, so nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
       let oid = "";
