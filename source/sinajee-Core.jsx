@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.02-v9
+// sinajee-Core-2026.12.02-v10
+// log sinajee-Core-2026.12.02-v10: Declined leave reason, acknowledge pop up, Worker number on Development
 // log sinajee-Core-2026.12.02-v9: Development title shows the Worker number
 // log sinajee-Core-2026.12.02-v8: History cards show a Xero line only when it failed
 // log sinajee-Core-2026.12.02-v7: AroFlo Timesheets tile opens its screen
