@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.02-v6
+// sinajee-Weir-2026.12.02-v7
+// log sinajee-Weir-2026.12.02-v7: Weir desktop search: red cross replaces magnifier while a search is active, stops search
 // log sinajee-Weir-2026.12.02-v6: Weir search: red cross replaces magnifier while a search is active, stops search
 // log sinajee-Weir-2026.12.02-v5: Weir Send applies the writing corrections and sends
 // log sinajee-Weir-2026.12.02-v4: Weir email view: text wraps inside the email, shrink never below 0.73
@@ -1257,7 +1258,7 @@ function MxSearchTop({ q, onChange, run, onFull, asked }) {
   const inp = useRef(null);
   return jsxs("div", { style: { position: "relative", width: "100%", height: 36, flexShrink: 0 }, children: [
     jsx("input", { ref: inp, "aria-label": "Search email", enterKeyHint: "search", value: q, onChange: (e) => onChange(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") run(); if (e.key === "Escape") onChange(""); }, placeholder: "Search mail", style: { position: "absolute", right: 0, top: 0, display: "block", width: "100%", boxSizing: "border-box", height: 36, margin: 0, border: "1px solid #434343", outline: "none", borderRadius: 10, padding: "0 40px 0 14px", backgroundColor: "#fff", fontFamily: MX_FONT, fontSize: 14, color: MX.ink } }),
-    jsx("button", { type: "button", "data-nohover": "1", "aria-label": "Search", onClick: () => { if (q.trim()) run(); else if (inp.current) inp.current.focus(); }, style: { position: "absolute", right: 0, top: 0, width: 36, height: 36, margin: 0, padding: 0, borderRadius: 10, border: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(BsSearch, { size: 18, color: MX.ink }) })
+    jsx("button", { type: "button", "data-nohover": "1", "aria-label": asked ? "Stop search" : "Search", onClick: () => { if (asked) onChange(""); else if (q.trim()) run(); else if (inp.current) inp.current.focus(); }, style: { position: "absolute", right: 0, top: 0, width: 36, height: 36, margin: 0, padding: 0, borderRadius: 10, border: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: asked ? jsx(L_X, { size: 18, strokeWidth: ICON.stroke, color: DANGER_RED }) : jsx(BsSearch, { size: 18, color: MX.ink }) })
   ] });
 }
 
