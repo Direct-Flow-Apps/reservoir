@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.02-v1
+// sinajee-PersonalHome-2026.12.02-v2
+// log sinajee-PersonalHome-2026.12.02-v2: Receipts: optional Notes card for a reimbursement
 // Personal Home Screen: my file, leave, timesheets, payslips, documents, requests, credentials
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
