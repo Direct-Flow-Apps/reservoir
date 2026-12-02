@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w405";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w406";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6920,7 +6920,8 @@ async function arofloRoutes(request, env, user, url) {
       if (lastId && lastId.value) {
         // AroFlo does not allow a read by id on /schedules, so the list is read and the entry is picked out of it.
         let found = null, tried = [];
-        for (const q of [`?orgId=${encodeURIComponent(orgId)}`, `?orgId=${encodeURIComponent(orgId)}&userId=${encodeURIComponent(uid)}`, `?orgId=${encodeURIComponent(orgId)}&startDate=${day}&endDate=${day}`]) {
+        const o = encodeURIComponent(orgId), win = `startDateTime=${encodeURIComponent(day + "T00:00:00+11:00")}&endDateTime=${encodeURIComponent(day + "T23:59:59+11:00")}`;
+        for (const q of [`?orgId=${o}&scheduleZone=USER&${win}`, `?orgId=${o}&scheduleZone=user&${win}`, `?orgId=${o}&scheduleZone=ALL&${win}`, `?orgId=${o}&scheduleZone=${encodeURIComponent(uid)}&${win}`]) {
           const g = await call("GET", "/schedules" + q);
           const items = g.json && Array.isArray(g.json.items) ? g.json.items : [];
           tried.push(`GET /schedules${q.replace(orgId, "ORG").replace(uid, "USER")} answered ${g.status}, ${items.length} entries${g.status >= 400 ? ": " + g.text.slice(0, 160) : ""}`);
