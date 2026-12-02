@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.02-v11
+// sinajee-Core-2026.12.03-v1
+// log sinajee-Core-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
 // log sinajee-Core-2026.12.02-v11: Declined leave history shows acknowledged
 // log sinajee-Core-2026.12.02-v10: Declined leave reason, acknowledge pop up, Worker number on Development
 // log sinajee-Core-2026.12.02-v9: Development title shows the Worker number

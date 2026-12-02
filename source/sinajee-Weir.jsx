@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.02-v8
+// sinajee-Weir-2026.12.03-v1
+// log sinajee-Weir-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
 // log sinajee-Weir-2026.12.02-v8: Weir: 100 emails per page so small mailboxes show no Show more; Worker w413 loads inline images in parallel for faster reply and forward
 // log sinajee-Weir-2026.12.02-v7: Weir desktop search: red cross replaces magnifier while a search is active, stops search
 // log sinajee-Weir-2026.12.02-v6: Weir search: red cross replaces magnifier while a search is active, stops search
