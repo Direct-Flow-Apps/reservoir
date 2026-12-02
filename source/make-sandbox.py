@@ -12,8 +12,8 @@ h = open(os.path.join(pub, "index.html"), encoding="utf-8").read()
 h = h.replace("<title>Reservoir</title>", "<title>Sandbox</title>")
 h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir">', '<meta name="apple-mobile-web-app-title" content="Sandbox">')
 h = re.sub(r"Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+", bundle, h)
-ribbon = ('<div style="position:absolute;top:0;left:0;right:0;height:6px;background:#C0392B;z-index:2147483647;pointer-events:none"></div>'
-          '<div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#C0392B;color:#fff;font:700 20px Arial,sans-serif;letter-spacing:.08em;padding:2px 12px;border-radius:0 0 6px 6px;z-index:2147483647;pointer-events:none">SANDBOX</div>')
+ribbon = ('<div style="position:absolute;top:0;left:0;right:0;height:6px;background:#A8CE38;z-index:2147483647;pointer-events:none"></div>'
+          '<div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#A8CE38;color:#434343;font:700 20px Arial,sans-serif;letter-spacing:.08em;padding:2px 12px;border-radius:0 0 6px 6px;z-index:2147483647;pointer-events:none">SANDBOX</div>')
 h = h.replace('<div id="root"></div>', '<div id="root"></div>' + ribbon, 1)
 first = re.search(r'<script src="/Reservoir-', h)
 assert first, "script tag not found"
