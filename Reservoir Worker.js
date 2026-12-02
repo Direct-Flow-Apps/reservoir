@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w397";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w398";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8977,10 +8977,23 @@ async function leaveRoutes(request, env, user, url) {
       // A declined request shows whether the person has acknowledged the notice that went to them.
       if (items.some((x) => x.status === "declined")) {
         await noticesTable(env);
-        const seen = ((await env.DB.prepare("SELECT data, read_at FROM notices WHERE kind = 'leavedecline'").all()).results) || [];
+        const seen = ((await env.DB.prepare("SELECT to_email, data, read_at, created_at FROM notices WHERE kind = 'leavedecline'").all()).results) || [];
         const ackOf = new Map();
-        for (const n of seen) { try { const d = JSON.parse(n.data || "{}"); if (d.leaveId) ackOf.set(d.leaveId, n.read_at || ""); } catch (e) { /* not a leave notice */ } }
-        for (const x of items) if (x.status === "declined" && ackOf.has(x.id)) x.acknowledgedAt = ackOf.get(x.id);
+        const early = [];
+        for (const n of seen) {
+          let d = {};
+          try { d = JSON.parse(n.data || "{}") || {}; } catch (e) { d = {}; }
+          if (d.leaveId) ackOf.set(d.leaveId, n.read_at || "");
+          else early.push(n);
+        }
+        // Notices sent before they carried the leave id are matched by person and by the time of the decision.
+        const near = (a, b) => Math.abs(new Date(String(a).replace(" ", "T") + "Z") - new Date(String(b).replace(" ", "T") + "Z")) < 15 * 60000;
+        for (const x of items) {
+          if (x.status !== "declined") continue;
+          if (ackOf.has(x.id)) { x.acknowledgedAt = ackOf.get(x.id); continue; }
+          const old = early.find((n) => String(n.to_email).toLowerCase() === String(x.email).toLowerCase() && x.decidedAt && near(n.created_at, x.decidedAt));
+          if (old) x.acknowledgedAt = old.read_at || "";
+        }
       }
       return reply(env, 200, { items, away: away.map((x) => leaveOut(x, dm)), worker: WORKER_BUILD });
     }
