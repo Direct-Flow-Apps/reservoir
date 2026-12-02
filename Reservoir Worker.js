@@ -690,7 +690,7 @@ const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.typ
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Full-Reservoir-2026.11.25-v26";
-const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w412";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.02-w413";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5699,18 +5699,25 @@ async function mailRoutes(request, env, user, url) {
       let shown = String((m.body && m.body.content) || "").slice(0, 1500000);
       // Camera photos sitting in the body of the current email (not the quoted trail) are taken out of the view and listed as attachments called Attachment 1, Attachment 2. A camera photo is a JPEG carrying camera details (the make or model of the camera). Logos, banners, signatures and other graphics have none and stay where they are. Nothing is changed in Exchange. Replies build their trail from this cleaned view, so the pictures stay out of reply trails. Everybody.
       const movedPics = [];
-      if (html && !m.isDraft && /<img/i.test(shown)) {
+      // Every inline image this view needs is fetched from Microsoft at the same moment, once each, and both the camera photo check and the picture embedding read from those results.
+      const atts = m.attachments || [];
+      const camList = html && !m.isDraft && /<img/i.test(shown) ? atts.filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10) : [];
+      const embList = html && /cid:/i.test(shown) ? atts.filter((x) => /^image\//i.test(String(x.contentType || "")) && Number(x.size || 0) <= 2000000).slice(0, 20) : [];
+      const got = new Map();
+      await Promise.all([...new Set([...camList, ...embList])].map(async (a) => {
+        try { const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`); if (g.ok && g.json) got.set(a.id, g.json); } catch (e) { /* that image is left as it is */ }
+      }));
+      if (camList.length) {
         const cutAt = shown.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
         let top = cutAt >= 0 ? shown.slice(0, cutAt) : shown;
         const rest = cutAt >= 0 ? shown.slice(cutAt) : "";
-        let n = (m.attachments || []).filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
+        let n = atts.filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
         try {
-          const big = (m.attachments || []).filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10);
           const cids = new Map();
-          for (const a of big) {
-            const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`);
-            if (!g.ok || !g.json || !jpegHasCamera(g.json.contentBytes)) continue;
-            const c = String(g.json.contentId || "").replace(/^<|>$/g, "");
+          for (const a of camList) {
+            const g = got.get(a.id);
+            if (!g || !jpegHasCamera(g.contentBytes)) continue;
+            const c = String(g.contentId || "").replace(/^<|>$/g, "");
             if (c) cids.set(c, a);
           }
           for (const tag of (top.match(/<img\b[^>]*>/gi) || [])) {
@@ -5728,16 +5735,13 @@ async function mailRoutes(request, env, user, url) {
       }
       if (html && /cid:/i.test(shown)) {
         let room = 8000000;
-        for (const a of (m.attachments || []).filter((x) => /^image\//i.test(String(x.contentType || "")) && Number(x.size || 0) <= 2000000).slice(0, 20)) {
+        for (const a of embList) {
           if (room <= 0) break;
-          try {
-            const f = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`);
-            const j = f.ok ? f.json : null;
-            const cid = j ? String(j.contentId || "").replace(/^<|>$/g, "") : "";
-            if (!j || !j.contentBytes || !cid) continue;
-            room -= j.contentBytes.length;
-            shown = shown.split("cid:" + cid).join(`data:${j.contentType || a.contentType};base64,${j.contentBytes}`);
-          } catch (e) {}
+          const j = got.get(a.id);
+          const cid = j ? String(j.contentId || "").replace(/^<|>$/g, "") : "";
+          if (!j || !j.contentBytes || !cid) continue;
+          room -= j.contentBytes.length;
+          shown = shown.split("cid:" + cid).join(`data:${j.contentType || a.contentType};base64,${j.contentBytes}`);
         }
       }
       if (html && m.isDraft && /cid:dfplogo/i.test(shown)) shown = shown.split("cid:dfplogo").join(String(env.ALLOWED_ORIGIN || "").split(",")[0].trim().replace(/\/$/, "") + "/dfp-signature-logo.png");
