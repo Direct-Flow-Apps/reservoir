@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w438";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w441";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5657,6 +5657,21 @@ function mailRecipients(v) {
   return out.slice(0, 20);
 }
 // Camera photo answers, kept per email so the check runs once. The answer is the list of attachment ids that are camera photos, which can be empty.
+// Opening an email that takes over 3 seconds is saved with the time of each step. Once 10 are saved, one email with all 10 goes to Tayler. Rows older than 7 days are deleted.
+async function mailOpenSlow(env, user, boxId, msg, m, steps, total) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_open_timing (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, who TEXT, box TEXT, subject TEXT, attachments INTEGER, body_chars INTEGER, total_ms INTEGER, steps TEXT, sent INTEGER NOT NULL DEFAULT 0)").run();
+    await env.DB.prepare("INSERT INTO mail_open_timing (at, who, box, subject, attachments, body_chars, total_ms, steps) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)").bind(new Date().toISOString(), String(user.email || ""), boxId, String(m.subject || "").slice(0, 120), (m.attachments || []).length, String((m.body && m.body.content) || "").length, total, JSON.stringify(steps)).run();
+    await env.DB.prepare("DELETE FROM mail_open_timing WHERE at < ?1").bind(new Date(Date.now() - 7 * 864e5).toISOString()).run();
+    const due = await env.DB.prepare("SELECT id, at, who, box, subject, attachments, body_chars, total_ms, steps FROM mail_open_timing WHERE sent = 0 ORDER BY id LIMIT 10").all();
+    const rows = (due && due.results) || [];
+    if (rows.length < 10) return;
+    const lines = rows.map((x, i) => { let st = {}; try { st = JSON.parse(x.steps || "{}"); } catch (e) {} return `${i + 1}. ${x.at} ${x.who} ${x.box}\n   "${x.subject}" attachments ${x.attachments}, body ${x.body_chars} characters\n   total ${x.total_ms} ms: ` + Object.keys(st).map((k) => `${k} ${st[k]} ms`).join(", "); });
+    const sender = env.MAIL_SENDER || MAIL_SENDER_DEFAULT;
+    const res = await graphFetch(env, `/users/${encodeURIComponent(sender)}/sendMail`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: { subject: "Weir slow email opens (last 10)", body: { contentType: "Text", content: lines.join("\n\n") }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false }) });
+    if (res.ok) await env.DB.prepare(`UPDATE mail_open_timing SET sent = 1 WHERE id IN (${rows.map(() => "?").join(",")})`).bind(...rows.map((x) => x.id)).run();
+  } catch (e) { console.log("open timing failed", String(e && e.message || e)); }
+}
 async function mailRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/mail")) return null;
   const mine = MAILBOXES.filter((b) => mailAllowed(b, user));
@@ -5837,7 +5852,10 @@ async function mailRoutes(request, env, user, url) {
     if (url.pathname === "/api/mail/message" && !post) {
       const msg = mailId(url.searchParams.get("msg"));
       if (!msg) return reply(env, 400, { error: "bad request" });
+      const tm = { t0: Date.now(), steps: {} };
+      const stepEnd = (k, from) => { tm.steps[k] = Date.now() - from; };
       const r = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}?$select=subject,from,toRecipients,ccRecipients,bccRecipients,isDraft,importance,receivedDateTime,sentDateTime,body,hasAttachments,isRead,categories,flag,internetMessageId&$expand=attachments($select=id,name,size,contentType,isInline)`);
+      stepEnd("microsoft read", tm.t0);
       if (!r.ok) return reply(env, 200, { ok: false, error: mailWhy(r), worker: WORKER_BUILD });
       const m = r.json || {};
       const html = !!(m.body && String(m.body.contentType || "").toLowerCase() === "html");
@@ -5849,7 +5867,9 @@ async function mailRoutes(request, env, user, url) {
       // The picture ids the email text points at (cid:...) come from one short list call, with no picture downloaded.
       const cidOf = new Map();
       if (embList.length) {
+        const tc = Date.now();
         const cl = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,contentId`);
+        stepEnd("picture id list", tc);
         if (cl.ok && cl.json) (cl.json.value || []).forEach((x) => { if (x && x.id && x.contentId) cidOf.set(x.id, String(x.contentId)); });
       }
       if (lazy && embList.length && !cidOf.size) lazy = false;
@@ -5881,8 +5901,14 @@ async function mailRoutes(request, env, user, url) {
       }
       if (html && m.isDraft && /cid:dfplogo/i.test(shown)) shown = shown.split("cid:dfplogo").join(String(env.ALLOWED_ORIGIN || "").split(",")[0].trim().replace(/\/$/, "") + "/dfp-signature-logo.png");
       const imid = String(m.internetMessageId || "").slice(0, 300);
+      const td = Date.now();
       const ex = imid ? (await mailExtraFor(env, box.id, [imid])).get(imid) : null;
+      stepEnd("database extras", td);
+      const tn = Date.now();
       const nt = imid ? await mailNotesFor(env, box.id, imid, user, m.categories || []) : { notes: [], flash: false };
+      stepEnd("database notes", tn);
+      const slowAll = Date.now() - tm.t0;
+      if (slowAll > 3000) await mailOpenSlow(env, user, box.id, msg, m, tm.steps, slowAll);
       return reply(env, 200, { ok: true, id: m.id, imid, notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: mailPart(m.from), to: (m.toRecipients || []).map(mailPart), cc: (m.ccRecipients || []).map(mailPart), bcc: (m.bccRecipients || []).map(mailPart), importance: String(m.importance || "normal"), at: m.receivedDateTime || m.sentDateTime || "", read: !!m.isRead, categories: (m.categories || []).slice(0, 6).map((c) => String(c).slice(0, 40)), flag: mailFlag(m.flag), html, body: shown, attachments: (m.attachments || []).filter((a) => !a.isInline).map((a) => ({ id: a.id, name: String(a.name || "attachment").slice(0, 160), size: Number(a.size || 0), type: String(a.contentType || "") })), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/mail/replies" && !post) {
