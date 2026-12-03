@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w437";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w438";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5657,16 +5657,6 @@ function mailRecipients(v) {
   return out.slice(0, 20);
 }
 // Camera photo answers, kept per email so the check runs once. The answer is the list of attachment ids that are camera photos, which can be empty.
-async function camCached(env, addr, msg) {
-  try {
-    if (!globalThis.__camTable) { await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_cam (addr TEXT, msg TEXT, ids TEXT, at INTEGER, PRIMARY KEY (addr, msg))").run(); globalThis.__camTable = true; }
-    const r = await env.DB.prepare("SELECT ids FROM mail_cam WHERE addr = ?1 AND msg = ?2").bind(addr, msg).first();
-    return r ? JSON.parse(r.ids) : null;
-  } catch (e) { return null; }
-}
-async function camStore(env, addr, msg, ids) {
-  try { await env.DB.prepare("INSERT OR REPLACE INTO mail_cam (addr, msg, ids, at) VALUES (?1, ?2, ?3, ?4)").bind(addr, msg, JSON.stringify(ids), Date.now()).run(); } catch (e) { /* the check simply runs again next time */ }
-}
 async function mailRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/mail")) return null;
   const mine = MAILBOXES.filter((b) => mailAllowed(b, user));
@@ -5852,16 +5842,13 @@ async function mailRoutes(request, env, user, url) {
       const m = r.json || {};
       const html = !!(m.body && String(m.body.contentType || "").toLowerCase() === "html");
       let shown = String((m.body && m.body.content) || "").slice(0, 1500000);
-      // Camera photos sitting in the body of the current email (not the quoted trail) are taken out of the view and listed as attachments called Attachment 1, Attachment 2. A camera photo is a JPEG carrying camera details (the make or model of the camera). Logos, banners, signatures and other graphics have none and stay where they are. Nothing is changed in Exchange. Replies build their trail from this cleaned view, so the pictures stay out of reply trails. Everybody.
-      const movedPics = [];
       // The reading pane (view=1) gets each inline picture as a link the browser loads by itself after the text is on screen. Reply, forward and the other callers get the pictures embedded in the page.
       const atts = m.attachments || [];
       let lazy = url.searchParams.get("view") === "1";
-      const camList = html && !m.isDraft && /<img/i.test(shown) ? atts.filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10) : [];
       const embList = html && /cid:/i.test(shown) ? atts.filter((x) => /^image\//i.test(String(x.contentType || "")) && Number(x.size || 0) <= 2000000).slice(0, 20) : [];
       // The picture ids the email text points at (cid:...) come from one short list call, with no picture downloaded.
       const cidOf = new Map();
-      if (embList.length || camList.length) {
+      if (embList.length) {
         const cl = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,contentId`);
         if (cl.ok && cl.json) (cl.json.value || []).forEach((x) => { if (x && x.id && x.contentId) cidOf.set(x.id, String(x.contentId)); });
       }
@@ -5871,38 +5858,6 @@ async function mailRoutes(request, env, user, url) {
         if (got.has(a.id)) return;
         try { const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`); if (g.ok && g.json) got.set(a.id, g.json); } catch (e) { /* that image is left as it is */ }
       };
-      // Which inline photos are camera photos is worked out once per email and kept.
-      let camIds = camList.length ? await camCached(env, addr, msg) : null;
-      if (camList.length && !camIds) {
-        await Promise.all(camList.map(fetchAtt));
-        camIds = camList.filter((a) => { const g = got.get(a.id); return g && jpegHasCamera(g.contentBytes); }).map((a) => a.id);
-        if (camList.every((a) => got.has(a.id))) await camStore(env, addr, msg, camIds);
-      }
-      if (camList.length) {
-        const cutAt = shown.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
-        let top = cutAt >= 0 ? shown.slice(0, cutAt) : shown;
-        const rest = cutAt >= 0 ? shown.slice(cutAt) : "";
-        let n = atts.filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
-        try {
-          const cids = new Map();
-          for (const a of camList) {
-            if (!camIds.includes(a.id)) continue;
-            const c = String(cidOf.get(a.id) || (got.get(a.id) || {}).contentId || "").replace(/^<|>$/g, "");
-            if (c) cids.set(c, a);
-          }
-          for (const tag of (top.match(/<img\b[^>]*>/gi) || [])) {
-            const src = (tag.match(/\ssrc\s*=\s*["']([^"']+)["']/i) || [])[1] || "";
-            if (!/^cid:/i.test(src)) continue;
-            const a = cids.get(src.slice(4).replace(/^<|>$/g, ""));
-            if (!a) continue;
-            n++;
-            const ext = (String(a.contentType).split("/")[1] || "png").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "") || "png";
-            movedPics.push({ id: a.id, name: `Attachment ${n}.${ext}`, size: Number(a.size || 0), type: String(a.contentType || "") });
-            top = top.replace(tag, "");
-          }
-        } catch (e) { movedPics.length = 0; console.log("picture view failed", String(e && e.message || e)); }
-        if (movedPics.length) shown = top + rest;
-      }
       if (html && /cid:/i.test(shown)) {
         if (lazy) {
           for (const a of embList) {
@@ -5928,7 +5883,7 @@ async function mailRoutes(request, env, user, url) {
       const imid = String(m.internetMessageId || "").slice(0, 300);
       const ex = imid ? (await mailExtraFor(env, box.id, [imid])).get(imid) : null;
       const nt = imid ? await mailNotesFor(env, box.id, imid, user, m.categories || []) : { notes: [], flash: false };
-      return reply(env, 200, { ok: true, id: m.id, imid, notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: mailPart(m.from), to: (m.toRecipients || []).map(mailPart), cc: (m.ccRecipients || []).map(mailPart), bcc: (m.bccRecipients || []).map(mailPart), importance: String(m.importance || "normal"), at: m.receivedDateTime || m.sentDateTime || "", read: !!m.isRead, categories: (m.categories || []).slice(0, 6).map((c) => String(c).slice(0, 40)), flag: mailFlag(m.flag), html, body: shown, attachments: (m.attachments || []).filter((a) => !a.isInline).map((a) => ({ id: a.id, name: String(a.name || "attachment").slice(0, 160), size: Number(a.size || 0), type: String(a.contentType || "") })).concat(movedPics), worker: WORKER_BUILD });
+      return reply(env, 200, { ok: true, id: m.id, imid, notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: mailPart(m.from), to: (m.toRecipients || []).map(mailPart), cc: (m.ccRecipients || []).map(mailPart), bcc: (m.bccRecipients || []).map(mailPart), importance: String(m.importance || "normal"), at: m.receivedDateTime || m.sentDateTime || "", read: !!m.isRead, categories: (m.categories || []).slice(0, 6).map((c) => String(c).slice(0, 40)), flag: mailFlag(m.flag), html, body: shown, attachments: (m.attachments || []).filter((a) => !a.isInline).map((a) => ({ id: a.id, name: String(a.name || "attachment").slice(0, 160), size: Number(a.size || 0), type: String(a.contentType || "") })), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/mail/replies" && !post) {
       // Everything our side sent in the same conversation as this email: replies and forwards, with the folder each one sits in.
