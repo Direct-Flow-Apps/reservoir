@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w421";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w422";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6904,6 +6904,17 @@ async function arofloFindUser(env, user, log) {
   log.push("No AroFlo user matched the email, name and surname initial.");
   return "";
 }
+// One off. Deletes the four Annual Leave test entries that landed on the Direct Admin calendar by mistake, then marks itself done. Remove once it has run.
+async function aroDeleteTestEntries(env) {
+  if (!env.AROFLO_TOKEN || await migDone(env, "aroflo_delete_test_entries_v1")) return;
+  const answers = [];
+  for (const id of ["K3TG00F7AKG", "K3TG00F7AXG", "K3TG00F7AXR", "K3TG00F7AYR"]) {
+    const r = await arofloCall(env, "DELETE", `/schedules/${id}`);
+    answers.push(`${id} ${r.status}`);
+    if (!((r.status >= 200 && r.status < 300) || r.status === 404)) { console.log("aroflo test entry delete failed", answers.join(", "), r.text); return; }
+  }
+  await migMark(env, "aroflo_delete_test_entries_v1", answers.join(", "));
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
@@ -10888,6 +10899,7 @@ export default {
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
     ctx.waitUntil(tsReopenChad(env).catch((e) => console.log("chad reopen failed", String(e && e.message || e))));
+    ctx.waitUntil(aroDeleteTestEntries(env).catch((e) => console.log("aroflo test entry delete failed", String(e && e.message || e))));
     ctx.waitUntil(invReopenAdamsons(env).catch((e) => console.log("invoice reopen failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
