@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w419";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w420";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6961,7 +6961,7 @@ async function arofloRoutes(request, env, user, url) {
       }
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
     }
-    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar (the user whose name matches theirs, then the one with their email), then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
+    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar (the user with their email, their preferred or first name and their surname initial), then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
     if (url.pathname === "/api/aroflo/overhead-test") {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
@@ -6980,18 +6980,22 @@ async function arofloRoutes(request, env, user, url) {
       const bu = await call("GET", "/businessunits");
       log.push(`GET /businessunits answered ${bu.status}${bu.status === 200 ? "" : ": " + bu.text}`);
       const orgIds = ((bu.json && arofloList(bu.json)) || []).map((b) => String(b && b.id || "")).filter(Boolean);
+      // AroFlo shows people as first name plus surname initial (Tayler R), and an admin login can share the same email, so a person is the user with their email, their preferred name or first name, and their surname initial.
+      const nameParts = String(user.name || "").trim().split(/\s+/);
+      const initial = (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "").charAt(0).toLowerCase();
+      const names = new Set([nameParts[0].toLowerCase()]);
+      try { const pr = await env.DB.prepare("SELECT preferred_name FROM dfp_reservoir WHERE lower(email) = ?").bind(email).first(); if (pr && String(pr.preferred_name || "").trim()) names.add(String(pr.preferred_name).trim().toLowerCase()); } catch (e) { /* no preferred name saved */ }
+      log.push(`Looking for email ${email}, given name ${[...names].join(" or ")}, surname starting ${initial.toUpperCase()}.`);
       let uid = "";
       for (const org of orgIds.slice(0, 6)) {
         const r = await call("GET", `/users?orgId=${encodeURIComponent(org)}`);
         log.push(`GET /users for ${org} answered ${r.status}${r.status === 200 ? "" : ": " + r.text}`);
         if (r.status !== 200) continue;
         const list = (r.json && arofloList(r.json)) || [];
-        for (const u of list) log.push(`User ${u && u.id}: ${[u && u.givenName, u && u.familyName].filter(Boolean).join(" ")} | ${u && u.email || "no email"}${u && u.isArchived ? " | archived" : ""}`);
-        const fullName = String(user.name || "").trim().toLowerCase();
-        const hit = list.find((u) => `${u && u.givenName || ""} ${u && u.familyName || ""}`.trim().toLowerCase() === fullName) || list.find((u) => String(u && u.email || "").toLowerCase() === email);
+        const hit = list.find((u) => String(u && u.email || "").toLowerCase() === email && names.has(String(u && u.givenName || "").trim().toLowerCase()) && String(u && u.familyName || "").trim().charAt(0).toLowerCase() === initial);
         if (hit) { uid = String(hit.id); log.push(`Matched ${hit.givenName} ${hit.familyName}, user ${uid}.`); break; }
       }
-      if (!uid) { log.push(`Could not find ${email} in AroFlo, so nothing was created.`); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
+      if (!uid) { log.push(`No AroFlo user matched the email, name and surname initial, so nothing was created.`); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
       // 7:30am to 4pm local time.
       const start = `${day}T07:30:00`, end = `${day}T16:00:00`;
       const made = await call("POST", "/schedules", { eventType: "ADHOC", title: "Annual Leave", description: "Annual Leave", resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
