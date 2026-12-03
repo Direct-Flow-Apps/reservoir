@@ -1,4 +1,5 @@
-// sinajee-Quality-2026.12.02-v1
+// sinajee-Quality-2026.12.03-v1
+// log sinajee-Quality-2026.12.03-v1: Weir speed: folder counts out, no refetch on click, 30 second refresh, Pull Out Photos right click, After Hours Emails, Quality opens without a sweep, sample data left out of live builds
 // Quality: audits, AroFlo sweep, To Invoice
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -40,7 +41,7 @@ function QualityScreen({ onBack }) {
     setBusy("sweep");
     return profileApi("/api/quality/jobs" + (fresh ? "?refresh=1" : "")).then((j) => { if (j && j.ok) { setData(j); setErr(""); } else setErr(String(j && j.error || "Quality could not be read.")); }).catch((e) => setErr(String(e && e.message || "Quality could not be read.").slice(0, 200))).then(() => setBusy(""));
   };
-  useEffect(() => { load(true); }, []);
+  useEffect(() => { load(false); }, []);
   const act = (path, body, id) => {
     if (busy && busy !== "sweep") return Promise.resolve();
     setBusy(id || "act");

@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w435";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w436";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5528,7 +5528,7 @@ async function mailDraftSend(env, addr, msg, op, text, to, extra) {
   if (sent && sent.ok) mailAfter(mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { singleValueExtendedProperties: [{ id: "Integer 0x1081", value: op === "createForward" ? "104" : op === "createReplyAll" ? "103" : "102" }] }));
   return sent;
 }
-// Emails written after hours are kept as drafts and listed in Reservoir's own Outbox. A five minute run sends each one once its time comes, so it is always visible and never lost in Microsoft's queue.
+// Emails written after hours are kept as drafts and listed in Reservoir's own After Hours Emails folder. A morning run (each minute from 7:00 to 7:15am on weekdays, and once at 7:28am) sends each one once its time comes, so it is always visible and never lost in Microsoft's queue.
 async function mailHoldTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_hold (draft_id TEXT PRIMARY KEY, addr TEXT NOT NULL, send_at TEXT NOT NULL, by_email TEXT, made_at TEXT)").run();
 }
@@ -5667,34 +5667,6 @@ async function camCached(env, addr, msg) {
 async function camStore(env, addr, msg, ids) {
   try { await env.DB.prepare("INSERT OR REPLACE INTO mail_cam (addr, msg, ids, at) VALUES (?1, ?2, ?3, ?4)").bind(addr, msg, JSON.stringify(ids), Date.now()).run(); } catch (e) { /* the check simply runs again next time */ }
 }
-// Every minute: new inbox emails with attachments get their camera photo answer worked out before anyone opens them. Answers older than a week are dropped.
-async function camWarm(env) {
-  await camCached(env, "x", "x");
-  await env.DB.prepare("DELETE FROM mail_cam WHERE at < ?1").bind(Date.now() - 7 * 86400000).run();
-  for (const b of MAILBOXES) {
-    try {
-      const addr = mailAddress(env, b);
-      const since = new Date(Date.now() - 30 * 60000).toISOString();
-      const list = await mailGraph(env, addr, `/mailFolders/inbox/messages?$top=15&$select=id&$filter=${encodeURIComponent(`receivedDateTime ge ${since} and hasAttachments eq true`)}`);
-      let done = 0;
-      for (const m of ((list.ok && list.json && list.json.value) || [])) {
-        if (done >= 5) break;
-        if (await camCached(env, addr, m.id)) continue;
-        const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments?$select=id,size,contentType,isInline`);
-        if (!al.ok || !al.json) continue;
-        const cams = (al.json.value || []).filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10);
-        const ids = [];
-        let all = true;
-        await Promise.all(cams.map(async (a) => {
-          const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(a.id)}`);
-          if (!g.ok || !g.json) { all = false; return; }
-          if (jpegHasCamera(g.json.contentBytes)) ids.push(a.id);
-        }));
-        if (all) { await camStore(env, addr, m.id, ids); done++; }
-      }
-    } catch (e) { console.log("camera warm failed", String(e && e.message || e)); }
-  }
-}
 async function mailRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/mail")) return null;
   const mine = MAILBOXES.filter((b) => mailAllowed(b, user));
@@ -5706,8 +5678,8 @@ async function mailRoutes(request, env, user, url) {
   try {
     if (url.pathname === "/api/mail/boxes" && !post) {
       const out = await Promise.all(mine.map(async (b) => {
-        const r = await mailGraph(env, mailAddress(env, b), "/mailFolders/inbox?$select=unreadItemCount,totalItemCount");
-        return { id: b.id, label: b.label, address: mailAddress(env, b), personal: !!b.only, reservoirOnly: !!b.who, unread: r.ok && r.json ? Number(r.json.unreadItemCount || 0) : 0, total: r.ok && r.json ? Number(r.json.totalItemCount || 0) : 0, error: r.ok ? "" : mailWhy(r) };
+        const r = await mailGraph(env, mailAddress(env, b), "/mailFolders/inbox?$select=unreadItemCount");
+        return { id: b.id, label: b.label, address: mailAddress(env, b), personal: !!b.only, reservoirOnly: !!b.who, unread: r.ok && r.json ? Number(r.json.unreadItemCount || 0) : 0, error: r.ok ? "" : mailWhy(r) };
       }));
       return reply(env, 200, { boxes: out, targets: MAILBOXES.filter((x) => ((!x.only && !x.who) || mailAllowed(x, user))).map((x) => ({ id: x.id, label: x.label })), worker: WORKER_BUILD });
     }
@@ -5766,7 +5738,7 @@ async function mailRoutes(request, env, user, url) {
       return reply(env, 200, { ok: true, total, skipped, avgBytes: avg, estMb, worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/mail/folders" && !post) {
-      const top = await mailGraph(env, addr, "/mailFolders?$top=100&$select=displayName,unreadItemCount,totalItemCount,childFolderCount");
+      const top = await mailGraph(env, addr, "/mailFolders?$top=100&$select=displayName,unreadItemCount,childFolderCount");
       if (!top.ok) return reply(env, 200, { ok: false, error: mailWhy(top), worker: WORKER_BUILD });
       const folders = [];
       const parents = [];
@@ -5774,30 +5746,26 @@ async function mailRoutes(request, env, user, url) {
         const name = String(f.displayName || "");
         if (MAIL_HIDE.test(name)) return;
         const fid = MAIL_ALIAS[name.toLowerCase()] || f.id;
-        folders.push({ id: fid, name, unread: Number(f.unreadItemCount || 0), total: Number(f.totalItemCount || 0) });
+        folders.push({ id: fid, name, unread: Number(f.unreadItemCount || 0) });
         if (Number(f.childFolderCount || 0) > 0) parents.push({ fid, name, gid: f.id });
       });
       // Every level of subfolders is listed, not just the first. Each folder points at its parent so the app can open and close any branch.
       let level = parents;
       for (let depth = 0; depth < 8 && level.length; depth++) {
-        const kidRes = await Promise.all(level.map((p) => mailGraph(env, addr, `/mailFolders/${encodeURIComponent(p.gid)}/childFolders?$top=100&$select=displayName,unreadItemCount,totalItemCount,childFolderCount`)));
+        const kidRes = await Promise.all(level.map((p) => mailGraph(env, addr, `/mailFolders/${encodeURIComponent(p.gid)}/childFolders?$top=100&$select=displayName,unreadItemCount,childFolderCount`)));
         const next = [];
         level.forEach((p, i) => {
           const kids = kidRes[i];
           ((kids && kids.ok && kids.json && kids.json.value) || []).forEach((f) => {
             const nm = String(f.displayName || "");
-            folders.push({ id: f.id, name: p.name + ": " + nm, unread: Number(f.unreadItemCount || 0), total: Number(f.totalItemCount || 0), parent: p.fid });
+            folders.push({ id: f.id, name: p.name + ": " + nm, unread: Number(f.unreadItemCount || 0), parent: p.fid });
             if (Number(f.childFolderCount || 0) > 0) next.push({ fid: f.id, name: nm, gid: f.id });
           });
         });
         level = next;
       }
-      // Deleted Items and Junk can hold things that are not emails (old calendar items and the like), so their count is the number of emails the folder really lists.
-      await Promise.all(["deleteditems", "junkemail"].map(async (fid) => { const f = folders.find((x) => x.id === fid); if (!f) return; try { const r = await mailGraph(env, addr, `/mailFolders/${fid}/messages?$top=1&$select=id&$count=true`); const n = r.ok && r.json ? r.json["@odata.count"] : undefined; if (typeof n === "number") f.total = n; } catch (e) { /* keep Microsoft's count */ } }));
       const held = await mailHoldIds(env, addr);
-      // Held emails are drafts in Microsoft, but Reservoir lists them under Outbox, so they are taken off the Drafts count.
-      if (held.length) { const dr = folders.find((f) => f.id === "drafts"); if (dr) dr.total = Math.max(0, Number(dr.total || 0) - held.length); }
-      if (held.length) { const k = folders.findIndex((f) => f.id === "sentitems"); folders.splice(k >= 0 ? k + 1 : folders.length, 0, { id: "outbox", name: "Outbox", unread: 0, total: held.length }); }
+      if (held.length) { const k = folders.findIndex((f) => f.id === "sentitems"); folders.splice(k >= 0 ? k + 1 : folders.length, 0, { id: "outbox", name: "After Hours Emails", unread: 0, total: held.length }); }
       return reply(env, 200, { ok: true, folders, worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/mail/box" && !post) {
@@ -5853,7 +5821,6 @@ async function mailRoutes(request, env, user, url) {
         searchNext = typeof link === "string" && link.startsWith(GRAPH + "/") ? link : "";
         rows.sort((x, y) => String(y.receivedDateTime || "").localeCompare(String(x.receivedDateTime || "")));
       } else {
-        if (/^archive$/i.test(String(folder))) await archiveReadSweep(env, addr);
         const f = ["receivedDateTime ge 1900-01-01T00:00:00Z"];
         if (filter === "unread") f.push("isRead eq false");
         if (filter === "attachments") f.push("hasAttachments eq true");
@@ -6235,6 +6202,7 @@ async function mailRoutes(request, env, user, url) {
         if (box.id !== "accounts") return reply(env, 200, { ok: false, error: "Only the Accounts mailbox can process remittances.", worker: WORKER_BUILD });
         return reply(env, 200, await remitCore(env, addr, msg, !!body.go));
       }
+      if (act === "pullphotos" && msg) { const pr = await picCleanOne(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); }
       if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" }); return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : done(ar); }
       if (act === "movefolder" && msg) {
         const dest = mailFolderId(body.folder);
@@ -6656,133 +6624,55 @@ async function vmTag(env) {
     } catch (e) { await mark("failed " + String(e && e.message || e)); }
   }
 }
-async function picClean(env) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS pic_done (id TEXT PRIMARY KEY, at INTEGER, result TEXT)").run();
-  let boxes = "";
-  try { const r = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'picclean_boxes'").first(); if (r && r.value != null) boxes = String(r.value); } catch (e) { }
-  const ids = boxes.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
-  for (const b of MAILBOXES.filter((x) => ids.includes(x.id))) {
-    const addr = mailAddress(env, b);
-    const since = new Date(Date.now() - 60 * 60000).toISOString();
-    const list = await mailGraph(env, addr, `/mailFolders/inbox/messages?$top=25&$select=id,subject&$filter=${encodeURIComponent(`receivedDateTime ge ${since}`)}&$orderby=receivedDateTime desc`);
-    if (!list.ok || !list.json) continue;
-    for (const m of (list.json.value || [])) {
-      const done = await env.DB.prepare("SELECT id FROM pic_done WHERE id = ?1").bind(m.id).first();
-      if (done) continue;
-      const mark = (res) => env.DB.prepare("INSERT OR REPLACE INTO pic_done (id, at, result) VALUES (?1, ?2, ?3)").bind(m.id, Date.now(), String(res).slice(0, 200)).run();
-      try {
-        const full = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}?$select=body,isDraft`);
-        if (!full.ok || !full.json || full.json.isDraft) { await mark("unreadable"); continue; }
-        const html = String((full.json.body && full.json.body.content) || "");
-        // Only the current email: everything from the first sign of a quoted reply or forward onwards is left alone.
-        const cut = html.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
-        const top = cut >= 0 ? html.slice(0, cut) : html;
-        const rest = cut >= 0 ? html.slice(cut) : "";
-        const imgs = top.match(/<img\b[^>]*>/gi) || [];
-        if (!imgs.length) { await mark("no pictures"); continue; }
-        const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments?$select=id,name,size,isInline,contentType,contentId`);
-        const atts = (al.json && al.json.value) || [];
-        let n = atts.filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
-        const jobs = [];
-        let newTop = top;
-        for (const tag of imgs) {
-          const src = (tag.match(/\ssrc\s*=\s*["']([^"']+)["']/i) || [])[1] || "";
-          if (/^cid:/i.test(src)) {
-            const cid = src.slice(4).replace(/^<|>$/g, "");
-            const a = atts.find((x) => String(x.contentId || "").replace(/^<|>$/g, "") === cid);
-            if (a && a.size >= 30000 && /^image\/jpe?g$/i.test(a.contentType || "")) {
-              const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(a.id)}`);
-              if (g.ok && g.json && jpegHasCamera(g.json.contentBytes)) { jobs.push({ a, tag }); newTop = newTop.replace(tag, ""); }
-            }
-          } else if (/^data:image\//i.test(src) && src.length > 40000) {
-            const mm = src.match(/^data:(image\/[a-z+.-]+);base64,(.+)$/i);
-            if (mm && /^image\/jpe?g$/i.test(mm[1]) && jpegHasCamera(mm[2])) { jobs.push({ data: mm[2], type: mm[1], tag }); newTop = newTop.replace(tag, ""); }
-          }
-        }
-        if (!jobs.length) { await mark("no camera photos"); continue; }
-        const patch = await mailDo(env, addr, `/messages/${encodeURIComponent(m.id)}`, "PATCH", { body: { contentType: "html", content: newTop + rest } });
-        if (!patch.ok) { await mark("body edit refused " + patch.status); continue; }
-        let made = 0;
-        for (const j of jobs) {
-          let bytes = j.data, type = j.type, oldId = "";
-          if (j.a) {
-            const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(j.a.id)}`);
-            if (!g.ok || !g.json || !g.json.contentBytes) continue;
-            bytes = g.json.contentBytes; type = g.json.contentType || j.a.contentType; oldId = j.a.id;
-          }
-          const ext = (String(type).split("/")[1] || "png").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "") || "png";
-          n++;
-          const add = await mailDo(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments`, "POST", { "@odata.type": "#microsoft.graph.fileAttachment", name: `Attachment ${n}.${ext}`, contentType: type, contentBytes: bytes, isInline: false });
-          if (!add.ok) { n--; continue; }
-          made++;
-          if (oldId) await mailDo(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(oldId)}`, "DELETE");
-        }
-        await mark(`moved ${made} of ${jobs.length}`);
-      } catch (e) { await mark("failed " + String(e && e.message || e)); }
-    }
-  }
-}
-// ---- One off test: three emails sent from the Tayler mailbox to itself with pictures sitting in the body, to prove the picture clean up. Runs once (flag in app_settings) from the every minute trigger.
-async function pngMake(w, h, px) {
-  const crcT = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
-  const crc = (u8) => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-  const chunk = (type, data) => { const o = new Uint8Array(12 + data.length); const dv = new DataView(o.buffer); dv.setUint32(0, data.length); for (let i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i); o.set(data, 8); dv.setUint32(8 + data.length, crc(o.subarray(4, 8 + data.length))); return o; };
-  const ihdr = new Uint8Array(13); const iv = new DataView(ihdr.buffer); iv.setUint32(0, w); iv.setUint32(4, h); ihdr[8] = 8; ihdr[9] = 2;
-  let y = 0;
-  const rs = new ReadableStream({ pull(ctl) { if (y >= h) { ctl.close(); return; } const row = new Uint8Array(1 + w * 3); for (let x = 0; x < w; x++) { const c = px(x, y); row[1 + x * 3] = c[0]; row[2 + x * 3] = c[1]; row[3 + x * 3] = c[2]; } y++; ctl.enqueue(row); } }).pipeThrough(new CompressionStream("deflate"));
-  const rd = rs.getReader(); const parts = []; let len = 0;
-  for (;;) { const r = await rd.read(); if (r.done) break; parts.push(r.value); len += r.value.length; }
-  const idat = new Uint8Array(len); let o = 0; for (const q of parts) { idat.set(q, o); o += q.length; }
-  const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-  const a = chunk("IHDR", ihdr), b = chunk("IDAT", idat), c = chunk("IEND", new Uint8Array(0));
-  const out = new Uint8Array(sig.length + a.length + b.length + c.length); let k = 0; for (const q of [sig, a, b, c]) { out.set(q, k); k += q.length; }
-  return out;
-}
-const u8b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-async function picTest(env) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT, detail TEXT, by_name TEXT, at TEXT)").run();
-  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'pictest.20261126'").first();
-  if (done) return;
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('pictest.20261126', '1', 'picture clean up test sent', 'Reservoir', datetime('now'))").run();
-  const b = MAILBOXES.find((x) => x.id === "tayler");
-  const addr = mailAddress(env, b);
-  // A screenshot style picture: light page, coloured bars, a little noise so it is a real size.
-  const shot = (seed) => (x, y) => { const n = (((x * 7 + y * 13 + seed * 31) * 2654435761) >>> 24) % 24; const bar = (y % 90) < 40 && x > 80 && x < 1000 - (y % 7) * 40; return bar ? [40 + seed * 40 + n, 110 + n, 190 - seed * 30 + n] : [236 - n, 238 - n, 242 - n]; };
-  // A camera style picture: large, smooth sky and ground with fine grain.
-  const photo = (x, y) => { const g = (Math.random() * 2) | 0, t = y / 5000; return y < 2600 ? [80 + g + ((t * 160) | 0), 140 + g + ((t * 90) | 0), 215 - ((t * 60) | 0) + (g & 1)] : [60 + g + ((x / 4000 * 40) | 0), 90 + g, 50 + (g & 1)]; };
-  const jobs = [
-    { subject: "Picture test 1 of 3: one screenshot in the body", pics: [{ w: 1280, h: 720, px: shot(1) }] },
-    { subject: "Picture test 2 of 3: three screenshots in the body", pics: [{ w: 1280, h: 720, px: shot(0) }, { w: 1280, h: 720, px: shot(1) }, { w: 1280, h: 720, px: shot(2) }] },
-    { subject: "Picture test 3 of 3: one large camera photo in the body", pics: [{ w: 4000, h: 5000, px: photo }] }
-  ];
-  for (const j of jobs) {
-    let html = `<div style="font-family:Calibri,sans-serif;font-size:11pt">Morning,<br><br>Test email. The pictures below should be moved out into attachments.<br><br>`;
-    const files = [];
-    for (let i = 0; i < j.pics.length; i++) { const bytes = await pngMake(j.pics[i].w, j.pics[i].h, j.pics[i].px); files.push({ name: `image00${i + 1}.png`, cid: `pic${i + 1}@test`, bytes }); html += `<img src="cid:pic${i + 1}@test" width="480"><br><br>`; }
-    html += `Regards</div>`;
-    const made = await mailDo(env, addr, "/messages", "POST", { subject: j.subject, body: { contentType: "HTML", content: html }, toRecipients: [{ emailAddress: { address: addr } }] });
-    if (!made.ok || !made.json || !made.json.id) { console.log("pic test draft failed", made.status); continue; }
-    const id = made.json.id;
-    let okAll = true;
-    for (const f of files) {
-      if (f.bytes.length < 2500000) {
-        const r = await mailDo(env, addr, `/messages/${encodeURIComponent(id)}/attachments`, "POST", { "@odata.type": "#microsoft.graph.fileAttachment", name: f.name, contentType: "image/png", contentBytes: u8b64(f.bytes), isInline: true, contentId: f.cid });
-        if (!r.ok) { okAll = false; console.log("pic test attach failed", r.status); }
-      } else {
-        const us = await mailDo(env, addr, `/messages/${encodeURIComponent(id)}/attachments/createUploadSession`, "POST", { AttachmentItem: { attachmentType: "file", name: f.name, size: f.bytes.length, contentType: "image/png", isInline: true, contentId: f.cid } });
-        const url = us.json && us.json.uploadUrl;
-        if (!url) { okAll = false; console.log("pic test upload session failed", us.status); continue; }
-        const step = 3 * 1024 * 1024;
-        for (let at = 0; at < f.bytes.length; at += step) {
-          const part = f.bytes.subarray(at, Math.min(at + step, f.bytes.length));
-          const pr = await fetch(url, { method: "PUT", headers: { "Content-Length": String(part.length), "Content-Range": `bytes ${at}-${at + part.length - 1}/${f.bytes.length}` }, body: part });
-          if (!pr.ok) { okAll = false; console.log("pic test upload failed", pr.status); break; }
-        }
+// Moves the camera photos sitting in the body of one email out into attachments named Attachment 1, Attachment 2 and so on. It runs only when someone chooses Pull Out Photos from the right click menu on an email, and touches only the current email, never the quoted trail below it. Logos, signatures and banners stay where they are.
+async function picCleanOne(env, addr, msgId) {
+  const full = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}?$select=body,isDraft`);
+  if (!full.ok || !full.json) return { ok: false, error: "That email could not be read." };
+  if (full.json.isDraft) return { ok: false, error: "A draft has no photos to pull out." };
+  const html = String((full.json.body && full.json.body.content) || "");
+  const cut = html.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
+  const top = cut >= 0 ? html.slice(0, cut) : html;
+  const rest = cut >= 0 ? html.slice(cut) : "";
+  const imgs = top.match(/<img\b[^>]*>/gi) || [];
+  if (!imgs.length) return { ok: true, moved: 0, note: "There are no pictures in the body of this email." };
+  const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments?$select=id,name,size,isInline,contentType,contentId`);
+  const atts = (al.json && al.json.value) || [];
+  let n = atts.filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
+  const jobs = [];
+  let newTop = top;
+  for (const tag of imgs) {
+    const src = (tag.match(/\ssrc\s*=\s*["']([^"']+)["']/i) || [])[1] || "";
+    if (/^cid:/i.test(src)) {
+      const cid = src.slice(4).replace(/^<|>$/g, "");
+      const a = atts.find((x) => String(x.contentId || "").replace(/^<|>$/g, "") === cid);
+      if (a && a.size >= 30000 && /^image\/jpe?g$/i.test(a.contentType || "")) {
+        const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments/${encodeURIComponent(a.id)}`);
+        if (g.ok && g.json && jpegHasCamera(g.json.contentBytes)) { jobs.push({ a, tag }); newTop = newTop.replace(tag, ""); }
       }
+    } else if (/^data:image\//i.test(src) && src.length > 40000) {
+      const mm = src.match(/^data:(image\/[a-z+.-]+);base64,(.+)$/i);
+      if (mm && /^image\/jpe?g$/i.test(mm[1]) && jpegHasCamera(mm[2])) { jobs.push({ data: mm[2], type: mm[1], tag }); newTop = newTop.replace(tag, ""); }
     }
-    if (okAll) { const sent = await mailDo(env, addr, `/messages/${encodeURIComponent(id)}/send`, "POST"); if (!sent.ok) console.log("pic test send failed", sent.status); }
   }
+  if (!jobs.length) return { ok: true, moved: 0, note: "No camera photos were found in the body of this email." };
+  const patch = await mailDo(env, addr, `/messages/${encodeURIComponent(msgId)}`, "PATCH", { body: { contentType: "html", content: newTop + rest } });
+  if (!patch.ok) return { ok: false, error: "Microsoft would not change the email (" + patch.status + ")." };
+  let made = 0;
+  for (const j of jobs) {
+    let bytes = j.data, type = j.type, oldId = "";
+    if (j.a) {
+      const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments/${encodeURIComponent(j.a.id)}`);
+      if (!g.ok || !g.json || !g.json.contentBytes) continue;
+      bytes = g.json.contentBytes; type = g.json.contentType || j.a.contentType; oldId = j.a.id;
+    }
+    const ext = (String(type).split("/")[1] || "png").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "") || "png";
+    n++;
+    const add = await mailDo(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments`, "POST", { "@odata.type": "#microsoft.graph.fileAttachment", name: `Attachment ${n}.${ext}`, contentType: type, contentBytes: bytes, isInline: false });
+    if (!add.ok) { n--; continue; }
+    made++;
+    if (oldId) await mailDo(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments/${encodeURIComponent(oldId)}`, "DELETE");
+  }
+  return { ok: true, moved: made, note: `${made} photo${made === 1 ? "" : "s"} moved out of the email into attachments.` };
 }
 async function mailWatch(env) {
   if (!env.GRAPH_CLIENT_SECRET) return;
@@ -6822,6 +6712,8 @@ async function mailWatch(env) {
     const brandNew = fresh.filter((m) => !doneIds.includes(m.id) && Date.now() - Date.parse(m.receivedDateTime) < 5 * 60000);
     await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, ?, 'mail ids', 'Reservoir', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = datetime('now')").bind(idKey, JSON.stringify(doneIds.concat(fresh.map((m) => m.id)).slice(-60))).run();
     if (!brandNew.length) continue;
+    // A Teleca voicemail landing in DFP Jobs is tagged now, on arrival, not by a sweep.
+    if (b.id === "jobs" && brandNew.some((m) => /@([\w-]+\.)*teleca\.[a-z.]+$/i.test(String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "")))) { try { await vmTag(env); } catch (e) { console.log("voicemail tag failed", String(e && e.message || e)); } }
     const to = Object.keys(tiers).filter((e) => mailAllowed(b, { email: e, tier: tiers[e] }));
     // Teleca voicemails get their own alert (caller's name or number) and no normal new email alert.
     const isVm = (m) => /^no-?reply@teleca\.com\.au$/i.test(String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "")) && /^\s*voicemail from\b/i.test(String(m.subject || ""));
@@ -6894,31 +6786,6 @@ async function mailSubscribe(env) {
     else console.log("mail subscription failed", b.id, r.status, JSON.stringify(j).slice(0, 300));
   }
 }
-// Everything in an Archive folder is read. Mail that reaches Archive without passing through Reservoir (an Outlook rule, or a move made in Outlook itself) is marked read here, on every scheduled run and whenever an Archive folder is opened.
-async function archiveReadSweep(env, only) {
-  if (!env.GRAPH_CLIENT_SECRET) return 0;
-  let total = 0;
-  for (const b of MAILBOXES) {
-    const addr = mailAddress(env, b);
-    if (only && String(only).toLowerCase() !== addr) continue;
-    try {
-      let next = `/mailFolders/archive/messages?$top=100&$select=id&$filter=${encodeURIComponent("isRead eq false")}`;
-      const ids = [];
-      for (let pg = 0; pg < 5 && next; pg++) {
-        const lr = await mailGraph(env, addr, next);
-        if (!lr.ok) { console.log("archive sweep list", b.id, lr.status); break; }
-        ((lr.json && lr.json.value) || []).forEach((m) => { if (m.id) ids.push(m.id); });
-        next = lr.json && lr.json["@odata.nextLink"] ? lr.json["@odata.nextLink"] : "";
-      }
-      for (let i = 0; i < ids.length; i += 20) {
-        const chunk = ids.slice(i, i + 20);
-        const br = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: chunk.map((id, k) => ({ id: String(k), method: "PATCH", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}`, headers: { "Content-Type": "application/json" }, body: { isRead: true } })) }) });
-        if (br.ok) total += chunk.length; else console.log("archive sweep batch", b.id, br.status);
-      }
-    } catch (e) { console.log("archive sweep failed", b.id, String(e && e.message || e)); }
-  }
-  return total;
-}
 async function mailDraftsSweep(env) {
   if (!env.GRAPH_CLIENT_SECRET) return;
   await settingsTable(env);
@@ -6985,142 +6852,6 @@ async function arofloFindUser(env, user, log) {
   }
   log.push("No AroFlo user matched the email, name and surname initial.");
   return "";
-}
-// One off. Deletes the four Annual Leave test entries that landed on the Direct Admin calendar by mistake, then marks itself done. Remove once it has run.
-async function aroDeleteTestEntries(env) {
-  if (!env.AROFLO_TOKEN || await migDone(env, "aroflo_delete_test_entries_v1")) return;
-  const answers = [];
-  for (const id of ["K3TG00F7AKG", "K3TG00F7AXG", "K3TG00F7AXR", "K3TG00F7AYR"]) {
-    const r = await arofloCall(env, "DELETE", `/schedules/${id}`);
-    answers.push(`${id} ${r.status}`);
-    if (!((r.status >= 200 && r.status < 300) || r.status === 404)) { console.log("aroflo test entry delete failed", answers.join(", "), r.text); return; }
-  }
-  await migMark(env, "aroflo_delete_test_entries_v1", answers.join(", "));
-}
-// One off. Counts today's items in Andrew's Sent Items and in the DFP Jobs Sent Items, shows how many of Andrew's were sent as DFP Jobs, and emails the answer to Tayler. Remove once it has run.
-async function dfpSentCheck(env) {
-  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "dfp_sent_check_v1")) return;
-  const now = new Date();
-  const mel = new Date(now.toLocaleString("en-US", { timeZone: "Australia/Melbourne" }));
-  const offsetMs = Date.UTC(mel.getFullYear(), mel.getMonth(), mel.getDate(), mel.getHours(), mel.getMinutes(), mel.getSeconds()) - Math.floor(now.getTime() / 1000) * 1000;
-  const startUtc = new Date(Date.UTC(mel.getFullYear(), mel.getMonth(), mel.getDate()) - offsetMs).toISOString();
-  const jobs = "dfpjobs@directflow.com.au";
-  const lines = [`Sent items check, items sent since ${startUtc} (start of today, Melbourne).`];
-  const whoRes = await graphFetch(env, "/users?$filter=" + encodeURIComponent("startswith(displayName,'Andrew')") + "&$select=displayName,mail,userPrincipalName");
-  let whoJson = null;
-  try { whoJson = await whoRes.json(); } catch (e) { whoJson = null; }
-  const who = { ok: whoRes.ok, status: whoRes.status, json: whoJson };
-  const people = (who.ok && who.json && who.json.value) || [];
-  const found = people.find((u) => /wowk/i.test(String(u.displayName || "")) || /wowk/i.test(String(u.mail || ""))) || people[0];
-  const andrew = found ? String(found.mail || found.userPrincipalName || "").toLowerCase() : "";
-  lines.push(found ? `Andrew's mailbox found as ${andrew} (${found.displayName}).` : `Andrew's mailbox could not be found (directory answer ${who.status}).`);
-  const sel = "$select=subject,sentDateTime,from,sender,toRecipients&$top=200&$orderby=sentDateTime desc&$filter=" + encodeURIComponent(`sentDateTime ge ${startUtc}`);
-  const addrOf = (x) => String(x && x.emailAddress && x.emailAddress.address || "").toLowerCase();
-  if (andrew) {
-    const r = await mailGraph(env, andrew, "/mailFolders/sentitems/messages?" + sel);
-    if (!r.ok) lines.push(`Andrew's Sent Items could not be read (${r.status}).`);
-    else {
-      const rows = (r.json && r.json.value) || [];
-      const asJobs = rows.filter((m) => addrOf(m.from) === jobs || addrOf(m.sender) === jobs);
-      lines.push(`Andrew's own Sent Items today: ${rows.length} in total, ${asJobs.length} sent as DFP Jobs.`);
-      asJobs.slice(0, 20).forEach((m) => lines.push(`  as DFP Jobs: ${String(m.sentDateTime || "").slice(11, 16)} UTC, ${String(m.subject || "").slice(0, 80)}`));
-      rows.filter((m) => !asJobs.includes(m)).slice(0, 10).forEach((m) => lines.push(`  other: from ${addrOf(m.from)}, ${String(m.subject || "").slice(0, 80)}`));
-    }
-  }
-  const j = await mailGraph(env, jobs, "/mailFolders/sentitems/messages?" + sel);
-  if (!j.ok) lines.push(`DFP Jobs Sent Items could not be read (${j.status}).`);
-  else {
-    const rows = (j.json && j.json.value) || [];
-    lines.push(`DFP Jobs own Sent Items today: ${rows.length} in total.`);
-    rows.slice(0, 20).forEach((m) => lines.push(`  ${String(m.sentDateTime || "").slice(11, 16)} UTC, from ${addrOf(m.from)}, ${String(m.subject || "").slice(0, 80)}`));
-  }
-  const text = lines.join("\n");
-  console.log(text);
-  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Sent items check for Andrew and DFP Jobs", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
-  if (sent.ok) await migMark(env, "dfp_sent_check_v1", text.slice(0, 1500));
-  else console.log("sent check email failed", sent.status);
-}
-// One off. Lists what is sitting in Andrew's own Drafts and Outbox, with Melbourne times, and emails the answer to Tayler. Remove once it has run.
-async function andrewStuckCheck(env) {
-  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "andrew_stuck_check_v1")) return;
-  const andrew = "andrew@directflow.com.au";
-  const melTime = (iso) => { try { return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }); } catch (e) { return String(iso || ""); } };
-  const lines = ["Andrew's own Drafts and Outbox, times in Melbourne."];
-  for (const [id, label] of [["drafts", "Drafts"], ["outbox", "Outbox"]]) {
-    const r = await mailGraph(env, andrew, `/mailFolders/${id}/messages?$top=50&$select=subject,createdDateTime,lastModifiedDateTime,from,toRecipients,hasAttachments,isDraft&$orderby=lastModifiedDateTime desc`);
-    if (!r.ok) { lines.push(`${label} could not be read (${r.status}).`); continue; }
-    const rows = (r.json && r.json.value) || [];
-    lines.push(`${label}: ${rows.length} item${rows.length === 1 ? "" : "s"}.`);
-    rows.slice(0, 25).forEach((m) => lines.push(`  ${melTime(m.lastModifiedDateTime || m.createdDateTime)}, from ${String(m.from && m.from.emailAddress && m.from.emailAddress.address || "none").toLowerCase()}, to ${(m.toRecipients || []).map((x) => x.emailAddress && x.emailAddress.address).filter(Boolean).slice(0, 3).join("; ") || "nobody"}, ${m.hasAttachments ? "with attachments, " : ""}${String(m.subject || "(no subject)").slice(0, 80)}`));
-  }
-  const text = lines.join("\n");
-  console.log(text);
-  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Andrew Drafts and Outbox check", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
-  if (sent.ok) await migMark(env, "andrew_stuck_check_v1", text.slice(0, 1500));
-  else console.log("stuck check email failed", sent.status);
-}
-// One off. Lists today's DFP Jobs Sent Items with who sent each one and whether a copy also sits in the DFP Jobs Archive, and counts today's Sent Items in Tayler's and Andrew's own mailboxes. Emailed to Tayler. Remove once it has run.
-async function sentAuditCheck(env) {
-  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "sent_audit_check_v1")) return;
-  const now = new Date();
-  const mel = new Date(now.toLocaleString("en-US", { timeZone: "Australia/Melbourne" }));
-  const offsetMs = Date.UTC(mel.getFullYear(), mel.getMonth(), mel.getDate(), mel.getHours(), mel.getMinutes(), mel.getSeconds()) - Math.floor(now.getTime() / 1000) * 1000;
-  const startUtc = new Date(Date.UTC(mel.getFullYear(), mel.getMonth(), mel.getDate()) - offsetMs).toISOString();
-  const melTime = (iso) => { try { return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit", hour12: true }); } catch (e) { return String(iso || ""); } };
-  const addrOf = (x) => String(x && x.emailAddress && x.emailAddress.address || "").toLowerCase();
-  const jobs = "dfpjobs@directflow.com.au";
-  const lines = ["Sent audit, today in Melbourne."];
-  const f = "$select=subject,sentDateTime,receivedDateTime,from,sender,internetMessageId,toRecipients&$top=200&$filter=" + encodeURIComponent(`sentDateTime ge ${startUtc}`);
-  const j = await mailGraph(env, jobs, "/mailFolders/sentitems/messages?" + f + "&$orderby=" + encodeURIComponent("sentDateTime desc"));
-  const a = await mailGraph(env, jobs, "/mailFolders/archive/messages?$select=internetMessageId&$top=500&$filter=" + encodeURIComponent(`receivedDateTime ge ${startUtc}`));
-  const inArchive = new Set((a.ok && a.json && a.json.value || []).map((m) => String(m.internetMessageId || "")));
-  if (!j.ok) lines.push(`DFP Jobs Sent Items could not be read (${j.status}).`);
-  else {
-    const rows = (j.json && j.json.value) || [];
-    lines.push(`DFP Jobs Sent Items today: ${rows.length}.${a.ok ? "" : " The Archive could not be read (" + a.status + ")."}`);
-    rows.slice(0, 40).forEach((m) => lines.push(`  ${melTime(m.sentDateTime)}, from ${addrOf(m.from)}, sender ${addrOf(m.sender)}, to ${(m.toRecipients || []).map(addrOf).slice(0, 2).join("; ")}, ${inArchive.has(String(m.internetMessageId || "")) ? "ALSO IN ARCHIVE" : "sent only"}, ${String(m.subject || "").slice(0, 60)}`));
-  }
-  for (const who of ["tayler@directflow.com.au", "andrew@directflow.com.au"]) {
-    const r = await mailGraph(env, who, "/mailFolders/sentitems/messages?" + f + "&$orderby=" + encodeURIComponent("sentDateTime desc"));
-    if (!r.ok) { lines.push(`${who} Sent Items could not be read (${r.status}).`); continue; }
-    const rows = (r.json && r.json.value) || [];
-    lines.push(`${who} own Sent Items today: ${rows.length}.`);
-    rows.slice(0, 15).forEach((m) => lines.push(`  ${melTime(m.sentDateTime)}, from ${addrOf(m.from)}, to ${(m.toRecipients || []).map(addrOf).slice(0, 2).join("; ")}, ${String(m.subject || "").slice(0, 60)}`));
-  }
-  const text = lines.join("\n");
-  console.log(text);
-  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Sent audit for DFP Jobs, Tayler and Andrew", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
-  if (sent.ok) await migMark(env, "sent_audit_check_v1", text.slice(0, 1500));
-  else console.log("sent audit email failed", sent.status);
-}
-// One off. Reads where the Maintenance to DFP Jobs copy jobs stand (saved status, how far along, Maintenance markers made) and the Maintenance folder sizes, and emails the result to Tayler. Remove once it has run.
-async function copyStatusCheck(env) {
-  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "copy_status_check_v1")) return;
-  await settingsTable(env);
-  const lines = ["Copy status, Maintenance to DFP Jobs."];
-  for (const key of ["merge.undo2", "merge.sent_copy2", "merge.archive_copy2"]) {
-    const r = await env.DB.prepare("SELECT value, detail, at FROM app_settings WHERE key = ?").bind(key).first();
-    const l = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key + ".lock").first();
-    if (!r) { lines.push(`${key}: no saved status (never started).`); continue; }
-    let d = {};
-    try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
-    const folders = Array.isArray(d.folders) ? d.folders.length : null;
-    lines.push(`${key}: ${r.value}, last saved ${r.at}${d.n != null ? ", emails copied " + d.n : ""}${folders != null ? ", folder " + ((d.i || 0) + 1) + " of " + folders : ""}${d.reason ? ", reason: " + d.reason : ""}${l && Number(l.value) ? ", running now" : ""}.`);
-  }
-  try {
-    const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM mail_extra WHERE box = 'jobs' AND marker = 'Maintenance'").first();
-    lines.push(`Maintenance markers saved in DFP Jobs: ${m ? m.n : "unknown"}.`);
-  } catch (e) { lines.push("Marker count could not be read."); }
-  const src = mailAddress(env, MAILBOXES.find((x) => x.id === "maintenance"));
-  for (const f of ["inbox", "sentitems", "archive"]) {
-    const r = await mailGraph(env, src, `/mailFolders/${f}?$select=displayName,totalItemCount`);
-    lines.push(r.ok && r.json ? `Maintenance ${f}: ${r.json.totalItemCount} emails.` : `Maintenance ${f} could not be read (${r.status}).`);
-  }
-  const text = lines.join("\n");
-  console.log(text);
-  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Copy status, Maintenance to DFP Jobs", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
-  if (sent.ok) await migMark(env, "copy_status_check_v1", text.slice(0, 1500));
-  else console.log("copy status email failed", sent.status);
 }
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
@@ -9071,36 +8802,6 @@ async function tsAutoRun(env) {
   ["Tayler", "Andrew"].forEach((n, i) => { if (!people.some((p) => TS_AUTO_NAMES[i].test(String(p.name || "")))) out.push(`${n}: not found in the Xero payroll list with an email and an active status, so nothing is run for him.`); });
   return out;
 }
-// One time only: Adamsons invoice 20262183 was ticked as entered by hand by mistake, so it goes back to a failed line with its Retry showing.
-async function invReopenAdamsons(env) {
-  await settingsTable(env);
-  const key = "invoices.reopen.20262183";
-  if (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first()) return;
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'reopened', 'Reservoir', datetime('now'))").bind(key).run();
-  const r = await env.DB.prepare("UPDATE invoice_history SET status = 'error', manual = 0, retried = 0, detail = 'The PDF could not be read.' WHERE manual = 1 AND (number = '20262183' OR (supplier LIKE '%Adamson%' AND at >= datetime('now', '-2 days')))").run();
-  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(`reopened ${(r.meta && r.meta.changes) || 0} line`, key).run();
-}
-// One time only: Chad Lyons's timesheet for 23.11.2026 to 29.11.2026 goes back to a draft so Tayler can check it and submit it again. Reservoir's copy is reset and its waiting or sent record is removed. A timesheet Xero already holds is not touched.
-async function tsReopenChad(env) {
-  await settingsTable(env);
-  await tsTables(env);
-  await timesheetDraftsTable(env);
-  const key = "timesheets.reopen.chad.20261123";
-  if (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first()) return;
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'looking', 'Reservoir', datetime('now'))").bind(key).run();
-  const week = "2026-11-23";
-  const draft = await env.DB.prepare("SELECT email, data FROM timesheet_drafts WHERE lower(email) LIKE 'chad%' AND week_start = ?").bind(tsAppKey(week)).first();
-  if (!draft) { await env.DB.prepare("UPDATE app_settings SET detail = 'no saved week found' WHERE key = ?").bind(key).run(); return; }
-  let period = null;
-  try { period = JSON.parse(draft.data); } catch (e) { period = null; }
-  if (!period) { await env.DB.prepare("UPDATE app_settings SET detail = 'saved week could not be read' WHERE key = ?").bind(key).run(); return; }
-  const was = String(period.status || "");
-  period.status = "draft";
-  delete period.approval; delete period.submittedAt; delete period.xeroStatus; delete period.note;
-  await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), draft.email, tsAppKey(week)).run();
-  const gone = await env.DB.prepare("DELETE FROM timesheet_submissions WHERE lower(email) = lower(?) AND week_start = ?").bind(draft.email, week).run();
-  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(`week ${week} was ${was || "blank"}, now draft, ${(gone.meta && gone.meta.changes) || 0} record removed`, key).run();
-}
 // 6pm every Monday, anyone who has not submitted last week's timesheet is told to submit it. Once a week only, and anyone whose week is already waiting for approval, in Xero or submitted in Reservoir is left alone.
 async function tsMondayReminder(env) {
   const now = tsMelbourne(new Date());
@@ -9800,7 +9501,7 @@ async function qualityRoutes(request, env, user, url) {
       await qualitySet(env, "quality.seed.done", new Date().toISOString());
       await qualitySeed(env);
     }
-    if (url.searchParams.get("refresh") === "1" || Date.now() - last > 4 * 60 * 1000) await qualitySweep(env, "dashboard");
+    if (url.searchParams.get("refresh") === "1") await qualitySweep(env, "dashboard");
     const rows = ((await env.DB.prepare("SELECT id, ref, name, client, address, plumber, status, source, found_at, started_at, started_by, skipped_at, skipped_by, finished_at FROM quality_jobs WHERE status <> 'before' ORDER BY found_at DESC, rowid DESC LIMIT 500").all()).results) || [];
     const hidden = await env.DB.prepare("SELECT COUNT(*) AS n FROM quality_jobs WHERE status = 'before'").first();
     const lg = await qualityGet(env, "quality.sweep.log");
@@ -10026,54 +9727,6 @@ async function morningCountPush(env) {
     if (pushInHours(pushModeOf(r))) return pushSendOne(env, r, pl);
     await env.DB.prepare("INSERT INTO push_held (endpoint) VALUES (?)").bind(r.endpoint).run();
   }));
-}
-// One read only look at what Microsoft says is in the DFP Jobs Deleted Items folder, sent to Tayler as a notice. It runs once.
-async function deletedDiagTayler(env) {
-  if (!env.GRAPH_CLIENT_SECRET) return;
-  await settingsTable(env);
-  const key = "oneoff.deleted_diag_20261202";
-  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
-  if (done) return;
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'started', 'One off', datetime('now'))").bind(key).run();
-  const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "jobs"));
-  const out = [];
-  const short = (r) => r.ok ? "ok" : `HTTP ${r.status} ${String(r.text || "").replace(/\s+/g, " ").slice(0, 160)}`;
-  try {
-    const f = await mailGraph(env, addr, "/mailFolders/deleteditems?$select=displayName,totalItemCount,unreadItemCount,childFolderCount");
-    out.push(`Folder: ${short(f)} ${f.ok && f.json ? `name ${f.json.displayName}, total ${f.json.totalItemCount}, unread ${f.json.unreadItemCount}, subfolders ${f.json.childFolderCount}` : ""}`);
-    const c = await mailGraph(env, addr, "/mailFolders/deleteditems/messages?$top=1&$select=id&$count=true");
-    out.push(`Emails counted: ${short(c)} ${c.ok && c.json ? `count ${c.json["@odata.count"]}` : ""}`);
-    const fields = "$select=createdDateTime,sentDateTime,subject,receivedDateTime,isRead,parentFolderId";
-    const l = await mailGraph(env, addr, `/mailFolders/deleteditems/messages?$top=40&${fields}`);
-    const rows = (l.ok && l.json && l.json.value) || [];
-    out.push(`Weir style read: ${short(l)} returned ${rows.length}${l.json && l.json["@odata.nextLink"] ? ", more pages" : ""}`);
-    const x = await mailGraph(env, addr, "/mailFolders/deleteditems/messages?$top=40&$select=id,subject,receivedDateTime,isRead&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x1081')");
-    out.push(`With the extra property: ${short(x)} returned ${(x.ok && x.json && x.json.value || []).length}`);
-    const t = await mailGraph(env, addr, "/mailFolders/deleteditems/childFolders?$top=50&$select=displayName,totalItemCount,unreadItemCount");
-    out.push(`Subfolders: ${short(t)} ${((t.ok && t.json && t.json.value) || []).map((k) => `${k.displayName} ${k.totalItemCount}/${k.unreadItemCount}`).join(", ")}`);
-  } catch (e) { out.push("Failed: " + String(e && e.message || e).slice(0, 200)); }
-  await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(out.join(" | ").slice(0, 900), key).run();
-  await notify(env, { to: "tayler@directflow.com.au", kind: "info", title: "Deleted Items check, DFP Jobs", body: out.join("\n").slice(0, 900), link: "", by: "Reservoir" });
-}
-async function leaveUndoTayler(env) {
-  await settingsTable(env);
-  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'oneoff.leave_remove_tayler_20261202'").first();
-  if (done) return;
-  const rows = ((await env.DB.prepare("SELECT id FROM xero_leave WHERE lower(email) = 'tayler@directflow.com.au' AND status = 'declined' AND source = 'reservoir' AND decided_at >= '2026-12-01'").all()).results) || [];
-  for (const r of rows) await env.DB.prepare("DELETE FROM xero_leave WHERE id = ? OR split_of = ?").bind(r.id, r.id).run();
-  if (rows.length) await env.DB.prepare("DELETE FROM notices WHERE kind = 'leavedecline' AND lower(to_email) = 'tayler@directflow.com.au'").run();
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('oneoff.leave_remove_tayler_20261202', '1', ?, 'One off', datetime('now'))").bind(`removed ${rows.length}`).run();
-}
-async function pushOneOffAndrey(env) {
-  const now = tsMelbourne(new Date());
-  if (now.date !== "2026-10-24" || now.mins < 15 * 60 + 30 || now.mins > 18 * 60) return;
-  await settingsTable(env);
-  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'oneoff.andrey_ts_push'").first();
-  if (done) return;
-  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('oneoff.andrey_ts_push', '1', 'sent', 'One off', datetime('now'))").run();
-  await pushTable(env);
-  const rows = ((await env.DB.prepare("SELECT DISTINCT email FROM push_subs WHERE lower(email) LIKE 'andrey%'").all()).results) || [];
-  for (const r of rows) await notify(env, { to: r.email, kind: "timesheet", title: "Submit your timesheet", body: "Please submit your timesheet for this week.", link: "timesheets", by: "Reminder" });
 }
 // Xero contacts, names only. Keeps each contact's Xero ID and name so a repair record can name who the tax invoice is from. Read only, and nothing else about the contact is kept.
 let xeroContactsReady = false;
@@ -11062,99 +10715,25 @@ async function mergeArchiveCopy(env) {
   });
 }
 
-// One email test of the Graph mailbox export and import (preview API): finds Kuna Electrics "Re: Hot water quote" in Maintenance Archive, exports it, imports it into DFP Jobs Archive and reads back the received date. Every step is logged to D1 so it can be shown on the Maintenance screen.
-async function mergeExportTest(env) {
-  if (!env.GRAPH_CLIENT_SECRET) return;
-  await settingsTable(env);
-  const key = "merge.exporttest2";
-  const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
-  if (row) return;
-  const log = [];
-  const save = (value) => env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES (?, ?, ?, 'Reservoir', datetime('now'))").bind(key, value, JSON.stringify({ log })).run();
-  await save("running");
-  const B = "https://graph.microsoft.com/beta/admin/exchange/mailboxes";
-  const say = (t) => { log.push(String(t).slice(0, 300)); };
-  const call = async (url, init) => { const r = await graphFetch(env, url, init); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j, t }; };
-  try {
-    const src = mailAddress(env, MAILBOXES.find((x) => x.id === "maintenance"));
-    const dst = mailAddress(env, MAILBOXES.find((x) => x.id === "jobs"));
-    const mbx = async (addr) => {
-      const r = await call(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(addr)}/settings/exchange`);
-      const j = r.j || {};
-      const id = j.primaryMailboxId || (j.value && j.value[0] && (j.value[0].primaryMailboxId || j.value[0].id)) || "";
-      if (r.ok && id) return id;
-      say(`exchange settings ${r.status} ${r.t.slice(0, 160)}`);
-      return "";
-    };
-    const sId = await mbx(src), dId = await mbx(dst);
-    if (!sId || !dId) { say("stopped: no mailbox id"); return await save("failed"); }
-    say("mailbox ids found");
-    const archive = async (id) => {
-      const r = await call(`${B}/${encodeURIComponent(id)}/folders?$top=200`);
-      if (!r.ok) { say(`folders ${r.status} ${r.t.slice(0, 120)}`); return ""; }
-      const f = (r.j.value || []).find((x) => String(x.displayName || "").toLowerCase() === "archive");
-      if (!f) say("folders: " + (r.j.value || []).map((x) => x.displayName).join(",").slice(0, 150));
-      return f ? f.id : "";
-    };
-    const sF = await archive(sId), dF = await archive(dId);
-    if (!sF || !dF) { say("stopped: no Archive folder"); return await save("failed"); }
-    say("archive folders found");
-    const t0 = Date.now();
-    let url = `${B}/${encodeURIComponent(sId)}/folders/${encodeURIComponent(sF)}/items?$top=100`;
-    let pages = 0, scanned = 0, found = null, sample = false;
-    while (url && !found && Date.now() - t0 < 120000) {
-      const r = await call(url);
-      if (!r.ok) { say(`items ${r.status} ${r.t.slice(0, 160)}`); break; }
-      const items = (r.j && r.j.value) || [];
-      if (!sample && items[0]) { say("item sample " + JSON.stringify(items[0]).slice(0, 200)); sample = true; }
-      pages++; scanned += items.length;
-      const day = items.filter((x) => String(x.createdDateTime || x.receivedDateTime || x.lastModifiedDateTime || "").startsWith("2026-09-30") || String(x.subject || "").includes("Hot water quote"));
-      const ids = (day.length ? day : []).map((x) => x.id).slice(0, 20);
-      if (ids.length) {
-        const ex = await call(`${B}/${encodeURIComponent(sId)}/exportItems`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemIds: ids }) });
-        if (!ex.ok) { say(`export ${ex.status} ${ex.t.slice(0, 160)}`); break; }
-        for (const e of ((ex.j && ex.j.value) || [])) {
-          const bin = atob(String(e.data || ""));
-          const u16 = "H\0o\0t\0 \0w\0a\0t\0e\0r\0 \0q\0u\0o\0t\0e";
-          if ((bin.includes("Hot water quote") || bin.includes(u16)) && (bin.includes("Kuna") || bin.includes("K\0u\0n\0a"))) { found = e; break; }
-        }
-      }
-      url = r.j && r.j["@odata.nextLink"] ? r.j["@odata.nextLink"] : "";
-    }
-    say(`scanned ${scanned} items in ${pages} pages`);
-    if (!found) { say("stopped: test email not found"); return await save("failed"); }
-    say("exported the test email");
-    const ses = await call(`${B}/${encodeURIComponent(dId)}/createImportSession`, { method: "POST" });
-    if (!ses.ok || !ses.j || !ses.j.importUrl) { say(`import session ${ses.status} ${ses.t.slice(0, 160)}`); return await save("failed"); }
-    const imp = await fetch(ses.j.importUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ FolderId: dF, Mode: "create", Data: found.data }) });
-    const it = await imp.text();
-    if (!imp.ok) { say(`import ${imp.status} ${it.slice(0, 160)}`); return await save("failed"); }
-    say("imported into DFP Jobs Archive");
-    const chk = await mailGraph(env, dst, `/mailFolders/archive/messages?$top=5&$select=subject,receivedDateTime,from&$filter=${encodeURIComponent("subject eq 'Re: Hot water quote'")}&$orderby=receivedDateTime desc`);
-    const hits = (chk.ok && chk.json && chk.json.value) || [];
-    say("DFP Jobs Archive now has: " + (hits.length ? hits.map((m) => `${m.receivedDateTime}`).join(" | ") : "nothing found by subject"));
-    await save("done");
-  } catch (e) { say("error " + String(e && e.message || e)); await save("failed"); }
+// After hours emails go out each minute from 7:00 to 7:15am on weekdays (Melbourne time), plus one last sweep at 7:28am.
+function afterHoursWindow() {
+  const t = tsMelbourne(new Date());
+  if (t.dow === 0 || t.dow === 6) return false;
+  return (t.mins >= 420 && t.mins <= 435) || t.mins === 448;
 }
 export default {
   // Runs on a Cloudflare cron trigger if one is added (for example Thursday early morning). It only refreshes leave balances and leave history from Xero into D1.
   async scheduled(event, env, ctx) {
     // Sandbox: no jobs of any kind run. The only thing a Sandbox trigger does is copy the database from live until that is finished.
     if (env && env.SANDBOX === "1") { sandboxEnv = env; ctx.waitUntil(sandboxSeed(env).catch((e) => console.log("sandbox seed failed", String(e && e.message || e)))); return; }
-    // A one minute trigger only tidies pictures out of the body of received email, and nothing else.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); ctx.waitUntil(camWarm(env).catch((e) => console.log("camera warm failed", String(e && e.message || e)))); ctx.waitUntil(sentAuditCheck(env).catch((e) => console.log("sent audit failed", String(e && e.message || e)))); ctx.waitUntil(copyStatusCheck(env).catch((e) => console.log("copy status failed", String(e && e.message || e)))); return; }
+    // The one minute trigger only sends the after hours emails, and only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
+    if (event && event.cron === "* * * * *") { if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
-    if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeExportTest(env).catch((e) => console.log("export test failed", String(e && e.message || e)))); ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(qualitySweep(env, "cron").catch((e) => console.log("quality sweep failed", String(e && e.message || e)))); ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("hold sweep failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     // Every run checks the automatic timesheets and the payroll sweeps. The leave sync keeps its own schedule and is skipped on the half hourly one.
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
-    ctx.waitUntil(tsReopenChad(env).catch((e) => console.log("chad reopen failed", String(e && e.message || e))));
-    ctx.waitUntil(dfpSentCheck(env).catch((e) => console.log("sent check failed", String(e && e.message || e))));
-    ctx.waitUntil(andrewStuckCheck(env).catch((e) => console.log("stuck check failed", String(e && e.message || e))));
-    ctx.waitUntil(sentAuditCheck(env).catch((e) => console.log("sent audit failed", String(e && e.message || e)))); ctx.waitUntil(copyStatusCheck(env).catch((e) => console.log("copy status failed", String(e && e.message || e))));
-    ctx.waitUntil(aroDeleteTestEntries(env).catch((e) => console.log("aroflo test entry delete failed", String(e && e.message || e))));
-    ctx.waitUntil(invReopenAdamsons(env).catch((e) => console.log("invoice reopen failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
     ctx.waitUntil(dailyOpsAlert(env).catch((e) => console.log("daily ops alert failed", String(e && e.message || e))));
@@ -11165,13 +10744,8 @@ export default {
     ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e))));
     ctx.waitUntil(deletedSweep(env).catch((e) => console.log("deleted sweep failed", String(e && e.message || e))));
     ctx.waitUntil(mergeJunkSweep(env).catch((e) => console.log("junk sweep failed", String(e && e.message || e))));
-    ctx.waitUntil(deletedDiagTayler(env).catch((e) => console.log("deleted diag failed", String(e && e.message || e))));
-    ctx.waitUntil(leaveUndoTayler(env).catch((e) => console.log("leave undo failed", String(e && e.message || e))));
-    ctx.waitUntil(pushOneOffAndrey(env).catch((e) => console.log("one off failed", String(e && e.message || e))));
     ctx.waitUntil(mailSubscribe(env).catch((e) => console.log("mail subscribe failed", String(e && e.message || e))));
     ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e))));
-    ctx.waitUntil(archiveReadSweep(env).catch((e) => console.log("archive sweep failed", String(e && e.message || e))));
-    ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("hold sweep failed", String(e && e.message || e))));
     ctx.waitUntil(mailDraftsSweep(env).catch((e) => console.log("drafts sweep failed", String(e && e.message || e))));
     ctx.waitUntil(invMailCron(env).catch((e) => console.log("invoice mail cron failed", String(e && e.message || e))));
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));

@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.03-v2
+// sinajee-Weir-2026.12.03-v3
+// log sinajee-Weir-2026.12.03-v3: Weir speed: folder counts out, no refetch on click, 30 second refresh, Pull Out Photos right click, After Hours Emails, Quality opens without a sweep, sample data left out of live builds
 // log sinajee-Weir-2026.12.03-v2: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after
 // log sinajee-Weir-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
 // log sinajee-Weir-2026.12.02-v8: Weir: 100 emails per page so small mailboxes show no Show more; Worker w413 loads inline images in parallel for faster reply and forward
@@ -619,6 +620,7 @@ function MxCtxMenu({ x, y, m, canContact, hasContact, draft, junk, cats, targets
     draft ? item("Discard", () => onAct("discard", m), false, BsTrash3) : canArchive ? item("Archive", () => onAct("archive", m), false, L_Archive) : canRestore ? item("Move to Inbox", () => onAct("movefolder", m, { id: "inbox" }), false, L_ArchiveRestore) : null,
     draft ? null : item(flag === "" ? "Flag" : flag === "flagged" ? "Mark flag complete" : "Clear flag", () => onAct("flag", m, nextFlag), false, flag === "complete" ? L_Check : L_Flag),
     !draft && m.imid ? item("Add Note to Email", () => onAct("note", m), false, L_StickyNote) : null,
+    !draft ? item("Pull Out Photos", () => onAct("pullphotos", m), false, L_Camera) : null,
     draft ? null : fly("cats", "Categories", [...(catNames.length ? catNames.map((c) => { const on = mine.includes(c); return jsxs("button", { type: "button", role: "menuitemcheckbox", "aria-checked": on, onClick: () => { const nx = on ? mine.filter((k) => k !== c) : [...mine, c]; setMine(nx); onAct("categories", m, nx); }, style: btn, ...hov, children: [jsxs("span", { style: { display: "flex", alignItems: "center", gap: 8, minWidth: 0 }, children: [jsx("span", { style: { width: 12, height: 12, borderRadius: 3, backgroundColor: cats[c], flexShrink: 0 } }), jsx("span", { style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: c })] }), on ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: MX.red }) : null] }, c); }) : [jsx("div", { style: { padding: "8px 12px", fontSize: 12.5, color: MX.grey }, children: "No categories set up in Outlook yet." }, "none")]), mxCatClearBtn(mine.length > 0, () => { setMine([]); onAct("categories", m, []); onClose(); }, true), mxCatManageBtn(onClose, true)], L_Tag),
     item(m.read ? "Mark as unread" : "Mark as read", () => onAct("read", m, !m.read), false, m.read ? BsEnvelope : BsEnvelopeOpen),
     canContact && !draft ? item(hasContact ? "Edit Contact" : "Create Contact", () => onAct("newcontact", m), false, BsPersonAdd) : null,
@@ -743,7 +745,6 @@ var MX_SETTINGS = [
   { key: "markRead", label: "Mark as Read When Selected", hint: "An email is marked read when you click it in the list. Marking it unread keeps it unread until you click it again.", def: true },
   { key: "dblOpen", label: "Double Click Opens Email", hint: "Double click an email to open it in its own window. It is marked read.", def: true },
   { key: "thumbs", label: "View Attachments as Thumbnails", hint: "Show a picture preview for photo attachments (JPG, PNG and so on) in the attachments card.", def: false },
-  { key: "counts", label: "Show Folder Counts", hint: "Show the number of emails beside Inbox, Drafts and Junk Email.", def: true },
   { key: "mailNotify", label: "Mail Notifications", hint: "Show a notification on this device when new mail arrives.", def: true, push: true },
   { key: "mailSound", label: "Notification Sound", hint: "Play the notification sound when new mail arrives. Turn it off to still get the notification quietly.", def: true, push: true }
 ];
@@ -1343,8 +1344,8 @@ function MxRail({ list, folder, onPick, onNewFolder, onRenameFolder, onDeleteFol
     const flip = (v) => setOpenMap((c) => ({ ...c, [f.id]: v }));
     const canTake = () => { const d = dragFolder.current; if (!d || d === f.id) return false; let c = f, n = 0; while (c && n++ < 12) { if (c.id === d) return false; c = c.parent ? byId.get(c.parent) : null; } return true; };
     return jsxs("button", { type: "button", onMouseEnter: () => setHovF(f.id), onMouseLeave: () => setHovF((c) => c === f.id ? "" : c), draggable: onMoveFolder && !isSys(f) ? true : void 0, onDragStart: onMoveFolder && !isSys(f) ? (e) => { dragFolder.current = f.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-mxfolder", f.id); } : void 0, onDragEnd: () => { dragFolder.current = ""; setDropF(""); }, onDragOver: (e) => { if (dragFolder.current ? !(onMoveFolder && canTake()) : !(onDropMsg && !on)) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (dropF !== f.id) setDropF(f.id); }, onDragLeave: () => setDropF((c) => c === f.id ? "" : c), onDrop: (e) => { if (dragFolder.current) { if (!(onMoveFolder && canTake())) return; e.preventDefault(); setDropF(""); const mine = byId.get(dragFolder.current); dragFolder.current = ""; if (mine) onMoveFolder(mine, f); return; } if (!(onDropMsg && !on)) return; e.preventDefault(); setDropF(""); const id = e.dataTransfer.getData("text/plain"); if (id) onDropMsg(f, id); }, onClick: () => { onPick(f.id); }, onContextMenu: (e) => { e.preventDefault(); setName(""); setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: Math.min(e.clientY, window.innerHeight - 260), f, mode: "menu" }); }, "aria-label": `${f.name}${f.unread ? `, ${f.unread} unread` : ""}`, "aria-current": on ? "true" : void 0, "aria-expanded": has ? show : void 0, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%", height: 38, margin: "1px 0", padding: sub ? `0 10px 0 ${10 + 28 * depth}px` : "0 10px", border: 0, borderRadius: 10, backgroundColor: on ? MX.ink : dropF === f.id ? "#F3D9CC" : hovF === f.id ? "#EBEBEB" : "transparent", color: on ? "#fff" : MX.ink, fontFamily: MX_FONT, fontSize: 13, fontWeight: on ? 600 : 500, textAlign: "left", cursor: "pointer" }, children: [
-      jsxs("span", { style: { display: "flex", alignItems: "center", gap: 10, minWidth: 0, flexGrow: 1 }, children: [sub ? (/^weir\s*sweep$/i.test(String(f.name).replace(/^[^:]*: /, "")) ? jsx(L_Cog, { size: 18, strokeWidth: ICON.stroke, color: MX.red, style: { flexShrink: 0 } }) : null) : jsx(mxFolderIcon(f), { size: 18, color: on ? "#fff" : f.id === "outbox" && f.total > 0 ? MX.red : MX.ink, style: { flexShrink: 0 } }), jsx("span", { style: { minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...(f.id === "outbox" && f.total > 0 && !on ? { color: MX.red, fontWeight: 600 } : null) }, children: [sub ? f.name.replace(/^[^:]*: /, "") : f.name, mxPref("counts") && f.id !== "archive" && f.id !== "sentitems" && f.total !== void 0 && f.total !== null ? jsx("span", { style: { marginLeft: 8, fontSize: 12, fontWeight: 500, color: on ? "rgba(255,255,255,0.6)" : "#d8d8d5" }, children: "[" + String(f.total).padStart(2, "0") + "]" }, "n") : null] })] }),
-      jsxs("span", { style: { display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }, children: [f.unread ? jsx("span", { style: { fontSize: 12, fontWeight: 700, color: on ? "#fff" : MX.deep }, children: f.unread }) : null, has ? jsx("span", { role: "button", "aria-label": show ? "Hide subfolders" : "Show subfolders", onClick: (e) => { e.stopPropagation(); flip(!show); }, style: { display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: 6 }, children: jsx(show ? L_ChevronDown : L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: on ? "#fff" : MX.grey }) }) : null] })
+      jsxs("span", { style: { display: "flex", alignItems: "center", gap: 10, minWidth: 0, flexGrow: 1 }, children: [sub ? (/^weir\s*sweep$/i.test(String(f.name).replace(/^[^:]*: /, "")) ? jsx(L_Cog, { size: 18, strokeWidth: ICON.stroke, color: MX.red, style: { flexShrink: 0 } }) : null) : jsx(mxFolderIcon(f), { size: 18, color: on ? "#fff" : f.id === "outbox" && f.total > 0 ? MX.red : MX.ink, style: { flexShrink: 0 } }), jsx("span", { style: { minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...(f.id === "outbox" && f.total > 0 && !on ? { color: MX.red, fontWeight: 600 } : null) }, children: sub ? f.name.replace(/^[^:]*: /, "") : f.name })] }),
+      jsxs("span", { style: { display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }, children: [f.unread && (/^inbox$/i.test(String(f.id)) || underInbox(f)) ? jsx("span", { style: { fontSize: 12, fontWeight: 700, color: on ? "#fff" : MX.deep }, children: f.unread }) : null, has ? jsx("span", { role: "button", "aria-label": show ? "Hide subfolders" : "Show subfolders", onClick: (e) => { e.stopPropagation(); flip(!show); }, style: { display: "flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: 6 }, children: jsx(show ? L_ChevronDown : L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: on ? "#fff" : MX.grey }) }) : null] })
     ] }, f.id);
   };
   // A folder shows its subfolders when open, and every subfolder does the same for its own, at any depth. Only the Inbox starts open.
@@ -1840,14 +1841,13 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
     return () => { live = false; };
   }, [box, msgId]);
   useEffect(() => {
-    // Notes and urgent changes made by someone else show on any click, at most every 3 seconds, and when the window comes back into view.
+    // Notes and urgent changes made by someone else show when the window comes back into view, and straight away after your own note is saved.
     let last = 0, live = true;
     const pull = () => { const now = Date.now(); if (now - last < 3000 || document.hidden) return; last = now; mailApi.message(box, msgId, true).then((r) => { if (live && r && r.ok) { setNotes(r.notes || []); setUoff(!!r.urgentOff); onChanged(msgId, { note: (r.notes || []).length, noteFlash: !!r.noteFlash, uoff: !!r.urgentOff }); } }).catch(() => {}); };
     const h = (e) => { if (e.detail === msgId) { last = 0; pull(); } };
     window.addEventListener("mx-notechanged", h);
-    document.addEventListener("pointerdown", pull, true);
     document.addEventListener("visibilitychange", pull);
-    return () => { live = false; window.removeEventListener("mx-notechanged", h); document.removeEventListener("pointerdown", pull, true); document.removeEventListener("visibilitychange", pull); };
+    return () => { live = false; window.removeEventListener("mx-notechanged", h); document.removeEventListener("visibilitychange", pull); };
   }, [box, msgId]);
   const ackNotes = () => {
     if (!res || !res.imid) return;
@@ -2844,13 +2844,6 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     window.addEventListener("focus", load);
     return () => { clearInterval(t); clearTimeout(once); window.removeEventListener("focus", load); };
   }, [view.kind, view.id, folder, id, tick]);
-  // Any click also asks for a fresh list, at most every 3 seconds, so changes by others show straight away.
-  useEffect(() => {
-    let last = 0;
-    const h = () => { const n = Date.now(); if (n - last < 3000 || document.hidden || !id || searching || asked) return; last = n; quiet.current = true; setTick((t) => t + 1); };
-    document.addEventListener("pointerdown", h, true);
-    return () => document.removeEventListener("pointerdown", h, true);
-  }, [id, searching, asked]);
   // On desktop the list brings in new mail by itself, so there is no refresh button.
   useEffect(() => {
     const run = () => {
@@ -2859,7 +2852,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
       mailApi.folders(id).then((r) => { if (r && r.ok) setFolders(r.folders || []); }).catch(() => {});
       mailApi.boxes().then((r) => { if (r && r.boxes) setBoxes(r.boxes.filter((b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal))); }).catch(() => {});
     };
-    const t = setInterval(run, wide ? 5000 : 10000);
+    const t = setInterval(run, 30000);
     window.addEventListener("focus", run);
     return () => { clearInterval(t); window.removeEventListener("focus", run); };
   }, [wide, id, searching, asked]);
@@ -3025,6 +3018,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     else if (kind === "note") {
       setNoteFor(m); setNoteEdit(v && v.id ? v : null); setNoteText(v && v.id ? v.text || "" : "");
     }
+    else if (kind === "pullphotos") { setNotice("Pulling the photos out of the email..."); run("pullphotos", {}).then((r) => { if (r && r.ok !== false) { setNotice(String(r.note || "Done.").slice(0, 200)); setTick((t) => t + 1); } }); }
     else if (kind === "read") { changed(msg, { read: v }); run("read", { read: v }); }
     else if (kind === "categories") { changed(msg, { categories: v }); run("categories", { categories: v }); }
     else if (kind === "movefolder") { setSwiped(null); if (view.kind === "msg" && view.id === msg) setView({ kind: "list" }); changed(msg, { gone: true }); run("movefolder", { folder: v.id }).then((r) => { if (r && r.ok !== false) { pushUndo({ kind: "move", id: r.newId || "", box: id, from, at: Date.now() }); reloadFolders(); } }); }
@@ -3162,8 +3156,8 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     ] }, "undo")] }), bottom: null, head: [
     tileBoxes.length > 1 && jsx("div", { "data-mxtiles": "1", style: { display: "flex", gap: wide ? 8 : CARD_GAP, margin: 0, padding: wide ? "4px 0 4px" : `0 0 ${CARD_GAP}px` }, children: tileBoxes.map((b) => { const on = b.id === id; return jsxs("button", { type: "button", onClick: () => pickBox(b.id), onDragOver: wide && b.id !== id && targets.some((t) => t.id === b.id) ? (e) => { e.preventDefault(); if (dropId !== b.id) setDropId(b.id); } : void 0, onDragLeave: wide ? () => setDropId("") : void 0, onDrop: wide && b.id !== id && targets.some((t) => t.id === b.id) ? (e) => { e.preventDefault(); setDropId(""); const mm = msgs.find((x) => x.id === e.dataTransfer.getData("text/plain")); if (mm) rowAct("moveto", mm, { id: b.id, label: b.label || MAIL_LABELS[b.id] || b.id }); } : void 0, "aria-label": `${b.label || MAIL_LABELS[b.id] || b.id} mailbox, ${b.unread || 0} unread`, style: { flex: "1 1 0", minWidth: 0, textAlign: "center", border: 0, margin: 0, borderRadius: 10, padding: "10px 10px", fontFamily: MX_FONT, cursor: "pointer", color: on ? "#fff" : MX.ink, background: on ? "#F36C34" : "#fff", boxShadow: dropId === b.id ? "0 0 0 3px #F36C34" : on ? "none" : MX.shadow }, children: [
       jsxs("div", { style: { fontSize: 10, opacity: on ? 0.85 : 0.6, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textAlign: "center" }, children: [b.label || MAIL_LABELS[b.id] || b.id] }),
-      jsx("div", { style: { fontSize: 20, fontWeight: 700, marginTop: 4, letterSpacing: "-0.02em", textAlign: "center" }, children: b.total || 0 }),
-      jsx("div", { style: { fontSize: 10, opacity: on ? 0.85 : 0.6, textAlign: "center", visibility: b.unread ? "visible" : "hidden" }, children: `${b.unread || 0} unread` })
+      jsx("div", { style: { fontSize: 20, fontWeight: 700, marginTop: 4, letterSpacing: "-0.02em", textAlign: "center" }, children: b.unread || 0 }),
+      jsx("div", { style: { fontSize: 10, opacity: on ? 0.85 : 0.6, textAlign: "center", visibility: b.unread ? "visible" : "hidden" }, children: "unread" })
     ] }, b.id); }) }, "boxes"),
     jsx("div", { "aria-live": "polite", style: { position: "fixed", zIndex: 70, ...(wide ? { left: 20, top: MX_HEAD_TOP_WIDE + 52, width: updRail - 20 } : { left: 16, right: 16, top: "calc(env(safe-area-inset-top, 0px) + 64px)" }), height: 40, boxSizing: "border-box", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MX_FONT, fontSize: 13, fontWeight: 600, color: MX.ink, opacity: upd ? 1 : 0, transform: upd ? "translateY(0)" : "translateY(-12px)", pointerEvents: "none", transition: "opacity 220ms ease, transform 260ms cubic-bezier(.2,.8,.2,1)" }, children: upd || " " }, "updcard"),
     notice && jsx(MxAlert, { text: notice, onOk: () => setNotice("") }, "notice"),

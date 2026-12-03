@@ -41,18 +41,22 @@ ${COMPONENTS.map((c) => `import "./sinajee-${c}.jsx";`).join("\n")}
 window.__rxPortal = (t, e, n) => createPortal(t, e, n);
 createRoot(document.getElementById("root")).render(React.createElement(Reservoir));
 `;
+// A name written alone inside an object ({ A, PREVIEW_BYPASS_AUTH, B }) keeps its name, because other files read it by that key.
+const previewSwitch = (code) => code.split("\n").map((l) => (/^\s*(import|export)\b/.test(l) ? l : l.replace(/\bPREVIEW_BYPASS_AUTH\b/g, (m, off) => (/(^|[{,])\s*$/.test(l.slice(0, off)) && /^\s*[,}]/.test(l.slice(off + m.length)) ? m : "__PREVIEW__")))).join("\n");
 const swap = (code, from, to) => { if (code.split(from).length !== 2) throw new Error("line not found: " + from); return code.replace(from, to); };
 const plugin = { name: "sinajee", setup(b) {
   b.onResolve({ filter: /^sinajee-entry$/ }, () => ({ path: "sinajee-entry", namespace: "entry" }));
   b.onLoad({ filter: /.*/, namespace: "entry" }, () => ({ contents: entry, loader: "jsx", resolveDir: src }));
-  b.onLoad({ filter: /sinajee-Core\.jsx$/ }, (a) => {
+  // Sample data and preview only branches are written as `if (PREVIEW_BYPASS_AUTH) ...`. The build turns that switch into a plain constant (false in a live build) so esbuild drops those branches, and the sample data they hold, from the live file. The JSX files keep all of it for preview builds.
+  b.onLoad({ filter: /sinajee-\w+\.jsx$/ }, (a) => {
     let code = fs.readFileSync(a.path, "utf8");
+    if (!/sinajee-Core\.jsx$/.test(a.path)) return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
     code = swap(code, /export var APP_VERSION = "[^"]*";/.exec(code)[0], `export var APP_VERSION = "${name}";`);
     if (mode === "live") code = swap(code, "export var PREVIEW_BYPASS_AUTH = true;", "export var PREVIEW_BYPASS_AUTH = false;");
-    return { contents: code, loader: "jsx", resolveDir: src };
+    return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
   });
 } };
 fs.mkdirSync(out, { recursive: true });
-esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
+esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "live" ? "false" : "true" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
   .then(() => console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB"))
   .catch((e) => { console.error(e.message || e); process.exit(1); });
