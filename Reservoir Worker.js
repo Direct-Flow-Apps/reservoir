@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w434";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w435";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8344,6 +8344,18 @@ async function todosTable(env) {
     if (!(await migDone(env, "todo_dev_weir_recipients_v2"))) {
       await env.DB.prepare("UPDATE todo_items SET note = ?, updated_at = ? WHERE id = 'dev-weir-recipients-20261203'").bind('Review the suggested recipients in Weir. Find out whether the address index (rcptRefresh) already sits in the database. Then design: 1. A database table that stores each address the moment an email is sent, with no scanning of the mailboxes. 2. Delete: each suggestion in the list has a way to delete it, so old addresses can be removed once they appear and are not needed. 3. Keyboard: Tab picks the first suggestion, and the arrow keys move down and up the list, like Outlook. 4. Housekeeping: the date each address was last used is stored, and the weekly housekeeping deletes any not used in 12 months (sending to it again resets the date). Report before changing anything, then Ready when you are.', new Date().toISOString()).run();
       await migMark(env, "todo_dev_weir_recipients_v2", "description updated");
+    }
+  } catch (e) { todosReady = false; }
+  // One time, 3 December 2026: two Dev List tasks in the Weir workspace, review the search function and build the local mailbox copy.
+  try {
+    if (!(await migDone(env, "todo_dev_weir_search_local_v1"))) {
+      const now = new Date().toISOString();
+      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) IN ('dev: mail', 'mail', 'dev: weir', 'weir') ORDER BY CASE lower(trim(name)) WHEN 'dev: mail' THEN 0 WHEN 'mail' THEN 1 WHEN 'dev: weir' THEN 2 ELSE 3 END LIMIT 1").first();
+      const ws = hit && hit.name ? hit.name : "Dev: Weir";
+      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
+      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-search-20261203', 'Review the search function', ?, '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind("Review the search function. The search function is slow by design: it checks one folder at a time (Archive, then Sent Items, then the Inbox, then every folder under the Inbox), up to 40 pages each, and Microsoft's own search is slow too, so the waits stack up. Look at how it can be made fast, and how the local mailbox copy changes it. Report before changing anything, then Ready when you are.", ws, now.slice(0, 10), now).run();
+      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-localcopy-20261203', 'Build the local mailbox copy', ?, '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind("Build the local mailbox copy. Weir keeps its own copy of each mailbox in our database: the folder list, the unread counts and the email list details (sender, subject, time, short preview). Microsoft's change notices, which are already registered, update the copy as mail arrives or moves. Every window reads the copy instead of asking Microsoft, and Microsoft is only asked when someone opens an email for the first time (the full body and pictures are saved then). Old archive folders can stay on Microsoft until someone searches them. Search then reads our own database. Done in stages. State the Microsoft request cost per open, per refresh and per click before building each stage. Report the plan before changing anything, then Ready when you are.", ws, now.slice(0, 10), now).run();
+      await migMark(env, "todo_dev_weir_search_local_v1", "two tasks added in " + ws);
     }
   } catch (e) { todosReady = false; }
 }
