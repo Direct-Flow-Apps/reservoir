@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w438";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w439";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5656,7 +5656,6 @@ function mailRecipients(v) {
   });
   return out.slice(0, 20);
 }
-// Camera photo answers, kept per email so the check runs once. The answer is the list of attachment ids that are camera photos, which can be empty.
 async function mailRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/mail")) return null;
   const mine = MAILBOXES.filter((b) => mailAllowed(b, user));
@@ -5837,21 +5836,19 @@ async function mailRoutes(request, env, user, url) {
     if (url.pathname === "/api/mail/message" && !post) {
       const msg = mailId(url.searchParams.get("msg"));
       if (!msg) return reply(env, 400, { error: "bad request" });
-      const r = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}?$select=subject,from,toRecipients,ccRecipients,bccRecipients,isDraft,importance,receivedDateTime,sentDateTime,body,hasAttachments,isRead,categories,flag,internetMessageId&$expand=attachments($select=id,name,size,contentType,isInline)`);
+      const [r, al] = await Promise.all([mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}?$select=subject,from,toRecipients,ccRecipients,bccRecipients,isDraft,importance,receivedDateTime,sentDateTime,body,hasAttachments,isRead,categories,flag,internetMessageId`), mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,name,size,contentType,isInline,contentId`)]);
       if (!r.ok) return reply(env, 200, { ok: false, error: mailWhy(r), worker: WORKER_BUILD });
       const m = r.json || {};
       const html = !!(m.body && String(m.body.contentType || "").toLowerCase() === "html");
       let shown = String((m.body && m.body.content) || "").slice(0, 1500000);
       // The reading pane (view=1) gets each inline picture as a link the browser loads by itself after the text is on screen. Reply, forward and the other callers get the pictures embedded in the page.
-      const atts = m.attachments || [];
+      // The attachment list is its own short call, run beside the message read. Expanding it inside the message read makes Exchange load every attachment first.
+      const atts = al && al.ok && al.json ? (al.json.value || []) : [];
       let lazy = url.searchParams.get("view") === "1";
       const embList = html && /cid:/i.test(shown) ? atts.filter((x) => /^image\//i.test(String(x.contentType || "")) && Number(x.size || 0) <= 2000000).slice(0, 20) : [];
-      // The picture ids the email text points at (cid:...) come from one short list call, with no picture downloaded.
+      // The picture ids the email text points at (cid:...) come from the same list, with no picture downloaded.
       const cidOf = new Map();
-      if (embList.length) {
-        const cl = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,contentId`);
-        if (cl.ok && cl.json) (cl.json.value || []).forEach((x) => { if (x && x.id && x.contentId) cidOf.set(x.id, String(x.contentId)); });
-      }
+      atts.forEach((x) => { if (x && x.id && x.contentId) cidOf.set(x.id, String(x.contentId)); });
       if (lazy && embList.length && !cidOf.size) lazy = false;
       const got = new Map();
       const fetchAtt = async (a) => {
@@ -5883,7 +5880,7 @@ async function mailRoutes(request, env, user, url) {
       const imid = String(m.internetMessageId || "").slice(0, 300);
       const ex = imid ? (await mailExtraFor(env, box.id, [imid])).get(imid) : null;
       const nt = imid ? await mailNotesFor(env, box.id, imid, user, m.categories || []) : { notes: [], flash: false };
-      return reply(env, 200, { ok: true, id: m.id, imid, notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: mailPart(m.from), to: (m.toRecipients || []).map(mailPart), cc: (m.ccRecipients || []).map(mailPart), bcc: (m.bccRecipients || []).map(mailPart), importance: String(m.importance || "normal"), at: m.receivedDateTime || m.sentDateTime || "", read: !!m.isRead, categories: (m.categories || []).slice(0, 6).map((c) => String(c).slice(0, 40)), flag: mailFlag(m.flag), html, body: shown, attachments: (m.attachments || []).filter((a) => !a.isInline).map((a) => ({ id: a.id, name: String(a.name || "attachment").slice(0, 160), size: Number(a.size || 0), type: String(a.contentType || "") })), worker: WORKER_BUILD });
+      return reply(env, 200, { ok: true, id: m.id, imid, notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: mailPart(m.from), to: (m.toRecipients || []).map(mailPart), cc: (m.ccRecipients || []).map(mailPart), bcc: (m.bccRecipients || []).map(mailPart), importance: String(m.importance || "normal"), at: m.receivedDateTime || m.sentDateTime || "", read: !!m.isRead, categories: (m.categories || []).slice(0, 6).map((c) => String(c).slice(0, 40)), flag: mailFlag(m.flag), html, body: shown, attachments: atts.filter((a) => !a.isInline).map((a) => ({ id: a.id, name: String(a.name || "attachment").slice(0, 160), size: Number(a.size || 0), type: String(a.contentType || "") })), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/mail/replies" && !post) {
       // Everything our side sent in the same conversation as this email: replies and forwards, with the folder each one sits in.
