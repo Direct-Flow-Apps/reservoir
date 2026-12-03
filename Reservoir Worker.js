@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w442";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w443";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8272,7 +8272,7 @@ async function noticesTable(env) {
   }
 }
 // Push notifications. Which kinds of notice also go to people's phones is decided here, once. Anything marked todo (someone has to act) also pushes. To change what pushes, change this list.
-const PUSH_KINDS = ["timesheet", "payroll", "cardreset", "card", "request", "policy", "dailyops", "mail", "incident", "incentive", "leavedecline"];
+const PUSH_KINDS = ["timesheet", "payroll", "cardreset", "card", "request", "policy", "dailyops", "mail", "incident", "incentive", "leavedecline", "summerhours"];
 const b64uEnc = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const b64uDec = (str) => { const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const concatBytes = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -10438,8 +10438,18 @@ async function vbaSubscribe(env) {
   if (r.ok && j.id) await save(j.id);
   else console.log("vba subscription failed", r.status, JSON.stringify(j).slice(0, 300));
 }
+// One time, 4 December 2026: everyone is told summer hours were approved and has to acknowledge the start date and hours. Andrew, the director, is left out.
+async function summerHoursNotice(env) {
+  if (await migDone(env, "summer_hours_notice_v1")) return;
+  await migMark(env, "summer_hours_notice_v1", "sending");
+  const staff = (((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []).filter((p) => !/andrew\s+wowk/i.test(String(p.name || "")));
+  let n = 0;
+  for (const p of staff) { const id = await notify(env, { to: String(p.email).toLowerCase(), kind: "summerhours", title: "Summer hours have been approved", body: "Open Reservoir to read the start date and hours, and acknowledge.", link: "", by: "Reservoir" }); if (id) n++; }
+  await migMark(env, "summer_hours_notice_v1", `${n} of ${staff.length} notices sent`);
+}
 async function invMailCron(env) {
   await invOneTimeClear(env);
+  await summerHoursNotice(env);
   await invRebuildHistory(env, 15000);
   await invRulesSync(env);
   await invSubscribe(env);

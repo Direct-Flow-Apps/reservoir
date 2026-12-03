@@ -1,4 +1,6 @@
-// sinajee-PersonalHome-2026.12.03-v1
+// sinajee-PersonalHome-2026.12.04-v2
+// log sinajee-PersonalHome-2026.12.04-v2: Summer hours notice
+// log sinajee-PersonalHome-2026.12.04-v1: Summer hours notice
 // log sinajee-PersonalHome-2026.12.03-v1: Reason for Leave on short notice annual leave
 // log sinajee-PersonalHome-2026.12.02-v4: Declined leave history shows acknowledged
 // log sinajee-PersonalHome-2026.12.02-v3: Declined leave reason, acknowledge pop up, Worker number on Development
@@ -370,7 +372,7 @@ function ageParts(iso, birthTime) {
 var LEAVE_DAY_LABELS = { annual_leave: "Annual Leave", personal_leave: "Personal Leave" };
 
 // Notifications and the task list. In the preview they are kept in memory.
-var noticeSim = { list: [] };
+var noticeSim = { list: PREVIEW_BYPASS_AUTH ? [{ id: "summer1", kind: "summerhours", title: "Summer hours have been approved", body: "Open Reservoir to read the start date and hours, and acknowledge.", createdAt: new Date().toISOString(), todo: false, read: false, link: "", data: null }] : [] };
 
 var noticesApi = {
   simList() { return noticeSim.list.slice(); },

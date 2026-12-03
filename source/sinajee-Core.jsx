@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.03-v5
+// sinajee-Core-2026.12.04-v1
+// log sinajee-Core-2026.12.04-v1: Summer hours notice
 // log sinajee-Core-2026.12.03-v5: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after
 // log sinajee-Core-2026.12.03-v4: Reason for Leave on short notice annual leave
 // log sinajee-Core-2026.12.03-v3: AroFlo screen: Task Entry button puts a calendar entry on a job number
@@ -8562,6 +8563,14 @@ function ReservoirTeam({ auth }) {
     noticesApi.read(id).then(() => {}, () => {});
     setScreen("leave");
   };
+  // Summer hours: everyone has to acknowledge the start date and hours before carrying on. They stay on the screen they were on.
+  const summerNotice = notices.find((n) => n.kind === "summerhours" && !n.read);
+  const ackSummer = () => {
+    if (!summerNotice) return;
+    const id = summerNotice.id;
+    setNotices((c) => c.map((x) => x.id === id ? { ...x, read: true } : x));
+    noticesApi.read(id).then(() => {}, () => {});
+  };
   const inboxUnread = notices.filter((n) => n.todo ? !n.done : !n.read).length;
   const submitPeriod = async () => {
     const key = activeKey;
@@ -10301,7 +10310,7 @@ function ReservoirTeam({ auth }) {
   );
   const pdfOpen = screen === "policyview" || screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
   const tiltBlock = landscapeNow && !desktop && !pdfOpen;
-  return jsxs(Fragment, { children: [rootEl, leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) }), tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
+  return jsxs(Fragment, { children: [rootEl, summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }), leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) }), tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
     jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs and email can be read in landscape mode." }),
     jsx("span", { style: { fontSize: 15 }, children: "Tilt your phone back to continue using the app." })
   ] })] });
