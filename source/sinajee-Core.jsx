@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.03-v2
+// sinajee-Core-2026.12.03-v3
+// log sinajee-Core-2026.12.03-v3: AroFlo screen: Task Entry button puts a calendar entry on a job number
 // log sinajee-Core-2026.12.03-v2: Sandbox: menu title shows Sandbox when on the Sandbox page
 // log sinajee-Core-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
 // log sinajee-Core-2026.12.02-v11: Declined leave history shows acknowledged
@@ -2240,6 +2241,10 @@ export var arofloApi = {
   overheadTest(date) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."] });
     return profileApi("/api/aroflo/overhead-test", { method: "POST", body: JSON.stringify({ date }) });
+  },
+  taskEntryTest(number, date, from, to) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."] });
+    return profileApi("/api/aroflo/task-entry-test", { method: "POST", body: JSON.stringify({ number, date, from, to }) });
   },
   pushTest(jobNumber) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."], attempts: [] });
@@ -6348,6 +6353,19 @@ function AroFloTestCard() {
     }
     setBusy(false);
   };
+  const taskEntry = async () => {
+    if (busy || !jobNo.trim()) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await arofloApi.taskEntryTest(jobNo.trim(), "2026-12-10", "07:30", "11:00");
+      if (r.error) throw new Error(r.error);
+      setNote([...(r.log || []), r.ok ? "Done. AroFlo accepted it." : "AroFlo did not accept it."].join("\n"));
+    } catch (e) {
+      setNote(`Task entry test failed. ${String(e && e.message || e).slice(0, 300)}`);
+    }
+    setBusy(false);
+  };
   const run = async () => {
     setBusy(true);
     setNote("");
@@ -6364,7 +6382,7 @@ function AroFloTestCard() {
     jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 70px)", justifyContent: "center", gap: 12 }, children: jsx(TileHeader, { label: "AroFlo" }) }),
     jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Connection Test", value: note || "Test AroFlo reads only. Push Test tries to add a note and a small test PDF to the job number below." }, "n")] }),
     formCard([jsx(EditField, { label: "Job Number", aria: "Job number to push the test to", value: jobNo, onChange: setJobNo, bold: true })]),
-    jsx(ActionRow, { buttons: [{ label: busy ? "Working" : "Test AroFlo", aria: "Test the AroFlo connection", onClick: run, disabled: busy }, { label: busy ? "Working" : "Push Test", aria: "Push a test note and document to the job", onClick: push, disabled: busy || !jobNo.trim() }, { label: busy ? "Working" : "Leave Test", aria: "Try to put annual leave on my AroFlo calendar for 09.12.2026", onClick: leaveTest, disabled: busy }] })
+    jsx(ActionRow, { buttons: [{ label: busy ? "Working" : "Test AroFlo", aria: "Test the AroFlo connection", onClick: run, disabled: busy }, { label: busy ? "Working" : "Push Test", aria: "Push a test note and document to the job", onClick: push, disabled: busy || !jobNo.trim() }, { label: busy ? "Working" : "Leave Test", aria: "Try to put annual leave on my AroFlo calendar for 09.12.2026", onClick: leaveTest, disabled: busy }, { label: busy ? "Working" : "Task Entry", aria: "Put a calendar entry on the job number above for 10.12.2026, 7:30am to 11am", onClick: taskEntry, disabled: busy || !jobNo.trim() }] })
   ] });
 }
 

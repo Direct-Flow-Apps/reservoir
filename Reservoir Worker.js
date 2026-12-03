@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w420";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w421";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6873,10 +6873,41 @@ async function mailDraftsSweep(env) {
     for (const [e, n] of warn) await notify(env, { to: e, kind: "mail", title: `Old drafts, ${b.label}`, body: `There ${n === 1 ? "is a draft" : "are drafts"} in the ${b.label} mailbox you started that ${n === 1 ? "is" : "are"} more than 14 days old. ${n === 1 ? "It is" : "They are"} about to be deleted. Please go in and clear ${n === 1 ? "it" : "them"}.`, link: `emailbox:${b.id}:drafts`, by: "Reservoir" });
   }
 }
+// One call to AroFlo that never throws: the answer is returned with its status, a short text and the parsed body.
+async function arofloCall(env, method, path, payload) {
+  try {
+    const res = await fetch(AROFLO_BASE + path, { method, headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, ...(payload !== undefined ? { body: JSON.stringify(payload) } : null) });
+    const t = (await res.text()).replace(/\s+/g, " ");
+    let json = null; try { json = JSON.parse(t); } catch (e) { json = null; }
+    return { status: res.status, text: t.slice(0, 400), json };
+  } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null }; }
+}
+// The AroFlo user for the signed in person. AroFlo shows people as first name plus surname initial (Tayler R), and an admin login can share the same email, so a person is the user with their email, their preferred name or first name, and their surname initial. Returns the user id, or "" with the reason in the log.
+async function arofloFindUser(env, user, log) {
+  const email = String(user.email || "").toLowerCase();
+  const nameParts = String(user.name || "").trim().split(/\s+/);
+  const initial = (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "").charAt(0).toLowerCase();
+  const names = new Set([nameParts[0].toLowerCase()]);
+  try { const pr = await env.DB.prepare("SELECT preferred_name FROM dfp_reservoir WHERE lower(email) = ?").bind(email).first(); if (pr && String(pr.preferred_name || "").trim()) names.add(String(pr.preferred_name).trim().toLowerCase()); } catch (e) { /* no preferred name saved */ }
+  log.push(`Looking for email ${email}, given name ${[...names].join(" or ")}, surname starting ${initial.toUpperCase()}.`);
+  const bu = await arofloCall(env, "GET", "/businessunits");
+  log.push(`GET /businessunits answered ${bu.status}${bu.status === 200 ? "" : ": " + bu.text}`);
+  const orgIds = ((bu.json && arofloList(bu.json)) || []).map((b) => String(b && b.id || "")).filter(Boolean);
+  for (const org of orgIds.slice(0, 6)) {
+    const r = await arofloCall(env, "GET", `/users?orgId=${encodeURIComponent(org)}`);
+    log.push(`GET /users for ${org} answered ${r.status}${r.status === 200 ? "" : ": " + r.text}`);
+    if (r.status !== 200) continue;
+    const list = (r.json && arofloList(r.json)) || [];
+    const hit = list.find((u) => String(u && u.email || "").toLowerCase() === email && names.has(String(u && u.givenName || "").trim().toLowerCase()) && String(u && u.familyName || "").trim().charAt(0).toLowerCase() === initial);
+    if (hit) { log.push(`Matched ${hit.givenName} ${hit.familyName}, user ${hit.id}.`); return String(hit.id); }
+  }
+  log.push("No AroFlo user matched the email, name and surname initial.");
+  return "";
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -6966,36 +6997,10 @@ async function arofloRoutes(request, env, user, url) {
       let body = {};
       try { body = await request.json(); } catch (e) { body = {}; }
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : "2026-12-09";
-      const H = { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" };
       const log = [];
-      const call = async (method, path, payload) => {
-        try {
-          const res = await fetch(AROFLO_BASE + path, { method, headers: H, ...(payload !== undefined ? { body: JSON.stringify(payload) } : null) });
-          const t = (await res.text()).replace(/\s+/g, " ");
-          let json = null; try { json = JSON.parse(t); } catch (e) { json = null; }
-          return { status: res.status, text: t.slice(0, 400), json };
-        } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null }; }
-      };
-      const email = String(user.email || "").toLowerCase();
-      const bu = await call("GET", "/businessunits");
-      log.push(`GET /businessunits answered ${bu.status}${bu.status === 200 ? "" : ": " + bu.text}`);
-      const orgIds = ((bu.json && arofloList(bu.json)) || []).map((b) => String(b && b.id || "")).filter(Boolean);
-      // AroFlo shows people as first name plus surname initial (Tayler R), and an admin login can share the same email, so a person is the user with their email, their preferred name or first name, and their surname initial.
-      const nameParts = String(user.name || "").trim().split(/\s+/);
-      const initial = (nameParts.length > 1 ? nameParts[nameParts.length - 1] : "").charAt(0).toLowerCase();
-      const names = new Set([nameParts[0].toLowerCase()]);
-      try { const pr = await env.DB.prepare("SELECT preferred_name FROM dfp_reservoir WHERE lower(email) = ?").bind(email).first(); if (pr && String(pr.preferred_name || "").trim()) names.add(String(pr.preferred_name).trim().toLowerCase()); } catch (e) { /* no preferred name saved */ }
-      log.push(`Looking for email ${email}, given name ${[...names].join(" or ")}, surname starting ${initial.toUpperCase()}.`);
-      let uid = "";
-      for (const org of orgIds.slice(0, 6)) {
-        const r = await call("GET", `/users?orgId=${encodeURIComponent(org)}`);
-        log.push(`GET /users for ${org} answered ${r.status}${r.status === 200 ? "" : ": " + r.text}`);
-        if (r.status !== 200) continue;
-        const list = (r.json && arofloList(r.json)) || [];
-        const hit = list.find((u) => String(u && u.email || "").toLowerCase() === email && names.has(String(u && u.givenName || "").trim().toLowerCase()) && String(u && u.familyName || "").trim().charAt(0).toLowerCase() === initial);
-        if (hit) { uid = String(hit.id); log.push(`Matched ${hit.givenName} ${hit.familyName}, user ${uid}.`); break; }
-      }
-      if (!uid) { log.push(`No AroFlo user matched the email, name and surname initial, so nothing was created.`); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
+      const call = (method, path, payload) => arofloCall(env, method, path, payload);
+      const uid = await arofloFindUser(env, user, log);
+      if (!uid) { log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
       // 7:30am to 4pm local time.
       const start = `${day}T07:30:00`, end = `${day}T16:00:00`;
       const made = await call("POST", "/schedules", { eventType: "ADHOC", title: "Annual Leave", description: "Annual Leave", resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
@@ -7006,6 +7011,39 @@ async function arofloRoutes(request, env, user, url) {
       const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
       const found = items.find((x) => x && String(x.id) === madeId);
       log.push(`GET /schedules for ${day} answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the calendar, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
+      return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
+    }
+    // Task entry test. Finds a task by its job number, then puts a schedule entry for the signed in director on it and reads the task's schedule back to prove it landed. Directors only, and only when the button is pressed.
+    if (url.pathname === "/api/aroflo/task-entry-test") {
+      let body = {};
+      try { body = await request.json(); } catch (e) { body = {}; }
+      const number = String(body.number || "").trim();
+      const day = String(body.date || ""), from = String(body.from || ""), to = String(body.to || "");
+      if (!/^\d{1,8}$/.test(number) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) return reply(env, 400, { error: "Enter a job number, a date and a start and finish time" });
+      const log = [];
+      const want = Number(number);
+      let taskId = "";
+      for (let pg = 1; pg <= 30 && !taskId; pg++) {
+        const r = await arofloCall(env, "GET", `/tasks?sortBy=jobnumber&ascending=true&limit=100&page=${pg}`);
+        if (r.status !== 200) { log.push(`GET /tasks page ${pg} answered ${r.status}: ${r.text}`); break; }
+        const list = (r.json && arofloList(r.json)) || [];
+        const hit = list.find((t) => Number(t && t.jobNumber) === want);
+        if (hit) { taskId = String(hit.id); log.push(`Found job ${number} on page ${pg}: ${hit.name || ""}, task ${taskId}.`); break; }
+        const last = list.length ? Number(list[list.length - 1].jobNumber) : 0;
+        if (!list.length || last > want) { log.push(`Job ${number} is not in the list: page ${pg} runs to job ${last || "none"}.`); break; }
+      }
+      if (!taskId) { if (!log.length || !/Found|not in the list|answered/.test(log[log.length - 1])) log.push(`Job ${number} was not found in the first 3000 tasks.`); log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
+      const uid = await arofloFindUser(env, user, log);
+      if (!uid) { log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
+      const start = `${day}T${from}:00`, end = `${day}T${to}:00`;
+      const made = await arofloCall(env, "POST", "/schedules", { eventType: "TASK", taskId, resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
+      log.push(`POST /schedules (TASK ${taskId}, ${start} to ${end} local) answered ${made.status}: ${made.text.slice(0, 260)}`);
+      const madeId = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
+      if (made.status < 200 || made.status >= 300 || !madeId) return reply(env, 200, { ok: false, log, worker: WORKER_BUILD });
+      const back = await arofloCall(env, "GET", `/schedules?scheduleZone=TASK&zoneId=${encodeURIComponent(taskId)}`);
+      const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
+      const found = items.find((x) => x && String(x.id) === madeId);
+      log.push(`GET /schedules for the task answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the task, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
       return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
     }
     // Status test. Reads a task's status and substatus, tries to change them, and tries to change the filter of a document already on the task. Every write is checked by reading the task again, because AroFlo answers 204 even when it ignores a body. Directors only, and only when a button is pressed.
