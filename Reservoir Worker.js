@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w443";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w446";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8594,8 +8594,8 @@ async function noticesRoutes(request, env, user, url) {
   }
   if (url.pathname === "/api/notices/read-all" && request.method === "POST") {
     const b = await request.json().catch(() => ({}));
-    if (b && b.clear) await env.DB.prepare(`UPDATE notices SET read_at = COALESCE(read_at, datetime('now')), done_at = CASE WHEN todo = 1 THEN COALESCE(done_at, datetime('now')) ELSE done_at END, done_by = CASE WHEN todo = 1 THEN COALESCE(done_by, ?) ELSE done_by END WHERE ${mine} AND (read_at IS NULL OR (todo = 1 AND done_at IS NULL))`).bind(user.name || email, email).run();
-    else await env.DB.prepare(`UPDATE notices SET read_at = datetime('now') WHERE ${mine} AND read_at IS NULL AND todo = 0`).bind(email).run();
+    if (b && b.clear) await env.DB.prepare(`UPDATE notices SET read_at = COALESCE(read_at, datetime('now')), done_at = CASE WHEN todo = 1 THEN COALESCE(done_at, datetime('now')) ELSE done_at END, done_by = CASE WHEN todo = 1 THEN COALESCE(done_by, ?) ELSE done_by END WHERE ${mine} AND kind <> 'summerhours' AND (read_at IS NULL OR (todo = 1 AND done_at IS NULL))`).bind(user.name || email, email).run();
+    else await env.DB.prepare(`UPDATE notices SET read_at = datetime('now') WHERE ${mine} AND kind <> 'summerhours' AND read_at IS NULL AND todo = 0`).bind(email).run();
     return reply(env, 200, { ok: true });
   }
   const m = url.pathname.match(/^\/api\/notices\/([0-9a-zA-Z-]{1,40})\/(read|done|delete)$/);
@@ -8606,6 +8606,7 @@ async function noticesRoutes(request, env, user, url) {
     if (m[2] === "read") await env.DB.prepare("UPDATE notices SET read_at = COALESCE(read_at, datetime('now')) WHERE id = ?").bind(row.id).run();
     else await env.DB.prepare("UPDATE notices SET done_at = COALESCE(done_at, datetime('now')), read_at = COALESCE(read_at, datetime('now')), done_by = COALESCE(done_by, ?) WHERE id = ?").bind(user.name || email, row.id).run();
     if (m[2] === "done" && row.kind === "vba") await vbaClear(env, row, user);
+    if (m[2] === "read" && row.kind === "summerhours" && !row.read_at) await summerHoursAcked(env, row, user);
     return reply(env, 200, { ok: true });
   }
   return reply(env, 404, { error: "not found" });
@@ -10447,7 +10448,43 @@ async function summerHoursNotice(env) {
   for (const p of staff) { const id = await notify(env, { to: String(p.email).toLowerCase(), kind: "summerhours", title: "Summer hours have been approved", body: "Open Reservoir to read the start date and hours, and acknowledge.", link: "", by: "Reservoir" }); if (id) n++; }
   await migMark(env, "summer_hours_notice_v1", `${n} of ${staff.length} notices sent`);
 }
+async function mailTayler(env, subject, text) {
+  const sender = env.MAIL_SENDER || MAIL_SENDER_DEFAULT;
+  const res = await graphFetch(env, `/users/${encodeURIComponent(sender)}/sendMail`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: { subject, body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false }) });
+  return res.ok;
+}
+// Who has not yet acknowledged the summer hours notice, by name.
+async function summerHoursOutstanding(env) {
+  const r = await env.DB.prepare("SELECT n.to_email AS email, x.name AS name FROM notices n LEFT JOIN xero_payroll x ON lower(x.email) = n.to_email WHERE n.kind = 'summerhours' AND n.read_at IS NULL ORDER BY n.to_email").all();
+  return ((r && r.results) || []).map((x) => String(x.name || x.email));
+}
+// Every time someone acknowledges, Tayler gets one email with their name, how many have acknowledged and who is still outstanding.
+async function summerHoursAcked(env, row, user) {
+  try {
+    const left = await summerHoursOutstanding(env);
+    const total = await env.DB.prepare("SELECT COUNT(*) AS c FROM notices WHERE kind = 'summerhours'").first();
+    const all = Number((total && total.c) || 0);
+    const who = String((user && user.name) || row.to_email || "Someone");
+    const body = `${who} has acknowledged the summer hours notice.\n\n${all - left.length} of ${all} have acknowledged.\n\n` + (left.length ? "Still to acknowledge:\n" + left.join("\n") : "Everyone has acknowledged.");
+    await mailTayler(env, `Summer hours acknowledged: ${who} (${all - left.length} of ${all})`, body);
+  } catch (e) { console.log("summer hours acked failed", String(e && e.message || e)); }
+}
+// One time, when the acknowledgement emails go live: anyone who had already acknowledged is listed in one catch up email.
+async function summerHoursCatchUp(env) {
+  try {
+    if (await migDone(env, "summer_hours_catch_up")) return;
+    if (!(await migDone(env, "summer_hours_notice_v1"))) return;
+    await migMark(env, "summer_hours_catch_up", "sending");
+    const r = await env.DB.prepare("SELECT n.to_email AS email, x.name AS name, n.read_at AS at FROM notices n LEFT JOIN xero_payroll x ON lower(x.email) = n.to_email WHERE n.kind = 'summerhours' AND n.read_at IS NOT NULL ORDER BY n.read_at").all();
+    const done = (r && r.results) || [];
+    const left = await summerHoursOutstanding(env);
+    const body = `Already acknowledged the summer hours notice (${done.length} of ${done.length + left.length}):\n` + (done.map((x) => `${String(x.name || x.email)}  ${x.at} UTC`).join("\n") || "Nobody yet.") + "\n\nStill to acknowledge:\n" + (left.join("\n") || "Nobody. Everyone has acknowledged.");
+    if (await mailTayler(env, `Summer hours acknowledged so far (${done.length} of ${done.length + left.length})`, body)) await migMark(env, "summer_hours_catch_up", "sent");
+    else await env.DB.prepare("DELETE FROM app_settings WHERE key = 'migration.summer_hours_catch_up'").run();
+  } catch (e) { console.log("summer hours catch up failed", String(e && e.message || e)); }
+}
 async function invMailCron(env) {
+  await summerHoursCatchUp(env);
   await invOneTimeClear(env);
   await summerHoursNotice(env);
   await invRebuildHistory(env, 15000);
