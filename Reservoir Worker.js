@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w430";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w431";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7093,6 +7093,35 @@ async function sentAuditCheck(env) {
   if (sent.ok) await migMark(env, "sent_audit_check_v1", text.slice(0, 1500));
   else console.log("sent audit email failed", sent.status);
 }
+// One off. Reads where the Maintenance to DFP Jobs copy jobs stand (saved status, how far along, Maintenance markers made) and the Maintenance folder sizes, and emails the result to Tayler. Remove once it has run.
+async function copyStatusCheck(env) {
+  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "copy_status_check_v1")) return;
+  await settingsTable(env);
+  const lines = ["Copy status, Maintenance to DFP Jobs."];
+  for (const key of ["merge.undo2", "merge.sent_copy2", "merge.archive_copy2"]) {
+    const r = await env.DB.prepare("SELECT value, detail, at FROM app_settings WHERE key = ?").bind(key).first();
+    const l = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key + ".lock").first();
+    if (!r) { lines.push(`${key}: no saved status (never started).`); continue; }
+    let d = {};
+    try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
+    const folders = Array.isArray(d.folders) ? d.folders.length : null;
+    lines.push(`${key}: ${r.value}, last saved ${r.at}${d.n != null ? ", emails copied " + d.n : ""}${folders != null ? ", folder " + ((d.i || 0) + 1) + " of " + folders : ""}${d.reason ? ", reason: " + d.reason : ""}${l && Number(l.value) ? ", running now" : ""}.`);
+  }
+  try {
+    const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM mail_extra WHERE box = 'jobs' AND marker = 'Maintenance'").first();
+    lines.push(`Maintenance markers saved in DFP Jobs: ${m ? m.n : "unknown"}.`);
+  } catch (e) { lines.push("Marker count could not be read."); }
+  const src = mailAddress(env, MAILBOXES.find((x) => x.id === "maintenance"));
+  for (const f of ["inbox", "sentitems", "archive"]) {
+    const r = await mailGraph(env, src, `/mailFolders/${f}?$select=displayName,totalItemCount`);
+    lines.push(r.ok && r.json ? `Maintenance ${f}: ${r.json.totalItemCount} emails.` : `Maintenance ${f} could not be read (${r.status}).`);
+  }
+  const text = lines.join("\n");
+  console.log(text);
+  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Copy status, Maintenance to DFP Jobs", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
+  if (sent.ok) await migMark(env, "copy_status_check_v1", text.slice(0, 1500));
+  else console.log("copy status email failed", sent.status);
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
@@ -11072,7 +11101,7 @@ export default {
     // Sandbox: no jobs of any kind run. The only thing a Sandbox trigger does is copy the database from live until that is finished.
     if (env && env.SANDBOX === "1") { sandboxEnv = env; ctx.waitUntil(sandboxSeed(env).catch((e) => console.log("sandbox seed failed", String(e && e.message || e)))); return; }
     // A one minute trigger only tidies pictures out of the body of received email, and nothing else.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); ctx.waitUntil(camWarm(env).catch((e) => console.log("camera warm failed", String(e && e.message || e)))); ctx.waitUntil(sentAuditCheck(env).catch((e) => console.log("sent audit failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); ctx.waitUntil(camWarm(env).catch((e) => console.log("camera warm failed", String(e && e.message || e)))); ctx.waitUntil(sentAuditCheck(env).catch((e) => console.log("sent audit failed", String(e && e.message || e)))); ctx.waitUntil(copyStatusCheck(env).catch((e) => console.log("copy status failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeExportTest(env).catch((e) => console.log("export test failed", String(e && e.message || e)))); ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(qualitySweep(env, "cron").catch((e) => console.log("quality sweep failed", String(e && e.message || e)))); ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("hold sweep failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     // Every run checks the automatic timesheets and the payroll sweeps. The leave sync keeps its own schedule and is skipped on the half hourly one.
@@ -11082,7 +11111,7 @@ export default {
     ctx.waitUntil(tsReopenChad(env).catch((e) => console.log("chad reopen failed", String(e && e.message || e))));
     ctx.waitUntil(dfpSentCheck(env).catch((e) => console.log("sent check failed", String(e && e.message || e))));
     ctx.waitUntil(andrewStuckCheck(env).catch((e) => console.log("stuck check failed", String(e && e.message || e))));
-    ctx.waitUntil(sentAuditCheck(env).catch((e) => console.log("sent audit failed", String(e && e.message || e))));
+    ctx.waitUntil(sentAuditCheck(env).catch((e) => console.log("sent audit failed", String(e && e.message || e)))); ctx.waitUntil(copyStatusCheck(env).catch((e) => console.log("copy status failed", String(e && e.message || e))));
     ctx.waitUntil(aroDeleteTestEntries(env).catch((e) => console.log("aroflo test entry delete failed", String(e && e.message || e))));
     ctx.waitUntil(invReopenAdamsons(env).catch((e) => console.log("invoice reopen failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
