@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.02-v3
+// sinajee-WorkplaceCulture-2026.12.03-v1
+// log sinajee-WorkplaceCulture-2026.12.03-v1: Reason for Leave on short notice annual leave
 // log sinajee-WorkplaceCulture-2026.12.02-v3: Declined leave history shows acknowledged
 // log sinajee-WorkplaceCulture-2026.12.02-v2: Declined leave reason, acknowledge pop up, Worker number on Development
 // Workplace Culture: policies admin, team requests, team changes, incentives, games
@@ -535,6 +536,7 @@ function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onAsk }) {
       : [
         { left: `${planDays.length > 1 && !together ? "Dates" : "Date"} requested ${daysText}`, right: r.hours ? `Total ${hrsText(r.hours)}` : "" },
         r.unpaidPart && r.splitOf ? "The unpaid part of their leave." : balLine,
+        r.reason ? `Reason given: ${r.reason}` : "",
         r.date ? `Submitted ${fmtDMY(parseISO(r.date))}` : ""
       ].filter(Boolean);
   const go = (action, note) => { onAsk(null); if (busy) return; setBusy(true); Promise.resolve(onGo(action, note)).then(() => setBusy(false), () => setBusy(false)); };

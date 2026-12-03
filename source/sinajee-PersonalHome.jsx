@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.02-v4
+// sinajee-PersonalHome-2026.12.03-v1
+// log sinajee-PersonalHome-2026.12.03-v1: Reason for Leave on short notice annual leave
 // log sinajee-PersonalHome-2026.12.02-v4: Declined leave history shows acknowledged
 // log sinajee-PersonalHome-2026.12.02-v3: Declined leave reason, acknowledge pop up, Worker number on Development
 // log sinajee-PersonalHome-2026.12.02-v2: Receipts: optional Notes card for a reimbursement
@@ -403,7 +404,7 @@ var noticesApi = {
 // The office's view of leave, shaped like the other requests so the Team Requests screen, and the home screen alert can use it.
 function leaveOfficeRequests(data) {
   const first = (n) => String(n || "").split(" ")[0];
-  const base = (x) => ({ server: true, by: first(x.name), byName: x.name, leaveType: x.actualType || x.type, typeName: x.actualType === "unpaid" ? "Personal/Carer's Leave (Unpaid)" : x.typeName, from: x.from, to: x.to, date: String(x.createdAt || todayISO()).slice(0, 10), hours: x.hours, plan: x.plan || [], dayHours: x.dayHours || 0, balance: x.balance || null, unpaidPart: !!x.unpaidPart, splitOf: x.splitOf || "", ackAt: x.acknowledgedAt === void 0 ? null : String(x.acknowledgedAt || "") });
+  const base = (x) => ({ server: true, by: first(x.name), byName: x.name, leaveType: x.actualType || x.type, typeName: x.actualType === "unpaid" ? "Personal/Carer's Leave (Unpaid)" : x.typeName, from: x.from, to: x.to, date: String(x.createdAt || todayISO()).slice(0, 10), hours: x.hours, plan: x.plan || [], dayHours: x.dayHours || 0, balance: x.balance || null, unpaidPart: !!x.unpaidPart, splitOf: x.splitOf || "", ackAt: x.acknowledgedAt === void 0 ? null : String(x.acknowledgedAt || ""), reason: x.reason || "" });
   const out = [];
   (data.items || []).forEach((x) => {
     if (x.status === "pending" || x.status === "approved" || x.status === "declined" || x.status === "cancelled") out.push({ ...base(x), id: x.id, kind: "leave", type: "Leave request", status: x.status === "pending" ? "new" : x.status });
@@ -491,25 +492,33 @@ function LeaveRequest({ editing, onSubmit, onBack }) {
   const [err, setErr] = useState("");
   const [from, setFrom] = useState(editing ? editing.from : "");
   const [to, setTo] = useState(editing ? editing.to : "");
-  const ready = !!type && !!from && !!to && to >= from;
+  const [reason, setReason] = useState("");
+  // Annual leave needs two weeks' notice. Inside that, a reason is needed so the office can consider it.
+  const shortNotice = !editing && type === "annual" && !!from && from < isoKeyOf(addDays(new Date(), 14));
+  const ready = !!type && !!from && !!to && to >= from && (!shortNotice || !!reason.trim());
   const submit = () => {
     if (!ready || busy) return;
     setBusy(true);
     setErr("");
-    Promise.resolve(onSubmit({ type, from, to })).catch((e) => {
+    Promise.resolve(onSubmit({ type, from, to, ...shortNotice ? { reason: reason.trim() } : null })).catch((e) => {
       setErr(String(e && e.message || e).slice(0, 200) || "That did not go through. Try again.");
       setBusy(false);
     });
   };
   return jsxs(RxDPage, { onBack, headline: editing ? "Edit\n*Leave*" : "Request\n*Leave*", children: [
-    jsxs(RxDCard, { label: "Leave", headline: "Leave *Details*", corner: jsxs("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [jsx(RxDTpTile, { Icon: X, bg: RXD.ink, onClick: onBack, aria: "Cancel" }), jsx(RxDSend, { onClick: submit, disabled: !ready || busy, aria: "Submit leave request" })] }), children: [
+    jsxs(RxDCard, { label: "Leave", headline: "Leave *Details*", children: [
       jsxs("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [
         jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [jsx(RxDLabel, { color: RXD.grey, children: "Leave Type" }), jsx(RxDRqSelect, { aria: "Leave type", value: type, onChange: setType, placeholder: "Select Leave Type", options: XERO_LEAVE_TYPES.map((k) => ({ value: k, label: LEAVE_TYPES[k].label })) })] }),
-        jsx(ServiceDateBox, { label: "From Date", bold: false, aria: "From date", value: from, onChange: (iso) => { setFrom(iso); if (!to || to < iso) setTo(iso); } }),
-        jsx(ServiceDateBox, { label: "To Date", bold: false, aria: "To date", min: from, value: to, onChange: setTo }),
+        jsx(ServiceDateBox, { label: "From Date", rxd: true, aria: "From date", value: from, onChange: (iso) => { setFrom(iso); if (!to || to < iso) setTo(iso); } }),
+        jsx(ServiceDateBox, { label: "To Date", rxd: true, aria: "To date", min: from, value: to, onChange: setTo }),
         err && jsx("div", { role: "alert", style: { fontFamily: ALLER_FONT, fontSize: 12, color: RXD.orange, lineHeight: 1.4 }, children: err })
       ] })
-    ] })
+    ] }),
+    shortNotice && jsxs(RxDCard, { label: "Details", headline: "Reason for *Leave*", ruleColor: RXD.blue, children: [
+      jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, lineHeight: 1.4, marginBottom: 10 }, children: ["Annual leave requires two weeks' notice.", jsx("br", {}, "b"), "Please provide a reason for consideration."] }),
+      jsx("textarea", { "aria-label": "Reason for leave", rows: 3, maxLength: 500, value: reason, onChange: (e) => setReason(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 10, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } })
+    ] }, "reason"),
+    jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: submit, disabled: !ready || busy, aria: "Submit leave request" }) }, "rd")
   ] });
 }
 

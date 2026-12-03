@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w422";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w423";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2903,7 +2903,7 @@ async function leaveTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_leave (id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, employee_id TEXT, type TEXT NOT NULL, type_name TEXT, leave_type_id TEXT, from_date TEXT NOT NULL, to_date TEXT NOT NULL, status TEXT NOT NULL, cancel_requested INTEGER NOT NULL DEFAULT 0, edit_requested INTEGER NOT NULL DEFAULT 0, new_type TEXT, new_from TEXT, new_to TEXT, xero_id TEXT, source TEXT, xero_note TEXT, created_at TEXT DEFAULT (datetime('now')), decided_by TEXT, decided_at TEXT)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_leave_email ON xero_leave (email, from_date)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_leave_xero ON xero_leave (xero_id)").run();
-  for (const col of ["asked_type TEXT", "days TEXT", "split_of TEXT", "decline_note TEXT"]) {
+  for (const col of ["asked_type TEXT", "days TEXT", "split_of TEXT", "decline_note TEXT", "request_reason TEXT"]) {
     try { await env.DB.prepare(`ALTER TABLE xero_leave ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ }
   }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_leave_apps (xero_id TEXT PRIMARY KEY, leave_id TEXT NOT NULL)").run();
@@ -2981,7 +2981,7 @@ const leaveShownType = (r) => (r.type === "unpaid" && r.asked_type ? r.asked_typ
 function leaveOut(r, dm) {
   const dh = leaveDayFrom(dm, r.email, r.name);
   const shown = leaveShownType(r);
-  return { id: r.id, name: r.name || "", email: r.email, type: shown, typeName: shown === r.type ? (r.type_name || LEAVE_LABELS[r.type] || "Leave") : (LEAVE_LABELS[shown] || "Leave"), actualType: r.type, hours: leaveHoursOf(r, dh), dayHours: dh, plan: leavePlanOf(r, dh), splitOf: r.split_of || "", unpaidPart: r.type === "unpaid" && !!r.asked_type, from: r.from_date, to: r.to_date, status: r.status, cancelRequested: Number(r.cancel_requested) === 1, editRequested: Number(r.edit_requested) === 1, newType: r.new_type || "", newFrom: r.new_from || "", newTo: r.new_to || "", createdAt: r.created_at || "", decidedAt: r.decided_at || "", decidedBy: r.decided_by || "", xeroNote: r.xero_note || "", declineNote: r.decline_note || "" };
+  return { id: r.id, name: r.name || "", email: r.email, type: shown, typeName: shown === r.type ? (r.type_name || LEAVE_LABELS[r.type] || "Leave") : (LEAVE_LABELS[shown] || "Leave"), actualType: r.type, hours: leaveHoursOf(r, dh), dayHours: dh, plan: leavePlanOf(r, dh), splitOf: r.split_of || "", unpaidPart: r.type === "unpaid" && !!r.asked_type, from: r.from_date, to: r.to_date, status: r.status, cancelRequested: Number(r.cancel_requested) === 1, editRequested: Number(r.edit_requested) === 1, newType: r.new_type || "", newFrom: r.new_from || "", newTo: r.new_to || "", createdAt: r.created_at || "", decidedAt: r.decided_at || "", decidedBy: r.decided_by || "", xeroNote: r.xero_note || "", declineNote: r.decline_note || "", reason: r.request_reason || "" };
 }
 function leaveActor(user) {
   return user.viewAs && user.realUser ? `${user.realUser.name} (viewing as ${user.name})` : user.name;
@@ -3094,7 +3094,7 @@ async function leaveSplitAnnual(env, row) {
 async function leaveCreate(env, o) {
   const id = `lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   const now = new Date().toISOString().replace("T", " ").slice(0, 19);
-  await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, from_date, to_date, status, source, asked_type, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'reservoir', ?, ?)").bind(id, o.email, o.name, o.employeeId, o.type, LEAVE_LABELS[o.type], o.from, o.to, o.type, now).run();
+  await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, from_date, to_date, status, source, asked_type, request_reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'reservoir', ?, ?, ?)").bind(id, o.email, o.name, o.employeeId, o.type, LEAVE_LABELS[o.type], o.from, o.to, o.type, o.reason || null, now).run();
   const row = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(id).first();
   await leaveReplan(env, row, o.type, o.from, o.to);
   return id;
@@ -9082,7 +9082,10 @@ async function leaveRoutes(request, env, user, url) {
       const have = await leaveBalances(env, email);
       if (have.found && !have.hasLeave) return reply(env, 403, { error: "You have no leave set up in Xero, so there is nothing to request" });
       const pay = await env.DB.prepare("SELECT employee_id FROM xero_payroll WHERE email = ?").bind(email).first();
-      const id = await leaveCreate(env, { email, name: user.name || "", employeeId: pay ? pay.employee_id : null, type, from: b.from, to: b.to });
+      // Annual leave needs two weeks' notice. Inside that, a reason is required so the office can consider it.
+      const reason = String(b.reason || "").trim().slice(0, 500);
+      if (type === "annual" && b.from < melbourneDay(Date.now() + 14 * 86400000) && !reason) return reply(env, 400, { error: "Annual leave needs two weeks' notice. Please give a reason for consideration." });
+      const id = await leaveCreate(env, { email, name: user.name || "", employeeId: pay ? pay.employee_id : null, type, from: b.from, to: b.to, reason });
       return reply(env, 200, { ok: true, id });
     }
     if (parts.length === 4 && parts[2] !== "me" && parts[3] === "edit" && method === "POST") {

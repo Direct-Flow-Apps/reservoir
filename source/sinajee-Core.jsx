@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.03-v3
+// sinajee-Core-2026.12.03-v4
+// log sinajee-Core-2026.12.03-v4: Reason for Leave on short notice annual leave
 // log sinajee-Core-2026.12.03-v3: AroFlo screen: Task Entry button puts a calendar entry on a job number
 // log sinajee-Core-2026.12.03-v2: Sandbox: menu title shows Sandbox when on the Sandbox page
 // log sinajee-Core-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
@@ -1914,7 +1915,7 @@ export var leaveApi = {
   request(p) {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/request", { method: "POST", body: JSON.stringify(p) });
     if (leaveSimClash(SEED_USER_NAME, p.from, p.to)) return Promise.reject(new Error("You already have leave over some of those dates"));
-    leaveSim.items.unshift({ id: `lvs${++leaveSim.seq}`, name: SEED_USER_NAME, type: p.type, typeName: LEAVE_TYPES[p.type].label, from: p.from, to: p.to, status: "pending", cancelRequested: false, editRequested: false, newType: "", newFrom: "", newTo: "", createdAt: `${todayISO()} 09:00:00`, source: "reservoir" });
+    leaveSim.items.unshift({ id: `lvs${++leaveSim.seq}`, name: SEED_USER_NAME, type: p.type, typeName: LEAVE_TYPES[p.type].label, from: p.from, to: p.to, status: "pending", cancelRequested: false, editRequested: false, newType: "", newFrom: "", newTo: "", createdAt: `${todayISO()} 09:00:00`, source: "reservoir", reason: p.reason || "" });
     return Promise.resolve({ ok: true });
   },
   edit(l, p) {
@@ -4310,9 +4311,9 @@ export function dtBox(error, hasValue) {
   return { ...inputStyle, position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", textAlign: "left", cursor: "pointer", border: `1px solid ${error ? DANGER_RED : C.field}`, color: hasValue ? C.text : C.muted };
 }
 
-export function ServiceDateBox({ label, value, onChange, error, bold = true, aria, min, placeholder }) {
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
-    jsx("span", { style: { fontSize: TYPE.small, color: error ? DANGER_RED : C.text, fontWeight: bold ? WEIGHT.bold : void 0 }, children: label }),
+export function ServiceDateBox({ label, value, onChange, error, bold = true, aria, min, placeholder, rxd }) {
+  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: rxd ? 6 : 4 }, children: [
+    rxd ? jsx(RxDLabel, { color: RXD.grey, children: label }) : jsx("span", { style: { fontSize: TYPE.small, color: error ? DANGER_RED : C.text, fontWeight: bold ? WEIGHT.bold : void 0 }, children: label }),
     jsxs("div", { style: dtBox(error, !!value), children: [
       jsx("span", { children: value ? fmtDMY(parseISO(value)) : placeholder || "Select Date" }),
       jsx(CalendarDays, { size: ICON.size, strokeWidth: ICON.stroke, color: ICON.accent, style: { flexShrink: 0 } }),
