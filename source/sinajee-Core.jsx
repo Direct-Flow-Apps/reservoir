@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.03-v4
+// sinajee-Core-2026.12.03-v5
+// log sinajee-Core-2026.12.03-v5: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after
 // log sinajee-Core-2026.12.03-v4: Reason for Leave on short notice annual leave
 // log sinajee-Core-2026.12.03-v3: AroFlo screen: Task Entry button puts a calendar entry on a job number
 // log sinajee-Core-2026.12.03-v2: Sandbox: menu title shows Sandbox when on the Sandbox page
@@ -2047,9 +2048,9 @@ export var mailApi = {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, replies: [{ id: "r1", folder: "Sent Items", by: "Tayler Reid", at: new Date(Date.now() - 3600000).toISOString(), kind: "reply", subject: "RE: Tax invoice 20481" }, { id: "r2", folder: "Archive", by: "Mitch Saba", at: new Date().toISOString(), kind: "forward", subject: "FW: Tax invoice 20481" }] });
     return profileApi(`/api/mail/replies?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}`);
   },
-  message(id, msg) {
+  message(id, msg, view) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: msg, imid: "i-" + msg, notes: MX_DEMO_NOTES[msg] || [], noteFlash: (MX_DEMO_NOTES[msg] || []).some((n) => n.pending), subject: "Tax invoice 20481", from: { name: "Samios Plumbing Supplies", address: "accounts@samios.example" }, to: [{ name: "DFP Jobs", address: "jobs@directflow.com.au" }, { name: "Accounts", address: "accounts@directflow.com.au" }], cc: [{ name: "Andrew Wowk", address: "andrew@directflow.com.au" }, { name: "Mitch Saba", address: "mitch@directflow.com.au" }, { name: "Hamish Reid", address: "hamish@directflow.com.au" }, { name: "Tayler Reid", address: "tayler@directflow.com.au" }], at: new Date().toISOString(), read: false, html: false, body: "Please find your invoice attached.\n\nRegards\nSamios", attachments: [{ id: "a1", name: "Invoice 20481.pdf", size: 48213, type: "application/pdf" }, { id: "a2", name: "Site photo.jpg", size: 2480213, type: "image/jpeg" }] });
-    return profileApi(`/api/mail/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}`);
+    return profileApi(`/api/mail/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`);
   },
   categories(id) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, categories: [{ name: "Quotes", color: "preset7" }, { name: "Invoices", color: "preset5" }, { name: "Urgent", color: "preset0" }, { name: "Suppliers", color: "preset8" }] });

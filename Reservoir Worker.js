@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w423";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w424";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5638,6 +5638,45 @@ function mailRecipients(v) {
   });
   return out.slice(0, 20);
 }
+// Camera photo answers, kept per email so the check runs once. The answer is the list of attachment ids that are camera photos, which can be empty.
+async function camCached(env, addr, msg) {
+  try {
+    if (!globalThis.__camTable) { await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_cam (addr TEXT, msg TEXT, ids TEXT, at INTEGER, PRIMARY KEY (addr, msg))").run(); globalThis.__camTable = true; }
+    const r = await env.DB.prepare("SELECT ids FROM mail_cam WHERE addr = ?1 AND msg = ?2").bind(addr, msg).first();
+    return r ? JSON.parse(r.ids) : null;
+  } catch (e) { return null; }
+}
+async function camStore(env, addr, msg, ids) {
+  try { await env.DB.prepare("INSERT OR REPLACE INTO mail_cam (addr, msg, ids, at) VALUES (?1, ?2, ?3, ?4)").bind(addr, msg, JSON.stringify(ids), Date.now()).run(); } catch (e) { /* the check simply runs again next time */ }
+}
+// Every minute: new inbox emails with attachments get their camera photo answer worked out before anyone opens them. Answers older than a week are dropped.
+async function camWarm(env) {
+  await camCached(env, "x", "x");
+  await env.DB.prepare("DELETE FROM mail_cam WHERE at < ?1").bind(Date.now() - 7 * 86400000).run();
+  for (const b of MAILBOXES) {
+    try {
+      const addr = mailAddress(env, b);
+      const since = new Date(Date.now() - 30 * 60000).toISOString();
+      const list = await mailGraph(env, addr, `/mailFolders/inbox/messages?$top=15&$select=id&$filter=${encodeURIComponent(`receivedDateTime ge ${since} and hasAttachments eq true`)}`);
+      let done = 0;
+      for (const m of ((list.ok && list.json && list.json.value) || [])) {
+        if (done >= 5) break;
+        if (await camCached(env, addr, m.id)) continue;
+        const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments?$select=id,size,contentType,isInline`);
+        if (!al.ok || !al.json) continue;
+        const cams = (al.json.value || []).filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10);
+        const ids = [];
+        let all = true;
+        await Promise.all(cams.map(async (a) => {
+          const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(a.id)}`);
+          if (!g.ok || !g.json) { all = false; return; }
+          if (jpegHasCamera(g.json.contentBytes)) ids.push(a.id);
+        }));
+        if (all) { await camStore(env, addr, m.id, ids); done++; }
+      }
+    } catch (e) { console.log("camera warm failed", String(e && e.message || e)); }
+  }
+}
 async function mailRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/mail")) return null;
   const mine = MAILBOXES.filter((b) => mailAllowed(b, user));
@@ -5830,14 +5869,30 @@ async function mailRoutes(request, env, user, url) {
       let shown = String((m.body && m.body.content) || "").slice(0, 1500000);
       // Camera photos sitting in the body of the current email (not the quoted trail) are taken out of the view and listed as attachments called Attachment 1, Attachment 2. A camera photo is a JPEG carrying camera details (the make or model of the camera). Logos, banners, signatures and other graphics have none and stay where they are. Nothing is changed in Exchange. Replies build their trail from this cleaned view, so the pictures stay out of reply trails. Everybody.
       const movedPics = [];
-      // Every inline image this view needs is fetched from Microsoft at the same moment, once each, and both the camera photo check and the picture embedding read from those results.
+      // The reading pane (view=1) gets each inline picture as a link the browser loads by itself after the text is on screen. Reply, forward and the other callers get the pictures embedded in the page.
       const atts = m.attachments || [];
+      let lazy = url.searchParams.get("view") === "1";
       const camList = html && !m.isDraft && /<img/i.test(shown) ? atts.filter((x) => Number(x.size || 0) >= 30000 && /^image\/jpe?g$/i.test(String(x.contentType || "")) && x.isInline).slice(0, 10) : [];
       const embList = html && /cid:/i.test(shown) ? atts.filter((x) => /^image\//i.test(String(x.contentType || "")) && Number(x.size || 0) <= 2000000).slice(0, 20) : [];
+      // The picture ids the email text points at (cid:...) come from one short list call, with no picture downloaded.
+      const cidOf = new Map();
+      if (embList.length || camList.length) {
+        const cl = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,contentId`);
+        if (cl.ok && cl.json) (cl.json.value || []).forEach((x) => { if (x && x.id && x.contentId) cidOf.set(x.id, String(x.contentId)); });
+      }
+      if (lazy && embList.length && !cidOf.size) lazy = false;
       const got = new Map();
-      await Promise.all([...new Set([...camList, ...embList])].map(async (a) => {
+      const fetchAtt = async (a) => {
+        if (got.has(a.id)) return;
         try { const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`); if (g.ok && g.json) got.set(a.id, g.json); } catch (e) { /* that image is left as it is */ }
-      }));
+      };
+      // Which inline photos are camera photos is worked out once per email and kept.
+      let camIds = camList.length ? await camCached(env, addr, msg) : null;
+      if (camList.length && !camIds) {
+        await Promise.all(camList.map(fetchAtt));
+        camIds = camList.filter((a) => { const g = got.get(a.id); return g && jpegHasCamera(g.contentBytes); }).map((a) => a.id);
+        if (camList.every((a) => got.has(a.id))) await camStore(env, addr, msg, camIds);
+      }
       if (camList.length) {
         const cutAt = shown.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
         let top = cutAt >= 0 ? shown.slice(0, cutAt) : shown;
@@ -5846,9 +5901,8 @@ async function mailRoutes(request, env, user, url) {
         try {
           const cids = new Map();
           for (const a of camList) {
-            const g = got.get(a.id);
-            if (!g || !jpegHasCamera(g.contentBytes)) continue;
-            const c = String(g.contentId || "").replace(/^<|>$/g, "");
+            if (!camIds.includes(a.id)) continue;
+            const c = String(cidOf.get(a.id) || (got.get(a.id) || {}).contentId || "").replace(/^<|>$/g, "");
             if (c) cids.set(c, a);
           }
           for (const tag of (top.match(/<img\b[^>]*>/gi) || [])) {
@@ -5865,14 +5919,24 @@ async function mailRoutes(request, env, user, url) {
         if (movedPics.length) shown = top + rest;
       }
       if (html && /cid:/i.test(shown)) {
-        let room = 8000000;
-        for (const a of embList) {
-          if (room <= 0) break;
-          const j = got.get(a.id);
-          const cid = j ? String(j.contentId || "").replace(/^<|>$/g, "") : "";
-          if (!j || !j.contentBytes || !cid) continue;
-          room -= j.contentBytes.length;
-          shown = shown.split("cid:" + cid).join(`data:${j.contentType || a.contentType};base64,${j.contentBytes}`);
+        if (lazy) {
+          for (const a of embList) {
+            const cid = String(cidOf.get(a.id) || "").replace(/^<|>$/g, "");
+            if (!cid || !shown.includes("cid:" + cid)) continue;
+            const sig = await xeroSign(env, `img|${addr}|${msg}|${a.id}`);
+            shown = shown.split("cid:" + cid).join(`${url.origin}/api/mail/img?b=${encodeURIComponent(addr)}&m=${encodeURIComponent(msg)}&a=${encodeURIComponent(a.id)}&s=${encodeURIComponent(sig)}`);
+          }
+        } else {
+          let room = 8000000;
+          await Promise.all(embList.map(fetchAtt));
+          for (const a of embList) {
+            if (room <= 0) break;
+            const j = got.get(a.id);
+            const cid = j ? String(j.contentId || "").replace(/^<|>$/g, "") : "";
+            if (!j || !j.contentBytes || !cid) continue;
+            room -= j.contentBytes.length;
+            shown = shown.split("cid:" + cid).join(`data:${j.contentType || a.contentType};base64,${j.contentBytes}`);
+          }
         }
       }
       if (html && m.isDraft && /cid:dfplogo/i.test(shown)) shown = shown.split("cid:dfplogo").join(String(env.ALLOWED_ORIGIN || "").split(",")[0].trim().replace(/\/$/, "") + "/dfp-signature-logo.png");
@@ -10894,7 +10958,7 @@ export default {
     // Sandbox: no jobs of any kind run. The only thing a Sandbox trigger does is copy the database from live until that is finished.
     if (env && env.SANDBOX === "1") { sandboxEnv = env; ctx.waitUntil(sandboxSeed(env).catch((e) => console.log("sandbox seed failed", String(e && e.message || e)))); return; }
     // A one minute trigger only tidies pictures out of the body of received email, and nothing else.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(picTest(env).catch((e) => console.log("picture test failed", String(e && e.message || e))).then(() => picClean(env)).catch((e) => console.log("picture clean failed", String(e && e.message || e)))); ctx.waitUntil(vmTag(env).catch((e) => console.log("voicemail tag failed", String(e && e.message || e)))); ctx.waitUntil(camWarm(env).catch((e) => console.log("camera warm failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeExportTest(env).catch((e) => console.log("export test failed", String(e && e.message || e)))); ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(qualitySweep(env, "cron").catch((e) => console.log("quality sweep failed", String(e && e.message || e)))); ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("hold sweep failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     // Every run checks the automatic timesheets and the payroll sweeps. The leave sync keeps its own schedule and is skipped on the half hourly one.
@@ -10948,6 +11012,22 @@ export default {
       if (!dlRes.ok) return new Response("Not found", { status: 404, headers: cors(env) });
       const nm = String(q.get("n") || "attachment").replace(/[\r\n"\\/]/g, "_").slice(0, 120);
       return new Response(dlRes.body, { status: 200, headers: { ...cors(env), "Access-Control-Allow-Origin": "*", "Content-Type": dlRes.headers.get("Content-Type") || "application/octet-stream", "Content-Disposition": `attachment; filename="${nm}"`, "Cache-Control": "no-store" } });
+    }
+    if (earlyUrl.pathname === "/api/mail/img" && request.method === "GET") {
+      // One inline picture of an email, for the reading pane. The signed link is the permission, so no sign in is needed. The picture is kept for a week and shared by everyone who opens the email.
+      const q = earlyUrl.searchParams;
+      const imAddr = String(q.get("b") || "").toLowerCase(), imMsg = mailId(q.get("m")), imAtt = mailId(q.get("a"));
+      if (!/^[a-z0-9._-]+@directflow\.com\.au$/.test(imAddr) || !imMsg || !imAtt) return new Response("Not found", { status: 404, headers: cors(env) });
+      const want = await xeroSign(env, `img|${imAddr}|${imMsg}|${imAtt}`);
+      if (want !== q.get("s")) return new Response("Forbidden", { status: 403, headers: cors(env) });
+      const store = caches.default;
+      const hit = await store.match(request.url);
+      if (hit) return hit;
+      const imRes = await graphFetch(env, `/users/${encodeURIComponent(imAddr)}/messages/${encodeURIComponent(imMsg)}/attachments/${encodeURIComponent(imAtt)}/$value`);
+      if (!imRes.ok) return new Response("Not found", { status: 404, headers: cors(env) });
+      const out = new Response(await imRes.arrayBuffer(), { status: 200, headers: { "Access-Control-Allow-Origin": "*", "Content-Type": imRes.headers.get("Content-Type") || "application/octet-stream", "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" } });
+      ctx.waitUntil(store.put(request.url, out.clone()));
+      return out;
     }
     if (earlyUrl.pathname === "/api/app/push" && request.method === "GET") return reply(env, 200, { force: APP_FORCE_UPDATE });
     if (earlyUrl.pathname === "/api/ping" && request.method === "GET") return reply(env, 200, { worker: WORKER_BUILD, xeroMe: true, xeroStaff: true, ...(sandboxEnv ? { sandbox: await sandboxState(env) } : {}) });

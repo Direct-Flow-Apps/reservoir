@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.03-v1
+// sinajee-Weir-2026.12.03-v2
+// log sinajee-Weir-2026.12.03-v2: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after
 // log sinajee-Weir-2026.12.03-v1: Weir: no attachment size or number limit, bundle can read window.RSV_API for Sandbox
 // log sinajee-Weir-2026.12.02-v8: Weir: 100 emails per page so small mailboxes show no Show more; Worker w413 loads inline images in parallel for faster reply and forward
 // log sinajee-Weir-2026.12.02-v7: Weir desktop search: red cross replaces magnifier while a search is active, stops search
@@ -1820,7 +1821,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
     let live = true;
     setBusy(true);
     setErr("");
-    mailApi.message(box, msgId).then((r) => {
+    mailApi.message(box, msgId, true).then((r) => {
       if (!live) return;
       setRes(r);
       setBusy(false);
@@ -1841,7 +1842,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   useEffect(() => {
     // Notes and urgent changes made by someone else show on any click, at most every 3 seconds, and when the window comes back into view.
     let last = 0, live = true;
-    const pull = () => { const now = Date.now(); if (now - last < 3000 || document.hidden) return; last = now; mailApi.message(box, msgId).then((r) => { if (live && r && r.ok) { setNotes(r.notes || []); setUoff(!!r.urgentOff); onChanged(msgId, { note: (r.notes || []).length, noteFlash: !!r.noteFlash, uoff: !!r.urgentOff }); } }).catch(() => {}); };
+    const pull = () => { const now = Date.now(); if (now - last < 3000 || document.hidden) return; last = now; mailApi.message(box, msgId, true).then((r) => { if (live && r && r.ok) { setNotes(r.notes || []); setUoff(!!r.urgentOff); onChanged(msgId, { note: (r.notes || []).length, noteFlash: !!r.noteFlash, uoff: !!r.urgentOff }); } }).catch(() => {}); };
     const h = (e) => { if (e.detail === msgId) { last = 0; pull(); } };
     window.addEventListener("mx-notechanged", h);
     document.addEventListener("pointerdown", pull, true);
@@ -2719,6 +2720,9 @@ function EmailBox(props) {
   ] }) }) });
 }
 
+// How many emails a folder asks for first: every email in an inbox (Microsoft's own page limit is 200), 40 anywhere else.
+function mxBaseTop(folder) { return folder === "inbox" ? 200 : 40; }
+
 function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   useEffect(() => { document.body.classList.add("rsv-weir"); return () => document.body.classList.remove("rsv-weir"); }, []);
   const wide = useDesktop();
@@ -2758,7 +2762,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const [asked, setAsked] = useState("");
   const [sortKey, setSortKey] = useState("date");
   const [sortRev, setSortRev] = useState(false);
-  const [top, setTop] = useState(100);
+  const [top, setTop] = useState(mxBaseTop(initialFolder || "inbox"));
   const [tick, setTick] = useState(0);
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(true);
@@ -2892,10 +2896,10 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   };
   UPDATE_STATE.mailBusy = view.kind !== "list" && !(wide && view.kind === "msg");
   back.root = view.kind === "list" || (wide && view.kind === "msg");
-  const pickBox = (v) => { idxRef.current = 0; setId(v); setFolder("inbox"); setFolders([]); setFilter("all"); setTop(100); setQ(""); setAsked(""); setSearching(false); setNotice(""); setRes(null); setView({ kind: "list" }); };
+  const pickBox = (v) => { idxRef.current = 0; setId(v); setFolder("inbox"); setFolders([]); setFilter("all"); setTop(mxBaseTop("inbox")); setQ(""); setAsked(""); setSearching(false); setNotice(""); setRes(null); setView({ kind: "list" }); };
   // Changing folder keeps the list and the open email on screen until the new folder arrives, then opens its newest email.
   const switching = useRef(false);
-  const pickFolder = (v) => { if (v === folder) return; switching.current = true; setFolder(v); setTop(100); setQ(""); setAsked(""); setSearching(false); setNotice(""); };
+  const pickFolder = (v) => { if (v === folder) return; switching.current = true; setFolder(v); setTop(mxBaseTop(v)); setQ(""); setAsked(""); setSearching(false); setNotice(""); };
   // On desktop the newest email is open in the pane by default.
   const idxRef = useRef(0);
   const [sel, setSel] = useState([]);
@@ -3103,11 +3107,11 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const onMoveFolder = (f, dest) => { setNotice(""); mailApi.act("foldermove", { id, folder: f.id, dest: dest.id }).then((r) => { if (r && r.ok) { if (folder === f.id) setFolder("inbox"); reloadFolders(); } else setNotice((r && r.error) || "The folder could not be moved."); }).catch((e) => setNotice(String(e && e.message || e).slice(0, 160))); };
   const onNewFolder = (parent, nm) => { setNotice(""); mailApi.act("newfolder", { id, parent, name: nm }).then((r) => { if (r && r.ok) reloadFolders(); else setNotice((r && r.error) || "The folder could not be created."); }).catch((e) => setNotice(String(e && e.message || e).slice(0, 200))); };
   const onMarkAll = (fid, read) => { setNotice(""); mailApi.act("markall", { id, folder: fid, read }).then((r) => { if (!(r && r.ok)) setNotice((r && r.error) || "The emails could not be changed."); reloadFolders(); mailApi.boxes().then((b) => { if (b && b.boxes) setBoxes(b.boxes); }).catch(() => {}); if (fid === folder) { quiet.current = true; setTick((t) => t + 1); } }).catch((e) => setNotice(String(e && e.message || e).slice(0, 200))); };
-  const runSearch = () => { setTop(100); setScope("quick"); setQSort("folder"); setAsked(q.trim()); if (wide) { setRes(null); setView({ kind: "list" }); } };
-  const runFull = () => { if (!q.trim()) return; setTop(100); setScope("full"); setQSort("date"); setAsked(q.trim()); if (wide) { setRes(null); setView({ kind: "list" }); } };
+  const runSearch = () => { setTop(40); setScope("quick"); setQSort("folder"); setAsked(q.trim()); if (wide) { setRes(null); setView({ kind: "list" }); } };
+  const runFull = () => { if (!q.trim()) return; setTop(40); setScope("full"); setQSort("date"); setAsked(q.trim()); if (wide) { setRes(null); setView({ kind: "list" }); } };
   const newMail = () => { if (!openCompose("new", null)) setView({ kind: "compose", mode: "new", orig: null, from: "list" }); };
   const folderList = folders.length ? mxOrderFolders(folders) : [{ id: folder, name: "Inbox", unread: 0 }];
-  const dSearch = jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, width: "100%" }, children: [jsx("div", { style: { flex: "1 1 0", minWidth: 0 }, children: jsx(MxSearchTop, { q, onChange: (v) => { setQ(v); if (!v && asked) { setTop(100); setAsked(""); setScope("quick"); } }, run: runSearch, onFull: runFull, asked: !!asked }) }), jsx(MxSortBtn, { k: sortKey, rev: sortRev, onKey: (v) => { setSortKey(v); setSortRev(false); }, onRev: () => setSortRev((r) => !r), showTo: /^(sentitems|archive|drafts|outbox)$/.test(folder) })] }, "dsearch");
+  const dSearch = jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, width: "100%" }, children: [jsx("div", { style: { flex: "1 1 0", minWidth: 0 }, children: jsx(MxSearchTop, { q, onChange: (v) => { setQ(v); if (!v && asked) { setTop(mxBaseTop(folder)); setAsked(""); setScope("quick"); } }, run: runSearch, onFull: runFull, asked: !!asked }) }), jsx(MxSortBtn, { k: sortKey, rev: sortRev, onKey: (v) => { setSortKey(v); setSortRev(false); }, onRev: () => setSortRev((r) => !r), showTo: /^(sentitems|archive|drafts|outbox)$/.test(folder) })] }, "dsearch");
   const railEl = wide ? jsx(MxRail, { menuOn: true, onRenameFolder, onDeleteFolder, onMoveFolder, onLogout: onBack, onUpdate: () => { runUpdate(); }, onContacts: () => setContactsOpen(true), contactsOn: contactsOpen, onContactsClose: () => setContactsOpen(false), list: folderList, folder, onPick: pickFolder, onNewFolder, onMarkAll, onSettings: () => setSettingsOpen(true), onRefresh: () => { setNotice(""); setTick((t) => t + 1); }, onDropMsg: (f, mid) => { const mm = msgs.find((x) => x.id === mid); if (mm) rowAct("movefolder", mm, f); } }) : void 0;
   // Create Contact and Edit Contact: the email is read first so the card opens with what the signature gives. An address that is already a contact opens that contact in edit, filling only the empty fields.
   const startContact = (msg, addr, nameHint) => {
@@ -3216,7 +3220,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
         if ((folder === "drafts" || folder === "outbox") && !wide) { openDraft(x, false); return; }
         delete MX_KEEP[x.id]; setView({ kind: "msg", id: x.id }); if (x.read === false && mxPref("markRead") && folder !== "drafts") { changed(x.id, { read: true }); mailApi.act("read", { id, msg: x.id, read: true }).catch(() => {}); if (folder === "inbox") setBoxes((bs) => bs.map((b) => b.id === id ? { ...b, unread: Math.max(0, (b.unread || 0) - 1) } : b)); } }, onDouble: (x) => { if (folder === "drafts" || folder === "outbox") { openDraft(x, true); return; } if (!mxPref("dblOpen") || !wide || typeof window.__rxPortal !== "function") return; const pp = mxOpenPopup(x.subject || "Email"); if (!pp) { setNotice("Your browser blocked the new window. Allow pop-ups for this site, then try again."); return; } delete MX_KEEP[x.id]; if (x.read === false) { changed(x.id, { read: true }); mailApi.act("read", { id, msg: x.id, read: true }).catch(() => {}); } setReaders((c) => [...c, { key: Date.now() + Math.random(), pp, msg: x.id, box: id }]); } }, m.id || i)) })
     ] }, g.label)); })(),
-    res && res.ok && res.more && !busy && jsx("div", { style: { display: "flex", marginTop: 18 }, children: jsx(MxPill, { label: "Show more", onClick: () => setTop((t) => Math.min(200, t + 100)) }) }, "more"),
+    res && res.ok && res.more && !busy && jsx("div", { style: { display: "flex", marginTop: 18 }, children: jsx(MxPill, { label: "Show more", onClick: () => setTop((t) => Math.min(200, t + 40)) }) }, "more"),
 
     // The settings popup is drawn on the page itself so no header or mailbox tile can sit over it.
     settingsOpen && rxCreatePortal(jsx(MxSettingsPanel, { onClose: () => setSettingsOpen(false), onChange: () => setPrefTick((t) => t + 1) }, "cfgpanel"), document.body),
