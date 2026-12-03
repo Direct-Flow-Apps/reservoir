@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w441";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w442";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5666,7 +5666,7 @@ async function mailOpenSlow(env, user, boxId, msg, m, steps, total) {
     const due = await env.DB.prepare("SELECT id, at, who, box, subject, attachments, body_chars, total_ms, steps FROM mail_open_timing WHERE sent = 0 ORDER BY id LIMIT 10").all();
     const rows = (due && due.results) || [];
     if (rows.length < 10) return;
-    const lines = rows.map((x, i) => { let st = {}; try { st = JSON.parse(x.steps || "{}"); } catch (e) {} return `${i + 1}. ${x.at} ${x.who} ${x.box}\n   "${x.subject}" attachments ${x.attachments}, body ${x.body_chars} characters\n   total ${x.total_ms} ms: ` + Object.keys(st).map((k) => `${k} ${st[k]} ms`).join(", "); });
+    const lines = rows.map((x, i) => { let st = {}; try { st = JSON.parse(x.steps || "{}"); } catch (e) {} return `${i + 1}. ${x.at} ${x.who} ${x.box}\n   "${x.subject}" attachments ${x.attachments}, body ${x.body_chars} characters\n   total ${x.total_ms} ms: ` + Object.keys(st).map((k) => /http|linked/.test(k) ? `${k} ${st[k]}` : `${k} ${st[k]} ms`).join(", "); });
     const sender = env.MAIL_SENDER || MAIL_SENDER_DEFAULT;
     const res = await graphFetch(env, `/users/${encodeURIComponent(sender)}/sendMail`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: { subject: "Weir slow email opens (last 10)", body: { contentType: "Text", content: lines.join("\n\n") }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false }) });
     if (res.ok) await env.DB.prepare(`UPDATE mail_open_timing SET sent = 1 WHERE id IN (${rows.map(() => "?").join(",")})`).bind(...rows.map((x) => x.id)).run();
@@ -5868,11 +5868,13 @@ async function mailRoutes(request, env, user, url) {
       const cidOf = new Map();
       if (embList.length) {
         const tc = Date.now();
-        const cl = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,contentId`);
+        const cl = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments?$select=id,microsoft.graph.fileAttachment/contentId`);
         stepEnd("picture id list", tc);
+        tm.steps["picture id list http"] = cl.status;
         if (cl.ok && cl.json) (cl.json.value || []).forEach((x) => { if (x && x.id && x.contentId) cidOf.set(x.id, String(x.contentId)); });
       }
       if (lazy && embList.length && !cidOf.size) lazy = false;
+      tm.steps["pictures linked for the page to load"] = lazy ? 1 : 0;
       const got = new Map();
       const fetchAtt = async (a) => {
         if (got.has(a.id)) return;
@@ -5888,7 +5890,9 @@ async function mailRoutes(request, env, user, url) {
           }
         } else {
           let room = 8000000;
+          const tp = Date.now();
           await Promise.all(embList.map(fetchAtt));
+          stepEnd("pictures downloaded", tp);
           for (const a of embList) {
             if (room <= 0) break;
             const j = got.get(a.id);
