@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w425";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w426";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6979,6 +6979,49 @@ async function aroDeleteTestEntries(env) {
   }
   await migMark(env, "aroflo_delete_test_entries_v1", answers.join(", "));
 }
+// One off. Counts today's items in Andrew's Sent Items and in the DFP Jobs Sent Items, shows how many of Andrew's were sent as DFP Jobs, and emails the answer to Tayler. Remove once it has run.
+async function dfpSentCheck(env) {
+  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "dfp_sent_check_v1")) return;
+  const now = new Date();
+  const mel = new Date(now.toLocaleString("en-US", { timeZone: "Australia/Melbourne" }));
+  const offsetMs = Date.UTC(mel.getFullYear(), mel.getMonth(), mel.getDate(), mel.getHours(), mel.getMinutes(), mel.getSeconds()) - Math.floor(now.getTime() / 1000) * 1000;
+  const startUtc = new Date(Date.UTC(mel.getFullYear(), mel.getMonth(), mel.getDate()) - offsetMs).toISOString();
+  const jobs = "dfpjobs@directflow.com.au";
+  const lines = [`Sent items check, items sent since ${startUtc} (start of today, Melbourne).`];
+  const whoRes = await graphFetch(env, "/users?$filter=" + encodeURIComponent("startswith(displayName,'Andrew')") + "&$select=displayName,mail,userPrincipalName");
+  let whoJson = null;
+  try { whoJson = await whoRes.json(); } catch (e) { whoJson = null; }
+  const who = { ok: whoRes.ok, status: whoRes.status, json: whoJson };
+  const people = (who.ok && who.json && who.json.value) || [];
+  const found = people.find((u) => /wowk/i.test(String(u.displayName || "")) || /wowk/i.test(String(u.mail || ""))) || people[0];
+  const andrew = found ? String(found.mail || found.userPrincipalName || "").toLowerCase() : "";
+  lines.push(found ? `Andrew's mailbox found as ${andrew} (${found.displayName}).` : `Andrew's mailbox could not be found (directory answer ${who.status}).`);
+  const sel = "$select=subject,sentDateTime,from,sender,toRecipients&$top=200&$orderby=sentDateTime desc&$filter=" + encodeURIComponent(`sentDateTime ge ${startUtc}`);
+  const addrOf = (x) => String(x && x.emailAddress && x.emailAddress.address || "").toLowerCase();
+  if (andrew) {
+    const r = await mailGraph(env, andrew, "/mailFolders/sentitems/messages?" + sel);
+    if (!r.ok) lines.push(`Andrew's Sent Items could not be read (${r.status}).`);
+    else {
+      const rows = (r.json && r.json.value) || [];
+      const asJobs = rows.filter((m) => addrOf(m.from) === jobs || addrOf(m.sender) === jobs);
+      lines.push(`Andrew's own Sent Items today: ${rows.length} in total, ${asJobs.length} sent as DFP Jobs.`);
+      asJobs.slice(0, 20).forEach((m) => lines.push(`  as DFP Jobs: ${String(m.sentDateTime || "").slice(11, 16)} UTC, ${String(m.subject || "").slice(0, 80)}`));
+      rows.filter((m) => !asJobs.includes(m)).slice(0, 10).forEach((m) => lines.push(`  other: from ${addrOf(m.from)}, ${String(m.subject || "").slice(0, 80)}`));
+    }
+  }
+  const j = await mailGraph(env, jobs, "/mailFolders/sentitems/messages?" + sel);
+  if (!j.ok) lines.push(`DFP Jobs Sent Items could not be read (${j.status}).`);
+  else {
+    const rows = (j.json && j.json.value) || [];
+    lines.push(`DFP Jobs own Sent Items today: ${rows.length} in total.`);
+    rows.slice(0, 20).forEach((m) => lines.push(`  ${String(m.sentDateTime || "").slice(11, 16)} UTC, from ${addrOf(m.from)}, ${String(m.subject || "").slice(0, 80)}`));
+  }
+  const text = lines.join("\n");
+  console.log(text);
+  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Sent items check for Andrew and DFP Jobs", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
+  if (sent.ok) await migMark(env, "dfp_sent_check_v1", text.slice(0, 1500));
+  else console.log("sent check email failed", sent.status);
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
@@ -10966,6 +11009,7 @@ export default {
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
     ctx.waitUntil(tsReopenChad(env).catch((e) => console.log("chad reopen failed", String(e && e.message || e))));
+    ctx.waitUntil(dfpSentCheck(env).catch((e) => console.log("sent check failed", String(e && e.message || e))));
     ctx.waitUntil(aroDeleteTestEntries(env).catch((e) => console.log("aroflo test entry delete failed", String(e && e.message || e))));
     ctx.waitUntil(invReopenAdamsons(env).catch((e) => console.log("invoice reopen failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
