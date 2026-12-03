@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w427";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w428";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4120,6 +4120,23 @@ async function apexParse(bytes) {
   if (!/^\d{5,}$/.test(number) || !date || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
   return { number, date, due: due || date, ex, gst, inc, order: side("Order No:") };
 }
+async function kerrsParse(bytes) {
+  const items = await pdfTextRuns(bytes);
+  if (!items.length) return null;
+  const isNeg = (t) => /^\(.*\)$|^-|-$|CR$/i.test(String(t).trim());
+  const money = (t) => { const n = Number(String(t).replace(/[^0-9.]/g, "")); return isNeg(t) ? -n : n; };
+  const lab = (name) => items.filter((i) => i.t.trim().toLowerCase() === name.toLowerCase()).sort((a, b) => a.y - b.y)[0];
+  // The totals sit in a row of values just under their labels, and the invoice date sits just under its label.
+  const under = (name) => { const l = lab(name); if (!l) return ""; const v = items.filter((i) => i.page === l.page && Math.abs(i.x - l.x) < 30 && i.y < l.y - 8 && i.y > l.y - 30 && i.t.trim()).sort((a, b) => b.y - a.y)[0]; return v ? v.t.trim() : ""; };
+  const side = (name) => { const l = lab(name); if (!l) return ""; const v = items.filter((i) => i.page === l.page && Math.abs(i.y - l.y) < 4 && i.x > l.x + 20 && /\d/.test(i.t)).sort((a, b) => a.x - b.x)[0]; return v ? v.t.trim() : ""; };
+  const exT = under("Subtotal:"), gstT = under("GST:"), incT = side("Total Amount:");
+  const ex = money(exT), gst = money(gstT), inc = money(incT);
+  if (isNeg(incT) || inc < 0 || items.some((i) => /credit note/i.test(i.t))) return { credit: true };
+  const number = side("Tax Invoice#");
+  const dt = under("Invoice Date").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!/^\d{5,}(-\d+)?$/.test(number) || !dt || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
+  return { number, date: `${dt[3]}-${String(dt[2]).padStart(2, "0")}-${String(dt[1]).padStart(2, "0")}`, ex, gst, inc, order: "" };
+}
 async function geelongAccessParse(bytes) {
   const items = await pdfTextRuns(bytes);
   if (!items.length) return null;
@@ -4801,6 +4818,7 @@ const INVOICE_MAIL_RULES = [
   { name: "Estimate One", from: "accounts@estimateone.com", subject: "your e1 invoice", contact: "estimate one", account: "", xeroOnly: true, parse: (b) => estimateOneParse(b) },
   { name: "Geelong Commercial", from: "emaildelivery@console.com.au", subject: "invoice for 41 seaside pde", contact: "geelong commercial", account: "", xeroOnly: true, parse: (b) => geelongCommercialParse(b) },
   { name: "Apex", fromDomain: "apexsteel.com.au", subject: "invoice", contact: "apex", account: "", parse: (b) => apexParse(b) },
+  { name: "Kerr's Hire", fromDomain: "kerrshire.com.au", subject: "tax invoice", contact: "kerrs hire north", account: "", parse: (b) => kerrsParse(b) },
   { name: "Geelong Access Hire", from: "no-reply@latner.app", subject: "from geelong access hire", contact: "geelong access", account: "", parse: (b) => geelongAccessParse(b) },
   { name: "Melbourne Drain Relining", fromDomain: "inboundemail.aroflo.com", subject: "from melbourne drain relining", contact: "melbourne drain", account: "", forwardBack: "Invoice sent to Xero and AroFlo. Download the links in this email and upload them to AroFlo.", parse: (b) => melbourneDrainParse(b) },
   { name: "LeavePlus", from: "noreply@leaveplus.com.au", subject: "leaveplus long service leave invoice", contact: "leaveplus", account: "", xeroOnly: true, parse: (b) => leaveplusParse(b) },
