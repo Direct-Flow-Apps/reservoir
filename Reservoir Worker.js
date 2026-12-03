@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w431";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w432";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8315,6 +8315,17 @@ async function todosTable(env) {
       if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
       await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-leave-review-20261202', 'Review leave approval and decline screens', '', '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind(ws, now.slice(0, 10), now).run();
       await migMark(env, "todo_dev_leave_review_v1", "task added");
+    }
+  } catch (e) { todosReady = false; }
+  // One time, 3 December 2026: a weekly recurring Dev List task in the Dev: Weir workspace, the exact request for the Weir diagnostic and housekeeping.
+  try {
+    if (!(await migDone(env, "todo_dev_weir_weekly_v1"))) {
+      const now = new Date().toISOString();
+      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) IN ('dev: weir', 'weir')").first();
+      const ws = hit && hit.name ? hit.name : "Dev: Weir";
+      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
+      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-weekly-20261203', 'Weekly Weir diagnostic and housekeeping', ?, '', ?, '2026-12-07', '{\"type\":\"weekly\",\"dow\":0,\"dom\":1}', 0, 0, '', 'Tayler', ?, ?)").bind('Marty, run the weekly Weir diagnostic and housekeeping. Read the whole of Weir (the Weir JSX, the mail routes in the Worker, the timers and background jobs) and report, before changing anything. 1. Overlapping checks: find anything that asks Microsoft for the same thing more than once, or on a timer when it could happen once on arrival of an email. Count the Microsoft requests per open window, per click, and per background job, and say if any new feature has added load. 2. Duplicated or abundant code: find code doing the same job in more than one place, and anything that can be streamlined to do it once. 3. Old code: list anything old, unused or legacy so we can discuss it and delete what is not needed. 4. One off jobs, tests and ideas: list every one off task, test and leftover that has finished running, and delete the finished ones once I approve. 5. Check that nothing runs on a timer that could run when an email arrives. Then reply Ready when you are, and I will discuss the findings in voice chat.', ws, now.slice(0, 10), now).run();
+      await migMark(env, "todo_dev_weir_weekly_v1", "task added in " + ws);
     }
   } catch (e) { todosReady = false; }
 }
