@@ -800,7 +800,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w426";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.03-w427";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7022,6 +7022,25 @@ async function dfpSentCheck(env) {
   if (sent.ok) await migMark(env, "dfp_sent_check_v1", text.slice(0, 1500));
   else console.log("sent check email failed", sent.status);
 }
+// One off. Lists what is sitting in Andrew's own Drafts and Outbox, with Melbourne times, and emails the answer to Tayler. Remove once it has run.
+async function andrewStuckCheck(env) {
+  if (!env.GRAPH_CLIENT_SECRET || await migDone(env, "andrew_stuck_check_v1")) return;
+  const andrew = "andrew@directflow.com.au";
+  const melTime = (iso) => { try { return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit", hour12: true }); } catch (e) { return String(iso || ""); } };
+  const lines = ["Andrew's own Drafts and Outbox, times in Melbourne."];
+  for (const [id, label] of [["drafts", "Drafts"], ["outbox", "Outbox"]]) {
+    const r = await mailGraph(env, andrew, `/mailFolders/${id}/messages?$top=50&$select=subject,createdDateTime,lastModifiedDateTime,from,toRecipients,hasAttachments,isDraft&$orderby=lastModifiedDateTime desc`);
+    if (!r.ok) { lines.push(`${label} could not be read (${r.status}).`); continue; }
+    const rows = (r.json && r.json.value) || [];
+    lines.push(`${label}: ${rows.length} item${rows.length === 1 ? "" : "s"}.`);
+    rows.slice(0, 25).forEach((m) => lines.push(`  ${melTime(m.lastModifiedDateTime || m.createdDateTime)}, from ${String(m.from && m.from.emailAddress && m.from.emailAddress.address || "none").toLowerCase()}, to ${(m.toRecipients || []).map((x) => x.emailAddress && x.emailAddress.address).filter(Boolean).slice(0, 3).join("; ") || "nobody"}, ${m.hasAttachments ? "with attachments, " : ""}${String(m.subject || "(no subject)").slice(0, 80)}`));
+  }
+  const text = lines.join("\n");
+  console.log(text);
+  const sent = await mailDo(env, "tayler@directflow.com.au", "/sendMail", "POST", { message: { subject: "Andrew Drafts and Outbox check", body: { contentType: "Text", content: text }, toRecipients: [{ emailAddress: { address: "tayler@directflow.com.au" } }] }, saveToSentItems: false });
+  if (sent.ok) await migMark(env, "andrew_stuck_check_v1", text.slice(0, 1500));
+  else console.log("stuck check email failed", sent.status);
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
@@ -11010,6 +11029,7 @@ export default {
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
     ctx.waitUntil(tsReopenChad(env).catch((e) => console.log("chad reopen failed", String(e && e.message || e))));
     ctx.waitUntil(dfpSentCheck(env).catch((e) => console.log("sent check failed", String(e && e.message || e))));
+    ctx.waitUntil(andrewStuckCheck(env).catch((e) => console.log("stuck check failed", String(e && e.message || e))));
     ctx.waitUntil(aroDeleteTestEntries(env).catch((e) => console.log("aroflo test entry delete failed", String(e && e.message || e))));
     ctx.waitUntil(invReopenAdamsons(env).catch((e) => console.log("invoice reopen failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
