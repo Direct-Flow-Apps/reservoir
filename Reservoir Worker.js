@@ -77,10 +77,45 @@ async function schemaOnce(env, name, fn) {
   await schemaMark(env, "once:" + name);
 }
 
+// Device sessions. One Microsoft sign in on a device starts a session that the app holds itself. It lasts 30 days from the last use and every use renews it. Only a hash of the token is kept here.
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+let sessionTableDone = false;
+async function sessionTable(env) {
+  if (sessionTableDone) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS device_sessions (hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, tier TEXT NOT NULL, ua TEXT, created INTEGER NOT NULL, last_used INTEGER NOT NULL)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS device_sessions_email ON device_sessions (email)").run();
+  sessionTableDone = true;
+}
+async function sessionHash(token) {
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function sessionVerify(env, token) {
+  await sessionTable(env);
+  const hash = await sessionHash(token);
+  const row = await env.DB.prepare("SELECT email, name, tier, last_used FROM device_sessions WHERE hash = ?").bind(hash).first();
+  if (!row) throw new Error("no session");
+  const now = Date.now();
+  if (now - row.last_used > SESSION_MS) {
+    await env.DB.prepare("DELETE FROM device_sessions WHERE hash = ?").bind(hash).run();
+    throw new Error("session expired");
+  }
+  if (now - row.last_used > 60000) await env.DB.prepare("UPDATE device_sessions SET last_used = ? WHERE hash = ?").bind(now, hash).run();
+  return { tier: row.tier, name: row.name || "", email: row.email, sessionHash: hash };
+}
+async function sessionStart(env, user, ua) {
+  await sessionTable(env);
+  const token = "rs1." + b64enc(crypto.getRandomValues(new Uint8Array(32)));
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO device_sessions (hash, email, name, tier, ua, created, last_used) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(await sessionHash(token), user.email, user.name || "", user.tier, String(ua || "").slice(0, 200), now, now).run();
+  if (Math.random() < 0.05) await env.DB.prepare("DELETE FROM device_sessions WHERE last_used < ?").bind(now - SESSION_MS).run();
+  return token;
+}
+
 async function verifyToken(request, env) {
   const h = request.headers.get("Authorization") || "";
   if (!h.startsWith("Bearer ")) throw new Error("no token");
   const token = h.slice(7);
+  if (token.startsWith("rs1.")) return sessionVerify(env, token);
   const parts = token.split(".");
   if (parts.length !== 3) throw new Error("bad token");
   const header = parseJson(parts[0]);
@@ -800,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w446";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w447";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10883,6 +10918,22 @@ export default {
     env = Object.create(rawEnv, { DB: { value: schemaDb(rawEnv) } });
 
     const url = new URL(request.url);
+
+    // Device sessions: start (needs a Microsoft sign in), check, end.
+    if (url.pathname === "/api/session/start" && request.method === "POST") {
+      if (user.sessionHash) return reply(env, 400, { error: "Starting a session needs a Microsoft sign in." });
+      let body = {};
+      try { body = await request.json(); } catch (e) { body = {}; }
+      try {
+        const token = await sessionStart(env, user, body.ua);
+        return reply(env, 200, { token, name: user.name, email: user.email, tier: user.tier });
+      } catch (e) { return reply(env, 502, { error: String(e && e.message || e).slice(0, 200) }); }
+    }
+    if (url.pathname === "/api/session/me" && request.method === "GET") return reply(env, 200, { name: user.name, email: user.email, tier: user.tier });
+    if (url.pathname === "/api/session/end" && request.method === "POST") {
+      if (user.sessionHash) await env.DB.prepare("DELETE FROM device_sessions WHERE hash = ?").bind(user.sessionHash).run();
+      return reply(env, 200, { ok: true });
+    }
 
     // View As. Only a real director (T1) can send this header. The request then runs as the person named in it, at the access level the app sent. Everything is read only, with no exceptions.
     const viewHeader = request.headers.get("X-View-As");

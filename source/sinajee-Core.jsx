@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.04-v1
+// sinajee-Core-2026.12.04-v2
+// log sinajee-Core-2026.12.04-v2: Sign in rebuilt: Microsoft once per device, 30 day device session, 30 minute sleep screen with tap to unlock
 // log sinajee-Core-2026.12.04-v1: Summer hours notice
 // log sinajee-Core-2026.12.03-v5: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after
 // log sinajee-Core-2026.12.03-v4: Reason for Leave on short notice annual leave
@@ -865,14 +866,14 @@ export function DialogFrame({ children, buttons = [], scroll, atTop, maxWidth: m
 
 const L_TablerLockOpen = ({ size = 24, color = "#fff" }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" }), jsx("path", { d: "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" }), jsx("path", { d: "M8 11v-5a4 4 0 0 1 8 0" })] });
 
-function SignIn({ onSignIn, onUnlock, msFallback }) {
+function SignIn({ onSignIn, onUnlock }) {
   const bigScreen = useDesktop();
   const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
   if (rsvStart() === "mail") {
     const mailCard = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", height: "100%", overflow: "hidden", backgroundColor: C.bg, ...ICON_BG_STYLE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 192, boxSizing: "border-box" }, children: [
-      onUnlock && !msFallback ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center", filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#434343" }, children: "TAP TO UNLOCK" })] }) : null,
+      onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center", filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#434343" }, children: "TAP TO UNLOCK" })] }) : null,
       jsx("img", { src: WEIR_SIGNIN_LOGO, alt: "Weir", width: 96, height: 96, draggable: false, style: { display: "block", width: 96, height: 96, filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" } }),
-      onUnlock && !msFallback ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", height: 41, padding: "0 16px", borderRadius: 10, background: "#ffffff", border: "none", boxShadow: "5px 7px 12px rgba(0,0,0,0.28), 0 1px 2px rgba(0,0,0,0.12)", color: "#434343", fontFamily: ALLER_FONT, fontSize: 15, fontWeight: 700, cursor: "pointer" }, children: [
+      onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", height: 41, padding: "0 16px", borderRadius: 10, background: "#ffffff", border: "none", boxShadow: "5px 7px 12px rgba(0,0,0,0.28), 0 1px 2px rgba(0,0,0,0.12)", color: "#434343", fontFamily: ALLER_FONT, fontSize: 15, fontWeight: 700, cursor: "pointer" }, children: [
         jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
         "Sign in with Microsoft"
       ] }),
@@ -883,13 +884,13 @@ function SignIn({ onSignIn, onUnlock, msFallback }) {
   const card = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column", boxSizing: "border-box" }, children: [
     jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35, pointerEvents: "none" } }),
     jsx("img", { alt: "", "aria-hidden": "true", src: RXD_HERO_SRC, width: 280, height: 227, style: { position: "absolute", top: 0, right: 0, pointerEvents: "none" } }),
-    onUnlock && !msFallback ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
+    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
     jsxs("div", { style: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1, padding: "calc(28px + env(safe-area-inset-top, 0px)) 22px 22px", boxSizing: "border-box" }, children: [
       jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", marginTop: bigScreen ? 60 : 143, marginBottom: bigScreen ? 0 : 105, paddingBottom: bigScreen ? 48 : 81, boxSizing: "border-box" }, children: [
         jsx("img", { src: DFP_LOGO_SRC, alt: "DFP", width: 96, height: 96, style: { display: "block", width: 96, height: 96, marginBottom: bigScreen ? 64 : 88 } }),
         jsxs("div", { style: { position: "relative", fontFamily: "'Arial Black','Helvetica Neue',Arial,sans-serif", fontSize: 36, lineHeight: 1, fontWeight: 900, color: "#fff", margin: 0, letterSpacing: "-1.6px" }, children: [
           "Jump into", jsx("br", {}), "the ", jsx("span", { style: { color: C.orange }, children: "Reservoir." }),
-          onUnlock && !msFallback ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: 0, top: "calc(100% + 40px)", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
+          onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: 0, top: "calc(100% + 40px)", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
             jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
             "Sign in with Microsoft"
           ] })
@@ -8871,9 +8872,9 @@ function ReservoirTeam({ auth }) {
   const goHomeRef = useRef(goHome);
   goHomeRef.current = goHome;
   useEffect(() => {
-    // After a face or fingerprint unlock the app returns to the Team Home Screen and looks for a newer version, which then loads from there.
+    // After a tap on the sleep screen the app returns to the Team Home Screen and looks for a newer version, which then loads from there.
     const h = () => {
-      // Weir Mail and the Task List stay where they are after an unlock. Only Reservoir goes back to its home screen.
+      // Weir Mail and the Task List stay where they are after waking. Only Reservoir goes back to its home screen.
       if (!appRoot) goHomeRef.current();
       setTimeout(() => { if (UPDATE_STATE.check) UPDATE_STATE.check(); }, 600);
     };
@@ -10232,7 +10233,7 @@ function ReservoirTeam({ auth }) {
                           children: jsx(CHROME.kind === "signout" ? desktop && !appRoot ? BsHouseFill : L_LogOut : appRoot && (CHROME.onBack === appRootBack || (CHROME.onBack && CHROME.onBack.root)) ? L_LogOut : L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white })
                         }, `chromeback-${CHROME.kind}`),
                         
-                        confirmOut && jsx(DialogFrame, { stripe: DANGER_RED, onDismiss: () => setConfirmOut(false), buttons: [], submit: { headline: "Confirm to *Sign Out*", aria: "Confirm sign out", onClick: () => { setConfirmOut(false); signOut(auth.account); } }, children: [
+                        confirmOut && jsx(DialogFrame, { stripe: DANGER_RED, onDismiss: () => setConfirmOut(false), buttons: [], submit: { headline: "Confirm to *Sign Out*", aria: "Confirm sign out", onClick: () => { setConfirmOut(false); signOut(); } }, children: [
                           jsx("div", { style: DIALOG.title, children: "Sign Out" }),
                           jsx("span", { style: DIALOG.text, children: "You are about to sign out of Reservoir." })
                         ] }, "chromeout"),
@@ -10335,13 +10336,14 @@ var msalLoaded = null;
 
 async function loadMsal() {
   if (!msalLoaded) {
-    msalLoaded = import("@azure/msal-browser").then((lib) => ({
-      lib,
-      app: new lib.PublicClientApplication({
+    msalLoaded = import("@azure/msal-browser").then(async (lib) => {
+      const app = new lib.PublicClientApplication({
         auth: { clientId: MSAL_CLIENT_ID, authority: `https://login.microsoftonline.com/${MSAL_TENANT_ID}`, redirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), postLogoutRedirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), navigateToLoginRequestUrl: false },
         cache: { cacheLocation: "localStorage" }
-      })
-    }));
+      });
+      await app.initialize();
+      return { lib, app };
+    });
   }
   return msalLoaded;
 }
@@ -10365,108 +10367,106 @@ if (SIGNIN_POPUP) import("@azure/msal-browser/redirect-bridge").then((m) => m.br
 
 var SIGN_IN_REQUEST = { scopes: [MSAL_API_SCOPE], extraScopesToConsent: ["User.Read"], prompt: "select_account" };
 
+// Sign in. Microsoft is asked once per device. That sign in starts a Reservoir session on the Worker, and the app then holds its own session on the device for 30 days from the last use, renewed on every use. Nothing after the first sign in asks Microsoft again.
+var SESSION_KEY = "reservoir-session" + (typeof window !== "undefined" && window.RSV_API ? "-sandbox" : "");
+
+var SLEEP_KEY = "reservoir-asleep";
+
+var SLEEP_AFTER_MS = 30 * 60 * 1000;
+
+var SESSION_LIFE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function sessionRead() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    return s && s.token ? s : null;
+  } catch (e) { return null; }
+}
+
+function sessionWrite(s) {
+  try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage may be blocked */ }
+}
+
+function sleepRead() {
+  try { return localStorage.getItem(SLEEP_KEY) === "1"; } catch (e) { return false; }
+}
+
+function sleepWrite(on) {
+  try { if (on) localStorage.setItem(SLEEP_KEY, "1"); else localStorage.removeItem(SLEEP_KEY); } catch (e) { /* storage may be blocked */ }
+}
+
+// Turns a finished Microsoft sign in into a Reservoir session on this device.
+async function sessionBegin(account) {
+  const { app } = await loadMsal();
+  const t = await app.acquireTokenSilent({ scopes: [MSAL_API_SCOPE], account });
+  const res = await fetch(`${FLEET_API_URL}/api/session/start`, { method: "POST", headers: { Authorization: `Bearer ${t.accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ ua: navigator.userAgent }) });
+  if (!res.ok) throw new Error(`The server answered ${res.status}`);
+  const j = await res.json();
+  sessionWrite({ token: j.token, name: j.name, email: j.email, tier: j.tier });
+  idleWrite(Date.now());
+  sleepWrite(false);
+}
+
 async function startSignIn() {
-  try { localStorage.removeItem("reservoir-locked"); } catch (e) { /* ignore */ }
   ppeAdvancePick();
   rsvStart();
   const { app } = await loadMsal();
   const desk = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
   if (!desk || pushStandalone()) return app.loginRedirect(SIGN_IN_REQUEST);
+  let result;
   try {
-    const result = await app.loginPopup(SIGN_IN_REQUEST);
-    if (result && result.account) app.setActiveAccount(result.account);
-    idleWrite(Date.now());
-    dayWrite();
-    window.location.reload();
-    return;
+    result = await app.loginPopup(SIGN_IN_REQUEST);
   } catch (e) {
     if (/user_cancelled/.test(String(e && e.errorCode || ""))) return;
     return app.loginRedirect(SIGN_IN_REQUEST);
   }
-}
-
-// Microsoft says a real sign in is needed: drop the lock, so the passkey screen never follows the Microsoft sign in, and go straight to Microsoft. One try a minute so it can never loop.
-function msGoSignIn() {
-  unlockStore(UNLOCK_LOCKED, "");
   try {
-    const last = Number(sessionStorage.getItem("reservoirAutoSignIn") || 0);
-    if (Date.now() - last < 60000) return;
-    sessionStorage.setItem("reservoirAutoSignIn", String(Date.now()));
-  } catch (e) { /* ignore */ }
-  startSignIn().catch(() => {});
+    await sessionBegin(result.account);
+  } catch (e) {
+    try { sessionStorage.setItem("reservoirSignInFailed", "1"); } catch (x) { /* ignore */ }
+  }
+  window.location.reload();
 }
 
-async function signOut(account) {
-  const { app } = await loadMsal();
-  await app.clearCache({ account });
+// Ends this device's session on the Worker and on the device, then returns to the sign in screen.
+async function signOut() {
+  const s = sessionRead();
+  if (s) { try { await fetch(`${FLEET_API_URL}/api/session/end`, { method: "POST", headers: { Authorization: `Bearer ${s.token}` } }); } catch (e) { /* the device session is removed below either way */ } }
+  sessionWrite(null);
+  sleepWrite(false);
+  idleWrite(0);
+  try { const { app } = await loadMsal(); if (app.clearCache) await app.clearCache(); } catch (e) { /* nothing cached */ }
   let back = window.location.origin + (window.RSV_API ? "/sandbox" : "");
   try { const st = rsvStart(); if (st === "mail") back += "/weir"; } catch (e) { }
   window.location.replace(back);
 }
 
-function tierFromClaims(claims) {
-  const roles = Array.isArray(claims && claims.roles) ? claims.roles : [];
-  return ["T1", "T2", "T3", "T4", "T5"].find((t) => roles.includes(t)) || null;
-}
+// The one place that knows the session is gone. The app registers what to do about it.
+var SESSION_DEAD = null;
 
-// Renews the Microsoft session quietly and reads the role again. "out" only when Microsoft says a real sign in is needed (about 24 hours on, or access removed). A dropped signal never signs anyone out.
-async function refreshSession() {
-  try {
-    const { lib, app } = await loadMsal();
-    const account = app.getActiveAccount() || app.getAllAccounts()[0];
-    if (!account) return { state: "out" };
-    try {
-      const r = await app.acquireTokenSilent({ scopes: [MSAL_API_SCOPE], account, forceRefresh: true });
-      return { state: "ok", account: r.account || account, claims: r.idTokenClaims || (r.account || account).idTokenClaims || {} };
-    } catch (e) {
-      if (e instanceof lib.InteractionRequiredAuthError) return { state: "out" };
-      return { state: "offline" };
+function watchSession() {
+  if (typeof window === "undefined" || !window.fetch || window.__rsvWatch) return;
+  window.__rsvWatch = true;
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const res = await real(input, init);
+    if (res.status === 401 && SESSION_DEAD) {
+      try {
+        const h = init && init.headers || input && input.headers || {};
+        const sent = typeof h.get === "function" ? h.get("Authorization") : h.Authorization || h.authorization || "";
+        const s = sessionRead();
+        if (s && sent === `Bearer ${s.token}`) SESSION_DEAD();
+      } catch (e) { /* not a Reservoir call */ }
     }
-  } catch (e) {
-    return { state: "offline" };
-  }
+    return res;
+  };
 }
 
-let apiTokenPending = null;
-
+// Every call to the Worker carries the session of this device.
 export async function getApiToken() {
   if (PREVIEW_BYPASS_AUTH) return "";
-  if (!apiTokenPending) apiTokenPending = fetchApiToken().finally(() => {
-    apiTokenPending = null;
-  });
-  return apiTokenPending;
-}
-
-// Quiet renewal can time out on a phone when Safari blocks the hidden Microsoft frame. Try again once, then do one visible renewal (at most once every five minutes) rather than failing every screen.
-async function fetchApiToken() {
-  const { lib, app } = await loadMsal();
-  const account = app.getActiveAccount() || app.getAllAccounts()[0];
-  const redirect = async () => {
-    await app.acquireTokenRedirect({ scopes: [MSAL_API_SCOPE], account });
-    return "";
-  };
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      return (await app.acquireTokenSilent({ scopes: [MSAL_API_SCOPE], account })).accessToken;
-    } catch (e) {
-      if (e instanceof lib.InteractionRequiredAuthError) return redirect();
-      if (!/timed_out|timeout/i.test(String(e && e.errorCode || "") + " " + String(e && e.message || ""))) throw e;
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
-    }
-  }
-  let last = 0;
-  try {
-    last = Number(sessionStorage.getItem("reservoirTokenRedirect") || 0);
-  } catch (e) {
-  }
-  if (Date.now() - last > 300000) {
-    try {
-      sessionStorage.setItem("reservoirTokenRedirect", String(Date.now()));
-    } catch (e) {
-    }
-    return redirect();
-  }
-  throw new Error("Microsoft could not renew your sign in. Close and reopen the app.");
+  const s = sessionRead();
+  return s ? s.token : "";
 }
 
 function applyAccess(tier, name) {
@@ -10672,123 +10672,7 @@ if (typeof window !== "undefined" && window.fetch && !window.__reservoirViewAsFe
   };
 }
 
-// Idle sign out (currently off). The time is kept on the phone as a clock time, so it still counts while the app is closed or frozen in the background, and it is checked again the moment the app opens or comes back to the front.
-// The app blurs after IDLE_LIMIT_MS without a touch. With device unlock turned on, the face or fingerprint check lifts the blur and the person carries on where they were. Without it, the person is signed out and signs in with Microsoft again. Anyone without device unlock also signs in fresh after midnight, Melbourne time. The idle screen is the sign in screen without the Microsoft button.
-var IDLE_LIMIT_MS = 15 * 60 * 1000;
-
-// On a desktop or laptop the person signs in once for the day (the midnight rule still applies), so there is no idle limit. Only phones and tablets use the 15 minute limit.
-function onDesktop() {
-  try {
-    return !/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent || "") && !(navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || ""));
-  } catch (e) { return false; }
-}
-
-function idleLimit() {
-  return onDesktop() ? Infinity : IDLE_LIMIT_MS;
-}
-
-var UNLOCK_FLAG = "reservoir-device-unlock";
-
-var UNLOCK_CRED = "reservoir-device-cred";
-
-var UNLOCK_LOCKED = "reservoir-locked";
-
-var SIGNIN_DAY = "reservoir-signin-day";
-
-function unlockLocal(k) {
-  try { return localStorage.getItem(k) || ""; } catch (e) { return ""; }
-}
-
-function unlockStore(k, v) {
-  try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* storage may be blocked */ }
-}
-
-var unlockEnabled = () => unlockLocal(UNLOCK_FLAG) === "2" && !!unlockLocal(UNLOCK_CRED);
-
-function melbDay() {
-  try { return new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }); } catch (e) { return new Date().toISOString().slice(0, 10); }
-}
-
-function dayWrite() {
-  unlockStore(SIGNIN_DAY, melbDay());
-}
-
-function dayStale() {
-  const d = unlockLocal(SIGNIN_DAY);
-  return !!d && d !== melbDay() && !unlockEnabled();
-}
-
-var pkB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-var pkBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
-
-async function unlockSupported() {
-  try {
-    return !!(window.PublicKeyCredential && window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
-  } catch (e) {
-    return false;
-  }
-}
-
-async function unlockChallenge(kind) {
-  const r = await polFetch("/api/passkey/challenge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
-  return r.json();
-}
-
-async function unlockTurnOn(name, email) {
-  const c = await unlockChallenge("create");
-  const uid = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(email || "user").toLowerCase())));
-  const cred = await navigator.credentials.create({ publicKey: {
-    challenge: pkBytes(c.challenge),
-    rp: { name: "Reservoir", id: window.location.hostname },
-    user: { id: uid, name: email || "user", displayName: name || email || "user" },
-    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "required", requireResidentKey: true },
-    timeout: 60000,
-    attestation: "none"
-  } });
-  const resp = cred.response;
-  const body = { credentialId: pkB64(cred.rawId), publicKey: pkB64(resp.getPublicKey()), alg: resp.getPublicKeyAlgorithm(), clientDataJSON: pkB64(resp.clientDataJSON) };
-  await polFetch("/api/passkey/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  unlockStore(UNLOCK_CRED, body.credentialId);
-  unlockStore(UNLOCK_FLAG, "2");
-}
-
-// The phone offers the passkey it holds for Reservoir. Nothing is named in advance, so there is no ID to mismatch.
-var unlockCache = null;
-
-var unlockWarming = null;
-
-function unlockWarm() {
-  if (unlockCache && Date.now() - unlockCache.at < 10 * 60 * 1000) return Promise.resolve(unlockCache);
-  if (unlockWarming) return unlockWarming;
-  unlockWarming = (async () => {
-    try {
-      await getApiToken();
-      const c = await unlockChallenge("get");
-      unlockCache = { challenge: c.challenge, at: Date.now() };
-    } finally {
-      unlockWarming = null;
-    }
-    return unlockCache;
-  })();
-  return unlockWarming;
-}
-
-async function unlockCheck(signal) {
-  const c = unlockCache && Date.now() - unlockCache.at < 14 * 60 * 1000 ? unlockCache : await unlockWarm();
-  const a = await navigator.credentials.get({ publicKey: {
-    challenge: pkBytes(c.challenge),
-    rpId: window.location.hostname,
-    userVerification: "required",
-    timeout: 60000
-  }, signal });
-  if (unlockCache === c) unlockCache = null;
-  const r = a.response;
-  const body = JSON.stringify({ credentialId: pkB64(a.rawId), clientDataJSON: pkB64(r.clientDataJSON), authenticatorData: pkB64(r.authenticatorData), signature: pkB64(r.signature) });
-  return () => polFetch("/api/passkey/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body });
-}
-
+// Sleep. After 30 minutes without a touch the app shows the tap to unlock screen. The time is kept on the phone as a clock time, so it still counts while the app is closed or frozen in the background. A tap opens the app again where the person was.
 var IDLE_KEY = "reservoir-last-active";
 
 function idleRead() {
@@ -10834,7 +10718,6 @@ function OnboardScreen({ auth, onDone }) {
       const fresh = !onboardDone();
       const onDesk = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
       if ((!onDesk || rsvStart() === "mail") && pushSupported() && (fresh || PUSH_FAILED || Notification.permission !== "granted")) list.push("push");
-      if (fresh && await unlockSupported() && !unlockEnabled()) list.push("bio");
       if (!live) return;
       if (!list.length) { onboardMark(); onDone(); return; }
       setSteps(list);
@@ -10842,10 +10725,9 @@ function OnboardScreen({ auth, onDone }) {
     return () => { live = false; };
   }, []);
   const step = steps ? steps[i] : "";
-  const [bioOn, setBioOn] = useState(false);
   const [, setTick] = useState(0);
   const denied = step === "push" && typeof Notification !== "undefined" && Notification.permission === "denied";
-  const ok = step === "push" ? push.status === "on" && typeof Notification !== "undefined" && Notification.permission === "granted" && !PUSH_FAILED : bioOn;
+  const ok = step === "push" ? push.status === "on" && typeof Notification !== "undefined" && Notification.permission === "granted" && !PUSH_FAILED : false;
   useEffect(() => {
     const back = () => {
       if (document.visibilityState !== "visible") return;
@@ -10856,7 +10738,7 @@ function OnboardScreen({ auth, onDone }) {
     window.addEventListener("focus", back);
     return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
   }, [push.status]);
-  const next = () => { setNote(""); setBioOn(false); if (!steps || i + 1 >= steps.length) { onboardMark(); onDone(); } else setI(i + 1); };
+  const next = () => { setNote(""); if (!steps || i + 1 >= steps.length) { onboardMark(); onDone(); } else setI(i + 1); };
   useEffect(() => {
     if (!ok || !steps) return void 0;
     const t = setTimeout(next, 3000);
@@ -10871,24 +10753,17 @@ function OnboardScreen({ auth, onDone }) {
       await push.enable();
       if (PUSH_FAILED && typeof Notification !== "undefined" && Notification.permission === "granted") { const g = await pushLaunchCheck(); if (g) PUSH_FAILED = false; else setNote("Reservoir still cannot reach this phone. Check the settings above, then tap the shield again."); }
       setTick((t) => t + 1);
-    } else {
-      try { await unlockTurnOn(auth.name, auth.account && auth.account.username); idleWrite(Date.now()); setBioOn(true); }
-      catch (e) { setNote("That did not turn on. Tap the shield to try again."); }
     }
     setBusy(false);
   };
-  const copy = step === "push"
-    ? { headline: "Turn on\n*Notifications*", label: "Stay informed", title: "Please turn on notifications", line: "Hit the red shield to turn on notifications", text: "You will only receive notifications Monday to Friday, during business hours, on the days you are working." }
-    : { headline: "Turn on\n*Biometrics*", label: "Stay secure", title: "Unlock with face or fingerprint", line: "Hit the red shield to turn on face or fingerprint", text: "Reservoir will open with your face or fingerprint when you have been away." };
+  const copy = { headline: "Turn on\n*Notifications*", label: "Stay informed", title: "Please turn on notifications", line: "Hit the red shield to turn on notifications", text: "You will only receive notifications Monday to Friday, during business hours, on the days you are working." };
   const tone = ok ? RXD.spareGreen : DANGER_RED;
   const shield = jsx("button", { type: "button", onClick: tap, disabled: busy, "aria-label": ok ? "Turned on" : "Turn on", style: { position: "absolute", top: RXD_GAP, right: 18, width: 36, height: 36, border: 0, padding: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "flex-end", cursor: "pointer", zIndex: 2 }, children: jsx(ok ? BsShieldFillCheck : BsShieldFill, { size: 28, color: tone }) });
   const body = { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink };
-  const skip = step === "bio" && !ok ? jsx("div", { style: { display: "flex", justifyContent: "flex-end" }, children: jsxs("button", { type: "button", onClick: next, "aria-label": "Skip biometrics", style: { display: "flex", alignItems: "center", gap: 4, border: 0, backgroundColor: "transparent", padding: "0 0 0 8px", margin: `${RXD_GAP}px 0 0`, fontFamily: ALLER_FONT, fontSize: 14, color: RXD.grey, cursor: "pointer" }, children: ["Skip biometrics", jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey })] }) }) : null;
   return jsxs("div", { style: { minHeight: "100dvh", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", backgroundColor: RXD.ground }, children: [
     jsx(RxDPage, { onBack: null, headline: copy.headline, children: jsxs("div", { style: { position: "relative" }, children: [shield, jsxs(RxDCard, { label: copy.label, headline: `*${copy.title}*`, ruleColor: tone, accentColor: tone, children: [
       jsx("div", { style: { ...body, margin: `${RXD_GAP}px 0 0` }, children: ok ? "Turned on" : denied ? "Notifications are blocked in your phone settings. Turn them on there to continue with Reservoir." : step === "push" && PUSH_FAILED ? "Reservoir cannot reach this phone. Open your phone settings, then Apps, Reservoir, Notifications, and turn them on. Make sure battery saver is not limiting Reservoir, then tap the red shield." : copy.line }),
       jsx("div", { style: { ...body, color: RXD.grey, margin: `${RXD_GAP}px 0 0` }, children: note || copy.text }),
-      skip
     ] })] }) }),
     jsx(RxDBlocks, { flip: true, scale: 1.07, style: { bottom: -40, right: -37, zIndex: 3 } })
   ] });
@@ -10897,8 +10772,7 @@ function OnboardScreen({ auth, onDone }) {
 function ReservoirApp() {
   const [auth, setAuth] = useState({ status: "loading" });
   const [viewAs, setViewAs] = useState(null);
-  const [locked, setLocked] = useState(() => unlockLocal(UNLOCK_LOCKED) === "1" && unlockEnabled());
-  const [offer, setOffer] = useState({ show: false, busy: false, note: "" });
+  const [asleep, setAsleep] = useState(() => !PREVIEW_BYPASS_AUTH && sleepRead() && !!sessionRead());
   const [onboarded, setOnboarded] = useState(() => PREVIEW_BYPASS_AUTH || onboardDone() && !pushBlocked());
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH) return void 0;
@@ -10919,136 +10793,115 @@ function ReservoirApp() {
     document.addEventListener("visibilitychange", run);
     return () => { alive = false; document.removeEventListener("visibilitychange", run); };
   }, [auth.status, onboarded]);
-  const lastRefresh = useRef(0);
-  const authRef = useRef(auth);
-  authRef.current = auth;
   useAutoUpdate();
-  const endSession = async () => {
-    unlockStore(UNLOCK_LOCKED, "");
-    unlockStore(SIGNIN_DAY, "");
+  // The Worker no longer knows this device (30 days unused, or the session was removed): back to the Microsoft sign in.
+  const sessionGone = () => {
+    sessionWrite(null);
+    sleepWrite(false);
     idleWrite(0);
-    try {
-      const { app } = await loadMsal();
-      if (app.clearCache) await app.clearCache();
-    } catch (e) {
-    }
-    setLocked(false);
+    setAsleep(false);
     setViewAs(null);
     setAuth({ status: "out" });
   };
-  const unlockCtl = useRef(null);
-  const unlockAt = useRef(0);
-  const stopUnlock = () => {
-    if (unlockCtl.current) {
-      try { unlockCtl.current.abort(); } catch (e) { /* already finished */ }
-      unlockCtl.current = null;
-    }
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH) return void 0;
+    SESSION_DEAD = sessionGone;
+    watchSession();
+    return () => { SESSION_DEAD = null; };
+  }, []);
+  // A tap on the sleep screen opens the app straight away. No Microsoft, no fingerprint.
+  const wake = () => {
+    sleepWrite(false);
+    idleWrite(Date.now());
+    setAsleep(false);
+    try { window.dispatchEvent(new Event("reservoir-unlocked")); } catch (e) { /* ignore */ }
   };
-  const unlockByTap = useRef(false);
-  const [unlockFail, setUnlockFail] = useState(false);
-  const tryUnlock = async (force) => {
-    // Only the person tapping the screen may restart a check. Focus and visibility events never abort or repeat one, and nothing starts once the screen is unlocked.
-    if (force !== true && (unlockCtl.current || unlockLocal(UNLOCK_LOCKED) !== "1")) return;
-    // A check the person started by tapping is never cancelled or doubled. Cancelling a passkey request on iPhone can leave its sheet stuck on screen after the screen has already unlocked.
-    if (force === true && unlockCtl.current && unlockByTap.current) return;
-    // The phone refuses a passkey request until the person has touched the page. Before that, wait for the tap instead of leaving a request hanging that nobody can see.
-    if (force !== true && typeof navigator !== "undefined" && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
-    stopUnlock();
-    const ctl = new AbortController();
-    unlockCtl.current = ctl;
-    unlockByTap.current = force === true;
-    unlockAt.current = Date.now();
-    try {
-      const verify = await unlockCheck(ctl.signal);
-      if (unlockCtl.current !== ctl) return;
-      unlockCtl.current = null;
-      unlockByTap.current = false;
-      unlockStore(UNLOCK_LOCKED, "");
-      idleWrite(Date.now());
-      setUnlockFail(false);
-      setLocked(false);
-      try { window.dispatchEvent(new Event("reservoir-unlocked")); } catch (e) { /* ignore */ }
-      verify().then(() => { unlockWarm().catch(() => {}); }, (err) => {
-        if (err instanceof TypeError) return;
-        unlockStore(UNLOCK_LOCKED, "1");
-        setLocked(true);
-      });
-    } catch (e) {
-      if (unlockCtl.current === ctl) { unlockCtl.current = null; unlockByTap.current = false; setUnlockFail(true); }
-    }
-  };
-  const doRefresh = async (force) => {
+  useEffect(() => {
     if (PREVIEW_BYPASS_AUTH) return;
-    const cur = authRef.current;
-    if (cur.status !== "in" || !cur.account) return;
-    if (!force && Date.now() - lastRefresh.current < 30 * 60 * 1000) return;
-    lastRefresh.current = Date.now();
-    const r = await refreshSession();
-    if (r.state === "out") {
-      try {
-        const { app } = await loadMsal();
-        if (app.clearCache) await app.clearCache();
-      } catch (e) {
-      }
-      setLocked(false);
-      setAuth({ status: "out" });
-      msGoSignIn();
-      return;
-    }
-    if (r.state !== "ok") return;
-    const claims = r.claims || {};
-    const tier = tierFromClaims(claims);
-    setAuth((a) => a.status === "in" && (a.tier !== tier || r.account !== a.account) ? { ...a, tier, name: claims.name || a.name, account: r.account || a.account } : a);
-  };
-  useEffect(() => {
-    if (auth.status === "in") doRefresh(true);
-  }, [auth.status]);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !locked || auth.status !== "in") return void 0;
     let live = true;
-    refreshSession().then((r) => {
-      if (!live || r.state !== "out") return;
-      loadMsal().then(({ app }) => app.clearCache && app.clearCache()).catch(() => {});
-      setLocked(false);
-      setAuth({ status: "out" });
-      msGoSignIn();
-    });
+    (async () => {
+      try {
+        if (sessionStorage.getItem("reservoirSignInFailed")) {
+          sessionStorage.removeItem("reservoirSignInFailed");
+          if (live) setAuth({ status: "error" });
+          return;
+        }
+        let s = sessionRead();
+        if (!s) {
+          // Only a device with no session meets Microsoft: finish a sign in that has just come back, or turn a Microsoft sign in the old app left behind into a session without asking again.
+          const { app } = await loadMsal();
+          const result = await app.handleRedirectPromise();
+          const account = result && result.account || app.getAllAccounts()[0] || null;
+          if (account) {
+            try {
+              app.setActiveAccount(account);
+              await sessionBegin(account);
+              s = sessionRead();
+            } catch (e) {
+              console.error("Session could not start", e);
+              if (result && result.account) { if (live) setAuth({ status: "error" }); return; }
+            }
+          }
+        }
+        if (!s) {
+          if (live) setAuth({ status: "out" });
+          return;
+        }
+        if (/[#?&](code|error)=/.test(window.location.hash + window.location.search)) {
+          // Microsoft sent the person back after asking for OneDrive permission. The answer is read and ignored here.
+          try { const { app } = await loadMsal(); await app.handleRedirectPromise(); } catch (e) { /* ignore */ }
+        }
+        const last = idleRead();
+        if (last && Date.now() - last > SESSION_LIFE_MS) {
+          sessionWrite(null);
+          sleepWrite(false);
+          idleWrite(0);
+          if (live) setAuth({ status: "out" });
+          return;
+        }
+        if (sleepRead() || last && Date.now() - last > SLEEP_AFTER_MS) {
+          sleepWrite(true);
+          if (live) setAsleep(true);
+        } else if (!last) idleWrite(Date.now());
+        if (live) setAuth({ status: "in", tier: s.tier, name: s.name || "", account: { username: s.email, name: s.name || "" } });
+      } catch (e) {
+        console.error("Sign in failed", e);
+        if (live) setAuth({ status: "error" });
+      }
+    })();
     return () => { live = false; };
-  }, [auth.status]);
+  }, []);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return void 0;
-    const onVis = () => {
-      if (document.visibilityState === "visible") doRefresh(false);
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
+    if (PREVIEW_BYPASS_AUTH || auth.status !== "loading") return void 0;
+    const t = setTimeout(() => setAuth((a) => a.status === "loading" ? { status: "error" } : a), 20000);
+    return () => clearTimeout(t);
   }, [auth.status]);
+  // Asks the Worker about this device once the app is open. A removed session is found here and not on the person's first tap.
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return;
+    polFetch("/api/session/me").catch(() => {});
+  }, [auth.status]);
+  // Sleep. The clock only runs while the app is hidden or closed: while it is on screen a steady tick keeps the last active time fresh.
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return void 0;
     let lastWrite = 0;
     const touch = () => {
-      if (unlockLocal(UNLOCK_LOCKED) === "1") return;
+      if (sleepRead()) return;
       const n = Date.now();
       if (n - lastWrite > 5000) {
         lastWrite = n;
         idleWrite(n);
       }
     };
-    const check = async () => {
-      if (dayStale()) {
-        await endSession();
-        return;
-      }
-      if (unlockLocal(UNLOCK_LOCKED) === "1") return;
-      if (unlockEnabled() && document.visibilityState === "visible") unlockWarm().catch(() => {});
+    const check = () => {
+      if (sleepRead()) return;
       const last = idleRead();
-      if (!last || Date.now() - last <= idleLimit()) return;
-      if (unlockEnabled()) {
-        unlockStore(UNLOCK_LOCKED, "1");
-        setLocked(true);
-        return;
+      if (!last) return;
+      if (Date.now() - last > SESSION_LIFE_MS) { sessionGone(); return; }
+      if (Date.now() - last > SLEEP_AFTER_MS) {
+        sleepWrite(true);
+        setAsleep(true);
       }
-      await endSession();
     };
     const onBack = () => {
       if (document.visibilityState === "visible") check();
@@ -11059,13 +10912,12 @@ function ReservoirApp() {
     document.addEventListener("visibilitychange", onBack);
     window.addEventListener("focus", onBack);
     window.addEventListener("pageshow", onBack);
-    // While the app is on screen the idle clock never runs: a steady foreground tick keeps the last active time fresh. A long gap between ticks means the app was hidden or frozen, so the normal check runs instead.
     let lastTick = Date.now();
     const tick = () => {
       const n = Date.now();
       const steady = n - lastTick < 30000;
       lastTick = n;
-      if (steady && document.visibilityState === "visible" && unlockLocal(UNLOCK_LOCKED) !== "1" && !dayStale()) {
+      if (steady && document.visibilityState === "visible" && !sleepRead()) {
         idleWrite(n);
         return;
       }
@@ -11080,119 +10932,18 @@ function ReservoirApp() {
       clearInterval(timer);
     };
   }, [auth.status]);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "loading") return void 0;
-    const t = setTimeout(() => setAuth((a) => a.status === "loading" ? { status: "error" } : a), 20000);
-    return () => clearTimeout(t);
-  }, [auth.status]);
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      if (PREVIEW_BYPASS_AUTH) {
-        setAuth({ status: "in", tier: PREVIEW_ROLE, name: PREVIEW_NAME, account: null });
-        return;
-      }
-      try {
-        const { app } = await loadMsal();
-        await app.initialize();
-        const result = await app.handleRedirectPromise();
-        const account = result && result.account || app.getAllAccounts()[0] || null;
-        if (!account) {
-          if (live) setAuth({ status: "out" });
-          return;
-        }
-        const lastSeen = idleRead();
-        if (!(result && result.account) && dayStale()) {
-          idleWrite(0);
-          unlockStore(UNLOCK_LOCKED, "");
-          unlockStore(SIGNIN_DAY, "");
-          if (app.clearCache) await app.clearCache();
-          if (live) setAuth({ status: "out" });
-          return;
-        }
-        if (result && result.account) dayWrite();
-        else if (!unlockLocal(SIGNIN_DAY)) dayWrite();
-        if (!(result && result.account) && lastSeen && Date.now() - lastSeen > idleLimit() && unlockEnabled()) {
-          unlockStore(UNLOCK_LOCKED, "1");
-          if (live) setLocked(true);
-        } else if (!(result && result.account) && lastSeen && Date.now() - lastSeen > idleLimit()) {
-          idleWrite(0);
-          if (app.clearCache) await app.clearCache();
-          if (live) setAuth({ status: "out" });
-          return;
-        }
-        app.setActiveAccount(account);
-        const claims = account.idTokenClaims || {};
-        const tier = tierFromClaims(claims);
-        if (live) setAuth({ status: "in", tier, name: claims.name || account.name || "", account });
-      } catch (e) {
-        console.error("Sign in failed", e);
-        if (live) setAuth({ status: "error" });
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "in" || !auth.tier || unlockEnabled() || !onboarded) return void 0;
-    let live = true;
-    (async () => {
-      if (!(await unlockSupported()) || !live) return;
-      try { if (sessionStorage.getItem("reservoirUnlockOffer")) return; } catch (e) { /* ignore */ }
-      setOffer({ show: true, busy: false, note: "" });
-    })();
-    return () => { live = false; };
-  }, [auth.status, auth.tier, onboarded]);
-  const turnOn = async () => {
-    setOffer({ show: true, busy: true, note: "" });
-    try {
-      await unlockTurnOn(auth.name, auth.account && auth.account.username);
-      idleWrite(Date.now());
-      setOffer({ show: false, busy: false, note: "" });
-    } catch (e) {
-      setOffer({ show: true, busy: false, note: `That did not turn on. ${String(e && e.message || e).slice(0, 140)}` });
-    }
-  };
-  const notNow = () => {
-    try { sessionStorage.setItem("reservoirUnlockOffer", "1"); } catch (e) { /* ignore */ }
-    setOffer({ show: false, busy: false, note: "" });
-  };
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "in" || !locked) return void 0;
-    tryUnlock();
-    const onShow = () => {
-      if (document.visibilityState === "visible") tryUnlock();
-      else stopUnlock();
-    };
-    const onFocus = () => tryUnlock();
-    document.addEventListener("visibilitychange", onShow);
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("pageshow", onFocus);
-    return () => {
-      document.removeEventListener("visibilitychange", onShow);
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("pageshow", onFocus);
-      stopUnlock();
-    };
-  }, [locked, auth.status]);
   if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
-  if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut(auth.account) });
+  if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
   if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
   const viewing = auth.status === "in" && auth.tier === "T1" && viewAs ? viewAs : null;
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;
   applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");
-  if (auth.status === "in" && !locked && !onboarded) return jsx(OnboardScreen, { auth, onDone: () => setOnboarded(true) });
+  if (auth.status === "in" && !asleep && !onboarded) return jsx(OnboardScreen, { auth, onDone: () => setOnboarded(true) });
   const team = jsx(ReservoirTeam, { key: `${auth.status === "in" ? "in" : "out"}:${viewing ? viewing.email : ""}`, auth: { signedIn: auth.status === "in" } });
-  const blur = auth.status === "in" && locked ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignIn, { onUnlock: () => tryUnlock(true), msFallback: unlockFail, onSignIn: () => { endSession().then(() => msGoSignIn()); } }) }) : null;
-  const ask = offer.show && !locked ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 80, fontFamily: FONT }, children: jsx(DialogFrame, { buttons: [{ label: "Not now", onClick: notNow, disabled: offer.busy }, { label: "Turn on", onClick: turnOn, disabled: offer.busy }], children: [
-    jsx("div", { style: DIALOG.title, children: "Unlock with face or fingerprint" }),
-    jsx("div", { style: DIALOG.text, children: "Reservoir blurs when you are away and opens again with your face or fingerprint. Without it, you sign in with Microsoft again." }),
-    offer.note && jsx("div", { style: DIALOG.text, children: offer.note })
-  ] }) }) : null;
-  if (!blur && !ask) return team;
-  return jsxs(React.Fragment, { children: [team, blur, ask] });
+  const sleep = auth.status === "in" && asleep ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignIn, { onUnlock: wake }) }) : null;
+  if (!sleep) return team;
+  return jsxs(React.Fragment, { children: [team, sleep] });
 }
 
 
