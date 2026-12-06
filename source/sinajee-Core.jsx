@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.04-v2
+// sinajee-Core-2026.12.07-v1
+// log sinajee-Core-2026.12.07-v1: Leave Requests Upcoming card, Leave Sync report
 // log sinajee-Core-2026.12.04-v2: Sign in rebuilt: Microsoft once per device, 30 day device session, 30 minute sleep screen with tap to unlock
 // log sinajee-Core-2026.12.04-v1: Summer hours notice
 // log sinajee-Core-2026.12.03-v5: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after

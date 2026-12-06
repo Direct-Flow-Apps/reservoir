@@ -1,4 +1,6 @@
-// sinajee-WorkplaceCulture-2026.12.03-v1
+// sinajee-WorkplaceCulture-2026.12.07-v2
+// log sinajee-WorkplaceCulture-2026.12.07-v2: Leave Requests Upcoming card, Leave Sync report
+// log sinajee-WorkplaceCulture-2026.12.07-v1: Leave Requests shows approved leave not yet paid in its own Upcoming card above History
 // log sinajee-WorkplaceCulture-2026.12.03-v1: Reason for Leave on short notice annual leave
 // log sinajee-WorkplaceCulture-2026.12.02-v3: Declined leave history shows acknowledged
 // log sinajee-WorkplaceCulture-2026.12.02-v2: Declined leave reason, acknowledge pop up, Worker number on Development
@@ -6,7 +8,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ACCESS, ALLER_FONT, ActionRow, BsEye, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, DANGER_RED, DFP_LOGO_SRC, DIALOG, DOW, DialogFrame, Download, FONT, GamesIcon, ICON, ICON_BG_STYLE, IconButton, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PAGE_BODY, PDF_FLOAT, PEOPLE_CHANGES_TILES, PEOPLE_CULTURE_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RepairsCard, ReportDetail, ReportRow, RxDAccentCtx, RxDBtnRow, RxDCard, RxDFField, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqArea, RxDRqSelect, RxDSend, RxDTpBar, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, SentNote, ServiceConfirm, SmallButton, SubmittedPopup, TYPE, TopBar, Upload, X, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, cardStyle, fleetLabel, fmtDMY, fmtPhone, jsx, jsxs, launchStatus, leaveLabel, loadPdfJs, openCardPhoto, openReceipt, parseISO, polFetch, policyDotDate, policyPdfUrl, ppeSim, preferredFull, profileApi, properCase, rcEyes, rcItems, receiptSendXeroAll, receiptStatusSave, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rowOf, rxdRqField, savePayslipPdf, todayISO, vehicleOfficeUpdates, vehicleReportsPending } from "./sinajee-Core.jsx";
+import { ACCESS, ALLER_FONT, ActionRow, BsEye, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, DANGER_RED, DFP_LOGO_SRC, DIALOG, DOW, DialogFrame, Download, FONT, GamesIcon, ICON, ICON_BG_STYLE, IconButton, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PAGE_BODY, PDF_FLOAT, PEOPLE_CHANGES_TILES, PEOPLE_CULTURE_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RepairsCard, ReportDetail, ReportRow, RxDAccentCtx, RxDBtnRow, RxDCard, RxDFField, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqArea, RxDRqSelect, RxDSend, RxDTpBar, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, SentNote, ServiceConfirm, SmallButton, SubmittedPopup, TYPE, TopBar, Upload, X, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, cardStyle, fleetLabel, fmtDMY, fmtPhone, jsx, jsxs, launchStatus, leaveLabel, loadPdfJs, openCardPhoto, openReceipt, parseISO, polFetch, policyDotDate, policyPdfUrl, ppeSim, preferredFull, profileApi, properCase, rcEyes, rcItems, receiptSendXeroAll, receiptStatusSave, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rowOf, rxdRqField, savePayslipPdf, todayISO, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
 
@@ -493,7 +495,7 @@ function RxDLvPill({ status, kind }) {
   return jsx("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 80, boxSizing: "border-box", height: 24, padding: "0 6px", borderRadius: 7, backgroundColor: bg, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap" }, children: text });
 }
 
-function lvMonthCards(list, rangeOf) {
+function lvMonthCards(list, rangeOf, label = "History") {
   const day = (r) => r.date || r.from || todayISO();
   const sorted = [...list].sort((a, b) => String(day(b)).localeCompare(String(day(a))));
   const groups = [];
@@ -506,7 +508,7 @@ function lvMonthCards(list, rangeOf) {
   });
   const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
   if (!groups.length) return [jsx(RxDCard, { label: "History", headline: "No *Leave* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: "Nothing has been decided yet" }) }, "none")];
-  return groups.map((g) => jsx(RxDCard, { label: "History", headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}${r.kind === "leave" && r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
+  return groups.map((g) => jsx(RxDCard, { label, headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}${r.kind === "leave" && r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
 }
 
 function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onAsk }) {
@@ -681,13 +683,18 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
   if (leaveOnly) {
     const leaveClosed = leaves.filter((r) => r.status === "approved" || r.status === "declined" || r.status === "cancelled").concat(cancels.filter((r) => r.status === "actioned" || r.status === "declined"));
     const waitingN = newLeaves.length + newCancels.length + newEdits.length;
+    // Approved leave whose pay day has not come yet sits in its own Upcoming card above History.
+    const nowDay = new Date();
+    const leaveUpcoming = leaveClosed.filter((r) => r.kind === "leave" && r.status === "approved" && r.to && payDay(mondayOf(parseISO(r.to))) > nowDay);
+    const leaveHistory = leaveClosed.filter((r) => !leaveUpcoming.includes(r));
     return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
       jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs(RxDPage, { onBack, headline: "Leave\n*Requests*", children: [
         jsx(RxDCard, { dark: true, strip: RXD.spareGreen, noRule: true, label: "Leave", headline: waitingN ? `${waitingN} *Waiting*` : "All *Clear*", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, marginTop: 6, fontSize: 12, letterSpacing: "-0.01em", color: RXD.pale }, children: waitingN ? "Approve or decline each request" : "No leave is waiting for a decision" }) }, "top"),
         ...newLeaves.map((r) => jsx(RxDLvPending, { r, kind: "new", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a, n) => leaveGo(r, a, n) }, r.id)),
         ...newCancels.map((r) => jsx(RxDLvPending, { r, kind: "cancel", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
         ...newEdits.map((r) => jsx(RxDLvPending, { r, kind: "edit", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
-        ...lvMonthCards(leaveClosed, leaveRange)
+        ...(leaveUpcoming.length ? lvMonthCards(leaveUpcoming, leaveRange, "Upcoming") : []),
+        ...(leaveHistory.length || !leaveUpcoming.length ? lvMonthCards(leaveHistory, leaveRange) : [])
       ] }) }),
       lvAsk && jsx(DialogFrame, { stripe: lvAsk.red ? DANGER_RED : RXD.orange, onDismiss: () => setLvAsk(null), buttons: [], submit: { headline: lvAsk.headline, aria: lvAsk.headline.replace(/\*/g, ""), onClick: lvAsk.onConfirm }, children: [
         jsx("div", { style: DIALOG.title, children: lvAsk.title }, "t"),
