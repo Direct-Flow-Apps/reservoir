@@ -6234,7 +6234,7 @@ function LeaveSyncCard() {
     setNote("");
     try {
       const r = await leaveApi.sync();
-      setNote(`Read ${r.balances} leave balances. Found ${r.leaveSeen} leave records, ${r.added} new.`);
+      setNote(`Read ${r.balances} leave balances. Found ${r.leaveSeen} leave records, ${r.added} new.${Array.isArray(r.recent) && r.recent.length ? " " + r.recent.join(". ") + "." : ""}`);
     } catch (e) {
       setNote(`Could not sync leave. ${String(e && e.message || e).slice(0, 200)}`);
     }

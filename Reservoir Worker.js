@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w448";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w449";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3243,6 +3243,8 @@ async function leaveSync(env) {
     } catch (e) { /* ignore */ }
   }
   let seen = 0, added = 0, updated = 0, pages = 0;
+  // What happened to each recent application, so a leave that does not show can be traced to its reason.
+  const recent = [], recentFrom = melbourneDay(Date.now() - 21 * 86400000);
   for (let page = 1; page <= 20; page++) {
     const res = await xeroFetch(env, `payroll.xro/1.0/LeaveApplications?page=${page}`);
     if (!res.ok) return { ok: false, balances, error: await xeroWhy(res) };
@@ -3252,23 +3254,26 @@ async function leaveSync(env) {
     for (const a of list) {
       const p = byEmp.get(a.EmployeeID);
       const from = xeroDate(a.StartDate), to = xeroDate(a.EndDate);
-      if (!p || !from || !to || to < since) continue;
+      const mark = (why) => { if (from && to && to >= recentFrom) recent.push(`${p ? p.name : "unknown person " + String(a.EmployeeID || "").slice(0, 8)} ${from}${to !== from ? " to " + to : ""}: ${why}`); };
+      if (!p || !from || !to || to < since) { mark(!p ? "skipped, not an active person with an email in Reservoir payroll" : "skipped, dates out of range"); continue; }
       seen++;
       const name = typeNames.get(a.LeaveTypeID) || a.Title || "";
       const kind = leaveKind(name);
       const dayApp = await env.DB.prepare("SELECT leave_id FROM xero_leave_apps WHERE xero_id = ?").bind(a.LeaveApplicationID).first();
-      if (dayApp) continue;
+      if (dayApp) { mark("skipped, sent from Reservoir one day at a time"); continue; }
       const known = await env.DB.prepare("SELECT id, status FROM xero_leave WHERE xero_id = ?").bind(a.LeaveApplicationID).first();
       if (known) {
-        if (known.status === "approved") { await env.DB.prepare("UPDATE xero_leave SET from_date = ?, to_date = ?, type = ?, type_name = ? WHERE id = ?").bind(from, to, kind, name, known.id).run(); updated++; }
+        if (known.status === "approved") { await env.DB.prepare("UPDATE xero_leave SET from_date = ?, to_date = ?, type = ?, type_name = ? WHERE id = ?").bind(from, to, kind, name, known.id).run(); updated++; mark(`already stored as approved ${kind}, stored under ${p.email}`); }
+        else mark(`already stored as ${known.status}, left alone`);
         continue;
       }
       await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, leave_type_id, from_date, to_date, status, xero_id, source, decided_by, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, 'xero', 'Xero', datetime('now'))").bind(`lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, p.email, p.name, p.employee_id, kind, name, a.LeaveTypeID || "", from, to, a.LeaveApplicationID).run();
       added++;
+      mark(`added as approved ${kind}, stored under ${p.email}`);
     }
     if (list.length < 100) break;
   }
-  return { ok: true, balances, leaveSeen: seen, added, updated, pages };
+  return { ok: true, balances, leaveSeen: seen, added, updated, pages, recent: recent.slice(0, 40) };
 }
 // ---- Timesheet history. Xero timesheets from the start of 2026, kept in D1 as a read only record per person (xero_timesheets). Reads from Xero only, never writes. ----
 const TIMESHEET_FROM = "2026-01-01";
@@ -9112,7 +9117,7 @@ async function leaveRoutes(request, env, user, url) {
     if (parts.length === 3 && parts[2] === "office" && method === "GET") {
       if (!office) return reply(env, 403, { error: "forbidden" });
       const recent = melbourneDay(Date.now() - 30 * 86400000);
-      const rows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'pending' OR cancel_requested = 1 OR edit_requested = 1 OR (status IN ('approved', 'declined', 'cancelled') AND source = 'reservoir' AND decided_at >= ?) ORDER BY from_date ASC").bind(recent).all()).results) || [];
+      const rows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'pending' OR cancel_requested = 1 OR edit_requested = 1 OR (status IN ('approved', 'declined', 'cancelled') AND source = 'reservoir' AND decided_at >= ?) OR (status = 'approved' AND source = 'xero' AND to_date >= ?) ORDER BY from_date ASC").bind(recent, "2026-07-01").all()).results) || [];
       const away = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND from_date <= ? AND to_date >= ?").bind(today, today).all()).results) || [];
       const balances = new Map();
       const dm = await leaveDayMap(env);
