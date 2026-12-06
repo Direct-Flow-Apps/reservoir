@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.04-w447";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w448";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4304,6 +4304,23 @@ async function estimateOneParse(bytes) {
   if (!/^\d{4,}$/.test(number) || !date || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
   return { number, date, due: dueRaw || date, ex, gst, inc, order: "" };
 }
+async function microsoftParse(bytes) {
+  const items = await pdfTextRuns(bytes);
+  if (!items.length) return null;
+  // This PDF's font loses some capital letters (GST reads as ST, Total is unreadable), so the amount is built from the Billing Summary lines whose labels do read: Charges, Discounts, Credits and GST.
+  const text = items.map((i) => i.t.trim()).join(" ").replace(/\s+/g, " ");
+  if (/credit note/i.test(text)) return { credit: true };
+  const num = (re) => { const m = text.match(re); return m ? Number(m[1].replace(/,/g, "")) : null; };
+  const number = (text.match(/Invoice Number:\s*([A-Z0-9]{6,})/i) || [])[1] || "";
+  const dateOf = (label) => { const m = text.match(new RegExp(label + ":\\s*(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})", "i")); return m ? `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}` : ""; };
+  const date = dateOf("Invoice Date"), due = dateOf("Due Date");
+  const charges = num(/Charges:\s*([\d,]+\.\d{2})/), disc = num(/Discounts:\s*([\d,]+\.\d{2})/) || 0, cred = num(/Credits:\s*([\d,]+\.\d{2})/) || 0, gst = num(/(?:^|\s)G?ST:\s*([\d,]+\.\d{2})/) || 0;
+  if (charges === null) return null;
+  const ex = Math.round((charges - disc - cred) * 100) / 100;
+  const inc = Math.round((ex + gst) * 100) / 100;
+  if (!/^[A-Z0-9]{6,}$/i.test(number) || !date || !(ex > 0) || !(inc > 0)) return null;
+  return { number, date, due: due || date, ex, gst, inc, order: "" };
+}
 async function geelongCommercialParse(bytes) {
   const items = await pdfTextRuns(bytes);
   if (!items.length) return null;
@@ -4857,6 +4874,8 @@ const INVOICE_MAIL_RULES = [
   { name: "Geelong Access Hire", from: "no-reply@latner.app", subject: "from geelong access hire", contact: "geelong access", account: "", parse: (b) => geelongAccessParse(b) },
   { name: "Melbourne Drain Relining", fromDomain: "inboundemail.aroflo.com", subject: "from melbourne drain relining", contact: "melbourne drain", account: "", forwardBack: "Invoice sent to Xero and AroFlo. Download the links in this email and upload them to AroFlo.", parse: (b) => melbourneDrainParse(b) },
   { name: "LeavePlus", from: "noreply@leaveplus.com.au", subject: "leaveplus long service leave invoice", contact: "leaveplus", account: "", xeroOnly: true, parse: (b) => leaveplusParse(b) },
+  { name: "Microsoft 365 Business Standard", from: "microsoft-noreply@microsoft.com", subject: "view your microsoft 365 business standard invoice", contact: "microsoft", account: "", xeroOnly: true, parse: (b) => microsoftParse(b) },
+  { name: "Microsoft 365 Business Basic", from: "microsoft-noreply@microsoft.com", subject: "view your microsoft 365 business basic invoice", contact: "microsoft", account: "", xeroOnly: true, parse: (b) => microsoftParse(b) },
   { name: "Teleca", from: "cs@teleca.com.au", subject: "telephone billing", contact: "teleca", account: "", xeroOnly: true, parse: (b) => telecaParse(b) }
 ];
 const MAILBOXES = [
