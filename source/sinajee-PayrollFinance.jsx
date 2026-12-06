@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.02-v1
+// sinajee-PayrollFinance-2026.12.07-v2
+// log sinajee-PayrollFinance-2026.12.07-v2: Expense lines with no amount are variable so the Xero bills fill them
 // Payroll and Finance: payroll, expenses, receipts, invoices
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -604,6 +605,8 @@ function expenseMigrate(e) {
     const day = Math.min(Math.max(Number(x && x.dueDay) || 1, 1), 31);
     x = { ...x, freq: "monthly", due: `2026-10-${String(day).padStart(2, "0")}` };
   }
+  // A line with no amount has nothing to be fixed at, so it is a variable line and takes its amount from the Xero bill.
+  if (x.fixed !== false && (x.amount === null || x.amount === void 0 || x.amount === "")) x = { ...x, fixed: false };
   if (x.details === void 0) {
     const parts = String(x.name || "").split(" - ");
     x = parts.length > 1 ? { ...x, name: parts[0].trim(), details: parts.slice(1).join(" - ").trim() } : { ...x, details: "" };
