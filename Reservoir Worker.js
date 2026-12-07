@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w460";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w461";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8716,7 +8716,7 @@ async function pushForNotice(env, n, id) {
     const payload = { title: String(n.title || "Reservoir").slice(0, 120), body: n.kind === "request" ? String(n.body || "Open Reservoir to read it").slice(0, 160) : n.kind === "mail" ? (n.preview ? String(n.body || "").slice(0, 160) : "") : "Open Reservoir to read it", tag: `n-${id || Date.now()}`, open: /^[a-z]+(:[a-z0-9]+){0,2}$/.test(String(n.link || "")) ? String(n.link) : "notices", ...(n.kind === "mail" && /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? { box: String(n.box) } : null) };
     await Promise.allSettled(sendTo.map(async (r) => {
       const pl = String(n.kind || "") === "mail" ? { ...payload, ...(r.app === "mail" ? { url: /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? `/mail?open=emailbox&box=${n.box}` : "/mail" } : {}), ...(r.mail_sound === 0 ? { silent: true } : {}) } : payload;
-      if (pushInHours(pushModeOf(r))) return pushSendOne(env, r, pl);
+      if (n.anyHour || pushInHours(pushModeOf(r))) return pushSendOne(env, r, pl);
       await env.DB.prepare("INSERT INTO push_held (endpoint) VALUES (?)").bind(r.endpoint).run();
     }));
   } catch (e) { console.log("push for notice failed", String(e && e.message || e).slice(0, 160)); }
@@ -9106,12 +9106,17 @@ async function tsAutoRun(env) {
   ["Tayler", "Andrew"].forEach((n, i) => { if (!people.some((p) => TS_AUTO_NAMES[i].test(String(p.name || "")))) out.push(`${n}: not found in the Xero payroll list with an email and an active status, so nothing is run for him.`); });
   return out;
 }
-// 6pm every Monday, anyone who has not submitted last week's timesheet is told to submit it. Once a week only, and anyone whose week is already waiting for approval, in Xero or submitted in Reservoir is left alone.
+// Two reminders every Monday to anyone who has not submitted last week's timesheet: 7:30am (an ordinary push, so it follows each phone's notification hours) and 6pm (pushed at any hour). Each goes once a week, and anyone whose week is already waiting for approval, in Xero or submitted in Reservoir is left alone.
+const TS_REMINDERS = [
+  { id: "am", from: 7 * 60 + 30, to: 9 * 60 + 30, text: "Reminder: Please submit your timesheet today", anyHour: false },
+  { id: "pm", from: 18 * 60, to: 20 * 60, text: "Reminder: Please submit your timesheet", anyHour: true },
+];
 async function tsMondayReminder(env) {
   const now = tsMelbourne(new Date());
-  if (now.dow !== 1 || now.mins < 18 * 60 || now.mins >= 20 * 60) return;
+  const slot = now.dow === 1 ? TS_REMINDERS.find((r) => now.mins >= r.from && now.mins < r.to) : null;
+  if (!slot) return;
   await settingsTable(env);
-  const key = `ts.monday.reminder.${now.date}`;
+  const key = `ts.monday.reminder.${slot.id}.${now.date}`;
   if (await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first()) return;
   await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'sending', 'Reservoir', datetime('now'))").bind(key).run();
   await tsTables(env);
@@ -9126,7 +9131,7 @@ async function tsMondayReminder(env) {
     let period = null;
     try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
     if (period && period.status === "submitted") continue;
-    await notify(env, { to: email, kind: "timesheet", title: "Submit your timesheet", body: "Please submit your timesheet.", link: "timesheets", by: "Reminder" });
+    await notify(env, { to: email, kind: "timesheet", title: slot.text, body: slot.text, link: "timesheets", by: "Reminder", anyHour: slot.anyHour });
     told.push(String(who.name || email));
   }
   await env.DB.prepare("UPDATE app_settings SET detail = ? WHERE key = ?").bind(told.length ? `reminded ${told.join(", ")}`.slice(0, 400) : "everyone had submitted", key).run();
