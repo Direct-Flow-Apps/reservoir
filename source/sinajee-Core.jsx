@@ -7856,9 +7856,11 @@ export function RxDCard({ tile, bg, dark, orange, accentColor, ruleColor, label,
 // Timesheets list in the DFP block style. Presentation only: TimesheetList builds the rows and handlers.
 export var RXD_TS_PILL = { draft: RXD.spareBlue, notstarted: RXD.grey, rejected: DANGER_RED, submitted: RXD.spareGreen, approved: RXD.spareGreen, processed: RXD.orange };
 
-export function RxDTsPill({ status }) {
+export var XEROME_BLUE = "#13B5EA";
+
+export function RxDTsPill({ status, color }) {
   const s = STATUS_CHIP[status] || STATUS_CHIP.draft;
-  return jsx("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", textAlign: "center", flexShrink: 0, width: 80, boxSizing: "border-box", height: 24, padding: "0 6px", borderRadius: 7, backgroundColor: RXD_TS_PILL[status] || RXD.grey, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap" }, children: s.label });
+  return jsx("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", textAlign: "center", flexShrink: 0, width: 80, boxSizing: "border-box", height: 24, padding: "0 6px", borderRadius: 7, backgroundColor: color && status === "approved" ? color : RXD_TS_PILL[status] || RXD.grey, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap" }, children: s.label });
 }
 
 // The back button and notification shield are locked to the app, not to each screen. A screen only says what the button does and which icon it wears.
@@ -7927,10 +7929,10 @@ export function RxDTsHero({ item }) {
   ] });
 }
 
-export function RxDTsHistory({ items, label = "History", headline = "Previous *Weeks*", note = "" }) {
+export function RxDTsHistory({ items, label = "History", headline = "Previous *Weeks*", note = "", tone = "" }) {
   const narrow = typeof window !== "undefined" && window.innerWidth < 380;
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return jsx(RxDCard, { label, headline, children: [note && jsx("div", { key: "note", style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.grey, marginTop: 6, marginBottom: 10 }, children: note }), jsx("div", { key: "list", style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: items.map((it, k) => jsxs("button", { type: "button", onClick: it.onOpen, "aria-label": `Timesheet ${fmtRange(it.monday)}`, style: { display: "flex", alignItems: "center", gap: 8, width: "100%", border: 0, background: "transparent", textAlign: "left", boxSizing: "border-box", flexShrink: 0, padding: `${RXD_GAP}px 0`, margin: 0, cursor: "pointer", borderTop: k ? `1px solid ${RXD.pale}` : 0, fontFamily: ALLER_FONT }, children: [
+  return jsx(RxDCard, { label, headline, ...(tone ? { accentColor: tone, ruleColor: tone } : {}), children: [note && jsx("div", { key: "note", style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.grey, marginTop: 6, marginBottom: 10 }, children: note }), jsx("div", { key: "list", style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: items.map((it, k) => jsxs("button", { type: "button", onClick: it.onOpen, "aria-label": `Timesheet ${fmtRange(it.monday)}`, style: { display: "flex", alignItems: "center", gap: 8, width: "100%", border: 0, background: "transparent", textAlign: "left", boxSizing: "border-box", flexShrink: 0, padding: `${RXD_GAP}px 0`, margin: 0, cursor: "pointer", borderTop: k ? `1px solid ${RXD.pale}` : 0, fontFamily: ALLER_FONT }, children: [
     jsxs("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: RXD.grey, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white }, children: [
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, lineHeight: 1 }, children: it.monday.getDate() }),
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 9, lineHeight: 1, marginTop: 2, textTransform: "uppercase", letterSpacing: "0.06em" }, children: MON[it.monday.getMonth()] })
@@ -7939,7 +7941,7 @@ export function RxDTsHistory({ items, label = "History", headline = "Previous *W
       jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, whiteSpace: "nowrap" }, children: fmtRange(it.monday) }),
       jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.grey, marginTop: 2 }, children: `${it.hours} hrs` })
     ] }),
-    jsx(RxDTsPill, { status: it.status }),
+    jsx(RxDTsPill, { status: it.status, color: tone }),
     narrow ? null : jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey, style: { flexShrink: 0, marginLeft: -2 } })
   ] }, it.key)) })] });
 }
