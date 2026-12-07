@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.04-v2
+// sinajee-PersonalHome-2026.12.08-v1
+// log sinajee-PersonalHome-2026.12.08-v1: Send Notice tile, End of Month applied in Xero card, timesheet history all weeks with XeroMe card
 // log sinajee-PersonalHome-2026.12.04-v2: Summer hours notice
 // log sinajee-PersonalHome-2026.12.04-v1: Summer hours notice
 // log sinajee-PersonalHome-2026.12.03-v1: Reason for Leave on short notice annual leave

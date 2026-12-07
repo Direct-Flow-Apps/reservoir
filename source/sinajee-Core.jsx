@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.07-v5
+// sinajee-Core-2026.12.08-v1
+// log sinajee-Core-2026.12.08-v1: Send Notice tile, End of Month applied in Xero card, timesheet history all weeks with XeroMe card
 // log sinajee-Core-2026.12.07-v5: Labour screen always shows what the Worker answered, Worker w459
 // log sinajee-Core-2026.12.07-v4: Labour report tile on the Business home screen, Worker w455
 // log sinajee-Core-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
