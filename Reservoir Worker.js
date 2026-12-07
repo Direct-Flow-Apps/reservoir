@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w469";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w470";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5290,9 +5290,9 @@ async function eomGenericStatement(bytes) {
   const rows = {};
   for (const i of items) (rows[`${i.page}|${Math.round(i.y / 3)}`] = rows[`${i.page}|${Math.round(i.y / 3)}`] || []).push(i);
   const lines = [];
-  // Payments we made to the supplier are not invoices or credits. A row whose type is Payment is left out, and so is everything under a "Payment Summary" heading, which repeats those payments (the page's y runs upward, so below the heading is a lower y).
+  // Payments we made to the supplier are not invoices or credits. A row whose type is Payment is left out, and so is everything under a "Payment Summary", "Payment History" or "Payment Details" heading, which repeats those payments (the page's y runs upward, so below the heading is a lower y).
   const paySummary = {};
-  for (const i of items) if (/^payments?\s+(summary|history|received|details)$/i.test(i.t.trim()) && (paySummary[i.page] === undefined || i.y > paySummary[i.page])) paySummary[i.page] = i.y;
+  for (const i of items) if (/^payments?\s+(summary|history|details)$/i.test(i.t.trim()) && (paySummary[i.page] === undefined || i.y > paySummary[i.page])) paySummary[i.page] = i.y;
   for (const k of Object.keys(rows)) {
     const r = rows[k].sort((a, b) => a.x - b.x);
     if (r.some((i) => /^payments?$/i.test(i.t.trim()))) continue;
