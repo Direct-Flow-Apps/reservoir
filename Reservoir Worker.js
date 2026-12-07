@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w451";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w452";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5294,18 +5294,20 @@ async function eomGenericStatement(bytes) {
   const text = items.map((i) => i.t).join(" ").toLowerCase().replace(/[’']/g, "");
   return { account: "", closing: null, lines, text };
 }
+// Every supplier bill and supplier credit note in Xero dated from..to, for one contact or (contactId null) for all contacts.
 async function eomXeroMonth(env, contactId, from, to) {
-  const wh = (type) => encodeURIComponent(`Type=="${type}" AND Contact.ContactID==Guid("${contactId}") AND Date>=DateTime(${from.slice(0, 4)}, ${Number(from.slice(5, 7))}, ${Number(from.slice(8, 10))}) AND Date<=DateTime(${to.slice(0, 4)}, ${Number(to.slice(5, 7))}, ${Number(to.slice(8, 10))})`);
+  const dt = (iso) => `DateTime(${iso.slice(0, 4)}, ${Number(iso.slice(5, 7))}, ${Number(iso.slice(8, 10))})`;
+  const wh = (type) => encodeURIComponent(`Type=="${type}"${contactId ? ` AND Contact.ContactID==Guid("${contactId}")` : ""} AND Date>=${dt(from)} AND Date<=${dt(to)}`);
   const out = [];
   for (const [path, type, numKey, credit] of [["Invoices", "ACCPAY", "InvoiceNumber", false], ["CreditNotes", "ACCPAYCREDIT", "CreditNoteNumber", true]]) {
-    for (let page = 1; page <= 10; page++) {
+    for (let page = 1; page <= 40; page++) {
       const res = await xeroFetch(env, `api.xro/2.0/${path}?where=${wh(type)}&page=${page}`);
       if (!res.ok) throw new Error(`Xero ${res.status}`);
       const j = await res.json();
       const list = (credit ? j.CreditNotes : j.Invoices) || [];
       for (const x of list) {
         if (x.Status === "DELETED" || x.Status === "VOIDED") continue;
-        out.push({ number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100 });
+        out.push({ number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
       }
       if (list.length < 100) break;
     }
@@ -5349,7 +5351,6 @@ async function eomRoutes(request, env, user, url) {
     let stmt = await eomSamiosStatement(bytes.buffer);
     if (!stmt.lines.length) stmt = gen;
     if (!stmt.lines.length) return reply(env, 200, { ok: false, error: "No statement lines could be read from that PDF." });
-    const text = gen.text || "";
     // The month is the one most of the lines fall in, unless one was sent.
     let month = /^\d{4}-\d{2}$/.test(String(b.month || "")) ? b.month : "";
     if (!month) {
@@ -5358,27 +5359,21 @@ async function eomRoutes(request, env, user, url) {
       month = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || (x < y ? 1 : -1))[0];
     }
     const lines = stmt.lines.filter((l) => l.date.slice(0, 7) === month);
-    await xeroContactsTable(env);
-    const all0 = ((await env.DB.prepare("SELECT contact_id, name, name_lc FROM xero_contacts").all()).results) || [];
-    // Who it is from: contact names that appear in the statement text (never DFP itself), longest first.
-    const clean = (n) => String(n || "").toLowerCase().replace(/[’']/g, "").replace(/\b(pty|ltd|limited|the|t\/a|trading as|and|&)\b/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-    const hay = ` ${clean(text)} `;
-    const ok = (c) => !/direct flow|dfp/.test(clean(c.name));
-    let cands = all0.filter((c) => { const n = clean(c.name_lc || c.name); return n.length >= 4 && ok(c) && hay.includes(` ${n} `); }).sort((x, y) => clean(y.name).length - clean(x.name).length).slice(0, 3);
-    // Statements often print a shorter name than Xero holds, so fall back to the contact's first word.
-    if (!cands.length) cands = all0.filter((c) => { const w = clean(c.name).split(" ")[0]; return w.length >= 5 && ok(c) && hay.includes(` ${w} `); }).slice(0, 6);
-    if (!cands.length) return reply(env, 200, { ok: false, error: "Could not tell who that statement is from." });
+    // Who it is from: the supplier whose bills in Xero carry the statement's invoice numbers. Every supplier's bills for the window (60 days either side of the month, since Xero's bill date can differ from the statement date) are matched against the statement lines, and the supplier with the most numbers found is the one. Only bills dated in the month count as missing from the statement.
     const [y, m] = month.split("-").map(Number);
     const day = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
     const from = `${month}-01`, to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const everyone = await eomXeroMonth(env, null, day(from, -60), day(to, 60));
+    const byContact = {};
+    for (const x of everyone) (byContact[x.contactId] = byContact[x.contactId] || []).push(x);
     let best = null;
-    for (const c of cands) {
-      // Xero's bill date can differ from the statement date, so look 60 days either side and match by number; only bills dated in the month count as missing from the statement.
-      const all = await eomXeroMonth(env, c.contact_id, day(from, -60), day(to, 60));
-      const cmp = eomCompare(lines, all, from, to);
-      if (!best || cmp.counts.matched + cmp.counts.different > best.cmp.counts.matched + best.cmp.counts.different) best = { c, cmp };
+    for (const id of Object.keys(byContact)) {
+      const cmp = eomCompare(lines, byContact[id], from, to);
+      const hits = cmp.counts.matched + cmp.counts.different;
+      if (hits && (!best || hits > best.hits)) best = { name: byContact[id][0].contactName, cmp, hits };
     }
-    return reply(env, 200, { ok: true, supplier: best.c.name, account: stmt.account, month, ...best.cmp, worker: WORKER_BUILD });
+    if (!best) return reply(env, 200, { ok: false, error: "None of the invoice numbers on that statement are in Xero." });
+    return reply(env, 200, { ok: true, supplier: best.name, account: stmt.account, month, ...best.cmp, worker: WORKER_BUILD });
   } catch (e) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 240) });
   }
