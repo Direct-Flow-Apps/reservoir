@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w462";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w463";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9028,7 +9028,7 @@ async function tsOfficeRoute(env, user) {
 }
 
 // ---- Automatic timesheets for the two people on a fixed 40 hours (Tayler and Andrew). Runs from the scheduled trigger and from a manual run.
-// Each weekday from 4:30pm the day is filled in as 7:30 to 4:00 with a 30 minute break, unless it is a public holiday or approved leave. From 6pm Friday the week is submitted and sent to Xero as approved.
+// Each weekday from 4:30pm the day is filled in as 8 hours starting at the business start time set in the Hours tile, unless it is a public holiday or approved leave. From 6pm Friday the week is submitted and sent to Xero as approved.
 // Anyone who has already done their week by hand, or whose week is already in Xero, is left alone. Keep this holiday list in step with VIC_HOLIDAYS_COMMON_2026 in the app.
 const TS_AUTO_NAMES = [/^tayler\b/i, /^andrew\b/i];
 const TS_HOLIDAYS = {
@@ -9048,6 +9048,7 @@ const tsAppKey = (iso) => { const [y, m, d] = iso.split("-").map(Number); return
 async function tsAutoRun(env) {
   await tsTables(env);
   await timesheetDraftsTable(env);
+  const autoStart = (await pushLoadBiz(env))[0];
   const now = tsMelbourne(new Date());
   const thisMonday = tsAddDays(now.date, -((now.dow + 6) % 7));
   // This week, and last week while it is still unpaid, so a Friday night run that did not go through is picked up again.
@@ -9079,7 +9080,7 @@ async function tsAutoRun(env) {
       if (TS_HOLIDAYS[date]) { if (!day.holiday) { day.holiday = TS_HOLIDAYS[date]; changed = true; } continue; }
       const l = leave.find((x) => x.from_date <= date && x.to_date >= date);
       if (l) { day.type = l.type === "personal" ? "personal_leave" : "annual_leave"; changed = true; continue; }
-      day.entries = [{ id: `auto-${date}`, start: 450, end: 930 }];
+      day.entries = [{ id: `auto-${date}`, start: autoStart, end: autoStart + TS_AUTO_HOURS * 60 }];
       day.breakMins = 0;
       changed = true;
     }
