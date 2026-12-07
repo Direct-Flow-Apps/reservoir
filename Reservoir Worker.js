@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w453";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w454";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6140,7 +6140,7 @@ async function mailRoutes(request, env, user, url) {
         try {
           const uniq = [...new Set(send.map((x) => x.t).join(" ").match(/[A-Za-z][A-Za-z']{3,}/g) || [])].slice(0, 400);
           if (uniq.length) {
-            const so = await env.AI.run(MODEL, { messages: [{ role: "system", content: "You check spelling against the Australian English dictionary (Macquarie style: colour, organise, centre, licence as the noun, metre, programme only for TV). You are given a list of words, one per line. Reply only with the words that are misspelled, one per line, as wrong=right. Do not list correctly spelt words. Do not change names of people or places, company names, abbreviations or codes. If every word is spelt correctly reply with the single word NONE." }, { role: "user", content: uniq.join("\n") }], max_tokens: 600, temperature: 0 });
+            const so = await env.AI.run(MODEL, { messages: [{ role: "system", content: "You check spelling against the Australian English dictionary (Macquarie style: colour, organise, centre, licence as the noun, programme only for TV). You are given a list of words, one per line. Reply only with the words that are not words at all, one per line, as wrong=right. Never list a word that is a real English word in any sense, even if another spelling exists (meter, practice, license, program and tire all stay as they are, because the sentence they sit in is not shown). Do not list correctly spelt words. Do not change names of people or places, company names, abbreviations or codes. If every word is spelt correctly reply with the single word NONE." }, { role: "user", content: uniq.join("\n") }], max_tokens: 600, temperature: 0 });
             const st = String(so && (so.response || (so.result && so.result.response)) || "");
             const su = (so && so.usage) || {};
             uin += Number(su.prompt_tokens) || 0; uout += Number(su.completion_tokens) || 0;
