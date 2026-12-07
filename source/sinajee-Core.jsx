@@ -7927,10 +7927,10 @@ export function RxDTsHero({ item }) {
   ] });
 }
 
-export function RxDTsHistory({ items }) {
+export function RxDTsHistory({ items, label = "History", headline = "Previous *Weeks*", note = "" }) {
   const narrow = typeof window !== "undefined" && window.innerWidth < 380;
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return jsx(RxDCard, { label: "History", headline: "Previous *Weeks*", children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: items.map((it, k) => jsxs("button", { type: "button", onClick: it.onOpen, "aria-label": `Timesheet ${fmtRange(it.monday)}`, style: { display: "flex", alignItems: "center", gap: 8, width: "100%", border: 0, background: "transparent", textAlign: "left", boxSizing: "border-box", flexShrink: 0, padding: `${RXD_GAP}px 0`, margin: 0, cursor: "pointer", borderTop: k ? `1px solid ${RXD.pale}` : 0, fontFamily: ALLER_FONT }, children: [
+  return jsx(RxDCard, { label, headline, children: [note && jsx("div", { key: "note", style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.grey, marginTop: 6, marginBottom: 10 }, children: note }), jsx("div", { key: "list", style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: items.map((it, k) => jsxs("button", { type: "button", onClick: it.onOpen, "aria-label": `Timesheet ${fmtRange(it.monday)}`, style: { display: "flex", alignItems: "center", gap: 8, width: "100%", border: 0, background: "transparent", textAlign: "left", boxSizing: "border-box", flexShrink: 0, padding: `${RXD_GAP}px 0`, margin: 0, cursor: "pointer", borderTop: k ? `1px solid ${RXD.pale}` : 0, fontFamily: ALLER_FONT }, children: [
     jsxs("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: RXD.grey, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white }, children: [
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, lineHeight: 1 }, children: it.monday.getDate() }),
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 9, lineHeight: 1, marginTop: 2, textTransform: "uppercase", letterSpacing: "0.06em" }, children: MON[it.monday.getMonth()] })
@@ -7941,7 +7941,7 @@ export function RxDTsHistory({ items }) {
     ] }),
     jsx(RxDTsPill, { status: it.status }),
     narrow ? null : jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey, style: { flexShrink: 0, marginLeft: -2 } })
-  ] }, it.key)) }) });
+  ] }, it.key)) })] });
 }
 
 // Open timesheet screens in the DFP block style (RxDTp...). Presentation only: PeriodDetail and XeroSheetScreen keep all logic.

@@ -165,7 +165,9 @@ function TimesheetList({ periods, onBack, onOpen, xero, onOpenXero }) {
   };
   const items = list.map(toItem);
   const hero = items.find((it) => it.kind === "open") || items[0];
-  const rest = items.filter((it) => it !== hero);
+  const fromReservoir = (it) => { const p = periods[keyOf(it.monday)]; return !!p && p.status === "submitted"; };
+  const rest = items.filter((it) => it !== hero && fromReservoir(it));
+  const xeroOnly = items.filter((it) => it !== hero && !fromReservoir(it));
   const heroItem = hero ? { ...hero, label: hero.kind === "open" ? "This week" : "Latest week", cta: hero.status === "notstarted" || hero.status === "draft" ? "Open timesheet" : "View timesheet" } : null;
   const notes = [
     xero && xero.status === "ok" && xero.note && jsx(RxDTsNote, { children: xero.note }, "xn"),
@@ -175,7 +177,8 @@ function TimesheetList({ periods, onBack, onOpen, xero, onOpenXero }) {
   return jsxs(RxDPage, { onBack, headline: "Weekly\n*Timesheets*", children: [
       ...notes,
       heroItem && jsx(RxDTsHero, { item: heroItem }),
-      rest.length > 0 && jsx(RxDTsHistory, { items: rest })
+      rest.length > 0 && jsx(RxDTsHistory, { items: rest }),
+      xeroOnly.length > 0 && jsx(RxDTsHistory, { items: xeroOnly, label: "Xero", headline: "Previous *Timesheets*", note: "Submitted through Xero. For more information, contact the office." })
   ] });
 }
 
