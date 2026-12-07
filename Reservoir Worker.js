@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w449";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w450";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4719,7 +4719,7 @@ async function galvinsRead(doc) {
   }
   return { pg, invs };
 }
-// The invoice rebuilt for AroFlo: the original top of the invoice (kept exactly as Galvins printed it), then every line with each Miscellaneous Charge as a line of its own, the totals, and the DFP internal note. No footer.
+// The document rebuilt for AroFlo: a tidy Supplier box, then the invoice number, customer number and dates, the supplying site row and the order details box lifted up (the Galvins header, the address panels, the bank details and the footer are left out), then every line with each Miscellaneous Charge as a line of its own, the totals, and the DFP internal note.
 async function galvinsRebuild(doc, read, v) {
   const first = read.pg[v.pages[0]];
   const bal = (t) => { const s = t.replace(/\((?:\\[\s\S]|[^\\)])*\)/g, "()"); return (s.match(/(^|\s)q(?=\s|$)/g) || []).length - (s.match(/(^|\s)Q(?=\s|$)/g) || []).length; };
@@ -4769,7 +4769,10 @@ async function galvinsRebuild(doc, read, v) {
   if (!res) return null;
   for (const nm of dropped) res = res.replace(new RegExp("/" + nm + " \\d+ \\d+ R"), "");
   // Layout of the Galvins table.
-  const X0 = 20.348, X1 = 571.833, BAND = 501.395, MARGIN = 40;
+  const X0 = 20.348, X1 = 571.833, MARGIN = 40, H = 841.68;
+  // Pieces of the Galvins page, measured from its top edge: the invoice and customer numbers row, then the supplying site row, order details box and table heading. Each piece is drawn again higher up the page.
+  const ROW_A = [118, 150.8], ROW_BC = [209.5, 349.7], HEAD = [320.5, 349.7], BC_AT = 118, HEAD_AT = 120;
+  const BAND = H - ROW_BC[1] + (ROW_BC[0] - BC_AT);
   const F = (name, size, x, y, t, rgb) => `BT /${name} ${size} Tf ${rgb || "0 0 0"} rg ${x.toFixed(3)} ${y.toFixed(3)} Td (${pdfEsc(t)}) Tj ET\n`;
   const R = (size, rx, y, t, bold) => F(bold ? "F8" : "F7", size, rx - pdfStrW(t, size, bold), y, t);
   const C = (size, cx, y, t) => F("F7", size, cx - pdfStrW(t, size, false) / 2, y, t);
@@ -4781,11 +4784,10 @@ async function galvinsRebuild(doc, read, v) {
   if (v.handling > 0) rowsAll.push({ no: String(next++), part: "HANDLING", desc: ["Handling Fee"], qty: "1", unit: "EA", price: f2(v.handling), lt: f2(v.handling), gst: "0.00", inc: f2(v.handling) });
   const linesEx = Math.round((v.linesTotal + v.miscTotal + v.handling) * 100) / 100;
   const pages = [];
-  const clip = (y0, h) => `q 0 ${y0} 595.44 ${h} re W n\n${orig}\nQ\n`;
+  const seg = (src, at) => `q 1 0 0 1 0 ${(src[0] - at).toFixed(3)} cm 0 ${(H - src[1]).toFixed(3)} 595.44 ${(src[1] - src[0]).toFixed(3)} re W n\n${orig}\nQ\n`;
   const newPage = (isFirst) => {
-    if (isFirst) { pages.push({ ops: clip(500.9, 341), y: BAND }); return; }
-    const top = 685, dy = top - 523.395;
-    pages.push({ ops: clip(691, 150.68) + `q 1 0 0 1 0 ${dy.toFixed(3)} cm 0 500.9 595.44 24 re W n\n${orig}\nQ\n`, y: BAND + dy });
+    if (isFirst) { pages.push({ ops: seg(ROW_A, 80) + seg(ROW_BC, BC_AT), y: BAND }); return; }
+    pages.push({ ops: seg(ROW_A, 80) + seg(HEAD, HEAD_AT), y: H - HEAD[1] + (HEAD[0] - HEAD_AT) });
   };
   newPage(true);
   const grey = "0.827 0.827 0.827 RG 0.5 w\n";
@@ -4812,12 +4814,12 @@ async function galvinsRebuild(doc, read, v) {
   const ny = bt >= 147.2 ? bt - 4 * rh - 30 : bt - 14;
   const OR = "0.949 0.42 0.129";
   pgi.ops += F("F8", 11, 25, ny, "DFP INTERNAL DOCUMENT.", OR) + F("F8", 11, 25, ny - 14, "Copy for processing within AroFlo only.", OR) + F("F8", 11, 25, ny - 26, "Original from Galvins is stored in Xero.", OR);
-  // Page numbers: the original "Page 1 of 1" is covered and written again.
-  const pm = first.txt.match(/BT\s+\/(\w+)\s+([\d.]+)\s+Tf[^()]*?(-?[\d.]+)\s+(-?[\d.]+)\s+Td\s*\(Page \d+ of \d+\)\s*Tj/);
   const out = [];
   for (let i = 0; i < pages.length; i++) {
     let ops = pages[i].ops;
-    if (pm) ops += F(pm[1], Number(pm[2]), Number(pm[3]), Number(pm[4]), `Page ${i + 1} of ${pages.length}`);
+    // The Supplier box, with the page number in it.
+    ops += "0.827 0.827 0.827 RG 0.75 w\n" + `${X0} ${(H - 70).toFixed(3)} ${(X1 - X0).toFixed(3)} 42 re S\n` + `0.949 0.42 0.129 rg ${X0} ${(H - 70).toFixed(3)} 5 42 re f\n`;
+    ops += F("F7", 8, X0 + 16, H - 42, "SUPPLIER", "0.42 0.38 0.36") + F("F8", 17, X0 + 16, H - 62, "Galvins Plumbing Supplies") + R(9, X1 - 12, H - 62, `Page ${i + 1} of ${pages.length}`);
     out.push({ res, contents: [{ data: new TextEncoder().encode(ops), flate: true }] });
   }
   return pdfAssemble(doc, out);
@@ -4845,10 +4847,10 @@ async function galvinsSplit(bytes) {
       orig = await pdfAssemble(doc, pages);
     }
     let aro = orig, rebuilt = false;
-    if (v.miscTotal > 0 || v.handling > 0) {
+    {
       const rb = await galvinsRebuild(doc, read, v);
-      if (!rb) return [];
-      aro = rb; rebuilt = true;
+      if (rb) { aro = rb; rebuilt = true; }
+      else if (v.miscTotal > 0 || v.handling > 0) return [];
     }
     out.push({ number: v.number, parsed: { number: v.number, date: v.date, due: v.due || undefined, ex: Math.round((v.inc - v.gst) * 100) / 100, gst: v.gst, inc: v.inc, order: v.po || "" }, orig, aro, rebuilt, name: `GAL-INV-${v.number}.pdf` });
   }
@@ -4857,7 +4859,7 @@ async function galvinsSplit(bytes) {
 
 const INVOICE_MAIL_RULES = [
   { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
-  { name: "Galvins", off: true, fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
+  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
   { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
