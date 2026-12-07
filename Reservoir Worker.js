@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w454";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w455";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4696,7 +4696,7 @@ async function galvinsRead(doc) {
       const head = p.it.find((q) => q.t.trim() === "Part Num");
       const topY = head ? head.y - 2 : 900;
       const marks = p.it.filter((q) => ["Miscellaneous Charges:", "Banking Details:", "Lines Total"].includes(q.t.trim())).map((q) => q.y);
-      const rows = p.it.filter((q) => q.x < 45 && /^\d+$/.test(q.t.trim()) && q.y < topY).sort((a, b) => b.y - a.y);
+      const rows = p.it.filter((q) => q.x < 45 && /^\d+$/.test(q.t.trim()) && q.y < topY && q.y > Math.max(0, ...marks)).sort((a, b) => b.y - a.y);
       rows.forEach((r, ri) => {
         const near = (lo, hi) => p.it.filter((q) => Math.abs(q.y - r.y) < 2.5 && q.x >= lo && q.x < hi).sort((a, b) => a.x - b.x).map((q) => q.t.trim()).join(" ").replace(/\s+/g, " ").trim();
         const miscYs = p.it.filter((q) => q.x < 45 && /^\d+\.\)$/.test(q.t.trim()) && q.y < r.y).map((q) => q.y + 28);
