@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w471";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w472";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5290,12 +5290,12 @@ async function eomGenericStatement(bytes) {
   const rows = {};
   for (const i of items) (rows[`${i.page}|${Math.round(i.y / 3)}`] = rows[`${i.page}|${Math.round(i.y / 3)}`] || []).push(i);
   const lines = [];
-  // Payments we made to the supplier are not invoices or credits. A row whose type is Payment is left out, and so is everything under a "Payment Summary", "Payment History" or "Payment Details" heading, which repeats those payments (the page's y runs upward, so below the heading is a lower y).
+  // Payments we made to the supplier are not invoices or credits. A row whose type is Payment or Receipt is left out, and so is everything under a "Payment Summary", "Payment History" or "Payment Details" heading, which repeats those payments (the page's y runs upward, so below the heading is a lower y).
   const paySummary = {};
   for (const i of items) if (/^payments?\s+(summary|history|details)$/i.test(i.t.trim()) && (paySummary[i.page] === undefined || i.y > paySummary[i.page])) paySummary[i.page] = i.y;
   for (const k of Object.keys(rows)) {
     const r = rows[k].sort((a, b) => a.x - b.x);
-    if (r.some((i) => /^payments?$/i.test(i.t.trim()))) continue;
+    if (r.some((i) => /^(payments?|receipts?)$/i.test(i.t.trim()) || /^receipt\s+\S+$/i.test(i.t.trim()))) continue;
     if (paySummary[r[0].page] !== undefined && r[0].y < paySummary[r[0].page]) continue;
     const dateItem = r.find((i) => toDate(i.t));
     if (!dateItem) continue;
@@ -5410,13 +5410,10 @@ async function eomRoutes(request, env, user, url) {
     let stmt = await eomSamiosStatement(bytes.buffer);
     if (!stmt.lines.length) stmt = gen;
     if (!stmt.lines.length) return reply(env, 200, { ok: false, error: "No statement lines could be read from that PDF." });
-    // The month is the one most of the lines fall in, unless one was sent.
-    let month = /^\d{4}-\d{2}$/.test(String(b.month || "")) ? b.month : "";
-    if (!month) {
-      const cnt = {};
-      for (const l of stmt.lines) cnt[l.date.slice(0, 7)] = (cnt[l.date.slice(0, 7)] || 0) + 1;
-      month = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x] || (x < y ? 1 : -1))[0];
-    }
+    // The month checked is always the month before today (Melbourne time): a statement run at the start of December is checked for November, and only lines dated in that month count.
+    const nowMel = new Date(Date.now() + 11 * 3600000);
+    const prev = new Date(Date.UTC(nowMel.getUTCFullYear(), nowMel.getUTCMonth() - 1, 1));
+    const month = `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, "0")}`;
     const lines = stmt.lines.filter((l) => l.date.slice(0, 7) === month);
     // Who it is from: the supplier whose bills in Xero carry the statement's invoice numbers. Every supplier's bills for the window (60 days either side of the month, since Xero's bill date can differ from the statement date) are matched against the statement lines, and the supplier with the most numbers found is the one. Only bills dated in the month count as missing from the statement.
     const [y, m] = month.split("-").map(Number);
