@@ -4655,7 +4655,7 @@ async function pdfAssemble(doc, pages) {
   for (const c of chunks) { out.set(c, p); p += c.length; }
   return out;
 }
-const galvinsMoney = (t) => { const s = String(t).trim(); return /^\$?-?[\d,]+\.\d{2}$/.test(s) ? Number(s.replace(/[$,]/g, "")) : null; };
+const galvinsMoney = (t) => { const s = String(t).trim(); const neg = /^\(.*\)$/.test(s); const b = neg ? s.slice(1, -1) : s; return /^\$?-?[\d,]+\.\d{2}$/.test(b) ? (neg ? -1 : 1) * Number(b.replace(/[$,]/g, "")) : null; };
 const galvinsDate = (t) => { const m = String(t).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}` : ""; };
 // Every invoice in a Galvins PDF: number, dates, purchase order, lines, charges and totals. Returns null when the PDF is not a Galvins invoice or does not add up.
 async function galvinsRead(doc) {
@@ -4672,12 +4672,11 @@ async function galvinsRead(doc) {
       const number = t.t.match(/(\d+)/)[1];
       if (prev && !prev.credit && prev.number === number) prev.pages.push(i); else invs.push({ number, pages: [i], credit: false });
     }
-    else if (cr && !invs.length) invs.push({ number: "", pages: [i], credit: true });
+    else if (cr && !invs.length) invs.push({ number: (cr.t.match(/(\d{5,})/) || [])[1] || "", pages: [i], credit: true });
     else if (invs.length) invs[invs.length - 1].pages.push(i);
   });
   if (!invs.length) return null;
   for (const v of invs) {
-    if (v.credit) continue;
     const first = pg[v.pages[0]], last = pg[v.pages[v.pages.length - 1]];
     const side = (p, label, low) => { const l = p.it.filter((q) => q.t.trim() === label).sort((x, y) => low ? x.y - y.y : y.y - x.y)[0]; return l ? p.it.filter((q) => Math.abs(q.y - l.y) < 3.5 && q.x > l.x + 5 && q !== l) : []; };
     v.date = (side(first, "Invoice Date:").map((q) => galvinsDate(q.t)).find((d) => d)) || "";
@@ -4688,7 +4687,9 @@ async function galvinsRead(doc) {
     v.linesTotal = val("Lines Total"); v.miscTotal = val("Misc. Total"); v.handling = val("Handling Fee. Total"); v.gst = val("GST"); v.inc = val("Total");
     if (v.miscTotal === null) v.miscTotal = 0;
     if (v.handling === null) v.handling = 0;
-    if (!v.date || v.linesTotal === null || v.gst === null || !(v.inc > 0) || Math.abs(v.linesTotal + v.miscTotal + v.handling + v.gst - v.inc) > 0.02) return null;
+    if (!v.date || v.linesTotal === null || v.gst === null || !(v.credit ? v.inc < 0 : v.inc > 0) || Math.abs(v.linesTotal + v.miscTotal + v.handling + v.gst - v.inc) > 0.02) return null;
+    // A credit note carries its own number and the figures as positive amounts, and has no lines to rebuild.
+    if (v.credit) { v.ex = Math.abs(v.linesTotal); v.gst = Math.abs(v.gst); v.inc = Math.abs(v.inc); continue; }
     // The lines, from every page of the invoice.
     v.lines = []; v.misc = [];
     for (const pi of v.pages) {
@@ -4832,7 +4833,7 @@ async function galvinsSplit(bytes) {
   if (!read) return [];
   const out = [];
   for (const v of read.invs) {
-    if (v.credit) { out.push({ number: "", parsed: { credit: true }, orig: u8, aro: u8, name: "credit.pdf" }); continue; }
+    if (v.credit) { out.push({ number: v.number, parsed: { credit: true, number: v.number, date: v.date, ex: v.ex, gst: v.gst, inc: v.inc }, orig: u8, aro: u8, name: `GAL-CN-${v.number}.pdf` }); continue; }
     let orig = u8;
     if (read.invs.length > 1) {
       const pages = [];
@@ -4859,7 +4860,7 @@ async function galvinsSplit(bytes) {
 
 const INVOICE_MAIL_RULES = [
   { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
-  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
+  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", creditNotes: true, alsoSubject: ["credit note"], split: (b) => galvinsSplit(b), parse: () => null },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
   { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
