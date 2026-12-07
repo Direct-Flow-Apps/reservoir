@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.08-v3
+// sinajee-Core-2026.12.08-v4
+// log sinajee-Core-2026.12.08-v4: Date boxes open the calendar on a click anywhere in the box
 // log sinajee-Core-2026.12.08-v3: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-Core-2026.12.08-v2: EOM Date test tile
 // log sinajee-Core-2026.12.08-v1: Send Notice tile, End of Month applied in Xero card, timesheet history all weeks with XeroMe card
@@ -4336,7 +4337,7 @@ export function ServiceDateBox({ label, value, onChange, error, bold = true, ari
     jsxs("div", { style: dtBox(error, !!value), children: [
       jsx("span", { children: value ? fmtDMY(parseISO(value)) : placeholder || "Select Date" }),
       jsx(CalendarDays, { size: ICON.size, strokeWidth: ICON.stroke, color: ICON.accent, style: { flexShrink: 0 } }),
-      jsx("input", { type: "date", value, min: min || void 0, "aria-label": aria || label, onChange: (e) => onChange(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: TYPE.input, border: 0, padding: 0, margin: 0 } })
+      jsx("input", { type: "date", value, min: min || void 0, "aria-label": aria || label, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => onChange(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: TYPE.input, border: 0, padding: 0, margin: 0 } })
     ] })
   ] });
 }

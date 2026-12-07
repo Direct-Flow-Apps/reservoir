@@ -1,4 +1,5 @@
-// sinajee-TaskList-2026.12.02-v1
+// sinajee-TaskList-2026.12.08-v1
+// log sinajee-TaskList-2026.12.08-v1: Date boxes open the calendar on a click anywhere in the box
 // Task List: workspaces, task screen, task form
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -671,7 +672,7 @@ function TodoForm({ green, dev, item, people, defaults, groups, membersOf, canMo
         jsx("div", { style: { position: "relative", margin: "10px 0 0" }, children: jsxs("div", { style: line(GREY_FIELD), children: [
           jsx("span", { style: { color: date ? RXD.blue : RXD.grey }, children: date ? fmtDMY(parseISO(date)) : "Select a Date" }),
           jsx(L_CalendarDays, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-          jsx("input", { type: "date", "aria-label": "Due date", value: date || "", onChange: (e) => pickDate(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 } })
+          jsx("input", { type: "date", "aria-label": "Due date", value: date || "", onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => pickDate(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 } })
         ] }) }),
         pick("Recurring", repeat, repeat ? repeatNames[repeat] : "", setRepeat, Object.keys(repeatNames).map((k) => [k, repeatNames[k]]), GREY_FIELD, "10px 0 0")
       ] }),
