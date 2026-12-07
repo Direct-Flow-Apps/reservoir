@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w456";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w457";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6904,7 +6904,7 @@ async function arofloFindUser(env, user, log) {
 // ---- Labour report. Read only. For every completed Rough In and Fit Off task, the labour AroFlo holds (who, when, hours) is read once and kept in labour_tasks, so a report never asks AroFlo for the whole history again. The report then compares each person's hours on a stage with the team's, on jobs of the same stage and the same crew size. ----
 const LABOUR_STAGE = /(^|:)\s*(rough[\s-]?in|fit[\s-]?off)\s*$/i;
 const LABOUR_FROM = "2026-06-01";
-const LABOUR_LIST_STEP = 6;
+const LABOUR_LIST_STEP = 8;
 const LABOUR_READ_STEP = 20;
 let labourReady = false;
 async function labourTables(env) {
@@ -6994,52 +6994,58 @@ function labourShape(rec) {
 // The candidate routes for one task's labour, tried in this order until one answers with labour records.
 function labourCandidates(id) {
   const t = encodeURIComponent(id);
-  return [`/tasks/${t}/labour`, `/tasks/${t}/labours`, `/tasks/${t}/tasklabours`, `/tasks/${t}/timesheets`, `/tasks/${t}/worklogs`, `/labours?taskId=${t}`, `/labour?taskId=${t}`, `/tasklabours?taskId=${t}`, `/timesheets?taskId=${t}`, `/tasks/${t}`];
+  return [`/tasks/${t}/labours`, `/tasks/${t}/labour`, `/tasks/${t}/tasklabours`, `/tasks/${t}/timesheets`, `/tasks/${t}/worklogs`, `/labours?taskId=${t}`, `/labour?taskId=${t}`, `/tasklabours?taskId=${t}`, `/timesheets?taskId=${t}`, `/tasks/${t}`];
 }
 // One bounded step of the sync: lists a few more task pages, then reads the labour of a few more tasks. The screen calls it again until nothing is left, so no single call goes over AroFlo's limits.
 async function labourSync(env, reset) {
   await labourTables(env);
   const steps = [];
   const out = { ok: false, steps, listed: 0, tasks: 0, pending: 0, listDone: false, needs: "" };
-  if (reset) { await env.DB.prepare("DELETE FROM labour_tasks").run(); await qualitySet(env, "labour.state", ""); await qualitySet(env, "labour.route", ""); }
+  if (reset) { await env.DB.prepare("DELETE FROM labour_tasks").run(); await qualitySet(env, "labour.state2", ""); await qualitySet(env, "labour.route", ""); }
   let st = null;
-  try { const g = await qualityGet(env, "labour.state"); st = g && g.value ? JSON.parse(g.value) : null; } catch (e) { st = null; }
-  if (!st) st = { next: 0, last: 0, done: false };
+  try { const g = await qualityGet(env, "labour.state2"); st = g && g.value ? JSON.parse(g.value) : null; } catch (e) { st = null; }
+  if (!st) st = { next: 1, done: false, pages: 0, seen: 0, stage: 0, complete: 0, kept: 0 };
+  // AroFlo lists tasks newest first, so the newest pages are page 1 onward. Pages are read until a whole page is older than the start date, or a page is empty.
   if (!st.done) {
     try {
-      if (!st.last) {
-        const p1 = await arofloGet(env, "/tasks");
-        const l1 = p1.ok ? arofloList(p1.json) : null;
-        if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
-        st.last = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
-        st.next = st.last;
-      }
       let pages = 0;
-      while (st.next >= 1 && pages < LABOUR_LIST_STEP) {
+      while (!st.done && pages < LABOUR_LIST_STEP) {
         const rp = await arofloGet(env, "/tasks?page=" + st.next);
         const lp = rp.ok ? arofloList(rp.json) : null;
         pages++;
-        if (!lp) { steps.push(`Task page ${st.next} answered ${rp.status} with no list.`); st.next--; continue; }
+        if (!lp) { steps.push(`Task page ${st.next} answered ${rp.status} with no list. ${rp.text.slice(0, 120)}`); st.done = true; break; }
+        if (!lp.length) { st.done = true; break; }
         const stmts = [];
         let dated = 0, old = 0;
         for (const rec of lp) {
+          st.seen++;
           const q = qualityShape(rec);
-          if (q.date) { dated++; if (q.date < LABOUR_FROM) old++; }
-          const m = q.name.match(LABOUR_STAGE);
+          const flat = arofloFlat(rec, "", [], 0);
+          const cd = flat.find(([k, v]) => /(^|\.)completionDate$/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v)));
+          const day = cd ? String(cd[1]).slice(0, 10) : q.date;
+          if (day) { dated++; if (day < LABOUR_FROM) old++; }
+          const nm = flat.find(([k]) => /^(name|taskName)$/i.test(k));
+          const name = nm ? String(nm[1]).trim() : q.name;
+          const m = name.match(LABOUR_STAGE);
           if (!m) continue;
-          const complete = arofloFlat(rec, "", [], 0).some(([k, v]) => /status/i.test(k) && !/sub.?status/i.test(k) && /^complet/i.test(String(v).trim()));
-          if (!complete || (q.date && q.date < LABOUR_FROM)) continue;
+          st.stage++;
+          const complete = flat.some(([k, v]) => /^status$/i.test(k) && /^complet/i.test(String(v).trim()));
+          if (!complete) continue;
+          st.complete++;
+          if (day && day < LABOUR_FROM) continue;
           const tid = String((rec && (rec.id ?? rec.taskId ?? rec.ID)) ?? "");
           if (!tid) continue;
           const stage = /rough/i.test(m[2]) ? "Rough In" : "Fit Off";
-          stmts.push(env.DB.prepare("INSERT OR IGNORE INTO labour_tasks (id, name, stage, address, date) VALUES (?, ?, ?, ?, ?)").bind(tid, q.name, stage, q.address, q.date));
+          st.kept++;
+          stmts.push(env.DB.prepare("INSERT OR IGNORE INTO labour_tasks (id, name, stage, address, date) VALUES (?, ?, ?, ?, ?)").bind(tid, name + (q.id ? " (job " + q.id + ")" : ""), stage, q.address, day));
         }
         if (stmts.length) await env.DB.batch(stmts);
-        st.next--;
-        if (dated > 0 && old === dated) { st.next = 0; steps.push("Reached tasks older than " + LABOUR_FROM + "."); }
+        st.pages++;
+        st.next++;
+        if (dated > 0 && old === dated) { st.done = true; steps.push("Reached tasks older than " + LABOUR_FROM + "."); }
       }
-      if (st.next < 1) st.done = true;
-      await qualitySet(env, "labour.state", JSON.stringify(st));
+      steps.push(`Task pages read ${st.pages}, tasks checked ${st.seen}, named Rough In or Fit Off ${st.stage}, completed ${st.complete}, kept ${st.kept}.`);
+      await qualitySet(env, "labour.state2", JSON.stringify(st));
     } catch (e) { steps.push("Listing stopped: " + String(e && e.message || e).slice(0, 200)); return out; }
   }
   out.listDone = !!st.done;
