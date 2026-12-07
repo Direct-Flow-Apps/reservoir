@@ -1,5 +1,7 @@
-// sinajee-WorkplaceCulture-2026.12.07-v2
-// log sinajee-WorkplaceCulture-2026.12.07-v2: Leave Requests Upcoming card, Leave Sync report
+// sinajee-WorkplaceCulture-2026.12.07-v5
+// log sinajee-WorkplaceCulture-2026.12.07-v5: Material Order tile on Operations home, Future Leave card
+// log sinajee-WorkplaceCulture-2026.12.07-v4: Future Leave card
+// log sinajee-WorkplaceCulture-2026.12.07-v3: Upcoming is one Future Leave card in leave date order, History groups by leave date
 // log sinajee-WorkplaceCulture-2026.12.07-v1: Leave Requests shows approved leave not yet paid in its own Upcoming card above History
 // log sinajee-WorkplaceCulture-2026.12.03-v1: Reason for Leave on short notice annual leave
 // log sinajee-WorkplaceCulture-2026.12.02-v3: Declined leave history shows acknowledged
@@ -496,7 +498,7 @@ function RxDLvPill({ status, kind }) {
 }
 
 function lvMonthCards(list, rangeOf, label = "History") {
-  const day = (r) => r.date || r.from || todayISO();
+  const day = (r) => r.from || r.date || todayISO();
   const sorted = [...list].sort((a, b) => String(day(b)).localeCompare(String(day(a))));
   const groups = [];
   sorted.forEach((r) => {
@@ -509,6 +511,13 @@ function lvMonthCards(list, rangeOf, label = "History") {
   const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
   if (!groups.length) return [jsx(RxDCard, { label: "History", headline: "No *Leave* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: "Nothing has been decided yet" }) }, "none")];
   return groups.map((g) => jsx(RxDCard, { label, headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}${r.kind === "leave" && r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
+}
+
+// Approved leave not yet paid: one card, soonest leave date first, no month split.
+function lvFutureCard(list, rangeOf) {
+  const sorted = [...list].sort((a, b) => String(a.from || "").localeCompare(String(b.from || "")));
+  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
+  return jsx(RxDCard, { headline: "Future *Leave*", children: jsx("div", { style: body, children: sorted.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(r.from || todayISO()), name: leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, "future");
 }
 
 function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onAsk }) {
@@ -693,7 +702,7 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
         ...newLeaves.map((r) => jsx(RxDLvPending, { r, kind: "new", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a, n) => leaveGo(r, a, n) }, r.id)),
         ...newCancels.map((r) => jsx(RxDLvPending, { r, kind: "cancel", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
         ...newEdits.map((r) => jsx(RxDLvPending, { r, kind: "edit", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
-        ...(leaveUpcoming.length ? lvMonthCards(leaveUpcoming, leaveRange, "Upcoming") : []),
+        ...(leaveUpcoming.length ? [lvFutureCard(leaveUpcoming, leaveRange)] : []),
         ...(leaveHistory.length || !leaveUpcoming.length ? lvMonthCards(leaveHistory, leaveRange) : [])
       ] }) }),
       lvAsk && jsx(DialogFrame, { stripe: lvAsk.red ? DANGER_RED : RXD.orange, onDismiss: () => setLvAsk(null), buttons: [], submit: { headline: lvAsk.headline, aria: lvAsk.headline.replace(/\*/g, ""), onClick: lvAsk.onConfirm }, children: [
