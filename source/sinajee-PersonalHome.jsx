@@ -136,7 +136,7 @@ function XeroSheetScreen({ sheet, onBack }) {
   });
 }
 
-// One list. A new week appears at 6am Monday, and only once the week before it has been submitted. Submitted weeks stay in the list, newest first, four in all.
+// One list. A new week appears at 6am Monday, and only once the week before it has been submitted. Submitted weeks stay in the list, newest first, with no limit.
 function TimesheetList({ periods, onBack, onOpen, xero, onOpenXero }) {
   const now = new Date();
   const thisMonday = mondayOf(now);
@@ -146,7 +146,7 @@ function TimesheetList({ periods, onBack, onOpen, xero, onOpenXero }) {
   const xeroItems = xero && xero.status === "ok" ? xero.items : [];
   const entries = new Map();
   xeroItems.forEach((x) => entries.set(x.start, { key: x.start, kind: "xero", sheet: x }));
-  const candidates = [0, 1, 2, 3, 4, 5].map((i) => addDays(latest, -7 * i));
+  const candidates = Array.from({ length: 156 }, (_, i) => addDays(latest, -7 * i));
   candidates.forEach((m) => {
     const k = isoKeyOf(m);
     const p = periods[keyOf(m)];
@@ -155,7 +155,7 @@ function TimesheetList({ periods, onBack, onOpen, xero, onOpenXero }) {
   // The oldest week that is still open and unpaid is the one to work on. Later weeks stay hidden until it is submitted.
   const open = candidates.filter((m) => !entries.has(isoKeyOf(m)) && isoKeyOf(payDay(m)) >= todayKey).sort((a, b) => a - b)[0];
   if (open && xeroReady) entries.set(isoKeyOf(open), { key: isoKeyOf(open), kind: "open", monday: open, period: periods[keyOf(open)] });
-  const list = [...entries.values()].sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0).slice(0, 3);
+  const list = [...entries.values()].sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
   const toItem = (e) => {
     if (e.kind === "xero") {
       const total = e.sheet.totalHours || (e.sheet.lines || []).reduce((t, l) => t + (l.units || []).reduce((a, b) => a + (Number(b) || 0), 0), 0);
