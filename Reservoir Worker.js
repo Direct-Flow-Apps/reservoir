@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w468";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w469";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4111,6 +4111,24 @@ async function adamsonsParse(bytes) {
   if (!/^\d{5,}$/.test(number) || !dm || mi < 0 || !/^\d{1,2}$/.test(dm[0]) || !/^\d{4}$/.test(dm[2]) || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
   return { number, date: `${dm[2]}-${String(mi + 1).padStart(2, "0")}-${String(dm[0]).padStart(2, "0")}`, due: dmi >= 0 ? `${due[3]}-${String(dmi + 1).padStart(2, "0")}-${String(due[1]).padStart(2, "0")}` : undefined, ex, gst, inc, order: "" };
 }
+async function pmfaParse(bytes) {
+  const items = await pdfTextRuns(bytes);
+  if (!items.length) return null;
+  const money = (t) => { const n = Number(String(t).replace(/[^0-9.]/g, "")); return /^\(.*\)$|^-|-$|CR$/i.test(String(t).trim()) ? -n : n; };
+  const at = (name, from = 0) => items.findIndex((i, k) => k >= from && i.t.trim().toLowerCase() === name.toLowerCase());
+  const next = (k) => (k >= 0 && items[k + 1] ? items[k + 1].t.trim() : "");
+  const sub = at("Sub Total");
+  const incT = next(at("Total", sub + 1)), gstT = next(at("GST", sub + 1)), subT = next(sub);
+  const inc = money(incT), gst = money(gstT), ex = money(subT);
+  if (inc < 0 || items.some((i) => /credit note/i.test(i.t))) return { credit: true };
+  const number = next(at("Invoice Number"));
+  const dm = next(at("Invoice Date")).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!/^[A-Z]{1,3}\d{5,}$/i.test(number) || !dm || !(inc > 0) || !(gst >= 0) || !(ex > 0) || Math.abs(ex + gst - inc) > 0.015) return null;
+  const date = `${dm[3]}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}`;
+  // The invoice is due and payable within 7 days of the invoice date.
+  const due = new Date(Date.parse(date + "T00:00:00Z") + 7 * 86400000).toISOString().slice(0, 10);
+  return { number, date, due, ex, gst, inc, order: "" };
+}
 async function superloopParse(bytes) {
   const items = await pdfTextRuns(bytes);
   if (!items.length) return null;
@@ -4873,6 +4891,7 @@ const INVOICE_MAIL_RULES = [
   { name: "JJ's Waste", from: "ar.melbourne@jjswaste.com.au", subject: "invoice for customer", contact: "jjs waste", account: "", xeroOnly: true, parse: (b) => jjsParse(b) },
   { name: "AroFlo", from: "billing@aroflo.com", subject: "aroflo billing", contact: "aroflo", account: "", xeroOnly: true, parse: (b) => aroFloParse(b) },
   { name: "Adamsons", from: "messaging-service@post.xero.com", subject: "from adamsons tax", contact: "adamsons", account: "", xeroOnly: true, parse: (b) => adamsonsParse(b) },
+  { name: "PMFA", from: "invoicer1@pmfa.com.au", subject: "pmfa equipment rental invoice", contact: "pmfa", account: "", xeroOnly: true, parse: (b) => pmfaParse(b) },
   { name: "Superloop", from: "noreply@superloop.com", subject: "your superloop bill", contact: "superloop", account: "", xeroOnly: true, parse: (b) => superloopParse(b) },
   { name: "Soilworx", from: "accounts@soilworx.com.au", subject: "inv", contact: "soilworx", account: "", parse: (b) => soilworxParse(b) },
   { name: "Estimate One", from: "accounts@estimateone.com", subject: "your e1 invoice", contact: "estimate one", account: "", xeroOnly: true, parse: (b) => estimateOneParse(b) },
