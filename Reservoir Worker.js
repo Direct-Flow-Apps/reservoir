@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w450";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w451";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9998,6 +9998,14 @@ async function invOneTimeClear(env) {
     await env.DB.prepare("DELETE FROM invoice_history").run();
     await env.DB.prepare("DELETE FROM app_settings WHERE key LIKE 'invmail.%.xero' OR key LIKE 'invmail.%.aroflo'").run();
     await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'history cleared', 'Reservoir', datetime('now'))").bind(key).run();
+    }
+  } catch (e) { console.log("history clear failed", String(e && e.message || e)); }
+  // One time clear, 7 Dec 2026: the unsuccessful lines left from the Galvins test uploads.
+  try {
+    const key4 = "invhist.errors.2026-12-07";
+    if (!(await env.DB.prepare("SELECT 1 AS x FROM app_settings WHERE key = ?").bind(key4).first())) {
+      await env.DB.prepare("DELETE FROM invoice_history WHERE status = 'error'").run();
+      await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', 'unsuccessful lines cleared', 'Reservoir', datetime('now'))").bind(key4).run();
     }
   } catch (e) { console.log("history clear failed", String(e && e.message || e)); }
   // Second one time clear, 16 Nov 2026: credit note lines only.
