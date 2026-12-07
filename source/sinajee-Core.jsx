@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.07-v3
+// sinajee-Core-2026.12.07-v4
+// log sinajee-Core-2026.12.07-v4: Labour report tile on the Business home screen, Worker w455
 // log sinajee-Core-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Core-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
 // log sinajee-Core-2026.12.07-v1: Leave Requests Upcoming card, Leave Sync report
@@ -2237,6 +2238,14 @@ export var arofloApi = {
   timesheetFields() {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, steps: ["Not available in preview."], routes: [], fields: [] });
     return profileApi("/api/aroflo/timesheet-fields");
+  },
+  labourSync(reset) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, steps: ["Not available in preview."], pending: 0, listDone: true });
+    return profileApi("/api/aroflo/labour-sync" + (reset ? "?reset=1" : ""));
+  },
+  labourReport() {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, people: [], signs: [], jobs: [] });
+    return profileApi("/api/aroflo/labour-report");
   },
   taskFields(number) {
     return profileApi(`/api/aroflo/task-fields?number=${encodeURIComponent(number)}`);
@@ -6585,6 +6594,71 @@ function AroFloTimesheets({ onBack }) {
   ] });
 }
 
+// Labour. Read only. How many hours each person put on Rough In and Fit Off jobs, set against the rest of the team on jobs of the same stage and crew size, plus average sign on and sign off times, all from the labour AroFlo holds.
+function LabourReport({ onBack }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [steps, setSteps] = useState([]);
+  const [rep, setRep] = useState(null);
+  const dmy = (d) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : d || "");
+  const load = async () => {
+    try { const r = await arofloApi.labourReport(); setRep(r && r.ok ? r : null); } catch (e) { setRep(null); }
+  };
+  useEffect(() => { load(); }, []);
+  const run = async (reset) => {
+    if (busy) return;
+    setBusy(true);
+    setSteps([]);
+    let last = null;
+    try {
+      for (let i = 0; i < 80; i++) {
+        last = await arofloApi.labourSync(reset && i === 0);
+        setNote(last && last.tasks ? `${last.tasks - (last.pending || 0)} of ${last.tasks} jobs read` : "Reading jobs");
+        if (!last || !last.ok || (last.listDone && !last.pending)) break;
+      }
+      setSteps((last && last.steps) || []);
+      if (last && last.needs) setSteps([last.needs, ...((last && last.steps) || [])]);
+    } catch (e) {
+      setSteps([String(e && e.message || e).slice(0, 300)]);
+    }
+    setNote("");
+    await load();
+    setBusy(false);
+  };
+  const copy = () => {
+    if (!rep) return;
+    const t = [
+      "SIGN ON AND OFF", ...(rep.signs || []).map((x) => `${x.who} | ${x.days} days | start ${x.avgStart} | finish ${x.avgEnd} | ${x.avgHours} h a day`),
+      "", "BY PERSON AND STAGE", ...(rep.people || []).flatMap((x) => [`${x.who} | ${x.stage} | ${x.jobs} jobs | ${x.hours} h`, ...x.rows.map((r) => `   crew ${r.crew} | ${r.jobs} jobs | their ${r.theirHours} h | job total ${r.jobTotal} h | team without them ${r.teamJobs} jobs, ${r.teamJobTotal === null ? "none" : r.teamJobTotal + " h"}`)]),
+      "", "JOBS", ...(rep.jobs || []).map((j) => `${dmy(j.date)} | ${j.name} | ${Object.keys(j.people).map((n) => `${n} ${j.people[n]} h`).join(", ")} | total ${j.total} h`)
+    ].join("\n");
+    try { navigator.clipboard.writeText(t); } catch (e) { /* the clipboard may be blocked */ }
+  };
+  const hrs = (v) => (v === null || v === undefined ? "none" : v + " h");
+  return jsxs("div", { children: [
+    jsx(TopBar, { title: "Labour", onBack }),
+    jsxs("div", { style: PAGE_BODY, children: [
+      jsx(ActionRow, { buttons: [
+        { label: busy ? "Reading" : "Read Labour", aria: "Read labour from AroFlo, read only", onClick: () => run(false), disabled: busy },
+        { label: "Read Again", aria: "Clear what was kept and read everything again", onClick: () => run(true), disabled: busy },
+        { label: "Copy Report", aria: "Copy the report", onClick: copy, disabled: busy || !rep }
+      ] }),
+      note && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Progress", value: note }) }),
+      steps.length > 0 && jsx(SectionDivider, { label: "Steps" }),
+      steps.length > 0 && jsx(ViewCard, { children: steps.map((l, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `Step ${i + 1}`, value: l }, "s" + i)) }),
+      rep && jsx(SectionDivider, { label: `Jobs read, ${rep.jobsWithLabour} of ${rep.tasks}` }),
+      rep && rep.pending > 0 && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Waiting", value: `${rep.pending} jobs not read yet. Tap Read Labour to carry on.` }) }),
+      rep && rep.noHours > 0 && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "No hours", value: `${rep.noHours} labour lines had no hours and are not counted.` }) }),
+      rep && rep.signs && rep.signs.length > 0 && jsx(SectionDivider, { label: "Average sign on and off" }),
+      rep && rep.signs && rep.signs.length > 0 && jsx(ViewCard, { children: rep.signs.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: x.who, value: `${x.days} days. Start ${x.avgStart || "none"}, finish ${x.avgEnd || "none"}, ${hrs(x.avgHours)} a day` }, "g" + i)) }),
+      rep && rep.people && rep.people.length > 0 && jsx(SectionDivider, { label: "Hours by person and stage" }),
+      rep && rep.people && rep.people.length > 0 && jsx(ViewCard, { children: rep.people.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `${x.who}, ${x.stage}`, value: [`${x.jobs} jobs, ${x.hours} h`, ...x.rows.map((r) => `Crew ${r.crew}: ${r.jobs} jobs, their ${hrs(r.theirHours)}, job total ${hrs(r.jobTotal)}. Other jobs of that size without them: ${r.teamJobs}, total ${hrs(r.teamJobTotal)}`)].join(". ") }, "p" + i)) }),
+      rep && rep.jobs && rep.jobs.length > 0 && jsx(SectionDivider, { label: "Latest jobs" }),
+      rep && rep.jobs && rep.jobs.length > 0 && jsx(ViewCard, { children: rep.jobs.map((j, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `${dmy(j.date)} ${j.stage}`, value: `${j.name}. ${Object.keys(j.people).map((n) => `${n} ${j.people[n]} h`).join(", ")}. Total ${j.total} h` }, "j" + i)) })
+    ] })
+  ] });
+}
+
 // AroFlo Push. Find a job by its task number, then add a note and a photo to it.
 // Files: the OneDrive and SharePoint folders the signed in person already has permission to, read straight from Microsoft with their own sign in, so nobody sees more than they should.
 var FILES_SCOPES = ["Files.Read.All", "Sites.Read.All"];
@@ -9308,7 +9382,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
     if (id === "financereport" && ACCESS.developer) { setScreen("financereport"); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
@@ -9339,6 +9413,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "aroflojob" && ACCESS.developer) setScreen("aroflojob");
     else if (id === "arostatus" && ACCESS.developer) setScreen("arostatus");
     else if (id === "arotimesheets" && ACCESS.developer) setScreen("arotimesheets");
+    else if (id === "labourreport" && ACCESS.developer) setScreen("labourreport");
     else if (id === "aroflopush" && ACCESS.developer) setScreen("aroflopush");
     else if (id === "xeroprobe" && ACCESS.developer) setScreen("xeroprobe");
     else if (id === "accessadmin" && ACCESS.developer) setScreen("accessadmin");
@@ -9873,6 +9948,8 @@ function ReservoirTeam({ auth }) {
     view = jsx(AroFloStatus, { onBack: goHome });
   } else if (screen === "arotimesheets" && ACCESS.developer) {
     view = jsx(AroFloTimesheets, { onBack: goHome });
+  } else if (screen === "labourreport" && ACCESS.developer) {
+    view = jsx(LabourReport, { onBack: goHome });
   } else if (screen === "aroescape" && ACCESS.developer) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo") });
   } else if (screen === "arolevonix" && ACCESS.developer) {

@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w455";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w456";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6901,6 +6901,244 @@ async function arofloFindUser(env, user, log) {
   log.push("No AroFlo user matched the email, name and surname initial.");
   return "";
 }
+// ---- Labour report. Read only. For every completed Rough In and Fit Off task, the labour AroFlo holds (who, when, hours) is read once and kept in labour_tasks, so a report never asks AroFlo for the whole history again. The report then compares each person's hours on a stage with the team's, on jobs of the same stage and the same crew size. ----
+const LABOUR_STAGE = /(^|:)\s*(rough[\s-]?in|fit[\s-]?off)\s*$/i;
+const LABOUR_FROM = "2026-06-01";
+const LABOUR_LIST_STEP = 6;
+const LABOUR_READ_STEP = 20;
+let labourReady = false;
+async function labourTables(env) {
+  if (labourReady) return;
+  labourReady = true;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS labour_tasks (id TEXT PRIMARY KEY, name TEXT, stage TEXT, address TEXT, date TEXT, labour TEXT, read_at TEXT)").run();
+  } catch (e) { labourReady = false; throw e; }
+}
+// Every list of records inside a reply whose records look like labour: each has an hours or duration field, or a start and an end, and someone's name.
+function labourFind(json) {
+  const found = [];
+  const walk = (node, depth) => {
+    if (!node || typeof node !== "object" || depth > 6) return;
+    if (Array.isArray(node)) {
+      const objs = node.filter((x) => x && typeof x === "object" && !Array.isArray(x));
+      if (objs.length) {
+        const keys = arofloFlat(objs[0], "", [], 0).map(([k]) => k);
+        const timey = keys.some((k) => /(^|\.)(hours|hrs|duration|labourhours|totalhours)$/i.test(k)) || (keys.some((k) => /(start|begin)/i.test(k)) && keys.some((k) => /(end|finish)/i.test(k)));
+        const who = keys.some((k) => /(user|staff|worker|employee|resource|person|technician)/i.test(k));
+        if (timey && who) { objs.forEach((o) => found.push(o)); return; }
+      }
+      node.forEach((x) => walk(x, depth + 1));
+      return;
+    }
+    Object.keys(node).forEach((k) => walk(node[k], depth + 1));
+  };
+  walk(json, 0);
+  return found;
+}
+// Local time as HH:MM. AroFlo times with no offset are already local; ones with Z or an offset are turned into Melbourne time.
+function labourClock(v) {
+  const t = String(v || "");
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(t) && /T/.test(t)) {
+    const d = new Date(t);
+    if (isNaN(d)) return "";
+    return d.toLocaleTimeString("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+  const m = t.match(/(\d{1,2}):(\d{2})/);
+  return m ? m[1].padStart(2, "0") + ":" + m[2] : "";
+}
+function labourDay(v) {
+  const t = String(v || "");
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(t) && /T/.test(t)) {
+    const d = new Date(t);
+    return isNaN(d) ? "" : d.toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+  }
+  const m = t.match(/^(\d{4})[-\/](\d{2})[-\/](\d{2})/);
+  return m ? m[1] + "-" + m[2] + "-" + m[3] : "";
+}
+function labourMinutes(hm) { const m = String(hm || "").match(/^(\d{2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+// One labour record turned into who, day, start, end and hours. Anything AroFlo does not send stays blank, and hours are worked out from start and end when no hours field is sent.
+function labourShape(rec) {
+  const flat = arofloFlat(rec, "", [], 0).filter(([, v]) => v !== "" && v !== "(empty list)");
+  const groups = {};
+  flat.forEach(([k, v]) => {
+    if (!/(user|staff|worker|employee|resource|person|technician)/i.test(k) || !/(givenName|familyName|firstName|lastName|fullName|(^|\.)name)$/i.test(k) || /(created|posted|inserted|updated|org|client|customer|contact|verified|approved|locked)/i.test(k)) return;
+    const g = k.slice(0, Math.max(0, k.lastIndexOf(".")));
+    groups[g] = groups[g] || [];
+    groups[g].push([k.split(".").pop().toLowerCase(), String(v)]);
+  });
+  const names = Object.values(groups).map((parts) => {
+    const full = parts.find(([n]) => n === "fullname" || n === "name");
+    if (full) return full[1];
+    const f = parts.find(([n]) => n === "givenname" || n === "firstname");
+    const l = parts.find(([n]) => n === "familyname" || n === "lastname");
+    return [f && f[1], l && l[1]].filter(Boolean).join(" ");
+  }).filter(Boolean);
+  const who = names[0] || "";
+  const pickV = (re) => { const f = flat.find(([k]) => re.test(k.split(".").pop())); return f ? String(f[1]) : ""; };
+  const start = pickV(/^(workdatetimestart|startdatetime|starttime|start|begin|from)$/i) || pickV(/start/i);
+  const end = pickV(/^(workdatetimeend|enddatetime|endtime|end|finish|to)$/i) || pickV(/(end|finish)/i);
+  let day = labourDay(pickV(/^(workdate|date|day)$/i)) || labourDay(start);
+  let hours = null;
+  const hv = pickV(/^(hours|hrs|labourhours|totalhours)$/i);
+  if (hv !== "") {
+    const hm = hv.match(/^(\d+):(\d{2})$/);
+    const n = hm ? Number(hm[1]) + Number(hm[2]) / 60 : Number(hv);
+    if (Number.isFinite(n)) hours = Math.round(n * 100) / 100;
+  }
+  const a = labourMinutes(labourClock(start)), b = labourMinutes(labourClock(end));
+  if (hours === null && a !== null && b !== null && b > a) hours = Math.round((b - a) / 60 * 100) / 100;
+  const type = pickV(/^(worktype|type)$/i);
+  const deleted = flat.some(([k, v]) => /(^|\.)deleted$/i.test(k) && /^(true|1|yes)$/i.test(String(v)));
+  return { who, day, start: labourClock(start), end: labourClock(end), hours, type, deleted };
+}
+// The candidate routes for one task's labour, tried in this order until one answers with labour records.
+function labourCandidates(id) {
+  const t = encodeURIComponent(id);
+  return [`/tasks/${t}/labour`, `/tasks/${t}/labours`, `/tasks/${t}/tasklabours`, `/tasks/${t}/timesheets`, `/tasks/${t}/worklogs`, `/labours?taskId=${t}`, `/labour?taskId=${t}`, `/tasklabours?taskId=${t}`, `/timesheets?taskId=${t}`, `/tasks/${t}`];
+}
+// One bounded step of the sync: lists a few more task pages, then reads the labour of a few more tasks. The screen calls it again until nothing is left, so no single call goes over AroFlo's limits.
+async function labourSync(env, reset) {
+  await labourTables(env);
+  const steps = [];
+  const out = { ok: false, steps, listed: 0, tasks: 0, pending: 0, listDone: false, needs: "" };
+  if (reset) { await env.DB.prepare("DELETE FROM labour_tasks").run(); await qualitySet(env, "labour.state", ""); await qualitySet(env, "labour.route", ""); }
+  let st = null;
+  try { const g = await qualityGet(env, "labour.state"); st = g && g.value ? JSON.parse(g.value) : null; } catch (e) { st = null; }
+  if (!st) st = { next: 0, last: 0, done: false };
+  if (!st.done) {
+    try {
+      if (!st.last) {
+        const p1 = await arofloGet(env, "/tasks");
+        const l1 = p1.ok ? arofloList(p1.json) : null;
+        if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
+        st.last = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
+        st.next = st.last;
+      }
+      let pages = 0;
+      while (st.next >= 1 && pages < LABOUR_LIST_STEP) {
+        const rp = await arofloGet(env, "/tasks?page=" + st.next);
+        const lp = rp.ok ? arofloList(rp.json) : null;
+        pages++;
+        if (!lp) { steps.push(`Task page ${st.next} answered ${rp.status} with no list.`); st.next--; continue; }
+        const stmts = [];
+        let dated = 0, old = 0;
+        for (const rec of lp) {
+          const q = qualityShape(rec);
+          if (q.date) { dated++; if (q.date < LABOUR_FROM) old++; }
+          const m = q.name.match(LABOUR_STAGE);
+          if (!m) continue;
+          const complete = arofloFlat(rec, "", [], 0).some(([k, v]) => /status/i.test(k) && !/sub.?status/i.test(k) && /^complet/i.test(String(v).trim()));
+          if (!complete || (q.date && q.date < LABOUR_FROM)) continue;
+          const tid = String((rec && (rec.id ?? rec.taskId ?? rec.ID)) ?? "");
+          if (!tid) continue;
+          const stage = /rough/i.test(m[2]) ? "Rough In" : "Fit Off";
+          stmts.push(env.DB.prepare("INSERT OR IGNORE INTO labour_tasks (id, name, stage, address, date) VALUES (?, ?, ?, ?, ?)").bind(tid, q.name, stage, q.address, q.date));
+        }
+        if (stmts.length) await env.DB.batch(stmts);
+        st.next--;
+        if (dated > 0 && old === dated) { st.next = 0; steps.push("Reached tasks older than " + LABOUR_FROM + "."); }
+      }
+      if (st.next < 1) st.done = true;
+      await qualitySet(env, "labour.state", JSON.stringify(st));
+    } catch (e) { steps.push("Listing stopped: " + String(e && e.message || e).slice(0, 200)); return out; }
+  }
+  out.listDone = !!st.done;
+  // Read the labour of the next few tasks.
+  let route = "";
+  try { const g = await qualityGet(env, "labour.route"); route = g && g.value || ""; } catch (e) { route = ""; }
+  const pend = await env.DB.prepare("SELECT id FROM labour_tasks WHERE labour IS NULL ORDER BY id LIMIT ?").bind(LABOUR_READ_STEP).all();
+  const rows = pend.results || [];
+  let tried = 0;
+  for (const r of rows) {
+    let recs = null;
+    if (route) {
+      const res = await arofloGet(env, route.replace("{id}", encodeURIComponent(r.id)));
+      if (res.ok && res.json) recs = labourFind(res.json);
+      else steps.push(`Task ${r.id}: ${route} answered ${res.status}.`);
+    } else {
+      for (const path of labourCandidates(r.id)) {
+        const res = await arofloGet(env, path);
+        steps.push(`Tried ${path.replace(encodeURIComponent(r.id), "{id}")}: ${res.status}${res.ok ? "" : " " + res.text.slice(0, 80)}`);
+        if (!res.ok || !res.json) continue;
+        const found = labourFind(res.json);
+        if (found.length) { route = path.replace(encodeURIComponent(r.id), "{id}"); recs = found; await qualitySet(env, "labour.route", route); steps.push(`Labour is read from ${route}.`); break; }
+      }
+      tried++;
+      if (!route && tried >= 4) { out.needs = "No AroFlo route returned labour records for four tasks. The steps show what each answered."; break; }
+    }
+    if (recs) {
+      const shaped = recs.map(labourShape).filter((x) => !x.deleted);
+      await env.DB.prepare("UPDATE labour_tasks SET labour = ?, read_at = datetime('now') WHERE id = ?").bind(JSON.stringify(shaped), r.id).run();
+    } else if (route) {
+      await env.DB.prepare("UPDATE labour_tasks SET labour = '[]', read_at = datetime('now') WHERE id = ?").bind(r.id).run();
+    }
+  }
+  const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN labour IS NULL THEN 1 ELSE 0 END) AS p FROM labour_tasks").first();
+  out.tasks = c ? c.n || 0 : 0;
+  out.pending = c ? c.p || 0 : 0;
+  out.ok = !out.needs;
+  out.route = route;
+  return out;
+}
+const labourAvg = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : null;
+// The comparison, worked out from what is kept. A person is compared only with jobs of the same stage and the same crew size (1, 2, 3 or more) that they were not on.
+async function labourReport(env) {
+  await labourTables(env);
+  const res = await env.DB.prepare("SELECT id, name, stage, address, date, labour FROM labour_tasks WHERE labour IS NOT NULL").all();
+  const jobs = [];
+  for (const r of res.results || []) {
+    let recs = [];
+    try { recs = JSON.parse(r.labour) || []; } catch (e) { recs = []; }
+    const people = {};
+    let unknown = 0;
+    recs.forEach((x) => {
+      if (x.hours === null) unknown++;
+      const who = x.who || "Unknown";
+      people[who] = (people[who] || 0) + (x.hours || 0);
+    });
+    const names = Object.keys(people);
+    if (!names.length) continue;
+    const total = Math.round(names.reduce((a, n) => a + people[n], 0) * 100) / 100;
+    jobs.push({ id: r.id, name: r.name, stage: r.stage, address: r.address, date: r.date, crew: names.length, people, total, missingHours: unknown, recs });
+  }
+  const band = (n) => (n >= 3 ? 3 : n);
+  const everyone = Array.from(new Set(jobs.flatMap((j) => Object.keys(j.people)))).sort();
+  const perPerson = [];
+  for (const who of everyone) {
+    for (const stage of ["Rough In", "Fit Off"]) {
+      const mine = jobs.filter((j) => j.stage === stage && j.people[who] !== undefined);
+      if (!mine.length) continue;
+      const rows = [];
+      for (const cb of [1, 2, 3]) {
+        const m = mine.filter((j) => band(j.crew) === cb);
+        if (!m.length) continue;
+        const others = jobs.filter((j) => j.stage === stage && band(j.crew) === cb && j.people[who] === undefined);
+        rows.push({ crew: cb === 3 ? "3 or more" : String(cb), jobs: m.length, theirHours: labourAvg(m.map((j) => j.people[who])), jobTotal: labourAvg(m.map((j) => j.total)), teamJobs: others.length, teamJobTotal: labourAvg(others.map((j) => j.total)) });
+      }
+      perPerson.push({ who, stage, jobs: mine.length, hours: Math.round(mine.reduce((a, j) => a + j.people[who], 0) * 100) / 100, rows });
+    }
+  }
+  // Sign on and sign off by person: the first start and the last end on each day they have labour recorded.
+  const days = {};
+  jobs.forEach((j) => j.recs.forEach((x) => {
+    if (!x.who || !x.day) return;
+    const k = x.who + "|" + x.day;
+    const d = days[k] || (days[k] = { who: x.who, first: null, last: null, hours: 0 });
+    const a = labourMinutes(x.start), b = labourMinutes(x.end);
+    if (a !== null && (d.first === null || a < d.first)) d.first = a;
+    if (b !== null && (d.last === null || b > d.last)) d.last = b;
+    d.hours += x.hours || 0;
+  }));
+  const hm = (m) => m === null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
+  const signs = Array.from(new Set(Object.values(days).map((d) => d.who))).sort().map((who) => {
+    const ds = Object.values(days).filter((d) => d.who === who);
+    const f = ds.map((d) => d.first).filter((v) => v !== null), l = ds.map((d) => d.last).filter((v) => v !== null);
+    const avg = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+    return { who, days: ds.length, avgStart: hm(avg(f)), avgEnd: hm(avg(l)), avgHours: labourAvg(ds.map((d) => d.hours)) };
+  });
+  const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN labour IS NULL THEN 1 ELSE 0 END) AS p FROM labour_tasks").first();
+  return { ok: true, tasks: c ? c.n || 0 : 0, pending: c ? c.p || 0 : 0, jobsWithLabour: jobs.length, noHours: jobs.reduce((a, j) => a + j.missingHours, 0), people: perPerson, signs, jobs: jobs.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60).map((j) => ({ id: j.id, name: j.name, stage: j.stage, date: j.date, crew: j.crew, total: j.total, people: j.people })), worker: WORKER_BUILD };
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
@@ -7574,6 +7812,14 @@ async function arofloRoutes(request, env, user, url) {
       const nameFlat = jobFlat.filter(([k, v]) => v !== "" && v !== "(empty list)");
       const taskNameF = nameFlat.find(([k]) => /^(taskName|name|title|summary|description)$/i.test(k)) || nameFlat.find(([k]) => /(^|\.)(taskName|title|summary)$/i.test(k));
       return reply(env, 200, { ok: true, collection: coll, id, taskName: taskNameF ? String(taskNameF[1]).slice(0, 200) : "", description: (() => { const d = nameFlat.find(([k]) => /(^|\.)(description|details|summary|jobDescription|taskDescription)$/i.test(k) && !/(photo|document|note)/i.test(k)); return d ? String(d[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""; })(), number: shape.number || want, client: bestName ? String(bestName[1]) : shape.client, address: siteAddress || shape.address, fields: jobFlat.slice(0, 120), notes: subs.notes || [], documents: subs.documents || subs.attachments || subs.files || subs.photos || [], haveNotes: !!subs.notes, haveDocs: !!(subs.documents || subs.attachments || subs.files || subs.photos), steps, worker: WORKER_BUILD });
+    }
+    // Labour report. Read only. Sync reads a few more tasks' labour into the kept table each time it is called; the report works out the comparison from what is kept.
+    if (url.pathname === "/api/aroflo/labour-sync") {
+      const r = await labourSync(env, url.searchParams.get("reset") === "1");
+      return reply(env, 200, { ...r, worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/labour-report") {
+      return reply(env, 200, await labourReport(env));
     }
     // Timesheet and labour report. Read only: nothing is ever written to AroFlo. Lists every route AroFlo publishes that has to do with time, labour, schedules or users, which methods each route allows (so what could be changed from outside AroFlo), and every field of a live sample record with an example value. Fields in AroFlo's published schema carry its own read only mark where it gives one.
     if (url.pathname === "/api/aroflo/timesheet-fields") {

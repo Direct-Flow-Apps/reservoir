@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.07-v2
+// sinajee-PayrollFinance-2026.12.07-v3
+// log sinajee-PayrollFinance-2026.12.07-v3: Labour report tile on the Business home screen, Worker w455
 // log sinajee-PayrollFinance-2026.12.07-v2: Expense lines with no amount are variable so the Xero bills fill them
 // Payroll and Finance: payroll, expenses, receipts, invoices
 import { createPortal as rxCreatePortal } from "react-dom";

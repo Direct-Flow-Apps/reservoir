@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.02-v1
+// sinajee-Business-2026.12.07-v1
+// log sinajee-Business-2026.12.07-v1: Labour report tile on the Business home screen, Worker w455
 // Business: company, staff, partners and suppliers
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
@@ -766,7 +767,7 @@ function BusinessHome({ onPick, onBack, attention }) {
   const mail = Object.keys(MAIL_LABELS).filter((k) => k !== "tayler" || SIGNED_IN_AS === "Tayler").map((k) => ({ id: k, label: MAIL_LABELS[k], unread: counts[k] || 0 }));
   const mailEls = mail.map((b) => jsx(MenuTile, { tid: "mail:" + b.id, label: b.label, Icon: BsEnvelope, badge: b.unread, badgeAria: `${b.unread} unread`, onClick: () => onPick("mail:" + b.id), aria: `${b.label} email` }, b.id));
   const bizEls = [...(ACCESS.developer ? [jsx(MenuTile, { label: "Xero Probe", onClick: () => onPick("xeroprobe"), aria: "Xero Payroll Probe" }, "xeroprobe"), jsx(MenuTile, { label: "AroFlo Push", onClick: () => onPick("aroflopush"), aria: "AroFlo Push" }, "aroflopush"), jsx(MenuTile, { label: "AroFlo Job", onClick: () => onPick("aroflojob"), aria: "AroFlo Job" }, "aroflojob")] : []), ...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff")];
-  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests")];
+  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport")] : [])];
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Business\n*Home* Screen", children: [
     jsx("div", { style: { display: "flex" }, children: jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "Inboxes", headline: "Email *Accounts*", align: "left", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 4, quiet: true, children: mailEls }) }) }),
