@@ -4923,7 +4923,7 @@ var VOICE_TILES = {
   teamtimesheets: ["Payroll and Finance", "Timesheets"], payroll: ["Payroll and Finance", "Payroll"], xeropayslips: ["Payroll and Finance", "Payslips"], leaverequests: ["Payroll and Finance", "Leave"],
   expenses: ["Payroll and Finance", "Expenses"], financereceipts: ["Payroll and Finance", "Receipts"], invoices: ["Payroll and Finance", "Invoices"], credits: ["Payroll and Finance", "Credits"],
   policyadmin: ["Workplace Culture", "Policies"], handbookadmin: ["Workplace Culture", "Handbook"], teamcontracts: ["Workplace Culture", "Contracts"], shoutout: ["Workplace Culture", "Shout Out"],
-  incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"],
+  incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Workplace Culture", "Send Notice"],
   teambank: ["Workplace Culture", "Account"], teamsuper: ["Workplace Culture", "Super"], teamprofile: ["Workplace Culture", "Profile"]
 };
 
@@ -5779,7 +5779,8 @@ export var PEOPLE_CULTURE_TILES = [
   { id: "shoutout", label: "Shout Out", Icon: BsMegaphone, unavailable: true },
   { id: "incentives", label: "Incentives", Icon: BsTrophy },
   { id: "accessadmin", label: "Access", Icon: BsShieldFillCheck },
-  { id: "bizhours", label: "Hours", Icon: BsClockHistory }
+  { id: "bizhours", label: "Hours", Icon: BsClockHistory },
+  { id: "sendnotice", label: "Send Notice", Icon: BsBell }
 ];
 
 export var PEOPLE_CHANGES_TILES = [
@@ -7205,6 +7206,49 @@ function BusinessHoursScreen({ onBack }) {
       jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: RXD_GAP }, children: [
         jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: msg === "Saved" ? RXD.spareGreen : msg ? DANGER_RED : RXD.grey }, children: msg || "Notifications follow these hours" }),
         jsx(RxDSend, { onClick: save, disabled: busy, aria: "Save business hours" })
+      ] })
+    ] })
+  ] });
+}
+
+function SendNoticeScreen({ onBack }) {
+  const [people, setPeople] = useState(null);
+  const [to, setTo] = useState("");
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { accessApi.people().then((r) => setPeople(r && r.ok ? r.people.filter((p) => p.email) : []), () => setPeople([])); }, []);
+  const rowBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.pale, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
+  const who = people && people.find((p) => p.email === to);
+  const send = async () => {
+    if (busy) return;
+    if (!to || !text.trim()) { setMsg("Choose a person and write a message"); return; }
+    setBusy(true);
+    try {
+      const r = PREVIEW_BYPASS_AUTH ? { ok: true } : await profileApi("/api/notices/send", { method: "POST", body: JSON.stringify({ to, message: text.trim() }) });
+      if (!r || !r.ok) throw new Error("no");
+      setMsg(`Sent to ${who ? who.name : "them"}`);
+      setText("");
+    } catch (e) { setMsg("That did not work, try again"); }
+    setBusy(false);
+  };
+  return jsxs(RxDPage, { onBack, headline: "Send\n*Notice*", children: [
+    jsxs(RxDCard, { label: "Reservoir notification", headline: "Message a *Team Member*", children: [
+      jsxs("div", { style: { marginTop: 10 }, children: [
+        jsx(RxDLabel, { color: RXD.grey, children: "Team member" }),
+        jsx("div", { style: { position: "relative", marginTop: 6 }, children: jsxs("div", { style: rowBox, children: [
+          jsx("span", { children: who ? who.name : "Choose a person" }),
+          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
+          jsx("select", { "aria-label": "Team member", value: to, onChange: (e) => { setTo(e.target.value); setMsg(""); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [jsx("option", { value: "", children: "Choose a person" }, "none"), ...(people || []).map((p) => jsx("option", { value: p.email, children: p.name }, p.id))] })
+        ] }) })
+      ] }),
+      jsxs("div", { style: { marginTop: 10 }, children: [
+        jsx(RxDLabel, { color: RXD.grey, children: "Message" }),
+        jsx("textarea", { "aria-label": "Message", rows: 3, maxLength: 200, value: text, placeholder: "Short message", onChange: (e) => { setText(e.target.value); setMsg(""); }, style: { width: "100%", boxSizing: "border-box", marginTop: 6, border: 0, borderRadius: 7, backgroundColor: RXD.pale, padding: 12, fontFamily: ALLER_FONT, fontSize: 14, color: RXD.blue, resize: "none" } })
+      ] }),
+      jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: RXD_GAP }, children: [
+        jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: /^Sent/.test(msg) ? RXD.spareGreen : msg ? DANGER_RED : RXD.grey }, children: msg || "Goes to their Reservoir notices" }),
+        jsx(RxDSend, { onClick: send, disabled: busy, aria: "Send the notice" })
       ] })
     ] })
   ] });
@@ -9383,7 +9427,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
     if (id === "financereport" && ACCESS.developer) { setScreen("financereport"); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
@@ -9419,6 +9463,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "xeroprobe" && ACCESS.developer) setScreen("xeroprobe");
     else if (id === "accessadmin" && ACCESS.developer) setScreen("accessadmin");
     else if (id === "bizhours" && ACCESS.developer) setScreen("bizhours");
+    else if (id === "sendnotice" && ACCESS.developer) setScreen("sendnotice");
     else if (id === "incentives" && ACCESS.developer) setScreen("incentives");
     else if (id === "materialorder") setScreen("materialorder");
     else if (id === "myincentives") setScreen("myincentives");
@@ -9931,6 +9976,8 @@ function ReservoirTeam({ auth }) {
     view = jsx(MyIncentivesScreen, { onBack: goHome });
   } else if (screen === "bizhours" && ACCESS.developer) {
     view = jsx(BusinessHoursScreen, { onBack: goHome });
+  } else if (screen === "sendnotice" && ACCESS.developer) {
+    view = jsx(SendNoticeScreen, { onBack: goHome });
   } else if (screen === "myemail") {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
   } else if (screen === "audit" && ACCESS.senior) {
