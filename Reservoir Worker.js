@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w458";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w459";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7029,7 +7029,8 @@ async function labourSync(env, reset) {
           const m = name.match(LABOUR_STAGE);
           if (!m) continue;
           st.stage++;
-          const complete = flat.some(([k, v]) => /^status$/i.test(k) && /^complet/i.test(String(v).trim()));
+          const stt = flat.find(([k]) => /^status$/i.test(k));
+          const complete = !!stt && !/(quote|cancel|draft|not.?started|unassigned)/i.test(String(stt[1]));
           if (!complete) continue;
           st.complete++;
           if (day && day < LABOUR_FROM) continue;
@@ -7044,11 +7045,12 @@ async function labourSync(env, reset) {
         st.next++;
         if (dated > 0 && old === dated) { st.done = true; steps.push("Reached tasks older than " + LABOUR_FROM + "."); }
       }
-      steps.push(`Task pages read ${st.pages}, tasks checked ${st.seen}, named Rough In, Fit Off or Appliances ${st.stage}, completed ${st.complete}, kept ${st.kept}.`);
+      steps.push(`Task pages read ${st.pages}, tasks checked ${st.seen}, named Rough In, Fit Off or Appliances ${st.stage}, past the quote stage ${st.complete}, kept ${st.kept}.`);
       await qualitySet(env, "labour.state2", JSON.stringify(st));
     } catch (e) { steps.push("Listing stopped: " + String(e && e.message || e).slice(0, 200)); return out; }
   }
   out.listDone = !!st.done;
+  if (!steps.length || st.done) steps.push(`Task list ${st.done ? "finished" : "in progress"}: pages read ${st.pages}, tasks checked ${st.seen}, named Rough In, Fit Off or Appliances ${st.stage}, past the quote stage ${st.complete}, kept ${st.kept}.`);
   // Read the labour of the next few tasks.
   let route = "";
   try { const g = await qualityGet(env, "labour.route"); route = g && g.value || ""; } catch (e) { route = ""; }

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.07-v4
+// sinajee-Core-2026.12.07-v5
+// log sinajee-Core-2026.12.07-v5: Labour screen always shows what the Worker answered, Worker w459
 // log sinajee-Core-2026.12.07-v4: Labour report tile on the Business home screen, Worker w455
 // log sinajee-Core-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Core-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
@@ -6616,8 +6617,8 @@ function LabourReport({ onBack }) {
         setNote(last && last.tasks ? `${last.tasks - (last.pending || 0)} of ${last.tasks} jobs read` : "Reading jobs");
         if (!last || !last.ok || (last.listDone && !last.pending)) break;
       }
-      setSteps((last && last.steps) || []);
-      if (last && last.needs) setSteps([last.needs, ...((last && last.steps) || [])]);
+      const st = (last && last.steps) || [];
+      setSteps([...(last && last.needs ? [last.needs] : []), ...st, ...(st.length ? [] : ["Answer from the Worker: " + JSON.stringify(last).slice(0, 300)])]);
     } catch (e) {
       setSteps([String(e && e.message || e).slice(0, 300)]);
     }
