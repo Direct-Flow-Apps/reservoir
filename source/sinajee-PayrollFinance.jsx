@@ -1310,6 +1310,14 @@ function EomScreen({ onBack }) {
   const list = (label, headline, items, f, bad) => items && items.length ? jsx(RxDCard, { label, headline, ruleColor: bad ? DANGER_RED : void 0, accentColor: bad ? DANGER_RED : void 0, children: jsx("div", { style: body, children: items.map((x, k) => row(`${tag(x)}${x.date ? `  ${dots(x.date)}` : ""}`, f(x), k)) }) }) : null;
   const r = res;
   const stLines = r && r.ok && Array.isArray(r.lines) ? r.lines : [];
+  const ap = r && r.ok && r.applied ? r.applied : null;
+  const appliedRows = [];
+  if (ap) {
+    if (ap.paid > 0.005) appliedRows.push(row("Paid in Xero", money(ap.paid), "ap"));
+    (ap.elsewhere || []).forEach((e, k) => appliedRows.push(row(`Credit ${e.credit}  ${dots(e.creditDate)}  to ${e.invoice}`, money(e.amount), `ae${k}`)));
+    const rest = Math.round((ap.credit - (ap.elsewhere || []).reduce((t, e) => t + e.amount, 0)) * 100) / 100;
+    if (rest > 0.005) appliedRows.push(row("Credit applied in Xero", money(rest), "ac"));
+  }
   const todo = stLines.filter((x) => x.match !== "matched");
   const done = stLines.filter((x) => x.match === "matched");
   return jsxs(RxDPage, { onBack, headline: "End of\n*Month*", children: [
@@ -1325,6 +1333,7 @@ function EomScreen({ onBack }) {
       row("Lines on the statement", String(r.counts.statement), "s"),
       row("Matched", String(r.counts.matched), "m")
     ] }) }),
+    appliedRows.length > 0 && jsx(RxDCard, { label: "Not on the statement", headline: "Applied in *Xero*", children: jsx("div", { style: body, children: appliedRows }) }),
     todo.length > 0 && jsx(RxDCard, { label: "Statement", headline: "To *Check*", ruleColor: DANGER_RED, accentColor: DANGER_RED, children: jsx("div", { style: body, children: todo.map((x, k) => { const d = (r.different || []).find((y) => y.number === x.number && !!y.credit === !!x.credit); return row(`${tag(x)}  ${dots(x.date)}`, d ? `${money(x.amount)} vs Xero ${money(d.xeroAmount)}` : `${money(x.amount)} not in Xero`, k); }) }) }),
     r && r.ok && r.notOnStatement && r.notOnStatement.length > 0 && jsx(RxDCard, { label: "Xero", headline: "Not on *Statement*", ruleColor: DANGER_RED, accentColor: DANGER_RED, children: jsx("div", { style: body, children: r.notOnStatement.map((x, k) => row(`${tag(x)}${x.date ? `  ${dots(x.date)}` : ""}`, money(x.total), k)) }) }),
     done.length > 0 && jsx(RxDCard, { label: "Statement", headline: "*Matched*", children: jsx("div", { style: { ...body, textDecoration: "line-through" }, children: done.map((x, k) => row(`${tag(x)}  ${dots(x.date)}`, money(x.amount), k)) }) })

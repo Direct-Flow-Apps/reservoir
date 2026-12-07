@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w452";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w453";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5307,7 +5307,7 @@ async function eomXeroMonth(env, contactId, from, to) {
       const list = (credit ? j.CreditNotes : j.Invoices) || [];
       for (const x of list) {
         if (x.Status === "DELETED" || x.Status === "VOIDED") continue;
-        out.push({ number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
+        out.push({ number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, paid: Math.round(Number(x.AmountPaid || 0) * 100) / 100, credited: Math.round(Number(x.AmountCredited || 0) * 100) / 100, remaining: credit ? Math.round(Number(x.RemainingCredit != null ? x.RemainingCredit : 0) * 100) / 100 : 0, allocations: credit ? (x.Allocations || []).map((a) => ({ amount: Math.round(Number(a.AppliedAmount || a.Amount || 0) * 100) / 100, date: xeroDate(a.DateString || a.Date), invoice: String(a.Invoice && a.Invoice.InvoiceNumber || "") })) : [], contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
       }
       if (list.length < 100) break;
     }
@@ -5335,8 +5335,15 @@ function eomCompare(lines, xero, from, to) {
   const net = (arr, amt) => r2(arr.reduce((t, x) => t + (x.credit ? -amt(x) : amt(x)), 0));
   const stmtTotal = net(lines, (x) => x.amount);
   const inMonth = xero.filter((x) => !from || (x.date >= from && x.date <= to));
-  const xeroTotal = net(inMonth, (x) => x.total);
-  return { stmtTotal, xeroTotal, difference: r2(stmtTotal - xeroTotal), balanced: Math.abs(stmtTotal - xeroTotal) < 0.005 && !missing.length && !different.length && !notOnStatement.length, counts: { statement: lines.length, matched: matched.length, different: different.length, missing: missing.length, notOnStatement: notOnStatement.length }, lines: stmtLines, different, missing, notOnStatement };
+  // What Xero says is owing for the month, the same figure as its Awaiting payment list: each bill's amount still due, less any credit left unused on the month's credit notes. A credit or payment applied after the statement date lowers it, so it is shown as its own line.
+  const bills = inMonth.filter((x) => !x.credit), credits = inMonth.filter((x) => x.credit);
+  const xeroTotal = r2(bills.reduce((t, x) => t + x.amountDue, 0) - credits.reduce((t, x) => t + x.remaining, 0));
+  const paidInXero = r2(bills.reduce((t, x) => t + x.paid, 0));
+  const creditApplied = r2(bills.reduce((t, x) => t + x.credited, 0) - credits.reduce((t, x) => t + (x.total - x.remaining), 0));
+  const monthNo = new Set(bills.map((x) => x.number));
+  const appliedElsewhere = [];
+  for (const c of xero) if (c.credit && !credits.includes(c)) for (const a of c.allocations) if (a.amount && monthNo.has(a.invoice)) appliedElsewhere.push({ credit: c.number, creditDate: c.date, invoice: a.invoice, date: a.date, amount: a.amount });
+  return { stmtTotal, xeroTotal, difference: r2(stmtTotal - xeroTotal), applied: { paid: paidInXero, credit: creditApplied, elsewhere: appliedElsewhere }, balanced: Math.abs(stmtTotal - xeroTotal) < 0.005 && !missing.length && !different.length && !notOnStatement.length, counts: { statement: lines.length, matched: matched.length, different: different.length, missing: missing.length, notOnStatement: notOnStatement.length }, lines: stmtLines, different, missing, notOnStatement };
 }
 async function eomRoutes(request, env, user, url) {
   if (url.pathname !== "/api/eom/check") return null;
