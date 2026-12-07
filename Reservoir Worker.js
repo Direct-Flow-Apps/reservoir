@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w457";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.07-w458";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6902,7 +6902,7 @@ async function arofloFindUser(env, user, log) {
   return "";
 }
 // ---- Labour report. Read only. For every completed Rough In and Fit Off task, the labour AroFlo holds (who, when, hours) is read once and kept in labour_tasks, so a report never asks AroFlo for the whole history again. The report then compares each person's hours on a stage with the team's, on jobs of the same stage and the same crew size. ----
-const LABOUR_STAGE = /(^|:)\s*(rough[\s-]?in|fit[\s-]?off)\s*$/i;
+const LABOUR_STAGE = /(^|:)\s*(rough[\s-]?in|fit[\s-]?off|appliances?)\s*$/i;
 const LABOUR_FROM = "2026-06-01";
 const LABOUR_LIST_STEP = 8;
 const LABOUR_READ_STEP = 20;
@@ -7035,7 +7035,7 @@ async function labourSync(env, reset) {
           if (day && day < LABOUR_FROM) continue;
           const tid = String((rec && (rec.id ?? rec.taskId ?? rec.ID)) ?? "");
           if (!tid) continue;
-          const stage = /rough/i.test(m[2]) ? "Rough In" : "Fit Off";
+          const stage = /rough/i.test(m[2]) ? "Rough In" : /appl/i.test(m[2]) ? "Appliances" : "Fit Off";
           st.kept++;
           stmts.push(env.DB.prepare("INSERT OR IGNORE INTO labour_tasks (id, name, stage, address, date) VALUES (?, ?, ?, ?, ?)").bind(tid, name + (q.id ? " (job " + q.id + ")" : ""), stage, q.address, day));
         }
@@ -7044,7 +7044,7 @@ async function labourSync(env, reset) {
         st.next++;
         if (dated > 0 && old === dated) { st.done = true; steps.push("Reached tasks older than " + LABOUR_FROM + "."); }
       }
-      steps.push(`Task pages read ${st.pages}, tasks checked ${st.seen}, named Rough In or Fit Off ${st.stage}, completed ${st.complete}, kept ${st.kept}.`);
+      steps.push(`Task pages read ${st.pages}, tasks checked ${st.seen}, named Rough In, Fit Off or Appliances ${st.stage}, completed ${st.complete}, kept ${st.kept}.`);
       await qualitySet(env, "labour.state2", JSON.stringify(st));
     } catch (e) { steps.push("Listing stopped: " + String(e && e.message || e).slice(0, 200)); return out; }
   }
@@ -7111,7 +7111,7 @@ async function labourReport(env) {
   const everyone = Array.from(new Set(jobs.flatMap((j) => Object.keys(j.people)))).sort();
   const perPerson = [];
   for (const who of everyone) {
-    for (const stage of ["Rough In", "Fit Off"]) {
+    for (const stage of ["Rough In", "Fit Off", "Appliances"]) {
       const mine = jobs.filter((j) => j.stage === stage && j.people[who] !== undefined);
       if (!mine.length) continue;
       const rows = [];
