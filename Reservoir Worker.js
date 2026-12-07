@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w470";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w471";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3812,8 +3812,8 @@ async function pdfTextRuns(bytes, opts = {}) {
         // Two byte glyph codes (Reece): every other byte is zero and the glyph number is the character code less 29.
         if (str.length >= 2 && str.length % 2 === 0 && /^(?:\0[\s\S])+$/.test(str)) { let o = ""; for (let k = 1; k < str.length; k += 2) o += String.fromCharCode(str.charCodeAt(k) + 29); str = o; }
         if (!str) return;
-        // One glyph per Tj (Odoo): glyphs on the same line a short way apart belong to the same word or phrase.
-        if (hex && last && last.page === page && Math.abs(last.y - y) < 0.5 && x >= last.lastX && x - last.lastX < 25) { last.t += str; last.lastX = x; return; }
+        // One glyph per Tj (Odoo hex strings): glyphs on the same line a short way apart belong to the same word or phrase. A caller reading a statement (opts.glyphs) also joins plain one glyph strings, which Reece statements use.
+        if ((hex || (opts.glyphs && str.length === 1)) && last && last.page === page && Math.abs(last.y - y) < 0.5 && x >= last.lastX && x - last.lastX < 25) { last.t += str; last.lastX = x; return; }
         if (!str.trim()) return;
         if (last && last.x === x && last.y === y && last.page === page && last.blk === b.index) last.t += str;
         else { last = { x, y, t: str, page, lastX: x, size: fsize, blk: b.index }; items.push(last); }
@@ -5276,7 +5276,7 @@ async function eomSamiosStatement(bytes) {
 }
 // Any supplier's statement: every row that has a date, an invoice number and an amount becomes a line. Samios keeps its own exact reader and is tried first.
 async function eomGenericStatement(bytes) {
-  const items = await pdfTextRuns(bytes);
+  const items = await pdfTextRuns(bytes, { glyphs: true });
   const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   const moneyRe = /^[-(]?\$?[\d,]+\.\d{2}\)?(CR|DR)?-?$/i;
   const toDate = (t) => {
