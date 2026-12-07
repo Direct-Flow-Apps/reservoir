@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.07-v2
+// sinajee-Core-2026.12.07-v3
+// log sinajee-Core-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Core-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
 // log sinajee-Core-2026.12.07-v1: Leave Requests Upcoming card, Leave Sync report
 // log sinajee-Core-2026.12.04-v2: Sign in rebuilt: Microsoft once per device, 30 day device session, 30 minute sleep screen with tap to unlock
@@ -9841,7 +9842,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "accessadmin" && ACCESS.developer) {
     view = jsx(AccessScreen, { onBack: goHome });
   } else if (screen === "materialorder") {
-    view = jsx(MaterialOrderScreen, { onBack: goHome });
+    view = jsx(MaterialOrderScreen, { onBack: goHome, onMail: () => setScreen("emailbox") });
   } else if (screen === "ppeedit" && ACCESS.senior) {
     view = jsx(PpeEditorScreen, { onBack: goHome });
   } else if (screen === "toolsedit" && ACCESS.senior) {

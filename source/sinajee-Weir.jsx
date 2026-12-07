@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.04-v1
+// sinajee-Weir-2026.12.07-v1
+// log sinajee-Weir-2026.12.07-v1: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Weir-2026.12.04-v1: Mailbox tiles show the inbox total again
 // log sinajee-Weir-2026.12.03-v3: Weir speed: folder counts out, no refetch on click, 30 second refresh, Pull Out Photos right click, After Hours Emails, Quality opens without a sweep, sample data left out of live builds
 // log sinajee-Weir-2026.12.03-v2: Weir: every email in an inbox, 40 elsewhere; reading pane shows text first with pictures loading after
@@ -2252,7 +2253,7 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
   const [typed, setTyped] = useState("");
   const [picks, setPicks] = useState([]);
   const [pickN, setPickN] = useState(0);
-  const [files, setFiles] = useState([]);
+  const [files, setFiles] = useState(() => (init && init.files) || []);
   const [urgent, setUrgent] = useState(!!(init && init.draftId && init.importance === "high"));
   const [when, setWhen] = useState("");
   const [holdOn, setHoldOn] = useState(() => isAfterHours(Date.now()));
@@ -3062,6 +3063,14 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     }).catch((e) => setNotice(String(e && e.message || "That draft could not be opened.").slice(0, 200)));
   };
   const openCompose = (mode, orig, init) => { const pp = wide && typeof window.__rxPortal === "function" ? mxOpenPopup(mode === "new" ? "New Message" : mode === "forward" ? "Forward" : "Reply") : null; if (pp) setPops((c) => [...c, { key: Date.now() + Math.random(), box: id, mode, orig, init, pp }]); return !!pp; };
+  // The Material Order form hands its PDF over here: a new message opens with the PDF already attached.
+  useEffect(() => {
+    const h = window.__mxHandoff;
+    if (!h || !id) return;
+    window.__mxHandoff = null;
+    const init = { subject: h.subject, files: h.files };
+    if (!openCompose("new", null, init)) setView({ kind: "compose", mode: "new", orig: null, init, from: "list" });
+  }, [id]);
   const openOther = (b, mid, subj) => {
     if (typeof window.__rxPortal !== "function") return;
     const pp = mxOpenPopup(subj || "Email");

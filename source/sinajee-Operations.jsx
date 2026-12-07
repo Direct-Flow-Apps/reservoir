@@ -1,4 +1,5 @@
-// sinajee-Operations-2026.12.07-v2
+// sinajee-Operations-2026.12.07-v3
+// log sinajee-Operations-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Operations-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
 // Operations: Operations home, Fleet, PPE, incidents, tools editors, quick contacts
 import { createPortal as rxCreatePortal } from "react-dom";
@@ -1610,8 +1611,18 @@ function PpeEditorScreen({ onBack }) {
 }
 
 // The DFP Material Order Form (V2.2) is its own page, shown here inside the app so the back button still works.
-function MaterialOrderScreen({ onBack }) {
-  return jsx(RxDPage, { onBack, headline: "Material\n*Order*", children: jsx("div", { style: { borderRadius: 14, overflow: "hidden", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.08)" }, children: jsx("iframe", { src: "DFP-Material-Order-Form.html", title: "Material Order Form", style: { display: "block", width: "100%", height: "calc(100dvh - 260px)", minHeight: 560, border: 0 } }) }) });
+function MaterialOrderScreen({ onBack, onMail }) {
+  useEffect(() => {
+    const got = (e) => {
+      const m = e.data;
+      if (e.origin !== window.location.origin || !m || m.type !== "dfp-order-pdf") return;
+      window.__mxHandoff = { subject: m.subject, files: [{ name: m.name, type: "application/pdf", size: m.size, data: m.data }] };
+      if (onMail) onMail();
+    };
+    window.addEventListener("message", got);
+    return () => window.removeEventListener("message", got);
+  }, []);
+  return jsx(RxDPage, { onBack, headline: "Material\n*Order*", children: jsx("div", { style: { borderRadius: 14, overflow: "hidden", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.08)", touchAction: "pan-y" }, children: jsx("iframe", { src: "DFP-Material-Order-Form.html", title: "Material Order Form", style: { display: "block", width: "100%", height: "calc(100dvh - 260px)", minHeight: 560, border: 0, touchAction: "pan-y" } }) }) });
 }
 
 var OPS_ICONS = { staff: BsPeopleFill, partners: PartnersIcon, suppliers: SuppliersIcon };
