@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w465";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w466";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5356,9 +5356,23 @@ async function eomPlannedDate(request, env, user) {
     const number = String(b.invoice || "").trim(), date = String(b.date || "").trim();
     if (!/^[A-Za-z0-9 _\/.-]{1,40}$/.test(number)) return reply(env, 200, { ok: false, steps: ["Type the invoice number."] });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(env, 200, { ok: false, steps: ["Type the date as day, month, year."] });
-    const found = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(`Type=="ACCPAY" AND InvoiceNumber.Contains("${number}")`)}`);
-    if (!found.ok) return reply(env, 200, { ok: false, steps: [`Could not look in Xero. ${await xeroWhy(found)}`] });
-    const list = ((await found.json()).Invoices || []);
+    // Same lookup End of Month uses: the bills in a date range, matched in code on the number sitting anywhere inside Xero's number.
+    const today = new Date(), iso = (d) => d.toISOString().slice(0, 10);
+    const lo = new Date(today.getTime() - 400 * 86400000), hi = new Date(today.getTime() + 60 * 86400000);
+    const dt = (v) => `DateTime(${v.slice(0, 4)}, ${Number(v.slice(5, 7))}, ${Number(v.slice(8, 10))})`;
+    const where = encodeURIComponent(`Type=="ACCPAY" AND Date>=${dt(iso(lo))} AND Date<=${dt(iso(hi))}`);
+    const digits = (v) => String(v || "").replace(/\D/g, "");
+    const list = [];
+    for (let page = 1; page <= 40; page++) {
+      const res = await xeroFetch(env, `api.xro/2.0/Invoices?where=${where}&page=${page}`);
+      if (!res.ok) return reply(env, 200, { ok: false, steps: [`Could not look in Xero. ${await xeroWhy(res)}`] });
+      const got = ((await res.json()).Invoices || []);
+      for (const x of got) {
+        if (x.Status === "DELETED" || x.Status === "VOIDED") continue;
+        if (String(x.InvoiceNumber || "").includes(number) || (digits(number) && digits(x.InvoiceNumber).includes(digits(number)))) list.push(x);
+      }
+      if (got.length < 100) break;
+    }
     steps.push(`Bills in Xero with ${number} in the number: ${list.length}.`);
     if (list.length === 0) return reply(env, 200, { ok: false, steps: [...steps, "Nothing was changed."] });
     if (list.length > 1) return reply(env, 200, { ok: false, steps: [...steps, `More than one supplier has that number (${list.map((x) => (x.Contact && x.Contact.Name) || "").join(", ")}). Nothing was changed.`] });
