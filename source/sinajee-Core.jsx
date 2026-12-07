@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.08-v2
+// sinajee-Core-2026.12.08-v3
+// log sinajee-Core-2026.12.08-v3: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-Core-2026.12.08-v2: EOM Date test tile
 // log sinajee-Core-2026.12.08-v1: Send Notice tile, End of Month applied in Xero card, timesheet history all weeks with XeroMe card
 // log sinajee-Core-2026.12.07-v5: Labour screen always shows what the Worker answered, Worker w459
@@ -5770,7 +5771,6 @@ export var DEVELOPMENT_ROW_TILES = [
   { id: "aroflo", label: "AroFlo" },
   { id: "arostatus", label: "AroFlo\nStatus" },
   { id: "arotimesheets", label: "AroFlo\nTimesheets" },
-  { id: "eomdate", label: "EOM\nDate" },
   { id: "loginas", label: "Login\nAs" },
   { id: "logomaker", label: "Logo\nMaker" }
 ];
@@ -6558,37 +6558,6 @@ function AroFloStatus({ onBack }) {
       rep && jsx(ViewCard, { children: rep.log.map((l, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `Step ${i + 1}`, value: l }, i)) }),
       rep && rep.act !== "read" && rep.act !== "po" && rep.changed !== void 0 && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Result", value: rep.changed ? "AroFlo accepted the change and a read afterwards shows it." : "No read afterwards showed a change. AroFlo ignored it or refused it." }) })
     ] })
-  ] });
-}
-
-// EOM Date. A test. Sets the Planned Payment Date on one Xero bill, found by its invoice number, then reads the bill back from Xero to prove it was kept. Only that one bill is touched.
-function EomDateTest({ onBack }) {
-  const [inv, setInv] = useState("");
-  const [date, setDate] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
-  const [busy, setBusy] = useState(false);
-  const [rep, setRep] = useState(null);
-  const field = { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", borderRadius: 7, padding: 14, backgroundColor: "#ececea", color: "#434343", fontFamily: ALLER_FONT, fontSize: 16 };
-  const run = async () => {
-    if (busy) return;
-    setBusy(true);
-    setRep(null);
-    try {
-      const r = PREVIEW_BYPASS_AUTH ? { ok: false, steps: ["Not available in preview."] } : await profileApi("/api/eom/planned-date", { method: "POST", body: JSON.stringify({ invoice: inv.trim(), date }) });
-      setRep(r && r.steps ? r : { ok: false, steps: [String(r && r.error || "Xero did not answer.").slice(0, 300)] });
-    } catch (e) {
-      setRep({ ok: false, steps: [String(e && e.message || e).slice(0, 300)] });
-    }
-    setBusy(false);
-  };
-  return jsxs(RxDPage, { onBack, headline: "EOM\n*Date*", children: [
-    jsxs(RxDCard, { label: "Test", headline: "Planned *Payment Date*", children: [
-      jsx(RxDLabel, { color: RXD.grey, children: "Invoice number" }),
-      jsx("input", { "aria-label": "Invoice number", value: inv, onChange: (e) => { setInv(e.target.value); setRep(null); }, style: { ...field, marginTop: 6 } }),
-      jsx("div", { style: { marginTop: 10 }, children: jsx(RxDLabel, { color: RXD.grey, children: "Planned date" }) }),
-      jsx("input", { type: "date", "aria-label": "Planned date", value: date, onChange: (e) => { setDate(e.target.value); setRep(null); }, style: { ...field, marginTop: 6 } }),
-      jsx("div", { style: { display: "flex", justifyContent: "flex-end", marginTop: RXD_GAP }, children: jsx(RxDSend, { onClick: run, disabled: busy || !inv.trim() || !date, aria: "Set the planned payment date on that bill" }) })
-    ] }),
-    rep && jsx(RxDCard, { label: rep.ok ? "Done" : "Result", headline: rep.ok ? "Xero *Kept It*" : "Not *Changed*", accentColor: rep.ok ? RXD.spareGreen : DANGER_RED, ruleColor: rep.ok ? RXD.spareGreen : DANGER_RED, children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, lineHeight: 1.5 }, children: (rep.steps || []).map((l, i) => jsx("div", { style: { marginTop: i ? 8 : 0 }, children: l }, i)) }) })
   ] });
 }
 
@@ -7424,7 +7393,7 @@ function SandboxHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
   const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
-  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "eomdate" && t.id !== "loginas" && t.id !== "logomaker");
+  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "loginas" && t.id !== "logomaker");
   return jsx(RxDAccentCtx.Provider, { value: SANDBOX_ACC, children: jsxs(RxDPage, { onBack: void 0, home: true, headline: "Sandbox", children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
@@ -9463,7 +9432,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "eomdate" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
     if (id === "financereport" && ACCESS.developer) { setScreen("financereport"); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
@@ -9494,7 +9463,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "aroflojob" && ACCESS.developer) setScreen("aroflojob");
     else if (id === "arostatus" && ACCESS.developer) setScreen("arostatus");
     else if (id === "arotimesheets" && ACCESS.developer) setScreen("arotimesheets");
-    else if (id === "eomdate" && ACCESS.developer) setScreen("eomdate");
     else if (id === "labourreport" && ACCESS.developer) setScreen("labourreport");
     else if (id === "aroflopush" && ACCESS.developer) setScreen("aroflopush");
     else if (id === "xeroprobe" && ACCESS.developer) setScreen("xeroprobe");
@@ -10033,8 +10001,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(AroFloStatus, { onBack: goHome });
   } else if (screen === "arotimesheets" && ACCESS.developer) {
     view = jsx(AroFloTimesheets, { onBack: goHome });
-  } else if (screen === "eomdate" && ACCESS.developer) {
-    view = jsx(EomDateTest, { onBack: goHome });
   } else if (screen === "labourreport" && ACCESS.developer) {
     view = jsx(LabourReport, { onBack: goHome });
   } else if (screen === "aroescape" && ACCESS.developer) {

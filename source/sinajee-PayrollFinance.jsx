@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.07-v3
+// sinajee-PayrollFinance-2026.12.08-v1
+// log sinajee-PayrollFinance-2026.12.08-v1: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-PayrollFinance-2026.12.07-v3: Labour report tile on the Business home screen, Worker w455
 // log sinajee-PayrollFinance-2026.12.07-v2: Expense lines with no amount are variable so the Xero bills fill them
 // Payroll and Finance: payroll, expenses, receipts, invoices
@@ -1285,6 +1286,7 @@ function EomScreen({ onBack }) {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
+  const [pd, setPd] = useState(null);
   const pick = useRef(null);
   const now = new Date();
   const pm = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 1, 1));
@@ -1294,7 +1296,7 @@ function EomScreen({ onBack }) {
   const dots = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join(".");
   const run = async (file) => {
     if (!file || busy) return;
-    setBusy(true); setRes(null); setName(file.name);
+    setBusy(true); setRes(null); setPd(null); setName(file.name);
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
       let bin = "";
@@ -1319,6 +1321,15 @@ function EomScreen({ onBack }) {
     const rest = Math.round((ap.credit - (ap.elsewhere || []).reduce((t, e) => t + e.amount, 0)) * 100) / 100;
     if (rest > 0.005) appliedRows.push(row("Credit applied in Xero", money(rest), "ac"));
   }
+  const setPlanned = async () => {
+    if (!pd || pd.busy || !pd.date) return;
+    const ids = stLines.map((x) => x.id).filter(Boolean);
+    setPd({ ...pd, busy: true, out: null });
+    let out;
+    try { out = PREVIEW_BYPASS_AUTH ? { ok: false, error: "Not available in preview." } : await profileApi("/api/eom/planned-date", { method: "POST", body: JSON.stringify({ date: pd.date, ids }) }); }
+    catch (e) { out = { ok: false, error: String(e && e.message || "That did not go through.").slice(0, 240) }; }
+    setPd({ date: pd.date, busy: false, out: out || { ok: false, error: "Xero did not answer." } });
+  };
   const todo = stLines.filter((x) => x.match !== "matched");
   const done = stLines.filter((x) => x.match === "matched");
   return jsxs(RxDPage, { onBack, headline: "End of\n*Month*", children: [
@@ -1333,6 +1344,14 @@ function EomScreen({ onBack }) {
       row("Difference", money(r.difference), "d"),
       row("Lines on the statement", String(r.counts.statement), "s"),
       row("Matched", String(r.counts.matched), "m")
+    ] }) }),
+    r && r.ok && r.balanced && jsx(RxDCard, { label: "Xero", headline: "Planned *Date*", corner: jsx(RxDSend, { onClick: pd && pd.date ? setPlanned : () => setPd({ date: "", busy: false, out: null }), disabled: !!(pd && pd.busy), aria: pd ? "Set the planned date on every bill found in Xero" : "Choose a planned date" }), children: jsxs("div", { style: body, children: [
+      !pd && jsx("div", { children: "Set a planned payment date on every bill found in Xero." }),
+      pd && jsx("input", { type: "date", "aria-label": "Planned date", value: pd.date, onChange: (e) => setPd({ date: e.target.value, busy: false, out: null }), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", borderRadius: 7, padding: 12, backgroundColor: "#ececea", color: "#434343", fontFamily: ALLER_FONT, fontSize: 16 } }),
+      pd && pd.busy && jsx("div", { children: "Setting the date in Xero." }),
+      pd && pd.out && pd.out.error && jsx("div", { style: { color: DANGER_RED }, children: String(pd.out.error) }),
+      pd && pd.out && pd.out.total != null && jsx("div", { style: { color: pd.out.ok ? RXD.ink : DANGER_RED, fontWeight: 700 }, children: `${pd.out.set} of ${pd.out.total} bills now have ${dots(pd.date)}.` }),
+      pd && pd.out && (pd.out.failed || []).map((t, k) => jsx("div", { style: { color: DANGER_RED }, children: t }, "pf" + k))
     ] }) }),
     appliedRows.length > 0 && jsx(RxDCard, { label: "Not on the statement", headline: "Applied in *Xero*", children: jsx("div", { style: body, children: appliedRows }) }),
     todo.length > 0 && jsx(RxDCard, { label: "Statement", headline: "To *Check*", ruleColor: DANGER_RED, accentColor: DANGER_RED, children: jsx("div", { style: body, children: todo.map((x, k) => { const d = (r.different || []).find((y) => y.number === x.number && !!y.credit === !!x.credit); return row(`${tag(x)}  ${dots(x.date)}`, d ? `${money(x.amount)} vs Xero ${money(d.xeroAmount)}` : `${money(x.amount)} not in Xero`, k); }) }) }),
