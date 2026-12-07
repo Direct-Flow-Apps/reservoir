@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w466";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w467";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5300,7 +5300,7 @@ async function eomXeroMonth(env, contactId, from, to) {
   const dt = (iso) => `DateTime(${iso.slice(0, 4)}, ${Number(iso.slice(5, 7))}, ${Number(iso.slice(8, 10))})`;
   const wh = (type) => encodeURIComponent(`Type=="${type}"${contactId ? ` AND Contact.ContactID==Guid("${contactId}")` : ""} AND Date>=${dt(from)} AND Date<=${dt(to)}`);
   const out = [];
-  for (const [path, type, numKey, credit] of [["Invoices", "ACCPAY", "InvoiceNumber", false], ["CreditNotes", "ACCPAYCREDIT", "CreditNoteNumber", true]]) {
+  for (const [path, type, numKey, credit, idKey] of [["Invoices", "ACCPAY", "InvoiceNumber", false, "InvoiceID"], ["CreditNotes", "ACCPAYCREDIT", "CreditNoteNumber", true, "CreditNoteID"]]) {
     for (let page = 1; page <= 40; page++) {
       const res = await xeroFetch(env, `api.xro/2.0/${path}?where=${wh(type)}&page=${page}`);
       if (!res.ok) throw new Error(`Xero ${res.status}`);
@@ -5308,12 +5308,17 @@ async function eomXeroMonth(env, contactId, from, to) {
       const list = (credit ? j.CreditNotes : j.Invoices) || [];
       for (const x of list) {
         if (x.Status === "DELETED" || x.Status === "VOIDED") continue;
-        out.push({ number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, paid: Math.round(Number(x.AmountPaid || 0) * 100) / 100, credited: Math.round(Number(x.AmountCredited || 0) * 100) / 100, remaining: credit ? Math.round(Number(x.RemainingCredit != null ? x.RemainingCredit : 0) * 100) / 100 : 0, allocations: credit ? (x.Allocations || []).map((a) => ({ amount: Math.round(Number(a.AppliedAmount || a.Amount || 0) * 100) / 100, date: xeroDate(a.DateString || a.Date), invoice: String(a.Invoice && a.Invoice.InvoiceNumber || "") })) : [], contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
+        out.push({ id: x[idKey] || "", planned: xeroDate(x.PlannedPaymentDate), number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, paid: Math.round(Number(x.AmountPaid || 0) * 100) / 100, credited: Math.round(Number(x.AmountCredited || 0) * 100) / 100, remaining: credit ? Math.round(Number(x.RemainingCredit != null ? x.RemainingCredit : 0) * 100) / 100 : 0, allocations: credit ? (x.Allocations || []).map((a) => ({ amount: Math.round(Number(a.AppliedAmount || a.Amount || 0) * 100) / 100, date: xeroDate(a.DateString || a.Date), invoice: String(a.Invoice && a.Invoice.InvoiceNumber || "") })) : [], contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
       }
       if (list.length < 100) break;
     }
   }
   return out;
+}
+// A Xero number matches a supplier's invoice number when it contains it, whatever sits around it (colons, PO numbers, prefixes), or when the digits alone contain it.
+function eomNumberFits(xeroNumber, number) {
+  const digits = (v) => String(v || "").replace(/\D/g, "");
+  return String(xeroNumber || "").includes(String(number)) || digits(xeroNumber).includes(digits(number));
 }
 // Matches one month of statement lines to Xero by number. Same number and same amount is matched; same number with another amount is a difference; on the statement only is missing from Xero; in Xero only is not on the statement.
 function eomCompare(lines, xero, from, to) {
@@ -5321,8 +5326,7 @@ function eomCompare(lines, xero, from, to) {
   const used = new Set();
   const matched = [], different = [], missing = [], stmtLines = [];
   // A Xero number matches a statement line when it contains the statement's invoice number, whatever sits around it (colons, PO numbers, prefixes). Invoices and credits stay apart, each Xero item is used once, and an exact amount wins when several contain the number.
-  const digits = (v) => String(v || "").replace(/\D/g, "");
-  const fits = (x, l) => !!x.credit === !!l.credit && !used.has(x) && (String(x.number || "").includes(String(l.number)) || digits(x.number).includes(digits(l.number)));
+  const fits = (x, l) => !!x.credit === !!l.credit && !used.has(x) && eomNumberFits(x.number, l.number);
   for (const l of lines) {
     const cands = xero.filter((x) => fits(x, l));
     const hit = cands.find((x) => Math.abs(x.total - l.amount) < 0.005) || cands[0];
@@ -5346,7 +5350,7 @@ function eomCompare(lines, xero, from, to) {
   for (const c of xero) if (c.credit && !credits.includes(c)) for (const a of c.allocations) if (a.amount && monthNo.has(a.invoice)) appliedElsewhere.push({ credit: c.number, creditDate: c.date, invoice: a.invoice, date: a.date, amount: a.amount });
   return { stmtTotal, xeroTotal, difference: r2(stmtTotal - xeroTotal), applied: { paid: paidInXero, credit: creditApplied, elsewhere: appliedElsewhere }, balanced: Math.abs(stmtTotal - xeroTotal) < 0.005 && !missing.length && !different.length && !notOnStatement.length, counts: { statement: lines.length, matched: matched.length, different: different.length, missing: missing.length, notOnStatement: notOnStatement.length }, lines: stmtLines, different, missing, notOnStatement };
 }
-// Planned payment date test. Sets the Planned Payment Date on one bill, found by its invoice number the way End of Month finds it (Xero's number may carry other text around the supplier's number), and reads the bill back to prove Xero kept it. Touches nothing else. Directors and managers only.
+// EOM Date test. Sets the Planned Payment Date on one bill, found by its invoice number with the same lookup End of Month uses, then reads the bill back from Xero to prove it was kept. Touches nothing else. Directors and managers only.
 async function eomPlannedDate(request, env, user) {
   if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
   if (request.method !== "POST") return reply(env, 404, { error: "not found" });
@@ -5354,36 +5358,21 @@ async function eomPlannedDate(request, env, user) {
   try {
     const b = await request.json().catch(() => ({}));
     const number = String(b.invoice || "").trim(), date = String(b.date || "").trim();
-    if (!/^[A-Za-z0-9 _\/.-]{1,40}$/.test(number)) return reply(env, 200, { ok: false, steps: ["Type the invoice number."] });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(env, 200, { ok: false, steps: ["Type the date as day, month, year."] });
-    // Same lookup End of Month uses: the bills in a date range, matched in code on the number sitting anywhere inside Xero's number.
-    const today = new Date(), iso = (d) => d.toISOString().slice(0, 10);
-    const lo = new Date(today.getTime() - 400 * 86400000), hi = new Date(today.getTime() + 60 * 86400000);
-    const dt = (v) => `DateTime(${v.slice(0, 4)}, ${Number(v.slice(5, 7))}, ${Number(v.slice(8, 10))})`;
-    const where = encodeURIComponent(`Type=="ACCPAY" AND Date>=${dt(iso(lo))} AND Date<=${dt(iso(hi))}`);
-    const digits = (v) => String(v || "").replace(/\D/g, "");
-    const list = [];
-    for (let page = 1; page <= 40; page++) {
-      const res = await xeroFetch(env, `api.xro/2.0/Invoices?where=${where}&page=${page}`);
-      if (!res.ok) return reply(env, 200, { ok: false, steps: [`Could not look in Xero. ${await xeroWhy(res)}`] });
-      const got = ((await res.json()).Invoices || []);
-      for (const x of got) {
-        if (x.Status === "DELETED" || x.Status === "VOIDED") continue;
-        if (String(x.InvoiceNumber || "").includes(number) || (digits(number) && digits(x.InvoiceNumber).includes(digits(number)))) list.push(x);
-      }
-      if (got.length < 100) break;
-    }
-    steps.push(`Bills in Xero with ${number} in the number: ${list.length}.`);
-    if (list.length === 0) return reply(env, 200, { ok: false, steps: [...steps, "Nothing was changed."] });
-    if (list.length > 1) return reply(env, 200, { ok: false, steps: [...steps, `More than one supplier has that number (${list.map((x) => (x.Contact && x.Contact.Name) || "").join(", ")}). Nothing was changed.`] });
-    const inv = list[0];
-    steps.push(`${(inv.Contact && inv.Contact.Name) || "Supplier"}, ${inv.Status}, amount due ${inv.AmountDue}, planned payment date before: ${inv.PlannedPaymentDate ? xeroDate(inv.PlannedPaymentDate) : "none"}.`);
-    if (!["DRAFT", "SUBMITTED", "AUTHORISED"].includes(String(inv.Status))) return reply(env, 200, { ok: false, steps: [...steps, "That bill is paid or voided. Nothing was changed."] });
-    const put = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ InvoiceID: inv.InvoiceID, PlannedPaymentDate: date }) });
+    if (!number) return reply(env, 200, { ok: false, steps: ["Type the invoice number."] });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(env, 200, { ok: false, steps: ["Choose the planned date."] });
+    const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    const bills = (await eomXeroMonth(env, null, day(-400), day(60))).filter((x) => !x.credit && eomNumberFits(x.number, number));
+    steps.push(`Bills in Xero with ${number} in the number: ${bills.length}.`);
+    if (!bills.length) return reply(env, 200, { ok: false, steps: [...steps, "Nothing was changed."] });
+    if (bills.length > 1) return reply(env, 200, { ok: false, steps: [...steps, `More than one bill has that number (${bills.map((x) => `${x.contactName} ${x.number}`).join(", ")}). Nothing was changed.`] });
+    const bill = bills[0];
+    steps.push(`${bill.contactName}, ${bill.number}, ${bill.status}, amount due ${bill.amountDue}, planned payment date before: ${bill.planned || "none"}.`);
+    if (!["DRAFT", "SUBMITTED", "AUTHORISED"].includes(bill.status)) return reply(env, 200, { ok: false, steps: [...steps, "That bill is paid. Nothing was changed."] });
+    const put = await xeroFetch(env, `api.xro/2.0/Invoices/${bill.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ InvoiceID: bill.id, PlannedPaymentDate: date }) });
     if (!put.ok) return reply(env, 200, { ok: false, steps: [...steps, `Xero refused it. ${await xeroWhy(put)}`] });
-    const back = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}`);
+    const back = await xeroFetch(env, `api.xro/2.0/Invoices/${bill.id}`);
     const after = back.ok ? ((await back.json()).Invoices || [])[0] : null;
-    const kept = after && after.PlannedPaymentDate ? xeroDate(after.PlannedPaymentDate) : "";
+    const kept = after ? xeroDate(after.PlannedPaymentDate) : "";
     steps.push(`Read back from Xero, planned payment date now: ${kept || "none"}.`);
     return reply(env, 200, { ok: kept === date, steps, worker: WORKER_BUILD });
   } catch (e) {
