@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w463";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w464";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5346,7 +5346,38 @@ function eomCompare(lines, xero, from, to) {
   for (const c of xero) if (c.credit && !credits.includes(c)) for (const a of c.allocations) if (a.amount && monthNo.has(a.invoice)) appliedElsewhere.push({ credit: c.number, creditDate: c.date, invoice: a.invoice, date: a.date, amount: a.amount });
   return { stmtTotal, xeroTotal, difference: r2(stmtTotal - xeroTotal), applied: { paid: paidInXero, credit: creditApplied, elsewhere: appliedElsewhere }, balanced: Math.abs(stmtTotal - xeroTotal) < 0.005 && !missing.length && !different.length && !notOnStatement.length, counts: { statement: lines.length, matched: matched.length, different: different.length, missing: missing.length, notOnStatement: notOnStatement.length }, lines: stmtLines, different, missing, notOnStatement };
 }
+// Planned payment date test. Sets the Planned Payment Date on one bill, found by its invoice number, and reads the bill back to prove Xero kept it. Touches nothing else. Directors and managers only.
+async function eomPlannedDate(request, env, user) {
+  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (request.method !== "POST") return reply(env, 404, { error: "not found" });
+  const steps = [];
+  try {
+    const b = await request.json().catch(() => ({}));
+    const number = String(b.invoice || "").trim(), date = String(b.date || "").trim();
+    if (!/^[A-Za-z0-9 _\/.-]{1,40}$/.test(number)) return reply(env, 200, { ok: false, steps: ["Type the invoice number."] });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(env, 200, { ok: false, steps: ["Type the date as day, month, year."] });
+    const found = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(`Type=="ACCPAY" AND InvoiceNumber=="${number}"`)}`);
+    if (!found.ok) return reply(env, 200, { ok: false, steps: [`Could not look in Xero. ${await xeroWhy(found)}`] });
+    const list = ((await found.json()).Invoices || []);
+    steps.push(`Bills in Xero numbered ${number}: ${list.length}.`);
+    if (list.length === 0) return reply(env, 200, { ok: false, steps: [...steps, "Nothing was changed."] });
+    if (list.length > 1) return reply(env, 200, { ok: false, steps: [...steps, `More than one supplier has that number (${list.map((x) => (x.Contact && x.Contact.Name) || "").join(", ")}). Nothing was changed.`] });
+    const inv = list[0];
+    steps.push(`${(inv.Contact && inv.Contact.Name) || "Supplier"}, ${inv.Status}, amount due ${inv.AmountDue}, planned payment date before: ${inv.PlannedPaymentDate ? xeroDate(inv.PlannedPaymentDate) : "none"}.`);
+    if (!["DRAFT", "SUBMITTED", "AUTHORISED"].includes(String(inv.Status))) return reply(env, 200, { ok: false, steps: [...steps, "That bill is paid or voided. Nothing was changed."] });
+    const put = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ InvoiceID: inv.InvoiceID, PlannedPaymentDate: date }) });
+    if (!put.ok) return reply(env, 200, { ok: false, steps: [...steps, `Xero refused it. ${await xeroWhy(put)}`] });
+    const back = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}`);
+    const after = back.ok ? ((await back.json()).Invoices || [])[0] : null;
+    const kept = after && after.PlannedPaymentDate ? xeroDate(after.PlannedPaymentDate) : "";
+    steps.push(`Read back from Xero, planned payment date now: ${kept || "none"}.`);
+    return reply(env, 200, { ok: kept === date, steps, worker: WORKER_BUILD });
+  } catch (e) {
+    return reply(env, 200, { ok: false, steps: [...steps, String(e && e.message || e).slice(0, 300)] });
+  }
+}
 async function eomRoutes(request, env, user, url) {
+  if (url.pathname === "/api/eom/planned-date") return eomPlannedDate(request, env, user);
   if (url.pathname !== "/api/eom/check") return null;
   if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
   if (request.method !== "POST") return reply(env, 404, { error: "not found" });
