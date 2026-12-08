@@ -842,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w480";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w484";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5480,33 +5480,6 @@ async function eomRoutes(request, env, user, url) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 240) });
   }
 }
-// ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. T1 only. ----
-const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
-async function supportRoutes(request, env, user, url) {
-  if (url.pathname !== "/api/support/recycled") return null;
-  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  await settingsTable(env);
-  if (request.method === "GET") {
-    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
-    let jobs = null;
-    try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
-    return reply(env, 200, { ok: true, jobs: Array.isArray(jobs) ? jobs : SUPPORT_RECYCLED_SEED, worker: WORKER_BUILD });
-  }
-  if (request.method === "PUT") {
-    const raw = await request.text();
-    if (raw.length > 200000) return reply(env, 400, { error: "too big" });
-    let b;
-    try { b = JSON.parse(raw); } catch (e) { return reply(env, 400, { error: "bad json" }); }
-    if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
-    const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
-    const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
-    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60) });
-    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3) }));
-    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
-    return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
-  }
-  return reply(env, 404, { error: "not found" });
-}
 // ---- Budget. The expense list, what is ticked paid this month and the weekly transfer, kept in one settings row so it survives reloads and is the same on every device. T1 and T2 only. ----
 async function budgetRoutes(request, env, user, url) {
   if (url.pathname !== "/api/budget" && url.pathname !== "/api/budget/bills") return null;
@@ -9763,6 +9736,48 @@ const incidentOut = (r, full) => {
   if (full) Object.assign(o, { locationKind: r.location_kind, aroflo: r.aroflo_task || "", description: r.description, injured: arr(r.injured), witnesses: arr(r.witnesses), actionTaken: r.action_taken, photos: arr(r.photo_ids), assignedAt: r.assigned_at || "" });
   return o;
 };
+// ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. T1 only. ----
+const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
+async function supportRoutes(request, env, user, url) {
+  // The property address from AroFlo: the project's location. Nothing is guessed: if AroFlo sends no location field the answer says so and lists the location related field names it did send.
+  if (url.pathname === "/api/support/location" && request.method === "GET") {
+    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    const n = String(url.searchParams.get("number") || "").trim();
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "That project number is not valid" });
+    const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(n)}`);
+    const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (!j || !j.ok) return reply(env, 200, { ok: false, error: "AroFlo did not return that project.", worker: WORKER_BUILD });
+    const fields = (Array.isArray(j.fields) ? j.fields : []).filter(([k, v]) => v !== "" && v !== "(empty list)");
+    const locKeys = fields.filter(([k]) => /location/i.test(k));
+    const pickLoc = fields.find(([k]) => /(^|\.)location\.(location)?name$/i.test(k)) || fields.find(([k]) => /(^|\.)locationname$/i.test(k)) || fields.find(([k]) => /^location$/i.test(k));
+    if (!pickLoc) return reply(env, 200, { ok: false, error: "AroFlo sent no location for that project.", keys: locKeys.map(([k, v]) => `${k}=${String(v).slice(0, 80)}`), collection: j.collection, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, location: String(pickLoc[1]).slice(0, 200), field: pickLoc[0], collection: j.collection, worker: WORKER_BUILD });
+  }
+  if (url.pathname !== "/api/support/recycled") return null;
+  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  await settingsTable(env);
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
+    let jobs = null;
+    try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
+    return reply(env, 200, { ok: true, jobs: Array.isArray(jobs) ? jobs : SUPPORT_RECYCLED_SEED, worker: WORKER_BUILD });
+  }
+  if (request.method === "PUT") {
+    const raw = await request.text();
+    if (raw.length > 200000) return reply(env, 400, { error: "too big" });
+    let b;
+    try { b = JSON.parse(raw); } catch (e) { return reply(env, 400, { error: "bad json" }); }
+    if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
+    const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
+    const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60) });
+    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3) }));
+    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
+    return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
+  }
+  return reply(env, 404, { error: "not found" });
+}
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
 const QUALITY_FROM = "2026-11-23";
 const QUALITY_PAGES = 20;
@@ -9803,7 +9818,10 @@ function qualityShape(rec) {
   });
   const plumbers = Array.from(new Set(Object.values(groups)));
   const date = (() => { const f = flat.find(([k, v]) => /(complet|finish|modif|updated)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v))); return f ? String(f[1]).slice(0, 10) : ""; })();
-  return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: String(sh.address || "").slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
+  // The address is the task's location name when AroFlo sends one. Otherwise the stored parts, which AroFlo gives as postcode, state, suburb, street, are put in street, suburb, state, postcode order.
+  const locName = pick(/(^|\.)location\.(location)?name$/i) || pick(/(^|\.)locationname$/i);
+  const addr = locName || String(sh.address || "").replace(/^(\d{4}),\s*([A-Za-z]{2,3}),\s*([^,]+),\s*(.+)$/, "$4, $3, $2, $1");
+  return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: addr.slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
 }
 // A task Quality picks up: In Progress with the substatus To Invoice. AroFlo writes substatus names with a leading dash, such as "- To Invoice".
 const QUALITY_READY = (rec) => {
@@ -9919,9 +9937,6 @@ async function qualityRoutes(request, env, user, url) {
   const me = String(user.name || "").trim().split(/\s+/)[0] || "";
   const now = new Date().toISOString();
   if (url.pathname === "/api/quality/jobs" && request.method === "GET") {
-    const log = await qualityGet(env, "quality.sweep.log");
-    let last = 0;
-    try { last = Date.parse(JSON.parse(log && log.value || "{}").at) || 0; } catch (e) { last = 0; }
     if (!(await qualityGet(env, "quality.seed.done"))) {
       await qualitySet(env, "quality.seed.done", new Date().toISOString());
       await qualitySeed(env);
@@ -9935,6 +9950,84 @@ async function qualityRoutes(request, env, user, url) {
     let sweep = null;
     try { sweep = lg ? JSON.parse(lg.value) : null; } catch (e) { sweep = null; }
     return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? (sweep ? { ...sweep, steps: (sweep.steps || []).concat(seedSteps) } : sweep) : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+  }
+  // One job's full details, read live from AroFlo when the details screen opens: the client's full name, the site address in order, every labour entry (who, which days, hours) and who moved the task to To Invoice when AroFlo says. Kept for ten minutes so reopening is quick.
+  if (url.pathname === "/api/quality/detail" && request.method === "GET") {
+    const id = String(url.searchParams.get("id") || "").trim();
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(id)) return reply(env, 400, { error: "That job number is not valid" });
+    const row = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(id).first();
+    if (!row) return reply(env, 404, { error: "not found" });
+    const kept = await qualityGet(env, "quality.detail." + id);
+    if (kept && url.searchParams.get("fresh") !== "1") {
+      try { const k = JSON.parse(kept.value); if (Date.now() - Date.parse(k.at) < 600000) return reply(env, 200, { ...k, cached: true, worker: WORKER_BUILD }); } catch (e) { /* read again */ }
+    }
+    const out = { ok: false, at: new Date().toISOString(), client: "", address: "", taskName: "", labour: null, totalHours: null, statusBy: null, notes: [] };
+    try {
+      const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(id)}`);
+      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (!j || !j.ok) { out.notes.push("AroFlo did not return this task."); return reply(env, 200, { ...out, worker: WORKER_BUILD }); }
+      out.client = String(j.client || "").slice(0, 160);
+      out.address = String(j.address || "").slice(0, 300);
+      out.taskName = String(j.taskName || "").slice(0, 200);
+      const tid = String(j.id || "");
+      const fields = Array.isArray(j.fields) ? j.fields : [];
+      // Who changed the status: only what AroFlo itself sends on the task, never a guess.
+      const sb = fields.find(([k, v]) => /(sub)?status.*(changed|modified|updated|set).*(by|user)|(changed|modified|updated).*status.*(by|user)/i.test(k) && v !== "");
+      if (sb) out.statusBy = { who: String(sb[1]).slice(0, 80), when: "" };
+      // Labour: the route Reservoir already proved for the labour report, or the candidates until one answers with labour records.
+      if (tid) {
+        let route = "";
+        try { const g = await qualityGet(env, "labour.route"); route = g && g.value || ""; } catch (e) { route = ""; }
+        let recs = null;
+        if (route) {
+          const res = await arofloGet(env, route.replace("{id}", encodeURIComponent(tid)));
+          if (res.ok && res.json) recs = labourFind(res.json);
+          else out.notes.push(`Labour route answered ${res.status}.`);
+        } else {
+          for (const path of labourCandidates(tid)) {
+            const res = await arofloGet(env, path);
+            if (!res.ok || !res.json) continue;
+            const found = labourFind(res.json);
+            if (found.length) { recs = found; await qualitySet(env, "labour.route", path.replace(encodeURIComponent(tid), "{id}")); break; }
+          }
+          if (!recs) out.notes.push("No AroFlo route returned labour for this task.");
+        }
+        if (recs) {
+          const shaped = recs.map(labourShape).filter((x) => !x.deleted);
+          const by = {};
+          shaped.forEach((x) => {
+            const who = x.who || "Unknown";
+            const g = by[who] = by[who] || { who, hours: 0, entries: [] };
+            if (x.hours !== null) g.hours = Math.round((g.hours + x.hours) * 100) / 100;
+            g.entries.push({ day: x.day, start: x.start, end: x.end, hours: x.hours, type: x.type });
+          });
+          out.labour = Object.values(by).map((g) => ({ ...g, entries: g.entries.sort((a, b) => String(a.day).localeCompare(String(b.day))) }));
+          out.totalHours = Math.round(out.labour.reduce((t, g) => t + g.hours, 0) * 100) / 100;
+        }
+        if (!out.statusBy) {
+          for (const path of [`/tasks/${encodeURIComponent(tid)}/history`, `/tasks/${encodeURIComponent(tid)}/statushistory`, `/tasks/${encodeURIComponent(tid)}/audit`]) {
+            const res = await arofloGet(env, path);
+            if (!res.ok || !res.json) continue;
+            const list = arofloList(res.json) || [];
+            const hit = list.find((it) => arofloFlat(it, "", [], 0).some(([k, v]) => /(status|substatus)/i.test(k) && /to\s*invoice/i.test(String(v))));
+            if (hit) {
+              const fl = arofloFlat(hit, "", [], 0);
+              const nm = [fl.find(([k]) => /(given|first)name$/i.test(k)), fl.find(([k]) => /(family|last)name$/i.test(k))].filter(Boolean).map((x) => x[1]).join(" ") || (fl.find(([k]) => /(user|by).*name$/i.test(k)) || [])[1] || "";
+              const wh = fl.find(([k, v]) => /(date|time|created|changed)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v)));
+              if (nm) { out.statusBy = { who: String(nm).slice(0, 80), when: wh ? String(wh[1]).slice(0, 10) : "" }; break; }
+            }
+          }
+          if (!out.statusBy) out.notes.push("AroFlo does not say who moved this task to To Invoice.");
+        }
+      }
+      out.ok = true;
+      await env.DB.prepare("UPDATE quality_jobs SET client = CASE WHEN ? <> '' THEN ? ELSE client END, address = CASE WHEN ? <> '' THEN ? ELSE address END WHERE id = ?").bind(out.client, out.client, out.address, out.address, id).run();
+      await qualitySet(env, "quality.detail." + id, JSON.stringify(out));
+    } catch (e) {
+      out.notes.push("Reading AroFlo stopped: " + String(e && e.message || e).slice(0, 160));
+    }
+    return reply(env, 200, { ...out, worker: WORKER_BUILD });
   }
   if (url.pathname === "/api/quality/clear-seed" && request.method === "POST") {
     const r = await env.DB.prepare("DELETE FROM quality_jobs WHERE source = 'seed'").run();
@@ -11247,6 +11340,7 @@ export default {
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
     ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
+    if (event && event.cron === "*/30 * * * *") ctx.waitUntil(qualitySweep(env, "half hour").catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
     if (event && (event.cron === "*/30 * * * *" || event.cron === "*/15 * * * *")) return;
     ctx.waitUntil(leaveSync(env).catch((e) => console.log("leave sync failed", String(e && e.message || e))));
   },

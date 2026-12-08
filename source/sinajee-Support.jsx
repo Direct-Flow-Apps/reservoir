@@ -99,6 +99,7 @@ function SupportScreen({ onBack }) {
       jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address }) }),
       jsxs(RxDCard, { label: "Property", headline: "The *Numbers*", children: [
         jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+          jsx(SaveText, { label: "AroFlo project number", value: j.pn, disabled: busy, onSave: (v) => { if (!v.trim()) { setJob(j.id, { pn: "" }); return; } profileApi("/api/support/location?number=" + encodeURIComponent(v.trim())).then((r) => { if (r && r.ok && r.location) { setErr(""); setJob(j.id, { pn: v, address: r.location }); } else { setJob(j.id, { pn: v }); setErr(String(r && r.error || "AroFlo could not be read.") + (r && r.keys && r.keys.length ? " Location fields sent: " + r.keys.slice(0, 6).join("; ") : "")); } }).catch((e) => { setJob(j.id, { pn: v }); setErr(String(e && e.message || "AroFlo could not be read.")); }); } }),
           jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
           jsx(SaveText, { label: "Consent number", value: j.consent, disabled: busy, onSave: (v) => setJob(j.id, { consent: v }) })
         ] }),
