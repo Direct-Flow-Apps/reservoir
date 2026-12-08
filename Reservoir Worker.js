@@ -842,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w476";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w477";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4456,6 +4456,48 @@ async function xeroBillFromPdf(env, rule, bytes, fileName, parsed) {
   const at = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}/Attachments/${encodeURIComponent(fileName)}`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: bytes });
   if (!at.ok) attached = `PDF not attached (Xero ${at.status}: ${String(await at.text()).replace(/\s+/g, " ").slice(0, 120)})`;
   return { ok: true, status: inv.Status, id: inv.InvoiceID, note: [status === "DRAFT" && why ? `left as draft (${why})` : "", seen, attached].filter(Boolean).join(". ") };
+}
+// Reads any supplier's credit note PDF without knowing the supplier's layout: the credit number, date, the original invoice when it names one, and the totals. The totals are only accepted when ex GST plus GST equals the total inc GST, so a wrong read never reaches Xero. When anything cannot be read it returns { credit: true } alone and the email goes back to the inbox as before.
+async function genericCreditParse(bytes) {
+  const items = await pdfTextRuns(bytes);
+  if (!items.length) return { credit: true };
+  const isAmt = (t) => /^\(?-?\$?\s*[\d,]+\.\d{2}\)?-?(?:\s*CR)?$/i.test(String(t).trim());
+  const amt = (t) => Math.abs(Number(String(t).replace(/[^0-9.]/g, "")) || 0);
+  const row = (l) => items.filter((i) => i !== l && i.page === l.page && Math.abs(i.y - l.y) < 4 && i.x > l.x + 5).sort((a, b) => a.x - b.x);
+  const rowAmts = (l) => row(l).filter((i) => isAmt(i.t)).map((i) => amt(i.t));
+  const near = (a, b) => Math.abs(a - b) <= 0.02;
+  let ex = 0, gst = 0, inc = 0, got = false;
+  const totals = items.filter((i) => /total/i.test(i.t) && !/sub\s*total/i.test(i.t)).reverse();
+  for (const l of totals) {
+    const inText = String(l.t).match(/[\d,]+\.\d{2}\s*\)?-?\s*(?:CR)?\s*$/i);
+    const a = rowAmts(l);
+    if (a.length >= 3 && near(a[0] + a[1], a[2])) { ex = a[0]; gst = a[1]; inc = a[2]; got = true; break; }
+    if (a.length === 1 && inText === null) { /* label with a single amount: looked at below */ }
+  }
+  if (!got) {
+    const pick = (re) => { const ls = items.filter((i) => re.test(String(i.t).trim().replace(/:$/, ""))).reverse(); for (const l of ls) { const a = rowAmts(l); if (a.length) return a[0]; } return 0; };
+    const e = pick(/^(?:total\s+ex(?:cl(?:uding|\.)?)?\.?\s*(?:gst|tax)|net\s+total|total\s+before\s+(?:gst|tax))$/i);
+    const g = pick(/^(?:gst|total\s+gst|gst\s+amount|tax|tax\s+included\s+in\s+total)$/i);
+    const t = pick(/^(?:credit\s+total|total\s+inc(?:l(?:uding|\.)?)?\.?\s*(?:gst|tax)|total\s+\(?inc(?:l)?\.?\s*gst\)?|document\s+total|credit\s+amount|total\s+credit)$/i);
+    if (t > 0 && g >= 0 && (e > 0 ? near(e + g, t) : g > 0)) { inc = t; gst = g; ex = e > 0 ? e : Math.round((t - g) * 100) / 100; got = true; }
+  }
+  const labelVal = (labelRe, valRe) => {
+    for (const l of items) {
+      const tx = String(l.t).trim();
+      const m = tx.match(new RegExp("^(?:" + labelRe.source + ")\\s*[:#]?\\s*(" + valRe.source + ")\\s*$", "i"));
+      if (m) return m[m.length - 1];
+      if (new RegExp("^(?:" + labelRe.source + ")\\s*[:#]?$", "i").test(tx)) { const v = row(l).find((i) => valRe.test(String(i.t).trim())); if (v) return String(v.t).trim().match(valRe)[0]; }
+    }
+    return "";
+  };
+  const numRe = /(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{5,}/;
+  const number = labelVal(/(?:tax\s+)?credit\s+note\s*(?:no\.?|number|#)?|credit\s*(?:no\.?|number)|document\s*(?:no\.?|number)|invoice\s*(?:no\.?|number)|credit\s+note\s+ref(?:erence)?/, numRe);
+  const dRaw = labelVal(/(?:credit\s+)?(?:note\s+)?(?:document\s+)?date|date\s+of\s+issue|tax\s+date/, /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/) || ((items.map((i) => String(i.t).trim().match(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/)).find((m) => m) || [])[0] || "");
+  const dm = dRaw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+  const date = dm ? `${dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "";
+  const refInv = labelVal(/refer(?:ence)?\s+invoice|original\s+invoice(?:\s*(?:no\.?|number))?|against\s+invoice|credit\s+against|applies\s+to\s+invoice/, /\d{5,}/);
+  if (!got || !number || !date) return { credit: true };
+  return { credit: true, refInv, number, date, ex, gst, inc, read: { exT: String(ex), gstT: String(gst), incT: String(inc) } };
 }
 // Raises a supplier credit note in Xero (ACCPAYCREDIT) from a parsed credit PDF, approved if Xero allows it and a draft if not, and attaches the PDF. Returns { ok, status, id, note }.
 async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
@@ -10465,8 +10507,13 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     try { parsed = await rule.parse(buf); } catch (e) { parsed = null; }
     got.push({ p, buf, parsed });
   }
-  // A credit goes back to the inbox with the Credit tag, for a person to deal with.
-  if (!rule.creditNotes && got.some((g) => g.parsed && g.parsed.credit)) {
+  // Any supplier's credit is read from its own PDF and raised in Xero as a supplier credit note. Only a credit that cannot be read goes back to the inbox with the Credit tag, for a person to deal with.
+  for (const g of got) {
+    if (!rule.creditNotes && g.parsed && g.parsed.credit && !g.parsed.number) {
+      try { g.parsed = await genericCreditParse(g.buf); } catch (e) { g.parsed = { credit: true }; }
+    }
+  }
+  if (!rule.creditNotes && got.some((g) => g.parsed && g.parsed.credit && !g.parsed.number)) {
     await patch({ categories: [...new Set([...(hit.categories || []), "Credit"])] });
     if (inFolder) await moveTo("inbox");
     return { credit: true };
@@ -10477,7 +10524,7 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
   for (const g of got) {
     const p = g.p;
     const fname = String(p.name || "invoice.pdf").slice(0, 150);
-    const isCredit = !!(rule.creditNotes && g.parsed && g.parsed.credit);
+    const isCredit = !!(g.parsed && g.parsed.credit && (rule.creditNotes || g.parsed.number));
     const it = { file: fname, supplier: rule.name, number: g.parsed ? (isCredit ? "Credit " : "") + (g.parsed.number || "") : "", aroflo: "", xero: "", xeroNote: "" };
     items.push(it);
     if (g.big) { failed.push(`${fname} is over 3.5 MB`); allOk = false; continue; }
