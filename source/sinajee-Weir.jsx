@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.08-v4
+// sinajee-Weir-2026.12.09-v1
+// log sinajee-Weir-2026.12.09-v1: Weir move to mailbox button removed; supplier invoices and credits lines show Invoice or Credit after the supplier name
 // log sinajee-Weir-2026.12.08-v4: Weir signature name, phone and title 9.5pt; Supplier Invoices and Credits title
 // log sinajee-Weir-2026.12.08-v3: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
 // log sinajee-Weir-2026.12.08-v2: Weir: swipe left on the app shows Note in place of Move
@@ -1761,7 +1762,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const [notes, setNotes] = useState([]);
   const [uoff, setUoff] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [moving, setMoving] = useState(false);
   const [aro, setAro] = useState(false);
   const [rmenu, setRmenu] = useState(false);
   const [whoOpen, setWhoOpen] = useState({});
@@ -1848,10 +1848,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const discardDraft = () => {
     mailApi.act("discarddraft", { id: box, msg: msgId }).then((r) => { if (r && r.ok === false) setErr(r.error || "The draft was not deleted."); else onChanged(msgId, { gone: true }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
   };
-  const moveTo = (t) => {
-    setMoving(false);
-    mailApi.act("moveto", { id: box, msg: msgId, target: t.id, read: read }).then((r) => { if (r && r.ok === false) setErr(r.error || "The email was not moved."); else onChanged(msgId, { gone: true, newId: r && r.newId, to: t.id, copy: r && r.copyId }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
-  };
   const person = (p) => p ? (p.name && p.address ? `${p.name} (${p.address})` : p.name || p.address || "") : "";
   const people = (list) => (list || []).map(person).join(", ");
   const fit = (e) => {
@@ -1918,11 +1914,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
       picking && jsx("div", { role: "menu", ref: mxFitRef, style: { position: "absolute", top: 44, right: 0, zIndex: 41, width: 190, maxHeight: 340, overflowY: "auto", boxSizing: "border-box", padding: 6, borderRadius: /Android/i.test(navigator.userAgent) ? 6 : 14, backgroundColor: /Android/i.test(navigator.userAgent) ? "#fff" : "rgba(255,255,255,0.86)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 8px 30px rgba(0,0,0,0.18)", fontFamily: MX_FONT }, children: [(Object.keys(cats).length ? Object.keys(cats).map((c) => { const on = mine.includes(c); return jsxs("button", { type: "button", role: "menuitemcheckbox", "aria-checked": on, onClick: () => toggleCat(c), style: { display: "flex", alignItems: "center", gap: 10, width: "100%", height: 42, padding: "0 10px", margin: 0, border: 0, borderRadius: 10, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 15, textAlign: "left", cursor: "pointer" }, children: [jsx("span", { style: { width: 14, height: 14, borderRadius: 4, backgroundColor: cats[c], flexShrink: 0 } }), jsx("span", { style: { flexGrow: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: c }), on ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: MX.red }) : null] }, c); }) : jsx("div", { style: { padding: "10px 12px", fontSize: 13, color: MX.grey }, children: "No categories set up in Outlook yet." })), mxCatClearBtn(mine.length > 0, () => { setPicking(false); if (mine.length) { const before = mine; setMine([]); onChanged(msgId, { categories: [] }); mailApi.act("categories", { id: box, msg: msgId, categories: [] }).then((r) => { if (r && r.ok === false) { setMine(before); onChanged(msgId, { categories: before }); setErr(r.error || "The categories did not clear."); } }).catch((e) => { setMine(before); onChanged(msgId, { categories: before }); setErr(String(e && e.message || e).slice(0, 200)); }); } }), mxCatManageBtn(() => setPicking(false))] })
     ] }, "t"),
     jsx(MxCircle, { Icon: read ? BsEnvelope : BsEnvelopeOpen, aria: read ? "Mark as unread" : "Mark as read", onClick: flip }, "u"),
-    (targets || []).filter((t) => t.id !== box).length > 0 ? jsxs("div", { style: { position: "relative" }, children: [
-      jsx(MxCircle, { Icon: L_FolderInput, aria: "Move to mailbox", on: moving, onClick: () => setMoving((v) => !v) }),
-      moving && jsx("div", { onClick: () => setMoving(false), style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 40 } }),
-      moving && jsx("div", { role: "menu", ref: mxFitRef, style: { position: "absolute", top: 44, right: 0, zIndex: 41, width: 190, boxSizing: "border-box", padding: 6, borderRadius: /Android/i.test(navigator.userAgent) ? 6 : 14, backgroundColor: /Android/i.test(navigator.userAgent) ? "#fff" : "rgba(255,255,255,0.86)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 8px 30px rgba(0,0,0,0.18)", fontFamily: MX_FONT }, children: (targets || []).filter((t) => t.id !== box).map((t) => jsx("button", { type: "button", role: "menuitem", onClick: () => moveTo(t), style: { display: "block", width: "100%", height: 42, padding: "0 10px", margin: 0, border: 0, borderRadius: 10, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 15, textAlign: "left", cursor: "pointer" }, children: t.label }, t.id)) })
-    ] }, "m") : null
   ] : null;
   return jsxs(pane ? MxColumn : MxShell, { ...(pane ? popup ? MX_POPUP : MX_PANE : { onBack }), left: ok ? [phone ? jsx(MxCircle, { Icon: L_ReplyAll, aria: "Reply all", onClick: () => onCompose("replyall", sent) }, "ra") : jsx(MxTopBtn, { label: "Reply all", Icon: L_ReplyAll, onClick: () => onCompose("replyall", sent) }, "ra"), phone ? jsx(MxCircle, { Icon: L_Forward, aria: "Forward", onClick: () => onCompose("forward", sent) }, "fw") : jsx(MxTopBtn, { label: "Forward", Icon: L_Forward, onClick: () => onCompose("forward", sent) }, "fw"), MX_AROFLO_SEND && MY_TIER === "T1" && res.attachments && res.attachments.length > 0 ? jsx(MxCircle, { Icon: L_AroA, aria: "Send to AroFlo", onClick: () => setAro(true) }, "aro") : null] : void 0, right: ok ? (phone ? [jsxs("div", { style: { position: "relative" }, children: [
       jsx("style", { children: ".mx-glass > button, .mx-glass > div > button:first-child { width: 36px !important; height: 36px !important; border-radius: 10px !important; border: 1px solid #434343 !important; background: #fff !important; background-color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 6px 14px rgba(0,0,0,0.22) !important; }" }),
