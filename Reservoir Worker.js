@@ -724,7 +724,7 @@ async function xeroVerify(env) {
 const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.type, amount: r.amount || "", text: r.note || "", itemId: r.item_id || "", fileName: r.file_name || "", status: r.status, by: r.by_name || "", date: r.sent_date || String(r.created_at || "").slice(0, 10), doneDate: r.done_date || "", photos: r.view ? [{ name: r.file_name || "", view: r.view }] : [], xero: r.xero_state || "", server: true });
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
-const APP_FORCE_UPDATE = "Reservoir-2026.12.03-v5";
+const APP_FORCE_UPDATE = "Reservoir-2026.12.08-v6";
 // ---- Sandbox lock. Switched on only when the Worker has SANDBOX = "1" (the Sandbox Worker). On the live Worker sandboxEnv stays null and every call goes straight through. ----
 // In Sandbox every outgoing call is checked here. Reads go through. Mail that would be sent is redirected to one inbox (Tayler). Every other write to Microsoft, Xero or AroFlo is refused. Xero and AroFlo writes open only when their own test switch is set on the Sandbox Worker.
 let sandboxEnv = null;
@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w473";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w474";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
