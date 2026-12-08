@@ -1,4 +1,5 @@
-// sinajee-Quality-2026.12.09-v2
+// sinajee-Quality-2026.12.09-v3
+// log sinajee-Quality-2026.12.09-v3: Quality: details screen reads AroFlo (client, address, labour, status), To Invoice card removed
 // log sinajee-Quality-2026.12.09-v2: Quality: job details screen reworked, audit and skip at top, refresh tile removed
 // log sinajee-Quality-2026.12.09-v1: Quality: Audit a Job list as cards with job details screen, Add By Job Number at top
 // log sinajee-Quality-2026.12.03-v1: Weir speed: folder counts out, no refetch on click, 30 second refresh, Pull Out Photos right click, After Hours Emails, Quality opens without a sweep, sample data left out of live builds
@@ -35,6 +36,8 @@ function QualityScreen({ onBack }) {
   const [busy, setBusy] = useState("");
   const [skip, setSkip] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailBusy, setDetailBusy] = useState(false);
   const [view, setView] = useState(null);
   const [qcStage, setQcStage] = useState("Fit Off");
   const [qcRange, setQcRange] = useState("Last 30 Days");
@@ -45,6 +48,14 @@ function QualityScreen({ onBack }) {
     return profileApi("/api/quality/jobs" + (fresh ? "?refresh=1" : "")).then((j) => { if (j && j.ok) { setData(j); setErr(""); } else setErr(String(j && j.error || "Quality could not be read.")); }).catch((e) => setErr(String(e && e.message || "Quality could not be read.").slice(0, 200))).then(() => setBusy(""));
   };
   useEffect(() => { load(false); }, []);
+  useEffect(() => {
+    setDetail(null);
+    if (!openId) return;
+    let live = true;
+    setDetailBusy(true);
+    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live) setDetail(d && d.ok ? d : { ok: false, notes: [String(d && d.error || "AroFlo could not be read.")] }); }).catch((e) => { if (live) setDetail({ ok: false, notes: [String(e && e.message || e)] }); }).finally(() => { if (live) setDetailBusy(false); });
+    return () => { live = false; };
+  }, [openId]);
   const act = (path, body, id) => {
     if (busy && busy !== "sweep") return Promise.resolve();
     setBusy(id || "act");
@@ -99,25 +110,35 @@ function QualityScreen({ onBack }) {
       jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: label }),
       jsx("span", { style: { fontSize: 15, color: RXD.ink, overflowWrap: "anywhere" }, children: value })
     ] }, label) : null;
+    const d = detail && detail.ok ? detail : null;
+    const dm = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
+    const lab = d && d.labour ? d.labour : null;
     const rows = [
-      row("Task Name", j.name),
+      row("Task Name", (d && d.taskName) || j.name),
       row("Job Number", j.id),
-      row("Client", j.client),
-      row("Plumber", j.plumber),
+      row("Client", (d && d.client) || j.client),
       row("Status", statusLabel[j.status] || j.status),
+      row("Moved To Invoice By", d && d.statusBy ? `${d.statusBy.who}${d.statusBy.when ? ` on ${dm(d.statusBy.when)}` : ""}` : (d ? "Not available from AroFlo" : detailBusy ? "Reading AroFlo" : "")),
       row("Found In AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
       row("Audit Started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : "")
     ].filter(Boolean);
+    const labourRows = !d ? [row("Total Labour", detailBusy ? "Reading AroFlo" : "")].filter(Boolean) : !lab ? [row("Total Labour", "Not available from AroFlo")] : lab.length === 0 ? [row("Total Labour", "No labour entered")] : [
+      row("Total Labour", `${d.totalHours} hours, ${lab.length} ${lab.length === 1 ? "person" : "people"}`),
+      ...lab.map((g) => jsxs("div", { style: { padding: "8px 0", borderTop: `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+        jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, fontSize: 15, color: RXD.ink }, children: [jsx("span", { children: g.who }), jsx("span", { children: `${g.hours} hours` })] }),
+        ...g.entries.map((e, i) => jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 2 }, children: [dm(e.day), e.start && e.end ? `${e.start} to ${e.end}` : "", e.hours !== null && e.hours !== undefined ? `${e.hours} hours` : ""].filter(Boolean).join(", ") }, i))
+      ] }, g.who))
+    ];
     return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Quality\n*Control*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address || j.name || "" }) }),
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: (d && d.address) || j.address || j.name || "" }) }),
       j.status === "waiting" ? jsx(RxDCard, { label: "Control", headline: "Audit Or *Skip*", children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
         jsx(RxDTpTile, { Icon: L_Play, bg: RXD.orange, onClick: async () => { await start(j); setOpenId(null); }, disabled: !!busy && busy !== "sweep", aria: `Start audit on job ${j.id}` }),
         jsx("span", { style: { fontSize: 13, color: RXD.ink, flexGrow: 1 }, children: "Start The Audit" }),
         jsx("span", { style: { fontSize: 13, color: RXD.ink }, children: "Skip" }),
         jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: () => setSkip(j), disabled: !!busy && busy !== "sweep", aria: `Skip job ${j.id}` })
       ] }) }) : null,
-      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsx("div", { style: { marginTop: -RXD_GAP / 2 }, children: rows }) }),
+      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsx("div", { style: { marginTop: -RXD_GAP / 2 }, children: [...rows, ...labourRows] }) }),
       skipDialog
     ] });
   }
@@ -126,7 +147,7 @@ function QualityScreen({ onBack }) {
     return jsxs(RxDPage, { onBack: () => setView(null), headline: "Quality\n*Control*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
       view === "waiting" ? addCard : null,
-      jsx(RxDCard, { label: L.label, headline: L.headline, children: L.rows.length === 0 ? jsx("div", { style: small, children: L.empty }) : null }),
+      L.rows.length === 0 ? jsx(RxDCard, { label: L.label, headline: L.headline, children: jsx("div", { style: small, children: L.empty }) }) : null,
       ...L.rows.map((j) => jsx(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
         jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: jobTitle(j) }),
         jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open job ${j.id}` })

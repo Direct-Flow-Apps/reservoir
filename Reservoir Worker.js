@@ -842,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w481";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w482";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9905,6 +9905,84 @@ async function qualityRoutes(request, env, user, url) {
     let sweep = null;
     try { sweep = lg ? JSON.parse(lg.value) : null; } catch (e) { sweep = null; }
     return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? (sweep ? { ...sweep, steps: (sweep.steps || []).concat(seedSteps) } : sweep) : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+  }
+  // One job's full details, read live from AroFlo when the details screen opens: the client's full name, the site address in order, every labour entry (who, which days, hours) and who moved the task to To Invoice when AroFlo says. Kept for ten minutes so reopening is quick.
+  if (url.pathname === "/api/quality/detail" && request.method === "GET") {
+    const id = String(url.searchParams.get("id") || "").trim();
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(id)) return reply(env, 400, { error: "That job number is not valid" });
+    const row = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(id).first();
+    if (!row) return reply(env, 404, { error: "not found" });
+    const kept = await qualityGet(env, "quality.detail." + id);
+    if (kept && url.searchParams.get("fresh") !== "1") {
+      try { const k = JSON.parse(kept.value); if (Date.now() - Date.parse(k.at) < 600000) return reply(env, 200, { ...k, cached: true, worker: WORKER_BUILD }); } catch (e) { /* read again */ }
+    }
+    const out = { ok: false, at: new Date().toISOString(), client: "", address: "", taskName: "", labour: null, totalHours: null, statusBy: null, notes: [] };
+    try {
+      const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(id)}`);
+      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (!j || !j.ok) { out.notes.push("AroFlo did not return this task."); return reply(env, 200, { ...out, worker: WORKER_BUILD }); }
+      out.client = String(j.client || "").slice(0, 160);
+      out.address = String(j.address || "").slice(0, 300);
+      out.taskName = String(j.taskName || "").slice(0, 200);
+      const tid = String(j.id || "");
+      const fields = Array.isArray(j.fields) ? j.fields : [];
+      // Who changed the status: only what AroFlo itself sends on the task, never a guess.
+      const sb = fields.find(([k, v]) => /(sub)?status.*(changed|modified|updated|set).*(by|user)|(changed|modified|updated).*status.*(by|user)/i.test(k) && v !== "");
+      if (sb) out.statusBy = { who: String(sb[1]).slice(0, 80), when: "" };
+      // Labour: the route Reservoir already proved for the labour report, or the candidates until one answers with labour records.
+      if (tid) {
+        let route = "";
+        try { const g = await qualityGet(env, "labour.route"); route = g && g.value || ""; } catch (e) { route = ""; }
+        let recs = null;
+        if (route) {
+          const res = await arofloGet(env, route.replace("{id}", encodeURIComponent(tid)));
+          if (res.ok && res.json) recs = labourFind(res.json);
+          else out.notes.push(`Labour route answered ${res.status}.`);
+        } else {
+          for (const path of labourCandidates(tid)) {
+            const res = await arofloGet(env, path);
+            if (!res.ok || !res.json) continue;
+            const found = labourFind(res.json);
+            if (found.length) { recs = found; await qualitySet(env, "labour.route", path.replace(encodeURIComponent(tid), "{id}")); break; }
+          }
+          if (!recs) out.notes.push("No AroFlo route returned labour for this task.");
+        }
+        if (recs) {
+          const shaped = recs.map(labourShape).filter((x) => !x.deleted);
+          const by = {};
+          shaped.forEach((x) => {
+            const who = x.who || "Unknown";
+            const g = by[who] = by[who] || { who, hours: 0, entries: [] };
+            if (x.hours !== null) g.hours = Math.round((g.hours + x.hours) * 100) / 100;
+            g.entries.push({ day: x.day, start: x.start, end: x.end, hours: x.hours, type: x.type });
+          });
+          out.labour = Object.values(by).map((g) => ({ ...g, entries: g.entries.sort((a, b) => String(a.day).localeCompare(String(b.day))) }));
+          out.totalHours = Math.round(out.labour.reduce((t, g) => t + g.hours, 0) * 100) / 100;
+        }
+        if (!out.statusBy) {
+          for (const path of [`/tasks/${encodeURIComponent(tid)}/history`, `/tasks/${encodeURIComponent(tid)}/statushistory`, `/tasks/${encodeURIComponent(tid)}/audit`]) {
+            const res = await arofloGet(env, path);
+            if (!res.ok || !res.json) continue;
+            const list = arofloList(res.json) || [];
+            const hit = list.find((it) => arofloFlat(it, "", [], 0).some(([k, v]) => /(status|substatus)/i.test(k) && /to\s*invoice/i.test(String(v))));
+            if (hit) {
+              const fl = arofloFlat(hit, "", [], 0);
+              const nm = [fl.find(([k]) => /(given|first)name$/i.test(k)), fl.find(([k]) => /(family|last)name$/i.test(k))].filter(Boolean).map((x) => x[1]).join(" ") || (fl.find(([k]) => /(user|by).*name$/i.test(k)) || [])[1] || "";
+              const wh = fl.find(([k, v]) => /(date|time|created|changed)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v)));
+              if (nm) { out.statusBy = { who: String(nm).slice(0, 80), when: wh ? String(wh[1]).slice(0, 10) : "" }; break; }
+            }
+          }
+          if (!out.statusBy) out.notes.push("AroFlo does not say who moved this task to To Invoice.");
+        }
+      }
+      out.ok = true;
+      await env.DB.prepare("UPDATE quality_jobs SET client = CASE WHEN ? <> '' THEN ? ELSE client END, address = CASE WHEN ? <> '' THEN ? ELSE address END WHERE id = ?").bind(out.client, out.client, out.address, out.address, id).run();
+      await qualitySet(env, "quality.detail." + id, JSON.stringify(out));
+    } catch (e) {
+      out.notes.push("Reading AroFlo stopped: " + String(e && e.message || e).slice(0, 160));
+    }
+    return reply(env, 200, { ...out, worker: WORKER_BUILD });
   }
   if (url.pathname === "/api/quality/clear-seed" && request.method === "POST") {
     const r = await env.DB.prepare("DELETE FROM quality_jobs WHERE source = 'seed'").run();
