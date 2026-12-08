@@ -842,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w480";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w481";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9892,9 +9892,6 @@ async function qualityRoutes(request, env, user, url) {
   const me = String(user.name || "").trim().split(/\s+/)[0] || "";
   const now = new Date().toISOString();
   if (url.pathname === "/api/quality/jobs" && request.method === "GET") {
-    const log = await qualityGet(env, "quality.sweep.log");
-    let last = 0;
-    try { last = Date.parse(JSON.parse(log && log.value || "{}").at) || 0; } catch (e) { last = 0; }
     if (!(await qualityGet(env, "quality.seed.done"))) {
       await qualitySet(env, "quality.seed.done", new Date().toISOString());
       await qualitySeed(env);
@@ -11220,6 +11217,7 @@ export default {
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
     ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
+    if (event && event.cron === "*/30 * * * *") ctx.waitUntil(qualitySweep(env, "half hour").catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
     if (event && (event.cron === "*/30 * * * *" || event.cron === "*/15 * * * *")) return;
     ctx.waitUntil(leaveSync(env).catch((e) => console.log("leave sync failed", String(e && e.message || e))));
   },
