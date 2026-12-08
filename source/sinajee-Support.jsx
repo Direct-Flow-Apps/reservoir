@@ -67,7 +67,6 @@ function SupportScreen({ onBack }) {
   ] }, title);
   const chip = (on, label, onClick) => jsx("button", { type: "button", onClick, "aria-pressed": on, style: { height: 34, borderRadius: 7, border: 0, padding: "0 14px", margin: 0, backgroundColor: on ? RXD.orange : RXD.pale, color: on ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, cursor: "pointer" }, children: label }, label);
   const field = { ...inputStyle, flex: "1 1 0", minWidth: 0 };
-  const placeText = (p) => p.key === "done" ? "All inspections done" : p.key === "booked" ? `${p.label} booked` : `Waiting for ${p.label}`;
 
   const openJob = openId ? list.find((x) => x.id === openId) : null;
   if (view === "recycled" && openJob) {
@@ -124,8 +123,7 @@ function SupportScreen({ onBack }) {
       ...rows.map(({ j, p }) => jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: [
         jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
           jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-            jsx("div", { style: { fontSize: 20, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address }),
-            jsx("div", { style: small, children: placeText(p) })
+            jsx("div", { style: { fontSize: 20, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
           ] }),
           jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open ${j.address}` })
         ] })
