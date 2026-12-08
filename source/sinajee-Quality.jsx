@@ -1,4 +1,5 @@
-// sinajee-Quality-2026.12.09-v1
+// sinajee-Quality-2026.12.09-v2
+// log sinajee-Quality-2026.12.09-v2: Quality: job details screen reworked, audit and skip at top, refresh tile removed
 // log sinajee-Quality-2026.12.09-v1: Quality: Audit a Job list as cards with job details screen, Add By Job Number at top
 // log sinajee-Quality-2026.12.03-v1: Weir speed: folder counts out, no refetch on click, 30 second refresh, Pull Out Photos right click, After Hours Emails, Quality opens without a sweep, sample data left out of live builds
 // Quality: audits, AroFlo sweep, To Invoice
@@ -99,26 +100,24 @@ function QualityScreen({ onBack }) {
       jsx("span", { style: { fontSize: 15, color: RXD.ink, overflowWrap: "anywhere" }, children: value })
     ] }, label) : null;
     const rows = [
-      row("AroFlo job number", j.id),
-      row("AroFlo task name", j.name),
+      row("Task Name", j.name),
+      row("Job Number", j.id),
       row("Client", j.client),
-      row("Address", j.address),
       row("Plumber", j.plumber),
       row("Status", statusLabel[j.status] || j.status),
-      row("Found in AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
-      row("Audit started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : ""),
-      row("Reference", `QC${j.id}`)
+      row("Found In AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
+      row("Audit Started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : "")
     ].filter(Boolean);
     return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Quality\n*Control*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: jobTitle(j) }) }),
-      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsx("div", { style: { marginTop: -RXD_GAP / 2 }, children: rows }) }),
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address || j.name || "" }) }),
       j.status === "waiting" ? jsx(RxDCard, { label: "Control", headline: "Audit Or *Skip*", children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
         jsx(RxDTpTile, { Icon: L_Play, bg: RXD.orange, onClick: async () => { await start(j); setOpenId(null); }, disabled: !!busy && busy !== "sweep", aria: `Start audit on job ${j.id}` }),
-        jsx("span", { style: { fontSize: 13, color: RXD.ink, flexGrow: 1 }, children: "Start the audit" }),
+        jsx("span", { style: { fontSize: 13, color: RXD.ink, flexGrow: 1 }, children: "Start The Audit" }),
         jsx("span", { style: { fontSize: 13, color: RXD.ink }, children: "Skip" }),
         jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: () => setSkip(j), disabled: !!busy && busy !== "sweep", aria: `Skip job ${j.id}` })
       ] }) }) : null,
+      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsx("div", { style: { marginTop: -RXD_GAP / 2 }, children: rows }) }),
       skipDialog
     ] });
   }
@@ -127,7 +126,7 @@ function QualityScreen({ onBack }) {
     return jsxs(RxDPage, { onBack: () => setView(null), headline: "Quality\n*Control*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
       view === "waiting" ? addCard : null,
-      jsx(RxDCard, { label: L.label, headline: L.headline, corner: view === "waiting" ? jsx(RxDTpTile, { Icon: L_Refresh, bg: RXD.ink, onClick: () => load(true), disabled: !!busy, aria: "Check AroFlo now" }) : void 0, children: L.rows.length === 0 ? jsx("div", { style: small, children: L.empty }) : null }),
+      jsx(RxDCard, { label: L.label, headline: L.headline, children: L.rows.length === 0 ? jsx("div", { style: small, children: L.empty }) : null }),
       ...L.rows.map((j) => jsx(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
         jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: jobTitle(j) }),
         jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open job ${j.id}` })
