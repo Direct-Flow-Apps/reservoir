@@ -1,9 +1,8 @@
 # Builds the Sandbox start page (app/public/sandbox.html) from index.html, pointing at one named bundle and the Sandbox Worker.
-# usage: python3 make-sandbox.py /path/to/app/public Reservoir-YYYY.MM.DD-vN
-# The bundle is the exact file that goes live later. Only this page decides which Worker it talks to (window.RSV_API), so the bundle is never rebuilt for Sandbox.
+# usage: python3 make-sandbox.py /path/to/app/public   (the Sandbox bundle is always Sinajee-Test.js)
+# Sinajee-Test.js is the Sandbox bundle only. It is built by `node build.js ../app/public test Sinajee-Test` and is never a live file. Only this page decides which Worker it talks to (window.RSV_API).
 import re, sys, os
-pub, bundle = sys.argv[1], sys.argv[2]
-assert re.fullmatch(r"Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+", bundle), "bad bundle name"
+pub, bundle = sys.argv[1], "Sinajee-Test"
 assert os.path.exists(os.path.join(pub, bundle + ".js")), "bundle file not found in " + pub
 core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sinajee-Core.jsx"), encoding="utf-8").read()
 assert "window.RSV_API" in core, "Core does not read window.RSV_API yet, so this page would talk to the live Worker"
@@ -17,7 +16,7 @@ h = re.sub(r"Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+", bundle, h)
 ribbon = ('<div style="position:absolute;top:0;left:0;right:0;height:6px;background:#A8CE38;z-index:2147483647;pointer-events:none"></div>'
           '<div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:#A8CE38;color:#434343;font:700 20px Arial,sans-serif;letter-spacing:.08em;padding:2px 12px;border-radius:0 0 6px 6px;z-index:2147483647;pointer-events:none">SANDBOX</div>')
 h = h.replace('<div id="root"></div>', '<div id="root"></div>' + ribbon, 1)
-first = re.search(r'<script src="/Reservoir-', h)
+first = re.search(r'<script src="/Sinajee-Test', h)
 assert first, "script tag not found"
 h = h[:first.start()] + '<script>window.RSV_API="' + API + '"</script>\n' + h[first.start():]
 assert h.count("RSV_API") == 1 and bundle in h and "Sandbox</title>" in h

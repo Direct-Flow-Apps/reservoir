@@ -1,11 +1,12 @@
 // sinajee build: combines the ten JSX files into one js file.
 // usage: node build.js <out dir> live|preview <bundle name, e.g. Reservoir-2026.12.02-v1> ["one line note of what changed"]
+// test builds the Sandbox bundle, always named Sinajee-Test.js: no version numbers, no version bumps, nothing in versions.json changes, and the live Reservoir bundle names are never used.
 // live sets PREVIEW_BYPASS_AUTH to false. preview leaves it true. The bundle name is written into APP_VERSION.
 // Versions: a file's version goes up once per live build, and only if the file changed since the last live build. The note is added to the change log in the header of each file that went up. Preview builds never touch the files.
 const fs = require("fs"), path = require("path");
 const esbuild = require("esbuild");
 const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
-if (!out || !["live", "preview"].includes(mode) || !/^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || "")) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN"); process.exit(1); }
+if (!out || !["live", "preview", "test"].includes(mode) || !(mode === "test" ? name === "Sinajee-Test" : /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || ""))) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN, or node build.js <out dir> test Sinajee-Test"); process.exit(1); }
 const crypto = require("crypto");
 const ALL = ["Core", "Weir", "Quality", "Support", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ".");
@@ -52,11 +53,11 @@ const plugin = { name: "sinajee", setup(b) {
     let code = fs.readFileSync(a.path, "utf8");
     if (!/sinajee-Core\.jsx$/.test(a.path)) return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
     code = swap(code, /export var APP_VERSION = "[^"]*";/.exec(code)[0], `export var APP_VERSION = "${name}";`);
-    if (mode === "live") code = swap(code, "export var PREVIEW_BYPASS_AUTH = true;", "export var PREVIEW_BYPASS_AUTH = false;");
+    if (mode !== "preview") code = swap(code, "export var PREVIEW_BYPASS_AUTH = true;", "export var PREVIEW_BYPASS_AUTH = false;");
     return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
   });
 } };
 fs.mkdirSync(out, { recursive: true });
-esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "live" ? "false" : "true" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
+esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
   .then(() => console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB"))
   .catch((e) => { console.error(e.message || e); process.exit(1); });

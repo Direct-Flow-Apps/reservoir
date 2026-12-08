@@ -1,5 +1,4 @@
-// sinajee-Core-2026.12.08-v5
-// log sinajee-Core-2026.12.08-v5: Support dashboard first draft: Recycled Water properties (Sandbox only for now)
+// sinajee-Core-2026.12.08-v4
 // log sinajee-Core-2026.12.08-v4: Date boxes open the calendar on a click anywhere in the box
 // log sinajee-Core-2026.12.08-v3: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-Core-2026.12.08-v2: EOM Date test tile
