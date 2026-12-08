@@ -517,6 +517,13 @@ function paygPdf(o) {
   for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255;
   return b;
 }
+// The PAYG withholding notice starts with the pay run filed on or after this date (Melbourne), the week ending 10 January 2027. Before it, filing a pay run makes no notice. From it, the notice goes into Xero as an approved bill.
+const PAYG_NOTICE_START = "2027-01-14";
+async function paygOnFiling(env, runId) {
+  const today = new Date(Date.now() + 11 * 3600000).toISOString().slice(0, 10);
+  if (today < PAYG_NOTICE_START) return;
+  await paygBill(env, runId, "AUTHORISED");
+}
 async function paygBill(env, runId, status, replace) {
   await payslipTables(env);
   await xeroContactsTable(env);
@@ -835,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w474";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w476";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9676,8 +9683,8 @@ async function payrollSweep(env) {
   }
   await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = 'Xero' WHERE run_id = ? AND filed = 0").bind(run.run_id).run();
   try { await timesheetSync(env); } catch (e) { /* banking is retried by the Pay Run Filed button */ }
-  // Filing the pay run issues the PAYG withholding notice as a draft bill in Xero.
-  try { await paygBill(env, run.run_id, "DRAFT"); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
+  // Filing the pay run issues the PAYG withholding notice as an approved bill in Xero, from the start date.
+  try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
 }
 
 // ---- Incident reports. Any team member lodges one from the First Aid tile. The directors and managers (T1 and T2) get an urgent alert, open the report, and one of them presses Assign to Me. Nobody can assign it to anyone else. Until someone does, the alert repeats every half hour. ----
@@ -12028,7 +12035,7 @@ export default {
         // The one pull after a pay run is filed: the timesheets Xero now holds as processed are banked here as permanent history. A processed timesheet already stored is never overwritten again. A failure here does not undo the filing.
         let timesheets = { ok: false };
         try { const ts = await timesheetSync(env); timesheets = { ok: !!ts.ok, saved: ts.saved || 0, error: ts.ok ? "" : String(ts.error || "").slice(0, 200) }; } catch (e) { timesheets = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
-        try { await paygBill(env, run.run_id, "DRAFT"); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
+        try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
         return reply(env, 200, { filed: true, paymentDate: run.payment_date, timesheets, worker: WORKER_BUILD });
       } catch (e) {
         console.log("payslip filed error", String(e && e.message || e));
