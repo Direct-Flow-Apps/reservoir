@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.08-v1
+// sinajee-Weir-2026.12.08-v2
+// log sinajee-Weir-2026.12.08-v2: Weir: swipe left on the app shows Note in place of Move
 // log sinajee-Weir-2026.12.08-v1: Christmas signature: closure line, banner picture at 58 high, 30 gap, cell 64
 // log sinajee-Weir-2026.12.07-v1: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Weir-2026.12.04-v1: Mailbox tiles show the inbox total again
