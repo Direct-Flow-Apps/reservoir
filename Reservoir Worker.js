@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w474";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w475";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5542,20 +5542,22 @@ function mailSafeHtml(h) {
 const mailBodyHtml = (b, text) => b && typeof b.html === "string" && b.html.trim() ? (b.html.trim().startsWith('<div style="font-family:Calibri,sans-serif;font-size:11pt">') ? mailSafeHtml(b.html) : `<div style="font-family:Calibri,sans-serif;font-size:11pt">${mailSafeHtml(b.html)}</div>`) : mailHtml(String(text || "").slice(0, 200000));
 // The signature logo is a link to the Reservoir site, which iPhone Mail and others drop from the quoted trail when a client replies. Swap the link for an inline attachment so the logo travels inside the email.
 let mailLogoCache = null;
+const mailSigCache = {};
 async function mailEmbedLogo(env, body) {
   try {
     if (!body || typeof body.html !== "string") return;
-    const m = body.html.match(/https:\/\/[^"'\s<>]+\/dfp-signature-logo\.png/i);
+    const m = body.html.match(/https:\/\/[^"'\s<>]+\/dfp-signature-(?:logo|xmas)\.png/i);
     if (!m) return;
     const okHost = String(env.ALLOWED_ORIGIN || "").split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean).some((o) => m[0].toLowerCase().startsWith(o.toLowerCase() + "/"));
     if (!okHost) return;
-    if (!mailLogoCache) {
+    const file = /xmas\.png$/i.test(m[0]) ? "dfp-signature-xmas.png" : "dfp-signature-logo.png";
+    if (!mailSigCache[file]) {
       const r = await fetch(m[0]);
       if (!r.ok) return;
-      mailLogoCache = toB64(await r.arrayBuffer());
+      mailSigCache[file] = toB64(await r.arrayBuffer());
     }
     body.html = body.html.split(m[0]).join("cid:dfplogo");
-    body.attachments = [...(Array.isArray(body.attachments) ? body.attachments : []), { name: "dfp-signature-logo.png", type: "image/png", data: mailLogoCache, cid: "dfplogo" }];
+    body.attachments = [...(Array.isArray(body.attachments) ? body.attachments : []), { name: file, type: "image/png", data: mailSigCache[file], cid: "dfplogo" }];
   } catch (e) { console.log("logo embed failed", String(e && e.message || e)); }
 }
 function mailAtts(list) {
