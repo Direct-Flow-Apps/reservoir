@@ -180,36 +180,10 @@ function mailSize(n) {
 
 var MAIL_ADDRESS = { tayler: "tayler@directflow.com.au", jobs: "dfpjobs@directflow.com.au", maintenance: "maintenance@directflow.com.au", accounts: "accounts@directflow.com.au" };
 
-// Dark mode for Weir, Sandbox only for now. Light, Dark or Auto (Auto follows the device) is chosen in Weir settings and kept on this device. The page is inverted a little short of full black, so the ground is the same charcoal as the sign in screen (#1c1c1c) with the same faint light icon pattern, cards sit a touch lighter, and the text is a soft off white; the orange stays orange, and pictures, the logo and an email's own pictures are turned back the right way up. The filter sits on the app (not the whole page) so the Sandbox chartreuse line and tab stay chartreuse. Add ?light to the address to force the light look.
-var WEIR_THEME_KEY = "rx.weirTheme";
-var weirTheme = () => { try { const v = localStorage.getItem(WEIR_THEME_KEY); return v === "light" || v === "auto" ? v : "dark"; } catch (e) { return "dark"; } };
-var weirSetTheme = (v) => { try { localStorage.setItem(WEIR_THEME_KEY, v); } catch (e) { /* kept for this visit only */ } try { window.dispatchEvent(new Event("rx-weir-theme")); } catch (e) { /* older browser */ } };
-var weirIsDark = () => { try { if (!/sandbox/i.test(String(window.RSV_API || "")) || /[?&]light\b/.test(String(location.search || ""))) return false; const t = weirTheme(); return t === "dark" || (t === "auto" && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)); } catch (e) { return false; } };
-var weirDarkCss = () => "html,body{background:#1c1c1c!important}#root{filter:invert(0.89) hue-rotate(180deg);background:#fff}" +
-  "[style*=\"background-size: 420px\"]{background-color:#fff!important;background-image:linear-gradient(rgba(255,255,255,0.65),rgba(255,255,255,0.65))," + ICON_BG_STYLE.backgroundImage + "!important;background-size:420px 420px!important;background-repeat:repeat!important}" +
-  "[style*=\"background-color: rgb(255, 255, 255)\"]{background-color:#dcdcdc!important}" +
-  "[style*=\"background: rgb(255, 255, 255)\"]{background:#dcdcdc!important}" +
-  "img,video,canvas,svg image,[data-rx-keep]{filter:invert(1) hue-rotate(180deg) contrast(1.28)}";
-function weirApplyDark() {
-  const on = weirIsDark();
-  const s = document.getElementById("rx-weir-dark");
-  if (on && !s) { const n = document.createElement("style"); n.id = "rx-weir-dark"; n.textContent = weirDarkCss(); document.head.appendChild(n); }
-  else if (!on && s && s.parentNode) s.parentNode.removeChild(s);
-}
-function useWeirDark() {
-  useEffect(() => {
-    weirApplyDark();
-    const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-    const h = () => weirApplyDark();
-    window.addEventListener("rx-weir-theme", h);
-    if (mq && mq.addEventListener) mq.addEventListener("change", h);
-    return () => { window.removeEventListener("rx-weir-theme", h); if (mq && mq.removeEventListener) mq.removeEventListener("change", h); const s = document.getElementById("rx-weir-dark"); if (s && s.parentNode) s.parentNode.removeChild(s); };
-  }, []);
-}
 // The email body in a locked frame: no scripts, nothing sent out except the pictures the email itself carries, links open in a new tab.
 function mailFrameDoc(html) {
   const csp = "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`.replace("</style>", (typeof document !== "undefined" && document.getElementById("rx-weir-dark") ? "img{filter:invert(1) hue-rotate(180deg) contrast(1.28)}" : "") + "</style>");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
@@ -557,7 +531,6 @@ var MX_PANE = { wide: true, lead: 4, padL: 4, lift: -2, style: { flexGrow: 1, mi
 
 // A mail screen. side is only used on desktop: when given, the main column becomes the list on the left and side sits beside it.
 function MxShell({ rightGrow, bar, noBack, onBack, title, right, left, fab, bottom, head, children, side, rail }) {
-  useWeirDark();
   const wide = useDesktop();
   const split = wide && side !== void 0;
   const mw = useMxW();
@@ -1227,15 +1200,6 @@ function MxSettingsPanel({ onClose, onChange }) {
         ] })
       ] })
     ] }, "nt") : null,
-    /sandbox/i.test(String(window.RSV_API || "")) ? jsxs("div", { key: "theme", style: { position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", padding: "12px 0", borderTop: `1px solid ${MX.line}` }, children: [
-      jsx(BsShieldFillCheck, { size: 18, color: MX.ink, style: { flexShrink: 0 } }),
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Appearance" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: weirTheme() === "light" ? "Light" : weirTheme() === "auto" ? "Auto, follows this device" : "Dark" })] }),
-      jsxs("select", { "aria-label": "Weir appearance", value: weirTheme(), onChange: (e) => { weirSetTheme(e.target.value); bump((n) => n + 1); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-        jsx("option", { value: "light", children: "Light" }, "l"),
-        jsx("option", { value: "dark", children: "Dark" }, "d"),
-        jsx("option", { value: "auto", children: "Auto" }, "a")
-      ] })
-    ] }) : null,
     sub ? null : jsxs("button", { type: "button", "aria-label": "Unknown Sender Icon", onClick: () => setPickIc(true), style: { display: "flex", alignItems: "center", gap: 12, width: "100%", border: 0, margin: 0, padding: "12px 0", textAlign: "left", cursor: "pointer", backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, borderTop: `1px solid ${MX.line}` }, children: [
       jsx(BsAt, { size: 18, color: MX.ink, style: { flexShrink: 0 } }),
       jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Unknown Sender Icon" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: "Shown when an email has no logo" })] }),
