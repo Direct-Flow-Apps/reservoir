@@ -180,14 +180,26 @@ function mailSize(n) {
 
 var MAIL_ADDRESS = { tayler: "tayler@directflow.com.au", jobs: "dfpjobs@directflow.com.au", maintenance: "maintenance@directflow.com.au", accounts: "accounts@directflow.com.au" };
 
-// Dark mode for Weir, Sandbox only for now. The page is inverted and turned back round in hue, so the light grey ground and white cards go dark and the orange stays orange; pictures, the logo and the email's own pictures are turned back the right way up. Add ?light to the address to see Weir in the normal light look.
-var WEIR_DARK_ON = () => { try { return /sandbox/i.test(String(window.RSV_API || "")) && !/[?&]light\b/.test(String(location.search || "")); } catch (e) { return false; } };
-var WEIR_DARK_CSS = "html{filter:invert(0.93) hue-rotate(180deg);background:#fff}img,video,canvas,svg image,[data-rx-keep]{filter:invert(1) hue-rotate(180deg)}";
+// Dark mode for Weir, Sandbox only for now. Light, Dark or Auto (Auto follows the device) is chosen in Weir settings and kept on this device. The page is inverted a little short of full black, so the ground is a soft charcoal and the text a soft off white; the orange stays orange, and pictures, the logo and an email's own pictures are turned back the right way up. Add ?light to the address to force the light look.
+var WEIR_THEME_KEY = "rx.weirTheme";
+var weirTheme = () => { try { const v = localStorage.getItem(WEIR_THEME_KEY); return v === "light" || v === "auto" ? v : "dark"; } catch (e) { return "dark"; } };
+var weirSetTheme = (v) => { try { localStorage.setItem(WEIR_THEME_KEY, v); } catch (e) { /* kept for this visit only */ } try { window.dispatchEvent(new Event("rx-weir-theme")); } catch (e) { /* older browser */ } };
+var weirIsDark = () => { try { if (!/sandbox/i.test(String(window.RSV_API || "")) || /[?&]light\b/.test(String(location.search || ""))) return false; const t = weirTheme(); return t === "dark" || (t === "auto" && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)); } catch (e) { return false; } };
+var WEIR_DARK_CSS = "html{filter:invert(0.84) hue-rotate(180deg) brightness(1.15);background:#fff}img,video,canvas,svg image,[data-rx-keep]{filter:invert(1) hue-rotate(180deg) contrast(1.25)}";
+function weirApplyDark() {
+  const on = weirIsDark();
+  const s = document.getElementById("rx-weir-dark");
+  if (on && !s) { const n = document.createElement("style"); n.id = "rx-weir-dark"; n.textContent = WEIR_DARK_CSS; document.head.appendChild(n); }
+  else if (!on && s && s.parentNode) s.parentNode.removeChild(s);
+}
 function useWeirDark() {
   useEffect(() => {
-    if (!WEIR_DARK_ON()) return;
-    const s = document.createElement("style"); s.id = "rx-weir-dark"; s.textContent = WEIR_DARK_CSS; document.head.appendChild(s);
-    return () => { if (s.parentNode) s.parentNode.removeChild(s); };
+    weirApplyDark();
+    const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    const h = () => weirApplyDark();
+    window.addEventListener("rx-weir-theme", h);
+    if (mq && mq.addEventListener) mq.addEventListener("change", h);
+    return () => { window.removeEventListener("rx-weir-theme", h); if (mq && mq.removeEventListener) mq.removeEventListener("change", h); const s = document.getElementById("rx-weir-dark"); if (s && s.parentNode) s.parentNode.removeChild(s); };
   }, []);
 }
 // The email body in a locked frame: no scripts, nothing sent out except the pictures the email itself carries, links open in a new tab.
@@ -1211,6 +1223,15 @@ function MxSettingsPanel({ onClose, onChange }) {
         ] })
       ] })
     ] }, "nt") : null,
+    /sandbox/i.test(String(window.RSV_API || "")) ? jsxs("div", { key: "theme", style: { position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", padding: "12px 0", borderTop: `1px solid ${MX.line}` }, children: [
+      jsx(BsShieldFillCheck, { size: 18, color: MX.ink, style: { flexShrink: 0 } }),
+      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Appearance" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: weirTheme() === "light" ? "Light" : weirTheme() === "auto" ? "Auto, follows this device" : "Dark" })] }),
+      jsxs("select", { "aria-label": "Weir appearance", value: weirTheme(), onChange: (e) => { weirSetTheme(e.target.value); bump((n) => n + 1); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
+        jsx("option", { value: "light", children: "Light" }, "l"),
+        jsx("option", { value: "dark", children: "Dark" }, "d"),
+        jsx("option", { value: "auto", children: "Auto" }, "a")
+      ] })
+    ] }) : null,
     sub ? null : jsxs("button", { type: "button", "aria-label": "Unknown Sender Icon", onClick: () => setPickIc(true), style: { display: "flex", alignItems: "center", gap: 12, width: "100%", border: 0, margin: 0, padding: "12px 0", textAlign: "left", cursor: "pointer", backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, borderTop: `1px solid ${MX.line}` }, children: [
       jsx(BsAt, { size: 18, color: MX.ink, style: { flexShrink: 0 } }),
       jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Unknown Sender Icon" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: "Shown when an email has no logo" })] }),
