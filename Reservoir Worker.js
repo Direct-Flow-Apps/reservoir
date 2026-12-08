@@ -9971,7 +9971,7 @@ async function qualityRoutes(request, env, user, url) {
     if (!/^[A-Za-z0-9_.-]{1,40}$/.test(id)) return reply(env, 400, { error: "That job number is not valid" });
     const row = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(id).first();
     if (!row) return reply(env, 404, { error: "not found" });
-    const kept = await qualityGet(env, "quality.detail." + id);
+    const kept = await qualityGet(env, "quality.detail2." + id);
     if (kept && url.searchParams.get("fresh") !== "1") {
       try { const k = JSON.parse(kept.value); if (Date.now() - Date.parse(k.at) < 600000) return reply(env, 200, { ...k, cached: true, worker: WORKER_BUILD }); } catch (e) { /* read again */ }
     }
@@ -10002,7 +10002,7 @@ async function qualityRoutes(request, env, user, url) {
       out.notes.push("AroFlo does not say who moved this task to To Invoice.");
       out.ok = true;
       await env.DB.prepare("UPDATE quality_jobs SET client = CASE WHEN ? <> '' THEN ? ELSE client END, address = CASE WHEN ? <> '' THEN ? ELSE address END WHERE id = ?").bind(out.client, out.client, out.address, out.address, id).run();
-      await qualitySet(env, "quality.detail." + id, JSON.stringify(out));
+      await qualitySet(env, "quality.detail2." + id, JSON.stringify(out));
     } catch (e) {
       out.notes.push("Reading AroFlo stopped: " + String(e && e.message || e).slice(0, 160));
     }

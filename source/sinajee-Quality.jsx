@@ -56,7 +56,7 @@ function QualityScreen({ onBack }) {
     if (!openId) return;
     let live = true;
     setDetailBusy(true);
-    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live) setDetail(d && d.ok ? d : { ok: false, notes: [String(d && d.error || "AroFlo could not be read.")] }); }).catch((e) => { if (live) setDetail({ ok: false, notes: [String(e && e.message || e)] }); }).finally(() => { if (live) setDetailBusy(false); });
+    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live) setDetail(d && d.ok ? d : { ok: false, notes: (d && Array.isArray(d.notes) && d.notes.length ? d.notes : [String(d && d.error || "AroFlo could not be read.")]) }); }).catch((e) => { if (live) setDetail({ ok: false, notes: [String(e && e.message || e)] }); }).finally(() => { if (live) setDetailBusy(false); });
     return () => { live = false; };
   }, [openId]);
   const act = (path, body, id) => {
@@ -117,9 +117,10 @@ function QualityScreen({ onBack }) {
     const dm = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
     const lab = d && d.labour ? d.labour : null;
     const rows = [
-      row("Task Name", (d && d.taskName) || j.name),
+      row("Task Name", d ? d.taskName : (detailBusy ? "Reading AroFlo" : j.name)),
+      !d && !detailBusy && detail && detail.notes ? row("AroFlo Said", detail.notes.join(" ")) : null,
       row("Job Number", j.id),
-      row("Client", (d && d.client) || j.client),
+      row("Client", d ? d.client : (detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
       row("Status", statusLabel[j.status] || j.status),
       row("Moved To Invoice By", d && d.statusBy ? `${d.statusBy.who}${d.statusBy.when ? ` on ${dm(d.statusBy.when)}` : ""}` : (d ? "Not available from AroFlo" : detailBusy ? "Reading AroFlo" : "")),
       row("Found In AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
