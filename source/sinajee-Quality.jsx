@@ -1,4 +1,5 @@
-// sinajee-Quality-2026.12.03-v1
+// sinajee-Quality-2026.12.09-v1
+// log sinajee-Quality-2026.12.09-v1: Quality: Audit a Job list as cards with job details screen, Add By Job Number at top
 // log sinajee-Quality-2026.12.03-v1: Weir speed: folder counts out, no refetch on click, 30 second refresh, Pull Out Photos right click, After Hours Emails, Quality opens without a sweep, sample data left out of live builds
 // Quality: audits, AroFlo sweep, To Invoice
 import { createPortal as rxCreatePortal } from "react-dom";
@@ -32,6 +33,7 @@ function QualityScreen({ onBack }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [skip, setSkip] = useState(null);
+  const [openId, setOpenId] = useState(null);
   const [view, setView] = useState(null);
   const [qcStage, setQcStage] = useState("Fit Off");
   const [qcRange, setQcRange] = useState("Last 30 Days");
@@ -71,45 +73,65 @@ function QualityScreen({ onBack }) {
     rectify: { label: "Control", headline: "Rectifications *Open*", rows: rectify, empty: "No rectifications open." }
   };
   const small = { fontSize: 12, color: RXD.grey, lineHeight: 1.25, marginTop: 3, overflowWrap: "anywhere" };
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
   const widget = (key, title, count, dark) => jsxs("button", { type: "button", onClick: () => setView(key), "aria-label": `${title}, ${count}`, style: { flex: "1 1 0", minWidth: 0, minHeight: 150, margin: 0, padding: 16, boxSizing: "border-box", borderRadius: 7, border: 0, cursor: "pointer", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "space-between", backgroundColor: dark ? RXD.ink : RXD.white, color: dark ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, boxShadow: RXD_SHADOW }, children: [
     jsx("div", { style: { fontSize: 13, letterSpacing: "0.04em", color: dark ? RXD.pale : RXD.grey }, children: title }),
     jsx("div", { style: { fontSize: 64, lineHeight: 1, letterSpacing: "-0.04em", color: count > 0 ? RXD.orange : dark ? RXD.pale : RXD.grey }, children: data ? count : "" })
   ] }, key);
-  const jobLine = (j, first, actions, side) => jsx("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: `${RXD_GAP}px 0`, boxSizing: "border-box" }, children: [
-    jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-      jsx("div", { style: { fontSize: 18, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15 }, children: `JN${j.id}${j.name ? ` ${j.name}` : ""}` }),
-      j.client || j.address ? jsx("div", { style: small, children: [j.client, j.address].filter(Boolean).join(", ") }) : null,
-      j.plumber ? jsx("div", { style: small, children: j.plumber }) : null,
-      side ? jsx("div", { style: small, children: side }) : null
-    ] }),
-    actions && actions.length ? jsx("div", { style: { display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }, children: actions }) : null
-  ] }) }, j.id);
   const sweepLog = data && data.sweep && data.sweep.steps ? data.sweep : null;
-  const skipDialog = skip ? jsx(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setSkip(null) }, { label: "Skip", onClick: () => { const j = skip; setSkip(null); act("/api/quality/skip", { id: j.id }, j.id); } }], children: [
+  const jobTitle = (j) => `${j.id} - ${j.address || j.name || ""}`;
+  const statusLabel = { waiting: "Waiting To Audit", drafting: "Draft In Progress", recheck: "Awaiting Recheck", rectify: "Rectification Open", skipped: "Not Audited" };
+  const openJob = openId ? jobs.find((x) => x.id === openId) : null;
+  const addCard = jsxs(RxDCard, { label: "AroFlo", headline: "Add By *Job Number*", children: [
+    jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+      jsx("input", { "aria-label": "AroFlo job number", inputMode: "numeric", maxLength: 20, placeholder: "AroFlo job number", value: num, onChange: (e) => setNum(e.target.value.slice(0, 20)), onKeyDown: (e) => { if (e.key === "Enter") add(); }, style: { ...inputStyle, flexGrow: 1, minWidth: 0 } }),
+      jsx(RxDTpTile, { Icon: L_Plus, bg: RXD.orange, onClick: add, disabled: !!busy || !num.trim(), aria: "Add this job" })
+    ] }),
+    addErr ? jsx("div", { style: { ...small, color: DANGER_RED }, children: addErr }) : null
+  ] });
+  const skipDialog = skip ? jsx(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setSkip(null) }, { label: "Skip", onClick: () => { const j = skip; setSkip(null); setOpenId(null); act("/api/quality/skip", { id: j.id }, j.id); } }], children: [
     jsx("div", { style: DIALOG.title, children: "Skip Audit" }),
-    jsx("div", { style: DIALOG.text, children: `Skip JN${skip.id}? It is recorded as Not Audited.` })
+    jsx("div", { style: DIALOG.text, children: `Skip job ${skip.id}? It is recorded as Not Audited.` })
   ] }) : null;
+  if (openJob) {
+    const j = openJob;
+    const row = (label, value) => value ? jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, padding: "8px 0", borderTop: `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+      jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: label }),
+      jsx("span", { style: { fontSize: 15, color: RXD.ink, overflowWrap: "anywhere" }, children: value })
+    ] }, label) : null;
+    const rows = [
+      row("AroFlo job number", j.id),
+      row("AroFlo task name", j.name),
+      row("Client", j.client),
+      row("Address", j.address),
+      row("Plumber", j.plumber),
+      row("Status", statusLabel[j.status] || j.status),
+      row("Found in AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
+      row("Audit started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : ""),
+      row("Reference", `QC${j.id}`)
+    ].filter(Boolean);
+    return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Quality\n*Control*", children: [
+      err && jsx(RxDTpNote, { red: true, children: err }, "err"),
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: jobTitle(j) }) }),
+      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsx("div", { style: { marginTop: -RXD_GAP / 2 }, children: rows }) }),
+      j.status === "waiting" ? jsx(RxDCard, { label: "Control", headline: "Audit Or *Skip*", children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+        jsx(RxDTpTile, { Icon: L_Play, bg: RXD.orange, onClick: async () => { await start(j); setOpenId(null); }, disabled: !!busy && busy !== "sweep", aria: `Start audit on job ${j.id}` }),
+        jsx("span", { style: { fontSize: 13, color: RXD.ink, flexGrow: 1 }, children: "Start the audit" }),
+        jsx("span", { style: { fontSize: 13, color: RXD.ink }, children: "Skip" }),
+        jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: () => setSkip(j), disabled: !!busy && busy !== "sweep", aria: `Skip job ${j.id}` })
+      ] }) }) : null,
+      skipDialog
+    ] });
+  }
   if (view && lists[view]) {
     const L = lists[view];
-    const acts = (j) => view === "waiting" ? [
-      jsx(RxDTpTile, { Icon: L_Play, bg: RXD.orange, onClick: () => start(j), disabled: !!busy && busy !== "sweep", aria: `Start audit on job ${j.id}` }, "s"),
-      jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: () => setSkip(j), disabled: !!busy && busy !== "sweep", aria: `Skip job ${j.id}` }, "x")
-    ] : [];
-    const side = (j) => view === "waiting" ? `Found ${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : `QC${j.id}${j.started_at ? ` started ${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : ""}`;
     return jsxs(RxDPage, { onBack: () => setView(null), headline: "Quality\n*Control*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsxs(RxDCard, { label: L.label, headline: L.headline, corner: view === "waiting" ? jsx(RxDTpTile, { Icon: L_Refresh, bg: RXD.ink, onClick: () => load(true), disabled: !!busy, aria: "Check AroFlo now" }) : void 0, children: [
-        L.rows.length === 0 ? jsx("div", { style: small, children: L.empty }) : jsx("div", { style: body, children: L.rows.map((j, i) => jobLine(j, i === 0, acts(j), side(j))) })
-      ] }),
-      view === "waiting" ? jsxs(RxDCard, { label: "Control", headline: "Add By *Job Number*", children: [
-        jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-          jsx("input", { "aria-label": "Job number", inputMode: "numeric", maxLength: 20, placeholder: "Job number", value: num, onChange: (e) => setNum(e.target.value.slice(0, 20)), onKeyDown: (e) => { if (e.key === "Enter") add(); }, style: { ...inputStyle, flexGrow: 1, minWidth: 0 } }),
-          jsx(RxDTpTile, { Icon: L_Plus, bg: RXD.orange, onClick: add, disabled: !!busy || !num.trim(), aria: "Add this job" })
-        ] }),
-        addErr ? jsx("div", { style: { ...small, color: DANGER_RED }, children: addErr }) : null
-      ] }) : null,
-      skipDialog
+      view === "waiting" ? addCard : null,
+      jsx(RxDCard, { label: L.label, headline: L.headline, corner: view === "waiting" ? jsx(RxDTpTile, { Icon: L_Refresh, bg: RXD.ink, onClick: () => load(true), disabled: !!busy, aria: "Check AroFlo now" }) : void 0, children: L.rows.length === 0 ? jsx("div", { style: small, children: L.empty }) : null }),
+      ...L.rows.map((j) => jsx(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+        jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: jobTitle(j) }),
+        jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open job ${j.id}` })
+      ] }) }, j.id))
     ] });
   }
   const chip = (on, label, onClick) => jsx("button", { type: "button", onClick, "aria-pressed": on, style: { height: 34, borderRadius: 7, border: 0, padding: "0 14px", margin: 0, backgroundColor: on ? RXD.orange : RXD.pale, color: on ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, cursor: "pointer" }, children: label }, label);
