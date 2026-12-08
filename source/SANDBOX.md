@@ -1,16 +1,25 @@
 # Sandbox (the safe test environment)
 
-Name: Sandbox, everywhere. Git branch `sandbox`, Worker `sandbox`, database `sandbox`, page address `/sandbox` on the Reservoir site (https://sandbox.directflow.workers.dev is the Worker).
+HARD RULES (Tayler, 08.12.2026, in capitals because they were broken once)
+- Never touch the Reservoir live files for a Sandbox idea. The live JSX files, the live Worker, index.html, mail.html, weir.html, the live version numbers (Reservoir-YYYY.MM.DD-vN) and versions.json are changed only by an approved deploy ("test approved").
+- A Sandbox idea is developed only on the git branch `sandbox`, in the JSX files and Worker on that branch (the branch starts as a copy of live). Main is never edited for it.
+- The Sandbox bundle is always named Sinajee-Test.js (said aloud: synergy test). No version numbers, no date, no vN. It is overwritten each time. Build it with `node build.js ../app/public test Sinajee-Test` (test mode never bumps a version stamp or versions.json) and write the page with `python3 make-sandbox.py ../app/public`.
+- Test numbering must never reach live numbering: 36 Sandbox tries must not make the next live bundle v37.
+- Only these files go on main for a test deploy: app/public/Sinajee-Test.js and app/public/sandbox.html (and _headers if it changed). Nothing else.
+- If the idea is dropped, the `sandbox` branch is reset to main and live was never touched.
+- Sinajee-Test.js is also what app/public/sinajee.html loads, so a new Sandbox bundle replaces what the /sinajee page shows.
+
+Name: Sandbox, everywhere. Git branch `sandbox`, Worker `sandbox`, database `sandbox`, bundle Sinajee-Test.js, page address `/sandbox` on the Reservoir site (https://sandbox.directflow.workers.dev is the Worker).
 
 What it is
-- Same site, same sign in, same bundle file as live. Only the start page differs: app/public/sandbox.html sets window.RSV_API to the Sandbox Worker, so the bundle that is tested is the exact file that later goes live.
+- Same site and sign in as live, but its own bundle file (Sinajee-Test.js). app/public/sandbox.html sets window.RSV_API to the Sandbox Worker.
 - The Sandbox Worker is Reservoir Worker.js with SANDBOX = "1". It has its own database (a copy of live, made by the Worker itself) and no scheduled jobs. Its only trigger copies the database until finished.
 - Lock (all in Reservoir Worker.js, top, "Sandbox lock"): reads from Microsoft, Xero and AroFlo go through. Every email that would be sent goes to tayler@directflow.com.au only, subject starts [Sandbox], nothing saved in Sent Items. Replies and forwards work (drafts are made, redirected, sent). Every other write to Microsoft (move, delete, mark read, categories, flags, SharePoint uploads, subscriptions) is refused with a clear 403. Push notifications and every other outside write are refused. Xero is off (its sign in is never copied and its token call is blocked) until SANDBOX_XERO = demo is set with a Demo Company connection. AroFlo writes are off until SANDBOX_AROFLO = test is set with a test token.
 
 Life cycle with the branches
-- develop: edit JSX and the Worker on branch `sandbox`, build the bundle, test.
-- test deploy: push the branch (the Sandbox Worker rebuilds itself from it), and put only these additive files on main: the new bundle, sandbox.html (python3 make-sandbox.py ../app/public Reservoir-YYYY.MM.DD-vN) and _headers. Live index.html and the live Worker are untouched.
-- test approved, deploy: point index.html at the same bundle and merge the branch into main (JSX, Worker, everything).
+- develop: edit JSX and the Worker on branch `sandbox` (first merge main into it so it starts from live), build Sinajee-Test.js in test mode, test.
+- test deploy: push the branch (the Sandbox Worker rebuilds itself from it), and put only these additive files on main: Sinajee-Test.js, sandbox.html (python3 make-sandbox.py ../app/public) and _headers. Live index.html and the live Worker are untouched.
+- test approved, deploy: merge the branch into main, then do a normal live build (`node build.js ../app/public live Reservoir-YYYY.MM.DD-vN`) so the live bundle gets the next live number, and point index.html at it. Sinajee-Test.js is never used live.
 
 Once only setup (Tayler)
 1. Cloudflare, D1: create an empty database named `sandbox`. Send Marty its id.

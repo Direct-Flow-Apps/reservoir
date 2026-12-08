@@ -20,4 +20,4 @@ Steps for a bundle
 
 A preview build (`preview` instead of `live`) leaves auth bypass on and does not bump versions. Never deploy a preview bundle.
 
-Sandbox: see source/SANDBOX.md. Work happens on branch `sandbox`. Never push the Worker file or JSX to main until Tayler says "test approved". Live Worker and index.html only change at deploy.
+Sandbox: see source/SANDBOX.md and read its HARD RULES first. Work for a Sandbox idea happens only on branch `sandbox`, and the Sandbox bundle is always Sinajee-Test.js (no version numbers, built with `node build.js ../app/public test Sinajee-Test`). Never touch the live JSX, the live Worker, index.html, versions.json or any Reservoir-YYYY.MM.DD-vN file for a Sandbox idea. Never push the Worker file or JSX to main until Tayler says "test approved". Live Worker and index.html only change at deploy.
