@@ -180,16 +180,19 @@ function mailSize(n) {
 
 var MAIL_ADDRESS = { tayler: "tayler@directflow.com.au", jobs: "dfpjobs@directflow.com.au", maintenance: "maintenance@directflow.com.au", accounts: "accounts@directflow.com.au" };
 
-// Dark mode for Weir, Sandbox only for now. Light, Dark or Auto (Auto follows the device) is chosen in Weir settings and kept on this device. The page is inverted a little short of full black, so the ground is a soft charcoal and the text a soft off white; the orange stays orange, and pictures, the logo and an email's own pictures are turned back the right way up. Add ?light to the address to force the light look.
+// Dark mode for Weir, Sandbox only for now. Light, Dark or Auto (Auto follows the device) is chosen in Weir settings and kept on this device. The page is inverted a little short of full black, so the ground is the same charcoal as the sign in screen (#1c1c1c) with the same faint light icon pattern, cards sit a touch lighter, and the text is a soft off white; the orange stays orange, and pictures, the logo and an email's own pictures are turned back the right way up. Add ?light to the address to force the light look.
 var WEIR_THEME_KEY = "rx.weirTheme";
 var weirTheme = () => { try { const v = localStorage.getItem(WEIR_THEME_KEY); return v === "light" || v === "auto" ? v : "dark"; } catch (e) { return "dark"; } };
 var weirSetTheme = (v) => { try { localStorage.setItem(WEIR_THEME_KEY, v); } catch (e) { /* kept for this visit only */ } try { window.dispatchEvent(new Event("rx-weir-theme")); } catch (e) { /* older browser */ } };
 var weirIsDark = () => { try { if (!/sandbox/i.test(String(window.RSV_API || "")) || /[?&]light\b/.test(String(location.search || ""))) return false; const t = weirTheme(); return t === "dark" || (t === "auto" && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)); } catch (e) { return false; } };
-var WEIR_DARK_CSS = "html{filter:invert(0.84) hue-rotate(180deg) brightness(1.15);background:#fff}img,video,canvas,svg image,[data-rx-keep]{filter:invert(1) hue-rotate(180deg) contrast(1.25)}";
+var weirDarkCss = () => "html{filter:invert(0.89) hue-rotate(180deg);background:#fff}" +
+  "[style*=\"background-size: 420px\"]{background-color:#fff!important;background-image:linear-gradient(rgba(255,255,255,0.65),rgba(255,255,255,0.65))," + ICON_BG_STYLE.backgroundImage + "!important;background-size:420px 420px!important;background-repeat:repeat!important}" +
+  "[style*=\"background-color: rgb(255, 255, 255)\"]{background-color:#f3f3f3!important}" +
+  "img,video,canvas,svg image,[data-rx-keep]{filter:invert(1) hue-rotate(180deg) contrast(1.28)}";
 function weirApplyDark() {
   const on = weirIsDark();
   const s = document.getElementById("rx-weir-dark");
-  if (on && !s) { const n = document.createElement("style"); n.id = "rx-weir-dark"; n.textContent = WEIR_DARK_CSS; document.head.appendChild(n); }
+  if (on && !s) { const n = document.createElement("style"); n.id = "rx-weir-dark"; n.textContent = weirDarkCss(); document.head.appendChild(n); }
   else if (!on && s && s.parentNode) s.parentNode.removeChild(s);
 }
 function useWeirDark() {
@@ -205,7 +208,7 @@ function useWeirDark() {
 // The email body in a locked frame: no scripts, nothing sent out except the pictures the email itself carries, links open in a new tab.
 function mailFrameDoc(html) {
   const csp = "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`.replace("</style>", (typeof document !== "undefined" && document.getElementById("rx-weir-dark") ? "img{filter:invert(1) hue-rotate(180deg)}" : "") + "</style>");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`.replace("</style>", (typeof document !== "undefined" && document.getElementById("rx-weir-dark") ? "img{filter:invert(1) hue-rotate(180deg) contrast(1.28)}" : "") + "</style>");
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
