@@ -125,10 +125,10 @@ function SupportScreen({ onBack }) {
           jsx("div", { style: { display: "flex", gap: 4, flexShrink: 0 }, children: STAGES.map(([k, label]) => {
             const sv = (j[k] || {}).s;
             const done = sv === "done", booked = sv === "booked";
-            return jsx("div", { key: k, style: { width: 30, height: 30, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, boxSizing: "border-box", border: `1px solid ${done ? "#1E9E4E" : booked ? RXD.orange : RXD.ink}`, backgroundColor: done ? "#1E9E4E" : booked ? RXD.orange : RXD.white, color: done || booked ? RXD.white : RXD.ink }, children: label });
+            return jsx("div", { key: k, style: { width: 30, height: 30, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, boxSizing: "border-box", border: `1px solid ${done ? "#1E9E4E" : booked ? RXD.orange : RXD.ink}`, backgroundColor: done ? "#1E9E4E" : booked ? RXD.orange : RXD.white, color: done || booked ? RXD.white : RXD.ink }, children: label });
           }) }),
           jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-            jsx("div", { style: { fontSize: 16, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
+            jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
           ] }),
           jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open ${j.address}` })
         ] })
