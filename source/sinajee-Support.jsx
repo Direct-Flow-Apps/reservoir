@@ -96,7 +96,7 @@ function SupportScreen({ onBack }) {
     };
     return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Recycled\n*Water*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address }) }),
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 18, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address }) }),
       jsxs(RxDCard, { label: "Property", headline: "The *Numbers*", children: [
         jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
           jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
@@ -128,7 +128,7 @@ function SupportScreen({ onBack }) {
             return jsx("div", { key: k, style: { width: 30, height: 30, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, boxSizing: "border-box", border: `1px solid ${done ? "#1E9E4E" : booked ? RXD.orange : RXD.ink}`, backgroundColor: done ? "#1E9E4E" : booked ? RXD.orange : RXD.white, color: done || booked ? RXD.white : RXD.ink }, children: label });
           }) }),
           jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-            jsx("div", { style: { fontSize: 20, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
+            jsx("div", { style: { fontSize: 16, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
           ] }),
           jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open ${j.address}` })
         ] })
