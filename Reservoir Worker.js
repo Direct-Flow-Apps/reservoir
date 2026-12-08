@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w473";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w474";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5453,7 +5453,9 @@ async function supportRoutes(request, env, user, url) {
     try { b = JSON.parse(raw); } catch (e) { return reply(env, 400, { error: "bad json" }); }
     if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
     const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
-    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: /^\d{4}-\d{2}-\d{2}$/.test(String(j.ug || "")) ? j.ug : "", ...Object.fromEntries(["r1", "r2", "r3"].map((k) => [k, { s: String(j[k].s || ""), d: /^\d{4}-\d{2}-\d{2}$/.test(String(j[k].d || "")) ? j[k].d : "" }])) }));
+    const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60) });
+    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3) }));
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
     return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
   }

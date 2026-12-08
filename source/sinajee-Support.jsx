@@ -1,8 +1,9 @@
-// sinajee-Support-2026.12.08-v1
-// log sinajee-Support-2026.12.08-v1: Support dashboard, first draft: Recycled Water properties (R1, R2, R3 ticked by hand)
+// sinajee-Support-2026.12.08-v2
+// log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now)
 import React, { useEffect, useState, Fragment } from "react";
-import { ACCESS, ALLER_FONT, DANGER_RED, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDPage, RxDTpNote, inputStyle, fmtDMY, parseISO, jsx, jsxs, profileApi, useDesktop } from "./sinajee-Core.jsx";
+import { ACCESS, ALLER_FONT, DANGER_RED, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDPage, RxDTpNote, RxDTpTile, inputStyle, fmtDMY, parseISO, jsx, jsxs, profileApi, useDesktop } from "./sinajee-Core.jsx";
+import { ChevronRight as L_ChevronRight } from "lucide-react";
 import { RSV } from "./sinajee-Core.jsx";
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
@@ -17,12 +18,23 @@ function supportPlace(j) {
   return { key: "done", stage: "", label: "" };
 }
 
+// A text box that keeps what is typed locally and saves once, when the cursor leaves it.
+function SaveText({ label, value, onSave, placeholder, disabled, maxLength }) {
+  const [v, setV] = useState(value || "");
+  useEffect(() => { setV(value || ""); }, [value]);
+  return jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 4, flex: "1 1 0", minWidth: 0, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+    jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: label }),
+    jsx("input", { "aria-label": label, value: v, placeholder: placeholder || "", maxLength: maxLength || 30, disabled, onChange: (e) => setV(e.target.value), onBlur: () => { if (v.trim() !== (value || "")) onSave(v.trim()); }, style: { ...inputStyle, height: 40, fontSize: 14 } })
+  ] });
+}
+
 function SupportScreen({ onBack }) {
   const wide = useDesktop();
   const [jobs, setJobs] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState(null);
+  const [openId, setOpenId] = useState(null);
   const [filter, setFilter] = useState("waitR1");
   const [adding, setAdding] = useState({ address: "", client: "", bpc: "" });
   useEffect(() => {
@@ -34,11 +46,12 @@ function SupportScreen({ onBack }) {
     setBusy(true);
     profileApi("/api/support/recycled", { method: "PUT", body: JSON.stringify({ jobs: next }) }).then((j) => { if (j && j.ok) setErr(""); else { setJobs(before); setErr(String(j && j.error || "That did not save.")); } }).catch((e) => { setJobs(before); setErr(String(e && e.message || "That did not save.")); }).finally(() => setBusy(false));
   };
+  const setJob = (id, patch) => save(jobs.map((j) => j.id === id ? { ...j, ...patch } : j));
   const setStage = (id, k, patch) => save(jobs.map((j) => j.id === id ? { ...j, [k]: { ...j[k], ...patch } } : j));
   const addJob = () => {
     const address = adding.address.trim();
     if (!address) return;
-    save([{ id: `r${Date.now().toString(36)}`, address, client: adding.client.trim(), bpc: adding.bpc.trim(), ref1: "", ref2: "", ug: "", r1: { s: "" }, r2: { s: "" }, r3: { s: "" } }, ...jobs]);
+    save([{ id: `r${Date.now().toString(36)}`, address, client: adding.client.trim(), bpc: adding.bpc.trim(), consent: "", hc: "", ref1: "", ref2: "", ug: "", r1: { s: "" }, r2: { s: "" }, r3: { s: "" } }, ...jobs]);
     setAdding({ address: "", client: "", bpc: "" });
   };
   const list = jobs || [];
@@ -54,38 +67,69 @@ function SupportScreen({ onBack }) {
   ] }, title);
   const chip = (on, label, onClick) => jsx("button", { type: "button", onClick, "aria-pressed": on, style: { height: 34, borderRadius: 7, border: 0, padding: "0 14px", margin: 0, backgroundColor: on ? RXD.orange : RXD.pale, color: on ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, cursor: "pointer" }, children: label }, label);
   const field = { ...inputStyle, flex: "1 1 0", minWidth: 0 };
-  const stageBox = (j, [k, label, name]) => {
-    const st = j[k] || { s: "" };
-    return jsxs("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }, children: [
-      jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: `${label} ${name}` }),
-      jsxs("select", { "aria-label": `${label} for ${j.address}`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), style: { ...inputStyle, height: 40, fontSize: 14, color: st.s === "done" ? RXD.ink : st.s === "booked" ? RXD.orange : RXD.grey }, children: [
-        jsx("option", { value: "", children: "Not Booked" }),
-        jsx("option", { value: "booked", children: "Booked" }),
-        jsx("option", { value: "done", children: "Done" })
+  const placeText = (p) => p.key === "done" ? "All inspections done" : p.key === "booked" ? `${p.label} booked` : `Waiting for ${p.label}`;
+
+  const openJob = openId ? list.find((x) => x.id === openId) : null;
+  if (view === "recycled" && openJob) {
+    const j = openJob;
+    const stageCard = ([k, label, name]) => {
+      const st = j[k] || { s: "" };
+      return jsxs(RxDCard, { label: `${label} ${name}`, headline: `${name} *Job*`, children: [
+        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: wide ? "nowrap" : "wrap" }, children: [
+          jsx(SaveText, { label: "AroFlo task number", value: st.t, disabled: busy, onSave: (v) => setStage(j.id, k, { t: v }) }),
+          jsx(SaveText, { label: "AroFlo status", value: st.st, disabled: busy, maxLength: 60, onSave: (v) => setStage(j.id, k, { st: v }) })
+        ] }),
+        jsxs("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: wide ? "nowrap" : "wrap" }, children: [
+          jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 4, flex: "1 1 0", minWidth: 0, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+            jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: `${label} inspection` }),
+            jsxs("select", { "aria-label": `${label} inspection`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), style: { ...inputStyle, height: 40, fontSize: 14, color: st.s === "done" ? RXD.ink : st.s === "booked" ? RXD.orange : RXD.grey }, children: [
+              jsx("option", { value: "", children: "Not Booked" }),
+              jsx("option", { value: "booked", children: "Booked" }),
+              jsx("option", { value: "done", children: "Done" })
+            ] })
+          ] }),
+          st.s === "booked" ? jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 4, flex: "1 1 0", minWidth: 0, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+            jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: "Booked for" }),
+            jsx("input", { type: "date", "aria-label": `${label} booked date`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }), style: { ...inputStyle, height: 40, fontSize: 14 } })
+          ] }) : null
+        ] })
+      ] }, k);
+    };
+    return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Recycled\n*Water*", children: [
+      err && jsx(RxDTpNote, { red: true, children: err }, "err"),
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address }) }),
+      jsxs(RxDCard, { label: "Property", headline: "The *Numbers*", children: [
+        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+          jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
+          jsx(SaveText, { label: "Consent number", value: j.consent, disabled: busy, onSave: (v) => setJob(j.id, { consent: v }) })
+        ] }),
+        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }, children: [
+          jsx(SaveText, { label: "House connect number", value: j.hc, disabled: busy, onSave: (v) => setJob(j.id, { hc: v }) }),
+          jsx(SaveText, { label: "Client", value: j.client, disabled: busy, maxLength: 80, onSave: (v) => setJob(j.id, { client: v }) })
+        ] }),
+        j.ug || j.ref1 || j.ref2 ? jsx("div", { style: small, children: [j.ref1, j.ref2, j.ug ? `Ugs ${fmtDMY(parseISO(j.ug))}` : ""].filter(Boolean).join(", ") }) : null
       ] }),
-      st.s === "booked" ? jsx("input", { type: "date", "aria-label": `${label} booked date for ${j.address}`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }), style: { ...inputStyle, height: 40, fontSize: 14 } }) : null
-    ] }, k);
-  };
-  const jobLine = (j, first) => jsx("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400, padding: `${RXD_GAP}px 0` }, children: jsxs("div", { children: [
-    jsx("div", { style: { fontSize: 18, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15 }, children: j.address }),
-    jsx("div", { style: small, children: [j.client, j.bpc ? `BPC ${j.bpc}` : "", j.ref1, j.ref2].filter(Boolean).join(", ") }),
-    j.ug ? jsx("div", { style: small, children: `Ugs ${fmtDMY(parseISO(j.ug))}` }) : null,
-    jsx("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: wide ? "nowrap" : "wrap" }, children: STAGES.map((s) => stageBox(j, s)) })
-  ] }) }, j.id);
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
+      ...STAGES.map(stageCard)
+    ] });
+  }
   if (view === "recycled") {
     const FILTERS = [["waitR1", "Waiting for R1"], ["waitR2", "Waiting for R2"], ["waitR3", "Waiting for R3"], ["booked", "Booked"], ["done", "Done"]];
-    const rows = placed.filter((x) => x.p.key === filter).map((x) => x.j);
-    const shown = FILTERS.find((f) => f[0] === filter)[1];
+    const rows = placed.filter((x) => x.p.key === filter);
     return jsxs(RxDPage, { onBack: () => setView(null), headline: "Recycled\n*Water*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
       jsxs(RxDCard, { label: "Inspections", headline: "Where They *Sit*", children: [
-        jsx("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))) }),
-        jsx("div", { style: small, children: "Each property sits in one place at a time, by the first inspection not done yet. Booked means that inspection has a booking. Ticked by hand for now." })
+        jsx("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))) })
       ] }),
-      jsxs(RxDCard, { label: "Properties", headline: `${shown} *(${rows.length})*`, children: [
-        !jobs ? jsx("div", { style: small, children: "Loading." }) : rows.length === 0 ? jsx("div", { style: small, children: "Nothing here." }) : jsx("div", { style: body, children: rows.map((j, i) => jobLine(j, i === 0)) })
-      ] }),
+      !jobs ? jsx(RxDTpNote, { children: "Loading." }, "load") : rows.length === 0 ? jsx(RxDTpNote, { children: "Nothing here." }, "none") : null,
+      ...rows.map(({ j, p }) => jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: [
+        jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+          jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
+            jsx("div", { style: { fontSize: 20, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address }),
+            jsx("div", { style: small, children: placeText(p) })
+          ] }),
+          jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open ${j.address}` })
+        ] })
+      ] }, j.id)),
       jsxs(RxDCard, { label: "Add", headline: "Add A *Property*", children: [
         jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
           jsx("input", { "aria-label": "Property address", placeholder: "Address", maxLength: 200, value: adding.address, onChange: (e) => setAdding({ ...adding, address: e.target.value }), style: { ...field, flexBasis: "100%" } }),
