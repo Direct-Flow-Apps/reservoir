@@ -180,10 +180,20 @@ function mailSize(n) {
 
 var MAIL_ADDRESS = { tayler: "tayler@directflow.com.au", jobs: "dfpjobs@directflow.com.au", maintenance: "maintenance@directflow.com.au", accounts: "accounts@directflow.com.au" };
 
+// Dark mode for Weir, Sandbox only for now. The page is inverted and turned back round in hue, so the light grey ground and white cards go dark and the orange stays orange; pictures, the logo and the email's own pictures are turned back the right way up. Add ?light to the address to see Weir in the normal light look.
+var WEIR_DARK_ON = () => { try { return /sandbox/i.test(String(window.RSV_API || "")) && !/[?&]light\b/.test(String(location.search || "")); } catch (e) { return false; } };
+var WEIR_DARK_CSS = "html{filter:invert(0.93) hue-rotate(180deg);background:#fff}img,video,canvas,svg image,[data-rx-keep]{filter:invert(1) hue-rotate(180deg)}";
+function useWeirDark() {
+  useEffect(() => {
+    if (!WEIR_DARK_ON()) return;
+    const s = document.createElement("style"); s.id = "rx-weir-dark"; s.textContent = WEIR_DARK_CSS; document.head.appendChild(s);
+    return () => { if (s.parentNode) s.parentNode.removeChild(s); };
+  }, []);
+}
 // The email body in a locked frame: no scripts, nothing sent out except the pictures the email itself carries, links open in a new tab.
 function mailFrameDoc(html) {
   const csp = "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`.replace("</style>", (typeof document !== "undefined" && document.getElementById("rx-weir-dark") ? "img{filter:invert(1) hue-rotate(180deg)}" : "") + "</style>");
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
@@ -531,6 +541,7 @@ var MX_PANE = { wide: true, lead: 4, padL: 4, lift: -2, style: { flexGrow: 1, mi
 
 // A mail screen. side is only used on desktop: when given, the main column becomes the list on the left and side sits beside it.
 function MxShell({ rightGrow, bar, noBack, onBack, title, right, left, fab, bottom, head, children, side, rail }) {
+  useWeirDark();
   const wide = useDesktop();
   const split = wide && side !== void 0;
   const mw = useMxW();
