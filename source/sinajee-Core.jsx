@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.08-v5
+// sinajee-Core-2026.12.09-v1
+// log sinajee-Core-2026.12.09-v1: Quality taken out of live until it is approved
 // log sinajee-Core-2026.12.08-v5: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
 // log sinajee-Core-2026.12.08-v4: Date boxes open the calendar on a click anywhere in the box
 // log sinajee-Core-2026.12.08-v3: End of Month Xero planned date button, EOM Date tile removed
@@ -8165,8 +8166,7 @@ var FOOTER_ITEMS = [
   { id: "files", label: "OneDrive", Icon: OneDriveLogo, desktop: true, developer: true },
   { id: "development", label: "Development", Icon: BsBracesAsterisk, developer: true, secret: true },
   { id: "sandbox", label: "Sandbox", Icon: (p) => jsx(L_Cog, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: DEV_GREEN }), developer: true, secret: true },
-  { id: "devlist", label: "Dev List", Icon: DevListIcon, senior: true, desktop: true },
-  { id: "audit", label: "Quality", Icon: L_CheckCheck, senior: true, desktop: true }
+  { id: "devlist", label: "Dev List", Icon: DevListIcon, senior: true, desktop: true }
 ];
 
 var SINAJEE_LOGO_SRC = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xOC4wIC02NTkgMzA4Ni4wIDc4NC4wIj48ZyBmaWxsPSIjMTYxODFEIiBzdHJva2U9IiMxNjE4MUQiIHN0cm9rZS13aWR0aD0iMzYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHRyYW5zZm9ybT0ic2NhbGUoMSwtMSkiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKC00Mi4wLDApIiBkPSJNNDEwIDYxNiAzOTcgNTM5IDM4MyA1MzVRMzU0IDU1NyAzMjIgNTY5UTI4OSA1ODEgMjU3IDU4MVEyMjAgNTgxIDE5MiA1NjZRMTY1IDU1MSAxNTAgNTI3UTEzNiA1MDMgMTM2IDQ3N1ExMzYgNDUwIDE1MiA0MzBRMTY5IDQwOSAxOTQgMzk0UTIxOSAzNzkgMjYyIDM1OFEzMTYgMzMzIDM0OSAzMTJRMzgyIDI5MCA0MDYgMjU3UTQyOSAyMjQgNDI5IDE3N1E0MjkgMTI3IDQwMiA4NVEzNzUgNDMgMzI2IDE4UTI3NyAtNyAyMTQgLTdRMTcyIC03IDEyNiA0UTgxIDE2IDQyIDM4TDUyIDEyMEw2MyAxMjVROTggOTEgMTQwIDc0UTE4MyA1OCAyMjIgNThRMjYwIDU4IDI5MCA3M1EzMTkgODggMzM0IDExM1EzNTAgMTM4IDM1MCAxNjZRMzUwIDIwOCAzMTggMjM0UTI4NiAyNTkgMjIxIDI4OVExNjggMzE1IDEzNiAzMzZRMTA0IDM1NiA4MSAzODhRNTggNDIxIDU4IDQ2OFE1OCA1MTcgODQgNTU4UTExMSA1OTkgMTU4IDYyMlEyMDYgNjQ2IDI2NyA2NDZRMzM2IDY0NiA0MTAgNjE2WiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM5NC4wLDApIiBkPSJNMTcwIDIwMCAxNzQgMEg5M0w5OCAxOTNMOTMgNjQxSDE3NVoiLz48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1NzUuMCwwKSIgZD0iTTU4NSAxODggNTg3IDBINTAzTDE3MSA1MTNIMTY2TDE2NSAyMTFMMTY2IDBIOTRMOTcgMTkwTDk1IDY0MUgxNzhMNTA5IDEyOEg1MTZMNTE1IDYzN0w1OTAgNjQzWiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyNTEuMCwwKSIgZD0iTTU1NiAwSDQ3NEw0NTkgNjRMNDIzIDE3NEwyNzkgMTc3TDE0OSAxNzRMMTEwIDY4TDk0IDBIMTRMMjQ5IDY0MUgzNDJaTTQwMSAyNDIgMjk3IDU1OEgyOTBMMTc0IDI0MkwyODYgMjQwWiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE5MDEuMCwwKSIgZD0iTTIxMyAyMTIgMjE1IDExOFEyMTUgNDIgMTc3IC04UTEzOSAtNTcgNDUgLTEwMkwxNCAtNTdWLTQ3UTgzIC0xMCAxMTIgMjZRMTQxIDYyIDE0MSAxMTdWMjA0TDEzNyA1NzZMMTQgNTc1TDYgNTgyTDExIDY0MUgyMTdaIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjEyNS4wLDApIiBkPSJNNDU5IDYyIDQ1MyAwSDkzTDk4IDE5M0w5MyA2NDFINDU0TDQ1OCA2MzNMNDUyIDU3MUwzMDEgNTc0TDE3NCA1NzJMMTcyIDM2MkwyOTIgMzYwTDM5OCAzNjNMNDA0IDM1NkwzOTcgMjk0TDI4NSAyOTZMMTcxIDI5NUwxNzAgMjAwTDE3MyA2N0wzMDAgNjZMNDU0IDcwWiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1OTEuMCwwKSIgZD0iTTQ1OSA2MiA0NTMgMEg5M0w5OCAxOTNMOTMgNjQxSDQ1NEw0NTggNjMzTDQ1MiA1NzFMMzAxIDU3NEwxNzQgNTcyTDE3MiAzNjJMMjkyIDM2MEwzOTggMzYzTDQwNCAzNTZMMzk3IDI5NEwyODUgMjk2TDE3MSAyOTVMMTcwIDIwMEwxNzMgNjdMMzAwIDY2TDQ1NCA3MFoiLz48L2c+PC9zdmc+";
@@ -8200,7 +8200,7 @@ function SideNav({ active, onPick, company, developer, senior, business, mail, o
   const navRule = (k) => jsx("div", { "aria-hidden": "true", style: { height: 1, background: C.line, margin: "6px 10px" } }, k);
   return jsxs("nav", { "aria-label": "Main menu", style: { flex: "0 0 210px", width: 210, boxSizing: "border-box", backgroundColor: C.white, borderRight: `1px solid ${C.dark}`, display: "flex", flexDirection: "column", padding: "20px 12px", gap: 6, overflowY: "auto" }, children: [
     jsx("div", { style: { height: 54, margin: "-20px -12px 8px", padding: "0 22px", display: "flex", alignItems: "center", boxSizing: "border-box", fontFamily: TOP_HEADER.fontFamily, letterSpacing: TOP_HEADER.letterSpacing, fontSize: TOP_HEADER.titleSize, fontWeight: TOP_HEADER.titleWeight, color: C.text, borderBottom: `1px solid ${C.line}` }, children: window.RSV_API ? "Sandbox" : "Reservoir" }),
-    ...navGroup(["home", "operations", "company", "audit", "culture", "payfin"]),
+    ...navGroup(["home", "operations", "company", "culture", "payfin"]),
     navRule("r1"),
     ...navGroup(["email", "todo"]),
     navRule("r2"),
