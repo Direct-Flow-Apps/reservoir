@@ -835,7 +835,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w472";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w473";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5433,6 +5433,31 @@ async function eomRoutes(request, env, user, url) {
   } catch (e) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 240) });
   }
+}
+// ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. T1 only. ----
+const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
+async function supportRoutes(request, env, user, url) {
+  if (url.pathname !== "/api/support/recycled") return null;
+  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  await settingsTable(env);
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
+    let jobs = null;
+    try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
+    return reply(env, 200, { ok: true, jobs: Array.isArray(jobs) ? jobs : SUPPORT_RECYCLED_SEED, worker: WORKER_BUILD });
+  }
+  if (request.method === "PUT") {
+    const raw = await request.text();
+    if (raw.length > 200000) return reply(env, 400, { error: "too big" });
+    let b;
+    try { b = JSON.parse(raw); } catch (e) { return reply(env, 400, { error: "bad json" }); }
+    if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
+    const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
+    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: /^\d{4}-\d{2}-\d{2}$/.test(String(j.ug || "")) ? j.ug : "", ...Object.fromEntries(["r1", "r2", "r3"].map((k) => [k, { s: String(j[k].s || ""), d: /^\d{4}-\d{2}-\d{2}$/.test(String(j[k].d || "")) ? j[k].d : "" }])) }));
+    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
+    return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
+  }
+  return reply(env, 404, { error: "not found" });
 }
 // ---- Budget. The expense list, what is ticked paid this month and the weekly transfer, kept in one settings row so it survives reloads and is the same on every device. T1 and T2 only. ----
 async function budgetRoutes(request, env, user, url) {
@@ -11330,6 +11355,8 @@ export default {
     if (accessReply) return accessReply;
     const budgetReply = await budgetRoutes(request, env, user, url);
     if (budgetReply) return budgetReply;
+    const supportReply = await supportRoutes(request, env, user, url);
+    if (supportReply) return supportReply;
     const eomReply = await eomRoutes(request, env, user, url);
     if (eomReply) return eomReply;
     const mailReply = await mailRoutes(request, env, user, url);

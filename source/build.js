@@ -7,7 +7,7 @@ const esbuild = require("esbuild");
 const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
 if (!out || !["live", "preview"].includes(mode) || !/^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || "")) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN"); process.exit(1); }
 const crypto = require("crypto");
-const ALL = ["Core", "Weir", "Quality", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
+const ALL = ["Core", "Weir", "Quality", "Support", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ".");
 const splitHead = (text) => { const lines = text.split("\n"); let i = 1; while (i < lines.length && lines[i].startsWith("// log ")) i++; return { stamp: lines[0], log: lines.slice(1, i), body: lines.slice(i).join("\n") }; };
 const hashOf = (body) => crypto.createHash("sha256").update(body).digest("hex");
@@ -32,7 +32,7 @@ function bumpVersions() {
   return bumped;
 }
 if (mode === "live") { const b = bumpVersions(); console.log(b.length ? "versions up: " + b.join(", ") : "no file changed since the last live build"); }
-const COMPONENTS = ["Weir", "Quality", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
+const COMPONENTS = ["Weir", "Quality", "Support", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
 const entry = `import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
