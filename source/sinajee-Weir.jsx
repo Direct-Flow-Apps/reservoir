@@ -589,14 +589,6 @@ function MxCatMenu({ cats, mine, onToggle, onClear, onClose, top, right = 16 }) 
   ] });
 }
 
-function MxMoveMenu({ targets, onPick, onClose, top, right = 16 }) {
-  const droid = /Android/i.test(navigator.userAgent);
-  return jsxs(Fragment, { children: [
-    jsx("div", { onClick: onClose, style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 40 } }),
-    jsx("div", { role: "menu", ref: mxFitRef, style: { position: "fixed", top, right, zIndex: 41, width: 190, boxSizing: "border-box", padding: 6, borderRadius: droid ? 6 : 14, backgroundColor: droid ? "#fff" : "rgba(255,255,255,0.86)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 8px 30px rgba(0,0,0,0.18)", fontFamily: MX_FONT }, children: targets.map((t) => jsx("button", { type: "button", role: "menuitem", onClick: () => onPick(t), style: { display: "block", width: "100%", height: 42, padding: "0 10px", margin: 0, border: 0, borderRadius: 10, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 15, textAlign: "left", cursor: "pointer" }, children: t.label }, t.id)) })
-  ] });
-}
-
 var MX_CUR = "";
 
 function MxCtxMenu({ x, y, m, canContact, hasContact, draft, junk, cats, targets, boxId, canArchive, canRestore, onClose, onAct }) {
@@ -638,13 +630,12 @@ function MxRow({ m, selected, first, out, draft, junk, alt, cats, boxId, targets
   const wide = useDesktop();
   const [pos, setPos] = useState(null);
   const [menu, setMenu] = useState(0);
-  const [mv, setMv] = useState(0);
   const [ctx, setCtx] = useState(null);
   const [edge, setEdge] = useState(16);
   const [hov, setHov] = useState(false);
   const drop = (e, set) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setEdge(wide ? Math.max(16, window.innerWidth - r.right) : 16); set(r.bottom + 6); };
   const ease = wide ? "0.2s ease" : "0.55s cubic-bezier(0.25, 0.1, 0.25, 1)";
-  useEffect(() => { if (!swipeOpen) { setMenu(0); setMv(0); } }, [swipeOpen]);
+  useEffect(() => { if (!swipeOpen) { setMenu(0); } }, [swipeOpen]);
   const st = useRef(null);
   const moved = useRef(false);
   const base = swipeOpen ? -W : 0;
@@ -719,11 +710,10 @@ function MxRow({ m, selected, first, out, draft, junk, alt, cats, boxId, targets
         jsx("button", { type: "button", "data-mxkeep": "1", "aria-label": "Flag", onClick: (e) => act(e, "flag", flagState === "" ? "flagged" : flagState === "flagged" ? "complete" : ""), style: sq, children: jsx(FlagIcon, { size: 17, strokeWidth: flagState === "complete" ? 3 : 1.8, color: flagState === "complete" ? "#2E9E4F" : flagState ? MX.red : MX.ink, fill: flagState === "flagged" ? MX.red : "none" }) }),
         jsx("button", { type: "button", "data-mxkeep": "1", "aria-label": "Categories", onClick: (e) => drop(e, setMenu), style: sq, children: jsx(L_Tag, { size: 18, strokeWidth: ICON.stroke, color: mine.length ? MX.red : MX.ink }) }),
         jsx("button", { type: "button", "data-mxkeep": "1", "aria-label": m.read ? "Mark as unread" : "Mark as read", onClick: (e) => act(e, "read", !m.read), style: sq, children: jsx(m.read ? BsEnvelope : BsEnvelopeOpen, { size: 18, color: MX.ink }) }),
-        (targets || []).filter((t) => t.id !== boxId).length ? jsx("button", { type: "button", "data-mxkeep": "1", "aria-label": "Move to mailbox", onClick: (e) => drop(e, setMv), style: sq, children: jsx(L_FolderInput, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }) }) : null
+        !draft && m.imid ? jsx("button", { type: "button", "data-mxkeep": "1", "aria-label": "Add Note to Email", onClick: (e) => act(e, "note"), style: { ...sq, border: "1px solid rgba(243,108,52,0.22)", backgroundColor: MX_URGENT_SEL }, children: jsx(MxNoteIcon, { flash: !!m.noteFlash, size: 18 }) }) : null
       ] })
     ] }),
     menu ? jsx(MxCatMenu, { cats, mine, top: menu, right: edge, onClose: () => setMenu(0), onToggle: (c) => onAct("categories", m, mine.includes(c) ? mine.filter((n) => n !== c) : [...mine, c]), onClear: () => onAct("categories", m, []) }) : null,
-    mv ? jsx(MxMoveMenu, { targets: (targets || []).filter((t) => t.id !== boxId), top: mv, right: edge, onClose: () => setMv(0), onPick: (t) => { setMv(0); setSwipe(null); onAct("moveto", m, t); } }) : null
   ] });
 }
 
