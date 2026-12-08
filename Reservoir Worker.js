@@ -842,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w478";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w479";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4442,7 +4442,7 @@ async function xeroBillFromPdf(env, rule, bytes, fileName, parsed) {
 // Reads any supplier's credit note PDF without knowing the supplier's layout: the credit number, date, the original invoice when it names one, and the totals. The totals are only accepted when ex GST plus GST equals the total inc GST, so a wrong read never reaches Xero. When anything cannot be read it returns { credit: true } alone and the email goes back to the inbox as before.
 async function genericCreditParse(bytes) {
   const items = await pdfTextRuns(bytes);
-  if (!items.length) return { credit: true };
+  if (!items.length) return { credit: true, miss: "could not read any text in the PDF", sample: "" };
   const isAmt = (t) => /^\(?-?\$?\s*[\d,]+\.\d{2}\)?-?(?:\s*CR)?$/i.test(String(t).trim());
   const amt = (t) => Math.abs(Number(String(t).replace(/[^0-9.]/g, "")) || 0);
   const row = (l) => items.filter((i) => i !== l && i.page === l.page && Math.abs(i.y - l.y) < 4 && i.x > l.x + 5).sort((a, b) => a.x - b.x);
@@ -4478,7 +4478,7 @@ async function genericCreditParse(bytes) {
   const dm = dRaw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
   const date = dm ? `${dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "";
   const refInv = labelVal(/refer(?:ence)?\s+invoice|original\s+invoice(?:\s*(?:no\.?|number))?|against\s+invoice|credit\s+against|applies\s+to\s+invoice/, /\d{5,}/);
-  if (!got || !number || !date) return { credit: true };
+  if (!got || !number || !date) return { credit: true, miss: `could not read ${[!number ? "the credit number" : "", !date ? "the date" : "", !got ? "the totals" : ""].filter(Boolean).join(", ")}${items.length ? "" : " (no text in the PDF)"}`, sample: items.filter((i) => /total|credit|date|invoice|document|gst|tax/i.test(i.t)).slice(0, 14).map((i) => String(i.t).trim().slice(0, 40)).join(" | ") };
   return { credit: true, refInv, number, date, ex, gst, inc, read: { exT: String(ex), gstT: String(gst), incT: String(inc) } };
 }
 // Raises a supplier credit note in Xero (ACCPAYCREDIT) from a parsed credit PDF, approved if Xero allows it and a draft if not, and attaches the PDF. Returns { ok, status, id, note }.
@@ -10496,6 +10496,11 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     }
   }
   if (got.some((g) => g.parsed && g.parsed.credit && !g.parsed.number)) {
+    try {
+      const g0 = got.find((g) => g.parsed && g.parsed.credit && !g.parsed.number);
+      const tiers = await accessTiers(env);
+      for (const to of Object.keys(tiers).filter((e) => /^(tayler|andrey)[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Credit could not be read", body: `${rule.name}: ${(g0.parsed.miss || "the credit was not read").slice(0, 120)}. Found: ${(g0.parsed.sample || "nothing").slice(0, 300)}`, link: "invoices", by: "Reservoir" });
+    } catch (e) { console.log("credit notice failed", String(e && e.message || e)); }
     await patch({ categories: [...new Set([...(hit.categories || []), "Credit"])] });
     if (inFolder) await moveTo("inbox");
     return { credit: true };
