@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.08-v3
+// sinajee-Weir-2026.12.08-v4
+// log sinajee-Weir-2026.12.08-v4: Weir signature name, phone and title 9.5pt; Supplier Invoices and Credits title
 // log sinajee-Weir-2026.12.08-v3: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
 // log sinajee-Weir-2026.12.08-v2: Weir: swipe left on the app shows Note in place of Move
 // log sinajee-Weir-2026.12.08-v1: Christmas signature: closure line, banner picture at 58 high, 30 gap, cell 64
@@ -1994,7 +1995,7 @@ var MAIL_DISCLAIMER = "The contents of this email message and any attachments ar
 function mailSigTemplate(P) {
   const esc = (t) => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const f = "font-family:Calibri,Carlito,sans-serif;font-size:11pt;line-height:normal;margin:0;color:#000000;";
-  const f10 = f.replace("11pt", "10pt");
+  const f10 = f.replace("11pt", "9.5pt");
   const logo = (typeof window !== "undefined" && window.location ? window.location.origin : "") + "/dfp-signature-xmas.png";
   return `<div id="dfp-sig" contenteditable="false" style="${f}"><div>Regards,</div><div style="${f}"><br></div><div style="${f}">DFP will be closed from 19 December 2026 and will return on <b style="color:#F36C34;">5 January 2027.</b></div><div style="${f}"><br></div><table cellpadding="0" cellspacing="0" style="border-collapse:collapse;${f}"><tr><td height="64" style="height:64px;text-align:left;padding:0 30px 0 0;vertical-align:middle;border-right:2px solid #434343;line-height:1.3;${f10}"><b>${esc(P.first)}</b> ${esc(P.last)}${P.phone ? `<br><a href="tel:${esc(String(P.phone).replace(/[^0-9+]/g, ""))}" style="color:#E8703A;text-decoration:none;font-weight:bold"><span style="color:#E8703A;text-decoration:none"><b style="color:#E8703A;text-decoration:none">${esc(P.phone)}</b></span></a>` : ""}${P.title ? `<br>${esc(P.title)}` : ""}</td><td height="64" style="height:64px;padding:0 0 0 30px;vertical-align:middle"><img src="${logo}" width="211" height="58" alt="Direct Flow Plumbing" style="display:block;border:0;height:58px;width:auto"></td></tr></table><div style="${f}"><br></div><div style="font-family:Calibri,Carlito,sans-serif;font-size:7pt;line-height:normal;margin:0;color:#000000;max-width:560px">${MAIL_DISCLAIMER}</div></div>`;
 }

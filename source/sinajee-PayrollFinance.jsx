@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.08-v1
+// sinajee-PayrollFinance-2026.12.08-v2
+// log sinajee-PayrollFinance-2026.12.08-v2: Weir signature name, phone and title 9.5pt; Supplier Invoices and Credits title
 // log sinajee-PayrollFinance-2026.12.08-v1: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-PayrollFinance-2026.12.07-v3: Labour report tile on the Business home screen, Worker w455
 // log sinajee-PayrollFinance-2026.12.07-v2: Expense lines with no amount are variable so the Xero bills fill them
