@@ -842,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w479";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w480";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4473,13 +4473,15 @@ async function genericCreditParse(bytes) {
     return "";
   };
   const numRe = /(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{5,}/;
-  const number = labelVal(/(?:tax\s+)?credit\s+note\s*(?:no\.?|number|#)?|credit\s*(?:no\.?|number)|document\s*(?:no\.?|number)|invoice\s*(?:no\.?|number)|credit\s+note\s+ref(?:erence)?/, numRe);
+  const numLabel = /(?:tax\s+)?(?:credit|adjustment|adj|return|refund|rebate|cr)\s*(?:note|memo|advice|invoice|document|claim)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)?|(?:credit|adjustment|adj|return|refund|rebate)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)|document\s*(?:no\.?|number)|invoice\s*(?:no\.?|number)/;
+  const number = labelVal(numLabel, numRe);
   const dRaw = labelVal(/(?:credit\s+)?(?:note\s+)?(?:document\s+)?date|date\s+of\s+issue|tax\s+date/, /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/) || ((items.map((i) => String(i.t).trim().match(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/)).find((m) => m) || [])[0] || "");
   const dm = dRaw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
   const date = dm ? `${dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "";
+  const cands = [...new Set(items.flatMap((i) => String(i.t).split(/[\s:,;()]+/)).map((x) => x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "")).filter((x) => x.length >= 5 && /\d/.test(x) && !/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(x) && !/[.]/.test(x) && !isAmt(x)))].slice(0, 80);
   const refInv = labelVal(/refer(?:ence)?\s+invoice|original\s+invoice(?:\s*(?:no\.?|number))?|against\s+invoice|credit\s+against|applies\s+to\s+invoice/, /\d{5,}/);
   if (!got || !number || !date) return { credit: true, miss: `could not read ${[!number ? "the credit number" : "", !date ? "the date" : "", !got ? "the totals" : ""].filter(Boolean).join(", ")}${items.length ? "" : " (no text in the PDF)"}`, sample: items.filter((i) => /total|credit|date|invoice|document|gst|tax/i.test(i.t)).slice(0, 14).map((i) => String(i.t).trim().slice(0, 40)).join(" | ") };
-  return { credit: true, refInv, number, date, ex, gst, inc, read: { exT: String(ex), gstT: String(gst), incT: String(inc) } };
+  return { credit: true, refInv, cands, number, date, ex, gst, inc, read: { exT: String(ex), gstT: String(gst), incT: String(inc) } };
 }
 // Raises a supplier credit note in Xero (ACCPAYCREDIT) from a parsed credit PDF, approved if Xero allows it and a draft if not, and attaches the PDF. Returns { ok, status, id, note }.
 async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
@@ -4501,6 +4503,19 @@ async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
   const rows = await xeroContactRows(env, rule);
   if (rows.length !== 1) return { ok: false, note: rows.length ? `${rows.length} Xero contacts match ${rule.contact}` : `no Xero contact matches ${rule.contact}` };
   const contact = rows[0];
+  // The credit names no original invoice in a way the reader knows, so every number in its text is checked against this supplier's open bills in Xero. Exactly one hit is the original invoice and the credit is allocated to it. No hit or several hits leave it unallocated.
+  if (!parsed.refInv && parsed.cands && parsed.cands.length) {
+    try {
+      const nums = parsed.cands.filter((x) => x !== parsed.number);
+      const open = [];
+      for (let i = 0; i < nums.length; i += 40) {
+        const ir = await xf(env, `api.xro/2.0/Invoices?InvoiceNumbers=${encodeURIComponent(nums.slice(i, i + 40).join(","))}&ContactIDs=${contact.contact_id}&Statuses=AUTHORISED`);
+        if (ir.ok) for (const x of ((await ir.json()).Invoices) || []) if (x.Type === "ACCPAY" && Number(x.AmountDue) > 0) open.push(x.InvoiceNumber);
+      }
+      const uniq = [...new Set(open)];
+      if (uniq.length === 1) parsed.refInv = uniq[0];
+    } catch (e) { /* the credit is still raised, unallocated */ }
+  }
   // Xero will not reuse the number of a deleted or voided credit note (it tries to edit the dead one), so a number that was deleted is saved with -2, -3 and so on, and the Reference keeps the real number.
   let xNumber = parsed.number, reused = "";
   for (let n = 1; n <= 6; n++) {
@@ -6317,21 +6332,6 @@ async function mailRoutes(request, env, user, url) {
         return done(await mailDo(env, addr, `/outlook/masterCategories/${encodeURIComponent(cid)}`, "DELETE"));
       }
       if (act === "read" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: !!body.read }));
-      if (act === "xerobill" && msg) {
-        if (box.id !== "accounts") return reply(env, 200, { ok: false, error: "Only the Accounts mailbox can send to Xero.", worker: WORKER_BUILD });
-        if (!env.XERO_BILLS_EMAIL) return reply(env, 200, { ok: false, error: "The Xero bills address is not set up.", worker: WORKER_BUILD });
-        // Forward with the body taken out (the attachments go), then file the original in the archive.
-        if (body.both && !env.AROFLO_BILLS_EMAIL) return reply(env, 200, { ok: false, error: "The AroFlo bills address is not set up.", worker: WORKER_BUILD });
-        const fw = await mailDraftSend(env, addr, msg, "createForward", "", [{ emailAddress: { address: env.XERO_BILLS_EMAIL } }].concat(body.both ? [{ emailAddress: { address: env.AROFLO_BILLS_EMAIL } }] : []), { trail: "none" });
-        if (!fw.ok) return done(fw);
-        await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true });
-        const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" });
-        return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : reply(env, 200, { ok: false, error: "Sent to Xero, but the email could not be archived.", worker: WORKER_BUILD });
-      }
-      if (act === "remit" && msg) {
-        if (box.id !== "accounts") return reply(env, 200, { ok: false, error: "Only the Accounts mailbox can process remittances.", worker: WORKER_BUILD });
-        return reply(env, 200, await remitCore(env, addr, msg, !!body.go));
-      }
       if (act === "pullphotos" && msg) { const pr = await picCleanOne(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); }
       if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" }); return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : done(ar); }
       if (act === "movefolder" && msg) {
@@ -10200,9 +10200,8 @@ async function remitRead(env, addr, msg) {
   if (!rem) return { error: "The remittance could not be read. No invoice numbers were found." };
   return { rem };
 }
-// Matches a remittance to Xero and, when go is true, creates the one batch payment and archives the email. Returns the answer object. Nothing is guessed: any doubt stops it with a plain reason.
-async function remitCore(env, addr, msg, go, pre) {
-  const reply = (e, st, obj) => obj;
+// Matches a remittance to Xero, creates the one batch payment and archives the email. Returns the answer object. Nothing is guessed: any doubt stops it with a plain reason.
+async function remitCore(env, addr, msg, pre) {
   const fail = (error) => ({ ok: false, error, worker: WORKER_BUILD });
   const got = pre || await remitRead(env, addr, msg);
   if (got.error) return fail(got.error);
@@ -10241,7 +10240,6 @@ const nums = [...new Set(rem.lines.map((l) => l.number))];
   if (!problem && !bank) problem = ac.ok ? "No Operating Account found. Xero has: " + banks.map((q) => q.Name).join(", ") + "." : "Xero answered " + ac.status + " when looking up the bank accounts.";
   const customer = rows[0] && rows[0].contact ? rows[0].contact : rem.payer;
   const date = rem.date || new Date().toISOString().slice(0, 10);
-  if (!go) return reply(env, 200, { ok: true, customer, date, total: rem.total, sum, bank: bank ? bank.Name : "", rows: rows.map((r) => ({ number: r.number, pay: r.pay, problem: r.problem })), problem, worker: WORKER_BUILD });
   if (problem) return fail(problem);
   const ref = (customer + " remittance " + date.split("-").reverse().join(".")).slice(0, 255);
   const pr = await xeroFetch(env, "api.xro/2.0/BatchPayments", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ BatchPayments: [{ Account: { AccountID: bank.AccountID }, Reference: ref, Date: date, Payments: rows.map((r) => ({ Invoice: { InvoiceID: r.id }, Amount: r.pay })) }] }) });
@@ -10299,7 +10297,7 @@ async function remitAuto(env, addr, m) {
     const mv = await moveTo("archive");
     return { ok: true, single: true, archived: !!(mv && mv.ok) };
   }
-  const r = await remitCore(env, addr, m.id, true, got);
+  const r = await remitCore(env, addr, m.id, got);
   if (!r.ok) return back(r.error || "It did not go through.");
   return { ok: true, count: r.count, total: r.total };
 }
@@ -10496,11 +10494,10 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     }
   }
   if (got.some((g) => g.parsed && g.parsed.credit && !g.parsed.number)) {
-    try {
-      const g0 = got.find((g) => g.parsed && g.parsed.credit && !g.parsed.number);
-      const tiers = await accessTiers(env);
-      for (const to of Object.keys(tiers).filter((e) => /^(tayler|andrey)[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Credit could not be read", body: `${rule.name}: ${(g0.parsed.miss || "the credit was not read").slice(0, 120)}. Found: ${(g0.parsed.sample || "nothing").slice(0, 300)}`, link: "invoices", by: "Reservoir" });
-    } catch (e) { console.log("credit notice failed", String(e && e.message || e)); }
+    for (const g of got.filter((x) => x.parsed && x.parsed.credit && !x.parsed.number)) {
+      const why = `The credit could not be read: ${(g.parsed.miss || "nothing was found").slice(0, 120)}. Found: ${(g.parsed.sample || "nothing").slice(0, 300)}`;
+      await invHistoryAdd(env, msgKey + ":" + invHash(g.p.name || "credit"), rule.name, "Credit " + String(g.p.name || "").slice(0, 60), "error", why, hit.internetMessageId);
+    }
     await patch({ categories: [...new Set([...(hit.categories || []), "Credit"])] });
     if (inFolder) await moveTo("inbox");
     return { credit: true };
@@ -10653,6 +10650,15 @@ async function invFolderHits(env, addr, folderId, creditsOnly) {
   hits.sort((a, b) => a.rule.name.localeCompare(b.rule.name) || String(a.m.receivedDateTime).localeCompare(String(b.m.receivedDateTime)));
   return { err: "", hits };
 }
+// Anything dropped back into the Weir Sweep folder with a category on it (ERROR!, Credit, anything) has its categories cleared before the sweep looks at it, so it is always picked up fresh.
+async function invClearCategories(env, addr, folderId) {
+  const r = await mailGraph(env, addr, `/mailFolders/${folderId}/messages?$top=50&$select=categories`);
+  if (!r.ok) return;
+  for (const m of (r.json && r.json.value) || []) {
+    if (!(m.categories || []).length) continue;
+    await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(m.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categories: [] }) }).catch(() => null);
+  }
+}
 // The Worker's own run (a Microsoft ping or the half hourly backstop). Does up to max emails from the Weir Sweep folder.
 async function invMailSweep(env, max) {
   if (!env.AROFLO_BILLS_EMAIL) return;
@@ -10661,6 +10667,7 @@ async function invMailSweep(env, max) {
   await invHistoryTable(env);
   const folderId = await invFolderId(env, addr);
   if (!folderId) return;
+  await invClearCategories(env, addr, folderId);
   const { hits } = await invFolderHits(env, addr, folderId);
   let n = 0;
   for (const { m, rule } of hits) {

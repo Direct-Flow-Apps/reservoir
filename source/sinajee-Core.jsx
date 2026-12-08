@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.08-v4
+// sinajee-Core-2026.12.08-v5
+// log sinajee-Core-2026.12.08-v5: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
 // log sinajee-Core-2026.12.08-v4: Date boxes open the calendar on a click anywhere in the box
 // log sinajee-Core-2026.12.08-v3: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-Core-2026.12.08-v2: EOM Date test tile
@@ -5178,8 +5179,10 @@ function voiceRingPath() {
 function RxDHeader({ onBack, headline, wide, leftExtra, bare, voiceFallback }) {
   const ac = useContext(RxDAccentCtx);
   const settled = useSettled();
+  const deskBell = useContext(BellCtx);
   const side = { width: "100%", maxWidth: wide ? 720 : "none", margin: "0 auto", boxSizing: "border-box" };
   return jsxs("div", { style: { position: "relative", flexShrink: 0, overflow: "hidden", zIndex: 2, height: `calc(${RXD_HEAD_H}px + env(safe-area-inset-top, 0px))` }, children: [
+    wide && deskBell ? jsx("button", { type: "button", onClick: deskBell.onBell, "aria-label": deskBell.unreadCount > 0 ? `Notifications, ${deskBell.unreadCount} waiting` : "Notifications", style: { position: "absolute", top: 10, right: 12, zIndex: 6, width: 40, height: 40, border: 0, padding: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [jsx("style", { key: "bs", children: "@keyframes rxd-shield-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.12; } } .rxd-shield-num { animation: rxd-shield-blink 1.4s ease-in-out infinite; }" }), jsx(BsBell, { size: FOOTER.iconSize, color: deskBell.unreadCount > 0 ? DANGER_RED : "#636363" }, "bl"), deskBell.unreadCount > 0 ? jsx("span", { style: { position: "absolute", top: 4, right: 2, minWidth: 18, height: 18, padding: "0 5px", boxSizing: "border-box", borderRadius: 9, backgroundColor: DANGER_RED, color: "#fff", fontFamily: ALLER_FONT, fontSize: 11, fontWeight: 700, lineHeight: "18px", textAlign: "center", boxShadow: "0 1px 3px rgba(0,0,0,0.35)" }, children: deskBell.unreadCount > 99 ? "99+" : String(deskBell.unreadCount) }, "bn") : null] }, "dbell") : null,
     jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, right: 0, height: 300, overflow: "hidden", pointerEvents: "none" }, children: ac && ac.noHero ? null : RXD_HERO === "image" ? jsx(RxDHeroImage, { accent: ac, style: { top: 0, right: 0 } }) : RXD_HERO === "facets" ? jsx(RxDFacets, { accent: ac, scale: 1.3, style: { top: -52, right: -78 } }) : jsx(RxDBlocks, { scale: 1.07, whiteBox: true, accent: ac, style: { top: -23, right: -37 } }) }),
     jsxs("div", { style: { position: "relative", ...side, padding: "calc(10px + env(safe-area-inset-top, 0px)) 16px 0" }, children: [
       jsx("div", { style: { display: "flex", alignItems: "center", height: 40 }, children: [onBack && !bare ? jsx(RxDTsBack, { onBack }) : null, leftExtra ? jsx("div", { style: { marginLeft: 12 }, children: leftExtra }) : null, ] }),
