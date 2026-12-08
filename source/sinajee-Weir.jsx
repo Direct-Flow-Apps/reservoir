@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.08-v2
+// sinajee-Weir-2026.12.08-v3
+// log sinajee-Weir-2026.12.08-v3: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
 // log sinajee-Weir-2026.12.08-v2: Weir: swipe left on the app shows Note in place of Move
 // log sinajee-Weir-2026.12.08-v1: Christmas signature: closure line, banner picture at 58 high, 30 gap, cell 64
 // log sinajee-Weir-2026.12.07-v1: Material Order PDF to Weir, vertical scroll lock
@@ -17,7 +18,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ALLER_FONT, APP_VERSION, BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDraftI, BsEnvelope, BsEnvelopeOpen, BsFolderI, BsInboxI, BsPaperclip, BsPencilSquare, BsPersonAdd, BsReply, BsSearch, BsSend, BsSendI, BsShieldExclI, BsShieldFillCheck, BsTrash3, BsTrashI, BsXCircleFillBase, C, CARD_GAP, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, FLEET_API_URL, ICON, ICON_BG_STYLE, L_AroA, MAIL_LABELS, MAIL_ME, MX_IMG_RE, MX_PENDING, MX_URGENT_BG, MY_TIER, MxFileIcon, MxThumb, OneDriveLogo, PREVIEW_BYPASS_AUTH, PUSH_B64, PUSH_MODE_LABELS, RXD, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, TYPE, UPDATE_STATE, WEIRFIX_LOGO, XERO_ICON_SRC, XeroIconBig, arofloApi, fmtPhone, getApiToken, jsx, jsxs, mailApi, mailPhotos, mxFitRef, mxLoadImg, profileApi, pushRegistration, pushSupported, rsvFront, rsvStart, useChrome, useDesktop, weirUpdateNow } from "./sinajee-Core.jsx";
+import { ALLER_FONT, APP_VERSION, BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDraftI, BsEnvelope, BsEnvelopeOpen, BsFolderI, BsInboxI, BsPaperclip, BsPencilSquare, BsPersonAdd, BsReply, BsSearch, BsSend, BsSendI, BsShieldExclI, BsShieldFillCheck, BsTrash3, BsTrashI, BsXCircleFillBase, C, CARD_GAP, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, FLEET_API_URL, ICON, ICON_BG_STYLE, L_AroA, MAIL_LABELS, MAIL_ME, MX_IMG_RE, MX_PENDING, MX_URGENT_BG, MY_TIER, MxFileIcon, MxThumb, OneDriveLogo, PREVIEW_BYPASS_AUTH, PUSH_B64, PUSH_MODE_LABELS, RXD, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, TYPE, UPDATE_STATE, WEIRFIX_LOGO, XERO_ICON_SRC, arofloApi, fmtPhone, getApiToken, jsx, jsxs, mailApi, mailPhotos, mxFitRef, mxLoadImg, profileApi, pushRegistration, pushSupported, rsvFront, rsvStart, useChrome, useDesktop, weirUpdateNow } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
 
@@ -65,41 +66,6 @@ async function mxAttFile(box, msg, a) {
   if (!fr.ok) throw new Error("The attachment could not be fetched.");
   const bl = await fr.blob();
   return new File([bl], String(a.name || "attachment"), { type: a.contentType || a.type || bl.type || "application/octet-stream" });
-}
-
-function MxRemit({ box, msgId, onClose, onDone }) {
-  const [pv, setPv] = useState(null);
-  const [out, setOut] = useState("Reading the remittance");
-  const [bad, setBad] = useState(false);
-  const [busy, setBusy] = useState(true);
-  useEffect(() => {
-    let live = true;
-    mailApi.act("remit", { id: box, msg: msgId, go: false }).then((r) => {
-      if (!live) return;
-      setBusy(false);
-      if (!r || r.ok === false) { setBad(true); setOut((r && r.error) || "The remittance could not be read."); }
-      else { setPv(r); setOut(r.problem || ""); setBad(!!r.problem); }
-    }).catch((e) => { if (live) { setBusy(false); setBad(true); setOut(String(e && e.message || e).slice(0, 200)); } });
-    return () => { live = false; };
-  }, []);
-  const money = (n) => "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const go = async () => {
-    if (busy || !pv || pv.problem) return;
-    setBusy(true); setBad(false); setOut("Creating the batch in Xero");
-    try {
-      const r = await mailApi.act("remit", { id: box, msg: msgId, go: true });
-      if (!r || r.ok === false) { setBad(true); setOut((r && r.error) || "Xero would not create the batch."); setBusy(false); return; }
-      onDone(r);
-    } catch (e) { setBad(true); setOut(String(e && e.message || e).slice(0, 200)); setBusy(false); }
-  };
-  return jsx("div", { style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 60 }, children: jsxs(DialogFrame, { head: "Process remittance", headRight: jsx("button", { type: "button", onClick: onClose, "aria-label": "Close", title: "Close", style: { border: 0, background: "none", padding: 0, margin: 0, display: "flex", cursor: "pointer" }, children: jsx(BsXCircleFillBase, { size: 18, color: "#ffffff" }) }), submit: { headline: "Ready to *Process*", aria: "Create batch", disabled: busy || !pv || !!pv.problem, onClick: go }, children: [
-    pv && jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, padding: "8px 10px", borderRadius: 7, backgroundColor: "#F6F3F1", fontSize: 13, color: RXD.ink, lineHeight: 1.4, maxHeight: 260, overflowY: "auto" }, children: [
-      jsx("span", { style: { fontWeight: 700 }, children: pv.customer + "  " + money(pv.total) }),
-      ...pv.rows.map((r) => jsxs("span", { style: { display: "flex", justifyContent: "space-between", gap: 10, color: r.problem ? DANGER_RED : RXD.ink }, children: [jsx("span", { children: r.number + (r.problem ? "  " + r.problem : "") }), jsx("span", { children: money(r.pay) })] }, r.number))
-    ] }),
-    pv && pv.bank ? jsx("span", { style: { fontSize: 13, color: RXD.ink }, children: "Into " + pv.bank }) : null,
-    out ? jsx("span", { style: { fontSize: 13, color: bad ? DANGER_RED : RXD.ink, lineHeight: 1.35 }, children: out }) : null
-  ] }) });
 }
 
 function MxAroFloSend({ box, msgId, atts, onClose }) {
@@ -1796,7 +1762,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const [picking, setPicking] = useState(false);
   const [moving, setMoving] = useState(false);
   const [aro, setAro] = useState(false);
-  const [remit, setRemit] = useState(false);
   const [rmenu, setRmenu] = useState(false);
   const [whoOpen, setWhoOpen] = useState({});
   const [reps, setReps] = useState([]);
@@ -1879,14 +1844,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const toInbox = () => {
     mailApi.act("movefolder", { id: box, msg: msgId, folder: "inbox" }).then((r) => { if (r && r.ok === false) setErr(r.error || "The email was not moved."); else onChanged(msgId, { gone: true, newId: r && r.newId, to: "inbox" }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
   };
-  const toXero = () => {
-    setErr("");
-    mailApi.act("xerobill", { id: box, msg: msgId }).then((r) => { if (r && r.ok === false) setErr(r.error || "It was not sent to Xero."); else onChanged(msgId, { gone: true, newId: r && r.newId, archived: true }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
-  };
-  const toBoth = () => {
-    setErr("");
-    mailApi.act("xerobill", { id: box, msg: msgId, both: true }).then((r) => { if (r && r.ok === false) setErr(r.error || "It was not sent to Xero and AroFlo."); else onChanged(msgId, { gone: true, newId: r && r.newId, archived: true }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
-  };
   const discardDraft = () => {
     mailApi.act("discarddraft", { id: box, msg: msgId }).then((r) => { if (r && r.ok === false) setErr(r.error || "The draft was not deleted."); else onChanged(msgId, { gone: true }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
   };
@@ -1966,7 +1923,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
       moving && jsx("div", { role: "menu", ref: mxFitRef, style: { position: "absolute", top: 44, right: 0, zIndex: 41, width: 190, boxSizing: "border-box", padding: 6, borderRadius: /Android/i.test(navigator.userAgent) ? 6 : 14, backgroundColor: /Android/i.test(navigator.userAgent) ? "#fff" : "rgba(255,255,255,0.86)", backdropFilter: "blur(24px) saturate(1.6)", WebkitBackdropFilter: "blur(24px) saturate(1.6)", boxShadow: "0 8px 30px rgba(0,0,0,0.18)", fontFamily: MX_FONT }, children: (targets || []).filter((t) => t.id !== box).map((t) => jsx("button", { type: "button", role: "menuitem", onClick: () => moveTo(t), style: { display: "block", width: "100%", height: 42, padding: "0 10px", margin: 0, border: 0, borderRadius: 10, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 15, textAlign: "left", cursor: "pointer" }, children: t.label }, t.id)) })
     ] }, "m") : null
   ] : null;
-  return jsxs(pane ? MxColumn : MxShell, { ...(pane ? popup ? MX_POPUP : MX_PANE : { onBack }), left: ok ? [phone ? jsx(MxCircle, { Icon: L_ReplyAll, aria: "Reply all", onClick: () => onCompose("replyall", sent) }, "ra") : jsx(MxTopBtn, { label: "Reply all", Icon: L_ReplyAll, onClick: () => onCompose("replyall", sent) }, "ra"), phone ? jsx(MxCircle, { Icon: L_Forward, aria: "Forward", onClick: () => onCompose("forward", sent) }, "fw") : jsx(MxTopBtn, { label: "Forward", Icon: L_Forward, onClick: () => onCompose("forward", sent) }, "fw"), box === "accounts" ? jsxs("button", { type: "button", onClick: toBoth, "aria-label": "Send bill to Xero and AroFlo", title: "Send bill to Xero and AroFlo", style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 5, width: MX_TOPBTN_W, height: 36, boxSizing: "border-box", padding: 0, margin: 0, flexShrink: 0, borderRadius: 10, border: "1px solid #434343", backgroundColor: "#fff", cursor: "pointer" }, children: [jsx(XeroIconBig, {}), jsx("span", { style: { fontSize: 16, fontWeight: 700, color: MX.ink, lineHeight: 1 }, children: "+" }), jsx("img", { alt: "", src: DFP_AROFLO_AVATAR, style: { width: 26, height: 26, borderRadius: 5, display: "block" } })] }, "both") : null, box === "accounts" ? jsxs("div", { style: { position: "relative", width: 36, height: 36 }, children: [jsx(MxCircle, { Icon: XeroIconBig, aria: "Xero" }), jsxs("select", { "aria-label": "Xero", value: "", onChange: (e) => { const v = e.target.value; e.target.value = ""; if (v === "bill") toXero(); else if (v === "remit") setRemit(true); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [jsx("option", { value: "", disabled: true, children: "Xero" }), jsx("option", { value: "bill", children: "Send bill to Xero" }), jsx("option", { value: "remit", children: "Process remittance" })] })] }, "xero") : null, MX_AROFLO_SEND && MY_TIER === "T1" && res.attachments && res.attachments.length > 0 ? jsx(MxCircle, { Icon: L_AroA, aria: "Send to AroFlo", onClick: () => setAro(true) }, "aro") : null] : void 0, right: ok ? (phone ? [jsxs("div", { style: { position: "relative" }, children: [
+  return jsxs(pane ? MxColumn : MxShell, { ...(pane ? popup ? MX_POPUP : MX_PANE : { onBack }), left: ok ? [phone ? jsx(MxCircle, { Icon: L_ReplyAll, aria: "Reply all", onClick: () => onCompose("replyall", sent) }, "ra") : jsx(MxTopBtn, { label: "Reply all", Icon: L_ReplyAll, onClick: () => onCompose("replyall", sent) }, "ra"), phone ? jsx(MxCircle, { Icon: L_Forward, aria: "Forward", onClick: () => onCompose("forward", sent) }, "fw") : jsx(MxTopBtn, { label: "Forward", Icon: L_Forward, onClick: () => onCompose("forward", sent) }, "fw"), MX_AROFLO_SEND && MY_TIER === "T1" && res.attachments && res.attachments.length > 0 ? jsx(MxCircle, { Icon: L_AroA, aria: "Send to AroFlo", onClick: () => setAro(true) }, "aro") : null] : void 0, right: ok ? (phone ? [jsxs("div", { style: { position: "relative" }, children: [
       jsx("style", { children: ".mx-glass > button, .mx-glass > div > button:first-child { width: 36px !important; height: 36px !important; border-radius: 10px !important; border: 1px solid #434343 !important; background: #fff !important; background-color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 6px 14px rgba(0,0,0,0.22) !important; }" }),
       jsx(MxCircle, { Icon: L_Menu, aria: more ? "Close options" : "More options", on: more, onClick: () => setMore((v) => !v) }),
       more && jsx("div", { onClick: () => setMore(false), style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 44 } }),
@@ -1981,7 +1938,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   ] }) : null, head: [
     busy && jsx(MxNote, { children: "Opening the email" }, "busy"),
     logoOpen && ok && jsx(MxLogoPicker, { box, html: res.body, email: res.from && res.from.address, onClose: () => setLogoOpen(false) }, "logo"),
-    remit && ok && jsx(MxRemit, { box, msgId, onClose: () => setRemit(false), onDone: (r) => { setRemit(false); onChanged(msgId, { gone: true, newId: r && r.newId, archived: true }); } }, "remit"),
     aro && ok && res.attachments && jsx(MxAroFloSend, { box, msgId, atts: res.attachments, onClose: () => setAro(false) }, "aro"),
     err && jsx(MxAlert, { text: err, onOk: () => setErr("") }, "err"),
     res && !busy && res.ok === false && !res.ack && jsx(MxAlert, { text: res.error || "The email could not be opened.", onOk: () => setRes({ ...res, ack: true }) }, "bad"),

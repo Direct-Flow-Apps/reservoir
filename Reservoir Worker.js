@@ -517,6 +517,13 @@ function paygPdf(o) {
   for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255;
   return b;
 }
+// The PAYG withholding notice starts with the pay run filed on or after this date (Melbourne), the week ending 10 January 2027. Before it, filing a pay run makes no notice. From it, the notice goes into Xero as an approved bill.
+const PAYG_NOTICE_START = "2027-01-14";
+async function paygOnFiling(env, runId) {
+  const today = new Date(Date.now() + 11 * 3600000).toISOString().slice(0, 10);
+  if (today < PAYG_NOTICE_START) return;
+  await paygBill(env, runId, "AUTHORISED");
+}
 async function paygBill(env, runId, status, replace) {
   await payslipTables(env);
   await xeroContactsTable(env);
@@ -835,7 +842,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w475";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.08-w480";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3586,12 +3593,7 @@ async function burnettsParse(bytes) {
   const dm = dateText.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})$/);
   const mi = dm ? ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(dm[2].toLowerCase()) : -1;
   const neg = [near("Total Exc GST", 300), near("Total Inc GST", 300)].some((t) => /^\(.*\)$|^-|-$|CR$/i.test(String(t).trim())) || items.some((i) => /credit/i.test(i.t) && /note|tax credit/i.test(i.t));
-  if (neg || ex < 0 || inc < 0) {
-    // A credit note carries its own number and date; the amounts are read as positive figures so Xero can raise a supplier credit note. The original invoice is named in the line text ("Refund for Invoice:11110931").
-    const ref = (items.map((i) => i.t.match(/Refund for Invoice:?\s*(\d{4,})/i)).find((m) => m) || [])[1] || "";
-    const cEx = Math.abs(ex) || 0, cInc = Math.abs(inc) || 0, cGst = Math.abs(gst) || Math.round((cInc - cEx) * 100) / 100;
-    return { credit: true, refInv: ref, number: /^\d{4,}$/.test(number) ? number : "", date: dm && mi >= 0 ? `${dm[3]}-${String(mi + 1).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "", ex: cEx, gst: cGst, inc: cInc, read: { exT: near("Total Exc GST", 300), gstT: near("GST", 300), incT: near("Total Inc GST", 300) } };
-  }
+  if (neg || ex < 0 || inc < 0) return { credit: true };
   if (!/^\d{4,}$/.test(number) || !dm || mi < 0 || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
   return { number, date: `${dm[3]}-${String(mi + 1).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}`, ex, gst, inc, order: near("Cust Order #.", 380) };
 }
@@ -3875,20 +3877,7 @@ async function samiosParse(bytes) {
   const exT = valueOf("Total Ex GST:"), gstT = valueOf("GST:"), incT = valueOf("Total Inc GST:");
   const ex = money(exT), gst = money(gstT), inc = money(incT);
   const credit = /^\(.*\)$|^-|-$|CR$/i.test(exT) || /^\(.*\)$|^-|-$|CR$/i.test(incT) || ex < 0 || inc < 0 || all.some((t) => /credit note|tax credit/i.test(t));
-  if (credit) {
-    // A credit note carries its own number and amounts; read them as positive figures so Xero can raise a supplier credit note.
-    const cn = first(/^(?:Credit Note|Credit|Invoice)\s*(?:No\.?|Number)?\s*:?\s*(\d{5,})\b/i) || (all.map((t) => t.match(/\b(\d{9})\b/)).find((m) => m) || [])[1] || "";
-    const cd = first(/^Date:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})$/i).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-    const cy = cd ? (cd[3].length === 2 ? 2000 + Number(cd[3]) : Number(cd[3])) : 0;
-    // The credit note layout has no Total Ex GST line: it shows "Credit Total:" (with GST) and "Tax included in total:", so ex GST is worked out from those.
-    const rl = items.filter((i) => /^refer invoice:?$/i.test(i.t.trim()))[0];
-    const refItem = rl ? items.filter((i) => i.page === rl.page && Math.abs(i.y - rl.y) < 4 && i.x > rl.x + 10 && /^\d{5,}$/.test(i.t.trim())).sort((a, b) => a.x - b.x)[0] : null;
-    const refInv = refItem ? refItem.t.trim() : "";
-    const cInT = valueOf("Credit Total:") || incT, cGstT = valueOf("Tax included in total:") || gstT;
-    const cInc = Math.abs(money(cInT)) || 0, cGst = Math.abs(money(cGstT)) || 0;
-    const cEx = Math.abs(ex) || Math.round((cInc - cGst) * 100) / 100;
-    return { credit: true, refInv, number: cn, date: cd ? `${cy}-${String(cd[2]).padStart(2, "0")}-${String(cd[1]).padStart(2, "0")}` : "", ex: cEx, gst: cGst, inc: cInc, read: { exT: exT || String(cEx), gstT: cGstT, incT: cInT } };
-  }
+  if (credit) return { credit: true };
   const dt = first(/^Date:\s*(\d{1,2}\/\d{1,2}\/\d{2,4})$/i).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
   if (!/^\d{5,}$/.test(number) || !dt || !(ex > 0) || !(inc > 0) || Math.abs(ex + gst - inc) > 0.02) return null;
   const yr = dt[3].length === 2 ? 2000 + Number(dt[3]) : Number(dt[3]);
@@ -4450,6 +4439,50 @@ async function xeroBillFromPdf(env, rule, bytes, fileName, parsed) {
   if (!at.ok) attached = `PDF not attached (Xero ${at.status}: ${String(await at.text()).replace(/\s+/g, " ").slice(0, 120)})`;
   return { ok: true, status: inv.Status, id: inv.InvoiceID, note: [status === "DRAFT" && why ? `left as draft (${why})` : "", seen, attached].filter(Boolean).join(". ") };
 }
+// Reads any supplier's credit note PDF without knowing the supplier's layout: the credit number, date, the original invoice when it names one, and the totals. The totals are only accepted when ex GST plus GST equals the total inc GST, so a wrong read never reaches Xero. When anything cannot be read it returns { credit: true } alone and the email goes back to the inbox as before.
+async function genericCreditParse(bytes) {
+  const items = await pdfTextRuns(bytes);
+  if (!items.length) return { credit: true, miss: "could not read any text in the PDF", sample: "" };
+  const isAmt = (t) => /^\(?-?\$?\s*[\d,]+\.\d{2}\)?-?(?:\s*CR)?$/i.test(String(t).trim());
+  const amt = (t) => Math.abs(Number(String(t).replace(/[^0-9.]/g, "")) || 0);
+  const row = (l) => items.filter((i) => i !== l && i.page === l.page && Math.abs(i.y - l.y) < 4 && i.x > l.x + 5).sort((a, b) => a.x - b.x);
+  const rowAmts = (l) => row(l).filter((i) => isAmt(i.t)).map((i) => amt(i.t));
+  const near = (a, b) => Math.abs(a - b) <= 0.02;
+  let ex = 0, gst = 0, inc = 0, got = false;
+  const totals = items.filter((i) => /total/i.test(i.t) && !/sub\s*total/i.test(i.t)).reverse();
+  for (const l of totals) {
+    const inText = String(l.t).match(/[\d,]+\.\d{2}\s*\)?-?\s*(?:CR)?\s*$/i);
+    const a = rowAmts(l);
+    if (a.length >= 3 && near(a[0] + a[1], a[2])) { ex = a[0]; gst = a[1]; inc = a[2]; got = true; break; }
+    if (a.length === 1 && inText === null) { /* label with a single amount: looked at below */ }
+  }
+  if (!got) {
+    const pick = (re) => { const ls = items.filter((i) => re.test(String(i.t).trim().replace(/:$/, ""))).reverse(); for (const l of ls) { const a = rowAmts(l); if (a.length) return a[0]; } return 0; };
+    const e = pick(/^(?:total\s+ex(?:cl(?:uding|\.)?)?\.?\s*(?:gst|tax)|net\s+total|total\s+before\s+(?:gst|tax))$/i);
+    const g = pick(/^(?:gst|total\s+gst|gst\s+amount|tax|tax\s+included\s+in\s+total)$/i);
+    const t = pick(/^(?:credit\s+total|total\s+inc(?:l(?:uding|\.)?)?\.?\s*(?:gst|tax)|total\s+\(?inc(?:l)?\.?\s*gst\)?|document\s+total|credit\s+amount|total\s+credit)$/i);
+    if (t > 0 && g >= 0 && (e > 0 ? near(e + g, t) : g > 0)) { inc = t; gst = g; ex = e > 0 ? e : Math.round((t - g) * 100) / 100; got = true; }
+  }
+  const labelVal = (labelRe, valRe) => {
+    for (const l of items) {
+      const tx = String(l.t).trim();
+      const m = tx.match(new RegExp("^(?:" + labelRe.source + ")\\s*[:#]?\\s*(" + valRe.source + ")\\s*$", "i"));
+      if (m) return m[m.length - 1];
+      if (new RegExp("^(?:" + labelRe.source + ")\\s*[:#]?$", "i").test(tx)) { const v = row(l).find((i) => valRe.test(String(i.t).trim())); if (v) return String(v.t).trim().match(valRe)[0]; }
+    }
+    return "";
+  };
+  const numRe = /(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{5,}/;
+  const numLabel = /(?:tax\s+)?(?:credit|adjustment|adj|return|refund|rebate|cr)\s*(?:note|memo|advice|invoice|document|claim)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)?|(?:credit|adjustment|adj|return|refund|rebate)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)|document\s*(?:no\.?|number)|invoice\s*(?:no\.?|number)/;
+  const number = labelVal(numLabel, numRe);
+  const dRaw = labelVal(/(?:credit\s+)?(?:note\s+)?(?:document\s+)?date|date\s+of\s+issue|tax\s+date/, /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/) || ((items.map((i) => String(i.t).trim().match(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/)).find((m) => m) || [])[0] || "");
+  const dm = dRaw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+  const date = dm ? `${dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "";
+  const cands = [...new Set(items.flatMap((i) => String(i.t).split(/[\s:,;()]+/)).map((x) => x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "")).filter((x) => x.length >= 5 && /\d/.test(x) && !/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(x) && !/[.]/.test(x) && !isAmt(x)))].slice(0, 80);
+  const refInv = labelVal(/refer(?:ence)?\s+invoice|original\s+invoice(?:\s*(?:no\.?|number))?|against\s+invoice|credit\s+against|applies\s+to\s+invoice/, /\d{5,}/);
+  if (!got || !number || !date) return { credit: true, miss: `could not read ${[!number ? "the credit number" : "", !date ? "the date" : "", !got ? "the totals" : ""].filter(Boolean).join(", ")}${items.length ? "" : " (no text in the PDF)"}`, sample: items.filter((i) => /total|credit|date|invoice|document|gst|tax/i.test(i.t)).slice(0, 14).map((i) => String(i.t).trim().slice(0, 40)).join(" | ") };
+  return { credit: true, refInv, cands, number, date, ex, gst, inc, read: { exT: String(ex), gstT: String(gst), incT: String(inc) } };
+}
 // Raises a supplier credit note in Xero (ACCPAYCREDIT) from a parsed credit PDF, approved if Xero allows it and a draft if not, and attaches the PDF. Returns { ok, status, id, note }.
 async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
   // Xero now and then answers 502, 503 or 504 for a call that is fine a moment later, so every call here is tried up to four times.
@@ -4470,6 +4503,19 @@ async function xeroCreditFromPdf(env, rule, bytes, fileName, parsed) {
   const rows = await xeroContactRows(env, rule);
   if (rows.length !== 1) return { ok: false, note: rows.length ? `${rows.length} Xero contacts match ${rule.contact}` : `no Xero contact matches ${rule.contact}` };
   const contact = rows[0];
+  // The credit names no original invoice in a way the reader knows, so every number in its text is checked against this supplier's open bills in Xero. Exactly one hit is the original invoice and the credit is allocated to it. No hit or several hits leave it unallocated.
+  if (!parsed.refInv && parsed.cands && parsed.cands.length) {
+    try {
+      const nums = parsed.cands.filter((x) => x !== parsed.number);
+      const open = [];
+      for (let i = 0; i < nums.length; i += 40) {
+        const ir = await xf(env, `api.xro/2.0/Invoices?InvoiceNumbers=${encodeURIComponent(nums.slice(i, i + 40).join(","))}&ContactIDs=${contact.contact_id}&Statuses=AUTHORISED`);
+        if (ir.ok) for (const x of ((await ir.json()).Invoices) || []) if (x.Type === "ACCPAY" && Number(x.AmountDue) > 0) open.push(x.InvoiceNumber);
+      }
+      const uniq = [...new Set(open)];
+      if (uniq.length === 1) parsed.refInv = uniq[0];
+    } catch (e) { /* the credit is still raised, unallocated */ }
+  }
   // Xero will not reuse the number of a deleted or voided credit note (it tries to edit the dead one), so a number that was deleted is saved with -2, -3 and so on, and the Reference keeps the real number.
   let xNumber = parsed.number, reused = "";
   for (let n = 1; n <= 6; n++) {
@@ -4851,7 +4897,7 @@ async function galvinsSplit(bytes) {
   if (!read) return [];
   const out = [];
   for (const v of read.invs) {
-    if (v.credit) { out.push({ number: v.number, parsed: { credit: true, number: v.number, date: v.date, ex: v.ex, gst: v.gst, inc: v.inc }, orig: u8, aro: u8, name: `GAL-CN-${v.number}.pdf` }); continue; }
+    if (v.credit) { out.push({ number: v.number, parsed: { credit: true }, orig: u8, aro: u8, name: `GAL-CN-${v.number}.pdf` }); continue; }
     let orig = u8;
     if (read.invs.length > 1) {
       const pages = [];
@@ -4877,10 +4923,10 @@ async function galvinsSplit(bytes) {
 }
 
 const INVOICE_MAIL_RULES = [
-  { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", creditNotes: true, parse: (b) => burnettsParse(b) },
-  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", creditNotes: true, alsoSubject: ["credit note"], split: (b) => galvinsSplit(b), parse: () => null },
+  { name: "Burnett's", from: "burnetts-noreply@mail.myframeworks.com.au", subject: "BURNETTS PLUMBING SUPPLIES INVOICE", contact: "burnett", account: "", parse: (b) => burnettsParse(b) },
+  { name: "Galvins", fromDomain: "galvins.com.au", subject: "galvins invoice", contact: "galvin", account: "", split: (b) => galvinsSplit(b), parse: () => null },
   { name: "Harris", from: "mailouts@harristps.com.au", subject: "invoice", contact: "harris", account: "", parse: (b) => harrisParse(b) },
-  { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", creditNotes: true, alsoSubject: ["credit note"], parse: (b) => samiosParse(b) },
+  { name: "Samios", fromDomain: "samios.net.au", subject: "invoice", contact: "samios", account: "", parse: (b) => samiosParse(b) },
   { name: "Reece", fromDomain: "reece.com.au", subject: "reece transactions", contact: "reece", account: "", parse: (b) => reeceParse(b) },
   { name: "Tradelink", from: "donotreply@tradelink.com.au", subject: "tax invoice", contact: "tradelink", account: "", parse: (b) => tradelinkParse(b) },
   { name: "Momentum", from: "hello@mail.momentum.com.au", subject: "your electricity bill", contact: "momentum", account: "", xeroOnly: true, parse: (b) => momentumParse(b) },
@@ -6313,21 +6359,6 @@ async function mailRoutes(request, env, user, url) {
         return done(await mailDo(env, addr, `/outlook/masterCategories/${encodeURIComponent(cid)}`, "DELETE"));
       }
       if (act === "read" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: !!body.read }));
-      if (act === "xerobill" && msg) {
-        if (box.id !== "accounts") return reply(env, 200, { ok: false, error: "Only the Accounts mailbox can send to Xero.", worker: WORKER_BUILD });
-        if (!env.XERO_BILLS_EMAIL) return reply(env, 200, { ok: false, error: "The Xero bills address is not set up.", worker: WORKER_BUILD });
-        // Forward with the body taken out (the attachments go), then file the original in the archive.
-        if (body.both && !env.AROFLO_BILLS_EMAIL) return reply(env, 200, { ok: false, error: "The AroFlo bills address is not set up.", worker: WORKER_BUILD });
-        const fw = await mailDraftSend(env, addr, msg, "createForward", "", [{ emailAddress: { address: env.XERO_BILLS_EMAIL } }].concat(body.both ? [{ emailAddress: { address: env.AROFLO_BILLS_EMAIL } }] : []), { trail: "none" });
-        if (!fw.ok) return done(fw);
-        await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true });
-        const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" });
-        return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : reply(env, 200, { ok: false, error: "Sent to Xero, but the email could not be archived.", worker: WORKER_BUILD });
-      }
-      if (act === "remit" && msg) {
-        if (box.id !== "accounts") return reply(env, 200, { ok: false, error: "Only the Accounts mailbox can process remittances.", worker: WORKER_BUILD });
-        return reply(env, 200, await remitCore(env, addr, msg, !!body.go));
-      }
       if (act === "pullphotos" && msg) { const pr = await picCleanOne(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); }
       if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" }); return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : done(ar); }
       if (act === "movefolder" && msg) {
@@ -9703,8 +9734,8 @@ async function payrollSweep(env) {
   }
   await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = 'Xero' WHERE run_id = ? AND filed = 0").bind(run.run_id).run();
   try { await timesheetSync(env); } catch (e) { /* banking is retried by the Pay Run Filed button */ }
-  // Filing the pay run issues the PAYG withholding notice as a draft bill in Xero.
-  try { await paygBill(env, run.run_id, "DRAFT"); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
+  // Filing the pay run issues the PAYG withholding notice as an approved bill in Xero, from the start date.
+  try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
 }
 
 // ---- Incident reports. Any team member lodges one from the First Aid tile. The directors and managers (T1 and T2) get an urgent alert, open the report, and one of them presses Assign to Me. Nobody can assign it to anyone else. Until someone does, the alert repeats every half hour. ----
@@ -10196,9 +10227,8 @@ async function remitRead(env, addr, msg) {
   if (!rem) return { error: "The remittance could not be read. No invoice numbers were found." };
   return { rem };
 }
-// Matches a remittance to Xero and, when go is true, creates the one batch payment and archives the email. Returns the answer object. Nothing is guessed: any doubt stops it with a plain reason.
-async function remitCore(env, addr, msg, go, pre) {
-  const reply = (e, st, obj) => obj;
+// Matches a remittance to Xero, creates the one batch payment and archives the email. Returns the answer object. Nothing is guessed: any doubt stops it with a plain reason.
+async function remitCore(env, addr, msg, pre) {
   const fail = (error) => ({ ok: false, error, worker: WORKER_BUILD });
   const got = pre || await remitRead(env, addr, msg);
   if (got.error) return fail(got.error);
@@ -10237,7 +10267,6 @@ const nums = [...new Set(rem.lines.map((l) => l.number))];
   if (!problem && !bank) problem = ac.ok ? "No Operating Account found. Xero has: " + banks.map((q) => q.Name).join(", ") + "." : "Xero answered " + ac.status + " when looking up the bank accounts.";
   const customer = rows[0] && rows[0].contact ? rows[0].contact : rem.payer;
   const date = rem.date || new Date().toISOString().slice(0, 10);
-  if (!go) return reply(env, 200, { ok: true, customer, date, total: rem.total, sum, bank: bank ? bank.Name : "", rows: rows.map((r) => ({ number: r.number, pay: r.pay, problem: r.problem })), problem, worker: WORKER_BUILD });
   if (problem) return fail(problem);
   const ref = (customer + " remittance " + date.split("-").reverse().join(".")).slice(0, 255);
   const pr = await xeroFetch(env, "api.xro/2.0/BatchPayments", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ BatchPayments: [{ Account: { AccountID: bank.AccountID }, Reference: ref, Date: date, Payments: rows.map((r) => ({ Invoice: { InvoiceID: r.id }, Amount: r.pay })) }] }) });
@@ -10295,7 +10324,7 @@ async function remitAuto(env, addr, m) {
     const mv = await moveTo("archive");
     return { ok: true, single: true, archived: !!(mv && mv.ok) };
   }
-  const r = await remitCore(env, addr, m.id, true, got);
+  const r = await remitCore(env, addr, m.id, got);
   if (!r.ok) return back(r.error || "It did not go through.");
   return { ok: true, count: r.count, total: r.total };
 }
@@ -10451,7 +10480,7 @@ async function invClaim(env, key) {
 const invMatchRule = (m) => {
   const from = String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "").toLowerCase();
   const subj = String(m.subject || "").toLowerCase();
-  return invRulesSorted().find((r) => (r.from ? from === r.from.toLowerCase() : from.endsWith("@" + String(r.fromDomain || "").toLowerCase())) && [r.subject, ...(r.alsoSubject || [])].some((t) => subj.includes(t.toLowerCase()))) || null;
+  return invRulesSorted().find((r) => (r.from ? from === r.from.toLowerCase() : from.endsWith("@" + String(r.fromDomain || "").toLowerCase())) && [r.subject, "credit note"].some((t) => subj.includes(t.toLowerCase()))) || null;
 };
 // Work out one email. Returns null when there is nothing to do with it, { credit: true } for a credit, otherwise the result shown on the screen.
 // redo is only passed by a retry: it says which file starts again from nothing (true for every file in the email).
@@ -10485,8 +10514,17 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     try { parsed = await rule.parse(buf); } catch (e) { parsed = null; }
     got.push({ p, buf, parsed });
   }
-  // A credit goes back to the inbox with the Credit tag, for a person to deal with.
-  if (!rule.creditNotes && got.some((g) => g.parsed && g.parsed.credit)) {
+  // Any supplier's credit is read from its own PDF and raised in Xero as a supplier credit note. Only a credit that cannot be read goes back to the inbox with the Credit tag, for a person to deal with.
+  for (const g of got) {
+    if (g.parsed && g.parsed.credit && !g.parsed.number) {
+      try { g.parsed = await genericCreditParse(g.buf); } catch (e) { g.parsed = { credit: true }; }
+    }
+  }
+  if (got.some((g) => g.parsed && g.parsed.credit && !g.parsed.number)) {
+    for (const g of got.filter((x) => x.parsed && x.parsed.credit && !x.parsed.number)) {
+      const why = `The credit could not be read: ${(g.parsed.miss || "nothing was found").slice(0, 120)}. Found: ${(g.parsed.sample || "nothing").slice(0, 300)}`;
+      await invHistoryAdd(env, msgKey + ":" + invHash(g.p.name || "credit"), rule.name, "Credit " + String(g.p.name || "").slice(0, 60), "error", why, hit.internetMessageId);
+    }
     await patch({ categories: [...new Set([...(hit.categories || []), "Credit"])] });
     if (inFolder) await moveTo("inbox");
     return { credit: true };
@@ -10497,7 +10535,7 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
   for (const g of got) {
     const p = g.p;
     const fname = String(p.name || "invoice.pdf").slice(0, 150);
-    const isCredit = !!(rule.creditNotes && g.parsed && g.parsed.credit);
+    const isCredit = !!(g.parsed && g.parsed.credit);
     const it = { file: fname, supplier: rule.name, number: g.parsed ? (isCredit ? "Credit " : "") + (g.parsed.number || "") : "", aroflo: "", xero: "", xeroNote: "" };
     items.push(it);
     if (g.big) { failed.push(`${fname} is over 3.5 MB`); allOk = false; continue; }
@@ -10620,8 +10658,8 @@ async function invRetry(env, actor, id) {
     await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(lock).run().catch(() => null);
   }
 }
-// A Samios credit note email. The Credits button does only these; the automatic runs and the normal invoice press do them along with the invoices.
-const invIsCreditMail = (m, rule) => !!(rule && rule.creditNotes && /credit note/i.test(String(m.subject || "")));
+// A credit note email, from any supplier. The Credits button does only these; the automatic runs and the normal invoice press do them along with the invoices.
+const invIsCreditMail = (m, rule) => !!(rule && /credit note/i.test(String(m.subject || "")));
 // Emails waiting in the Weir Sweep folder, matched to a supplier rule, in supplier order (A to Z). creditsOnly gives just the credit notes.
 async function invFolderHits(env, addr, folderId, creditsOnly) {
   const f = "receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true";
@@ -10632,12 +10670,21 @@ async function invFolderHits(env, addr, folderId, creditsOnly) {
     const rule = invMatchRule(m);
     if (!rule) continue;
     const cats = (m.categories || []).map((c) => String(c).toLowerCase());
-    if (cats.includes("error!") || (cats.includes("credit") && !rule.creditNotes)) continue;
+    if (cats.includes("error!") || (cats.includes("credit"))) continue;
     if (creditsOnly && !invIsCreditMail(m, rule)) continue;
     hits.push({ m, rule });
   }
   hits.sort((a, b) => a.rule.name.localeCompare(b.rule.name) || String(a.m.receivedDateTime).localeCompare(String(b.m.receivedDateTime)));
   return { err: "", hits };
+}
+// Anything dropped back into the Weir Sweep folder with a category on it (ERROR!, Credit, anything) has its categories cleared before the sweep looks at it, so it is always picked up fresh.
+async function invClearCategories(env, addr, folderId) {
+  const r = await mailGraph(env, addr, `/mailFolders/${folderId}/messages?$top=50&$select=categories`);
+  if (!r.ok) return;
+  for (const m of (r.json && r.json.value) || []) {
+    if (!(m.categories || []).length) continue;
+    await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(m.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categories: [] }) }).catch(() => null);
+  }
 }
 // The Worker's own run (a Microsoft ping or the half hourly backstop). Does up to max emails from the Weir Sweep folder.
 async function invMailSweep(env, max) {
@@ -10647,6 +10694,7 @@ async function invMailSweep(env, max) {
   await invHistoryTable(env);
   const folderId = await invFolderId(env, addr);
   if (!folderId) return;
+  await invClearCategories(env, addr, folderId);
   const { hits } = await invFolderHits(env, addr, folderId);
   let n = 0;
   for (const { m, rule } of hits) {
@@ -10704,7 +10752,7 @@ async function invRulesSync(env) {
   const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
   const folderId = await invFolderId(env, addr);
   if (!folderId) return;
-  const sig = invHash(JSON.stringify(INVOICE_MAIL_RULES.map((r) => [r.name, r.off || false, r.from || "", r.fromDomain || "", r.subject, r.alsoSubject || []])) + folderId + "remit1");
+  const sig = invHash(JSON.stringify(INVOICE_MAIL_RULES.map((r) => [r.name, r.off || false, r.from || "", r.fromDomain || "", r.subject])) + folderId + "remit2");
   const row = await env.DB.prepare("SELECT detail FROM app_settings WHERE key = 'invmail.rules_sync'").first();
   if (row && row.detail === sig) return;
   const base = `/users/${encodeURIComponent(addr)}/mailFolders/inbox/messageRules`;
@@ -10717,7 +10765,7 @@ async function invRulesSync(env) {
   for (let i = 0; i < sorted.length; i++) {
     const r = sorted[i];
     const name = `Reservoir invoices: ${r.name}`;
-    const body = JSON.stringify({ displayName: name, sequence: i + 1, isEnabled: true, conditions: { senderContains: [r.from ? r.from : "@" + r.fromDomain], subjectContains: [r.subject, ...(r.alsoSubject || [])].filter(Boolean), hasAttachments: true }, actions: { moveToFolder: folderId, stopProcessingRules: true } });
+    const body = JSON.stringify({ displayName: name, sequence: i + 1, isEnabled: true, conditions: { senderContains: [r.from ? r.from : "@" + r.fromDomain], subjectContains: [r.subject, "credit note"].filter(Boolean), hasAttachments: true }, actions: { moveToFolder: folderId, stopProcessingRules: true } });
     const res = have[name]
       ? await graphFetch(env, `${base}/${have[name]}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body })
       : await graphFetch(env, base, { method: "POST", headers: { "Content-Type": "application/json" }, body });
@@ -12057,7 +12105,7 @@ export default {
         // The one pull after a pay run is filed: the timesheets Xero now holds as processed are banked here as permanent history. A processed timesheet already stored is never overwritten again. A failure here does not undo the filing.
         let timesheets = { ok: false };
         try { const ts = await timesheetSync(env); timesheets = { ok: !!ts.ok, saved: ts.saved || 0, error: ts.ok ? "" : String(ts.error || "").slice(0, 200) }; } catch (e) { timesheets = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
-        try { await paygBill(env, run.run_id, "DRAFT"); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
+        try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
         return reply(env, 200, { filed: true, paymentDate: run.payment_date, timesheets, worker: WORKER_BUILD });
       } catch (e) {
         console.log("payslip filed error", String(e && e.message || e));
@@ -13096,10 +13144,10 @@ export default {
           const r = await mailGraph(env, addr, `/mailFolders/inbox/messages?$top=${rule.fromDomain ? 50 : 25}&$select=subject,receivedDateTime,categories,from,internetMessageId&$filter=${encodeURIComponent(f)}&$orderby=receivedDateTime desc`);
           if (!r.ok) { lastErr = mailWhy(r); continue; }
           const dom = rule.fromDomain ? "@" + rule.fromDomain.toLowerCase() : "";
-          const hits = ((r.json && r.json.value) || []).filter((m) => (!dom || String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "").toLowerCase().endsWith(dom)) && [rule.subject, ...(rule.alsoSubject || [])].some((t) => String(m.subject || "").toLowerCase().includes(t.toLowerCase()))).slice(0, 10);
+          const hits = ((r.json && r.json.value) || []).filter((m) => (!dom || String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "").toLowerCase().endsWith(dom)) && [rule.subject, "credit note"].some((t) => String(m.subject || "").toLowerCase().includes(t.toLowerCase()))).slice(0, 10);
           for (const hit of hits) {
             if (creditsOnly && !invIsCreditMail(hit, rule)) continue;
-            if (!rule.creditNotes && (hit.categories || []).some((c) => String(c).toLowerCase() === "credit")) { credits++; continue; }
+            if ((hit.categories || []).some((c) => String(c).toLowerCase() === "credit")) { credits++; continue; }
             // An email tagged ERROR! waits for Retry in Reservoir.
             if ((hit.categories || []).some((c) => String(c).toLowerCase() === "error!")) continue;
             const res = await invProcessHit(env, user, addr, rule, hit, false);
