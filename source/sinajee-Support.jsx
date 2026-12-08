@@ -122,6 +122,11 @@ function SupportScreen({ onBack }) {
       !jobs ? jsx(RxDTpNote, { children: "Loading." }, "load") : rows.length === 0 ? jsx(RxDTpNote, { children: "Nothing here." }, "none") : null,
       ...rows.map(({ j, p }) => jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: [
         jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+          jsx("div", { style: { display: "flex", gap: 4, flexShrink: 0 }, children: STAGES.map(([k, label]) => {
+            const sv = (j[k] || {}).s;
+            const done = sv === "done", booked = sv === "booked";
+            return jsx("div", { key: k, style: { width: 30, height: 30, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, boxSizing: "border-box", border: `1px solid ${done ? "#1E9E4E" : booked ? RXD.orange : RXD.ink}`, backgroundColor: done ? "#1E9E4E" : booked ? RXD.orange : RXD.white, color: done || booked ? RXD.white : RXD.ink }, children: label });
+          }) }),
           jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
             jsx("div", { style: { fontSize: 20, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
           ] }),
