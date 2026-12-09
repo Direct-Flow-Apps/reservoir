@@ -1,14 +1,161 @@
 // sinajee-Support-2026.12.08-v2
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
-// Support: administration dashboard (Tayler only for now)
-import React, { useEffect, useState, Fragment } from "react";
-import { ACCESS, ALLER_FONT, DANGER_RED, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDPage, RxDTpNote, RxDTpTile, inputStyle, fmtDMY, parseISO, jsx, jsxs, profileApi, useDesktop } from "./sinajee-Core.jsx";
-import { ChevronRight as L_ChevronRight } from "lucide-react";
+// Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
+import React, { useEffect, useState } from "react";
+import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, fmtDMY, parseISO, jsx, jsxs, profileApi } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
+import { FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, Menu as L_Menu, ChevronLeft as L_ChevronLeft } from "lucide-react";
+
+const SX_PATHS = {"home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
+const SX_RIBBON = `
+<symbol id="sx-corner-ribbon" viewBox="0 0 532 442" preserveAspectRatio="none"><defs>
+<linearGradient id="sx-flow-sweep" gradientUnits="userSpaceOnUse" x1="445" y1="409" x2="525" y2="168"><stop stop-color="currentColor" stop-opacity="0"/><stop offset=".38" stop-color="currentColor" stop-opacity=".26"/><stop offset=".76" stop-color="currentColor" stop-opacity=".65"/><stop offset="1" stop-color="currentColor" stop-opacity=".94"/></linearGradient>
+<linearGradient id="sx-flow-fold" gradientUnits="userSpaceOnUse" x1="460" y1="457" x2="377" y2="340"><stop stop-color="currentColor" stop-opacity="0"/><stop offset=".45" stop-color="currentColor" stop-opacity=".16"/><stop offset="1" stop-color="currentColor" stop-opacity=".28"/></linearGradient>
+<radialGradient id="sx-flow-line" gradientUnits="userSpaceOnUse" cx="405" cy="363" r="163"><stop stop-color="currentColor" stop-opacity=".93"/><stop offset=".55" stop-color="currentColor" stop-opacity=".6"/><stop offset="1" stop-color="currentColor" stop-opacity=".08"/></radialGradient>
+<filter id="sx-flow-glow" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="4"/></filter>
+<path id="sx-flow-seams" d="M335 442C359 418 382 390 405 363C456 304 492 243 532 166M205 442C279 427 350 397 405 363C451 338 492 311 532 286"/></defs>
+<path fill="url(#sx-flow-sweep)" d="M335 442C359 418 382 390 405 363C456 304 492 243 532 166V442Z"/>
+<path fill="url(#sx-flow-fold)" d="M205 442C279 427 350 397 405 363C451 338 492 311 532 286V442Z"/>
+<use href="#sx-flow-seams" fill="none" stroke="url(#sx-flow-line)" stroke-width="5" opacity=".56" filter="url(#sx-flow-glow)"/>
+<use href="#sx-flow-seams" fill="none" stroke="url(#sx-flow-line)" stroke-width="1.5"/></symbol>
+`;
+const sxIcon = (name, cls) => jsx("svg", { className: cls || "sx-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: SX_PATHS[name] || SX_PATHS.grid } });
+
+const SX_CSS = `
+.sx{--accent:#ff873f;--ink:#f4f4f6;--muted:#b9b9bf;--line:#414247;--dark-text:#16171a;--curve:15px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,#3c3d44,#26272d 46%,#17181c 93%);box-sizing:border-box}
+.sx *{box-sizing:border-box;font-weight:400}
+.sx strong,.sx b{font-weight:400}
+.sx button,.sx input,.sx select{font:inherit;color:inherit}
+.sx button{cursor:pointer;border:0;background:transparent;margin:0}
+.sx button:disabled{cursor:default}
+.sx button:focus-visible,.sx input:focus-visible,.sx select:focus-visible{outline:2px solid #e06f25;outline-offset:2px}
+.sx h1,.sx h2,.sx p{margin:0}
+.sx h1{font-size:clamp(23px,2.2vw,32px);letter-spacing:-.04em;line-height:1.12}
+.sx h2{font-size:clamp(15px,1.38vw,21px);letter-spacing:-.025em;line-height:1.2}
+.sx .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
+.sx .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.sx .sx-shell{width:min(100%,1550px);padding:17px 3.6% 32px;margin-inline:auto}
+.sx .surface{background:linear-gradient(145deg,#2c2d32,#1e1f23 83%);border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
+.sx .light{background:linear-gradient(140deg,#f9f9f9,#ebebee);color:var(--dark-text);border-color:#dedee1}
+.sx .topbar,.sx .topnav{display:flex;align-items:center;background:linear-gradient(145deg,#222326,#16171a)}
+.sx .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 4px 17px}
+.sx .launcher{display:grid;place-items:center;padding:5px 25px 5px 4px;border-right:1px solid #44454b}
+.sx .launcher img{width:34px;height:34px;border-radius:8px;display:block}
+.sx .brand{font-size:clamp(18px,2.1vw,29px);white-space:nowrap;margin-right:auto;letter-spacing:-.035em}
+.sx .search-form{display:flex;align-items:center;gap:9px;border:1px solid #494a50;border-radius:24px;padding:0 12px;background:#28292d;width:32%}
+.sx .search-form input{border:0;background:transparent;width:100%;min-width:0;min-height:36px;font-size:14px;outline:none}
+.sx .search-form input::placeholder{color:#cbcbce}
+.sx .notification{position:relative;padding:6px;display:grid;place-items:center}
+.sx .notification .badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:#1a0d03;font-size:11px;line-height:18px;text-align:center}
+.sx .profile{width:38px;height:38px;flex:none;border-radius:50%;background:#5c6070;display:grid;place-items:center;font-size:14px}
+.sx .navwrap{position:relative;margin:0 15px 30px}
+.sx .topnav{justify-content:space-between;gap:5px;min-height:55px;padding:7px 2.4%}
+.sx .topnav button{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;padding:5px 9px;min-width:0;font-size:15px;white-space:nowrap}
+.sx .topnav button:not(.selected):hover{background:#393a3f}
+.sx .topnav .selected,.sx .primary{background:var(--accent);color:#1a0d03}
+.sx .morepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px}
+.sx .morerow{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 10px;border-radius:8px;font-size:15px;text-align:left}
+.sx .morerow:hover:not(:disabled){background:#393a3f}
+.sx .morerow:disabled{opacity:.7}
+.sx .desktop-main,.sx .desktop-secondary{display:grid;gap:15px;align-items:start}
+.sx .desktop-main{grid-template-columns:minmax(0,39fr) minmax(0,32.5fr) minmax(0,26fr)}
+.sx .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
+.sx .column{display:grid;gap:12px;min-width:0}
+.sx .welcome{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:98px;padding:17px 17px 17px 19px}
+.sx .welcome>div{padding-left:15px;border-left:3px solid var(--accent)}
+.sx .welcome p{color:#34353a;margin-top:6px;font-size:14px;line-height:1.35}
+.sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;padding-top:6px}
+.sx .welcome-date .sx-icon{width:17px;height:17px}
+.sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:linear-gradient(150deg,#44454a,#26272c 80%);border:1px solid #46474d;border-radius:12px;box-shadow:0 5px 10px #0004;padding:8px 3px;font-size:14px;text-align:center}
+.sx .tile svg{width:32px;height:32px;color:var(--accent)}
+.sx .tile.blank{background:linear-gradient(150deg,#3a3b40,#222328 80%)}
+.sx .tile .count{position:absolute;right:8px;top:7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:#1a0d03;font-size:12px;line-height:20px}
+.sx .tile small{font-size:11px;color:var(--muted)}
+.sx .tile:not(:disabled):hover{filter:brightness(1.12)}
+.sx .tasks,.sx .dates,.sx .updates,.sx .quick-links,.sx .resources,.sx .supportpanel{padding:14px clamp(12px,1.65vw,23px);min-width:0}
+.sx .card-heading,.sx .heading-label{display:flex;align-items:center;gap:9px}
+.sx .card-heading{justify-content:space-between}
+.sx .heading-label>.sx-icon{color:var(--accent);width:22px;height:22px}
+.sx .light .heading-label>.sx-icon{color:var(--dark-text)}
+.sx .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:12px;display:flex;align-items:center;gap:3px}
+.sx .light .text-action{color:#576800}
+.sx .text-action .sx-icon{width:13px;height:13px}
+.sx .tasks .heading-label small{display:block;font-size:10px;color:#ffd0ad}
+.sx .task-content{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2.1vw,28px);margin-top:5px}
+.sx .task-ring{width:clamp(68px,6.4vw,95px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--accent) 0 64%,#53545a 64%)}
+.sx .task-ring>div{width:80%;height:80%;display:grid;align-content:center;justify-items:center;border-radius:50%;background:#232428}
+.sx .task-ring strong{font-size:clamp(20px,2.1vw,32px)}
+.sx .task-list{flex:1;min-width:0}
+.sx .task-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:5px 0;font-size:13px}
+.sx .task-item+.task-item{border-top:1px solid #404145}
+.sx .task-item .sx-icon{margin-left:auto;width:14px;height:14px}
+.sx .task-count{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#777880;color:#fff;flex:none}
+.sx .task-item:first-child .task-count{background:var(--accent);color:#1a0d03}
+.sx .card-rows{margin-top:7px}
+.sx .date-row,.sx .update-row,.sx .quick-row,.sx .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:14px;min-height:42px}
+.sx .date-row+.date-row,.sx .update-row+.update-row,.sx .menu-row+.menu-row{border-top:1px solid #85858d36}
+.sx .date-row{min-height:56px}
+.sx .date-row>.sx-icon:last-child,.sx .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
+.sx .date-row small,.sx .update-row small{display:block;font-size:13px;line-height:1.3;color:var(--muted);margin-top:2px}
+.sx .light .date-row small,.sx .light .update-row small{color:#393a3f}
+.sx .date-badge{display:grid;justify-items:center;width:46px;flex:none;padding:4px;border-radius:8px;background:#0000000b}
+.sx .date-badge strong{font-size:17px}
+.sx .update-dot{width:10px;height:10px;flex:none;border-radius:50%;background:#777980}
+.sx .update-row:first-child .update-dot{background:#a7c100}
+.sx .row-copy{flex:1;min-width:0}
+.sx .row-time{font-size:12px;white-space:nowrap;color:var(--muted)}
+.sx .light .row-time{color:#4a4b50}
+.sx .quick-row{background:#41424778;min-height:32px;margin-top:3px;padding:5px 10px;border-radius:7px}
+.sx .resources-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:10px}
+.sx .resources-grid .tile{min-height:88px;font-size:13px}
+.sx .resources-grid .tile svg{width:30px;height:30px}
+.sx .supportpanel{position:relative;overflow:hidden;isolation:isolate}
+.sx .corner-ribbon{position:absolute;right:0;bottom:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.sx .supportpanel p{font-size:14px;line-height:1.4;color:var(--muted);margin:10px 0;max-width:210px}
+.sx .primary{display:inline-flex;align-items:center;gap:5px;border-radius:24px;min-height:40px;padding:0 16px;font-size:13px}
+.sx .primary:disabled{opacity:.5}
+.sx .primary .sx-icon{width:15px;height:15px}
+.sx .pagehead{display:flex;align-items:center;gap:14px;margin:0 4px 14px}
+.sx .backbtn{display:flex;align-items:center;gap:4px;height:36px;padding:0 12px 0 6px;border-radius:18px;background:#2c2d32;border:1px solid var(--line);font-size:13px}
+.sx .backbtn:hover{background:#393a3f}
+.sx .backbtn svg{width:18px;height:18px}
+.sx .stack{display:grid;gap:12px;max-width:980px;margin:0 4px}
+.sx .card{padding:14px clamp(12px,1.65vw,23px)}
+.sx .note{font-size:13px;line-height:1.35;color:var(--muted)}
+.sx .note.red{color:#ff8a80}
+.sx .addr{font-size:15px;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
+.sx .rowline{display:flex;gap:8px;flex-wrap:wrap}
+.sx .rowline.m{margin-top:10px}
+.sx .field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:160px}
+.sx .field span{font-size:12px;color:var(--muted)}
+.sx .inp{height:40px;border-radius:8px;border:1px solid #494a50;background:#17181b;padding:0 12px;font-size:14px;min-width:0;width:100%}
+.sx .inp:disabled{opacity:.6}
+.sx .inp::placeholder{color:#8a8b92}
+.sx .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sx .chip{height:34px;border-radius:17px;padding:0 14px;background:#393a3f;font-size:13px}
+.sx .chip[aria-pressed=true]{background:var(--accent);color:#1a0d03}
+.sx .jobrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px}
+.sx .jobrow:hover{filter:brightness(1.1)}
+.sx .stagebox{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px solid #6a6b72;flex:none}
+.sx .stagebox.done{background:#1E9E4E;border-color:#1E9E4E;color:#fff}
+.sx .stagebox.booked{background:var(--accent);border-color:var(--accent);color:#1a0d03}
+.sx .chev{width:34px;height:34px;border-radius:8px;background:#393a3f;display:grid;place-items:center;flex:none}
+.sx .chev svg{width:18px;height:18px}
+.sx .modalback{position:fixed;inset:0;z-index:50;background:#0b0b0cbd;display:grid;place-items:center}
+.sx .modal{width:min(94%,470px);max-height:80vh;overflow:auto;background:#242529;border:1px solid #53545b;border-radius:16px;padding:21px}
+.sx .modal h2{margin:0 0 12px}
+.sx .modal .menu-row:hover{background:#393a40}
+.sx .modalclose{float:right;font-size:26px;width:38px;height:38px;border-radius:8px}
+.sx .modalclose:hover{background:#393a40}
+`;
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
 const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
-const small = { fontSize: 12, color: RXD.grey, lineHeight: 1.25, marginTop: 3, overflowWrap: "anywhere" };
+const SX_UPDATES = [["System upgrade this weekend", "Access may be limited", "Today"], ["Policy review", "Safety and Compliance", "2 days ago"], ["Team meeting", "Operations update", "3 days ago"]];
+const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 am"], ["15", "Nov", "Training Session", "1:00 pm"], ["22", "Nov", "Company Event", "All Day"]];
+const SX_QUICK = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
+const SX_RES = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Tools", "tools"]];
 
 // Where a property sits: the first inspection not done yet, and whether it is booked. A property is in one place at a time.
 function supportPlace(j) {
@@ -23,22 +170,28 @@ function supportPlace(j) {
 function SaveText({ label, value, onSave, placeholder, disabled, maxLength }) {
   const [v, setV] = useState(value || "");
   useEffect(() => { setV(value || ""); }, [value]);
-  return jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 4, flex: "1 1 0", minWidth: 0, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: label }),
-    jsx("input", { "aria-label": label, value: v, placeholder: placeholder || "", maxLength: maxLength || 30, disabled, onChange: (e) => setV(e.target.value), onBlur: () => { if (v.trim() !== (value || "")) onSave(v.trim()); }, style: { ...inputStyle, height: 40, fontSize: 14 } })
+  return jsxs("label", { className: "field", children: [
+    jsx("span", { children: label }),
+    jsx("input", { className: "inp", "aria-label": label, value: v, placeholder: placeholder || "", maxLength: maxLength || 30, disabled, onChange: (e) => setV(e.target.value), onBlur: () => { if (v.trim() !== (value || "")) onSave(v.trim()); } })
   ] });
 }
 
-function SupportScreen({ onBack }) {
-  const wide = useDesktop();
+const card = (title, iconName, children, key, extra) => jsxs("section", { className: `card surface${extra ? " " + extra : ""}`, "aria-label": title, children: [
+  jsx("div", { className: "card-heading", children: jsx("div", { className: "heading-label", children: [iconName ? sxIcon(iconName) : null, jsx("h2", { children: title })] }) }),
+  jsx("div", { className: "card-rows", children })
+] }, key || title);
+
+function SupportScreen({ onBack, nav, bell, onAvatar }) {
   const [jobs, setJobs] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [filter, setFilter] = useState("waitR1");
-  const [npOpen, setNpOpen] = useState(false);
   const [adding, setAdding] = useState({ address: "", client: "", bpc: "" });
+  const [npOpen, setNpOpen] = useState(false);
+  const [more, setMore] = useState(false);
+  const [modal, setModal] = useState(null);
   useEffect(() => {
     profileApi("/api/support/recycled").then((j) => { if (j && j.ok) setJobs(j.jobs); else setErr(String(j && j.error || "Support could not be read.")); }).catch((e) => setErr(String(e && e.message || "Support could not be read.")));
   }, []);
@@ -60,123 +213,194 @@ function SupportScreen({ onBack }) {
   const placed = list.map((j) => ({ j, p: supportPlace(j) }));
   const count = (key) => placed.filter((x) => x.p.key === key).length;
   const open = list.length - count("done");
-  const widget = (title, n, dark, onClick, sub) => jsxs("button", { type: "button", onClick, disabled: !onClick, "aria-label": `${title}, ${n}`, style: { flex: "1 1 0", minWidth: 0, minHeight: 150, margin: 0, padding: 16, boxSizing: "border-box", borderRadius: 7, border: 0, cursor: onClick ? "pointer" : "default", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "space-between", backgroundColor: dark ? RXD.ink : RXD.white, color: dark ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, boxShadow: RXD_SHADOW }, children: [
-    jsx("div", { style: { fontSize: 13, letterSpacing: "0.04em", color: dark ? RXD.pale : RXD.grey }, children: title }),
-    jsxs("div", { children: [
-      jsx("div", { style: { fontSize: 64, lineHeight: 1, letterSpacing: "-0.04em", color: n > 0 ? RXD.orange : dark ? RXD.pale : RXD.grey }, children: jobs ? n : "" }),
-      sub ? jsx("div", { style: { fontSize: 12, color: dark ? RXD.pale : RXD.grey, marginTop: 4 }, children: sub }) : null
-    ] })
-  ] }, title);
-  const chip = (on, label, onClick) => jsx("button", { type: "button", onClick, "aria-pressed": on, style: { height: 34, borderRadius: 7, border: 0, padding: "0 14px", margin: 0, backgroundColor: on ? RXD.orange : RXD.pale, color: on ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, cursor: "pointer" }, children: label }, label);
-  const field = { ...inputStyle, flex: "1 1 0", minWidth: 0 };
+  const goHome = () => { setView(null); setNpOpen(false); setOpenId(null); };
+  const pick = (id) => { setMore(false); if (id === "support") goHome(); else nav.onPick(id); };
+  const goSupport = (v, id) => { setModal(null); setMore(false); setNpOpen(false); setOpenId(id || null); setView(v); };
+  const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
+  const initials = String(SEED_USER_NAME || "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "TR";
+  const unread = bell && bell.unreadCount || 0;
+
+  const navButton = (it) => jsxs("button", { type: "button", onClick: () => pick(it.id), "aria-label": it.label, "aria-current": it.id === "support" ? "page" : void 0, className: it.id === "support" ? "selected" : "", children: [it.icon(it.id === "support"), jsx("span", { children: it.label })] }, it.id);
+  const moreRow = (it) => jsxs("button", { type: "button", className: "morerow", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
+  const onSearch = (e) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("query") || "").trim().toLowerCase();
+    if (!q) return;
+    const hits = [];
+    [...nav.main, ...nav.more].filter((it) => !it.noClick && it.label.toLowerCase().includes(q)).forEach((it) => hits.push([it.label, () => { setModal(null); pick(it.id); }]));
+    [["New Projects", "newprojects"], ["Recycled Water", "recycled"], ["Compliance Certificates", "certs"]].filter(([n]) => n.toLowerCase().includes(q)).forEach(([n, v]) => hits.push([`Support, ${n}`, () => goSupport(v)]));
+    if (`${NP_SAMPLE.builder} ${NP_SAMPLE.address}`.toLowerCase().includes(q)) hits.push([`New Projects, ${NP_SAMPLE.address}`, () => { goSupport("newprojects"); setNpOpen(true); }]);
+    list.filter((j) => `${j.address} ${j.client || ""}`.toLowerCase().includes(q)).slice(0, 12).forEach((j) => hits.push([`Recycled Water, ${j.address}`, () => goSupport("recycled", j.id)]));
+    setModal({ title: "Search results", body: hits.length ? hits.map(([label, go]) => jsxs("button", { type: "button", className: "menu-row", onClick: go, children: [jsx("span", { children: label }), sxIcon("arrow")] }, label)) : jsx("p", { className: "note", children: "No matching items." }) });
+  };
+
+  const header = jsxs("header", { className: "topbar surface", children: [
+    jsx("button", { type: "button", className: "launcher", onClick: goHome, "aria-label": "Support home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
+    jsx("p", { className: "brand", children: "Reservoir" }),
+    jsxs("form", { className: "search-form", role: "search", onSubmit: onSearch, children: [sxIcon("search"), jsx("label", { className: "sx-sr", htmlFor: "sx-search", children: "Search Reservoir" }), jsx("input", { id: "sx-search", type: "search", name: "query", placeholder: "Search people, resources, forms…", required: true })] }),
+    jsxs("button", { type: "button", className: "notification", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [sxIcon("bell"), unread > 0 ? jsx("span", { className: "badge", children: unread > 9 ? "9+" : unread }) : null] }),
+    jsx("button", { type: "button", className: "profile", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: initials })
+  ] });
+  const navBar = jsxs("div", { className: "navwrap", children: [
+    jsxs("nav", { className: "topnav surface", "aria-label": "Main menu", children: [
+      ...nav.main.map(navButton),
+      jsxs("button", { type: "button", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", children: [jsx(L_Menu, { size: 18, strokeWidth: 1.5 }), jsx("span", { children: "More" })] })
+    ] }),
+    more ? jsxs("div", { children: [jsx("div", { style: { position: "fixed", inset: 0, zIndex: 20 }, onClick: () => setMore(false) }), jsx("div", { className: "morepanel surface", role: "menu", children: nav.more.map(moreRow) })] }) : null
+  ] });
+  const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
+  const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
+  const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(L_ChevronLeft, { strokeWidth: 1.5 }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });
+  const shell = (content) => jsxs("div", { className: "sx", children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "#ff873f" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, navBar, errEl, content] }), modalEl] });
+  const chip = (on, label, onClick) => jsx("button", { type: "button", className: "chip", onClick, "aria-pressed": on, children: label }, label);
+  const heading = (label, icon2, onClick) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
   const openJob = openId ? list.find((x) => x.id === openId) : null;
   if (view === "recycled" && openJob) {
     const j = openJob;
     const stageCard = ([k, label, name]) => {
       const st = j[k] || { s: "" };
-      return jsxs(RxDCard, { label: `${label} ${name}`, headline: `${name} *Job*`, children: [
-        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: wide ? "nowrap" : "wrap" }, children: [
+      return card(`${label} ${name}`, "checklist", [
+        jsxs("div", { className: "rowline", children: [
           jsx(SaveText, { label: "AroFlo task number", value: st.t, disabled: busy, onSave: (v) => setStage(j.id, k, { t: v }) }),
           jsx(SaveText, { label: "AroFlo status", value: st.st, disabled: busy, maxLength: 60, onSave: (v) => setStage(j.id, k, { st: v }) })
-        ] }),
-        jsxs("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: wide ? "nowrap" : "wrap" }, children: [
-          jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 4, flex: "1 1 0", minWidth: 0, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-            jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: `${label} inspection` }),
-            jsxs("select", { "aria-label": `${label} inspection`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), style: { ...inputStyle, height: 40, fontSize: 14, color: st.s === "done" ? RXD.ink : st.s === "booked" ? RXD.orange : RXD.grey }, children: [
+        ] }, "a"),
+        jsxs("div", { className: "rowline m", children: [
+          jsxs("label", { className: "field", children: [
+            jsx("span", { children: `${label} inspection` }),
+            jsxs("select", { className: "inp", "aria-label": `${label} inspection`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), children: [
               jsx("option", { value: "", children: "Not Booked" }),
               jsx("option", { value: "booked", children: "Booked" }),
               jsx("option", { value: "done", children: "Done" })
             ] })
           ] }),
-          st.s === "booked" ? jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 4, flex: "1 1 0", minWidth: 0, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-            jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: "Booked for" }),
-            jsx("input", { type: "date", "aria-label": `${label} booked date`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }), style: { ...inputStyle, height: 40, fontSize: 14 } })
+          st.s === "booked" ? jsxs("label", { className: "field", children: [
+            jsx("span", { children: "Booked for" }),
+            jsx("input", { className: "inp", type: "date", "aria-label": `${label} booked date`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }) })
           ] }) : null
-        ] })
-      ] }, k);
+        ] }, "b")
+      ], k);
     };
-    return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Recycled\n*Water*", children: [
-      err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: j.address }) }),
-      jsxs(RxDCard, { label: "Property", headline: "The *Numbers*", children: [
-        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-          jsx(SaveText, { label: "AroFlo job or project number", value: j.pn, disabled: busy, onSave: (v) => { if (!v.trim()) { setJob(j.id, { pn: "" }); return; } profileApi("/api/support/location?number=" + encodeURIComponent(v.trim())).then((r) => { if (r && r.ok && r.location) { setErr(""); setJob(j.id, { pn: v, address: r.location }); } else { setJob(j.id, { pn: v }); setErr(String(r && r.error || "AroFlo could not be read.") + (r && r.keys && r.keys.length ? " Location fields sent: " + r.keys.slice(0, 6).join("; ") : "")); } }).catch((e) => { setJob(j.id, { pn: v }); setErr(String(e && e.message || "AroFlo could not be read.")); }); } }),
-          jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
-          jsx(SaveText, { label: "Consent number", value: j.consent, disabled: busy, onSave: (v) => setJob(j.id, { consent: v }) })
-        ] }),
-        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }, children: [
-          jsx(SaveText, { label: "House connect number", value: j.hc, disabled: busy, onSave: (v) => setJob(j.id, { hc: v }) }),
-          jsx(SaveText, { label: "Client", value: j.client, disabled: busy, maxLength: 80, onSave: (v) => setJob(j.id, { client: v }) })
-        ] }),
-        j.ug || j.ref1 || j.ref2 ? jsx("div", { style: small, children: [j.ref1, j.ref2, j.ug ? `Ugs ${fmtDMY(parseISO(j.ug))}` : ""].filter(Boolean).join(", ") }) : null
-      ] }),
-      ...STAGES.map(stageCard)
-    ] });
+    return shell(jsxs("div", { children: [
+      pageHead("Recycled Water", () => setOpenId(null)),
+      jsxs("div", { className: "stack", children: [
+        jsx("section", { className: "card surface", children: jsx("div", { className: "addr", children: j.address }) }),
+        card("The Numbers", "checklist", [
+          jsxs("div", { className: "rowline", children: [
+            jsx(SaveText, { label: "AroFlo job or project number", value: j.pn, disabled: busy, onSave: (v) => { if (!v.trim()) { setJob(j.id, { pn: "" }); return; } profileApi("/api/support/location?number=" + encodeURIComponent(v.trim())).then((r) => { if (r && r.ok && r.location) { setErr(""); setJob(j.id, { pn: v, address: r.location }); } else { setJob(j.id, { pn: v }); setErr(String(r && r.error || "AroFlo could not be read.") + (r && r.keys && r.keys.length ? " Location fields sent: " + r.keys.slice(0, 6).join("; ") : "")); } }).catch((e) => { setJob(j.id, { pn: v }); setErr(String(e && e.message || "AroFlo could not be read.")); }); } }),
+            jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
+            jsx(SaveText, { label: "Consent number", value: j.consent, disabled: busy, onSave: (v) => setJob(j.id, { consent: v }) })
+          ] }, "a"),
+          jsxs("div", { className: "rowline m", children: [
+            jsx(SaveText, { label: "House connect number", value: j.hc, disabled: busy, onSave: (v) => setJob(j.id, { hc: v }) }),
+            jsx(SaveText, { label: "Client", value: j.client, disabled: busy, maxLength: 80, onSave: (v) => setJob(j.id, { client: v }) })
+          ] }, "b"),
+          j.ug || j.ref1 || j.ref2 ? jsx("p", { className: "note", style: { marginTop: 8 }, children: [j.ref1, j.ref2, j.ug ? `Ugs ${fmtDMY(parseISO(j.ug))}` : ""].filter(Boolean).join(", ") }, "c") : null
+        ], "numbers"),
+        ...STAGES.map(stageCard)
+      ] })
+    ] }));
   }
   if (view === "recycled") {
     const FILTERS = [["waitR1", "Waiting for R1"], ["waitR2", "Waiting for R2"], ["waitR3", "Waiting for R3"], ["booked", "Booked"], ["done", "Done"]];
     const rows = placed.filter((x) => x.p.key === filter);
-    return jsxs(RxDPage, { onBack: () => setView(null), headline: "Recycled\n*Water*", children: [
-      err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsxs(RxDCard, { label: "Inspections", headline: "Where They *Sit*", children: [
-        jsx("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))) })
-      ] }),
-      !jobs ? jsx(RxDTpNote, { children: "Loading." }, "load") : rows.length === 0 ? jsx(RxDTpNote, { children: "Nothing here." }, "none") : null,
-      ...rows.map(({ j, p }) => jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: [
-        jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-          jsx("div", { style: { display: "flex", gap: 4, flexShrink: 0 }, children: STAGES.map(([k, label]) => {
-            const sv = (j[k] || {}).s;
-            const done = sv === "done", booked = sv === "booked";
-            return jsx("div", { key: k, style: { width: 30, height: 30, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, boxSizing: "border-box", border: `1px solid ${done ? "#1E9E4E" : booked ? RXD.orange : RXD.ink}`, backgroundColor: done ? "#1E9E4E" : booked ? RXD.orange : RXD.white, color: done || booked ? RXD.white : RXD.ink }, children: label });
-          }) }),
-          jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-            jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: j.address })
-          ] }),
-          jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open ${j.address}` })
-        ] })
-      ] }, j.id)),
-      jsxs(RxDCard, { label: "Add", headline: "Add A *Property*", children: [
-        jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-          jsx("input", { "aria-label": "Property address", placeholder: "Address", maxLength: 200, value: adding.address, onChange: (e) => setAdding({ ...adding, address: e.target.value }), style: { ...field, flexBasis: "100%" } }),
-          jsx("input", { "aria-label": "Client", placeholder: "Client", maxLength: 80, value: adding.client, onChange: (e) => setAdding({ ...adding, client: e.target.value }), style: field }),
-          jsx("input", { "aria-label": "BPC certificate number", placeholder: "BPC certificate number", maxLength: 30, value: adding.bpc, onChange: (e) => setAdding({ ...adding, bpc: e.target.value }), style: field })
-        ] }),
-        jsx("button", { type: "button", onClick: addJob, disabled: busy || !adding.address.trim() || !jobs, style: { marginTop: 10, height: 40, borderRadius: 7, border: 0, padding: "0 18px", backgroundColor: RXD.orange, color: RXD.white, fontFamily: ALLER_FONT, fontSize: 14, cursor: "pointer", opacity: busy || !adding.address.trim() ? 0.5 : 1 }, children: "Add Property" })
+    const field = { className: "inp" };
+    return shell(jsxs("div", { children: [
+      pageHead("Recycled Water", goHome),
+      jsxs("div", { className: "stack", children: [
+        card("Where They Sit", "resources", jsx("div", { className: "chips", style: { marginTop: 0 }, children: FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))) }), "sit"),
+        !jobs ? jsx("p", { className: "note", children: "Loading." }, "load") : rows.length === 0 ? jsx("p", { className: "note", children: "Nothing here." }, "none") : null,
+        ...rows.map(({ j }) => jsx("button", { type: "button", className: "jobrow surface", onClick: () => setOpenId(j.id), "aria-label": `Open ${j.address}`, children: [
+          jsx("div", { style: { display: "flex", gap: 4, flexShrink: 0 }, children: STAGES.map(([k, label]) => { const sv = (j[k] || {}).s; return jsx("div", { className: `stagebox${sv === "done" ? " done" : sv === "booked" ? " booked" : ""}`, children: label }, k); }) }),
+          jsx("div", { className: "addr", style: { flexGrow: 1, minWidth: 0 }, children: j.address }),
+          jsx("span", { className: "chev", children: sxIcon("arrow") })
+        ] }, j.id)),
+        card("Add A Property", "plus", [
+          jsxs("div", { className: "rowline", children: [
+            jsx("input", { ...field, "aria-label": "Property address", placeholder: "Address", maxLength: 200, value: adding.address, onChange: (e) => setAdding({ ...adding, address: e.target.value }), style: { flexBasis: "100%" } }),
+            jsx("input", { ...field, "aria-label": "Client", placeholder: "Client", maxLength: 80, value: adding.client, onChange: (e) => setAdding({ ...adding, client: e.target.value }), style: { flex: "1 1 0" } }),
+            jsx("input", { ...field, "aria-label": "BPC certificate number", placeholder: "BPC certificate number", maxLength: 30, value: adding.bpc, onChange: (e) => setAdding({ ...adding, bpc: e.target.value }), style: { flex: "1 1 0" } })
+          ] }, "a"),
+          jsx("button", { type: "button", className: "primary", style: { marginTop: 10 }, onClick: addJob, disabled: busy || !adding.address.trim() || !jobs, children: "Add Property" }, "b")
+        ], "add")
       ] })
-    ] });
+    ] }));
   }
   if (view === "newprojects" && npOpen) {
-    const folder = (label, headline, note) => jsxs(RxDCard, { label, headline, children: [jsx("div", { style: small, children: note })] }, label);
-    return jsxs(RxDPage, { onBack: () => setNpOpen(false), headline: "New\n*Project*", children: [
-      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsxs("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, letterSpacing: "-0.02em", color: RXD.pale, lineHeight: 1.2, overflowWrap: "anywhere" }, children: [NP_SAMPLE.builder, jsx("br", {}), NP_SAMPLE.address] }) }),
-      folder("POs", "The *POs*", "Nothing here yet. Purchase orders with prices will be kept here."),
-      folder("Documents", "The *Documents*", "Nothing here yet. Plans, colours and other documents the team can read, and the No Prices copies of each PO, will be kept here."),
-      folder("Summary", "The *Summary*", "Nothing here yet. The consent to connect and the plumbing summary of the job will show here.")
-    ] });
+    const folder = (title, iconName, note) => card(title, iconName, jsx("p", { className: "note", children: note }));
+    return shell(jsxs("div", { children: [
+      pageHead("New Project", () => setNpOpen(false)),
+      jsxs("div", { className: "stack", children: [
+        jsxs("section", { className: "card surface", children: [jsx("div", { className: "note", children: NP_SAMPLE.builder }), jsx("div", { className: "addr", children: NP_SAMPLE.address })] }),
+        folder("POs", "finance", "Nothing here yet. Purchase orders with prices will be kept here."),
+        folder("Documents", "policies", "Nothing here yet. Plans, colours and other documents the team can read, and the No Prices copies of each PO, will be kept here."),
+        folder("Summary", "news", "Nothing here yet. The consent to connect and the plumbing summary of the job will show here.")
+      ] })
+    ] }));
   }
   if (view === "newprojects") {
-    return jsxs(RxDPage, { onBack: () => setView(null), headline: "New\n*Projects*", children: [
-      jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setNpOpen(true), children: [
-        jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-          jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-            jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.25, overflowWrap: "anywhere" }, children: `${NP_SAMPLE.builder} (sample)` }),
-            jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, marginTop: 3, overflowWrap: "anywhere" }, children: NP_SAMPLE.address })
-          ] }),
-          jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setNpOpen(true), aria: `Open ${NP_SAMPLE.address}` })
-        ] })
-      ] })
-    ] });
+    return shell(jsxs("div", { children: [
+      pageHead("New Projects", goHome),
+      jsx("div", { className: "stack", children: jsxs("button", { type: "button", className: "jobrow surface", onClick: () => setNpOpen(true), "aria-label": `Open ${NP_SAMPLE.address}`, children: [
+        jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { className: "note", children: `${NP_SAMPLE.builder} (sample)` }), jsx("div", { className: "addr", children: NP_SAMPLE.address })] }),
+        jsx("span", { className: "chev", children: sxIcon("arrow") })
+      ] }) })
+    ] }));
   }
   if (view === "certs") {
-    return jsxs(RxDPage, { onBack: () => setView(null), headline: "Compliance\n*Certificates*", children: [
-      jsxs(RxDCard, { label: "Fit Offs", headline: "To *Issue*", children: [jsx("div", { style: small, children: "Nothing here yet. Jobs will appear once a Fit Off goes to invoice." })] })
-    ] });
+    return shell(jsxs("div", { children: [
+      pageHead("Compliance Certificates", goHome),
+      jsx("div", { className: "stack", children: card("To Issue", "checklist", jsx("p", { className: "note", children: "Nothing here yet. Jobs will appear once a Fit Off goes to invoice." })) })
+    ] }));
   }
-  return jsxs(RxDPage, { home: wide, headline: "Support\n*Dashboard*", children: [
-    err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-    jsxs("div", { style: { display: "flex", gap: 8 }, children: [widget("New Projects", 1, true, () => setView("newprojects"), "to load"), widget("Recycled Water", open, false, () => setView("recycled"), "properties open"), widget("Compliance Certificates", 0, false, () => setView("certs"), "to issue")] })
+
+  // Support home, in the new look. Sample cards keep their sample content for now.
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+  const dateLabel = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short" }).format(now);
+  const tiles = [["New Projects", L_FolderPlus, 1, "to load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "open", "recycled"], ["Compliance Certificates", L_ClipboardCheck, 0, "to issue", "certs"]];
+  const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: "tile", onClick: () => goSupport(v), "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.5 }), jsx("span", { children: label }), jsx("small", { children: sub })] }, label);
+  const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
+  const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
+  const welcome = jsxs("section", { className: "welcome surface light", children: [jsxs("div", { children: [jsx("h1", { children: greeting }), jsx("p", { children: "Your hub for people, resources and operations." })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
+  const tasks = jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsxs("div", { children: [jsx("h2", { children: "Today’s Focus" }), jsx("small", { children: "3 Tasks Due" })] })] }) }),
+    jsxs("div", { className: "task-content", children: [
+      jsx("div", { className: "task-ring", "aria-label": "3 active tasks", children: jsx("div", { children: jsx("strong", { children: "3" }) }) }),
+      jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
+    ] })
   ] });
+  const updates = jsxs("section", { className: "updates surface light", "aria-label": "Company Updates", children: [
+    jsxs("div", { className: "card-heading", children: [heading("Company Updates", sxIcon("news")), rowBtn("Company Updates", ["View all ", sxIcon("arrow")], "text-action")] }),
+    jsx("div", { className: "card-rows", children: SX_UPDATES.map(([l, s, t]) => rowBtn(l, [jsx("span", { className: "update-dot" }, "d"), jsxs("span", { className: "row-copy", children: [jsx("strong", { children: l }), jsx("small", { children: s })] }, "c"), jsx("span", { className: "row-time", children: t }, "t")], "update-row")) })
+  ] });
+  const keyDates = jsxs("section", { className: "dates surface light", "aria-label": "Key Dates", children: [
+    jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), rowBtn("Calendar", ["View Calendar ", sxIcon("arrow")], "text-action")] }),
+    jsx("div", { className: "card-rows", children: SX_DATES.map(([d, m, l, t]) => rowBtn(l, [jsxs("span", { className: "date-badge", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }, "b"), jsxs("span", { children: [jsx("strong", { children: l }), jsx("small", { children: t })] }, "c"), sxIcon("arrow")], "date-row")) })
+  ] });
+  const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
+    jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
+    jsx("div", { className: "card-rows", children: SX_QUICK.map(([l]) => rowBtn(l, [jsx("strong", { children: l }, "l"), sxIcon("external")], "quick-row")) })
+  ] });
+  const resources = jsxs("section", { className: "resources surface", "aria-label": "Resources", children: [
+    jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
+    jsx("div", { className: "resources-grid", children: SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile")) })
+  ] });
+  const help = jsxs("section", { className: "supportpanel surface", "aria-label": "Need Help?", children: [
+    jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }),
+    jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
+    jsx("p", { children: "Find answers, submit a request or contact support." }),
+    jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] })
+  ] });
+  return shell(jsxs("main", { children: [
+    jsxs("div", { className: "desktop-main", children: [
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": "Support", children: [...tiles.map(tileEl), blankTile(1), blankTile(2), blankTile(3)] })] }),
+      jsxs("div", { className: "column", children: [tasks, updates] }),
+      keyDates
+    ] }),
+    jsxs("div", { className: "desktop-secondary", children: [quick, resources, help] })
+  ] }));
 }
 
 Object.assign(RSV, { SupportScreen });
