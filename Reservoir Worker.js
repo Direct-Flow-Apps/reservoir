@@ -9829,7 +9829,7 @@ async function supportRoutes(request, env, user, url) {
     const keyOf = (addr) => norm(String(addr || "").replace(/\([^)]*\)/g, " ").split(",")[0]);
     const fits = (key, text) => (" " + norm(text) + " ").includes(" " + key + " ");
     const properCase = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-    const STAGE_RE = { r1: /under\s*-?\s*ground/i, r2: /rough\s*-?\s*in/i, r3: /fit\s*-?\s*off/i };
+    const STAGE_RE = { r1: /under\s*-?\s*ground/i, r2: /rough\s*-?\s*in/i, r3: /fit\s*-?\s*off/i, r4: /appliance/i };
     const findProject = async (j) => {
       const key = keyOf(j.address);
       if (!key || key.split(" ").length < 2) return { error: "The address has no street to search AroFlo with." };
@@ -9883,7 +9883,7 @@ async function supportRoutes(request, env, user, url) {
       j.ap = pr.id; j.pn = pr.number; j.ae = ""; j.ja = now;
       if (pr.client) j.client = pr.client.slice(0, 80);
       j.bpc = out.bpc.slice(0, 30); j.consent = out.consent.slice(0, 30); j.hc = out.hcps.slice(0, 30);
-      for (const k of ["r1", "r2", "r3"]) {
+      for (const k of ["r1", "r2", "r3", "r4"]) {
         const x = j[k] || (j[k] = { s: "" });
         const m = tasks.filter((t) => STAGE_RE[k].test(t.name));
         if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; }
@@ -9921,7 +9921,7 @@ async function supportRoutes(request, env, user, url) {
     const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
     const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
     const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60), ss: String(x.ss || "").slice(0, 60), sa: String(x.sa || "").slice(0, 30), se: String(x.se || "").slice(0, 200) });
-    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), ap: String(j.ap || "").slice(0, 30), ja: String(j.ja || "").slice(0, 30), ae: String(j.ae || "").slice(0, 200), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3) }));
+    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), ap: String(j.ap || "").slice(0, 30), ja: String(j.ja || "").slice(0, 30), ae: String(j.ae || "").slice(0, 200), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3), r4: stage(j.r4 || {}) }));
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
     return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
   }

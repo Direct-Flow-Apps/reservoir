@@ -140,6 +140,7 @@ const SX_CSS = `
 .sx .addr{font-size:15px;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
 .sx .rowline{display:flex;gap:8px;flex-wrap:wrap}
 .sx .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.sx .quad .wide{grid-column:1 / -1}
 .sx .quad .field{min-width:110px}
 @media (max-width:820px){.sx .quad{grid-template-columns:minmax(0,1fr)}}
 .sx .missing{font-size:12px;color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
@@ -173,6 +174,7 @@ const L_Meter = ({ strokeWidth = 1.2 }) => jsxs("svg", { className: "sxi", viewB
 const L_Tasks = ({ strokeWidth = 1.2 }) => jsxs("svg", { className: "sxi", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("circle", { cx: "5.5", cy: "6", r: "2.6" }), jsx("path", { d: "m4.3 6 .9.9 1.6-1.8" }), jsx("circle", { cx: "5.5", cy: "12", r: "2.6" }), jsx("circle", { cx: "5.5", cy: "18", r: "2.6" }), jsx("path", { d: "M11 6h10M11 12h10M11 18h7" })] });
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
+const APP_STAGE = ["r4", "", "Appliances"];
 const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
 const SX_UPDATES = [["System Upgrade This Weekend", "Access May Be Limited", "Today"], ["Policy Review", "Safety And Compliance", "2 Days Ago"]];
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
@@ -207,7 +209,7 @@ function ROField({ label, value, placeholder }) {
   ] });
 }
 // How many details are still empty on a property: BPC, consent, house connect, and the AroFlo task number of each of the three stages.
-const supportGaps = (j) => ["bpc", "consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + STAGES.filter(([k]) => !String((j[k] || {}).t || "").trim()).length;
+const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [...STAGES, APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length;
 
 const card = (title, iconName, children, key, extra) => jsxs("section", { className: `card surface${extra ? " " + extra : ""}`, "aria-label": title, children: [
   jsx("div", { className: "card-heading", children: jsx("div", { className: "heading-label", children: [iconName ? sxIcon(iconName) : null, jsx("h2", { children: title })] }) }),
@@ -240,7 +242,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   // Every property is looked up in AroFlo by its address and every field on its screens is filled from there. One property when its screen is open, or the whole list in rounds. Only the AroFlo fields are taken over, so the inspection choices made meanwhile are never lost.
   const mergeAro = (rows) => {
     const by = {}; rows.forEach((x) => { by[x.id] = x; });
-    setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3"].forEach((k) => { m[k] = { ...x[k], t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "" }; }); return m; }) : cur);
+    setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3", "r4"].forEach((k) => { m[k] = { ...x[k], t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "" }; }); return m; }) : cur);
   };
   const syncAro = async (id) => {
     setSyncing(true);
@@ -269,7 +271,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const addJob = () => {
     const address = adding.address.trim();
     if (!address) return;
-    save([{ id: `r${Date.now().toString(36)}`, address, client: adding.client.trim(), bpc: adding.bpc.trim(), consent: "", hc: "", ref1: "", ref2: "", ug: "", r1: { s: "" }, r2: { s: "" }, r3: { s: "" } }, ...jobs]);
+    save([{ id: `r${Date.now().toString(36)}`, address, client: adding.client.trim(), bpc: adding.bpc.trim(), consent: "", hc: "", ref1: "", ref2: "", ug: "", r1: { s: "" }, r2: { s: "" }, r3: { s: "" }, r4: { s: "" } }, ...jobs]);
     setAdding({ address: "", client: "", bpc: "" });
   };
   const list = jobs || [];
@@ -325,10 +327,10 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
     const j = openJob;
     const stageCard = ([k, label, name]) => {
       const st = j[k] || { s: "" };
-      return card(`${label} ${name}`, "checklist", [
+      return card(label ? `${label} ${name}` : name, "checklist", [
         jsxs("div", { className: "rowline", children: [
           jsx(ROField, { label: "AroFlo Task Number", value: st.t, placeholder: syncing ? "Reading AroFlo" : "" }),
-          jsxs("label", { className: "field", children: [
+          !label ? null : jsxs("label", { className: "field", children: [
             jsx("span", { children: `${label} Inspection` }),
             jsxs("select", { className: "inp", "aria-label": `${label} Inspection`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), children: [
               jsx("option", { value: "", children: "Not Booked" }),
@@ -336,7 +338,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
               jsx("option", { value: "done", children: "Done" })
             ] })
           ] }),
-          st.s === "booked" ? jsxs("label", { className: "field", children: [
+          label && st.s === "booked" ? jsxs("label", { className: "field", children: [
             jsx("span", { children: "Booked For" }),
             jsx("input", { className: "inp", type: "date", "aria-label": `${label} booked date`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }) })
           ] }) : null
@@ -355,16 +357,12 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
         jsxs("div", { className: "quad", children: [
           card("The Numbers", "checklist", [
             jsxs("div", { className: "rowline", children: [
-              jsx(ROField, { label: "BPC Certificate Number", value: j.bpc, placeholder: syncing && !j.ja ? "Reading AroFlo" : "" }),
+              jsx(ROField, { label: "Client", value: j.client, placeholder: syncing && !j.ja ? "Reading AroFlo" : "" }),
               jsx(ROField, { label: "Consent Number", value: j.consent }),
               jsx(ROField, { label: "HC/PS Number", value: j.hc })
-            ] }, "a"),
-            jsxs("div", { className: "rowline m", children: [
-              jsx(ROField, { label: "Client", value: j.client })
-            ] }, "b"),
-            j.ug || j.ref1 || j.ref2 ? jsx("p", { className: "note", style: { marginTop: 8 }, children: [j.ref1, j.ref2, j.ug ? `Ugs ${fmtDMY(parseISO(j.ug))}` : ""].filter(Boolean).join(", ") }, "c") : null
-          ], "numbers"),
-          ...STAGES.map(stageCard)
+            ] }, "a")
+          ], "numbers", "wide"),
+          ...[...STAGES, APP_STAGE].map(stageCard)
         ] })
 
       ] })
