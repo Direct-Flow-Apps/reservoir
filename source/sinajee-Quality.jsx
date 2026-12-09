@@ -126,7 +126,9 @@ function QualityScreen({ onBack }) {
       row("Found In AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
       row("Audit Started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : "")
     ].filter(Boolean);
-    const labourRows = !d ? [row("Total Labour", detailBusy ? "Reading AroFlo" : "")].filter(Boolean) : !lab ? [row("Total Labour", "Not available from AroFlo")] : lab.length === 0 ? [row("Total Labour", "No labour entered")] : [
+    const waiting = detailBusy ? "Reading AroFlo" : "Not available from AroFlo";
+    const labourRows = !d ? [row("Team Member", waiting), row("Total Labour", waiting)].filter(Boolean) : !lab ? [row("Total Labour", "Not available from AroFlo")] : lab.length === 0 ? [row("Team Member", "No labour entered"), row("Total Labour", "No labour entered")] : [
+      row("Team Member", lab.map((g) => g.who).join(", ")),
       row("Total Labour", `${d.totalHours} hours, ${lab.length} ${lab.length === 1 ? "person" : "people"}`),
       ...lab.map((g) => jsxs("div", { style: { padding: "8px 0", borderTop: `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
         jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, fontSize: 15, color: RXD.ink }, children: [jsx("span", { children: g.who }), jsx("span", { children: `${g.hours} hours` })] }),

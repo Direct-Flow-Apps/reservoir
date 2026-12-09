@@ -819,6 +819,16 @@ async function sandboxSeed(env) {
     const objs = ((await env.LIVE_DB.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%' AND type IN ('table', 'index') ORDER BY type DESC, name").all()).results) || [];
     st.tables = objs.filter((o) => o.type === "table").map((o) => o.name);
     for (const o of objs) { try { await env.DB.prepare(o.sql).run(); } catch (e) { if (!/already exists/i.test(String(e && e.message || e))) console.log("sandbox seed schema", o.name, String(e && e.message || e)); } }
+    // A table that already exists here may lack columns live has gained since it was first copied: add them, or its rows could never be copied.
+    st.errors = [];
+    for (const t of st.tables) {
+      try {
+        const lc = ((await env.LIVE_DB.prepare(`PRAGMA table_info("${t}")`).all()).results) || [];
+        const sc = ((await env.DB.prepare(`PRAGMA table_info("${t}")`).all()).results) || [];
+        const have = new Set(sc.map((c) => c.name));
+        for (const c of lc) if (!have.has(c.name)) await env.DB.prepare(`ALTER TABLE "${t}" ADD COLUMN "${c.name}" ${c.type || ""}`).run();
+      } catch (e) { st.errors.push(`${t}: ${String(e && e.message || e).slice(0, 120)}`); }
+    }
     st.phase = "rows"; st.ti = 0; st.last = 0;
     await save();
   }
@@ -834,16 +844,16 @@ async function sandboxSeed(env) {
       const cols = Object.keys(r).filter((k) => k !== "__r");
       stmts.push(env.DB.prepare(`INSERT OR REPLACE INTO "${t}" (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).bind(...cols.map((c) => (Array.isArray(r[c]) ? new Uint8Array(r[c]) : r[c]))));
     }
-    await env.DB.batch(stmts);
+    try { await env.DB.batch(stmts); } catch (e) { (st.errors = st.errors || []).push(`${t}: ${String(e && e.message || e).slice(0, 160)}`); st.ti++; st.last = 0; await save(); continue; }
     st.last = rows[rows.length - 1].__r; st.copied += rows.length;
     await save();
   }
 }
 async function sandboxState(env) {
-  try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
+  try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w486";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w487";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3451,7 +3461,7 @@ async function aroTaskByNumber(env, url, user, number) {
   const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(number)}`);
   const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
   const j = r ? await r.json().catch(() => ({})) : {};
-  if (!j || !j.ok) return { ok: false, error: "AroFlo did not return that number." };
+  if (!j || !j.ok) return { ok: false, error: "AroFlo did not return that number. " + String(j && j.error || "") + " " + (Array.isArray(j && j.steps) ? j.steps.join("; ") : "") };
   let tid = String(j.id || "");
   if (j.collection === "/projects") {
     const l = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(tid)}&limit=1`);
