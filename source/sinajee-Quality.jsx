@@ -118,7 +118,7 @@ function QualityScreen({ onBack }) {
     const lab = d && d.labour ? d.labour : null;
     const rows = [
       row("Task Name", d ? d.taskName : (detailBusy ? "Reading AroFlo" : j.name)),
-      !d && !detailBusy && detail && detail.notes ? row("AroFlo Said", detail.notes.join(" ")) : null,
+      !detailBusy && detail && detail.notes && detail.notes.length ? row("AroFlo Said", detail.notes.join(" ")) : null,
       row("Job Number", j.id),
       row("Client", d ? d.client : (detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
       row("Status", statusLabel[j.status] || j.status),

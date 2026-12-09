@@ -853,7 +853,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w488";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w489";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10021,9 +10021,16 @@ async function qualityRoutes(request, env, user, url) {
       out.client = t.client;
       out.address = t.address;
       out.taskName = t.taskName;
-      const lab = await arofloGet(env, `/tasks/${encodeURIComponent(t.id)}/labours?limit=200`);
+      // AroFlo allows at most 100 labour entries a page, so it is read a page at a time.
+      let lab = { ok: true, status: 200, json: { items: [] } };
+      for (let pg = 1; pg <= 10; pg++) {
+        const r = await arofloGet(env, `/tasks/${encodeURIComponent(t.id)}/labours?limit=100&page=${pg}`);
+        if (!r.ok || !r.json || !Array.isArray(r.json.items)) { lab = r; break; }
+        lab.json.items.push(...r.json.items);
+        if (r.json.items.length < 100) break;
+      }
       if (!lab.ok || !lab.json || !Array.isArray(lab.json.items)) {
-        out.notes.push(`Labour answered ${lab.status}.`);
+        out.notes.push(`Labour answered ${lab.status}. ${String(lab.text || "").slice(0, 200)}`);
       } else {
         const by = {};
         lab.json.items.filter((x) => x && x.entryType !== "EXPENSE_TIMESHEETS").forEach((x) => {
@@ -10040,7 +10047,7 @@ async function qualityRoutes(request, env, user, url) {
       out.notes.push("AroFlo does not say who moved this task to To Invoice.");
       out.ok = true;
       await env.DB.prepare("UPDATE quality_jobs SET client = CASE WHEN ? <> '' THEN ? ELSE client END, address = CASE WHEN ? <> '' THEN ? ELSE address END WHERE id = ?").bind(out.client, out.client, out.address, out.address, id).run();
-      await qualitySet(env, "quality.detail2." + id, JSON.stringify(out));
+      if (out.labour) await qualitySet(env, "quality.detail2." + id, JSON.stringify(out));
     } catch (e) {
       out.notes.push("Reading AroFlo stopped: " + String(e && e.message || e).slice(0, 160));
     }
