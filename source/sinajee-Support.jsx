@@ -2,7 +2,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, fmtDMY, parseISO, jsx, jsxs, profileApi } from "./sinajee-Core.jsx";
+import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 import { FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, Menu as L_Menu, ChevronLeft as L_ChevronLeft } from "lucide-react";
 
@@ -40,17 +40,17 @@ const SX_CSS = `
 .sx .topbar,.sx .topnav{display:flex;align-items:center;background:linear-gradient(145deg,#222326,#16171a)}
 .sx .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px}
 .sx .launcher{display:grid;place-items:center;padding:5px 25px 5px 4px;border-right:1px solid #44454b}
-.sx .launcher img{width:34px;height:34px;border-radius:8px;display:block}
+.sx .launcher img{width:34px;height:34px;border-radius:0;display:block}
 .sx .brand{font-size:clamp(18px,2.1vw,29px);white-space:nowrap;margin-right:auto;letter-spacing:-.035em}
 .sx .search-form{display:flex;align-items:center;gap:9px;border:1px solid #494a50;border-radius:24px;padding:0 12px;background:#28292d;width:32%}
 .sx .search-form input{border:0;background:transparent;width:100%;min-width:0;min-height:36px;font-size:14px;outline:none}
 .sx .search-form input::placeholder{color:#cbcbce}
 .sx .notification{position:relative;padding:6px;display:grid;place-items:center}
 .sx .notification .badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:#1a0d03;font-size:11px;line-height:18px;text-align:center}
-.sx .profile{width:38px;height:38px;flex:none;border-radius:50%;background:#5c6070;display:grid;place-items:center;font-size:14px}
+.sx .profile{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
 .sx .navwrap{position:relative;margin:0 0 34px}
 .sx .topnav{justify-content:space-between;gap:5px;min-height:55px;padding:7px 2.4%}
-.sx .topnav button{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;padding:5px 9px;min-width:0;font-size:15px;white-space:nowrap}
+.sx .topnav button{flex:1 1 0;min-width:max-content;display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;padding:5px 16px;font-size:15px;white-space:nowrap}
 .sx .topnav button:not(.selected):hover{background:#393a3f}
 .sx .topnav .selected,.sx .primary{background:var(--accent);color:#1a0d03}
 .sx .morepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px}
@@ -153,6 +153,9 @@ const SX_CSS = `
 .sx .modalclose:hover{background:#393a40}
 `;
 
+// Tasks icon in the same line style as the Support tile icons: three rows, the first ticked.
+const L_Tasks = ({ strokeWidth = 1.5 }) => jsxs("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("circle", { cx: "5.5", cy: "6", r: "2.6" }), jsx("path", { d: "m4.3 6 .9.9 1.6-1.8" }), jsx("circle", { cx: "5.5", cy: "12", r: "2.6" }), jsx("circle", { cx: "5.5", cy: "18", r: "2.6" }), jsx("path", { d: "M11 6h10M11 12h10M11 18h7" })] });
+
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
 const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
 const SX_UPDATES = [["System upgrade this weekend", "Access may be limited", "Today"], ["Policy review", "Safety and Compliance", "2 days ago"]];
@@ -218,9 +221,9 @@ function SupportScreen({ onBack, nav, bell, onAvatar }) {
   const open = list.length - count("done");
   const goHome = () => { setView(null); setNpOpen(false); setOpenId(null); };
   const pick = (id) => { setMore(false); if (id === "support") goHome(); else nav.onPick(id); };
-  const goSupport = (v, id) => { setModal(null); setMore(false); setNpOpen(false); setOpenId(id || null); setView(v); };
+  const goSupport = (v, id) => { if (v === "tasks") { nav.onPick("todo"); return; }
+    setModal(null); setMore(false); setNpOpen(false); setOpenId(id || null); setView(v); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
-  const initials = String(SEED_USER_NAME || "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "TR";
   const unread = bell && bell.unreadCount || 0;
 
   const navButton = (it) => jsxs("button", { type: "button", onClick: () => pick(it.id), "aria-label": it.label, "aria-current": it.id === "support" ? "page" : void 0, className: it.id === "support" ? "selected" : "", children: [it.icon(it.id === "support"), jsx("span", { children: it.label })] }, it.id);
@@ -242,7 +245,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar }) {
     jsx("p", { className: "brand", children: "Reservoir" }),
     jsxs("form", { className: "search-form", role: "search", onSubmit: onSearch, children: [sxIcon("search"), jsx("label", { className: "sx-sr", htmlFor: "sx-search", children: "Search Reservoir" }), jsx("input", { id: "sx-search", type: "search", name: "query", placeholder: "Search people, resources, forms…", required: true })] }),
     jsxs("button", { type: "button", className: "notification", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [sxIcon("bell"), unread > 0 ? jsx("span", { className: "badge", children: unread > 9 ? "9+" : unread }) : null] }),
-    jsx("button", { type: "button", className: "profile", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: initials })
+    jsx("button", { type: "button", className: "profile", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) })
   ] });
   const navBar = jsxs("div", { className: "navwrap", children: [
     jsxs("nav", { className: "topnav surface", "aria-label": "Main menu", children: [
@@ -362,7 +365,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar }) {
   const hour = now.getHours();
   const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
   const dateLabel = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short" }).format(now);
-  const tiles = [["New Projects", L_FolderPlus, 1, "to load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "open", "recycled"], ["Compliance Certificates", L_ClipboardCheck, 0, "to issue", "certs"]];
+  const tiles = [["New Projects", L_FolderPlus, 1, "to load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "open", "recycled"], ["Compliance Certificates", L_ClipboardCheck, 0, "to issue", "certs"], ["Tasks", L_Tasks, 0, "to do", "tasks"]];
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: "tile", onClick: () => goSupport(v), "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.5 }), jsx("span", { children: label }), jsx("small", { children: sub })] }, label);
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
@@ -398,7 +401,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar }) {
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": "Support", children: [...tiles.map(tileEl), blankTile(1), blankTile(2), blankTile(3)] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": "Support", children: [...tiles.slice(0, 3).map(tileEl), blankTile(1), blankTile(2), tileEl(tiles[3])] })] }),
       jsxs("div", { className: "column", children: [tasks, updates] }),
       keyDates,
       quick, resources, help

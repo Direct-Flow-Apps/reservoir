@@ -8187,7 +8187,7 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 // Support brings its own top menu in place of the left menu. This hands it the same items and icons as the left menu, so the two always agree.
 function supportNavItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.id === "email" ? "Weir" : f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
-  return { onPick, main: pick(["home", "operations", "support", "company", "audit", "culture", "payfin", "email", "todo"]), more: [...pick(["files"]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick(["development", "sandbox", "devlist"])] };
+  return { onPick, main: pick(["home", "operations", "support", "company", "audit", "culture", "payfin"]), more: [...pick(["files"]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick(["development", "sandbox", "devlist"])] };
 }
 
 function SideNav({ active, onPick, company, developer, senior, business, mail, onSignOut }) {
