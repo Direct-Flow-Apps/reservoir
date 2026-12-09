@@ -94,7 +94,7 @@ const SX_CSS = `
 .sx .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:12px;display:flex;align-items:center;gap:3px}
 .sx .light .text-action{color:#576800}
 .sx .text-action .sx-icon{width:13px;height:13px}
-.sx .tasks .heading-label small{display:block;font-size:10px;color:#ffd0ad}
+.sx .tasks .heading-label small{display:block;font-size:10px;color:color-mix(in srgb,var(--accent) 45%,#fff)}
 .sx .task-content{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2.1vw,28px);margin-top:5px}
 .sx .task-ring{width:clamp(68px,6.4vw,95px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--accent) 0 64%,#53545a 64%)}
 .sx .task-ring>div{width:80%;height:80%;display:grid;align-content:center;justify-items:center;border-radius:50%;background:#232428}
@@ -198,7 +198,8 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 ] }, key || title);
 
 // Payroll and Finance home tiles: id (the existing screen it opens), label, icon, small line.
-const PAYFIN_TILES = [["teamtimesheets", "Timesheets", L_Clock, "weekly"], ["payroll", "Payroll", L_Coins, "pay run"], ["xeropayslips", "Payslips", L_FileText, "history"], ["leaverequests", "Leave", L_CalendarDays, "to approve"], ["expenses", "Expenses", L_Wallet, "weekly"], ["financereceipts", "Receipts", L_Receipt, "to check"], ["invoices", "Invoices", L_FileText, "uploaded"], ["credits", "Credits", L_FileMinus, "supplier"], ["financeeom", "EOM", L_CalendarCheck, "month end"], ["financereport", "Report", L_TrendingUp, "weekly"]];
+const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "weekly"], ["financereceipts", "Receipts", L_Receipt, "to check"], ["invoices", "Invoices", L_FileText, "uploaded"], ["credits", "Credits", L_FileMinus, "supplier"], ["financeeom", "EOM", L_CalendarCheck, "month end"], ["financereport", "Report", L_TrendingUp, "weekly"]];
+const PAYFIN_PAYROLL = [["teamtimesheets", "Timesheets", L_Clock], ["payroll", "Payroll", L_Coins], ["xeropayslips", "Payslips", L_FileText], ["leaverequests", "Leave", L_CalendarDays]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
@@ -275,7 +276,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
   const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(L_ChevronLeft, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });
-  const shell = (content, opts) => jsxs("div", { className: "sx", children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "#ff873f" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
+  const shell = (content, opts) => jsxs("div", { className: "sx", style: payfin ? { "--accent": "#A8CE38" } : void 0, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: payfin ? "#A8CE38" : "#ff873f" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
   const chip = (on, label, onClick) => jsx("button", { type: "button", className: "chip", onClick, "aria-pressed": on, children: label }, label);
   const heading = (label, icon2, onClick) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
@@ -408,8 +409,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
     jsx("div", { className: "card-rows", children: SX_QUICK.map(([l]) => rowBtn(l, [jsx("strong", { children: l }, "l"), sxIcon("external")], "quick-row")) })
   ] });
   const resources = jsxs("section", { className: "resources surface", "aria-label": "Resources", children: [
-    jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
-    jsx("div", { className: "resources-grid", children: SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile")) })
+    jsx("div", { className: "card-heading", children: heading(payfin ? "Payroll" : "Resources", sxIcon(payfin ? "finance" : "resources")) }),
+    jsx("div", { className: "resources-grid", children: payfin ? PAYFIN_PAYROLL.map(([id, l, Icon]) => jsxs("button", { type: "button", className: "tile", onClick: () => onTile && onTile(id), "aria-label": l, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: l })] }, id)) : SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile")) })
   ] });
   const help = jsxs("section", { className: "supportpanel surface", "aria-label": "Need Help?", children: [
     jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }),
@@ -420,7 +421,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
       navBar(true),
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Payroll and Finance" : "Support", children: payfin ? [...PAYFIN_TILES.map(([id, label, Icon, sub]) => tileEl([label, Icon, counts && counts[id] || 0, sub, id])), blankTile(1), blankTile(2)] : [...tiles.slice(0, 3).map(tileEl), blankTile(1), blankTile(2), tileEl(tiles[3])] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Payroll and Finance" : "Support", children: payfin ? [...PAYFIN_TILES.map(([id, label, Icon, sub]) => tileEl([label, Icon, counts && counts[id] || 0, sub, id]))] : [...tiles.slice(0, 3).map(tileEl), blankTile(1), blankTile(2), tileEl(tiles[3])] })] }),
       quick,
       jsxs("div", { className: "column", children: [tasks, updates] }),
       resources,
