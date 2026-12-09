@@ -1,4 +1,5 @@
-// sinajee-Quality-2026.12.09-v3
+// sinajee-Quality-2026.12.09-v4
+// log sinajee-Quality-2026.12.09-v4: Quality: details screen rebuilt clean from saved AroFlo data, start and skip icons in the address card, labour in its own card
 // log sinajee-Quality-2026.12.09-v3: Quality: details screen reads AroFlo (client, address, labour, status), To Invoice card removed
 // log sinajee-Quality-2026.12.09-v2: Quality: job details screen reworked, audit and skip at top, refresh tile removed
 // log sinajee-Quality-2026.12.09-v1: Quality: Audit a Job list as cards with job details screen, Add By Job Number at top
@@ -6,7 +7,7 @@
 // Quality: audits, AroFlo sweep, To Invoice
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
-import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
+import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box, SkipForward as L_SkipForward } from "lucide-react";
 import { ACCESS, ALLER_FONT, DANGER_RED, DIALOG, DialogFrame, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDPage, RxDTpNote, RxDTpTile, inputStyle, jsx, jsxs, profileApi, useDesktop } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
@@ -21,9 +22,6 @@ function qcStamp(iso) {
   const t = d.toLocaleTimeString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, "").toLowerCase();
   return `${day} ${t}`;
 }
-
-// Saved addresses from before the fix are AroFlo order (postcode, state, suburb, street). Shown as street, suburb, state, postcode.
-function qcAddr(a) { return String(a || "").replace(/^(\d{4}),\s*([A-Za-z]{2,3}),\s*([^,]+),\s*(.+)$/, "$4, $3, $2, $1"); }
 
 function qcPosition() {
   return new Promise((resolve) => {
@@ -40,7 +38,6 @@ function QualityScreen({ onBack }) {
   const [skip, setSkip] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [detail, setDetail] = useState(null);
-  const [detailBusy, setDetailBusy] = useState(false);
   const [view, setView] = useState(null);
   const [qcStage, setQcStage] = useState("Fit Off");
   const [qcRange, setQcRange] = useState("Last 30 Days");
@@ -55,8 +52,7 @@ function QualityScreen({ onBack }) {
     setDetail(null);
     if (!openId) return;
     let live = true;
-    setDetailBusy(true);
-    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live) setDetail(d && d.ok ? d : { ok: false, notes: (d && Array.isArray(d.notes) && d.notes.length ? d.notes : [String(d && d.error || "AroFlo could not be read.")]) }); }).catch((e) => { if (live) setDetail({ ok: false, notes: [String(e && e.message || e)] }); }).finally(() => { if (live) setDetailBusy(false); });
+    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live) setDetail(d && d.ok ? d : { ok: false }); }).catch(() => { if (live) setDetail({ ok: false }); });
     return () => { live = false; };
   }, [openId]);
   const act = (path, body, id) => {
@@ -93,8 +89,7 @@ function QualityScreen({ onBack }) {
     jsx("div", { style: { fontSize: 64, lineHeight: 1, letterSpacing: "-0.04em", color: count > 0 ? RXD.orange : dark ? RXD.pale : RXD.grey }, children: data ? count : "" })
   ] }, key);
   const sweepLog = data && data.sweep && data.sweep.steps ? data.sweep : null;
-  const jobTitle = (j) => `${j.id} - ${qcAddr(j.address) || j.name || ""}`;
-  const statusLabel = { waiting: "Waiting To Audit", drafting: "Draft In Progress", recheck: "Awaiting Recheck", rectify: "Rectification Open", skipped: "Not Audited" };
+  const jobTitle = (j) => `${j.id} - ${j.address || j.name || ""}`;
   const openJob = openId ? jobs.find((x) => x.id === openId) : null;
   const addCard = jsxs(RxDCard, { label: "AroFlo", headline: "Add By *Job Number*", children: [
     jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
@@ -109,44 +104,35 @@ function QualityScreen({ onBack }) {
   ] }) : null;
   if (openJob) {
     const j = openJob;
-    const row = (label, value) => value ? jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, padding: "8px 0", borderTop: `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-      jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: label }),
-      jsx("span", { style: { fontSize: 15, color: RXD.ink, overflowWrap: "anywhere" }, children: value })
-    ] }, label) : null;
-    const d = detail && detail.ok ? detail : null;
+    const d = detail && detail.ok ? detail : {};
     const dm = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
-    const lab = d && d.labour ? d.labour : null;
-    const rows = [
-      row("Task Name", d ? d.taskName : (detailBusy ? "Reading AroFlo" : j.name)),
-      !detailBusy && detail && detail.notes && detail.notes.length ? row("AroFlo Said", detail.notes.join(" ")) : null,
-      row("Job Number", j.id),
-      row("Client", d ? d.client : (detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
-      row("Status", d ? d.aroStatus : (detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
-      row("Audit Status", statusLabel[j.status] || j.status),
-      row("Last Labour By", d && d.lastLabour ? `${d.lastLabour.who} on ${dm(d.lastLabour.when)}` : (d ? "No labour entered" : detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
-      row("Moved To Invoice By", d && d.statusBy ? `${d.statusBy.who}${d.statusBy.when ? ` on ${dm(d.statusBy.when)}` : ""}` : (d ? "Not available from AroFlo" : detailBusy ? "Reading AroFlo" : "")),
-      row("Found In AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
-      row("Audit Started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : "")
-    ].filter(Boolean);
-    const waiting = detailBusy ? "Reading AroFlo" : "Not available from AroFlo";
-    const labourRows = !d ? [row("Team Member", waiting), row("Total Labour", waiting)].filter(Boolean) : !lab ? [row("Total Labour", "Not available from AroFlo")] : lab.length === 0 ? [row("Team Member", "No labour entered"), row("Total Labour", "No labour entered")] : [
-      row("Team Member", lab.map((g) => g.who).join(", ")),
-      row("Total Labour", `${d.totalHours} hours, ${lab.length} ${lab.length === 1 ? "person" : "people"}`),
-      ...lab.map((g) => jsxs("div", { style: { padding: "8px 0", borderTop: `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, fontSize: 15, color: RXD.ink }, children: [jsx("span", { children: g.who }), jsx("span", { children: `${g.hours} hours` })] }),
-        ...g.entries.map((e, i) => jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 2 }, children: [dm(e.day), e.start && e.end ? `${e.start} to ${e.end}` : "", e.hours !== null && e.hours !== undefined ? `${e.hours} hours` : ""].filter(Boolean).join(", ") }, i))
-      ] }, g.who))
-    ];
+    const base = { fontFamily: ALLER_FONT, fontWeight: 400, padding: "8px 0", borderTop: `1px solid ${RXD.pale}`, minHeight: 20 };
+    const cell = (label, value, style) => jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, ...style }, children: [
+      jsx("span", { style: { fontSize: 12, color: RXD.grey }, children: label }),
+      jsx("span", { style: { fontSize: 15, color: RXD.ink, overflowWrap: "anywhere", minHeight: 20 }, children: value || "" })
+    ] });
+    const lab = Array.isArray(d.labour) ? d.labour : [];
+    const person = (g) => jsxs("div", { style: base, children: [
+      jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 15, color: RXD.ink }, children: [jsx("span", { children: g.who }), jsx("span", { children: `${g.hours} hours` })] }),
+      ...g.entries.map((e, i) => jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 2 }, children: [dm(e.day), e.start && e.end ? `${e.start} to ${e.end}` : "", e.hours !== null && e.hours !== undefined ? `${e.hours} hours` : ""].filter(Boolean).join(", ") }, i))
+    ] }, g.who);
+    const canAct = j.status === "waiting";
     return jsxs(RxDPage, { onBack: () => setOpenId(null), headline: "Quality\n*Control*", children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: qcAddr((d && d.address) || j.address) || j.name || "" }) }),
-      j.status === "waiting" ? jsx(RxDCard, { label: "Control", headline: "Audit Or *Skip*", children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsx(RxDTpTile, { Icon: L_Play, bg: RXD.orange, onClick: async () => { await start(j); setOpenId(null); }, disabled: !!busy && busy !== "sweep", aria: `Start audit on job ${j.id}` }),
-        jsx("span", { style: { fontSize: 13, color: RXD.ink, flexGrow: 1 }, children: "Start The Audit" }),
-        jsx("span", { style: { fontSize: 13, color: RXD.ink }, children: "Skip" }),
-        jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: () => setSkip(j), disabled: !!busy && busy !== "sweep", aria: `Skip job ${j.id}` })
-      ] }) }) : null,
-      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsx("div", { style: { marginTop: -RXD_GAP / 2 }, children: [...rows, ...labourRows] }) }),
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+        jsx("div", { style: { flexGrow: 1, minWidth: 0, WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", fontSize: 13, letterSpacing: "-0.02em", color: RXD.white, lineHeight: 1.2, overflowWrap: "anywhere" }, children: d.address || "" }),
+        canAct ? jsx(RxDTpTile, { Icon: L_Play, bg: RXD.orange, onClick: async () => { await start(j); setOpenId(null); }, disabled: !!busy && busy !== "sweep", aria: `Start audit on job ${j.id}` }) : null,
+        canAct ? jsx(RxDTpTile, { Icon: L_SkipForward, bg: RXD.ink, onClick: () => setSkip(j), disabled: !!busy && busy !== "sweep", aria: `Skip job ${j.id}` }) : null
+      ] }) }),
+      jsx(RxDCard, { label: "AroFlo", headline: "Job *Details*", children: jsxs("div", { style: { marginTop: -RXD_GAP / 2 }, children: [
+        jsxs("div", { style: { ...base, display: "flex", gap: 12 }, children: [cell("Job Number", d.jobNumber || j.id, { flex: "0 0 96px" }), cell("Task Name", d.taskName, { flex: "1 1 0" })] }),
+        jsxs("div", { style: { ...base, display: "flex", gap: 12 }, children: [cell("Status", d.status, { flex: "1 1 0" }), cell("Substatus", d.substatus, { flex: "1 1 0" })] }),
+        jsx("div", { style: base, children: cell("Client", d.client) })
+      ] }) }),
+      jsx(RxDCard, { label: "AroFlo", headline: "Team *Labour*", children: jsxs("div", { style: { marginTop: -RXD_GAP / 2 }, children: [
+        jsxs("div", { style: { ...base, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [jsx("span", { style: { fontSize: 15, color: RXD.ink }, children: "Total Labour" }), jsx("span", { style: { fontSize: 15, color: RXD.ink }, children: lab.length && d.totalHours !== null && d.totalHours !== undefined ? `${d.totalHours} hours` : "" })] }),
+        ...lab.map(person)
+      ] }) }),
       skipDialog
     ] });
   }
