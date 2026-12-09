@@ -144,7 +144,9 @@ const SX_CSS = `
 .sx .quad .field{min-width:110px}
 @media (max-width:820px){.sx .quad{grid-template-columns:minmax(0,1fr)}}
 .sx .missing{font-size:12px;color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
-.sx .inp.ro{opacity:1;color:#cfd0d6;background:#202125}
+.sx .inp.ro{opacity:1;color:#cfd0d6;background:#202125;font-size:15px !important}
+.sx .rowline.tri{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr) minmax(0,7fr);gap:8px}
+.sx .rowline.tri .field{min-width:0}
 .sx .rowline.m{margin-top:10px}
 .sx .field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:160px}
 .sx .field span{font-size:12px;color:var(--muted)}
@@ -331,23 +333,24 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
       const st = j[k] || { s: "" };
       const ix = insp ? (j[insp[0]] || {}) : null;
       const read = !!j.ja;
-      const head = insp ? [`${insp[1]} Inspection`, read ? (ix.it ? ` (${ix.it})` : jsx("span", { style: { color: "var(--accent)" }, children: " (Missing)" })) : ""] : null;
+      const head = insp ? [`${insp[1]} Task`, read && !ix.it ? jsx("span", { style: { color: "var(--accent)" }, children: " (Missing)" }) : ""] : null;
       return card(name, "checklist", [
-        jsxs("div", { className: "rowline", children: [
+        jsxs("div", { className: "rowline tri", children: [
           jsx(ROField, { label: "AroFlo Task", value: st.t, placeholder: syncing ? "Reading AroFlo" : "" }),
           jsx(ROField, { label: "AroFlo Status", value: properCaseText(st.st), placeholder: syncing && !st.sa ? "Reading AroFlo" : "" }),
           jsx(ROField, { label: "AroFlo Substatus", value: properCaseText(st.ss) })
         ] }, "a"),
-        insp ? jsxs("div", { className: "rowline m", children: [
-          jsx(ROField, { label: head, aria: `${insp[1]} Inspection`, value: properCaseText(ix.ist) }),
-          jsx(ROField, { label: "Scheduled For", value: ix.isd ? fmtDMY(parseISO(ix.isd)) : "" })
+        insp ? jsxs("div", { className: "rowline tri m", children: [
+          jsx(ROField, { label: head, aria: `${insp[1]} Task`, value: ix.it }),
+          jsx(ROField, { label: `${insp[1]} Status`, value: properCaseText(ix.ist) }),
+          jsx(ROField, { label: `${insp[1]} Scheduled`, value: ix.isd ? fmtDMY(parseISO(ix.isd)) : "" })
         ] }, "b") : null,
         st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null,
         ix && ix.ie ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: ix.ie }, "i") : null
       ], k);
     };
     return shell(jsxs("div", { children: [
-      pageHead("Recycled Water", () => setOpenId(null)),
+      pageHead("Recycled Inspection Details", () => setOpenId(null)),
       jsxs("div", { className: "stack", children: [
         jsx("section", { className: "card surface", children: [jsx("div", { className: "addr", children: j.address }, "a"), j.ae ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: j.ae }, "e") : null] }),
         jsxs("div", { className: "quad", children: [
