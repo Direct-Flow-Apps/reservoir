@@ -810,7 +810,8 @@ async function sandboxSeed(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sandbox_seed (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT)").run();
   const row = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first();
   let st = row && row.state ? JSON.parse(row.state) : { phase: "schema", ti: 0, last: 0, copied: 0, started: new Date().toISOString() };
-  if (st.phase === "done") return;
+  // Always mirroring: once a pass has finished, the next pass starts a minute later, so Sandbox keeps showing what live holds now. Reads live only, nothing is ever written to LIVE_DB.
+  if (st.phase === "done") { if (Date.now() - Date.parse(st.finished || 0) < 60000) return; st = { phase: "schema", ti: 0, last: 0, copied: 0, started: new Date().toISOString(), passes: (st.passes || 0) + 1 }; }
   const save = () => env.DB.prepare("INSERT INTO sandbox_seed (id, state) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET state = excluded.state").bind(JSON.stringify(st)).run();
   const SKIP_ROWS = ["xero_auth", "push_subs"];
   const t0 = Date.now();
@@ -842,7 +843,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w485";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w486";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
