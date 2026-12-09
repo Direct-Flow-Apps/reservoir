@@ -4925,8 +4925,8 @@ function navAccentColour(id) {
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
 var VOICE_TILES = {
-  teamtimesheets: ["Payroll and Finance", "Timesheets"], payroll: ["Payroll and Finance", "Payroll"], xeropayslips: ["Payroll and Finance", "Payslips"], leaverequests: ["Payroll and Finance", "Leave"],
-  expenses: ["Payroll and Finance", "Expenses"], financereceipts: ["Payroll and Finance", "Receipts"], invoices: ["Payroll and Finance", "Invoices"], credits: ["Payroll and Finance", "Credits"],
+  teamtimesheets: ["Finance", "Timesheets"], payroll: ["Finance", "Payroll"], xeropayslips: ["Finance", "Payslips"], leaverequests: ["Finance", "Leave"],
+  expenses: ["Finance", "Expenses"], financereceipts: ["Finance", "Receipts"], invoices: ["Finance", "Invoices"], credits: ["Finance", "Credits"],
   policyadmin: ["Workplace Culture", "Policies"], handbookadmin: ["Workplace Culture", "Handbook"], teamcontracts: ["Workplace Culture", "Contracts"], shoutout: ["Workplace Culture", "Shout Out"],
   incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Workplace Culture", "Send Notice"],
   teambank: ["Workplace Culture", "Account"], teamsuper: ["Workplace Culture", "Super"], teamprofile: ["Workplace Culture", "Profile"]
@@ -8159,7 +8159,7 @@ var FOOTER_ITEMS = [
   { id: "operations", label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
   { id: "company", label: "Business", Icon: BsBuildingsFill, business: true, secret: true },
   { id: "culture", label: "Workplace Culture", Icon: BsPeopleFill, developer: true, secret: true },
-  { id: "payfin", label: "Payroll & Finance", Icon: BsBank, developer: true, secret: true },
+  { id: "payfin", label: "Finance", Icon: BsBank, developer: true, secret: true },
   { id: "email", label: "Outlook", Icon: WeirEnvelope, mail: true },
   { id: "todo", label: "Tasks", Icon: BsListCheck },
   { id: "files", label: "OneDrive", Icon: OneDriveLogo, desktop: true, developer: true },
