@@ -853,7 +853,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w491";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w492";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9876,6 +9876,7 @@ function qualityShape(rec) {
   return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: addr.slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
 }
 // Quality keeps AroFlo's own facts for every job in quality_aro, saved when the sweep finds the job, so a job opens from saved data and nothing is read from AroFlo on open. Every field is the one AroFlo sends: task id, job number, task name, client.name, location address1 address2 suburb state postCode (or locationText), status, substatus.name and the labour entries.
+let qualityAvatars = { at: 0, items: null };
 let qualityAroReady = false;
 async function qualityAroTable(env) {
   if (qualityAroReady) return;
@@ -9999,6 +10000,23 @@ async function qualityRoutes(request, env, user, url) {
     let labour = [];
     try { labour = a && a.labour ? JSON.parse(a.labour) : []; } catch (e) { labour = []; }
     return reply(env, 200, { ok: true, jobNumber: id, taskName: a ? a.task_name || "" : "", client: a ? a.client || "" : "", address: a ? a.address || "" : "", status: a ? a.status || "" : "", substatus: a ? a.substatus || "" : "", labour, totalHours: a && labour.length ? a.total_hours : null, readAt: a ? a.read_at : null, worker: WORKER_BUILD });
+  }
+  // The client's avatar from the Client Logos Avatars folder in SharePoint. The client's name from AroFlo is matched to a file name by letters and numbers only: a file whose name is the client's name, or whose name sits inside it (the longest wins). No match gives no avatar.
+  if (url.pathname === "/api/quality/avatar" && request.method === "GET") {
+    const want = String(url.searchParams.get("client") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!want) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    if (!qualityAvatars.items || Date.now() - qualityAvatars.at > 600000) {
+      const lr = await graphFetch(env, `/sites/${siteId(env)}/drive/root:/${pathOf(["Branding & Marketing", "Client Logos Avatars"])}:/children?$top=999&$select=id,name,file`);
+      if (!lr.ok) return reply(env, 200, { ok: false, error: "The Client Logos Avatars folder could not be read.", worker: WORKER_BUILD });
+      qualityAvatars = { at: Date.now(), items: (((await lr.json()).value || []).filter((it) => it.file && /\.png$/i.test(it.name || "")).map((it) => ({ id: it.id, key: String(it.name).replace(/\.png$/i, "").toLowerCase().replace(/[^a-z0-9]/g, "") })).filter((it) => it.key)) };
+    }
+    const hit = qualityAvatars.items.filter((it) => want.includes(it.key) || it.key.includes(want)).sort((a, b2) => b2.key.length - a.key.length)[0];
+    if (!hit) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    const r = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${encodeURIComponent(hit.id)}/content`);
+    if (!r.ok) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength > 200000) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, data: `data:image/png;base64,${toB64(buf)}`, worker: WORKER_BUILD });
   }
   if (url.pathname === "/api/quality/clear-seed" && request.method === "POST") {
     const r = await env.DB.prepare("DELETE FROM quality_jobs WHERE source = 'seed'").run();
