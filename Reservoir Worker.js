@@ -3457,8 +3457,10 @@ async function accessTiers(env) {
 // ---- AroFlo (API v2, personal access token). Read only. T1 only. The token is the Worker secret AROFLO_TOKEN and is never returned. ----
 const AROFLO_BASE = "https://api.aroflo.com/v2";
 // One task from AroFlo by the number people see. From AroFlo's v2 spec: GET /tasks takes sortBy=jobnumber, ascending, page, limit (max 100) and each item carries jobNumber, id, client and location, so the list is read newest job number first until the number is found or passed. A project number is read from GET /projects (projectNumber), then its first task via /tasks?projectId. GET /tasks/{id} then gives the client full name (client.name) and the site (location).
-async function aroTaskByNumber(env, url, user, number) {
+async function aroTaskByNumber(env, url, user, number, cache) {
   if (!env.AROFLO_TOKEN) return { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker." };
+  // With a cache, the same list page asked for twice in one call is read from AroFlo once.
+  const arofloGet = cache ? async (e, path) => { if (!cache.has(path)) cache.set(path, await arofloGetRaw(e, path)); return cache.get(path); } : arofloGetRaw;
   const want = parseInt(String(number).replace(/^P/i, ""), 10);
   const isP = /^P/i.test(String(number));
   const steps = [];
@@ -3501,9 +3503,10 @@ async function aroTaskByNumber(env, url, user, number) {
   const t = g.json, loc = t.location || {};
   const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
   const address = [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(t.locationText || "").trim();
-  return { ok: true, id: tid, client: String(t.client && t.client.name || "").slice(0, 160), address: address.slice(0, 300), taskName: String(t.name || "").slice(0, 200), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " ") };
+  return { ok: true, id: tid, client: String(t.client && t.client.name || "").slice(0, 160), address: address.slice(0, 300), taskName: String(t.name || "").slice(0, 200), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " "), statusName: String(t.status || "").replace(/_/g, " ").slice(0, 60), substatusName: String(t.substatus && t.substatus.name || "").slice(0, 60) };
 }
-async function arofloGet(env, path) {
+async function arofloGet(env, path) { return arofloGetRaw(env, path); }
+async function arofloGetRaw(env, path) {
   const res = await fetch(AROFLO_BASE + path, { method: "GET", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json" } });
   const text = await res.text();
   let json;
@@ -9806,6 +9809,35 @@ async function supportRoutes(request, env, user, url) {
     if (!t.ok || !t.address) return reply(env, 200, { ok: false, error: t.ok ? "AroFlo sent no location for that job." : t.error, worker: WORKER_BUILD });
     return reply(env, 200, { ok: true, location: t.address, client: t.client, worker: WORKER_BUILD });
   }
+  if (url.pathname === "/api/support/recycled/sync" && request.method === "GET") {
+    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    await settingsTable(env);
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
+    let jobs = null;
+    try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
+    if (!Array.isArray(jobs)) jobs = SUPPORT_RECYCLED_SEED;
+    const only = String(url.searchParams.get("id") || "");
+    // Each stage that has an AroFlo task number is read live from AroFlo and its status and substatus are written into the card. Nothing is guessed: a number AroFlo cannot find leaves the status empty and says why.
+    const cache = new Map(), found = new Map();
+    const now = new Date().toISOString();
+    let reads = 0, firstError = "";
+    for (const j of jobs) {
+      if (only && j.id !== only) continue;
+      for (const k of ["r1", "r2", "r3"]) {
+        const x = j[k];
+        const num = String(x && x.t || "").trim();
+        if (!x || !num) continue;
+        if (!/^\d{1,9}$/.test(num)) { x.st = ""; x.ss = ""; x.sa = now; x.se = "The AroFlo task number must be digits only."; continue; }
+        if (reads >= 40) break;
+        if (!found.has(num)) { reads++; found.set(num, await aroTaskByNumber(env, url, user, num, cache)); }
+        const r = found.get(num);
+        if (r.ok) { x.st = r.statusName || ""; x.ss = r.substatusName || ""; x.sa = now; x.se = ""; }
+        else { x.sa = now; x.se = String(r.error || "AroFlo could not be read.").slice(0, 200); if (!firstError) firstError = x.se; }
+      }
+    }
+    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(jobs), user.name || "").run();
+    return reply(env, 200, { ok: true, jobs, reads, error: firstError, worker: WORKER_BUILD });
+  }
   if (url.pathname !== "/api/support/recycled") return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
   await settingsTable(env);
@@ -9823,7 +9855,7 @@ async function supportRoutes(request, env, user, url) {
     if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
     const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
     const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
-    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60) });
+    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60), ss: String(x.ss || "").slice(0, 60), sa: String(x.sa || "").slice(0, 30), se: String(x.se || "").slice(0, 200) });
     const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3) }));
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
     return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });

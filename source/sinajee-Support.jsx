@@ -139,6 +139,11 @@ const SX_CSS = `
 .sx .note.red{color:#ff8a80}
 .sx .addr{font-size:15px;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
 .sx .rowline{display:flex;gap:8px;flex-wrap:wrap}
+.sx .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.sx .quad .field{min-width:110px}
+@media (max-width:820px){.sx .quad{grid-template-columns:minmax(0,1fr)}}
+.sx .missing{font-size:12px;color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+.sx .inp.ro{opacity:1;color:#cfd0d6;background:#202125}
 .sx .rowline.m{margin-top:10px}
 .sx .field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:160px}
 .sx .field span{font-size:12px;color:var(--muted)}
@@ -193,6 +198,16 @@ function SaveText({ label, value, onSave, placeholder, disabled, maxLength }) {
   ] });
 }
 
+// A field that only shows what AroFlo sent. It cannot be typed in.
+function ROField({ label, value, placeholder }) {
+  return jsxs("label", { className: "field", children: [
+    jsx("span", { children: label }),
+    jsx("input", { className: "inp ro", "aria-label": label, value: value || "", placeholder: placeholder || "", readOnly: true, tabIndex: -1 })
+  ] });
+}
+// How many details are still empty on a property: BPC, consent, house connect, and the AroFlo task number of each of the three stages.
+const supportGaps = (j) => ["bpc", "consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + STAGES.filter(([k]) => !String((j[k] || {}).t || "").trim()).length;
+
 const card = (title, iconName, children, key, extra) => jsxs("section", { className: `card surface${extra ? " " + extra : ""}`, "aria-label": title, children: [
   jsx("div", { className: "card-heading", children: jsx("div", { className: "heading-label", children: [iconName ? sxIcon(iconName) : null, jsx("h2", { children: title })] }) }),
   jsx("div", { className: "card-rows", children })
@@ -219,14 +234,29 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
     if (payfin) return;
     profileApi("/api/support/recycled").then((j) => { if (j && j.ok) setJobs(j.jobs); else setErr(String(j && j.error || "Support could not be read.")); }).catch((e) => setErr(String(e && e.message || "Support could not be read.")));
   }, []);
-  const save = (next) => {
+  const [gapsOnly, setGapsOnly] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  // Reads the live AroFlo status of every stage that has a task number (or just the open property) and writes it into the cards. Only the AroFlo fields are taken over, so nothing typed meanwhile is lost.
+  const syncAro = (id) => {
+    setSyncing(true);
+    profileApi("/api/support/recycled/sync" + (id ? "?id=" + encodeURIComponent(id) : "")).then((j) => {
+      if (j && j.ok && Array.isArray(j.jobs)) {
+        const by = {}; j.jobs.forEach((x) => { by[x.id] = x; });
+        setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x }; ["r1", "r2", "r3"].forEach((k) => { m[k] = { ...x[k], st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "" }; }); return m; }) : cur);
+        setErr(j.error ? "AroFlo: " + j.error : "");
+      } else setErr("AroFlo: " + String(j && j.error || "the status could not be read."));
+    }).catch((e) => setErr("AroFlo: " + String(e && e.message || "the status could not be read."))).finally(() => setSyncing(false));
+  };
+  const syncKey = view === "recycled" && jobs ? (openId || "all") : "";
+  useEffect(() => { if (syncKey) syncAro(syncKey === "all" ? "" : syncKey); }, [syncKey]);
+  const save = (next, after) => {
     const before = jobs;
     setJobs(next);
     setBusy(true);
-    profileApi("/api/support/recycled", { method: "PUT", body: JSON.stringify({ jobs: next }) }).then((j) => { if (j && j.ok) setErr(""); else { setJobs(before); setErr(String(j && j.error || "That did not save.")); } }).catch((e) => { setJobs(before); setErr(String(e && e.message || "That did not save.")); }).finally(() => setBusy(false));
+    profileApi("/api/support/recycled", { method: "PUT", body: JSON.stringify({ jobs: next }) }).then((j) => { if (j && j.ok) { setErr(""); if (after) after(); } else { setJobs(before); setErr(String(j && j.error || "That did not save.")); } }).catch((e) => { setJobs(before); setErr(String(e && e.message || "That did not save.")); }).finally(() => setBusy(false));
   };
   const setJob = (id, patch) => save(jobs.map((j) => j.id === id ? { ...j, ...patch } : j));
-  const setStage = (id, k, patch) => save(jobs.map((j) => j.id === id ? { ...j, [k]: { ...j[k], ...patch } } : j));
+  const setStage = (id, k, patch, after) => save(jobs.map((j) => j.id === id ? { ...j, [k]: { ...j[k], ...patch } } : j), after);
   const addJob = () => {
     const address = adding.address.trim();
     if (!address) return;
@@ -288,10 +318,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
       const st = j[k] || { s: "" };
       return card(`${label} ${name}`, "checklist", [
         jsxs("div", { className: "rowline", children: [
-          jsx(SaveText, { label: "AroFlo task number", value: st.t, disabled: busy, onSave: (v) => setStage(j.id, k, { t: v }) }),
-          jsx(SaveText, { label: "AroFlo status", value: st.st, disabled: busy, maxLength: 60, onSave: (v) => setStage(j.id, k, { st: v }) })
-        ] }, "a"),
-        jsxs("div", { className: "rowline m", children: [
+          jsx(SaveText, { label: "AroFlo task number", value: st.t, disabled: busy, onSave: (v) => setStage(j.id, k, { t: v, st: "", ss: "", sa: "", se: "" }, () => { if (v) syncAro(j.id); }) }),
           jsxs("label", { className: "field", children: [
             jsx("span", { children: `${label} inspection` }),
             jsxs("select", { className: "inp", "aria-label": `${label} inspection`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), children: [
@@ -304,41 +331,51 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
             jsx("span", { children: "Booked for" }),
             jsx("input", { className: "inp", type: "date", "aria-label": `${label} booked date`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }) })
           ] }) : null
-        ] }, "b")
+        ] }, "a"),
+        jsxs("div", { className: "rowline m", children: [
+          jsx(ROField, { label: "AroFlo status", value: st.st, placeholder: st.t ? (syncing ? "Reading AroFlo" : "") : "Needs a task number" }),
+          jsx(ROField, { label: "AroFlo substatus", value: st.ss })
+        ] }, "b"),
+        st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null
       ], k);
     };
     return shell(jsxs("div", { children: [
       pageHead("Recycled Water", () => setOpenId(null)),
       jsxs("div", { className: "stack", children: [
         jsx("section", { className: "card surface", children: jsx("div", { className: "addr", children: j.address }) }),
-        card("The Numbers", "checklist", [
-          jsxs("div", { className: "rowline", children: [
-            jsx(SaveText, { label: "AroFlo job or project number", value: j.pn, disabled: busy, onSave: (v) => { if (!v.trim()) { setJob(j.id, { pn: "" }); return; } profileApi("/api/support/location?number=" + encodeURIComponent(v.trim())).then((r) => { if (r && r.ok && r.location) { setErr(""); setJob(j.id, { pn: v, address: r.location }); } else { setJob(j.id, { pn: v }); setErr(String(r && r.error || "AroFlo could not be read.") + (r && r.keys && r.keys.length ? " Location fields sent: " + r.keys.slice(0, 6).join("; ") : "")); } }).catch((e) => { setJob(j.id, { pn: v }); setErr(String(e && e.message || "AroFlo could not be read.")); }); } }),
-            jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
-            jsx(SaveText, { label: "Consent number", value: j.consent, disabled: busy, onSave: (v) => setJob(j.id, { consent: v }) })
-          ] }, "a"),
-          jsxs("div", { className: "rowline m", children: [
-            jsx(SaveText, { label: "House connect number", value: j.hc, disabled: busy, onSave: (v) => setJob(j.id, { hc: v }) }),
-            jsx(SaveText, { label: "Client", value: j.client, disabled: busy, maxLength: 80, onSave: (v) => setJob(j.id, { client: v }) })
-          ] }, "b"),
-          j.ug || j.ref1 || j.ref2 ? jsx("p", { className: "note", style: { marginTop: 8 }, children: [j.ref1, j.ref2, j.ug ? `Ugs ${fmtDMY(parseISO(j.ug))}` : ""].filter(Boolean).join(", ") }, "c") : null
-        ], "numbers"),
-        ...STAGES.map(stageCard)
+        jsxs("div", { className: "quad", children: [
+          card("The Numbers", "checklist", [
+            jsxs("div", { className: "rowline", children: [
+              jsx(SaveText, { label: "BPC certificate number", value: j.bpc, disabled: busy, onSave: (v) => setJob(j.id, { bpc: v }) }),
+              jsx(SaveText, { label: "Consent number", value: j.consent, disabled: busy, onSave: (v) => setJob(j.id, { consent: v }) }),
+              jsx(SaveText, { label: "House connect number", value: j.hc, disabled: busy, onSave: (v) => setJob(j.id, { hc: v }) })
+            ] }, "a"),
+            jsxs("div", { className: "rowline m", children: [
+              jsx(SaveText, { label: "Client", value: j.client, disabled: busy, maxLength: 80, onSave: (v) => setJob(j.id, { client: v }) })
+            ] }, "b"),
+            j.ug || j.ref1 || j.ref2 ? jsx("p", { className: "note", style: { marginTop: 8 }, children: [j.ref1, j.ref2, j.ug ? `Ugs ${fmtDMY(parseISO(j.ug))}` : ""].filter(Boolean).join(", ") }, "c") : null
+          ], "numbers"),
+          ...STAGES.map(stageCard)
+        ] })
+
       ] })
     ] }));
   }
   if (view === "recycled") {
     const FILTERS = [["waitR1", "Waiting for R1"], ["waitR2", "Waiting for R2"], ["waitR3", "Waiting for R3"], ["booked", "Booked"], ["done", "Done"]];
-    const rows = placed.filter((x) => x.p.key === filter);
+    const inPlace = placed.filter((x) => x.p.key === filter);
+    const gapRows = inPlace.filter((x) => supportGaps(x.j) > 0);
+    const rows = gapsOnly ? gapRows : inPlace;
     const field = { className: "inp" };
     return shell(jsxs("div", { children: [
       pageHead("Recycled Water", goHome),
       jsxs("div", { className: "stack", children: [
-        card("Where They Sit", "resources", jsx("div", { className: "chips", style: { marginTop: 0 }, children: FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))) }), "sit"),
+        card("Where They Sit", "resources", jsx("div", { className: "chips", style: { marginTop: 0 }, children: [...FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))), chip(gapsOnly, `Only with gaps (${gapRows.length})`, () => setGapsOnly(!gapsOnly))] }), "sit"),
         !jobs ? jsx("p", { className: "note", children: "Loading." }, "load") : rows.length === 0 ? jsx("p", { className: "note", children: "Nothing here." }, "none") : null,
         ...rows.map(({ j }) => jsx("button", { type: "button", className: "jobrow surface", onClick: () => setOpenId(j.id), "aria-label": `Open ${j.address}`, children: [
           jsx("div", { style: { display: "flex", gap: 4, flexShrink: 0 }, children: STAGES.map(([k, label]) => { const sv = (j[k] || {}).s; return jsx("div", { className: `stagebox${sv === "done" ? " done" : sv === "booked" ? " booked" : ""}`, children: label }, k); }) }),
           jsx("div", { className: "addr", style: { flexGrow: 1, minWidth: 0 }, children: j.address }),
+          supportGaps(j) > 0 ? jsxs("span", { className: "missing", children: [sxIcon("checklist"), `${supportGaps(j)} missing`] }) : null,
           jsx("span", { className: "chev", children: sxIcon("arrow") })
         ] }, j.id)),
         card("Add A Property", "plus", [
