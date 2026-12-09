@@ -388,11 +388,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar }) {
       jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
     ] })
   ] });
-  const updates = jsxs("section", { className: "updates surface light", "aria-label": "Company Updates", children: [
+  const updates = jsxs("section", { className: "updates surface", "aria-label": "Company Updates", children: [
     jsxs("div", { className: "card-heading", children: [heading("Company Updates", sxIcon("news")), rowBtn("Company Updates", ["View all ", sxIcon("arrow")], "text-action")] }),
     jsx("div", { className: "card-rows", children: SX_UPDATES.map(([l, s, t]) => rowBtn(l, [jsx("span", { className: "update-dot" }, "d"), jsxs("span", { className: "row-copy", children: [jsx("strong", { children: l }), jsx("small", { children: s })] }, "c"), jsx("span", { className: "row-time", children: t }, "t")], "update-row")) })
   ] });
-  const keyDates = jsxs("section", { className: "dates surface light", "aria-label": "Key Dates", children: [
+  const keyDates = jsxs("section", { className: "dates surface", "aria-label": "Key Dates", children: [
     jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), rowBtn("Calendar", ["View Calendar ", sxIcon("arrow")], "text-action")] }),
     jsx("div", { className: "card-rows", children: SX_DATES.map(([d, m, l, t]) => rowBtn(l, [jsxs("span", { className: "date-badge", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }, "b"), jsxs("span", { children: [jsx("strong", { children: l }), jsx("small", { children: t })] }, "c"), sxIcon("arrow")], "date-row")) })
   ] });
