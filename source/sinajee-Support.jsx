@@ -199,6 +199,7 @@ function SaveText({ label, value, onSave, placeholder, disabled, maxLength }) {
 }
 
 // A field that only shows what AroFlo sent. It cannot be typed in.
+const properCaseText = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 function ROField({ label, value, placeholder }) {
   return jsxs("label", { className: "field", children: [
     jsx("span", { children: label }),
@@ -341,8 +342,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
           ] }) : null
         ] }, "a"),
         jsxs("div", { className: "rowline m", children: [
-          jsx(ROField, { label: "AroFlo Status", value: st.st, placeholder: syncing && !st.sa ? "Reading AroFlo" : "" }),
-          jsx(ROField, { label: "AroFlo Substatus", value: st.ss })
+          jsx(ROField, { label: "AroFlo Status", value: properCaseText(st.st), placeholder: syncing && !st.sa ? "Reading AroFlo" : "" }),
+          jsx(ROField, { label: "AroFlo Substatus", value: properCaseText(st.ss) })
         ] }, "b"),
         st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null
       ], k);

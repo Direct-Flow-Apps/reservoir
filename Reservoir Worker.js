@@ -9828,7 +9828,8 @@ async function supportRoutes(request, env, user, url) {
     const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean).map((w) => abbr[w] || w).join(" ");
     const keyOf = (addr) => norm(String(addr || "").replace(/\([^)]*\)/g, " ").split(",")[0]);
     const fits = (key, text) => (" " + norm(text) + " ").includes(" " + key + " ");
-    const STAGE_RE = { r1: /under\s*-?\s*ground/i, r2: /rough\s*-?\s*in/i, r3: /fit\s*-?\s*off|appliance/i };
+    const properCase = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    const STAGE_RE = { r1: /under\s*-?\s*ground/i, r2: /rough\s*-?\s*in/i, r3: /fit\s*-?\s*off/i };
     const findProject = async (j) => {
       const key = keyOf(j.address);
       if (!key || key.split(" ").length < 2) return { error: "The address has no street to search AroFlo with." };
@@ -9877,7 +9878,7 @@ async function supportRoutes(request, env, user, url) {
       for (const it of (tk.json && Array.isArray(tk.json.items) ? tk.json.items : [])) {
         let t = it;
         if (t.name === undefined || t.status === undefined) { const d = await get(`/tasks/${encodeURIComponent(it.id)}`); if (limited) return false; if (d.ok && d.json) t = d.json; }
-        tasks.push({ number: String(t.jobNumber ?? it.jobNumber ?? ""), name: String(t.name || ""), st: String(t.status || "").replace(/_/g, " ").slice(0, 60), ss: String(t.substatus && t.substatus.name || "").slice(0, 60) });
+        tasks.push({ number: String(t.jobNumber ?? it.jobNumber ?? ""), name: String(t.name || ""), st: properCase(String(t.status || "").replace(/_/g, " ")).slice(0, 60), ss: properCase(String(t.substatus && t.substatus.name || "")).slice(0, 60) });
       }
       j.ap = pr.id; j.pn = pr.number; j.ae = ""; j.ja = now;
       if (pr.client) j.client = pr.client.slice(0, 80);
