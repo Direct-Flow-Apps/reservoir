@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.09-v3
+// sinajee-Weir-2026.12.09-v4
+// log sinajee-Weir-2026.12.09-v4: Weir replaces the Plumbhaus signature banner with the sender avatar
 // log sinajee-Weir-2026.12.09-v3: Weir hides inline pictures in emails from Plumbhaus so the signature banner is gone and the avatar shows
 // log sinajee-Weir-2026.12.09-v2: Weir hides inline pictures in emails from Plumbhaus so the signature banner is gone and the avatar shows
 // log sinajee-Weir-2026.12.09-v1: Weir move to mailbox button removed; supplier invoices and credits lines show Invoice or Credit after the supplier name
@@ -185,9 +186,17 @@ function mailSize(n) {
 var MAIL_ADDRESS = { tayler: "tayler@directflow.com.au", jobs: "dfpjobs@directflow.com.au", maintenance: "maintenance@directflow.com.au", accounts: "accounts@directflow.com.au" };
 
 // The email body in a locked frame: no scripts, nothing sent out except the pictures the email itself carries, links open in a new tab.
-function mailFrameDoc(html, hidePics) {
+function mailFrameDoc(html, hidePics, pic) {
+  if (hidePics) {
+    try {
+      const d = new DOMParser().parseFromString(String(html || ""), "text/html");
+      const imgs = Array.from(d.querySelectorAll("img"));
+      imgs.forEach((im, i) => { if (i === 0 && pic) { im.setAttribute("src", pic); im.removeAttribute("srcset"); im.removeAttribute("width"); im.removeAttribute("height"); im.setAttribute("data-av", "1"); } else im.remove(); });
+      html = d.body ? d.body.innerHTML : html;
+    } catch (e) { /* the style rule below still hides the pictures */ }
+  }
   const csp = "default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}${hidePics ? "img{display:none!important}" : ""}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}${hidePics ? "img:not([data-av]){display:none!important}img[data-av]{width:46px!important;height:46px!important;border-radius:10px;object-fit:contain;display:block}" : ""}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
@@ -1882,6 +1891,10 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const fromName = ok && res.from ? res.from.name || res.from.address || "" : "";
   const vmOpen = useMxVm(ok && res.from ? res.from.address : "", ok ? res.subject : "", box);
   const conHit = useMxContact(ok && res.from ? res.from.address : "", box);
+  // Emails from Plumbhaus carry a huge signature banner. It is replaced by the sender's avatar, the same picture as in the header card.
+  const sigHide = ok && /plumbhaus/i.test(String((res.from && res.from.address) || "") + " " + String((res.from && res.from.name) || ""));
+  const [sigPic, setSigPic] = useState("");
+  useEffect(() => { let live = true; setSigPic(""); if (sigHide && res.from && res.from.address) mailApi.senderPhoto(box, res.from.address).then((u) => { if (live && u) setSigPic(u); }).catch(() => {}); return () => { live = false; }; }, [sigHide, box, res && res.from && res.from.address]);
   const [whoMenu, setWhoMenu] = useState(null);
   const sub = ok ? [["Subject", vmOpen || "No subject"]] : [];
   const shortWho = (p) => p ? p.name || p.address || "" : "";
@@ -1977,7 +1990,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
       ] })
     ] }) }, "files"),
     odOpen && res && res.attachments && res.attachments.length ? jsx(MxSaveOneDrive, { box, msgId, atts: res.attachments, onClose: () => setOdOpen(false) }, "odp") : null,
-    ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body, /plumbhaus/i.test(String((res.from && res.from.address) || "") + " " + String((res.from && res.from.name) || ""))), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
+    ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body, sigHide, sigPic), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
 
   ] });
 }
