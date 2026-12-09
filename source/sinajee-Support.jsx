@@ -175,6 +175,8 @@ const L_Tasks = ({ strokeWidth = 1.2 }) => jsxs("svg", { className: "sxi", viewB
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
 const APP_STAGE = ["r4", "", "Appliances"];
+// The four stage cards. The inspection shown on a card is the AroFlo task named R1, R2 or R3: R1 sits on Undergrounds, R2 on Rough In, and R3 on Appliances (it is booked with the appliances visit). Fit Off has none.
+const CARDS = [["r1", "Undergrounds", ["r1", "R1"]], ["r2", "Rough In", ["r2", "R2"]], ["r3", "Fit Off", null], ["r4", "Appliances", ["r3", "R3"]]];
 const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
 const SX_UPDATES = [["System Upgrade This Weekend", "Access May Be Limited", "Today"], ["Policy Review", "Safety And Compliance", "2 Days Ago"]];
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
@@ -202,14 +204,14 @@ function SaveText({ label, value, onSave, placeholder, disabled, maxLength }) {
 
 // A field that only shows what AroFlo sent. It cannot be typed in.
 const properCaseText = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-function ROField({ label, value, placeholder }) {
+function ROField({ label, value, placeholder, aria }) {
   return jsxs("label", { className: "field", children: [
     jsx("span", { children: label }),
-    jsx("input", { className: "inp ro", "aria-label": label, value: value || "", placeholder: placeholder || "", readOnly: true, tabIndex: -1 })
+    jsx("input", { className: "inp ro", "aria-label": typeof label === "string" ? label : aria, value: value || "", placeholder: placeholder || "", readOnly: true, tabIndex: -1 })
   ] });
 }
 // How many details are still empty on a property: BPC, consent, house connect, and the AroFlo task number of each of the three stages.
-const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [...STAGES, APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length;
+const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [...STAGES, APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length + ["r1", "r2", "r3"].filter((k) => !String((j[k] || {}).it || "").trim()).length;
 
 const card = (title, iconName, children, key, extra) => jsxs("section", { className: `card surface${extra ? " " + extra : ""}`, "aria-label": title, children: [
   jsx("div", { className: "card-heading", children: jsx("div", { className: "heading-label", children: [iconName ? sxIcon(iconName) : null, jsx("h2", { children: title })] }) }),
@@ -242,7 +244,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   // Every property is looked up in AroFlo by its address and every field on its screens is filled from there. One property when its screen is open, or the whole list in rounds. Only the AroFlo fields are taken over, so the inspection choices made meanwhile are never lost.
   const mergeAro = (rows) => {
     const by = {}; rows.forEach((x) => { by[x.id] = x; });
-    setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3", "r4"].forEach((k) => { m[k] = { ...x[k], t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "" }; }); return m; }) : cur);
+    setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3", "r4"].forEach((k) => { m[k] = { ...x[k], it: (n[k] || {}).it || "", ist: (n[k] || {}).ist || "", isd: (n[k] || {}).isd || "", ie: (n[k] || {}).ie || "", t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "" }; }); return m; }) : cur);
   };
   const syncAro = async (id) => {
     setSyncing(true);
@@ -325,29 +327,23 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const openJob = openId ? list.find((x) => x.id === openId) : null;
   if (view === "recycled" && openJob) {
     const j = openJob;
-    const stageCard = ([k, label, name]) => {
+    const stageCard = ([k, name, insp]) => {
       const st = j[k] || { s: "" };
-      return card(label ? `${label} ${name}` : name, "checklist", [
+      const ix = insp ? (j[insp[0]] || {}) : null;
+      const read = !!j.ja;
+      const head = insp ? [`${insp[1]} Inspection`, read ? (ix.it ? ` (${ix.it})` : jsx("span", { style: { color: "var(--accent)" }, children: " (Missing)" })) : ""] : null;
+      return card(name, "checklist", [
         jsxs("div", { className: "rowline", children: [
-          jsx(ROField, { label: "AroFlo Task Number", value: st.t, placeholder: syncing ? "Reading AroFlo" : "" }),
-          !label ? null : jsxs("label", { className: "field", children: [
-            jsx("span", { children: `${label} Inspection` }),
-            jsxs("select", { className: "inp", "aria-label": `${label} Inspection`, value: st.s || "", disabled: busy, onChange: (e) => setStage(j.id, k, { s: e.target.value, d: e.target.value === "booked" ? st.d || "" : "" }), children: [
-              jsx("option", { value: "", children: "Not Booked" }),
-              jsx("option", { value: "booked", children: "Booked" }),
-              jsx("option", { value: "done", children: "Done" })
-            ] })
-          ] }),
-          label && st.s === "booked" ? jsxs("label", { className: "field", children: [
-            jsx("span", { children: "Booked For" }),
-            jsx("input", { className: "inp", type: "date", "aria-label": `${label} booked date`, value: st.d || "", disabled: busy, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => setStage(j.id, k, { d: e.target.value }) })
-          ] }) : null
-        ] }, "a"),
-        jsxs("div", { className: "rowline m", children: [
+          jsx(ROField, { label: "AroFlo Task", value: st.t, placeholder: syncing ? "Reading AroFlo" : "" }),
           jsx(ROField, { label: "AroFlo Status", value: properCaseText(st.st), placeholder: syncing && !st.sa ? "Reading AroFlo" : "" }),
           jsx(ROField, { label: "AroFlo Substatus", value: properCaseText(st.ss) })
-        ] }, "b"),
-        st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null
+        ] }, "a"),
+        insp ? jsxs("div", { className: "rowline m", children: [
+          jsx(ROField, { label: head, aria: `${insp[1]} Inspection`, value: properCaseText(ix.ist) }),
+          jsx(ROField, { label: "Scheduled For", value: ix.isd ? fmtDMY(parseISO(ix.isd)) : "" })
+        ] }, "b") : null,
+        st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null,
+        ix && ix.ie ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: ix.ie }, "i") : null
       ], k);
     };
     return shell(jsxs("div", { children: [
@@ -362,7 +358,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
               jsx(ROField, { label: "HC/PS Number", value: j.hc })
             ] }, "a")
           ], "numbers", "wide"),
-          ...[...STAGES, APP_STAGE].map(stageCard)
+          ...CARDS.map(stageCard)
         ] })
 
       ] })
