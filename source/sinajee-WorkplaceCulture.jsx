@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.07-v5
+// sinajee-WorkplaceCulture-2026.12.09-v1
+// log sinajee-WorkplaceCulture-2026.12.09-v1: Access and Hours tiles moved from Workplace Culture to Business Home Team Requests
 // log sinajee-WorkplaceCulture-2026.12.07-v5: Material Order tile on Operations home, Future Leave card
 // log sinajee-WorkplaceCulture-2026.12.07-v4: Future Leave card
 // log sinajee-WorkplaceCulture-2026.12.07-v3: Upcoming is one Future Leave card in leave date order, History groups by leave date
@@ -1010,7 +1011,7 @@ function IncentivesScreen({ onBack }) {
 
 function CultureHome({ onPick, onBack, counts = {} }) {
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
-  const culture = [...PEOPLE_CULTURE_TILES.slice(0, 3), PEOPLE_CULTURE_TILES.find((t) => t.id === "accessadmin") || { id: "cblank1", blank: true }, { id: "cblank2", blank: true }, ...PEOPLE_CULTURE_TILES.slice(3).filter((t) => t.id !== "accessadmin")];
+  const culture = PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours");
   return jsx(RxDAccentCtx.Provider, { value: RXD_CULT_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Workplace\n*Culture*", children: [
     jsx(RxDCard, { label: "People", headline: "Workplace *Culture*", pad: padC, children: jsx(RxDGrid, { cols: 4, quiet: true, children: PeopleTiles({ tiles: culture, counts, onPick }) }) }),
     jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "HR", headline: "Team *Changes*", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 4, quiet: true, children: PeopleTiles({ tiles: PEOPLE_CHANGES_TILES, counts, onPick }) }) })
