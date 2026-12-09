@@ -38,7 +38,7 @@ const SX_CSS = `
 .sx .surface{background:linear-gradient(145deg,#2c2d32,#1e1f23 83%);border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
 .sx .light{background:linear-gradient(140deg,#f9f9f9,#ebebee);color:var(--dark-text);border-color:#dedee1}
 .sx .topbar,.sx .topnav{display:flex;align-items:center;background:linear-gradient(145deg,#222326,#16171a)}
-.sx .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 4px 17px}
+.sx .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px}
 .sx .launcher{display:grid;place-items:center;padding:5px 25px 5px 4px;border-right:1px solid #44454b}
 .sx .launcher img{width:34px;height:34px;border-radius:8px;display:block}
 .sx .brand{font-size:clamp(18px,2.1vw,29px);white-space:nowrap;margin-right:auto;letter-spacing:-.035em}
@@ -48,7 +48,7 @@ const SX_CSS = `
 .sx .notification{position:relative;padding:6px;display:grid;place-items:center}
 .sx .notification .badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:#1a0d03;font-size:11px;line-height:18px;text-align:center}
 .sx .profile{width:38px;height:38px;flex:none;border-radius:50%;background:#5c6070;display:grid;place-items:center;font-size:14px}
-.sx .navwrap{position:relative;margin:0 15px 30px}
+.sx .navwrap{position:relative;margin:0 0 34px}
 .sx .topnav{justify-content:space-between;gap:5px;min-height:55px;padding:7px 2.4%}
 .sx .topnav button{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;padding:5px 9px;min-width:0;font-size:15px;white-space:nowrap}
 .sx .topnav button:not(.selected):hover{background:#393a3f}
@@ -58,9 +58,12 @@ const SX_CSS = `
 .sx .morerow:hover:not(:disabled){background:#393a3f}
 .sx .morerow:disabled{opacity:.7}
 .sx .desktop-main,.sx .desktop-secondary{display:grid;gap:15px;align-items:start}
-.sx .desktop-main{grid-template-columns:minmax(0,39fr) minmax(0,32.5fr) minmax(0,26fr)}
+.sx .desktop-main{grid-template-columns:minmax(0,39fr) minmax(0,32.5fr) minmax(0,26fr);align-items:stretch}
+.sx .desktop-main>.column{grid-template-rows:auto 1fr}
+.sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:100%}
+.sx .shortcuts{grid-auto-rows:1fr}
 .sx .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
-.sx .column{display:grid;gap:12px;min-width:0}
+.sx .column{display:grid;gap:15px;min-width:0}
 .sx .welcome{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:98px;padding:17px 17px 17px 19px}
 .sx .welcome>div{padding-left:15px;border-left:3px solid var(--accent)}
 .sx .welcome p{color:#34353a;margin-top:6px;font-size:14px;line-height:1.35}
@@ -152,7 +155,7 @@ const SX_CSS = `
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
 const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
-const SX_UPDATES = [["System upgrade this weekend", "Access may be limited", "Today"], ["Policy review", "Safety and Compliance", "2 days ago"], ["Team meeting", "Operations update", "3 days ago"]];
+const SX_UPDATES = [["System upgrade this weekend", "Access may be limited", "Today"], ["Policy review", "Safety and Compliance", "2 days ago"]];
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 am"], ["15", "Nov", "Training Session", "1:00 pm"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_QUICK = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_RES = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Tools", "tools"]];
@@ -397,9 +400,9 @@ function SupportScreen({ onBack, nav, bell, onAvatar }) {
     jsxs("div", { className: "desktop-main", children: [
       jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": "Support", children: [...tiles.map(tileEl), blankTile(1), blankTile(2), blankTile(3)] })] }),
       jsxs("div", { className: "column", children: [tasks, updates] }),
-      keyDates
-    ] }),
-    jsxs("div", { className: "desktop-secondary", children: [quick, resources, help] })
+      keyDates,
+      quick, resources, help
+    ] })
   ] }));
 }
 
