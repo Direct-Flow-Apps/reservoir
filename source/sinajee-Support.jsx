@@ -7,6 +7,7 @@ import { ChevronRight as L_ChevronRight } from "lucide-react";
 import { RSV } from "./sinajee-Core.jsx";
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
+const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
 const small = { fontSize: 12, color: RXD.grey, lineHeight: 1.25, marginTop: 3, overflowWrap: "anywhere" };
 
 // Where a property sits: the first inspection not done yet, and whether it is booked. A property is in one place at a time.
@@ -36,6 +37,7 @@ function SupportScreen({ onBack }) {
   const [view, setView] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [filter, setFilter] = useState("waitR1");
+  const [npOpen, setNpOpen] = useState(false);
   const [adding, setAdding] = useState({ address: "", client: "", bpc: "" });
   useEffect(() => {
     profileApi("/api/support/recycled").then((j) => { if (j && j.ok) setJobs(j.jobs); else setErr(String(j && j.error || "Support could not be read.")); }).catch((e) => setErr(String(e && e.message || "Support could not be read.")));
@@ -144,6 +146,28 @@ function SupportScreen({ onBack }) {
       ] })
     ] });
   }
+  if (view === "newprojects" && npOpen) {
+    const folder = (label, headline, note) => jsxs(RxDCard, { label, headline, children: [jsx("div", { style: small, children: note })] }, label);
+    return jsxs(RxDPage, { onBack: () => setNpOpen(false), headline: "New\n*Project*", children: [
+      jsx(RxDCard, { dark: true, noRule: true, pad: "12px 18px", children: jsxs("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, letterSpacing: "-0.02em", color: RXD.pale, lineHeight: 1.2, overflowWrap: "anywhere" }, children: [NP_SAMPLE.builder, jsx("br", {}), NP_SAMPLE.address] }) }),
+      folder("POs", "The *POs*", "Nothing here yet. Purchase orders with prices will be kept here."),
+      folder("Documents", "The *Documents*", "Nothing here yet. Plans, colours and other documents the team can read, and the No Prices copies of each PO, will be kept here."),
+      folder("Summary", "The *Summary*", "Nothing here yet. The consent to connect and the plumbing summary of the job will show here.")
+    ] });
+  }
+  if (view === "newprojects") {
+    return jsxs(RxDPage, { onBack: () => setView(null), headline: "New\n*Projects*", children: [
+      jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setNpOpen(true), children: [
+        jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+          jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
+            jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.25, overflowWrap: "anywhere" }, children: `${NP_SAMPLE.builder} (sample)` }),
+            jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, marginTop: 3, overflowWrap: "anywhere" }, children: NP_SAMPLE.address })
+          ] }),
+          jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setNpOpen(true), aria: `Open ${NP_SAMPLE.address}` })
+        ] })
+      ] })
+    ] });
+  }
   if (view === "certs") {
     return jsxs(RxDPage, { onBack: () => setView(null), headline: "Compliance\n*Certificates*", children: [
       jsxs(RxDCard, { label: "Fit Offs", headline: "To *Issue*", children: [jsx("div", { style: small, children: "Nothing here yet. Jobs will appear once a Fit Off goes to invoice." })] })
@@ -151,7 +175,7 @@ function SupportScreen({ onBack }) {
   }
   return jsxs(RxDPage, { home: wide, headline: "Support\n*Dashboard*", children: [
     err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-    jsxs("div", { style: { display: "flex", gap: 8 }, children: [widget("Recycled Water", open, false, () => setView("recycled"), "properties open"), widget("Compliance Certificates", 0, true, () => setView("certs"), "to issue"), widget("Coming Soon", 0, false, null, "")] })
+    jsxs("div", { style: { display: "flex", gap: 8 }, children: [widget("New Projects", 1, true, () => setView("newprojects"), "to load"), widget("Recycled Water", open, false, () => setView("recycled"), "properties open"), widget("Compliance Certificates", 0, false, () => setView("certs"), "to issue")] })
   ] });
 }
 
