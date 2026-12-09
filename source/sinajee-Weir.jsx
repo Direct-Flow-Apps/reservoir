@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.09-v5
+// sinajee-Weir-2026.12.09-v6
+// log sinajee-Weir-2026.12.09-v6: Weir email frame: pictures keep their set height so spacer pictures no longer stretch long emails
 // log sinajee-Weir-2026.12.09-v5: Weir signature avatar blocked by the email frame, blob pictures now allowed
 // log sinajee-Weir-2026.12.09-v4: Weir replaces the Plumbhaus signature banner with the sender avatar
 // log sinajee-Weir-2026.12.09-v3: Weir hides inline pictures in emails from Plumbhaus so the signature banner is gone and the avatar shows
@@ -197,7 +198,7 @@ function mailFrameDoc(html, hidePics, pic) {
     } catch (e) { /* the style rule below still hides the pictures */ }
   }
   const csp = "default-src 'none'; img-src https: http: data: blob:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important;height:auto!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}${hidePics ? "img:not([data-av]){display:none!important}img[data-av]{width:46px!important;height:46px!important;border-radius:10px;object-fit:contain;display:block}" : ""}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}${hidePics ? "img:not([data-av]){display:none!important}img[data-av]{width:46px!important;height:46px!important;border-radius:10px;object-fit:contain;display:block}" : ""}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
