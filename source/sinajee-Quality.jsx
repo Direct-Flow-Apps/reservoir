@@ -121,7 +121,9 @@ function QualityScreen({ onBack }) {
       !detailBusy && detail && detail.notes && detail.notes.length ? row("AroFlo Said", detail.notes.join(" ")) : null,
       row("Job Number", j.id),
       row("Client", d ? d.client : (detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
-      row("Status", statusLabel[j.status] || j.status),
+      row("Status", d ? d.aroStatus : (detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
+      row("Audit Status", statusLabel[j.status] || j.status),
+      row("Last Labour By", d && d.lastLabour ? `${d.lastLabour.who} on ${dm(d.lastLabour.when)}` : (d ? "No labour entered" : detailBusy ? "Reading AroFlo" : "Not available from AroFlo")),
       row("Moved To Invoice By", d && d.statusBy ? `${d.statusBy.who}${d.statusBy.when ? ` on ${dm(d.statusBy.when)}` : ""}` : (d ? "Not available from AroFlo" : detailBusy ? "Reading AroFlo" : "")),
       row("Found In AroFlo", j.found_at ? `${qcStamp(j.found_at)}${j.source === "manual" ? " (added by number)" : ""}` : ""),
       row("Audit Started", j.started_at ? `${qcStamp(j.started_at)}${j.started_by ? ` by ${j.started_by}` : ""}` : "")

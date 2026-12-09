@@ -853,7 +853,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w489";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w490";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3501,7 +3501,7 @@ async function aroTaskByNumber(env, url, user, number) {
   const t = g.json, loc = t.location || {};
   const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
   const address = [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(t.locationText || "").trim();
-  return { ok: true, id: tid, client: String(t.client && t.client.name || "").slice(0, 160), address: address.slice(0, 300), taskName: String(t.name || "").slice(0, 200), jobNumber: t.jobNumber };
+  return { ok: true, id: tid, client: String(t.client && t.client.name || "").slice(0, 160), address: address.slice(0, 300), taskName: String(t.name || "").slice(0, 200), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " ") };
 }
 async function arofloGet(env, path) {
   const res = await fetch(AROFLO_BASE + path, { method: "GET", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json" } });
@@ -10021,6 +10021,7 @@ async function qualityRoutes(request, env, user, url) {
       out.client = t.client;
       out.address = t.address;
       out.taskName = t.taskName;
+      out.aroStatus = t.status;
       // AroFlo allows at most 100 labour entries a page, so it is read a page at a time.
       let lab = { ok: true, status: 200, json: { items: [] } };
       for (let pg = 1; pg <= 10; pg++) {
@@ -10043,6 +10044,9 @@ async function qualityRoutes(request, env, user, url) {
         });
         out.labour = Object.values(by).map((g) => ({ ...g, entries: g.entries.sort((a, b2) => String(a.day).localeCompare(String(b2.day))) }));
         out.totalHours = Math.round(out.labour.reduce((n, g) => n + g.hours, 0) * 100) / 100;
+        // Not who changed the status (AroFlo does not say), only who has the latest labour entry on the task.
+        const lastE = lab.json.items.filter((x) => x && x.date && x.user).sort((x, y) => String(y.date).localeCompare(String(x.date)) || String(y.finishTime || "").localeCompare(String(x.finishTime || "")))[0];
+        if (lastE) out.lastLabour = { who: [lastE.user.givenName, lastE.user.familyName].filter(Boolean).join(" "), when: String(lastE.date).slice(0, 10) };
       }
       out.notes.push("AroFlo does not say who moved this task to To Invoice.");
       out.ok = true;
