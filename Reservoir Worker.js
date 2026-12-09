@@ -853,7 +853,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w487";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w488";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3456,19 +3456,46 @@ async function accessTiers(env) {
 }
 // ---- AroFlo (API v2, personal access token). Read only. T1 only. The token is the Worker secret AROFLO_TOKEN and is never returned. ----
 const AROFLO_BASE = "https://api.aroflo.com/v2";
-// One task from AroFlo by the job number people see: the list search finds AroFlo's own id (a job number is not an id), then GET /tasks/{id} gives the client full name (client.name) and the site (location). A project number gives its first task.
+// One task from AroFlo by the number people see. From AroFlo's v2 spec: GET /tasks takes sortBy=jobnumber, ascending, page, limit (max 100) and each item carries jobNumber, id, client and location, so the list is read newest job number first until the number is found or passed. A project number is read from GET /projects (projectNumber), then its first task via /tasks?projectId. GET /tasks/{id} then gives the client full name (client.name) and the site (location).
 async function aroTaskByNumber(env, url, user, number) {
-  const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(number)}`);
-  const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
-  const j = r ? await r.json().catch(() => ({})) : {};
-  if (!j || !j.ok) return { ok: false, error: "AroFlo did not return that number. " + String(j && j.error || "") + " " + (Array.isArray(j && j.steps) ? j.steps.join("; ") : "") };
-  let tid = String(j.id || "");
-  if (j.collection === "/projects") {
-    const l = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(tid)}&limit=1`);
-    const it = l.ok && l.json && Array.isArray(l.json.items) ? l.json.items[0] : null;
-    if (!it || !it.id) return { ok: false, error: "AroFlo has no task under that project." };
-    tid = String(it.id);
+  if (!env.AROFLO_TOKEN) return { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker." };
+  const want = parseInt(String(number).replace(/^P/i, ""), 10);
+  const isP = /^P/i.test(String(number));
+  const steps = [];
+  const itemsOf = (r) => (r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null);
+  let tid = "";
+  if (!isP) {
+    for (const extra of ["", "&statusList=-1,0,1,2,3,4"]) {
+      for (let pg = 1; pg <= 20 && !tid; pg++) {
+        const r = await arofloGet(env, `/tasks?sortBy=jobnumber&ascending=false&limit=100&page=${pg}${extra}`);
+        const items = itemsOf(r);
+        if (!items) { steps.push(`/tasks page ${pg}${extra ? " with statuses" : ""} answered ${r.status}`); break; }
+        const hit = items.find((x) => Number(x.jobNumber) === want);
+        if (hit) { tid = String(hit.id); break; }
+        const nums = items.map((x) => Number(x.jobNumber)).filter(Number.isFinite);
+        if (!items.length || (nums.length && Math.min(...nums) < want)) { steps.push(`/tasks${extra ? " with statuses" : ""} read to job ${nums.length ? Math.min(...nums) : "none"}, ${want} not in it`); break; }
+      }
+      if (tid) break;
+    }
   }
+  if (!tid) {
+    for (const st of ["OPEN", "CLOSED"]) {
+      for (let pg = 1; pg <= 20 && !tid; pg++) {
+        const r = await arofloGet(env, `/projects?status=${st}&limit=100&page=${pg}`);
+        const items = itemsOf(r);
+        if (!items) { steps.push(`/projects ${st} page ${pg} answered ${r.status}`); break; }
+        if (!items.length) break;
+        const hit = items.find((x) => Number(x.projectNumber) === want);
+        if (hit) {
+          const l = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(hit.id)}&limit=1`);
+          const it = itemsOf(l) && itemsOf(l)[0];
+          if (it) tid = String(it.id); else steps.push(`project ${want} has no task`);
+        }
+      }
+      if (tid) break;
+    }
+  }
+  if (!tid) return { ok: false, error: `AroFlo has no task or project numbered ${number}. ${steps.join("; ")}` };
   const g = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
   if (!g.ok || !g.json) return { ok: false, error: `AroFlo task read answered ${g.status}.` };
   const t = g.json, loc = t.location || {};
