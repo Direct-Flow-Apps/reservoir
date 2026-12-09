@@ -41,6 +41,7 @@ function QualityScreen({ onBack }) {
   const [detail, setDetail] = useState(null);
   const [avatar, setAvatar] = useState("");
   const [view, setView] = useState(null);
+  const [flt, setFlt] = useState("All");
   const [qcStage, setQcStage] = useState("Fit Off");
   const [qcRange, setQcRange] = useState("Last 30 Days");
   const [num, setNum] = useState("");
@@ -86,20 +87,27 @@ function QualityScreen({ onBack }) {
   };
   const jobs = data ? data.jobs : [];
   const by = (st) => jobs.filter((j) => j.status === st);
-  const waiting = by("waiting"), drafts = by("drafting"), recheck = by("recheck"), rectify = by("rectify");
+  const waiting = by("waiting"), readyJobs = by("ready"), drafts = by("drafting"), recheck = by("recheck"), rectify = by("rectify"), doneJobs = jobs.filter((j) => j.status === "done" || j.status === "finished"), skipped = by("skipped");
+  const inProg = jobs.filter((j) => j.status === "drafting" || j.status === "recheck" || j.status === "rectify");
+  const stageOf = (j) => { const m = String(j.name || "").match(/(rough[\s-]?in|fit[\s-]?off|appliances)\s*$/i); if (!m) return ""; const t = m[1].toLowerCase(); return t.indexOf("rough") === 0 ? "Rough In" : t.indexOf("fit") === 0 ? "Fit Off" : "Appliances"; };
+  const stageLabel = { drafting: "Audit", recheck: "Awaiting Recheck", rectify: "Rectification" };
   const lists = {
-    waiting: { label: "AroFlo", headline: "To *Invoice*", rows: waiting, empty: "Nothing waiting." },
-    drafts: { label: "Control", headline: "Drafts In *Progress*", rows: drafts, empty: "No audits started." },
-    recheck: { label: "Control", headline: "Awaiting *Recheck*", rows: recheck, empty: "Nothing waiting for recheck." },
-    rectify: { label: "Control", headline: "Rectifications *Open*", rows: rectify, empty: "No rectifications open." }
+    waiting: { title: "New\n*Jobs*", label: "AroFlo", headline: "To *Invoice*", rows: waiting, empty: "Nothing waiting." },
+    ready: { title: "Ready To\n*Audit*", label: "Andrew", headline: "Ready To *Audit*", rows: readyJobs, empty: "Nothing ready to audit." },
+    progress: { title: "In\n*Progress*", label: "Control", headline: "Audits In *Progress*", rows: inProg, empty: "No audits in progress." },
+    done: { title: "Completed", label: "Control", headline: "*Completed*", rows: doneJobs, empty: "No completed audits." },
+    skipped: { title: "Not\n*Audited*", label: "Control", headline: "Not *Audited*", rows: skipped, empty: "No skipped jobs." },
+    recheck: { title: "Awaiting\n*Recheck*", label: "Control", headline: "Awaiting *Recheck*", rows: recheck, empty: "Nothing waiting for recheck." },
+    rectify: { title: "Rectifications\n*Open*", label: "Control", headline: "Rectifications *Open*", rows: rectify, empty: "No rectifications open." }
   };
   const small = { fontSize: 12, color: RXD.grey, lineHeight: 1.25, marginTop: 3, overflowWrap: "anywhere" };
-  const widget = (key, title, count, dark) => jsxs("button", { type: "button", onClick: () => setView(key), "aria-label": `${title}, ${count}`, style: { flex: "1 1 0", minWidth: 0, minHeight: 150, margin: 0, padding: 16, boxSizing: "border-box", borderRadius: 7, border: 0, cursor: "pointer", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "space-between", backgroundColor: dark ? RXD.ink : RXD.white, color: dark ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, boxShadow: RXD_SHADOW }, children: [
+  const widget = (key, title, count, dark) => jsxs("button", { type: "button", onClick: () => setView(key), "aria-label": `${title}, ${count}`, style: { flex: "1 1 calc(50% - 4px)", minWidth: 0, minHeight: 130, margin: 0, padding: 16, boxSizing: "border-box", borderRadius: 7, border: 0, cursor: "pointer", textAlign: "left", display: "flex", flexDirection: "column", justifyContent: "space-between", backgroundColor: dark ? RXD.ink : RXD.white, color: dark ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, boxShadow: RXD_SHADOW }, children: [
     jsx("div", { style: { fontSize: 13, letterSpacing: "0.04em", color: dark ? RXD.pale : RXD.grey }, children: title }),
     jsx("div", { style: { fontSize: 64, lineHeight: 1, letterSpacing: "-0.04em", color: count > 0 ? RXD.orange : dark ? RXD.pale : RXD.grey }, children: data ? count : "" })
   ] }, key);
   const sweepLog = data && data.sweep && data.sweep.steps ? data.sweep : null;
-  const jobTitle = (j) => `${j.id} - ${j.address || j.name || ""}`;
+  const jobTitle = (j) => `${j.name || ""} [AroFlo ${j.id}]`;
+  const chip = (on, label, onClick) => jsx("button", { type: "button", onClick, "aria-pressed": on, style: { height: 34, borderRadius: 7, border: 0, padding: "0 14px", margin: 0, backgroundColor: on ? RXD.orange : RXD.pale, color: on ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, cursor: "pointer" }, children: label }, label);
   const openJob = openId ? jobs.find((x) => x.id === openId) : null;
   const addCard = jsxs(RxDCard, { label: "AroFlo", headline: "Add By *Job Number*", children: [
     jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
@@ -154,17 +162,22 @@ function QualityScreen({ onBack }) {
   }
   if (view && lists[view]) {
     const L = lists[view];
-    return jsxs(RxDPage, { onBack: () => setView(null), headline: "Quality\n*Control*", children: [
+    const shown = flt === "All" ? L.rows : L.rows.filter((j) => stageOf(j) === flt);
+    const fcount = (f) => f === "All" ? L.rows.length : L.rows.filter((j) => stageOf(j) === f).length;
+    return jsxs(RxDPage, { onBack: () => { setView(null); setFlt("All"); }, headline: L.title, children: [
       err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-      view === "waiting" ? addCard : null,
-      L.rows.length === 0 ? jsx(RxDCard, { label: L.label, headline: L.headline, children: jsx("div", { style: small, children: L.empty }) }) : null,
-      ...L.rows.map((j) => jsx(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: jobTitle(j) }),
+      jsx("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: ["All", "Rough In", "Fit Off", "Appliances"].map((f) => chip(flt === f, `${f} (${fcount(f)})`, () => setFlt(f))) }),
+      shown.length === 0 ? jsx(RxDCard, { label: L.label, headline: L.headline, children: jsx("div", { style: small, children: L.empty }) }) : null,
+      ...shown.map((j) => jsx(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setOpenId(j.id), children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
+        jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
+          jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: jobTitle(j) }),
+          view === "progress" ? jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 3 }, children: stageLabel[j.status] || "" }) : null
+        ] }),
         jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: () => setOpenId(j.id), aria: `Open job ${j.id}` })
-      ] }) }, j.id))
+      ] }) }, j.id)),
+      view === "waiting" ? addCard : null
     ] });
   }
-  const chip = (on, label, onClick) => jsx("button", { type: "button", onClick, "aria-pressed": on, style: { height: 34, borderRadius: 7, border: 0, padding: "0 14px", margin: 0, backgroundColor: on ? RXD.orange : RXD.pale, color: on ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, cursor: "pointer" }, children: label }, label);
   const stat = (title, sub, value, orange) => jsxs("div", { style: { flex: "1 1 0", minWidth: 0, padding: "14px 0", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
     jsx("div", { style: { fontSize: 13, color: RXD.grey }, children: title }),
     jsx("div", { style: { fontSize: 44, lineHeight: 1.1, letterSpacing: "-0.04em", color: orange ? RXD.orange : RXD.ink, margin: "4px 0" }, children: value }),
@@ -174,7 +187,8 @@ function QualityScreen({ onBack }) {
   const td = { fontSize: 15, color: RXD.ink, padding: "9px 8px 9px 0", borderTop: `1px solid ${RXD.pale}` };
   return jsxs(RxDPage, { home: wideQc, headline: "Quality\n*Control*", children: [
     err && jsx(RxDTpNote, { red: true, children: err }, "err"),
-    jsxs("div", { style: { display: "flex", gap: 8 }, children: [widget("waiting", "Audit a Job", waiting.length, false), widget("drafts", "Continue a Saved Job", drafts.length, true), widget("rectify", "Rectification Jobs", rectify.length + recheck.length, false)] }),
+    jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [widget("waiting", "New Jobs", waiting.length, false), widget("ready", "Ready To Audit", readyJobs.length, true), widget("progress", "In Progress", inProg.length, false), widget("done", "Completed", doneJobs.length, false)] }),
+    jsxs(RxDCard, { noRule: true, pad: "14px 18px", onClick: () => setView("skipped"), children: [jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.ink }, children: [jsx("span", { children: "Not Audited" }), jsx("span", { style: { color: RXD.grey }, children: data ? skipped.length : "" })] })] }),
     jsxs(RxDCard, { label: "Team Quality", headline: "Scores *Overview*", children: [
       jsx("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }, children: [["Rough In"], ["Fit Off"], ["Appliances"]].map(([l]) => chip(qcStage === l, l, () => setQcStage(l))).concat([jsx("div", { key: "sp", style: { width: 16 } })], [["All Dates"], ["Last 30 Days"]].map(([l]) => chip(qcRange === l, l, () => setQcRange(l)))) }),
       jsxs("div", { style: { display: "flex", gap: 24 }, children: [stat("Workmanship / 100", "2 completed audits", "90.0%"), stat("Cleanliness / 100", "Our installation mess only", "100.0%"), stat("Rectifications Open", `${recheck.length} ready for verification`, String(rectify.length + recheck.length), true)] }),

@@ -853,7 +853,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w492";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.09-w493";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9954,7 +9954,7 @@ async function qualitySweep(env, why) {
     }
     steps.push(`${ready.length} Rough In, Fit Off or Appliances tasks at To Invoice found, ${out.added} new.`);
     // Every job still open: the list already says its current status and substatus, and the jobs with the oldest or no saved reading are read in full.
-    const open = ((await env.DB.prepare("SELECT q.id AS id, a.task_id AS task_id, a.read_at AS read_at FROM quality_jobs q LEFT JOIN quality_aro a ON a.job_id = q.id WHERE q.status IN ('waiting','drafting','recheck','rectify') ORDER BY (a.read_at IS NOT NULL), a.read_at, q.found_at DESC").all()).results) || [];
+    const open = ((await env.DB.prepare("SELECT q.id AS id, a.task_id AS task_id, a.read_at AS read_at FROM quality_jobs q LEFT JOIN quality_aro a ON a.job_id = q.id WHERE q.status IN ('waiting','ready','drafting','recheck','rectify') ORDER BY (a.read_at IS NOT NULL), a.read_at, q.found_at DESC").all()).results) || [];
     let filled = 0, missing = 0;
     for (const j of open) {
       const t = byNum[j.id];
@@ -10034,7 +10034,7 @@ async function qualityRoutes(request, env, user, url) {
   if (url.pathname === "/api/quality/start") {
     const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc);
     const geo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-    const r = await env.DB.prepare("UPDATE quality_jobs SET status = 'drafting', started_at = ?, started_by = ?, start_lat = ?, start_lng = ?, start_acc = ?, updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, me, geo ? lat : null, geo ? lng : null, Number.isFinite(acc) ? acc : null, now, id).run();
+    const r = await env.DB.prepare("UPDATE quality_jobs SET status = 'ready', plumber = 'Andrew', started_at = ?, started_by = ?, start_lat = ?, start_lng = ?, start_acc = ?, updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, me, geo ? lat : null, geo ? lng : null, Number.isFinite(acc) ? acc : null, now, id).run();
     return reply(env, 200, { ok: !!(r.meta && r.meta.changes), worker: WORKER_BUILD });
   }
   if (url.pathname === "/api/quality/add") {
