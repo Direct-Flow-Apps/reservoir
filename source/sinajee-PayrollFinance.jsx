@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.09-v1
+// sinajee-PayrollFinance-2026.12.11-v1
+// log sinajee-PayrollFinance-2026.12.11-v1: Expenses: optional End Date stops a finished expense appearing in future weeks
 // log sinajee-PayrollFinance-2026.12.09-v1: Invoices history back to invoices only, credits stay in their own tile
 // log sinajee-PayrollFinance-2026.12.08-v1: End of Month Xero planned date button, EOM Date tile removed
 // log sinajee-PayrollFinance-2026.12.07-v3: Labour report tile on the Business home screen, Worker w455
@@ -621,6 +622,9 @@ function expenseMigrate(e) {
 function expenseDates(e, from, to) {
   const a = parseISO(e.due);
   if (!a || isNaN(a.getTime())) return [];
+  // An optional End Date stops a line appearing in any week after it. Everything already paid stays in the history.
+  const endD = e.end ? parseISO(e.end) : null;
+  if (endD && !isNaN(endD.getTime()) && endD < to) to = endD;
   const out = [];
   const f = e.freq || "monthly";
   if (f === "once") return a >= from && a <= to ? [expIso(a)] : [];
@@ -1071,7 +1075,8 @@ function ExpenseDetail({ expense, occ, thisAmount, canEdit, isNew, onConfirm, on
         jsx(InfoRow, { compact: true, first: true, label: "Expense Name", value: e.name }, "n"),
         jsx(InfoRow, { compact: true, label: "Details", value: e.details || "" }, "dt"),
         jsx(InfoRow, { compact: true, label: "Amount", value: e.amount == null ? "" : fmtMoney(e.amount) }, "a"),
-        jsx(InfoRow, { compact: true, label: "Due", value: fmtDMY(parseISO(e.due)) }, "d")
+        jsx(InfoRow, { compact: true, label: "Due", value: fmtDMY(parseISO(e.due)) }, "d"),
+        e.end ? jsx(InfoRow, { compact: true, label: "End Date", value: fmtDMY(parseISO(e.end)) }, "e") : null
       ] }),
       canEdit && expCard([
         jsx(EditField, { label: "Expense Name", aria: "Expense name", value: e.name, onChange: (v) => set({ name: v }) }),
@@ -1085,7 +1090,8 @@ function ExpenseDetail({ expense, occ, thisAmount, canEdit, isNew, onConfirm, on
         jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: [
           jsx("span", { style: { fontSize: TYPE.small, color: C.text }, children: "Frequency" }),
           jsx(SelectInput, { ordered: true, "aria-label": "Frequency", value: e.freq || "", onChange: (ev) => set({ freq: ev.target.value }), children: EXPENSE_FREQS.map(([v, l]) => jsx("option", { value: v, children: l }, v)) })
-        ] })
+        ] }),
+        jsx(EditField, { label: "End Date", aria: "End date", type: "date", value: e.end || "", onChange: (v) => set({ end: v || "" }) })
       ]),
       canEdit && jsx(ActionRow, { buttons: [{ label: "Cancel", onClick: onCancel }, { label: "Confirm", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : undefined) }] })
     ] })
