@@ -9829,7 +9829,7 @@ async function supportRoutes(request, env, user, url) {
     const keyOf = (addr) => norm(String(addr || "").replace(/\([^)]*\)/g, " ").split(",")[0]);
     const fits = (key, text) => (" " + norm(text) + " ").includes(" " + key + " ");
     const properCase = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-    const STAGE_RE = { r1: /under\s*-?\s*ground/i, r2: /rough\s*-?\s*in/i, r3: /fit\s*-?\s*off/i, r4: /appliance/i };
+    const STAGE_RE = { r1: /^\s*under\s*-?\s*grounds\s*$/i, r2: /^\s*rough\s*-?\s*in\s*$/i, r3: /^\s*fit\s*-?\s*off\s*$/i, r4: /^\s*appliances\s*$/i };
     const INSP_RE = { r1: /\br1\b/i, r2: /\br2\b/i, r3: /\br3\b/i };
     const isInsp = (t) => /\br[123]\b/i.test(t.name);
     const findProject = async (j) => {
