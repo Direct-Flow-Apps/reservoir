@@ -9832,6 +9832,7 @@ async function supportRoutes(request, env, user, url) {
     const STAGE_RE = { r1: /^\s*under\s*-?\s*grounds\s*$/i, r2: /^\s*rough\s*-?\s*in\s*$/i, r3: /^\s*fit\s*-?\s*off\s*$/i, r4: /^\s*appliances\s*$/i };
     const INSP_RE = { r1: /\br1\b/i, r2: /\br2\b/i, r3: /\br3\b/i };
     const isInsp = (t) => /\br[123]\b/i.test(t.name);
+    const stageTail = (n) => { const x = String(n || ""); const i = x.lastIndexOf(":"); return i < 0 ? x : x.slice(i + 1); };
     const findProject = async (j) => {
       const key = keyOf(j.address);
       if (!key || key.split(" ").length < 2) return { error: "The address has no street to search AroFlo with." };
@@ -9897,7 +9898,7 @@ async function supportRoutes(request, env, user, url) {
       for (const k of ["r1", "r2", "r3", "r4"]) {
         const x = j[k] || (j[k] = { s: "" });
         if (insp[k]) Object.assign(x, insp[k]);
-        const m = tasks.filter((t) => !isInsp(t) && STAGE_RE[k].test(t.name));
+        const m = tasks.filter((t) => !isInsp(t) && STAGE_RE[k].test(stageTail(t.name)));
         if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; }
         else { x.t = ""; x.st = ""; x.ss = ""; x.sa = now; x.se = m.length ? "More than one AroFlo task fits this stage: " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : ("No task for this stage in AroFlo yet. Tasks there: " + (tasks.map((t) => t.name).filter(Boolean).slice(0, 6).join(", ") || "none") + ".").slice(0, 200); }
       }
