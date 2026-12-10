@@ -24,8 +24,9 @@ import { ALLER_FONT, APP_VERSION, BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDr
 import { RSV } from "./sinajee-Core.jsx";
 
 // SANDBOX TEST ONLY (select all): a green box at the bottom left logs what Command A and Command C do, so the cause can be seen. Never goes on the live branch.
-function mxDiag(msg) {
+function mxDiag(msg, doc) {
   try {
+    const document = doc || window.document;
     let el = document.getElementById("mx-diag");
     if (!el) {
       el = document.createElement("div");
@@ -2446,12 +2447,22 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
   useEffect(() => { const t0 = setTimeout(() => autoTick.current && autoTick.current(), 1500); const t = setInterval(() => autoTick.current && autoTick.current(), 20000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
   // Typing an email address or a web address and then pressing space or Enter turns it into a link, the way Outlook does.
   // Select all takes the whole message, locked greeting lines and all. Deleting or typing over a whole message clears everything, including the locked lines, and leaves one empty line to type in.
+  useEffect(() => {
+    const d = ed.current && ed.current.ownerDocument;
+    if (!d || d.__mxDiagOn) return;
+    d.__mxDiagOn = true;
+    d.addEventListener("keydown", (e) => { if (!(e.metaKey || e.ctrlKey)) return; const k = String(e.key).toLowerCase(); if (k === "a" || k === "c") mxDiag(`COMPOSE window keydown ${k} target=${e.target && e.target.tagName} focus=${d.activeElement ? d.activeElement.tagName : "none"} prevented=${e.defaultPrevented}`, d); }, true);
+    d.addEventListener("copy", () => mxDiag("COMPOSE copy event", d), true);
+    mxDiag("Select all test on in this window. Click in the message, press Command A then Command C. Tap this box to clear it.", d);
+  }, []);
   const wholeKeys = (e) => {
     const el = ed.current; const d = el && el.ownerDocument; const w = d && d.defaultView; const sl = w && w.getSelection ? w.getSelection() : null;
     if (!el || !sl) return false;
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === "a") {
       e.preventDefault();
       const r = d.createRange(); r.selectNodeContents(el); sl.removeAllRanges(); sl.addRange(r);
+      mxDiag(`COMPOSE select all: ranges ${sl.rangeCount} length ${String(sl).length} collapsed ${sl.isCollapsed}`, d);
+      setTimeout(() => mxDiag(`COMPOSE 80ms later: length ${String(sl).length} focus=${d.activeElement ? d.activeElement.tagName : "none"}`, d), 80);
       return true;
     }
     const del = e.key === "Backspace" || e.key === "Delete";
