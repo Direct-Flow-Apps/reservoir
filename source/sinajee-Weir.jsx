@@ -23,49 +23,6 @@ import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldA
 import { ALLER_FONT, APP_VERSION, BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDraftI, BsEnvelope, BsEnvelopeOpen, BsFolderI, BsInboxI, BsPaperclip, BsPencilSquare, BsPersonAdd, BsReply, BsSearch, BsSend, BsSendI, BsShieldExclI, BsShieldFillCheck, BsTrash3, BsTrashI, BsXCircleFillBase, C, CARD_GAP, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, FLEET_API_URL, ICON, ICON_BG_STYLE, L_AroA, MAIL_LABELS, MAIL_ME, MX_IMG_RE, MX_PENDING, MX_URGENT_BG, MY_TIER, MxFileIcon, MxThumb, OneDriveLogo, PREVIEW_BYPASS_AUTH, PUSH_B64, PUSH_MODE_LABELS, RXD, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, TYPE, UPDATE_STATE, WEIRFIX_LOGO, XERO_ICON_SRC, arofloApi, fmtPhone, getApiToken, jsx, jsxs, mailApi, mailPhotos, mxFitRef, mxLoadImg, profileApi, pushRegistration, pushSupported, rsvFront, rsvStart, useChrome, useDesktop, weirUpdateNow } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
-// SANDBOX TEST ONLY (select all): a green box at the bottom left logs what Command A and Command C do, so the cause can be seen. Never goes on the live branch.
-var MX_DIAG_LOG = [];
-function mxDiag(msg, doc) {
-  try {
-    const d0 = doc || window.document;
-    if (!d0.__mxLog) d0.__mxLog = [];
-    d0.__mxLog.push(new Date().toTimeString().slice(0, 8) + " " + msg);
-    mxDiagDraw(d0);
-    if (!d0.__mxKeep) d0.__mxKeep = setInterval(() => mxDiagDraw(d0), 1000);
-  } catch (x) { /* diagnostic only */ }
-}
-function mxDiagDraw(d0) {
-  try {
-    if (!d0.body) return;
-    let el = d0.getElementById("mx-diag");
-    if (!el) {
-      el = d0.createElement("div");
-      el.id = "mx-diag";
-      el.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(560px,90vw);max-height:40vh;overflow:auto;background:rgba(0,0,0,0.85);color:#7CFC00;font:11px/1.35 monospace;padding:8px;border-radius:8px;white-space:pre-wrap";
-      el.onclick = () => { d0.__mxLog = []; el.textContent = ""; };
-      d0.body.appendChild(el);
-    }
-    const t = (d0.__mxLog || []).join("\n");
-    if (el.textContent !== t) { el.textContent = t; el.scrollTop = el.scrollHeight; }
-  } catch (x) { /* diagnostic only */ }
-}
-if (typeof window !== "undefined" && !window.__mxDiagOn) {
-  window.__mxDiagOn = true;
-  const desc = (n) => n ? (n.tagName || "node") + (n.id ? "#" + n.id : "") : "none";
-  document.addEventListener("keydown", (e) => {
-    if (!(e.metaKey || e.ctrlKey)) return;
-    const k = String(e.key).toLowerCase();
-    if (k !== "a" && k !== "c") return;
-    mxDiag(`PAGE keydown ${k} target=${desc(e.target)} focus=${desc(document.activeElement)} defaultPrevented=${e.defaultPrevented}`);
-    setTimeout(() => { const sl = document.getSelection(); mxDiag(`PAGE after ${k}: selection length ${sl ? String(sl).length : -1}`); }, 80);
-  }, true);
-  document.addEventListener("copy", () => mxDiag("PAGE copy event"), true);
-  mxDiag("Select all test on. Click once in an email, press Command A, then Command C. Tap this box to clear it.");
-}
-
-
-
-
 // After a contact is saved or its photo changes, every remembered picture for it is dropped and every picture on screen asks again.
 function mxPhotoRefresh(owner, cid, emails) {
   for (const k of Object.keys(mailPhotos)) { if (k === owner + ":" + cid || (emails || []).some((e) => k === "s:" + e)) delete mailPhotos[k]; }
@@ -1892,7 +1849,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const people = (list) => (list || []).map(person).join(", ");
   const fit = (e) => {
     const f = e.target;
-    try { const d0 = f.contentDocument; mxDiag(`FRAME loaded: doc ${d0 ? "yes" : "NO"} state=${d0 ? d0.readyState : "-"} text=${d0 && d0.body ? d0.body.innerText.length : -1} listenerAlready=${!!(d0 && d0.rxMail)}`); if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("copy", () => mxDiag("FRAME copy event"), true); d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if (ev.metaKey || ev.ctrlKey) mxDiag(`FRAME keydown ${String(ev.key).toLowerCase()}`); if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); mxDiag(`FRAME select all done: length ${sl0 ? String(sl0).length : -1}`); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
+    try { const d0 = f.contentDocument; if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
     // Fit to width: the email is laid out at the width it really needs, then the whole frame is scaled down to the card. The room comes from the card, never from the frame, because an iPhone can stretch a frame to its content.
     const go = () => { try {
       const d = f.contentDocument, host = f.parentElement;
@@ -2457,14 +2414,6 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
   useEffect(() => { const t0 = setTimeout(() => autoTick.current && autoTick.current(), 1500); const t = setInterval(() => autoTick.current && autoTick.current(), 20000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
   // Typing an email address or a web address and then pressing space or Enter turns it into a link, the way Outlook does.
   // Select all takes the whole message, locked greeting lines and all. Deleting or typing over a whole message clears everything, including the locked lines, and leaves one empty line to type in.
-  useEffect(() => {
-    const d = ed.current && ed.current.ownerDocument;
-    if (!d || d.__mxDiagOn) return;
-    d.__mxDiagOn = true;
-    d.addEventListener("keydown", (e) => { if (!(e.metaKey || e.ctrlKey)) return; const k = String(e.key).toLowerCase(); if (k === "a" || k === "c") mxDiag(`COMPOSE window keydown ${k} target=${e.target && e.target.tagName} focus=${d.activeElement ? d.activeElement.tagName : "none"} prevented=${e.defaultPrevented}`, d); }, true);
-    d.addEventListener("copy", () => mxDiag("COMPOSE copy event", d), true);
-    mxDiag("Select all test on in this window. Click in the message, press Command A then Command C. Tap this box to clear it.", d);
-  }, []);
   const editSpan = (el) => {
     const d = el.ownerDocument; const walker = d.createTreeWalker(el, 4, null);
     const free = (n) => { for (let p = n.parentNode; p && p !== el; p = p.parentNode) if (p.nodeType === 1 && p.getAttribute("contenteditable") === "false") return false; return true; };
@@ -2480,7 +2429,6 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
       // Safari draws and copies nothing from a selection that starts or ends against a locked (non editable) block, so select all runs from the first typed text to the last typed text and skips the locked blocks at the ends.
       const sp = editSpan(el);
       if (sp) { el.focus(); const r = d.createRange(); r.setStart(sp.a, 0); r.setEnd(sp.b, sp.b.nodeValue.length); sl.removeAllRanges(); sl.addRange(r); }
-      mxDiag(`COMPOSE select all: span ${sp ? "found" : "NONE"} ranges ${sl.rangeCount} length ${String(sl).length} collapsed ${sl.isCollapsed} copyEnabled ${d.queryCommandEnabled("copy")}`, d);
       return true;
     }
     const del = e.key === "Backspace" || e.key === "Delete";
