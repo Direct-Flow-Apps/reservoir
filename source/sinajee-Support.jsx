@@ -214,6 +214,18 @@ function ROField({ label, value, placeholder, aria }) {
 }
 // How many details are still empty on a property: BPC, consent, house connect, and the AroFlo task number of each of the three stages.
 const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [STAGES[0], STAGES[1], APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length + ["r1", "r2", "r3"].filter((k) => !String((j[k] || {}).it || "").trim()).length;
+// The Recycled Water Overview tiles. Everything comes from AroFlo: a stage task Completed with its inspection task still Not Started means that inspection needs booking; R3 needs booking once the Appliances task is scheduled; Booked And Upcoming is any inspection scheduled today or later.
+const aroIs = (v, w) => String(v || "").trim().toLowerCase() === w;
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const REC_TESTS = {
+  all: () => true,
+  tb1: (j) => aroIs((j.r1 || {}).st, "completed") && aroIs((j.r1 || {}).ist, "not started"),
+  tb2: (j) => aroIs((j.r2 || {}).st, "completed") && aroIs((j.r2 || {}).ist, "not started"),
+  tb3: (j) => !!(j.r4 || {}).sd && aroIs((j.r3 || {}).ist, "not started"),
+  booked: (j) => ["r1", "r2", "r3"].some((k) => (j[k] || {}).isd && (j[k] || {}).isd >= todayISO()),
+  missing: (j) => supportGaps(j) > 0
+};
+const REC_TILES = [["all", "Total Properties", L_Droplets, "Properties"], ["tb1", "To Book R1", L_ClipboardCheck, "To Book"], ["tb2", "To Book R2", L_ClipboardCheck, "To Book"], ["tb3", "To Book R3", L_ClipboardCheck, "To Book"], ["booked", "Booked And Upcoming", L_CalendarDays, "Scheduled"], ["missing", "Missing Tasks", L_FileText, "Properties"]];
 
 const card = (title, iconName, children, key, extra) => jsxs("section", { className: `card surface${extra ? " " + extra : ""}`, "aria-label": title, children: [
   jsx("div", { className: "card-heading", children: jsx("div", { className: "heading-label", children: [iconName ? sxIcon(iconName) : null, jsx("h2", { children: title })] }) }),
@@ -232,7 +244,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const [filter, setFilter] = useState("waitR1");
+  const [filter, setFilter] = useState("all");
   const [adding, setAdding] = useState({ address: "", client: "", bpc: "" });
   const [npOpen, setNpOpen] = useState(false);
   const [more, setMore] = useState(false);
@@ -246,7 +258,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   // Every property is looked up in AroFlo by its address and every field on its screens is filled from there. One property when its screen is open, or the whole list in rounds. Only the AroFlo fields are taken over, so the inspection choices made meanwhile are never lost.
   const mergeAro = (rows) => {
     const by = {}; rows.forEach((x) => { by[x.id] = x; });
-    setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3", "r4"].forEach((k) => { m[k] = { ...x[k], it: (n[k] || {}).it || "", ist: (n[k] || {}).ist || "", isd: (n[k] || {}).isd || "", ie: (n[k] || {}).ie || "", t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "" }; }); return m; }) : cur);
+    setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3", "r4"].forEach((k) => { m[k] = { ...x[k], it: (n[k] || {}).it || "", ist: (n[k] || {}).ist || "", isd: (n[k] || {}).isd || "", ie: (n[k] || {}).ie || "", t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "", sd: (n[k] || {}).sd || "" }; }); return m; }) : cur);
   };
   const syncAro = async (id) => {
     setSyncing(true);
@@ -262,7 +274,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
     } catch (e) { setErr("AroFlo: " + String(e && e.message || "the details could not be read.")); }
     setSyncing(false);
   };
-  const syncKey = view === "recycled" && jobs ? (openId || "all") : "";
+  const syncKey = (view === "recycled" || view === "recyclist") && jobs ? (openId || "all") : "";
   useEffect(() => { if (syncKey) syncAro(syncKey === "all" ? "" : syncKey); }, [syncKey]);
   const save = (next, after) => {
     const before = jobs;
@@ -327,7 +339,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const heading = (label, icon2, onClick) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
   const openJob = openId ? list.find((x) => x.id === openId) : null;
-  if (view === "recycled" && openJob) {
+  if ((view === "recycled" || view === "recyclist") && openJob) {
     const j = openJob;
     const stageCards = ([k, name, insp]) => {
       const st = j[k] || { s: "" };
@@ -371,16 +383,12 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
       ] })
     ] }));
   }
-  if (view === "recycled") {
-    const FILTERS = [["waitR1", "Waiting For R1"], ["waitR2", "Waiting For R2"], ["waitR3", "Waiting For R3"], ["booked", "Booked"], ["done", "Done"]];
-    const inPlace = placed.filter((x) => x.p.key === filter);
-    const gapRows = inPlace.filter((x) => supportGaps(x.j) > 0);
-    const rows = gapsOnly ? gapRows : inPlace;
+  if (view === "recyclist") {
+    const rows = list.filter((j) => REC_TESTS[filter] ? REC_TESTS[filter](j) : true).map((j) => ({ j }));
     const field = { className: "inp" };
     return shell(jsxs("div", { children: [
-      pageHead("Recycled Water", goHome),
+      pageHead((REC_TILES.find((t) => t[0] === filter) || ["", "Recycled Water"])[1], () => setView("recycled")),
       jsxs("div", { className: "stack", children: [
-        card("Where They Sit", "resources", jsx("div", { className: "chips", style: { marginTop: 0 }, children: [...FILTERS.map(([k, l]) => chip(filter === k, `${l} (${count(k)})`, () => setFilter(k))), chip(gapsOnly, `Only With Gaps (${gapRows.length})`, () => setGapsOnly(!gapsOnly))] }), "sit"),
         !jobs ? jsx("p", { className: "note", children: "Loading." }, "load") : rows.length === 0 ? jsx("p", { className: "note", children: "Nothing here." }, "none") : null,
         ...rows.map(({ j }) => jsx("button", { type: "button", className: "jobrow surface", onClick: () => setOpenId(j.id), "aria-label": `Open ${j.address}`, children: [
           jsx("div", { style: { display: "flex", gap: 4, flexShrink: 0 }, children: STAGES.map(([k, label]) => { const sv = (j[k] || {}).s; return jsx("div", { className: `stagebox${sv === "done" ? " done" : sv === "booked" ? " booked" : ""}`, children: label }, k); }) }),
@@ -436,7 +444,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? onTile && onTile(v) : goSupport(v), "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, label);
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
-  const welcome = jsxs("section", { className: "welcome surface light", children: [jsxs("div", { children: [jsx("h1", { children: payfin ? "Finance" : "Business Support" }), jsx("p", { children: payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
+  const recDash = view === "recycled";
+  const welcome = jsxs("section", { className: "welcome surface light", children: [jsxs("div", { children: [jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }), jsx("p", { children: recDash ? "Daily Overview" : payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
   const tasks = jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsxs("div", { children: [jsx("h2", { children: "Today’s Focus" }), jsx("small", { children: "3 Tasks Due" })] })] }) }),
     jsxs("div", { className: "task-content", children: [
@@ -473,7 +482,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
       navBar(true),
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: payfin ? [...PAYFIN_TILES.map(([id, label, Icon, sub]) => tileEl([label, Icon, counts && counts[id] || 0, sub, id]))] : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.map(([id, label, Icon, sub]) => tileEl([label, Icon, counts && counts[id] || 0, sub, id]))] : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       jsxs("div", { className: "column", children: [tasks, updates] }),
       resources,

@@ -9899,7 +9899,8 @@ async function supportRoutes(request, env, user, url) {
         const x = j[k] || (j[k] = { s: "" });
         if (insp[k]) Object.assign(x, insp[k]);
         const m = tasks.filter((t) => !isInsp(t) && STAGE_RE[k].test(stageTail(t.name)));
-        if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; }
+        x.sd = "";
+        if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; if (k === "r4") { const t = m[0]; if (t.sd === null && t.id) { const d = await get(`/tasks/${encodeURIComponent(t.id)}`); if (limited) return false; t.sd = d.ok && d.json && d.json.schedule && d.json.schedule.startTime ? String(d.json.schedule.startTime).slice(0, 10) : ""; } x.sd = t.sd || ""; } }
         else { x.t = ""; x.st = ""; x.ss = ""; x.sa = now; x.se = m.length ? "More than one AroFlo task fits this stage: " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : ("No task for this stage in AroFlo yet. Tasks there: " + (tasks.map((t) => t.name).filter(Boolean).slice(0, 6).join(", ") || "none") + ".").slice(0, 200); }
       }
       return true;
@@ -9933,7 +9934,7 @@ async function supportRoutes(request, env, user, url) {
     if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
     const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
     const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
-    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60), ss: String(x.ss || "").slice(0, 60), sa: String(x.sa || "").slice(0, 30), se: String(x.se || "").slice(0, 200), it: String(x.it || "").slice(0, 30), ist: String(x.ist || "").slice(0, 60), isd: iso(x.isd), ie: String(x.ie || "").slice(0, 200) });
+    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60), ss: String(x.ss || "").slice(0, 60), sa: String(x.sa || "").slice(0, 30), se: String(x.se || "").slice(0, 200), it: String(x.it || "").slice(0, 30), ist: String(x.ist || "").slice(0, 60), isd: iso(x.isd), ie: String(x.ie || "").slice(0, 200), sd: iso(x.sd) });
     const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), ap: String(j.ap || "").slice(0, 30), ja: String(j.ja || "").slice(0, 30), ae: String(j.ae || "").slice(0, 200), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3), r4: stage(j.r4 || {}) }));
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
     return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
