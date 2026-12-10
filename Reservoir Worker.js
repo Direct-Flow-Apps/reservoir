@@ -853,7 +853,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w494";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w495";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5503,7 +5503,7 @@ async function eomPlannedDate(request, env, user) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 300) });
   }
 }
-// ---- Assess. Staff assessments (probationary or annual) filled in by T1 only. Ratings 1 to 5 per criterion, kept as given; the averages are worked out here from the ratings so a saved assessment can never disagree with itself. ----
+// ---- Assess. Staff assessments (probationary or annual) filled in by T1 only. Ratings 1 to 4 per criterion, kept as given; the averages are worked out here from the ratings so a saved assessment can never disagree with itself. ----
 let assessReady = false;
 async function assessTables(env) {
   if (assessReady) return;
@@ -5557,7 +5557,7 @@ async function assessRoutes(request, env, user, url) {
       const ratings = {};
       for (const k of Object.keys(b.ratings || {})) {
         const v = Number(b.ratings[k]);
-        if (/^[a-d]\d{1,2}$/.test(k) && Number.isInteger(v) && v >= 1 && v <= 5) ratings[k] = v;
+        if (/^[a-d]\d{1,2}$/.test(k) && Number.isInteger(v) && v >= 1 && v <= 4) ratings[k] = v;
       }
       if (!Object.keys(ratings).length) return reply(env, 200, { ok: false, error: "Tick at least one rating." });
       const notes = {};

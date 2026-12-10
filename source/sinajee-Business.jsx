@@ -759,8 +759,8 @@ function PartnerDetail({ partner, canEdit, onChange, onDelete, onBack }) {
 }
 
 
-// Assess. Probationary and annual assessments, filled in by T1 on the desktop. Ratings are tick boxes 1 to 5 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
-var ASSESS_SCALE = ["Well below what we expect at this rate. Needs close supervision.", "Below what we expect. Gaps that need a plan.", "Meets what we expect at this rate.", "Above what we expect. Works independently.", "Well above. Could lead the job and mentor others."];
+// Assess. Probationary and annual assessments, filled in by T1 on the desktop. Ratings are tick boxes 1 to 4 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
+var ASSESS_SCALE = ["Below expectations, needs a plan", "Meets expectations", "Above expectations", "Well above expectations"];
 var ASSESS_AREAS = [
   { id: "a", title: "A. Technical skill and quality of work", sub: "Plumbers and apprentices. Apprentices are rated against their year level.", items: ["Work complies with the plumbing code and regulations", "Hot water installations to code, including clearances and tempering", "Clearances from windows, doors and fixings correct", "Insulation, fixings and finish are complete", "Reads plans and job scope and works to them", "Rework or defects found on inspection, number and seriousness", "Understands the stage: rough in, fit off, appliances"] },
   { id: "b", title: "B. Speed and efficiency", sub: "Use the Labour report to compare hours with other jobs of the same stage and crew size.", items: ["Labour hours against other jobs of the same stage and crew size", "Starts on time, on site when expected", "Finishes the stage within the allocated hours", "Plans materials, avoids unnecessary trips", "Time between jobs used well"] },
@@ -794,7 +794,7 @@ function AssessScreen({ onBack }) {
   const avgs = ASSESS_AREAS.map(areaAvg);
   const got = avgs.filter((x) => x !== null);
   const overall = got.length ? r2(got.reduce((t, x) => t + x, 0) / got.length) : null;
-  const band = overall === null ? "" : ASSESS_SCALE[Math.min(5, Math.max(1, Math.round(overall))) - 1];
+  const band = overall === null ? "" : ASSESS_SCALE[Math.min(4, Math.max(1, Math.round(overall))) - 1];
   const fresh = () => { setRatings({}); setNotes({}); setMatch(""); setOutcome(""); setLocked(false); setMsg(""); setAtype(""); setAdate(todayISO()); };
   const pickPerson = (k) => { setPersonKey(k); fresh(); loadPast(k); };
   const setNote = (k, v) => setNotes((n) => ({ ...n, [k]: v }));
@@ -828,16 +828,16 @@ function AssessScreen({ onBack }) {
     jsx("span", { style: { width: 22, height: 22, borderRadius: 4, boxSizing: "border-box", border: `2px solid ${RXD.blue}`, backgroundColor: on ? RXD.orange : RXD.white, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }, children: on ? jsx(BsCheck, { size: 18, color: RXD.white }) : null }),
     jsx("span", { children: text })
   ] });
-  const areaCard = (a, ai) => jsxs(RxDCard, { label: a.sub || "Assessment area", headline: a.title.replace(/^[A-D]\. /, (m) => m), children: [
+  const areaCard = (a, ai) => jsxs(RxDCard, { headline: a.id.toUpperCase(), children: [
     ...a.items.map((it, i) => { const key = a.id + (i + 1); return jsxs("div", { style: { padding: `${RXD_GAP}px 0`, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}` }, children: [
       jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 15, color: RXD.ink, lineHeight: 1.3 }, children: it }),
-      jsx("div", { style: { display: "flex", flexWrap: "wrap", marginTop: 8 }, children: [1, 2, 3, 4, 5].map((v) => tickBox(ratings[key] === v, String(v), () => tick(key, v), v)) })
+      jsx("div", { style: { display: "flex", flexWrap: "wrap", marginTop: 8 }, children: [1, 2, 3, 4].map((v) => tickBox(ratings[key] === v, String(v), () => tick(key, v), v)) })
     ] }, key); }),
     jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: `${RXD_GAP}px 0 0`, borderTop: `2px solid ${RXD.pale}` }, children: [
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 15, color: RXD.ink }, children: "Area average" }),
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, color: RXD.orange }, children: avgs[ai] === null ? "None yet" : avgs[ai].toFixed(2) })
     ] }),
-    jsxs("div", { style: { marginTop: 12 }, children: [lab("Evidence and comments: date, job number, address, what happened"), jsx("textarea", { "aria-label": a.title + " evidence", rows: 4, value: notes["e" + a.id] || "", readOnly: locked, onChange: (e) => setNote("e" + a.id, e.target.value), style: taStyle })] })
+    jsxs("div", { style: { marginTop: 12 }, children: [lab("Evidence and comments: date, job number, address, what happened"), jsx("textarea", { "aria-label": "Area " + a.id.toUpperCase() + " evidence", rows: 4, value: notes["e" + a.id] || "", readOnly: locked, onChange: (e) => setNote("e" + a.id, e.target.value), style: taStyle })] })
   ] }, a.id);
   const outer = { maxWidth: 720, margin: "0 auto", width: "100%", boxSizing: "border-box", padding: "16px 16px 40px", display: "flex", flexDirection: "column", gap: RXD_GAP };
   const twoCol = { display: "flex", flexDirection: "column", gap: RXD_GAP };
