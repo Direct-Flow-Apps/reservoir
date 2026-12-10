@@ -24,19 +24,29 @@ import { ALLER_FONT, APP_VERSION, BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDr
 import { RSV } from "./sinajee-Core.jsx";
 
 // SANDBOX TEST ONLY (select all): a green box at the bottom left logs what Command A and Command C do, so the cause can be seen. Never goes on the live branch.
+var MX_DIAG_LOG = [];
 function mxDiag(msg, doc) {
   try {
-    const document = doc || window.document;
-    let el = document.getElementById("mx-diag");
+    const d0 = doc || window.document;
+    if (!d0.__mxLog) d0.__mxLog = [];
+    d0.__mxLog.push(new Date().toTimeString().slice(0, 8) + " " + msg);
+    mxDiagDraw(d0);
+    if (!d0.__mxKeep) d0.__mxKeep = setInterval(() => mxDiagDraw(d0), 1000);
+  } catch (x) { /* diagnostic only */ }
+}
+function mxDiagDraw(d0) {
+  try {
+    if (!d0.body) return;
+    let el = d0.getElementById("mx-diag");
     if (!el) {
-      el = document.createElement("div");
+      el = d0.createElement("div");
       el.id = "mx-diag";
       el.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(560px,90vw);max-height:40vh;overflow:auto;background:rgba(0,0,0,0.85);color:#7CFC00;font:11px/1.35 monospace;padding:8px;border-radius:8px;white-space:pre-wrap";
-      el.onclick = () => { el.textContent = ""; };
-      document.body.appendChild(el);
+      el.onclick = () => { d0.__mxLog = []; el.textContent = ""; };
+      d0.body.appendChild(el);
     }
-    el.textContent += new Date().toTimeString().slice(0, 8) + " " + msg + "\n";
-    el.scrollTop = el.scrollHeight;
+    const t = (d0.__mxLog || []).join("\n");
+    if (el.textContent !== t) { el.textContent = t; el.scrollTop = el.scrollHeight; }
   } catch (x) { /* diagnostic only */ }
 }
 if (typeof window !== "undefined" && !window.__mxDiagOn) {
