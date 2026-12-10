@@ -2465,15 +2465,22 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     d.addEventListener("copy", () => mxDiag("COMPOSE copy event", d), true);
     mxDiag("Select all test on in this window. Click in the message, press Command A then Command C. Tap this box to clear it.", d);
   }, []);
+  const editSpan = (el) => {
+    const d = el.ownerDocument; const walker = d.createTreeWalker(el, 4, null);
+    const free = (n) => { for (let p = n.parentNode; p && p !== el; p = p.parentNode) if (p.nodeType === 1 && p.getAttribute("contenteditable") === "false") return false; return true; };
+    let a = null, b = null, n;
+    while ((n = walker.nextNode())) { if (!String(n.nodeValue || "").trim() || !free(n)) continue; if (!a) a = n; b = n; }
+    return a && b ? { a, b } : null;
+  };
   const wholeKeys = (e) => {
     const el = ed.current; const d = el && el.ownerDocument; const w = d && d.defaultView; const sl = w && w.getSelection ? w.getSelection() : null;
     if (!el || !sl) return false;
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === "a") {
       e.preventDefault();
-      // The browser's own select all: a hand made range over the whole box reads as selected but Safari paints and copies nothing from it.
-      el.focus(); d.execCommand("selectAll", false, null);
-      mxDiag(`COMPOSE native select all: ranges ${sl.rangeCount} length ${String(sl).length} collapsed ${sl.isCollapsed} copyEnabled ${d.queryCommandEnabled("copy")}`, d);
-      setTimeout(() => mxDiag(`COMPOSE 80ms later: length ${String(sl).length} focus=${d.activeElement ? d.activeElement.tagName : "none"}`, d), 80);
+      // Safari draws and copies nothing from a selection that starts or ends against a locked (non editable) block, so select all runs from the first typed text to the last typed text and skips the locked blocks at the ends.
+      const sp = editSpan(el);
+      if (sp) { el.focus(); const r = d.createRange(); r.setStart(sp.a, 0); r.setEnd(sp.b, sp.b.nodeValue.length); sl.removeAllRanges(); sl.addRange(r); }
+      mxDiag(`COMPOSE select all: span ${sp ? "found" : "NONE"} ranges ${sl.rangeCount} length ${String(sl).length} collapsed ${sl.isCollapsed} copyEnabled ${d.queryCommandEnabled("copy")}`, d);
       return true;
     }
     const del = e.key === "Backspace" || e.key === "Delete";
@@ -2481,7 +2488,9 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     if (!(del || typed || e.key === "Enter") || !sl.rangeCount || sl.isCollapsed) return false;
     const r = sl.getRangeAt(0);
     if (!el.contains(r.startContainer) || !el.contains(r.endContainer)) return false;
-    if (r.toString().replace(/\s/g, "").length < el.textContent.replace(/\s/g, "").length) return false;
+    const spn = editSpan(el); let covers = false;
+    if (spn) { const sr = el.ownerDocument.createRange(); sr.setStart(spn.a, 0); sr.setEnd(spn.b, spn.b.nodeValue.length); covers = r.compareBoundaryPoints(0, sr) <= 0 && r.compareBoundaryPoints(2, sr) >= 0; }
+    if (!covers && r.toString().replace(/\s/g, "").length < el.textContent.replace(/\s/g, "").length) return false;
     e.preventDefault();
     el.innerHTML = '<div id="dfp-start"><br></div>';
     trailInit.current = null; bare.current = true;
