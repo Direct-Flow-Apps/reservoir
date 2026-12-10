@@ -141,9 +141,11 @@ const SX_CSS = `
 .sx .rowline{display:flex;gap:8px;flex-wrap:wrap}
 .sx .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 .sx .quad .wide{grid-column:1 / -1}
+.sx .card.insp .heading-label h2{color:#6C9AD0}
 .sx .quad .field{min-width:110px}
 @media (max-width:820px){.sx .quad{grid-template-columns:minmax(0,1fr)}}
 .sx .missing{font-size:12px;color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+.sx .inp.ro.done{background-image:linear-gradient(rgba(108,154,208,0.12),rgba(108,154,208,0.12))}
 .sx .inp.ro{opacity:1;color:#cfd0d6;background:#202125;font-size:15px !important}
 .sx .rowline.tri{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr) minmax(0,7fr);gap:8px}
 .sx .rowline.tri .field{min-width:0}
@@ -206,10 +208,10 @@ function SaveText({ label, value, onSave, placeholder, disabled, maxLength }) {
 
 // A field that only shows what AroFlo sent. It cannot be typed in.
 const properCaseText = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-function ROField({ label, value, placeholder, aria }) {
+function ROField({ label, value, placeholder, aria, done }) {
   return jsxs("label", { className: "field", children: [
     jsx("span", { children: label }),
-    jsx("input", { className: "inp ro", "aria-label": typeof label === "string" ? label : aria, value: value || "", placeholder: placeholder || "", readOnly: true, tabIndex: -1 })
+    jsx("input", { className: "inp ro" + (done ? " done" : ""), "aria-label": typeof label === "string" ? label : aria, value: value || "", placeholder: placeholder || "", readOnly: true, tabIndex: -1 })
   ] });
 }
 // How many details are still empty on a property: BPC, consent, house connect, and the AroFlo task number of each of the three stages.
@@ -358,11 +360,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
         card(`${insp[1]} Inspection`, "checklist", [
           jsxs("div", { className: "rowline tri", children: [
             jsx(ROField, { label: head, aria: `${insp[1]} Task`, value: ix.it }),
-            jsx(ROField, { label: `${insp[1]} Status`, value: properCaseText(ix.ist) }),
+            jsx(ROField, { label: `${insp[1]} Status`, value: properCaseText(ix.ist), done: /^completed$/i.test(String(ix.ist || "").trim()) }),
             jsx(ROField, { label: `${insp[1]} Scheduled`, value: ix.isd ? fmtDMY(parseISO(ix.isd)) : "" })
           ] }, "b"),
           ix.ie ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: ix.ie }, "i") : null
-        ], k + "i")
+        ], k + "i", "insp")
       ];
     };
     return shell(jsxs("div", { children: [
