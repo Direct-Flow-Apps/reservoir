@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.09-v6
+// sinajee-Weir-2026.12.10-v1
+// log sinajee-Weir-2026.12.10-v1: Weir: importance flag shows red when on; replies to emaildelivery@console.com.au go to the other Geelong Commercial contact
 // log sinajee-Weir-2026.12.09-v6: Weir email frame: pictures keep their set height so spacer pictures no longer stretch long emails
 // log sinajee-Weir-2026.12.09-v5: Weir signature avatar blocked by the email frame, blob pictures now allowed
 // log sinajee-Weir-2026.12.09-v4: Weir replaces the Plumbhaus signature banner with the sender avatar
@@ -470,8 +471,8 @@ function MxTopBtn({ label, Icon, after, onClick }) {
   return jsxs("button", { type: "button", "aria-label": label, onClick, style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: MX_TOPBTN_W, height: 36, flexShrink: 0, boxSizing: "border-box", padding: 0, margin: 0, borderRadius: 10, border: "1px solid #434343", backgroundColor: "#fff", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer" }, children: after ? [label, ic] : [ic, label] });
 }
 
-function MxCircle({ Icon, onClick, aria, dark, danger, on, tone, bg, size = 36, keep, flat, soft, heavy, children }) {
-  return jsxs("button", { type: "button", onClick, onMouseDown: keep ? (e) => e.preventDefault() : void 0, "aria-label": aria, title: aria, style: { position: "relative", boxSizing: "border-box", width: size, height: size, borderRadius: soft ? 6 : flat ? 8 : 10, border: dark || bg || flat ? 0 : "1px solid #434343", padding: 0, margin: 0, flexShrink: 0, backgroundColor: soft ? (on ? "#E6DFD9" : "#F6F3F1") : flat ? "transparent" : bg || (dark ? "rgba(255,255,255,0.10)" : "#fff"), boxShadow: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [jsx(Icon, { size: soft ? 14 : flat ? 16 : 18, strokeWidth: heavy && on ? 3 : ICON.stroke, color: danger ? "#E0243A" : on ? tone || MX.red : dark ? "#fff" : "#434343", fill: on && !tone ? MX.red : "none" }), children] });
+function MxCircle({ Icon, onClick, aria, dark, danger, on, tone, bg, fill, size = 36, keep, flat, soft, heavy, children }) {
+  return jsxs("button", { type: "button", onClick, onMouseDown: keep ? (e) => e.preventDefault() : void 0, "aria-label": aria, title: aria, style: { position: "relative", boxSizing: "border-box", width: size, height: size, borderRadius: soft ? 6 : flat ? 8 : 10, border: dark || bg || flat ? 0 : "1px solid #434343", padding: 0, margin: 0, flexShrink: 0, backgroundColor: soft ? (on ? "#E6DFD9" : "#F6F3F1") : flat ? "transparent" : bg || (dark ? "rgba(255,255,255,0.10)" : "#fff"), boxShadow: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [jsx(Icon, { size: soft ? 14 : flat ? 16 : 18, strokeWidth: heavy && on ? 3 : ICON.stroke, color: danger ? "#E0243A" : on ? tone || MX.red : dark ? "#fff" : "#434343", fill: fill ? tone || MX.red : on && !tone ? MX.red : "none" }), children] });
 }
 
 // On desktop the back button sits 72px down, so the mail header starts lower and its 36px icons line up level with it.
@@ -2190,6 +2191,22 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
   const seedTo = kind === "reply" && orig ? asItems([orig.from]) : kind === "replyall" && orig ? dedupe(asItems([orig.from, ...(orig.to || [])])) : parse(init && init.to);
   const seedCc = kind === "replyall" && orig ? dedupe(asItems(orig.cc)).filter((x) => !seedTo.some((y) => y.address.toLowerCase() === x.address.toLowerCase())) : parse(init && init.cc);
   const [to, setTo] = useState(seedTo);
+  // Geelong Commercial sends work orders from Console's no reply address. On a reply, the To box switches to their other contact of the same name.
+  useEffect(() => {
+    if (!(kind === "reply" || kind === "replyall")) return void 0;
+    const BAD = "emaildelivery@console.com.au";
+    const hit = seedTo.find((x) => x.address.toLowerCase() === BAD);
+    if (!hit || !hit.name) return void 0;
+    let live = true;
+    mailApi.contacts(sendBox, hit.name).then((r) => {
+      if (!live || !r || !r.ok) return;
+      const other = (r.contacts || []).find((c) => String(c.name || "").trim().toLowerCase() === hit.name.trim().toLowerCase() && (c.emails || []).length && !(c.emails || []).some((e) => String(e).toLowerCase() === BAD));
+      const addr = other && other.emails.find((e) => String(e).toLowerCase() !== BAD);
+      if (!addr) return;
+      setTo((cur) => cur.some((x) => x.address.toLowerCase() === BAD) ? dedupe(cur.map((x) => x.address.toLowerCase() === BAD ? { address: addr, name: hit.name } : x)) : cur);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   const [cc, setCc] = useState(seedCc);
   const [bcc, setBcc] = useState(init && init.draftId ? parse(init.bcc) : MAIL_ADDRESS[sendBox] ? [{ address: MAIL_ADDRESS[sendBox], name: "" }] : []);
   const bccSelf = useRef(String(MAIL_ADDRESS[sendBox] || "").toLowerCase());
@@ -2572,7 +2589,7 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     jsxs("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }, children: [
       jsx("button", { type: "button", onClick: send, disabled: !ready || busy, "aria-label": "Send", style: { height: 36, padding: "0 22px", borderRadius: 10, border: 0, margin: 0, fontFamily: MX_FONT, fontWeight: 600, fontSize: 14, color: MX.red, backgroundColor: "#fff", display: "inline-flex", alignItems: "center", gap: 8, opacity: !ready || busy ? 0.55 : 1, cursor: !ready || busy ? "default" : "pointer" }, children: [busy ? "Sending" : when ? "Schedule" : "Send", jsx(L_SendPlane, { size: 18, strokeWidth: ICON.stroke })] }, "send"),
       tool(L_Paperclip, "Attach a file", () => fileRef.current && fileRef.current.click()),
-      tool(L_Flag, urgent ? "Remove high importance" : "Mark as high importance", () => setUrgent((v) => !v), urgent),
+      jsx(MxCircle, { Icon: L_Flag, aria: urgent ? "Remove high importance" : "Mark as high importance", dark: !hold, bg: hold ? "#fff" : void 0, on: urgent || hold, tone: MX.red, fill: urgent, onClick: () => setUrgent((v) => !v) }, "importance"),
       tool(L_Save, "Save as draft", saveDraft),
       tool(L_Trash2, "Discard", discard),
       hold ? jsx("span", { key: "holdtext", style: { flex: "1 1 200px", minWidth: 0, fontSize: 10, fontWeight: 600, color: MX.ink, lineHeight: 1.3, textAlign: "right", ...(popup ? {} : { whiteSpace: "nowrap" }) }, children: `This ${popup ? "email " : ""}will be sent after 7:00am ${holdWhen(Date.now())}.` }) : null,
