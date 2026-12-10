@@ -6231,6 +6231,29 @@ async function mailRoutes(request, env, user, url) {
         if (!send.length) return reply(env, 200, { ok: true, lines, changed: 0, worker: WORKER_BUILD });
         const orig = lines.slice();
         const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+        // The AI sometimes swaps an Australian spelling for the American one (colour to color, organise to organize). Any such swap is put back to what the writer typed.
+        const usForms = (w) => {
+          const x = String(w).toLowerCase(), out = new Set();
+          const add = (v) => { if (v && v !== x) out.add(v); };
+          add(x.replace(/our(s|ed|ing|able|ite|ites)?$/, "or$1"));
+          add(x.replace(/is(e|es|ed|ing|er|ers|ation|ations)$/, "iz$1"));
+          add(x.replace(/ys(e|es|ed|ing)$/, "yz$1"));
+          add(x.replace(/tre(s)?$/, "ter$1"));
+          add(x.replace(/ogue(s)?$/, "og$1"));
+          add(x.replace(/ence(s)?$/, "ense$1"));
+          add(x.replace(/([aeiou])l(l)?(ed|ing|er|ers)$/, "$1l$3"));
+          add(x.replace(/lled$/, "led").replace(/lling$/, "ling"));
+          const odd = { tyre: "tire", tyres: "tires", grey: "gray", cheque: "check", cheques: "checks", kerb: "curb", kerbs: "curbs", mum: "mom", programme: "program", programmes: "programs", aluminium: "aluminum", jewellery: "jewelry", pyjamas: "pajamas", plough: "plow", sceptic: "skeptic", draught: "draft", storey: "story", storeys: "stories" };
+          if (odd[x]) out.add(odd[x]);
+          return out;
+        };
+        const keepAu = (before, after) => {
+          const re = /[A-Za-z']+/g;
+          const a = String(before).match(re) || [], b = String(after).match(re) || [];
+          if (a.length !== b.length) return after;
+          let i = 0;
+          return String(after).replace(re, (wd) => { const o = a[i++]; return o && o.toLowerCase() !== wd.toLowerCase() && usForms(o).has(wd.toLowerCase()) ? o : wd; });
+        };
         let uin = 0, uout = 0;
         const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
         // Pass 1: spelling, one word at a time against Australian English. Names, short forms and codes are left alone, and a correction must be a small change to the same word.
@@ -6242,7 +6265,7 @@ async function mailRoutes(request, env, user, url) {
             const su = (so && so.usage) || {};
             uin += Number(su.prompt_tokens) || 0; uout += Number(su.completion_tokens) || 0;
             const fixes = {};
-            st.split(/\n+/).forEach((l) => { const m = l.trim().match(/^([A-Za-z']+)\s*=\s*([A-Za-z']+)$/); if (m && m[1].toLowerCase() !== m[2].toLowerCase() && uniq.includes(m[1]) && lev(m[1].toLowerCase(), m[2].toLowerCase()) <= 3 && m[1][0].toLowerCase() === m[2][0].toLowerCase()) fixes[m[1]] = m[2]; });
+            st.split(/\n+/).forEach((l) => { const m = l.trim().match(/^([A-Za-z']+)\s*=\s*([A-Za-z']+)$/); if (m && m[1].toLowerCase() !== m[2].toLowerCase() && uniq.includes(m[1]) && !usForms(m[1]).has(m[2].toLowerCase()) && lev(m[1].toLowerCase(), m[2].toLowerCase()) <= 3 && m[1][0].toLowerCase() === m[2][0].toLowerCase()) fixes[m[1]] = m[2]; });
             const keys = Object.keys(fixes);
             if (keys.length) {
               const fit = (from, to) => from === from.toUpperCase() && from.length > 1 ? to.toUpperCase() : from[0] === from[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to;
@@ -6280,7 +6303,7 @@ async function mailRoutes(request, env, user, url) {
             // The AI's line is only taken if it is the same writing: similar length, and most of the words still there.
             const a1 = words(t), b1 = words(c);
             const ok = !(b1.length < a1.length * 0.7 || b1.length > a1.length * 1.4) && !(a1.length && a1.filter((x) => b1.includes(x)).length / a1.length < 0.7);
-            if (ok) r = c;
+            if (ok) r = keepAu(t, c);
           }
           r = qfix(cap(r));
           // A difference that is only commas is not a mistake, so the line is left as written.
