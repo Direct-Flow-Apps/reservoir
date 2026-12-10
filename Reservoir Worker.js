@@ -861,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w485";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w486";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8665,6 +8665,24 @@ async function noticesTable(env) {
       await receiptRecordsTable(env);
       const d = await env.DB.prepare("UPDATE receipt_records SET status = 'submitted', done_date = '' WHERE type = 'reimbursement' AND lower(by_email) LIKE 'mitch%' AND sent_date = '2026-11-16'").run();
       await migMark(env, "mitch_reimb_reopen_v1", `${d && d.meta ? d.meta.changes : 0} reimbursements reopened`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time, 11 December 2026: Chad's latest reimbursement carries two receipts that were really two reimbursements. It is split in two. The first keeps the original id, status and number, the second is a new request waiting for approval. The amount is cleared on both because it covered the two.
+  if (!(await migDone(env, "chad_split_v1"))) {
+    try {
+      await receiptRecordsTable(env);
+      const r = await env.DB.prepare("SELECT * FROM receipt_records WHERE type = 'reimbursement' AND (lower(by_email) LIKE 'chad%' OR lower(by_name) LIKE 'chad%') AND item_id LIKE '%,%' ORDER BY created_at DESC LIMIT 1").first();
+      if (r) {
+        const ids = String(r.item_id).split(",").filter(Boolean);
+        const names = String(r.file_name || "").split("|");
+        if (ids.length === 2) {
+          await env.DB.prepare("INSERT OR IGNORE INTO receipt_records (id, by_name, by_email, type, amount, note, item_id, file_name, status, view, sent_date, done_date) VALUES (?, ?, ?, 'reimbursement', '', ?, ?, ?, 'submitted', '', ?, '')")
+            .bind(`${r.id}-2`.slice(0, 64), r.by_name, r.by_email, r.note || "", ids[1], names[1] || names[0] || "", r.sent_date).run();
+          await env.DB.prepare("UPDATE receipt_records SET item_id = ?, file_name = ?, amount = '', xero_name = CASE WHEN xero_name IS NULL THEN NULL ELSE ? END WHERE id = ?").bind(ids[0], names[0] || "", ids[0], r.id).run();
+          await reimbursementRefs(env);
+          await migMark(env, "chad_split_v1", `split ${r.id} (status ${r.status})`);
+        } else await migMark(env, "chad_split_v1", `not split: ${ids.length} files`);
+      } else await migMark(env, "chad_split_v1", "no record found");
     } catch (e) { /* tried again on the next start */ }
   }
   // One time, 11 December 2026: references in the first style ("Chad 7 res") are renumbered in the final style ("Chad07Res").
