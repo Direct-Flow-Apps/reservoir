@@ -23,6 +23,35 @@ import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldA
 import { ALLER_FONT, APP_VERSION, BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDraftI, BsEnvelope, BsEnvelopeOpen, BsFolderI, BsInboxI, BsPaperclip, BsPencilSquare, BsPersonAdd, BsReply, BsSearch, BsSend, BsSendI, BsShieldExclI, BsShieldFillCheck, BsTrash3, BsTrashI, BsXCircleFillBase, C, CARD_GAP, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, FLEET_API_URL, ICON, ICON_BG_STYLE, L_AroA, MAIL_LABELS, MAIL_ME, MX_IMG_RE, MX_PENDING, MX_URGENT_BG, MY_TIER, MxFileIcon, MxThumb, OneDriveLogo, PREVIEW_BYPASS_AUTH, PUSH_B64, PUSH_MODE_LABELS, RXD, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, TYPE, UPDATE_STATE, WEIRFIX_LOGO, XERO_ICON_SRC, arofloApi, fmtPhone, getApiToken, jsx, jsxs, mailApi, mailPhotos, mxFitRef, mxLoadImg, profileApi, pushRegistration, pushSupported, rsvFront, rsvStart, useChrome, useDesktop, weirUpdateNow } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
+// SANDBOX TEST ONLY (select all): a green box at the bottom left logs what Command A and Command C do, so the cause can be seen. Never goes on the live branch.
+function mxDiag(msg) {
+  try {
+    let el = document.getElementById("mx-diag");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "mx-diag";
+      el.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(560px,90vw);max-height:40vh;overflow:auto;background:rgba(0,0,0,0.85);color:#7CFC00;font:11px/1.35 monospace;padding:8px;border-radius:8px;white-space:pre-wrap";
+      el.onclick = () => { el.textContent = ""; };
+      document.body.appendChild(el);
+    }
+    el.textContent += new Date().toTimeString().slice(0, 8) + " " + msg + "\n";
+    el.scrollTop = el.scrollHeight;
+  } catch (x) { /* diagnostic only */ }
+}
+if (typeof window !== "undefined" && !window.__mxDiagOn) {
+  window.__mxDiagOn = true;
+  const desc = (n) => n ? (n.tagName || "node") + (n.id ? "#" + n.id : "") : "none";
+  document.addEventListener("keydown", (e) => {
+    if (!(e.metaKey || e.ctrlKey)) return;
+    const k = String(e.key).toLowerCase();
+    if (k !== "a" && k !== "c") return;
+    mxDiag(`PAGE keydown ${k} target=${desc(e.target)} focus=${desc(document.activeElement)} defaultPrevented=${e.defaultPrevented}`);
+    setTimeout(() => { const sl = document.getSelection(); mxDiag(`PAGE after ${k}: selection length ${sl ? String(sl).length : -1}`); }, 80);
+  }, true);
+  document.addEventListener("copy", () => mxDiag("PAGE copy event"), true);
+  mxDiag("Select all test on. Click once in an email, press Command A, then Command C. Tap this box to clear it.");
+}
+
 
 
 
@@ -1852,7 +1881,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const people = (list) => (list || []).map(person).join(", ");
   const fit = (e) => {
     const f = e.target;
-    try { const d0 = f.contentDocument; if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
+    try { const d0 = f.contentDocument; mxDiag(`FRAME loaded: doc ${d0 ? "yes" : "NO"} state=${d0 ? d0.readyState : "-"} text=${d0 && d0.body ? d0.body.innerText.length : -1} listenerAlready=${!!(d0 && d0.rxMail)}`); if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("copy", () => mxDiag("FRAME copy event"), true); d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if (ev.metaKey || ev.ctrlKey) mxDiag(`FRAME keydown ${String(ev.key).toLowerCase()}`); if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); mxDiag(`FRAME select all done: length ${sl0 ? String(sl0).length : -1}`); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
     // Fit to width: the email is laid out at the width it really needs, then the whole frame is scaled down to the card. The room comes from the card, never from the frame, because an iPhone can stretch a frame to its content.
     const go = () => { try {
       const d = f.contentDocument, host = f.parentElement;
