@@ -2470,8 +2470,9 @@ function MailCompose({ popup, box, senders, kind, orig, init, onClose }) {
     if (!el || !sl) return false;
     if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === "a") {
       e.preventDefault();
-      const r = d.createRange(); r.selectNodeContents(el); sl.removeAllRanges(); sl.addRange(r);
-      mxDiag(`COMPOSE select all: ranges ${sl.rangeCount} length ${String(sl).length} collapsed ${sl.isCollapsed}`, d);
+      // The browser's own select all: a hand made range over the whole box reads as selected but Safari paints and copies nothing from it.
+      el.focus(); d.execCommand("selectAll", false, null);
+      mxDiag(`COMPOSE native select all: ranges ${sl.rangeCount} length ${String(sl).length} collapsed ${sl.isCollapsed} copyEnabled ${d.queryCommandEnabled("copy")}`, d);
       setTimeout(() => mxDiag(`COMPOSE 80ms later: length ${String(sl).length} focus=${d.activeElement ? d.activeElement.tagName : "none"}`, d), 80);
       return true;
     }
