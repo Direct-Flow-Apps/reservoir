@@ -423,7 +423,7 @@ async function receiptRecordsTable(env) {
   if (receiptRecordsReady) return;
   receiptRecordsReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS receipt_records (id TEXT PRIMARY KEY, by_name TEXT, by_email TEXT, type TEXT, amount TEXT, note TEXT, item_id TEXT, file_name TEXT, status TEXT, view TEXT, sent_date TEXT, done_date TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
-  for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
 }
 
 // A company receipt Xero turns into a draft bill with no contact gets one when it is fuel: DFP Fuel, due on its own date. Drafts stay drafts. A reimbursement's bill is completed in xeroVerify.
@@ -683,10 +683,29 @@ async function receiptMarkSent(env, itemId) {
   if (!names.length || names.includes(itemId)) { names = [itemId]; at = new Date().toISOString(); } else names.push(itemId);
   await env.DB.prepare("UPDATE receipt_records SET xero_name = ?, xero_at = ?, xero_state = 'waiting' WHERE id = ?").bind(names.join("|"), at, row.id).run();
 }
-// A reimbursement's draft bill gets the team member's full name as its contact (the name Xero holds, not the preferred one), the receipt's date as both its date and due date, and a reference: the one Xero read from the receipt, or a made up one when it read none. A date Xero misread (older than 90 days, or in the future) falls back to today.
+// A reimbursement's draft bill gets the team member's full name as its contact (the name Xero holds, not the preferred one), the receipt's date as both its date and due date, and a reference: the person's running Reservoir number such as "Chad 7 res". A date Xero misread (older than 90 days, or in the future) falls back to today.
+// Every reimbursement gets a reference made of the person's first name, a running number per person (oldest first) and "res", for example "Chad 7 res". Records without one are numbered in order from the highest number that person already has.
+async function reimbursementRefs(env) {
+  await receiptRecordsTable(env);
+  const rows = (await env.DB.prepare("SELECT id, by_name, by_email, ref FROM receipt_records WHERE type = 'reimbursement' ORDER BY created_at ASC, id ASC").all()).results || [];
+  const top = {};
+  const key = (r) => String(r.by_email || r.by_name || "").toLowerCase();
+  for (const r of rows) { const m = /^\S+ (\d+) res$/.exec(String(r.ref || "")); if (m) top[key(r)] = Math.max(top[key(r)] || 0, Number(m[1])); }
+  let changed = 0;
+  for (const r of rows) {
+    if (r.ref) continue;
+    const n = (top[key(r)] || 0) + 1; top[key(r)] = n;
+    const first = String(r.by_name || r.by_email || "Team").trim().split(/\s+/)[0].replace(/@.*/, "");
+    await env.DB.prepare("UPDATE receipt_records SET ref = ? WHERE id = ?").bind(`${first} ${n} res`, r.id).run();
+    changed++;
+  }
+  return changed;
+}
 async function reimbursementBillFix(env, rec, bills) {
   const person = await env.DB.prepare("SELECT name FROM dfp_xero WHERE lower(email) = lower(?)").bind(rec.by_email || "").first();
   if (!person || !person.name) throw new Error("no Xero name for " + (rec.by_email || rec.by_name));
+  await reimbursementRefs(env);
+  const mineRef = await env.DB.prepare("SELECT ref FROM receipt_records WHERE id = ?").bind(rec.id).first();
   await xeroContactsTable(env);
   const contact = await env.DB.prepare("SELECT contact_id FROM xero_contacts WHERE name_lc = ?").bind(String(person.name).trim().toLowerCase()).first();
   if (!contact) throw new Error("no Xero contact called " + person.name);
@@ -695,7 +714,7 @@ async function reimbursementBillFix(env, rec, bills) {
     const read = String(b.dateString || "").slice(0, 10);
     const age = read ? (Date.parse(today) - Date.parse(read)) / 86400000 : 9999;
     const date = age >= 0 && age <= 90 ? read : today;
-    const body = { Invoices: [{ InvoiceID: b.id, Contact: { ContactID: contact.contact_id }, Date: date, DueDate: date, Reference: b.reference || `Reimbursement ${person.name} ${date.split("-").reverse().join(".")}` }] };
+    const body = { Invoices: [{ InvoiceID: b.id, Contact: { ContactID: contact.contact_id }, Date: date, DueDate: date, Reference: (mineRef && mineRef.ref) || b.reference || `Reimbursement ${person.name} ${date.split("-").reverse().join(".")}` }] };
     const res = await xeroFetch(env, "api.xro/2.0/Invoices", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error("Xero answered " + res.status);
   }
@@ -842,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.10-w483";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w484";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8646,6 +8665,13 @@ async function noticesTable(env) {
       await receiptRecordsTable(env);
       const d = await env.DB.prepare("UPDATE receipt_records SET status = 'submitted', done_date = '' WHERE type = 'reimbursement' AND lower(by_email) LIKE 'mitch%' AND sent_date = '2026-11-16'").run();
       await migMark(env, "mitch_reimb_reopen_v1", `${d && d.meta ? d.meta.changes : 0} reimbursements reopened`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time, 11 December 2026: every reimbursement already in Reservoir is numbered per person, oldest first, as its Xero reference.
+  if (!(await migDone(env, "reimb_ref_v1"))) {
+    try {
+      const n = await reimbursementRefs(env);
+      await migMark(env, "reimb_ref_v1", `${n} reimbursements numbered`);
     } catch (e) { /* tried again on the next start */ }
   }
   // One time, 23 November 2026: reimbursements already sent to Xero today (before the send time was kept) are stamped now, so their draft bills get the team member as contact.
