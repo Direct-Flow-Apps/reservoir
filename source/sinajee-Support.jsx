@@ -178,7 +178,7 @@ const L_Tasks = ({ strokeWidth = 1.2 }) => jsxs("svg", { className: "sxi", viewB
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
 const APP_STAGE = ["r4", "", "Appliances"];
 // The four stage cards. The inspection shown on a card is the AroFlo task named R1, R2 or R3: R1 sits on Undergrounds, R2 on Rough In, and R3 on Appliances (it is booked with the appliances visit). Fit Off has none.
-const CARDS = [["r1", "Undergrounds", ["r1", "R1"]], ["r2", "Rough In", ["r2", "R2"]], ["r3", "Fit Off", null], ["r4", "Appliances", ["r3", "R3"]]];
+const CARDS = [["r1", "Undergrounds", ["r1", "R1"]], ["r2", "Rough In", ["r2", "R2"]], ["r4", "Appliances", ["r3", "R3"]]];
 const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong VIC 3220" };
 const SX_UPDATES = [["System Upgrade This Weekend", "Access May Be Limited", "Today"], ["Policy Review", "Safety And Compliance", "2 Days Ago"]];
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
@@ -213,7 +213,7 @@ function ROField({ label, value, placeholder, aria }) {
   ] });
 }
 // How many details are still empty on a property: BPC, consent, house connect, and the AroFlo task number of each of the three stages.
-const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [...STAGES, APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length + ["r1", "r2", "r3"].filter((k) => !String((j[k] || {}).it || "").trim()).length;
+const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [STAGES[0], STAGES[1], APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length + ["r1", "r2", "r3"].filter((k) => !String((j[k] || {}).it || "").trim()).length;
 
 const card = (title, iconName, children, key, extra) => jsxs("section", { className: `card surface${extra ? " " + extra : ""}`, "aria-label": title, children: [
   jsx("div", { className: "card-heading", children: jsx("div", { className: "heading-label", children: [iconName ? sxIcon(iconName) : null, jsx("h2", { children: title })] }) }),
@@ -329,25 +329,29 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const openJob = openId ? list.find((x) => x.id === openId) : null;
   if (view === "recycled" && openJob) {
     const j = openJob;
-    const stageCard = ([k, name, insp]) => {
+    const stageCards = ([k, name, insp]) => {
       const st = j[k] || { s: "" };
-      const ix = insp ? (j[insp[0]] || {}) : null;
+      const ix = j[insp[0]] || {};
       const read = !!j.ja;
-      const head = insp ? [`${insp[1]} Task`, read && !ix.it ? jsx("span", { style: { color: "var(--accent)" }, children: " (Missing)" }) : ""] : null;
-      return card(name, "checklist", [
-        jsxs("div", { className: "rowline tri", children: [
-          jsx(ROField, { label: "AroFlo Task", value: st.t, placeholder: syncing ? "Reading AroFlo" : "" }),
-          jsx(ROField, { label: "AroFlo Status", value: properCaseText(st.st), placeholder: syncing && !st.sa ? "Reading AroFlo" : "" }),
-          jsx(ROField, { label: "AroFlo Substatus", value: properCaseText(st.ss) })
-        ] }, "a"),
-        insp ? jsxs("div", { className: "rowline tri m", children: [
-          jsx(ROField, { label: head, aria: `${insp[1]} Task`, value: ix.it }),
-          jsx(ROField, { label: `${insp[1]} Status`, value: properCaseText(ix.ist) }),
-          jsx(ROField, { label: `${insp[1]} Scheduled`, value: ix.isd ? fmtDMY(parseISO(ix.isd)) : "" })
-        ] }, "b") : null,
-        st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null,
-        ix && ix.ie ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: ix.ie }, "i") : null
-      ], k);
+      const head = [`${insp[1]} Task`, read && !ix.it ? jsx("span", { style: { color: "var(--accent)" }, children: " (Missing)" }) : ""];
+      return [
+        card(name, "checklist", [
+          jsxs("div", { className: "rowline tri", children: [
+            jsx(ROField, { label: "AroFlo Task", value: st.t, placeholder: syncing ? "Reading AroFlo" : "" }),
+            jsx(ROField, { label: "AroFlo Status", value: properCaseText(st.st), placeholder: syncing && !st.sa ? "Reading AroFlo" : "" }),
+            jsx(ROField, { label: "AroFlo Substatus", value: properCaseText(st.ss) })
+          ] }, "a"),
+          st.se ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: st.se }, "e") : null
+        ], k),
+        card(`${insp[1]} Inspection`, "checklist", [
+          jsxs("div", { className: "rowline tri", children: [
+            jsx(ROField, { label: head, aria: `${insp[1]} Task`, value: ix.it }),
+            jsx(ROField, { label: `${insp[1]} Status`, value: properCaseText(ix.ist) }),
+            jsx(ROField, { label: `${insp[1]} Scheduled`, value: ix.isd ? fmtDMY(parseISO(ix.isd)) : "" })
+          ] }, "b"),
+          ix.ie ? jsx("p", { className: "note red", style: { marginTop: 8 }, children: ix.ie }, "i") : null
+        ], k + "i")
+      ];
     };
     return shell(jsxs("div", { children: [
       pageHead("Recycled Inspection Details", () => setOpenId(null)),
@@ -361,7 +365,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
               jsx(ROField, { label: "HC/PS Number", value: j.hc })
             ] }, "a")
           ], "numbers", "wide"),
-          ...CARDS.map(stageCard)
+          ...CARDS.flatMap(stageCards)
         ] })
 
       ] })
