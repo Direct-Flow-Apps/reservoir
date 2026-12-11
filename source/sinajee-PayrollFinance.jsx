@@ -1242,46 +1242,6 @@ function InvoicesScreen({ onBack, credits, top, reload }) {
 }
 
 // Finance, Credits, a manual test. One press does the next Samios credit note email waiting in the Accounts mailbox and shows what Xero said. Credit notes are never done automatically.
-// Monday Finance Report, desktop only. Bills due this week and the rest of the month, and overdue invoices, read from Xero, with the PDF that goes to Andrew.
-function FinanceReportScreen({ onBack }) {
-  const [d, setD] = useState(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let live = true;
-    if (PREVIEW_BYPASS_AUTH) { setD({ ok: true, weekStart: "2026-11-23", weekEnd: "2026-11-29", restFrom: "2026-11-30", monthEnd: "2026-11-30", billsWeek: { n: 7, total: 18420.55 }, billsRest: { n: 3, total: 6210 }, overdue: { n: 5, total: 23890.4 } }); return void 0; }
-    profileApi("/api/finance/monday").then((j) => { if (!live) return; if (j && j.ok) setD(j); else setErr(String((j && j.error) || "Xero did not answer.")); }).catch((e) => live && setErr(String(e && e.message || "That did not go through.").slice(0, 200)));
-    return () => { live = false; };
-  }, []);
-  const money = (n) => `$${Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const short = (iso) => fmtDMY(parseISO(iso)).slice(0, 5);
-  const openPdf = async () => {
-    if (busy) return;
-    setBusy(true);
-    const w = window.open("", "_blank");
-    try {
-      const token = await getApiToken();
-      const res = await fetch(`${FLEET_API_URL}/api/finance/monday.pdf`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!res.ok) throw new Error("The report could not be made.");
-      const url = URL.createObjectURL(await res.blob());
-      if (w) w.location.href = url; else window.location.href = url;
-    } catch (e) { if (w) w.close(); setErr(String(e && e.message || "That did not go through.").slice(0, 200)); }
-    setBusy(false);
-  };
-  const body = { display: "flex", flexDirection: "column", gap: 2, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, color: RXD.grey, lineHeight: 1.3 };
-  const big = { fontSize: 20, fontWeight: 700, color: RXD.ink, lineHeight: 1.2 };
-  const stat = (label, headline, r, sub) => jsx(RxDCard, { label, headline, children: jsxs("div", { style: body, children: [jsx("div", { style: big, children: money(r.total) }), jsx("div", { children: `${r.n} ${label === "Invoices" ? (r.n === 1 ? "invoice" : "invoices") : (r.n === 1 ? "bill" : "bills")}${sub ? `, ${sub}` : ""}` })] }) });
-  return jsxs(RxDPage, { onBack, headline: "Monday\n*Finance Report*", children: [
-    err && jsx(RxDCard, { label: "Result", headline: "Needs *Attention*", ruleColor: DANGER_RED, accentColor: DANGER_RED, children: jsx("div", { style: { ...body, color: DANGER_RED }, children: err }) }),
-    !d && !err && jsx(RxDCard, { label: "Xero", headline: "Reading *Xero*", children: jsx("div", { style: body, children: "One moment." }) }),
-    d && stat("Bills", "Due *This Week*", d.billsWeek, `${short(d.weekStart)} to ${short(d.weekEnd)}`),
-    d && stat("Bills", "Due *Rest of Month*", d.billsRest, d.restFrom <= d.monthEnd ? `${short(d.restFrom)} to ${short(d.monthEnd)}` : ""),
-    d && stat("Invoices", "*Overdue*", d.overdue, ""),
-    d && jsx(RxDCard, { label: "Report", headline: busy ? "Making *PDF*" : "Open *PDF*", corner: jsx(RxDSend, { onClick: openPdf, disabled: busy, aria: "Open the Monday Finance Report PDF" }), children: jsx("div", { style: body, children: "The report for Andrew." }) })
-  ] });
-}
-
-// End of Month: pick a supplier statement PDF and Reservoir checks it against Xero for the month (Samios first). Reads only, writes nothing to Xero.
 function EomScreen({ onBack }) {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -1475,7 +1435,7 @@ function TeamPayslipsScreen({ onBack }) {
   ] });
 }
 
-  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, FinanceReportScreen, InvoicesScreen, TeamPayslipsScreen, TeamTimesheets };
+  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, InvoicesScreen, TeamPayslipsScreen, TeamTimesheets };
 }
 
 var RSV_SHARED_PAYFIN = { get ACCESS() { return ACCESS; }, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_TEXT, CHECKBOX, ChevronsLeft, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, Fragment, ICON, IconButton, InfoRow, LIFT_SHADOW, L_Check, L_ChevronRight, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PEOPLE_FINANCE_TILES, PREVIEW_BYPASS_AUTH, PayslipA4, PayslipList, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDGrid, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, get SEED_USER_NAME() { return SEED_USER_NAME; }, get SIGNED_IN_AS() { return SIGNED_IN_AS; }, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, get VIEW_AS() { return VIEW_AS; }, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, expIso, expenseDates, expenseWeeks, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, loadJsPDF, loadPayslip, makePayslipPdf, openReceipt, parseISO, payslipFileName, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, staffShown, to12, todayISO, useDesktop, useEffect, useLandscape, useReceiptFiles, useRef, useState, useXeroStaff, xeroHours };

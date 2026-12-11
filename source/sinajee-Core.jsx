@@ -9447,7 +9447,6 @@ function ReservoirTeam({ auth }) {
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
     const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
-    if (id === "financereport" && ACCESS.developer) { setScreen("financereport"); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
     if (id === "expenses" && ACCESS.developer && screen === "payfin") { setScreen("expenses"); return; }
     if (!open) return;
@@ -9622,8 +9621,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(PF.CreditsScreen, { onBack: goHome });
   } else if (screen === "financeeom" && ACCESS.developer) {
     view = jsx(PF.EomScreen, { onBack: goHome });
-  } else if (screen === "financereport" && ACCESS.developer) {
-    view = jsx(PF.FinanceReportScreen, { onBack: goHome });
   } else if (screen === "financereceipts" && ACCESS.developer) {
     view = jsx(PF.FinanceReceipts, { requests, setRequests, onBack: goHome });
   } else if (screen === "teambank" && ACCESS.developer) {
