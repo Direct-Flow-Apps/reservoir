@@ -70,7 +70,6 @@ const SX_CSS = `
 .sx .desktop-main>:nth-child(6){grid-area:1/3/3/4}
 .sx .desktop-main>:nth-child(7){grid-area:3/3}
 .sx .desktop-main>.column{grid-template-rows:auto 1fr}
-.sx .slot-blank{visibility:hidden}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:100%}
 .sx .shortcuts{grid-auto-rows:1fr}
 .sx .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
@@ -184,7 +183,6 @@ const SX_CSS = `
 .sx .navwrap,.sx .navwrap.narrow{display:none}
 .sx .desktop-main,.sx .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
 .sx .desktop-main>*{grid-area:auto !important}
-.sx .slot-blank{display:none}
 .sx .desktop-main>.column{grid-template-rows:none}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
 .sx .desktop-secondary{margin-top:12px}
@@ -515,11 +513,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
       navBar(true),
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.map(([id, label, Icon, sub]) => tileEl([label, Icon, counts && counts[id] || 0, sub, id]))] : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.slice(0, 2), null, ...PAYFIN_TILES.slice(2)].map((t) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(1)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       jsxs("div", { className: "column", children: [tasks, updates] }),
       resources,
-      payfin ? jsx("div", { className: "slot-blank", "aria-hidden": "true" }) : keyDates,
+      payfin ? jsx("section", { className: "dates surface", "aria-label": "Blank card", children: jsx("div", { className: "card-heading" }) }) : keyDates,
       help
     ] })
   ] }), { home: true });
