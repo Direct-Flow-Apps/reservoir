@@ -861,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w488";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w489";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4434,6 +4434,15 @@ async function genericCreditParse(bytes) {
     const t = pick(/^(?:credit\s+total|total\s+inc(?:l(?:uding|\.)?)?\.?\s*(?:gst|tax)|total\s+\(?inc(?:l)?\.?\s*gst\)?|document\s+total|credit\s+amount|total\s+credit)$/i);
     if (t > 0 && g >= 0 && (e > 0 ? near(e + g, t) : g > 0)) { inc = t; gst = g; ex = e > 0 ? e : Math.round((t - g) * 100) / 100; got = true; }
   }
+  if (!got) {
+    // Whatever the labels say, the totals are three amounts on lines labelled total, GST or tax where ex GST plus GST equals the total. The largest total that adds up wins.
+    const pool = [...new Set(items.filter((l) => /total|gst|tax|amount|payable|due/i.test(String(l.t)) && !/sub\s*total/i.test(String(l.t))).flatMap((l) => { const own = String(l.t).match(/\(?-?\$?\s*[\d,]+\.\d{2}\)?/g) || []; return [...own.map((x) => amt(x)), ...rowAmts(l)]; }).filter((v) => v > 0).map((v) => Math.round(v * 100) / 100))].sort((a, b) => b - a);
+    for (const i of pool) {
+      let hit = null;
+      for (const g of pool) { if (g >= i) continue; const e = pool.find((x) => x < i && x > g && near(x + g, i)); if (e !== undefined) { hit = [e, g]; break; } }
+      if (hit) { ex = hit[0]; gst = hit[1]; inc = i; got = true; break; }
+    }
+  }
   const labelVal = (labelRe, valRe) => {
     for (const l of items) {
       const tx = String(l.t).trim();
@@ -4446,10 +4455,17 @@ async function genericCreditParse(bytes) {
   const numRe = /(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{5,}/;
   const numLabel = /(?:tax\s+)?(?:credit|adjustment|adj|return|refund|rebate|cr)\s*(?:note|memo|advice|invoice|document|claim)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)?|(?:credit|adjustment|adj|return|refund|rebate)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)|document\s*(?:no\.?|number)|invoice\s*(?:no\.?|number)/;
   const number = labelVal(numLabel, numRe);
-  const dRaw = labelVal(/(?:credit\s+)?(?:note\s+)?(?:document\s+)?date|date\s+of\s+issue|tax\s+date/, /\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/) || ((items.map((i) => String(i.t).trim().match(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/)).find((m) => m) || [])[0] || "");
+  // A date is either numbers (10/12/2026) or has the month spelt out (10 Dec 2026, 10 December 2026).
+  const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const dateRe = /\d{1,2}(?:[\/.-]\d{1,2}[\/.-]|(?:st|nd|rd|th)?[\s-]+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.-]+)\d{2,4}/i;
+  const dateOnly = new RegExp("^" + dateRe.source + "$", "i");
+  const dRaw = labelVal(/(?:credit\s+)?(?:note\s+)?(?:document\s+)?date|date\s+of\s+issue|tax\s+date/, dateRe) || ((items.map((i) => String(i.t).trim().match(dateOnly)).find((m) => m) || [])[0] || "");
   const dm = dRaw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
-  const date = dm ? `${dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : "";
-  const cands = [...new Set(items.flatMap((i) => String(i.t).split(/[\s:,;()]+/)).map((x) => x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "")).filter((x) => x.length >= 5 && /\d/.test(x) && !/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(x) && !/[.]/.test(x) && !isAmt(x)))].slice(0, 80);
+  const dn = dRaw.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s-]+([A-Za-z]{3})[a-z]*[\s,.-]+(\d{2,4})$/);
+  const yr = (y) => String(y).length === 2 ? 2000 + Number(y) : Number(y);
+  const mi = dn ? MON.indexOf(dn[2].toLowerCase()) : -1;
+  const date = dm ? `${yr(dm[3])}-${String(dm[2]).padStart(2, "0")}-${String(dm[1]).padStart(2, "0")}` : (dn && mi >= 0 ? `${yr(dn[3])}-${String(mi + 1).padStart(2, "0")}-${String(dn[1]).padStart(2, "0")}` : "");
+  const cands = [...new Set(items.flatMap((i) => String(i.t).split(/[\s:,;()]+/)).map((x) => x.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, "")).filter((x) => x.length >= 5 && /\d/.test(x) && !dateOnly.test(x) && !/[.]/.test(x) && !isAmt(x)))].slice(0, 80);
   const refInv = labelVal(/refer(?:ence)?\s+invoice|original\s+invoice(?:\s*(?:no\.?|number))?|against\s+invoice|credit\s+against|applies\s+to\s+invoice/, /\d{5,}/);
   if (!got || !number || !date) return { credit: true, miss: `could not read ${[!number ? "the credit number" : "", !date ? "the date" : "", !got ? "the totals" : ""].filter(Boolean).join(", ")}${items.length ? "" : " (no text in the PDF)"}`, sample: items.filter((i) => /total|credit|date|invoice|document|gst|tax/i.test(i.t)).slice(0, 14).map((i) => String(i.t).trim().slice(0, 40)).join(" | ") };
   return { credit: true, refInv, cands, number, date, ex, gst, inc, read: { exT: String(ex), gstT: String(gst), incT: String(inc) } };
