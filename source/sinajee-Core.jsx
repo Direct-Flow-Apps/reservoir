@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.11-v4
+// sinajee-Core-2026.12.11-v5
+// log sinajee-Core-2026.12.11-v5: Payroll tile, screen and manual Post and File routes removed
 // log sinajee-Core-2026.12.11-v4: Send Notice tile moved from Workplace Culture to Business Home
 // log sinajee-Core-2026.12.11-v3: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
 // log sinajee-Core-2026.12.11-v2: Business home: Inboxes card removed, Xero Probe AroFlo Push AroFlo Job moved to Sandbox, Budget moved to Payroll and Finance, cards same size
@@ -4942,7 +4943,7 @@ function navAccentColour(id) {
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
 var VOICE_TILES = {
-  teamtimesheets: ["Payroll and Finance", "Timesheets"], payroll: ["Payroll and Finance", "Payroll"], xeropayslips: ["Payroll and Finance", "Payslips"], leaverequests: ["Payroll and Finance", "Leave"],
+  teamtimesheets: ["Payroll and Finance", "Timesheets"], xeropayslips: ["Payroll and Finance", "Payslips"], leaverequests: ["Payroll and Finance", "Leave"],
   expenses: ["Payroll and Finance", "Expenses"], financereceipts: ["Payroll and Finance", "Receipts"], invoices: ["Payroll and Finance", "Invoices"], credits: ["Payroll and Finance", "Credits"],
   policyadmin: ["Workplace Culture", "Policies"], handbookadmin: ["Workplace Culture", "Handbook"], teamcontracts: ["Workplace Culture", "Contracts"], shoutout: ["Workplace Culture", "Shout Out"],
   incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Business", "Send Notice"],
@@ -5826,7 +5827,6 @@ export var PEOPLE_FINANCE_TILES = [
 
 export var PEOPLE_PAYROLL_TILES = [
   { id: "teamtimesheets", label: "Timesheets", Icon: BsClockHistory },
-  { id: "payroll", label: "Payroll", Icon: BsCoin },
   { id: "xeropayslips", label: "Payslips", Icon: BsFileText },
   { id: "leaverequests", label: "Leave", Icon: (p) => jsx(LeaveDuo, { ...p, accentColor: p.color }) }
 ];
@@ -9455,7 +9455,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || id === "payroll" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
     if (id === "financereport" && ACCESS.developer) { setScreen("financereport"); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
@@ -9503,7 +9503,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "xeropayslips" && ACCESS.developer) setScreen("xeropayslips");
     else if (id === "teamtimesheets" && ACCESS.developer) setScreen("teamtimesheets");
     else if (id === "leaverequests" && ACCESS.developer) setScreen("leaverequests");
-    else if (id === "payroll" && ACCESS.developer) setScreen("payroll");
     else if (id === "teambank" && ACCESS.developer) setScreen("teambank");
     else if (id === "teamsuper" && ACCESS.developer) setScreen("teamsuper");
     else if (id === "teamprofile" && ACCESS.developer) setScreen("teamprofile");
@@ -9537,7 +9536,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === "files" ? "files" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["xeropayslips", "payroll", "teamtimesheets", "leaverequests", "financereceipts", "invoices", "credits", "invoicesphone", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
+  const footerActive = screen === "files" ? "files" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["xeropayslips", "teamtimesheets", "leaverequests", "financereceipts", "invoices", "credits", "invoicesphone", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -9648,8 +9647,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(PF.TeamPayslipsScreen, { onBack: () => setScreen("payfin") });
   } else if (screen === "teamcontracts" && ACCESS.developer) {
     view = jsx(TeamContractsScreen, { onBack: () => setScreen("culture") });
-  } else if (screen === "payroll" && ACCESS.developer) {
-    view = jsx(PF.PayrollScreen, { onBack: goHome });
   } else if (screen === "xerostaff" && ACCESS.developer) {
     view = jsx(XeroStaffScreen, { onBack: () => setScreen("development") });
   } else if (screen === "number1300") {

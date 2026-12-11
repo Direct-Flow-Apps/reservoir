@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.11-v2
+// sinajee-PayrollFinance-2026.12.11-v3
+// log sinajee-PayrollFinance-2026.12.11-v3: Payroll tile, screen and manual Post and File routes removed
 // log sinajee-PayrollFinance-2026.12.11-v2: Weir Sweep note on failed sweeps, Retry and Errors card removed, category match
 // log sinajee-PayrollFinance-2026.12.11-v1: Expenses: optional End Date stops a finished expense appearing in future weeks
 // log sinajee-PayrollFinance-2026.12.09-v1: Invoices history back to invoices only, credits stay in their own tile
@@ -1446,108 +1447,6 @@ function TeamPayslipsScreen({ onBack }) {
   ] });
 }
 
-// The Payroll screen, opened from the Payroll tile on the Business screen. Post Pay Run stores the posted pay run's slips from Xero (pressing it again replaces the copy not yet filed with the latest from Xero). File Pay Run is pressed once the payment is made in NAB: the run's slips move out of Next Pay and read Paid, and both sections reset.
-function PayrollScreen({ onBack }) {
-  const live = !PREVIEW_BYPASS_AUTH;
-  const [busy, setBusy] = useState(false);
-  const [postNote, setPostNote] = useState("");
-  const [fileNote, setFileNote] = useState("");
-  const [runs, setRuns] = useState(null);
-  const [confirming, setConfirming] = useState("");
-  const stopped = useRef(false);
-  useEffect(() => () => { stopped.current = true; }, []);
-  const loadStatus = async () => {
-    try {
-      const r = await polFetch("/api/dfp/payslips/status");
-      setRuns((await r.json()).unfiledRuns || []);
-    } catch (e) {
-      setRuns([]);
-      setPostNote("Could not check what is posted.");
-    }
-  };
-  useEffect(() => {
-    if (live) loadStatus();
-  }, []);
-  const current = runs && runs.length ? runs[0] : null;
-  const post = async () => {
-    setBusy(true);
-    setPostNote("");
-    setFileNote("");
-    let added = 0;
-    let built = 0;
-    try {
-      const token = await getApiToken();
-      for (let round = 0; round < 40 && !stopped.current; round++) {
-        const res = await fetch(`${FLEET_API_URL}/api/dfp/payslips/pull`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ runs: 3, replace: round === 0 && !!current }) });
-        const r = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(r.detail || r.error || String(res.status));
-        added += r.slipsStored || 0;
-        built += r.runsBuilt || 0;
-        const stored = (r.runsSince || 0) - (r.remaining || 0);
-        if (r.failed && r.failed.length) throw new Error(`${r.failed[0]}${r.failed.length > 1 ? `, and ${r.failed.length - 1} more` : ""}. ${stored} of ${r.runsSince} pay runs are stored.`);
-        if ((r.remaining || 0) <= 0) break;
-        setPostNote(`Payslips: ${stored} of ${r.runsSince} pay runs stored, ${added} payslips added so far. Keep this screen open.`);
-        if (!r.runsBuilt) break;
-        await new Promise((done) => setTimeout(done, 45000));
-      }
-      setPostNote(built > 0 ? "" : "No posted pay run found in Xero. Check Xero and tap Post Pay Run again once it is posted.");
-    } catch (e) {
-      setPostNote(`The pay run did not post. ${String(e && e.message || e).slice(0, 220)} Press the button again to carry on.`);
-    }
-    await loadStatus();
-    setBusy(false);
-  };
-  const file = async () => {
-    setBusy(true);
-    setPostNote("");
-    setFileNote("");
-    try {
-      const res = await polFetch("/api/dfp/payslips/filed", { method: "POST" });
-      const r = await res.json();
-      setFileNote(r.filed ? `The pay run paid ${fmtDMY(parseISO(r.paymentDate))} is filed. Its payslips now read Paid.` : r.reason || "There is no pay run waiting to be filed.");
-    } catch (e) {
-      setFileNote(`That did not save. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    await loadStatus();
-    setBusy(false);
-  };
-  const postedAt = current && current.builtAt ? new Date(String(current.builtAt).replace(" ", "T") + "Z") : null;
-  const postedText = postedAt && !isNaN(postedAt) ? ` ${fmtStamp(postedAt)}` : "";
-  const postLine1 = !live ? "Not available in preview" : runs === null ? "Checking" : current ? `Pay run posted${postedText}` : "No Payroll Posted Yet";
-  const postLine2 = current && typeof current.slips === "number" ? `${current.slips} payslips brought down from Xero` : "";
-  const fileStatus = !live ? "Not available in preview" : runs === null ? "Checking" : current ? `Posted pay run due ${fmtDMY(parseISO(current.paymentDate))}, waiting to be filed` : "No Pay Runs Waiting Yet";
-  const daysEarly = current ? Math.round((parseISO(current.paymentDate) - parseISO(todayISO())) / 864e5) : 0;
-  const postAsk = current ? `A pay run due ${fmtDMY(parseISO(current.paymentDate))} is already posted in Reservoir. \nConfirm to refresh with the latest version from Xero.` : "You are about to post the pay run in Reservoir.";
-  const fileAsk = daysEarly > 0 ? `This pay run is not due until ${fmtDMY(parseISO(current.paymentDate))}, ${daysEarly === 1 ? "1 day" : `${daysEarly} days`} away. Have you made early payment? This cannot be undone.` : "You are about to file the pay run in Reservoir. This cannot be undone. Confirm to continue.";
-  const posting = confirming === "post";
-  return jsxs("div", { style: { flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0, position: "relative" }, children: [
-    jsx(TopBar, { title: "Payroll", onBack }),
-    jsxs("div", { style: PAGE_BODY_SCROLL, children: [
-      jsx(SectionDivider, { label: "Post Pay Run" }),
-      jsx(ViewCard, { children: jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px" }, children: [
-        jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }, children: [
-          jsx("span", { style: { fontSize: TYPE.body, fontWeight: WEIGHT.bold, color: C.text, overflowWrap: "anywhere" }, children: postLine1 }),
-          postLine2 && jsx("span", { style: { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, color: C.text }, children: postLine2 }),
-          postNote && jsx("span", { style: { fontSize: TYPE.small, fontWeight: CARD_TEXT.weight, color: C.text }, children: postNote })
-        ] }),
-        jsx(IconButton, { Icon: current ? CloudBackup : CloudUpload, onClick: () => setConfirming("post"), disabled: !live || busy, aria: current ? "Refresh" : "Post Pay Run" })
-      ] }) }),
-      jsx(SectionDivider, { label: "File Pay Run" }),
-      jsx(ViewCard, { children: jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px" }, children: [
-        jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }, children: [
-          jsx("span", { style: { fontSize: TYPE.body, fontWeight: WEIGHT.bold, color: C.text, overflowWrap: "anywhere" }, children: fileStatus }),
-          fileNote && jsx("span", { style: { fontSize: TYPE.small, fontWeight: CARD_TEXT.weight, color: C.text }, children: fileNote })
-        ] }),
-        jsx(IconButton, { Icon: FolderCheck, onClick: () => setConfirming("file"), disabled: !live || busy || !current, aria: "File Pay Run" })
-      ] }) })
-    ] }),
-    confirming && jsx(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setConfirming("") }, { label: "Confirm", onClick: () => { setConfirming(""); posting ? post() : file(); } }], children: [
-      jsx("div", { style: DIALOG.title, children: posting ? "Post Pay Run" : "File Pay Run" }),
-      jsx("span", { style: { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, color: C.text, lineHeight: 1.4, whiteSpace: "pre-line" }, children: posting ? postAsk : fileAsk })
-    ] })
-  ] });
-}
-
 function PayFinHome({ onPick, onBack, counts = {} }) {
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   const desk = useDesktop();
@@ -1558,7 +1457,7 @@ function PayFinHome({ onPick, onBack, counts = {} }) {
   ] }) });
 }
 
-  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, FinanceReportScreen, InvoicesScreen, PayFinHome, PayrollScreen, TeamPayslipsScreen, TeamTimesheets };
+  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, FinanceReportScreen, InvoicesScreen, PayFinHome, TeamPayslipsScreen, TeamTimesheets };
 }
 
 var RSV_SHARED_PAYFIN = { get ACCESS() { return ACCESS; }, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_TEXT, CHECKBOX, ChevronsLeft, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, Fragment, ICON, IconButton, InfoRow, LIFT_SHADOW, L_Check, L_ChevronRight, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PEOPLE_FINANCE_TILES, PEOPLE_PAYROLL_TILES, PREVIEW_BYPASS_AUTH, PayslipA4, PayslipList, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDGrid, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, get SEED_USER_NAME() { return SEED_USER_NAME; }, get SIGNED_IN_AS() { return SIGNED_IN_AS; }, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, get VIEW_AS() { return VIEW_AS; }, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, expIso, expenseDates, expenseWeeks, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, loadJsPDF, loadPayslip, makePayslipPdf, openReceipt, parseISO, payslipFileName, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, staffShown, to12, todayISO, useDesktop, useEffect, useLandscape, useReceiptFiles, useRef, useState, useXeroStaff, xeroHours };
