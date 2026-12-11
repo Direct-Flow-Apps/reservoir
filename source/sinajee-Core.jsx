@@ -9427,9 +9427,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "support" && ACCESS.developer) {
       setScreen("support");
     }
-    else if (id === "payfinnew" && ACCESS.developer) {
-      setScreen("payfinnew");
-    }
     else if (id === "email" && (ACCESS.developer || ACCESS.senior || ACCESS.business)) {
       setMailBox(""); setMailFolder(""); setMailReload((n) => n + 1);
       setScreen("emailbox");
@@ -9453,7 +9450,7 @@ function ReservoirTeam({ auth }) {
     if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
     if (id === "financereport" && ACCESS.developer) { setScreen("financereport"); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
-    if (id === "expenses" && ACCESS.developer && (screen === "payfin" || screen === "payfinnew")) { setScreen("expenses"); return; }
+    if (id === "expenses" && ACCESS.developer && screen === "payfin") { setScreen("expenses"); return; }
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -9616,8 +9613,8 @@ function ReservoirTeam({ auth }) {
       setHomeScreen("sandbox");
       onMenuTile(id);
     } });
-  } else if ((screen === "culture" || screen === "payfin") && ACCESS.developer) {
-    view = jsx(screen === "culture" ? CultureHome : PF.PayFinHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, counts: payfinCounts, onPick: (id) => {
+  } else if (screen === "culture" && ACCESS.developer) {
+    view = jsx(CultureHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, counts: payfinCounts, onPick: (id) => {
       setHomeScreen(screen);
       onMenuTile(id);
     } });
@@ -10006,7 +10003,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
   } else if (screen === "support" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
-  } else if (screen === "payfinnew" && ACCESS.developer) {
+  } else if (screen === "payfin" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
@@ -10292,7 +10289,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== "support" && screen !== "payfinnew" && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
+            desktop && showFooter && screen !== "support" && screen !== "payfin" && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(

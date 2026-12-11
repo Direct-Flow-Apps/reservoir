@@ -1578,17 +1578,7 @@ function PayrollScreen({ onBack }) {
   ] });
 }
 
-function PayFinHome({ onPick, onBack, counts = {} }) {
-  const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
-  const desk = useDesktop();
-  const finTiles = desk ? [...PEOPLE_FINANCE_TILES, { id: "financeeom", label: "EOM", Icon: BsCalendarCheck }, { id: "financereport", label: "Report", Icon: BsGraphUpArrow }] : PEOPLE_FINANCE_TILES;
-  return jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Payroll\n*& Finance*", children: [
-    jsx(RxDCard, { label: "Payroll", headline: "Team *Details*", pad: padC, children: jsx(RxDGrid, { cols: 4, quiet: true, children: PeopleTiles({ tiles: PEOPLE_PAYROLL_TILES, counts, onPick }) }) }),
-    jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "Finance", headline: "Receipts and *Invoices*", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 4, squeeze: desk, quiet: true, children: PeopleTiles({ tiles: finTiles, counts, onPick }) }) })
-  ] }) });
-}
-
-  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, FinanceReportScreen, InvoicesScreen, PayFinHome, PayrollScreen, TeamPayslipsScreen, TeamTimesheets };
+  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, FinanceReportScreen, InvoicesScreen, PayrollScreen, TeamPayslipsScreen, TeamTimesheets };
 }
 
 var RSV_SHARED_PAYFIN = { get ACCESS() { return ACCESS; }, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_TEXT, CHECKBOX, ChevronsLeft, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, Fragment, ICON, IconButton, InfoRow, LIFT_SHADOW, L_Check, L_ChevronRight, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PEOPLE_FINANCE_TILES, PEOPLE_PAYROLL_TILES, PREVIEW_BYPASS_AUTH, PayslipA4, PayslipList, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDGrid, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, get SEED_USER_NAME() { return SEED_USER_NAME; }, get SIGNED_IN_AS() { return SIGNED_IN_AS; }, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, get VIEW_AS() { return VIEW_AS; }, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, expIso, expenseDates, expenseWeeks, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, loadJsPDF, loadPayslip, makePayslipPdf, openReceipt, parseISO, payslipFileName, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, staffShown, to12, todayISO, useDesktop, useEffect, useLandscape, useReceiptFiles, useRef, useState, useXeroStaff, xeroHours };

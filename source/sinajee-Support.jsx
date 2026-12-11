@@ -332,7 +332,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const open = list.length - count("done");
   const goHome = () => { setView(null); setNpOpen(false); setOpenId(null); };
   const selfId = payfin ? "payfin" : "support";
-  const pick = (id) => { setMore(false); if (id === selfId) goHome(); else nav.onPick(id === "payfin" ? "payfinnew" : id); };
+  const pick = (id) => { setMore(false); if (id === selfId) goHome(); else nav.onPick(id); };
   const goSupport = (v, id) => { if (v === "tasks") { nav.onPick("todo"); return; }
     setModal(null); setMore(false); setNpOpen(false); setOpenId(id || null); setView(v); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
