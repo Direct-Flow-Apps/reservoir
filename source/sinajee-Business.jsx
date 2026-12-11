@@ -759,8 +759,8 @@ function PartnerDetail({ partner, canEdit, onChange, onDelete, onBack }) {
 }
 
 
-// Assess. Probationary and annual assessments, filled in by T1 on the desktop. Ratings are tick boxes 1 to 4 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
-var ASSESS_SCALE = ["Below Expectations", "Meets Expectations", "Above Expectations", "Well Above Expectations"];
+// Assess. Probationary and annual assessments, filled in by T1 on the desktop. Ratings are tick boxes 1 to 5 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
+var ASSESS_SCALE = ["Does Not Meet Expectations", "Below Expectations", "Meets Expectations", "Above Expectations", "Well Above Expectations"];
 var ASSESS_AREAS = [
   { id: "a", title: "Technical skill and quality of work", sub: "Plumbers and apprentices. Apprentices are rated against their year level.", items: ["Work complies with the plumbing code and regulations", "Hot water installations to code, including clearances and tempering", "Clearances from windows, doors and fixings correct", "Insulation, fixings and finish are complete", "Reads plans and job scope and works to them", "Rework or defects found on inspection, number and seriousness", "Understands the stage: rough in, fit off, appliances"] },
   { id: "b", title: "Speed and efficiency", sub: "Use the Labour report to compare hours with other jobs of the same stage and crew size.", items: ["Labour hours against other jobs of the same stage and crew size", "Starts on time, on site when expected", "Finishes the stage within the allocated hours", "Plans materials, avoids unnecessary trips", "Time between jobs used well"] },
@@ -794,7 +794,7 @@ function AssessScreen({ onBack }) {
   const avgs = ASSESS_AREAS.map(areaAvg);
   const got = avgs.filter((x) => x !== null);
   const overall = got.length ? r2(got.reduce((t, x) => t + x, 0) / got.length) : null;
-  const band = overall === null ? "" : ASSESS_SCALE[Math.min(4, Math.max(1, Math.round(overall))) - 1];
+  const band = overall === null ? "" : ASSESS_SCALE[Math.min(5, Math.max(1, Math.round(overall))) - 1];
   const fresh = () => { setRatings({}); setNotes({}); setMatch(""); setOutcome(""); setLocked(false); setMsg(""); setAtype(""); setAdate(todayISO()); };
   const pickPerson = (k) => { setPersonKey(k); fresh(); loadPast(k); };
   const setNote = (k, v) => setNotes((n) => ({ ...n, [k]: v }));
@@ -831,11 +831,11 @@ function AssessScreen({ onBack }) {
   const areaCard = (a, ai) => jsxs(RxDCard, { headline: `*${a.id.toUpperCase()}*\u00a0\u00a0\u00a0${a.title}`, children: [
     ...a.items.map((it, i) => { const key = a.id + (i + 1); return jsxs("div", { style: { padding: `${RXD_GAP}px 0`, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}` }, children: [
       jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 15, color: RXD.ink, lineHeight: 1.3 }, children: it }),
-      jsx("div", { style: { display: "flex", flexWrap: "wrap", marginTop: 8 }, children: [1, 2, 3, 4].map((v) => tickBox(ratings[key] === v, String(v), () => tick(key, v), v)) })
+      jsx("div", { style: { display: "flex", flexWrap: "wrap", marginTop: 8 }, children: [1, 2, 3, 4, 5].map((v) => tickBox(ratings[key] === v, String(v), () => tick(key, v), v)) })
     ] }, key); }),
     jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: `${RXD_GAP}px 0 0`, borderTop: `2px solid ${RXD.pale}` }, children: [
       jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 15, color: RXD.ink }, children: "Area average" }),
-      jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, color: RXD.orange }, children: avgs[ai] === null ? "None yet" : avgs[ai].toFixed(2) })
+      jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, color: RXD.orange }, children: avgs[ai] === null ? "\u00a0" : avgs[ai].toFixed(2) })
     ] }),
     jsxs("div", { style: { marginTop: 12 }, children: [lab("Evidence and comments: date, job number, address, what happened"), jsx("textarea", { "aria-label": "Area " + a.id.toUpperCase() + " " + a.title + " evidence", rows: 4, value: notes["e" + a.id] || "", readOnly: locked, onChange: (e) => setNote("e" + a.id, e.target.value), style: taStyle })] })
   ] }, a.id);
@@ -856,12 +856,12 @@ function AssessScreen({ onBack }) {
         jsxs("div", { children: [lab("Date of assessment"), jsx("div", { style: { marginTop: 6 }, children: jsx("div", { style: fieldBox, children: jsx("input", { type: "date", "aria-label": "Date of assessment", value: adate, disabled: locked, onChange: (e) => setAdate(e.target.value), style: { flex: "1 1 auto", minWidth: 0, height: 28, lineHeight: "28px", border: 0, padding: 0, margin: 0, background: "transparent", outline: "none", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.blue, WebkitAppearance: "none", appearance: "none" } }) }) })] }),
         jsxs("div", { children: [lab("Assessed by"), jsx("div", { style: { marginTop: 6 }, children: jsx("div", { style: fieldBox, children: jsx("span", { children: SIGNED_IN_AS || "" }) }) })] })
       ] }) }),
-      jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: RXD_GAP }, children: ASSESS_SCALE.map((t, i) => jsxs(RxDCard, { pad: `${RXD_GAP}px 12px`, children: jsxs("div", { style: { textAlign: "center" }, children: [jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 28, color: RXD.orange, lineHeight: 1 }, children: i + 1 }), jsxs("div", { style: { marginTop: 8, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.ink, lineHeight: 1.3 }, children: [jsx("div", { children: t.replace(" Expectations", "") }), jsx("div", { children: "Expectations" })] })] }) }, i)) }),
+      jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: RXD_GAP }, children: ASSESS_SCALE.map((t, i) => jsxs(RxDCard, { pad: `${RXD_GAP}px 8px`, children: jsxs("div", { style: { textAlign: "center" }, children: [jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 28, color: RXD.orange, lineHeight: 1 }, children: i + 1 }), jsxs("div", { style: { marginTop: 8, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.ink, lineHeight: 1.3 }, children: [jsx("div", { children: t.replace(" Expectations", "") }), jsx("div", { children: "Expectations" })] })] }) }, i)) }),
       who && past.length > 0 && jsx(RxDCard, { label: "History", headline: `Past *Assessments*, ${who.name}`, children: past.map((x, i) => jsxs("button", { type: "button", onClick: () => openPast(x.id), style: { display: "flex", width: "100%", justifyContent: "space-between", gap: 12, border: 0, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}`, background: "transparent", textAlign: "left", padding: `${RXD_GAP}px 0`, cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [jsx("span", { children: `${dmy(x.adate)}, ${x.atype === "annual" ? "Annual" : "Probationary"}, by ${x.assessor}` }), jsx("span", { style: { color: RXD.orange }, children: x.overall === null || x.overall === undefined ? "" : Number(x.overall).toFixed(2) })] }, x.id)) }),
       jsx("div", { style: twoCol, children: [ASSESS_AREAS[0], ASSESS_AREAS[1]].map((a) => areaCard(a, ASSESS_AREAS.indexOf(a))) }),
       jsx("div", { style: twoCol, children: [ASSESS_AREAS[2], ASSESS_AREAS[3]].map((a) => areaCard(a, ASSESS_AREAS.indexOf(a))) }),
       jsxs(RxDCard, { dark: true, label: "Result", headline: "The *Score*", children: [
-        jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: RXD_GAP, marginTop: 6 }, children: [...ASSESS_AREAS.map((a, i) => [a.id.toUpperCase(), avgs[i]]), ["Overall", overall]].map(([k, v]) => jsxs("div", { key: k, style: { fontFamily: ALLER_FONT, fontWeight: 400, color: RXD.white }, children: [jsx("div", { style: { fontSize: 12, color: RXD.pale }, children: k }), jsx("div", { style: { fontSize: 26, marginTop: 4, color: k === "Overall" ? RXD.orange : RXD.white }, children: v === null ? "None yet" : v.toFixed(2) })] })) }),
+        jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: RXD_GAP, marginTop: 6 }, children: [...ASSESS_AREAS.map((a, i) => [a.id.toUpperCase(), avgs[i]]), ["Overall", overall]].map(([k, v]) => jsxs("div", { key: k, style: { fontFamily: ALLER_FONT, fontWeight: 400, color: RXD.white }, children: [jsx("div", { style: { fontSize: 12, color: RXD.pale }, children: k }), jsx("div", { style: { fontSize: 26, marginTop: 4, color: k === "Overall" ? RXD.orange : RXD.white }, children: v === null ? "\u00a0" : v.toFixed(2) })] })) }),
         band && jsx("div", { style: { marginTop: RXD_GAP, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.white }, children: `Nearest rating: ${Math.round(overall)}. ${band}` })
       ] }),
       jsxs(RxDCard, { label: "Outcome", headline: "The *Outcome*", children: [
