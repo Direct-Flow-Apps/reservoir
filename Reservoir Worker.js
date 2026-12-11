@@ -9836,7 +9836,7 @@ async function payrollSweep(env) {
     return;
   }
   await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = 'Xero' WHERE run_id = ? AND filed = 0").bind(run.run_id).run();
-  try { await timesheetSync(env); } catch (e) { /* banking is retried by the Pay Run Filed button */ }
+  try { await timesheetSync(env); } catch (e) { /* the next timesheet read picks it up */ }
   // Filing the pay run issues the PAYG withholding notice as an approved bill in Xero, from the start date.
   try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
 }
@@ -12355,89 +12355,6 @@ export default {
         console.log("team payslip error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
       }
-    }
-    if (url.pathname === "/api/dfp/payslips/pull" && request.method === "POST") {
-      // Director only (T1). Reads the next few pay runs from Xero and stores the pay slips of current employees. Run it again until remaining is 0. Run it weekly to add new pay runs.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      try {
-        let body = {};
-        try { body = await request.json(); } catch (e) { body = {}; }
-        const r = await payslipPull(env, { runs: body && body.runs, replace: !!(body && body.replace) });
-        if (r.fail) return reply(env, r.fail.status || 502, { error: r.fail.error, detail: r.fail.detail || "", worker: WORKER_BUILD });
-        return reply(env, 200, { worker: WORKER_BUILD, ...r });
-      } catch (e) {
-        console.log("payslip pull error", String(e && e.message || e));
-        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
-      }
-    }
-    if (url.pathname === "/api/dfp/payslips/filed" && request.method === "POST") {
-      // Director only (T1). Marks the most recent pay run that is not yet filed as filed, so its slips move out of Next Pay and read Paid. Changes no pay figure.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      try {
-        await payslipTables(env);
-        const run = await env.DB.prepare("SELECT run_id, payment_date FROM payslip_runs WHERE filed = 0 ORDER BY payment_date DESC LIMIT 1").first();
-        if (!run) return reply(env, 200, { filed: false, reason: "There is no pay run waiting to be filed.", worker: WORKER_BUILD });
-        await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = ? WHERE run_id = ?").bind(user.name || user.email || "", run.run_id).run();
-        // The one pull after a pay run is filed: the timesheets Xero now holds as processed are banked here as permanent history. A processed timesheet already stored is never overwritten again. A failure here does not undo the filing.
-        let timesheets = { ok: false };
-        try { const ts = await timesheetSync(env); timesheets = { ok: !!ts.ok, saved: ts.saved || 0, error: ts.ok ? "" : String(ts.error || "").slice(0, 200) }; } catch (e) { timesheets = { ok: false, error: String(e && e.message || e).slice(0, 200) }; }
-        try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
-        return reply(env, 200, { filed: true, paymentDate: run.payment_date, timesheets, worker: WORKER_BUILD });
-      } catch (e) {
-        console.log("payslip filed error", String(e && e.message || e));
-        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
-      }
-    }
-    if (url.pathname === "/api/dfp/payroll/probe" && request.method === "GET") {
-      // Temporary, director only (T1). Calls the payroll parts of Xero for the latest pay run and returns the raw replies, and every place a word like Filed or STP sits, so the real Filed field can be found.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      try {
-        await payslipTables(env);
-        const latest = await env.DB.prepare("SELECT run_id FROM payslip_runs ORDER BY payment_date DESC LIMIT 1").first();
-        const out = [];
-        const call = async (label, path) => {
-          try {
-            const r = await xeroFetch(env, path);
-            const t = await r.text();
-            let j = null; try { j = JSON.parse(t); } catch (e) { /* not json */ }
-            out.push({ label, path, status: r.status, json: j, text: j ? "" : t.slice(0, 400) });
-            return j;
-          } catch (e) { out.push({ label, path, status: 0, json: null, text: String(e && e.message || e).slice(0, 300) }); return null; }
-        };
-        await call("Pay run list", "payroll.xro/1.0/PayRuns");
-        let slipId = "";
-        if (latest && latest.run_id) {
-          const d = await call("Latest pay run", `payroll.xro/1.0/PayRuns/${latest.run_id}`);
-          slipId = d && d.PayRuns && d.PayRuns[0] && d.PayRuns[0].Payslips && d.PayRuns[0].Payslips[0] ? d.PayRuns[0].Payslips[0].PayslipID : "";
-        }
-        if (slipId) await call("One payslip", `payroll.xro/1.0/Payslip/${slipId}`);
-        await call("Payroll settings", "payroll.xro/1.0/Settings");
-        await call("Pay calendars", "payroll.xro/1.0/PayrollCalendars");
-        await call("Pay run list, posted only", "payroll.xro/1.0/PayRuns?where=PayRunStatus%3D%3D%22POSTED%22");
-        const hits = [];
-        const walk = (label, o, p, d) => {
-          if (d > 8 || o === null || o === undefined) return;
-          if (Array.isArray(o)) { o.slice(0, 40).forEach((v, i) => walk(label, v, `${p}[${i}]`, d + 1)); return; }
-          if (typeof o === "object") { for (const [k, v] of Object.entries(o)) { if (/fil|lodg|stp|submit|ato\b|status/i.test(k) && typeof v !== "object") hits.push(`${label}: ${p}.${k} = ${v}`); walk(label, v, `${p}.${k}`, d + 1); } return; }
-          if (typeof o === "string" && /\b(filed|lodged|stp)\b/i.test(o)) hits.push(`${label}: ${p} = ${o}`);
-        };
-        out.forEach((e) => walk(e.label, e.json, "", 0));
-        const strip = (e) => { const j = e.json; if (j && Array.isArray(j.PayRuns)) j.PayRuns = j.PayRuns.slice(0, 3).map((x) => { const { Payslips, ...rest } = x || {}; return { ...rest, PayslipsCount: (Payslips || []).length }; }); return j; };
-        return reply(env, 200, { worker: WORKER_BUILD, hits: hits.slice(0, 120), endpoints: out.map((e) => ({ label: e.label, path: e.path, status: e.status, raw: (e.json ? JSON.stringify(e.label.indexOf("Latest") === 0 ? e.json : strip(e)) : e.text).slice(0, 4000) })) });
-      } catch (e) {
-        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
-      }
-    }
-    if (url.pathname === "/api/dfp/payslips/status" && request.method === "GET") {
-      // Director only (T1). What is stored, from the database alone. No Xero call.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      await payslipTables(env);
-      const runs = await env.DB.prepare("SELECT COUNT(*) c, MIN(payment_date) a, MAX(payment_date) b FROM payslip_runs WHERE rules >= ?").bind(PAYSLIP_RULES).first();
-      const slips = await env.DB.prepare("SELECT COUNT(*) c, COALESCE(SUM(missing),0) m, COALESCE(SUM(CASE WHEN rules >= ? THEN 1 ELSE 0 END),0) r FROM payslip_store").bind(PAYSLIP_RULES).first();
-      const per = ((await env.DB.prepare("SELECT name, COUNT(*) c, MIN(payment_date) a, MAX(payment_date) b FROM payslip_store GROUP BY employee_id ORDER BY name").all()).results) || [];
-      const waiting = ((await env.DB.prepare("SELECT r.payment_date, r.built_at, (SELECT COUNT(*) FROM payslip_store s WHERE s.run_id = r.run_id) AS slips FROM payslip_runs r WHERE r.filed = 0 ORDER BY r.payment_date DESC").all()).results) || [];
-      const sweepNote = await env.DB.prepare("SELECT value, detail, at FROM app_settings WHERE key = 'sweep.payroll_last'").first().catch(() => null);
-      return reply(env, 200, { sweep: sweepNote || null, worker: WORKER_BUILD, unfiled: waiting.map((x) => x.payment_date), unfiledRuns: waiting.map((x) => ({ paymentDate: x.payment_date, builtAt: x.built_at, slips: x.slips })), from: PAYSLIP_FROM, runsStored: runs.c, firstPaid: runs.a, lastPaid: runs.b, slipsStored: slips.c, slipsWithGaps: slips.m, slipsOnCurrentRules: slips.r, people: per.map((x) => ({ name: x.name, slips: x.c, first: x.a, last: x.b })) });
     }
     if (url.pathname.startsWith("/api/incidents")) return incidentRoutes(request, env, user, url);
     if (url.pathname.startsWith("/api/passkey/")) {

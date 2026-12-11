@@ -270,7 +270,7 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 
 // Payroll and Finance home tiles: id (the existing screen it opens), label, icon, small line.
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Uploaded"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"], ["financereport", "Report", L_TrendingUp, "Weekly"]];
-const PAYFIN_PAYROLL = [["teamtimesheets", "Timesheets", L_Clock], ["payroll", "Payroll", L_Coins], ["xeropayslips", "Payslips", L_FileText], ["leaverequests", "Leave", L_CalendarDays]];
+const PAYFIN_PAYROLL = [["teamtimesheets", "Timesheets", L_Clock], ["xeropayslips", "Payslips", L_FileText], ["leaverequests", "Leave", L_CalendarDays]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
