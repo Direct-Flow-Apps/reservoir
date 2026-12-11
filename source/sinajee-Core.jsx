@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.11-v5
+// sinajee-Core-2026.12.11-v6
+// log sinajee-Core-2026.12.11-v6: Timesheets and Leave to Business, Payslips to Workplace Culture, Payroll card removed
 // log sinajee-Core-2026.12.11-v5: Payroll tile, screen and manual Post and File routes removed
 // log sinajee-Core-2026.12.11-v4: Send Notice tile moved from Workplace Culture to Business Home
 // log sinajee-Core-2026.12.11-v3: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
@@ -4943,7 +4944,7 @@ function navAccentColour(id) {
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
 var VOICE_TILES = {
-  teamtimesheets: ["Payroll and Finance", "Timesheets"], xeropayslips: ["Payroll and Finance", "Payslips"], leaverequests: ["Payroll and Finance", "Leave"],
+  teamtimesheets: ["Business", "Timesheets"], xeropayslips: ["Workplace Culture", "Payslips"], leaverequests: ["Business", "Leave"],
   expenses: ["Payroll and Finance", "Expenses"], financereceipts: ["Payroll and Finance", "Receipts"], invoices: ["Payroll and Finance", "Invoices"], credits: ["Payroll and Finance", "Credits"],
   policyadmin: ["Workplace Culture", "Policies"], handbookadmin: ["Workplace Culture", "Handbook"], teamcontracts: ["Workplace Culture", "Contracts"], shoutout: ["Workplace Culture", "Shout Out"],
   incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Business", "Send Notice"],
@@ -5808,7 +5809,8 @@ export var PEOPLE_CULTURE_TILES = [
   { id: "incentives", label: "Incentives", Icon: BsTrophy },
   { id: "accessadmin", label: "Access", Icon: BsShieldFillCheck },
   { id: "bizhours", label: "Hours", Icon: BsClockHistory },
-  { id: "sendnotice", label: "Send Notice", Icon: BsBell }
+  { id: "sendnotice", label: "Send Notice", Icon: BsBell },
+  { id: "xeropayslips", label: "Payslips", Icon: BsFileText }
 ];
 
 export var PEOPLE_CHANGES_TILES = [
@@ -5825,9 +5827,8 @@ export var PEOPLE_FINANCE_TILES = [
   { id: "budget", label: "Budget" }
 ];
 
-export var PEOPLE_PAYROLL_TILES = [
+export var BUSINESS_TIME_TILES = [
   { id: "teamtimesheets", label: "Timesheets", Icon: BsClockHistory },
-  { id: "xeropayslips", label: "Payslips", Icon: BsFileText },
   { id: "leaverequests", label: "Leave", Icon: (p) => jsx(LeaveDuo, { ...p, accentColor: p.color }) }
 ];
 
@@ -7171,7 +7172,7 @@ function accessTileGroups() {
     ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "firesafety", label: "Fire Safety" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
     ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
-    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...PEOPLE_PAYROLL_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
+    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...BUSINESS_TIME_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
     ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
   ];
   return groups.filter((g) => g[1].length);
@@ -9094,7 +9095,7 @@ function ReservoirTeam({ auth }) {
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
   const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", "culture", "payfin", "teambank", "teamsuper", "teamprofile", "financereceipts"].includes(screen) ? screen : "other";
-  const requestsLive = ["teamrequests", "leaverequests", "ppeorders", "culture", "payfin", "teambank", "teamsuper", "teamprofile", "financereceipts"].includes(screen);
+  const requestsLive = ["teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "teambank", "teamsuper", "teamprofile", "financereceipts"].includes(screen);
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
     let alive = true;
@@ -9125,7 +9126,7 @@ function ReservoirTeam({ auth }) {
   }, [auth.signedIn, profileScreen, requestsLive ? liveTick : 0]);
   // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !["receipts", "teamrequests", "leaverequests", "ppeorders", "culture", "payfin", "financereceipts"].includes(screen)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "financereceipts"].includes(screen)) return void 0;
     let alive = true;
     profileApi("/api/receipt-records").then((d) => {
       if (!alive) return;
@@ -9134,7 +9135,7 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...mine, ...list.filter((x) => x.kind !== "receipt" || !x.server && !ids.has(x.id))]);
     }, (e) => console.error("Receipt history load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, screen, ["receipts", "teamrequests", "leaverequests", "ppeorders", "culture", "payfin", "financereceipts"].includes(screen) ? liveTick : 0]);
+  }, [auth.signedIn, screen, ["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "financereceipts"].includes(screen) ? liveTick : 0]);
   // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
   const reqSyncRef = useRef({});
   useEffect(() => {
@@ -9536,7 +9537,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === "files" ? "files" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["xeropayslips", "teamtimesheets", "leaverequests", "financereceipts", "invoices", "credits", "invoicesphone", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
+  const footerActive = screen === "files" ? "files" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives", "xeropayslips"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["financereceipts", "invoices", "credits", "invoicesphone", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" || screen === "teamtimesheets" || screen === "leaverequests" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -9600,7 +9601,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     }, attention: requestsAttention(requests, fleet), ppeWaiting: requests.filter((r) => r.kind === "ppe" && r.status === "requested").length, business: ACCESS.business, tileIds: ACCESS.tiles });
   } else if (screen === "business" && ACCESS.business) {
-    view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, attention: requestsAttention(requests, fleet), onPick: (id) => {
+    view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, attention: requestsAttention(requests, fleet), counts: { leaverequests: requests.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length }, onPick: (id) => {
       setHomeScreen("business");
       onMenuTile(id);
     } });
@@ -9644,7 +9645,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "teamtimesheets" && ACCESS.developer) {
     view = jsx(PF.TeamTimesheets, { data: office, busy: officeBusy, error: officeError, onBack: goHome, onApprove: (id) => officeApprove(id) });
   } else if (screen === "xeropayslips" && ACCESS.developer) {
-    view = jsx(PF.TeamPayslipsScreen, { onBack: () => setScreen("payfin") });
+    view = jsx(PF.TeamPayslipsScreen, { onBack: () => setScreen("culture") });
   } else if (screen === "teamcontracts" && ACCESS.developer) {
     view = jsx(TeamContractsScreen, { onBack: () => setScreen("culture") });
   } else if (screen === "xerostaff" && ACCESS.developer) {
