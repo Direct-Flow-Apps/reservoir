@@ -861,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w490";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w491";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6886,6 +6886,20 @@ async function picCleanOne(env, addr, msgId) {
   }
   return { ok: true, moved: made, note: `${made} photo${made === 1 ? "" : "s"} moved out of the email into attachments.` };
 }
+// The subject with every Re: and Fw: (and Fwd:) at the front taken off, lower case, so a reply and the email it answers read the same.
+const catSubject = (v) => { let t = String(v || "").trim(); for (let i = 0; i < 8; i++) { const n = t.replace(/^\s*(re|fw|fwd)\s*:\s*/i, ""); if (n === t) break; t = n; } return t.replace(/\s+/g, " ").trim().toLowerCase(); };
+// Category match: copies the category from the earlier email with the same subject onto a new email that has none. The sender does not matter, only the subject.
+async function catMatch(env, addr, m) {
+  if ((m.categories || []).length) return;
+  const core = catSubject(m.subject);
+  if (core.length < 4) return;
+  const q = `/messages?$top=40&$select=id,subject,categories,receivedDateTime&$filter=${encodeURIComponent(`contains(subject,'${core.replace(/'/g, "''")}')`)}`;
+  const r = await mailGraph(env, addr, q);
+  if (!r.ok || !r.json) return;
+  const hits = (r.json.value || []).filter((x) => x.id !== m.id && (x.categories || []).length && catSubject(x.subject) === core).sort((a, b) => String(b.receivedDateTime).localeCompare(String(a.receivedDateTime)));
+  if (!hits.length) return;
+  await mailDo(env, addr, `/messages/${encodeURIComponent(m.id)}`, "PATCH", { categories: hits[0].categories });
+}
 async function mailWatch(env) {
   if (!env.GRAPH_CLIENT_SECRET) return;
   await settingsTable(env);
@@ -6926,6 +6940,8 @@ async function mailWatch(env) {
     if (!brandNew.length) continue;
     // A Teleca voicemail landing in DFP Jobs is tagged now, on arrival, not by a sweep.
     if (b.id === "jobs" && brandNew.some((m) => /@([\w-]+\.)*teleca\.[a-z.]+$/i.test(String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "")))) { try { await vmTag(env); } catch (e) { console.log("voicemail tag failed", String(e && e.message || e)); } }
+    // A new email with no category of its own takes the category of an earlier email with the same subject, if that one has one.
+    for (const m of brandNew) { try { await catMatch(env, mailAddress(env, b), m); } catch (e) { console.log("category match failed", String(e && e.message || e)); } }
     const to = Object.keys(tiers).filter((e) => mailAllowed(b, { email: e, tier: tiers[e] }));
     // Teleca voicemails get their own alert (caller's name or number) and no normal new email alert.
     const isVm = (m) => /^no-?reply@teleca\.com\.au$/i.test(String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "")) && /^\s*voicemail from\b/i.test(String(m.subject || ""));
@@ -10234,10 +10250,7 @@ async function remitAuto(env, addr, m) {
   const back = async (why) => {
     await patch({ categories: [...new Set([...(m.categories || []), "ERROR!"])] });
     await moveTo("inbox");
-    try {
-      const tiers = await accessTiers(env);
-      for (const to of Object.keys(tiers).filter((e) => /^tayler[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Unsuccessful remittance sweep", body: `${String(m.subject || "Remittance").slice(0, 80)}: ${String(why).slice(0, 160)}`, link: "invoices", by: "Reservoir" });
-    } catch (e) { console.log("remittance notice failed", String(e && e.message || e)); }
+    await sweepNote(env, "accounts", m.internetMessageId, `Remittance: ${String(why || "It did not go through.").slice(0, 600)}`);
     return { ok: false, error: why };
   };
   const got = await remitRead(env, addr, m.id);
@@ -10280,6 +10293,15 @@ let invFolderCache = "";
 async function invHistoryTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS invoice_history (id INTEGER PRIMARY KEY AUTOINCREMENT, msg TEXT, supplier TEXT, number TEXT, status TEXT, detail TEXT, at TEXT DEFAULT (datetime('now')), month TEXT)").run();
   for (const col of ["imid TEXT", "retried INTEGER", "manual INTEGER"]) { try { await env.DB.prepare(`ALTER TABLE invoice_history ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+}
+// A failed sweep leaves a Weir note on the email itself, written by "Weir Sweep", giving the reason. It sits beside the ERROR! tag on the email back in the inbox. Notes whose id starts with auto: never wait to be acknowledged.
+async function sweepNote(env, boxId, imid, text) {
+  try {
+    const key = String(imid || "").slice(0, 300);
+    if (!key) return;
+    await mailNotesTable(env);
+    await env.DB.prepare("INSERT INTO mail_notes (id, box, imid, text, by_name, by_email, at) VALUES (?, ?, ?, ?, 'Weir Sweep', '', ?)").bind("auto:" + boxId + ":" + key + ":" + Date.now(), boxId, key, String(text || "It did not go through.").slice(0, 1000), new Date().toISOString()).run();
+  } catch (e) { console.log("sweep note failed", String(e && e.message || e)); }
 }
 async function invHistoryAdd(env, msg, supplier, number, status, detail, imid) {
   try {
@@ -10367,24 +10389,19 @@ async function invRebuildHistory(env, budgetMs) {
     }
   } catch (e) { console.log("history rebuild failed", String(e && e.message || e)); }
 }
-// What the Uploaded Invoices screen shows: the successes (manual marks one that was entered by hand and ticked off) and the errors (retried marks one whose retry has failed, which gets the tick in place of the retry).
+// What the Uploaded Invoices screen shows: the successful invoices and credits only. A failure is a note on its email in Weir, not a line here.
 async function invHistoryList(env) {
   await invOneTimeClear(env);
   await invRebuildHistory(env, 15000);
   await invHistoryTidy(env);
   const rows = ((await env.DB.prepare("SELECT id, supplier, number, status, detail, at, retried, manual FROM invoice_history ORDER BY at DESC, id DESC LIMIT 300").all()).results) || [];
   const out = (r) => ({ id: r.id, supplier: r.supplier, number: r.number, detail: r.detail || "", at: r.at, retried: !!r.retried, manual: !!r.manual || r.detail === "Rectified" });
-  return { done: rows.filter((r) => r.status === "done").map(out), errors: rows.filter((r) => r.status === "error").map(out) };
+  return { done: rows.filter((r) => r.status === "done").map(out) };
 }
-// The tick: the retry failed and the invoice was entered by hand, so the line moves to the successful history marked manual. Only a line whose retry has failed can be ticked.
-async function invManual(env, id) {
-  await invHistoryTable(env);
-  const r = await env.DB.prepare("UPDATE invoice_history SET status = 'done', manual = 1, detail = '' WHERE id = ? AND status = 'error' AND retried = 1").bind(id).run();
-  return !!(r.meta && r.meta.changes > 0);
-}
-// Successful invoices are kept for the current month and the one before it, so November goes on 1 January. Errors stay until someone clears them.
+// Successful invoices are kept for the current month and the one before it, so November goes on 1 January. Old unsuccessful lines from before the Weir note are removed.
 async function invHistoryTidy(env) {
   await invHistoryTable(env);
+  await env.DB.prepare("DELETE FROM invoice_history WHERE status = 'error'").run();
   await env.DB.prepare("DELETE FROM invoice_history WHERE status = 'done' AND month < strftime('%Y-%m', 'now', '+11 hours', 'start of month', '-1 month')").run();
 }
 async function invFolderId(env, addr) {
@@ -10407,8 +10424,7 @@ const invMatchRule = (m) => {
   return invRulesSorted().find((r) => (r.from ? from === r.from.toLowerCase() : from.endsWith("@" + String(r.fromDomain || "").toLowerCase())) && [r.subject, "credit note"].some((t) => subj.includes(t.toLowerCase()))) || null;
 };
 // Work out one email. Returns null when there is nothing to do with it, { credit: true } for a credit, otherwise the result shown on the screen.
-// redo is only passed by a retry: it says which file starts again from nothing (true for every file in the email).
-async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
+async function invProcessHit(env, actor, addr, rule, hit, inFolder) {
   const aroflo = env.AROFLO_BILLS_EMAIL;
   const msgUrl = `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(hit.id)}`;
   const patch = (body) => graphFetch(env, msgUrl, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -10447,7 +10463,7 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
   if (got.some((g) => g.parsed && g.parsed.credit && !g.parsed.number)) {
     for (const g of got.filter((x) => x.parsed && x.parsed.credit && !x.parsed.number)) {
       const why = `The credit could not be read: ${(g.parsed.miss || "nothing was found").slice(0, 120)}. Found: ${(g.parsed.sample || "nothing").slice(0, 300)}`;
-      await invHistoryAdd(env, msgKey + ":" + invHash(g.p.name || "credit"), rule.name, "Credit " + String(g.p.name || "").slice(0, 60), "error", why, hit.internetMessageId);
+      await sweepNote(env, "accounts", hit.internetMessageId, `${rule.name} credit ${String(g.p.name || "").slice(0, 60)}: ${why}`);
     }
     await patch({ categories: [...new Set([...(hit.categories || []), "Credit"])] });
     if (inFolder) await moveTo("inbox");
@@ -10466,8 +10482,6 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     if (g.bad) { failed.push(`${fname} could not be read`); allOk = false; continue; }
     const b64 = toB64(g.aro || g.buf);
     const key = `invmail.${msgKey}.${invHash(fname + ":" + (p.size || ""))}`;
-    // A retry starts this file again from nothing: forget that it was ever sent to Xero or AroFlo.
-    if (redo === true || redo === invHash(fname)) await env.DB.prepare("DELETE FROM app_settings WHERE key IN (?, ?)").bind(key + ".xero", key + ".aroflo").run();
     // Xero first.
     let inXero = false;
     // A credit note always asks Xero itself whether it is there (by its number), so a credit deleted in Xero can be done again.
@@ -10492,16 +10506,9 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     // An error never waits in the Weir Sweep folder where nobody looks: it goes back to the inbox with the ERROR! tag.
     const back = inFolder ? await moveTo("inbox") : { ok: true };
     archived = tag && tag.ok ? (back && back.ok ? "moved to the inbox and tagged ERROR!" : `tagged ERROR! but could not be moved to the inbox (Microsoft ${back ? back.status : "no answer"})`) : "left in the mailbox (could not tag it ERROR!)";
-    for (const it of items) await invHistoryAdd(env, msgKey + ":" + invHash(it.file), rule.name, it.number || it.file, "error", failed.join(". ") || it.xeroNote, hit.internetMessageId);
-    // Tayler and Andrey are told when an invoice fails the first time. A retry that fails shows on the screen instead.
-    if (redo === undefined) {
-      try {
-        const tiers = await accessTiers(env);
-        const why = (failed.join(". ") || (items.find((x) => x.xeroNote) || {}).xeroNote || "It did not go through.").slice(0, 160);
-        for (const to of Object.keys(tiers).filter((e) => /^(tayler|andrey)[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Unsuccessful invoice sweep", body: `${rule.name}${items[0] && items[0].number ? " " + items[0].number : ""}: ${why}`, link: "invoices", by: "Reservoir" });
-      } catch (e) { console.log("sweep notice failed", String(e && e.message || e)); }
-    }
-    if (!items.length) await invHistoryAdd(env, msgKey, rule.name, "", "error", failed.join(". "), hit.internetMessageId);
+    // The reason goes on the email itself as a Weir note, written by Weir Sweep.
+    const why = (failed.join(". ") || (items.find((x) => x.xeroNote) || {}).xeroNote || "It did not go through.").slice(0, 600);
+    await sweepNote(env, "accounts", hit.internetMessageId, `${rule.name}${items[0] && items[0].number ? " " + items[0].number : ""}: ${why}`);
   } else {
     // Some suppliers put the real invoice behind a link in the email. Once everything is in, the email goes back to Accounts with a note so the links get downloaded and uploaded by hand.
     if (rule.forwardBack && !(await done(msgKey + ".fwd"))) {
@@ -10513,74 +10520,6 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     for (const it of items) await invHistoryAdd(env, msgKey + ":" + invHash(it.file), rule.name, it.number || it.file, "done", "", hit.internetMessageId);
   }
   return { ok: true, found: true, subject: String(hit.subject || "").slice(0, 120), received: hit.receivedDateTime || "", items, archived, failed: failed.join(". ") };
-}
-// The email behind a failed invoice, for a retry. Read from the Weir Sweep folder only: by the email's own id when the history line has it, then by looking through the folder.
-async function invFindEmail(env, addr, folderId, msgKey, imid) {
-  if (!folderId) return { err: "The Weir Sweep folder could not be found in the Accounts mailbox." };
-  const sel = "$select=subject,receivedDateTime,categories,from,internetMessageId,parentFolderId";
-  const same = (m) => invHash(m.internetMessageId || m.id) === msgKey;
-  const look = async (path) => { const r = await mailGraph(env, addr, path); return r.ok ? { m: ((r.json && r.json.value) || []).find(same) || null } : { err: mailWhy(r) }; };
-  let err = "";
-  // A failed email is in the inbox (errors go back there), or still in the Weir Sweep folder from before.
-  for (const where of [folderId, "inbox"]) {
-    if (imid) {
-      const a = await look(`/mailFolders/${where}/messages?$top=10&${sel}&$filter=${encodeURIComponent(`internetMessageId eq '${String(imid).replace(/'/g, "''")}'`)}`);
-      if (a.m) return a;
-      err = a.err || err;
-    }
-    const plain = `?$top=100&${sel}&$filter=${encodeURIComponent("receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true")}&$orderby=receivedDateTime desc`;
-    const c = await look(`/mailFolders/${where}/messages${plain}`);
-    if (c.m) return c;
-    err = c.err || err;
-  }
-  return err ? { err } : { m: null };
-}
-// Retry a failed invoice from scratch: forget what was sent, take the ERROR! tag off the email and run it again, Xero first. The line moves to the successful history, or stays under errors with the new reason.
-// A line can be retried as often as needed. Once a retry has failed the line is flagged retried and the screen shows a tick beside the retry, so the invoice can be entered by hand and ticked off.
-async function invRetry(env, actor, id) {
-  await settingsTable(env);
-  await invHistoryTable(env);
-  const row = await env.DB.prepare("SELECT id, msg, imid FROM invoice_history WHERE id = ? AND status = 'error'").bind(id).first();
-  if (!row) return { ok: false, error: "That invoice is no longer waiting." };
-  const [msgKey, fileKey] = String(row.msg || "").split(":");
-  const lock = "invmail.retry." + msgKey;
-  if (!msgKey || !(await invClaim(env, lock))) return { ok: false, error: "That invoice is already being retried." };
-  // The retry never ran the email: say why on the line itself, and put the ERROR! tag back if it was taken off, so nothing picks the email up again by itself.
-  let retag = null;
-  const stop = async (error, tagged) => {
-    if (retag && !tagged) await retag();
-    await env.DB.prepare("UPDATE invoice_history SET retried = 1, detail = ? WHERE id = ? AND status = 'error'").bind(String(error).slice(0, 800), row.id).run();
-    return { ok: false, error };
-  };
-  try {
-    const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
-    const folderId = await invFolderId(env, addr);
-    const found = await invFindEmail(env, addr, folderId, msgKey, row.imid);
-    if (found.err) return stop(found.err);
-    const hit = found.m;
-    if (!hit) return stop("The email for this invoice is not in the Weir Sweep folder or the inbox.");
-    const rule = invMatchRule(hit);
-    if (!rule) return stop("No supplier rule matches that email any more.");
-    const cats = (hit.categories || []).filter((c) => String(c).toLowerCase() !== "error!");
-    if (cats.length !== (hit.categories || []).length) {
-      const tag = (list) => graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(hit.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categories: list }) }).catch(() => null);
-      await tag(cats);
-      hit.categories = cats;
-      retag = () => tag([...cats, "ERROR!"]);
-    }
-    // One press has to be enough, so the Xero login is tried up to three times here to get past a one off refusal.
-    for (let i = 0; i < 3; i++) { try { await xeroAccess(env); break; } catch (e) { if (i < 2) await xeroSleep(1500); } }
-    const res = await invProcessHit(env, actor, addr, rule, hit, !!folderId && hit.parentFolderId === folderId, fileKey || true);
-    if (!res) return stop("That email no longer has a PDF attached.");
-    if (res.lastErr) return stop(res.lastErr);
-    if (res.credit) return stop("That email is a credit, so it was tagged Credit and left in the inbox.", true);
-    // Every line of this email that is still an error has now had its retry.
-    await env.DB.prepare("UPDATE invoice_history SET retried = 1 WHERE status = 'error' AND (msg = ? OR msg LIKE ?)").bind(msgKey, msgKey + ":%").run();
-    const still = await env.DB.prepare("SELECT detail FROM invoice_history WHERE msg = ? AND status = 'error'").bind(row.msg).first();
-    return { ok: !still, error: still ? String(still.detail || "It did not go through.") : "", items: res.items, archived: res.archived };
-  } finally {
-    await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(lock).run().catch(() => null);
-  }
 }
 // A credit note email, from any supplier. The Credits button does only these; the automatic runs and the normal invoice press do them along with the invoices.
 const invIsCreditMail = (m, rule) => !!(rule && /credit note/i.test(String(m.subject || "")));
@@ -13098,24 +13037,6 @@ export default {
       await invHistoryTable(env);
       await env.DB.prepare("DELETE FROM invoice_history WHERE id = ?").bind(Number(ih[1])).run();
       return reply(env, 200, { ok: true });
-    }
-
-    if (ih && request.method === "PATCH") {
-      // Tick: the retry failed, the invoice was entered by hand, so the line moves to the successful history marked Manual.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      return reply(env, 200, { ok: await invManual(env, Number(ih[1])) });
-    }
-    const iry = url.pathname.match(/^\/api\/invoices\/history\/(\d{1,12})\/retry$/);
-    if (iry && request.method === "POST") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      if (!env.AROFLO_BILLS_EMAIL) return reply(env, 501, { error: "not set", detail: "AROFLO_BILLS_EMAIL is not set on the Worker" });
-      try {
-        return reply(env, 200, await invRetry(env, user, Number(iry[1])));
-      } catch (e) {
-        return reply(env, 502, { error: "retry failed", detail: String(e.message || "").slice(0, 200) });
-      }
     }
 
     const inv = url.pathname.match(/^\/api\/invoices\/(xero|aroflo)$/);

@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.11-v1
+// sinajee-PayrollFinance-2026.12.11-v2
+// log sinajee-PayrollFinance-2026.12.11-v2: Weir Sweep note on failed sweeps, Retry and Errors card removed, category match
 // log sinajee-PayrollFinance-2026.12.11-v1: Expenses: optional End Date stops a finished expense appearing in future weeks
 // log sinajee-PayrollFinance-2026.12.09-v1: Invoices history back to invoices only, credits stay in their own tile
 // log sinajee-PayrollFinance-2026.12.08-v1: End of Month Xero planned date button, EOM Date tile removed
@@ -1189,61 +1190,24 @@ function invDays(rows) {
   return out;
 }
 
-// One supplier invoice line in the Invoices history: supplier and invoice number on the left, the outcome in words on the right.
-function RxDInvRow({ r, first, bad, onRetry, onTick, busy }) {
-  // An error line shows only the invoice. A tap on it pulls the reason down, with a copy button beside it.
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const why = bad && r.detail ? String(r.detail) : "";
-  const doCopy = () => {
-    try { navigator.clipboard && navigator.clipboard.writeText(`${r.supplier} ${r.number || ""}\n${why}`); } catch (e) {}
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-  const box = { flexShrink: 0, width: 34, height: 34, borderRadius: 7, border: `1px solid ${RXD.blue}`, backgroundColor: RXD.white, color: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1, padding: 0 };
-  const name = `${r.supplier} ${r.number || "No invoice number"}${!bad && r.manual ? " (Manual)" : ""}`;
+// One supplier invoice line in the Invoices history: supplier and invoice number on the left, the time it went through on the right. Only successful lines are listed.
+function RxDInvRow({ r, first }) {
+  const name = `${r.supplier} ${r.number || "No invoice number"}${r.manual ? " (Manual)" : ""}`;
   const title = jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: name });
-  const side = jsx("span", { style: { fontSize: 12, color: bad ? DANGER_RED : RXD.ink, flexShrink: 0 }, children: bad ? busy && !r.retried ? "Retrying" : "Unsuccessful" : new Date(String(r.at).replace(" ", "T") + "Z").toLocaleTimeString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, "").toLowerCase() });
-  const line = { flexGrow: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 8 };
-  return jsxs("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: `${RXD_GAP}px 0`, minHeight: 52, boxSizing: "border-box" }, children: [
-      why ? jsxs("button", { type: "button", onClick: () => setOpen((o) => !o), "aria-expanded": open, "aria-label": `${name}, ${open ? "hide" : "show"} the error`, style: { ...line, alignSelf: "stretch", border: 0, margin: 0, padding: 0, backgroundColor: "transparent", fontFamily: ALLER_FONT, fontWeight: 400, textAlign: "left", cursor: "pointer" }, children: [title, side] }) : jsxs("div", { style: line, children: [title, side] }),
-      bad && onRetry ? jsx("button", { type: "button", onClick: onRetry, disabled: busy, "aria-label": `Retry ${r.supplier} ${r.number || ""}`, title: "Retry", style: box, children: jsx(BsArrowRepeat, { size: 18, color: RXD.blue }) }) : null,
-      bad && r.retried && onTick ? jsx("button", { type: "button", onClick: onTick, disabled: busy, "aria-label": `Mark ${r.supplier} ${r.number || ""} as entered manually`, title: "Entered Manually", style: box, children: jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }) }) : null
-    ] }),
-    why && open ? jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 8, paddingBottom: RXD_GAP }, children: [
-      jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 12, color: RXD.grey, lineHeight: 1.3, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }, children: why }),
-      jsx(RxDTpTile, { Icon: copied ? BsCheck : BsCopy, bg: RXD.ink, onClick: doCopy, aria: `Copy the error for ${r.supplier} ${r.number || ""}` })
-    ] }) : null
-  ] });
+  const side = jsx("span", { style: { fontSize: 12, color: RXD.ink, flexShrink: 0 }, children: new Date(String(r.at).replace(" ", "T") + "Z").toLocaleTimeString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, "").toLowerCase() });
+  return jsx("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: `${RXD_GAP}px 0`, minHeight: 52, boxSizing: "border-box" }, children: [title, side] }) });
 }
 
-// Finance, Invoices, history only: errors on top, then the successes by day. An error can be retried as many times as needed, and each retry runs the invoice again from scratch (Xero first, then AroFlo). Once a retry has failed a tick also shows beside it: the invoice is entered by hand and ticked off, and it then shows in the successes with (Manual) after its number.
+// Finance, Invoices, history only: the successful invoices by day. A failed email is not listed here, it waits in the Accounts inbox with a Weir Sweep note giving the reason.
 function InvoicesScreen({ onBack, credits, top, reload }) {
   const [hist, setHist] = useState(null);
-  const [note, setNote] = useState("");
   const isCr = (r) => /^Credit /i.test(String(r.number || ""));
   const pick = (list) => (list || []).filter((r) => !!credits === isCr(r));
-  const loadHist = () => profileApi("/api/invoices/history").then((j) => setHist({ done: pick(j && j.done), errors: pick(j && j.errors) })).catch(() => setHist((h) => h || { done: [], errors: [] }));
+  const loadHist = () => profileApi("/api/invoices/history").then((j) => setHist({ done: pick(j && j.done) })).catch(() => setHist((h) => h || { done: [] }));
   useEffect(() => { loadHist(); }, [reload]);
-  const [busy, setBusy] = useState(0);
-  const retry = (r) => {
-    if (busy) return;
-    setNote("");
-    setBusy(r.id);
-    profileApi(`/api/invoices/history/${r.id}/retry`, { method: "POST" }).then((j) => { if (!j || !j.ok) setNote("The retry did not go through. Tap the line to see why."); }).catch((e) => setNote(String(e && e.message || "The retry did not go through.").slice(0, 200))).then(() => { setBusy(0); loadHist(); });
-  };
-  const tick = (r) => {
-    if (busy) return;
-    setNote("");
-    setBusy(r.id);
-    profileApi(`/api/invoices/history/${r.id}`, { method: "PATCH" }).then((j) => { if (!j || !j.ok) setNote("That one could not be ticked off."); }).catch((e) => setNote(String(e && e.message || "That one could not be ticked off.").slice(0, 300))).then(() => { setBusy(0); loadHist(); });
-  };
   const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
   return jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs(RxDPage, { onBack, headline: credits ? "Credit\n*Notes*" : "Uploaded\n*Invoices*", children: [
     top || null,
-    note && jsx(RxDTpNote, { red: true, children: note }, "note"),
-    hist && hist.errors.length > 0 && jsx(RxDCard, { label: "Errors", headline: "Needs *Attention*", ruleColor: DANGER_RED, accentColor: DANGER_RED, children: jsx("div", { style: body, children: hist.errors.map((r, i) => jsx(RxDInvRow, { r, first: i === 0, bad: true, busy: busy === r.id, onRetry: () => retry(r), onTick: () => tick(r) }, r.id)) }) }, "errs"),
     ...(hist && hist.done.length ? invDays(hist.done).map((d) => jsx(RxDCard, { label: "Successful", headline: `${d.weekday} *${d.date}*`, children: jsx("div", { style: body, children: d.rows.map((r, i) => jsx(RxDInvRow, { r, first: i === 0 }, r.id)) }) }, d.key)) : [jsx(RxDCard, { label: "History", headline: credits ? "No *Credits* Yet" : "No *Invoices* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: hist ? "Nothing has gone through yet" : "Reading history" }) }, "none")])
   ] }) });
 }
