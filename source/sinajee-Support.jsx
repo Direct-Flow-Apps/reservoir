@@ -171,6 +171,40 @@ const SX_CSS = `
 .sx .modal .menu-row:hover{background:#393a40}
 .sx .modalclose{float:right;font-size:26px;width:38px;height:38px;border-radius:8px}
 .sx .modalclose:hover{background:#393a40}
+/* Phone layout: one column, the app footer does the navigation, every card and tile fits the width. */
+@media (max-width:700px){
+.sx .sx-shell{padding:10px 12px 96px}
+.sx .topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
+.sx .launcher{padding:3px 12px 3px 2px}
+.sx .launcher img{width:30px;height:30px}
+.sx .brand{display:none}
+.sx .search-form{flex:1 1 auto;width:auto;min-width:0;margin-left:0}
+.sx .profile{width:34px;height:34px}
+.sx .navwrap,.sx .navwrap.narrow{display:none}
+.sx .desktop-main,.sx .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
+.sx .desktop-main>*{grid-area:auto !important}
+.sx .desktop-main>.column{grid-template-rows:none}
+.sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
+.sx .desktop-secondary{margin-top:12px}
+.sx .welcome{min-height:0;flex-wrap:wrap;padding:14px}
+.sx .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sx .tile{min-height:92px;padding:8px 6px;text-align:center}
+.sx .tile.blank{display:none}
+.sx .resources-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sx .task-content{flex-wrap:wrap;gap:14px}
+.sx .task-ring{width:84px}
+.sx .date-row,.sx .update-row{min-width:0}
+.sx .row-copy{overflow-wrap:anywhere}
+.sx .supportpanel p{max-width:none}
+.sx .pagehead{margin:0 0 12px;flex-wrap:wrap}
+.sx .stack{margin:0;max-width:none}
+.sx .rowline,.sx .rowline.tri{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sx .field{min-width:0}
+.sx .quad{grid-template-columns:minmax(0,1fr)}
+.sx .jobrow{padding:12px}
+.sx .morepanel{right:0;max-width:calc(100vw - 24px)}
+.sx .modal{padding:16px}
+}
 `;
 
 // Tasks icon in the same line style as the Support tile icons: three rows, the first ticked.
