@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.09-v1
+// sinajee-Core-2026.12.11-v1
+// log sinajee-Core-2026.12.11-v1: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-Core-2026.12.09-v1: Quality taken out of live until it is approved
 // log sinajee-Core-2026.12.08-v5: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
 // log sinajee-Core-2026.12.08-v4: Date boxes open the calendar on a click anywhere in the box
@@ -2020,8 +2021,18 @@ export var leaveApi = {
 // ---- AroFlo. Read only, office only. Projects pulled live from AroFlo's API through the Worker. ----
 export var mailPhotos = {};
 
-// Photos are fetched fresh each time the app opens, so a changed logo never comes from the browser's old copy.
-var MX_PHOTO_T = Date.now();
+// Sender pictures are kept by the browser for an hour. A logo or contact photo that is changed bumps this stamp, which makes every picture ask again, so a change never waits for the old copy to expire.
+var MX_PHOTO_T = (() => { try { return localStorage.getItem("mxPhotoStamp") || "0"; } catch (e) { return "0"; } })();
+if (typeof window !== "undefined") window.addEventListener("mx-logo", () => { MX_PHOTO_T = String(Date.now()); try { localStorage.setItem("mxPhotoStamp", MX_PHOTO_T); } catch (e) { /* the stamp then lasts until the page reloads */ } });
+
+// Picture requests run four at a time, so the folders and the email list are not queued behind a row of avatars.
+var MX_PHOTO_Q = { run: 0, wait: [] };
+function mxPhotoSlot(fn) {
+  return new Promise((resolve) => {
+    const go = () => { MX_PHOTO_Q.run++; Promise.resolve().then(fn).then(resolve, () => resolve("")).finally(() => { MX_PHOTO_Q.run--; const nx = MX_PHOTO_Q.wait.shift(); if (nx) nx(); }); };
+    if (MX_PHOTO_Q.run < 4) go(); else MX_PHOTO_Q.wait.push(go);
+  });
+}
 
 // The AroFlo button on an open email. Asks for a task number, lets the staff member tick which attachments go, and sends each one to that task's documents.
 var AROFLO_LOGO = "data:image/png;base64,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";
@@ -2089,13 +2100,13 @@ export var mailApi = {
     if (PREVIEW_BYPASS_AUTH || !email) return "";
     const key = "s:" + email;
     if (mailPhotos[key] === void 0) {
-      mailPhotos[key] = (async () => {
+      mailPhotos[key] = mxPhotoSlot(async () => {
         try {
           const token = await getApiToken();
-          const res = await fetch(`${FLEET_API_URL}/api/mail/senderphoto?id=${encodeURIComponent(id)}&email=${encodeURIComponent(email)}&v=${encodeURIComponent(APP_VERSION)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
+          const res = await fetch(`${FLEET_API_URL}/api/mail/senderphoto?id=${encodeURIComponent(id)}&email=${encodeURIComponent(email)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
           return res.ok ? URL.createObjectURL(await res.blob()) : "";
         } catch (e) { return ""; }
-      })();
+      });
     }
     return mailPhotos[key];
   },
@@ -2103,11 +2114,13 @@ export var mailApi = {
     if (PREVIEW_BYPASS_AUTH) return "";
     const key = owner + ":" + cid;
     if (mailPhotos[key] !== void 0) return mailPhotos[key];
-    try {
-      const token = await getApiToken();
-      const res = await fetch(`${FLEET_API_URL}/api/mail/contactphoto?id=${encodeURIComponent(id)}&owner=${encodeURIComponent(owner)}&cid=${encodeURIComponent(cid)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
-      mailPhotos[key] = res.ok ? URL.createObjectURL(await res.blob()) : "";
-    } catch (e) { mailPhotos[key] = ""; }
+    mailPhotos[key] = await mxPhotoSlot(async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/mail/contactphoto?id=${encodeURIComponent(id)}&owner=${encodeURIComponent(owner)}&cid=${encodeURIComponent(cid)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
+        return res.ok ? URL.createObjectURL(await res.blob()) : "";
+      } catch (e) { return ""; }
+    });
     return mailPhotos[key];
   },
   act(name, payload) {

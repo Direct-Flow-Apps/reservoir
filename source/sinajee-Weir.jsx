@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.11-v1
+// sinajee-Weir-2026.12.11-v2
+// log sinajee-Weir-2026.12.11-v2: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-Weir-2026.12.11-v1: Weir compose: select all works in new, reply and forward windows
 // log sinajee-Weir-2026.12.10-v1: Weir: importance flag shows red when on; replies to emaildelivery@console.com.au go to the other Geelong Commercial contact
 // log sinajee-Weir-2026.12.09-v6: Weir email frame: pictures keep their set height so spacer pictures no longer stretch long emails
@@ -2824,11 +2825,14 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     mailApi.box(id, { folder, top, filter: filter === "all" ? "" : filter, q: asked }).then((r) => { if (live && asked && r && r.ok && r.next) (async () => { let nx = r.next, n = 0; try { while (live && nx && n < 40) { n++; let more = null; try { more = await mailApi.box(id, { folder, top, q: asked, cursor: nx }); } catch (e) { break; } if (!live || !more || !more.ok) break; setRes((prev) => { if (!prev || !prev.ok) return prev; const have = new Set((prev.messages || []).map((m) => m.id)); const add = (more.messages || []).filter((m) => !have.has(m.id)); return { ...prev, messages: (prev.messages || []).concat(mxHeld({ messages: add }).messages).sort((a, b) => String(b.at || "").localeCompare(String(a.at || ""))) }; }); nx = more.next || ""; } } finally { if (live) setSearchMore(false); } })(); else if (live) setSearchMore(false); if (live) { setRes(mxHeld(r)); setBusy(false); if (switching.current) { switching.current = false; idxRef.current = 0; if (wide) setView({ kind: "list" }); } } }).catch((e) => { if (live) setSearchMore(false); if (live && !silent) { setErr(String(e && e.message || e).slice(0, 200)); setBusy(false); } });
     return () => { live = false; };
   }, [id, folder, top, filter, asked, scope, tick]);
+  const countsAsked = useRef(false);
   // The unread counts on the tiles refresh by themselves on every device: every 30 seconds, and shortly after the list or an email changes.
   useEffect(() => {
     const load = () => { if (rsvFront()) mailApi.boxes().then((r) => { if (r && r.boxes) setBoxes(r.boxes.filter((b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal))); }).catch(() => {}); };
     const t = setInterval(load, 30000);
-    const once = setTimeout(load, 1500);
+    // The counts are already fresh when the screen opens. A change to the list or an email asks again a moment later.
+    const once = countsAsked.current ? setTimeout(load, 1500) : 0;
+    countsAsked.current = true;
     window.addEventListener("focus", load);
     return () => { clearInterval(t); clearTimeout(once); window.removeEventListener("focus", load); };
   }, [view.kind, view.id, folder, id, tick]);
@@ -2838,7 +2842,6 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
       if (!rsvFront() || !id || searching || asked) return;
       quiet.current = true; setTick((n) => n + 1);
       mailApi.folders(id).then((r) => { if (r && r.ok) setFolders(r.folders || []); }).catch(() => {});
-      mailApi.boxes().then((r) => { if (r && r.boxes) setBoxes(r.boxes.filter((b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal))); }).catch(() => {});
     };
     const t = setInterval(run, 30000);
     window.addEventListener("focus", run);

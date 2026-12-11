@@ -861,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w486";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w487";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -921,11 +921,6 @@ async function reservoirTables(env) {
   // seen_at: when the person first saw the "details updated" banner after the office processed their change. profile_audit: the permanent record of every change request, who sent it, who processed it and when. Rows here are never removed.
   try { await env.DB.prepare("ALTER TABLE profile_requests ADD COLUMN seen_at TEXT").run(); } catch (e) { /* already there */ }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT (datetime('now')), event TEXT, request_id TEXT, person TEXT, email TEXT, section TEXT, section_title TEXT, fields TEXT, by_name TEXT, note TEXT)").run();
-  // Profile changes now show a one time "updated" banner. Ones processed before that are marked as already seen, once.
-  if (!(await migDone(env, "profile_seen_v1"))) {
-    await env.DB.prepare("UPDATE profile_requests SET seen_at = datetime('now') WHERE status = 'processed' AND seen_at IS NULL AND section IN ('personal', 'emergency')").run();
-    await migMark(env, "profile_seen_v1", "old processed profile requests marked seen");
-  }
   await dfpTables(env);
   // Uniform sizes that were in the app's staff list are put in the database so staff see what they saw before. Only a size that has never been saved (NULL) is filled. A size someone has saved or deliberately cleared is never touched.
   await schemaOnce(env, "profile_seed_sizes", async () => {
@@ -974,13 +969,6 @@ async function moveOwnFields(env) {
     }
   }
   if (detail.problems.length) { console.log("own fields move", JSON.stringify(detail.problems)); return; }
-  // One time, 20 October 2026: the director asked for Zac and Mitch to be set as preferred names. Only fills a blank, never replaces one, and runs once both people have been found.
-  if (!(await migDone(env, "preferred_names_zac_mitch_v1"))) {
-    const z = await env.DB.prepare("UPDATE dfp_reservoir SET preferred_name = 'Zac' WHERE lower(email) IN (SELECT lower(email) FROM dfp_xero WHERE lower(name) LIKE 'zachary rochow%') AND (preferred_name IS NULL OR TRIM(preferred_name) = '')").run();
-    const m = await env.DB.prepare("UPDATE dfp_reservoir SET preferred_name = 'Mitch' WHERE lower(email) IN (SELECT lower(email) FROM dfp_xero WHERE lower(name) = 'mitchell saba') AND (preferred_name IS NULL OR TRIM(preferred_name) = '')").run();
-    const both = await env.DB.prepare("SELECT COUNT(*) AS n FROM dfp_xero WHERE (lower(name) LIKE 'zachary rochow%' OR lower(name) = 'mitchell saba')").first();
-    if (both && both.n >= 2) await migMark(env, "preferred_names_zac_mitch_v1", JSON.stringify({ zac: z && z.meta && z.meta.changes, mitch: m && m.meta && m.meta.changes }));
-  }
   await migMark(env, "own_fields_to_reservoir_v1", JSON.stringify(detail));
 }
 // Saves preferred name, time of birth or emergency contact fields on a person's dfp_reservoir row, making the row if the person has none yet.
@@ -1025,13 +1013,6 @@ function dfpPayOut(r) {
   const ml = r.leave_loading === null || r.leave_loading === undefined ? null : Number(r.leave_loading) === 1;
   const hasFund = !!(r.super_fund_name || r.super_member_number || r.super_usi);
   return { found: true, rates: { ordinary: r.rate_ordinary === undefined ? null : r.rate_ordinary, ot15: r.rate_ot15 === undefined ? null : r.rate_ot15, ot2: r.rate_ot2 === undefined ? null : r.rate_ot2 }, hasOvertime: Number(r.has_overtime) === 1, classification: r.classification || "", employmentType: r.employment_basis || "", leaveLoading: ml, superMemberships: hasFund ? [{ fundName: r.super_fund_name || "", memberNumber: r.super_member_number || "", usi: r.super_usi || "" }] : [], superWhy: hasFund ? "" : "No super fund on record", missing: r.rates_note ? String(r.rates_note).split("; ").filter(Boolean) : [], used: [], templateLines: [], syncedAt: r.synced_at || "", annualSalary: r.annual_salary === null || r.annual_salary === undefined ? null : Number(r.annual_salary), weekHours: r.week_hours === null || r.week_hours === undefined ? null : Number(r.week_hours), superPct: r.super_pct === null || r.super_pct === undefined ? null : Number(r.super_pct), noAward: !String(r.classification || "").trim() };
-}
-// Makes sure a dfp_xero row exists for this work email. A new employee is always created in Xero first, so the row normally exists after the one time fill. This only creates a bare row (email and name) for anyone who has not been filled yet.
-async function dfpXeroRowFor(env, email, name) {
-  const key = String(email || "").trim().toLowerCase();
-  await dfpTables(env);
-  await env.DB.prepare("INSERT OR IGNORE INTO dfp_xero (email, name, status, source, updated_by) VALUES (?, ?, 'ACTIVE', 'reservoir', ?)").bind(key, name || null, key).run();
-  return key;
 }
 // Finds a person's row by work email, then by name. With create, makes one if there is none. When the email is given and the row has none (or a different one), the row keeps it.
 async function reservoirRowFor(env, email, name, create) {
@@ -1122,7 +1103,6 @@ async function profileWrite(env, person, fields, by) {
 
 // ---- Bank and super changes. The director presses Processed and the new details are written into Xero first. Only when Xero has taken them (and shows them back) are they copied into Reservoir's own tables and the request marked processed. ----
 const digitsOnly = (v) => String(v || "").replace(/\D/g, "");
-const maskAcct = (v) => { const d = digitsOnly(v); return d ? `XXXX ${d.slice(-4)}` : String(v || ""); };
 // One row in the permanent change record. Account numbers are kept masked here. Never blocks the change it records.
 async function profileAudit(env, event, row, by, note) {
   try {
@@ -1183,34 +1163,6 @@ async function xeroPullSuper(env, employeeId, v) {
   if (v.superMember !== undefined && norm(got.memberNumber) !== norm(v.superMember)) throw new Error(`Xero still shows member number ${got.memberNumber || "blank"}, not ${v.superMember}. Update it in Xero first, then press Processed again.`);
   if (v.superUsi !== undefined && norm(got.usi) !== norm(v.superUsi)) throw new Error(`Xero still shows USI ${got.usi || "blank"}, not ${v.superUsi}. Update it in Xero first, then press Processed again.`);
   return { fundName: got.fundName, usi: got.usi, member: got.memberNumber };
-}
-async function xeroPushSuper(env, employeeId, v) {
-  const rec = await xeroEmployeeRecord(env, employeeId);
-  const ms = (Array.isArray(rec.SuperMemberships) ? rec.SuperMemberships : []).map((m) => ({ ...m }));
-  const cur = ms[0] || null;
-  let fundId = cur ? cur.SuperFundID : "";
-  let fundName = "", usiOut = "";
-  const wantUsi = v.superUsi !== undefined ? String(v.superUsi || "").replace(/\s+/g, "").toUpperCase() : "";
-  if (v.superUsi !== undefined || v.superFund !== undefined) {
-    const fr = await xeroFetch(env, "payroll.xro/1.0/Superfunds");
-    if (!fr.ok) throw new Error(await xeroRefusal(fr));
-    const funds = (await fr.json()).SuperFunds || [];
-    let f = wantUsi ? funds.find((x) => String(x.USI || "").replace(/\s+/g, "").toUpperCase() === wantUsi) : null;
-    if (!f && !wantUsi && v.superFund) { const n = String(v.superFund).trim().toLowerCase(); f = funds.find((x) => String(x.Name || "").trim().toLowerCase() === n) || null; }
-    if (!f) throw new Error("That super fund is not set up in Xero yet. Add the fund in Xero, then press Processed again.");
-    fundId = f.SuperFundID;
-    fundName = String(f.Name || "").trim();
-    usiOut = String(f.USI || "").trim();
-  }
-  if (!fundId) throw new Error("There is no super fund on this person's Xero record to change.");
-  const member = v.superMember !== undefined ? String(v.superMember || "").trim() : String(cur ? cur.EmployeeNumber || "" : "").trim();
-  if (!member) throw new Error("The member number is blank.");
-  if (cur) ms[0] = { ...cur, SuperFundID: fundId, EmployeeNumber: member };
-  else ms.push({ SuperFundID: fundId, EmployeeNumber: member });
-  await xeroPostEmployee(env, rec, { SuperMemberships: ms });
-  const got = ((await xeroEmployeeRecord(env, employeeId)).SuperMemberships || [])[0] || {};
-  if (got.SuperFundID !== fundId || String(got.EmployeeNumber || "").trim() !== member) throw new Error("Xero accepted the change but still shows the old super details. Check the employee in Xero.");
-  return { fundName, usi: usiOut, member };
 }
 // Address as the app saves it ("12 Smith Street, Geelong VIC 3220") into the parts Xero keeps.
 function xeroAddressParts(addr, current) {
@@ -4982,26 +4934,32 @@ const mxAddr = (a) => a ? [a.street, a.city, a.state, a.postalCode].filter(Boole
 // Client logos: a SharePoint folder (Reservoir site, beside Workplace Culture and Fleet Management) where each file is named for the web address it stands for, such as vestbuild.com.au.png.
 const LOGO_HOMES = [["Branding & Marketing", "Client Logos"], ["Reservoir", "Branding & Marketing", "Client Logos"]];
 let logoIndex = { at: 0, map: null };
+let logoBuilding = null;
 let avatarCache = { at: 0, items: null };
+const LOGO_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;
+// Lists the logo folder once. Every request that arrives while the list is being built waits for the same build.
+async function logoBuild(env) {
+  const map = new Map();
+  for (const segs of LOGO_HOMES) {
+    let next = `/sites/${siteId(env)}/drive/root:/${pathOf(segs)}:/children?$top=999&$select=id,name,file`, found = false;
+    for (let n = 0; next && n < 10; n++) {
+      const r = await graphFetch(env, next);
+      if (!r.ok) break;
+      found = true;
+      const j = await r.json();
+      for (const it of j.value || []) if (it.file && LOGO_EXT.test(it.name || "")) map.set(String(it.name).toLowerCase().replace(LOGO_EXT, ""), it.id);
+      next = j["@odata.nextLink"] || "";
+    }
+    if (found) break;
+  }
+  logoIndex = { at: Date.now(), map };
+}
 async function logoLookup(env, email, probe) {
   const dom = String(email || "").split("@")[1] || "";
   if (!dom) return null;
-  const ext = /\.(png|jpe?g|svg|webp|gif)$/i;
   if (!logoIndex.map || Date.now() - logoIndex.at > 600000) {
-    const map = new Map();
-    for (const segs of LOGO_HOMES) {
-      let next = `/sites/${siteId(env)}/drive/root:/${pathOf(segs)}:/children?$top=999&$select=id,name,file`, found = false;
-      for (let n = 0; next && n < 10; n++) {
-        const r = await graphFetch(env, next);
-        if (!r.ok) break;
-        found = true;
-        const j = await r.json();
-        for (const it of j.value || []) if (it.file && ext.test(it.name || "")) map.set(String(it.name).toLowerCase().replace(ext, ""), it.id);
-        next = j["@odata.nextLink"] || "";
-      }
-      if (found) break;
-    }
-    logoIndex = { at: Date.now(), map };
+    if (!logoBuilding) logoBuilding = logoBuild(env).finally(() => { logoBuilding = null; });
+    await logoBuilding;
   }
   const parts = dom.toLowerCase().split(".");
   let id = logoIndex.map.get(String(email).toLowerCase().trim()) || "";
@@ -5654,7 +5612,7 @@ async function mailManualDraft(env, addr, msg, op, to) {
 }
 let MAIL_CTX = null;
 // Work that does not change what the person sees runs after the answer has gone back, so Send finishes the moment Microsoft has sent the email.
-const mailAfter = (p) => { const q = Promise.resolve(p).catch(() => {}); try { if (MAIL_CTX && MAIL_CTX.waitUntil) MAIL_CTX.waitUntil(q); } catch (e) { /* ignore */ } return q; };
+const mailAfter = (p) => { const q = Promise.resolve(p).catch(() => {}); try { if (MAIL_CTX && MAIL_CTX.waitUntil) MAIL_CTX.waitUntil(q); } catch (e) { /* ignore */ console.log("mailManualDraft ignored", String(e && e.message || e).slice(0, 160)); } return q; };
 async function mailDraftSend(env, addr, msg, op, text, to, extra) {
   const x = extra || {};
   const t0 = Date.now(), lap = [];
@@ -5729,10 +5687,7 @@ async function mailHoldSweep(env) {
   }
 }
 const MAIL_ALIAS = { "inbox": "inbox", "sent items": "sentitems", "drafts": "drafts", "deleted items": "deleteditems", "junk email": "junkemail", "archive": "archive", "outbox": "outbox" };
-// A mail search asks Graph for 250 results a page and keeps following its next page link, up to this many pages.
-const MAIL_SEARCH_PAGE = 250;
 const MAIL_SEARCH_FIRST = 25;
-const MAIL_SEARCH_PAGES = 20;
 const MAIL_HIDE = /^(conversation history|sync issues|conflicts|local failures|server failures|outbox|rss feeds|rss subscriptions|clutter|scheduled|yammer|quick step settings|social activity notifications|personmetadata|externalcontacts)/i;
 const mailPart = (x) => ({ name: String((x && x.emailAddress && x.emailAddress.name) || "").slice(0, 80), address: String((x && x.emailAddress && x.emailAddress.address) || "").slice(0, 120) });
 const mailShow = (x) => { const a = mailPart(x); return a.name || a.address; };
@@ -5753,7 +5708,7 @@ async function mailExtraFor(env, boxId, imids) {
       const r = await env.DB.prepare(`SELECT imid, note, note_by, note_at, urgent_off, marker FROM mail_extra WHERE box = ? AND imid IN (${part.map(() => "?").join(",")})`).bind(boxId, ...part).all();
       ((r && r.results) || []).forEach((x) => out.set(x.imid, x));
     }
-  } catch (e) {}
+  } catch (e) { console.log("mailExtraFor ignored", String(e && e.message || e).slice(0, 160)); }
   return out;
 }
 // Notes on an email: any number, newest on top, in every mailbox. Everyone who can open the mailbox sees them. Only the person who wrote a note can edit it, and only in the first 5 minutes. Notes are never deleted, they are the record. A note written by someone else flashes for the person the email is categorised to (a category that is their first name) until they acknowledge it.
@@ -5917,7 +5872,7 @@ async function mailRoutes(request, env, user, url) {
         const j = r.ok ? await r.json() : null;
         const rows = (j && j.value) || [];
         if (rows.length) avg = Math.round(rows.reduce((t, m) => t + String(m.subject || "").length + String((m.body && m.body.content) || "").length, 0) / rows.length);
-      } catch (e) {}
+      } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
       const estMb = Math.round((total * (avg + 300) * 2) / 1048576);
       return reply(env, 200, { ok: true, total, skipped, avgBytes: avg, estMb, worker: WORKER_BUILD });
     }
@@ -5979,7 +5934,7 @@ async function mailRoutes(request, env, user, url) {
               level = next;
             }
             if (where.size) globalThis.__folderNames.set(addr, { t: Date.now(), v: new Map(where) });
-          } catch (e) {}
+          } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
         }
       };
       // A search limited to one folder already knows its folder name, so the folder walk is not needed. A search of every folder starts the walk but does not make the first page wait for it.
@@ -6057,7 +6012,7 @@ async function mailRoutes(request, env, user, url) {
       const got = new Map();
       const fetchAtt = async (a) => {
         if (got.has(a.id)) return;
-        try { const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`); if (g.ok && g.json) got.set(a.id, g.json); } catch (e) { /* that image is left as it is */ }
+        try { const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(a.id)}`); if (g.ok && g.json) got.set(a.id, g.json); } catch (e) { /* that image is left as it is */ console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
       };
       if (html && /cid:/i.test(shown)) {
         if (lazy) {
@@ -6117,7 +6072,7 @@ async function mailRoutes(request, env, user, url) {
           kids.forEach((k) => ((k && k.ok && k.json && k.json.value) || []).forEach((f) => { names.set(f.id, String(f.displayName || "")); if (Number(f.childFolderCount || 0) > 0) next.push(f); }));
           level = next;
         }
-      } catch (e) {}
+      } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
       found.sort((x, y) => String(x.sentDateTime || x.receivedDateTime || "").localeCompare(String(y.sentDateTime || y.receivedDateTime || "")));
       return reply(env, 200, { ok: true, replies: found.map((m) => ({ id: m.id, folder: (names.get(m.parentFolderId) || "Folder").slice(0, 40), pf: String(m.parentFolderId || ""), by: mailShow(m.from).slice(0, 60), at: m.sentDateTime || m.receivedDateTime || "", kind: /^\s*(fw|fwd)\s*:/i.test(String(m.subject || "")) ? "forward" : "reply", subject: String(m.subject || "").slice(0, 100) })), worker: WORKER_BUILD });
     }
@@ -6165,13 +6120,13 @@ async function mailRoutes(request, env, user, url) {
         const cid = f.ok ? (((await f.json()).value || [])[0] || {}).id : "";
         if (!cid) continue;
         const res = await graphFetch(env, `/users/${owner}/contacts/${encodeURIComponent(cid)}/photo/$value`);
-        if (res.ok) return new Response(res.body, { status: 200, headers: { ...cors(env), "Content-Type": res.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "private, no-cache" } });
+        if (res.ok) return new Response(res.body, { status: 200, headers: { ...cors(env), "Content-Type": res.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "private, max-age=3600" } });
       }
       // A mail system address (no reply, or a Xero sending address) never gets a logo from the folder, only a real contact photo.
       if (/^(no-?reply|do-?not-?reply|donotreply|mailer-daemon|postmaster)/i.test(em.split("@")[0]) || /(^|\.)xero\.com$/.test(em.split("@")[1] || "")) return new Response(null, { status: 404, headers: { ...cors(env), "Cache-Control": "no-store" } });
       try { const lg = await logoLookup(env, em); if (lg) {
-        return new Response(lg.body, { status: 200, headers: { ...cors(env), "Content-Type": lg.headers.get("Content-Type") || "image/png", "Cache-Control": "private, no-cache" } }); } } catch (e) {}
-      return new Response(null, { status: 404, headers: cors(env) });
+        return new Response(lg.body, { status: 200, headers: { ...cors(env), "Content-Type": lg.headers.get("Content-Type") || "image/png", "Cache-Control": "private, max-age=3600" } }); } } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
+      return new Response(null, { status: 404, headers: { ...cors(env), "Cache-Control": "private, max-age=300" } });
     }
     if (url.pathname === "/api/mail/contactphoto" && !post) {
       const cid = mailId(url.searchParams.get("cid"));
@@ -6179,7 +6134,7 @@ async function mailRoutes(request, env, user, url) {
       if (!cid) return reply(env, 400, { error: "bad request" });
       const res = await graphFetch(env, `/users/${encodeURIComponent(mailAddress(env, owner))}/contacts/${encodeURIComponent(cid)}/photo/$value`);
       if (!res.ok) return new Response(null, { status: 404, headers: cors(env) });
-      return new Response(res.body, { status: 200, headers: { ...cors(env), "Content-Type": res.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "private, no-cache" } });
+      return new Response(res.body, { status: 200, headers: { ...cors(env), "Content-Type": res.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "private, max-age=3600" } });
     }
     if (url.pathname === "/api/mail/attlink" && !post) {
       const lm = mailId(url.searchParams.get("msg")), la = mailId(url.searchParams.get("att"));
@@ -6291,7 +6246,7 @@ async function mailRoutes(request, env, user, url) {
               send.forEach((x) => { x.t = x.t.replace(/[A-Za-z][A-Za-z']{3,}/g, (wd) => (fixes[wd] ? fit(wd, fixes[wd]) : wd)); lines[x.i] = x.t; });
             }
           }
-        } catch (e) {}
+        } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
         const sys = "You are a proofreader for Australian English business emails. Correct only spelling mistakes, grammar mistakes, punctuation and capital letters. Add full stops and capitals where they are missing, and split run on sentences with punctuation. Never add, remove or move commas. A sentence that asks a question ends with a question mark. Never reword, never add, remove or reorder words, never change the tone, and keep names, numbers, job numbers, addresses and codes exactly as written. Each input line is numbered like '3: text'. Reply with every line again in the same order, in the same numbered format, one line each, and nothing else.";
         let out;
         try {
@@ -6344,7 +6299,7 @@ async function mailRoutes(request, env, user, url) {
             uin += Number(pu.prompt_tokens) || Math.ceil(ln.length / 4); uout += Number(pu.completion_tokens) || Math.ceil(pt.length / 4);
             const ps = pt.split("|||").map((x) => x.trim()).filter(Boolean);
             if (ps.length > 1 && ps.join(" ").replace(/\s+/g, " ") === ln.replace(/\s+/g, " ").trim()) parts = ps;
-          } catch (e) {}
+          } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
           if (!parts) { parts = []; for (let k = 0; k < sents.length; k += 3) parts.push(sents.slice(k, k + 3).join("").trim()); }
           if (parts.length < 2) return;
           if (ln === orig[i]) changed++;
@@ -6414,7 +6369,7 @@ async function mailRoutes(request, env, user, url) {
         if (act === "contactdelete") {
           if (!cid) return reply(env, 200, { ok: false, error: "Choose a contact to delete.", worker: WORKER_BUILD });
           const dl = await mailDo(env, cAddr, `/contacts/${encodeURIComponent(cid)}`, "DELETE");
-          if (dl.ok || dl.status === 404) { try { const rb = MAILBOXES.find((x) => mailAddress(env, x) === cAddr); if (rb) await rcptRefresh(env, [rb], "contacts"); } catch (e) { } }
+          if (dl.ok || dl.status === 404) { try { const rb = MAILBOXES.find((x) => mailAddress(env, x) === cAddr); if (rb) await rcptRefresh(env, [rb], "contacts"); } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); } }
           return dl.ok || dl.status === 404 ? reply(env, 200, { ok: true, worker: WORKER_BUILD }) : done(dl);
         }
         const nm = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 80), em = String(body.email || "").trim().slice(0, 120);
@@ -6424,7 +6379,7 @@ async function mailRoutes(request, env, user, url) {
         const data = { displayName: nm || em, companyName: String(body.company || "").trim().slice(0, 60), emailAddresses: em ? [{ address: em, name: nm || em }] : [], mobilePhone: ph, businessAddress: { street: String(body.address || "").trim().slice(0, 160) } };
         const sv = await mailDo(env, cAddr, cid ? `/contacts/${encodeURIComponent(cid)}` : "/contacts", cid ? "PATCH" : "POST", data);
         if (!sv.ok) return reply(env, 200, { ok: false, error: mailWhy(sv, true), worker: WORKER_BUILD });
-        try { const rb = MAILBOXES.find((x) => mailAddress(env, x) === cAddr); if (rb) await rcptRefresh(env, [rb], "contacts"); } catch (e) { }
+        try { const rb = MAILBOXES.find((x) => mailAddress(env, x) === cAddr); if (rb) await rcptRefresh(env, [rb], "contacts"); } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
         return reply(env, 200, { ok: true, contact: { id: (cid ? ref.slice(0, ref.indexOf(":")) : (box.only ? (MAILBOXES.find((x) => !x.only && mailAllowed(x, user)) || box).id : box.id)) + ":" + String((sv.json && sv.json.id) || cid), name: data.displayName, company: data.companyName, emails: em ? [em] : [], phone: ph, address: String(body.address || "").trim().slice(0, 160) }, worker: WORKER_BUILD });
       }
       if (act === "contactphoto") {
@@ -6551,7 +6506,7 @@ async function mailRoutes(request, env, user, url) {
         try {
           const lg = await logoLookup(env, em);
           if (lg) { const pr = await graphFetch(env, `/users/${owner}/contacts/${encodeURIComponent(c.id)}/photo/$value`, { method: "PUT", headers: { "Content-Type": lg.headers.get("Content-Type") || "image/png" }, body: new Uint8Array(await lg.arrayBuffer()) }); pic = pr.ok; }
-        } catch (e) {}
+        } catch (e) { console.log("mailRoutes ignored", String(e && e.message || e).slice(0, 160)); }
         await env.DB.prepare("UPDATE contact_approvals SET status = 'approved' WHERE email = ?").bind(em).run();
         return reply(env, 200, { ok: true, logo: pic, contact: { id: ob.id + ":" + c.id, name: String(c.displayName || row.name || "").slice(0, 80), company: String(c.companyName || "").slice(0, 60), emails: [em], phone: String(c.mobilePhone || (c.businessPhones || [])[0] || "").slice(0, 30), address: "" }, worker: WORKER_BUILD });
       }
@@ -8229,10 +8184,6 @@ async function tsPushXero(env, sub) {
   if (second.ok) return { ...second, note: `Xero would not take it as approved (${first.fail}) so it was sent as a draft. Approve it in Xero.${phNote ? ` ${phNote}` : ""}` };
   return { fail: second.fail };
 }
-// The hours a week a salaried person is paid for, from the payroll snapshot. 0 when they are not on a salary.
-async function tsSalaryHours(env, email) {
-  try { const r = await env.DB.prepare("SELECT annual_salary, week_hours FROM xero_payroll WHERE lower(email) = ?").bind(String(email || "").toLowerCase()).first(); return r && Number(r.annual_salary) > 0 ? Number(r.week_hours) || 0 : 0; } catch (e) { return 0; }
-}
 // Weeks that were kept in Reservoir only because the person is salaried (before w144) are sent to Xero now. It only touches weeks from 19 Oct 2026 and each row is done once.
 async function tsResendSalaried(env) {
   await tsTables(env);
@@ -8381,140 +8332,6 @@ async function todosTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS todo_items (id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT, assigned_to TEXT, ws TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT)").run();
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN ord INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN kind TEXT").run(); } catch (e) {}
-  // One time: the finance tasks are moved into the Finance workspace.
-  try {
-    if (!(await migDone(env, "todo_finance_ws_v1"))) {
-      const now = new Date().toISOString();
-      await env.DB.prepare("INSERT OR IGNORE INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES ('Finance', '[]', 'Tayler', ?, ?)").bind(now, now).run();
-      const titles = ["Bills to Pay", "Xero Reconciliations", "Accounts Receivables", "Amex Payment", "Expenses Transfer", "Monday Money to Andrew", "Client Invoice Statements"];
-      let n = 0;
-      for (const t of titles) { const r = await env.DB.prepare("UPDATE todo_items SET ws = 'Finance', updated_at = ? WHERE lower(title) = lower(?)").bind(now, t).run(); n += (r.meta && r.meta.changes) || 0; }
-      await migMark(env, "todo_finance_ws_v1", `${n} tasks moved to Finance`);
-    }
-  } catch (e) { todosReady = false; }
-  // One time: Finance and Payroll workspaces are combined as Payroll & Finance, like the home screen.
-  try {
-    if (!(await migDone(env, "todo_payfin_ws_v1"))) {
-      const now = new Date().toISOString();
-      const old = ((await env.DB.prepare("SELECT name, members FROM todo_workspaces WHERE lower(name) IN ('finance', 'payroll', 'payroll and finance', 'payroll & finance')").all()).results) || [];
-      const members = new Set();
-      for (const w of old) { try { for (const x of JSON.parse(w.members || "[]")) members.add(x); } catch (e) {} }
-      await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES ('Payroll & Finance', ?, 'Tayler', ?, ?) ON CONFLICT(name) DO UPDATE SET members = excluded.members, updated_at = excluded.updated_at").bind(JSON.stringify([...members]), now, now).run();
-      await env.DB.prepare("UPDATE todo_items SET ws = 'Payroll & Finance', updated_at = ? WHERE lower(ws) IN ('finance', 'payroll', 'payroll and finance')").bind(now).run();
-      await env.DB.prepare("DELETE FROM todo_workspaces WHERE lower(name) IN ('finance', 'payroll', 'payroll and finance')").run();
-      await migMark(env, "todo_payfin_ws_v1", "Finance and Payroll combined");
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 30 November 2026: the Quality build steps go into the Quality Component workspace and the test cases into Quality Component Tests, so progress is ticked off there. A workspace Tayler already made is used as it is named, otherwise it is made here.
-  try {
-    if (!(await migDone(env, "todo_quality_component_v2"))) {
-      const now = new Date().toISOString();
-      const today = now.slice(0, 10);
-      const wsFor = async (want) => {
-        const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) = ?").bind(want.toLowerCase()).first();
-        if (hit && hit.name) return hit.name;
-        await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(want, now, now).run();
-        return want;
-      };
-      const wsSteps = await wsFor("Quality Component");
-      const wsTests = await wsFor("Quality Component Tests");
-      const rows = [["qc-step-01", "Step 1: Change substatus to QC Required and QC Completed", "Phase 0, Prove AroFlo on job 1001."], ["qc-step-02", "Step 2: Change status", "Phase 0, Prove AroFlo on job 1001."], ["qc-step-03", "Step 3: Upload a PDF to the job documents, internal only", "Phase 0, Prove AroFlo on job 1001."], ["qc-step-04", "Step 4: Read the completed date", "Phase 0, Prove AroFlo on job 1001."], ["qc-step-05", "Step 5: Test timer or hours against a job from Reservoir", "Phase 0, Prove AroFlo on job 1001."], ["qc-step-06", "Step 6: Test whether invoice status can be read", "Phase 0, Prove AroFlo on job 1001."], ["qc-step-07", "Step 7: Quality left menu on desktop", "Phase 1, Backbone. T2 and above, DFP orange, Control and Assurance sub headers."], ["qc-step-08", "Step 8: D1 tables for sweep entries, audits and timings", "Phase 1, Backbone."], ["qc-step-09", "Step 9: Worker To Invoice sweep", "Phase 1, Backbone. Every 5 minutes plus a fresh pull when the dashboard opens."], ["qc-step-10", "Step 10: Dashboard list, history list and job number box", "Phase 1, Backbone. Start Audit and Skip on each job, history filters, job number fallback box."], ["qc-step-11", "Step 11: Load Andrew's catalogue as statements", "Phase 2, Audit. Stable question numbers."], ["qc-step-12", "Step 12: Audit screens for the three stages", "Phase 2, Audit. Weighted scoring and draft saving like the timesheet."], ["qc-step-13", "Step 13: Start Audit clock and GPS", "Phase 2, Audit. Finish time and duration saved on submit."], ["qc-step-14", "Step 14: Fault panel and photo compression", "Phase 2, Audit. Photos saved to SharePoint under Quality, Control, job number."], ["qc-step-15", "Step 15: Submit: PDF, AroFlo save, substatus change", "Phase 2, Audit. AroFlo Not Updated flag and Retry for the failed step only."], ["qc-step-16", "Step 16: Urgent fault email to DFP Jobs", "Phase 2, Audit."], ["qc-step-17", "Step 17: Plumber rectification screen", "Phase 3, Rectification. Outstanding items only."], ["qc-step-18", "Step 18: Assign, reassign and approve rules", "Phase 3, Rectification. Tayler assigns, Andrew and Mitch approve or return."], ["qc-step-19", "Step 19: Push notifications and recheck screen", "Phase 3, Rectification."], ["qc-step-20", "Step 20: Dashboard figures, leaderboards and top five list", "Phase 4, Assurance."], ["qc-step-21", "Step 21: T3 view", "Phase 4, Assurance. Undecided."], ["qc-step-22", "Later: checklist edit tool, offline, room hiding, skill leve", "Later phase. Later: checklist edit tool, offline, room hiding, skill level, help centre."], ["qc-test-t01", "T01 AroFlo substatus change to QC Required", "Test case. Expected: Substatus shows on job 1001 in AroFlo. Record Pass or Fail, date and tester here."], ["qc-test-t02", "T02 AroFlo substatus change to QC Completed", "Test case. Expected: Substatus shows on job 1001 in AroFlo. Record Pass or Fail, date and tester here."], ["qc-test-t03", "T03 AroFlo status change", "Test case. Expected: Status changes on job 1001. Record Pass or Fail, date and tester here."], ["qc-test-t04", "T04 PDF upload to job documents, internal only", "Test case. Expected: PDF is on job 1001 and not visible to the client. Record Pass or Fail, date and tester here."], ["qc-test-t05", "T05 Read completed date", "Test case. Expected: Date returned matches AroFlo. Record Pass or Fail, date and tester here."], ["qc-test-t06", "T06 Timer or hours against a job", "Test case. Expected: Confirmed possible or confirmed not possible. Record Pass or Fail, date and tester here."], ["qc-test-t07", "T07 Read invoice status", "Test case. Expected: Confirmed possible or confirmed not possible. Record Pass or Fail, date and tester here."], ["qc-test-t08", "T08 Sweep picks up To Invoice jobs", "Test case. Expected: New job numbers appear within 5 minutes, none duplicated. Record Pass or Fail, date and tester here."], ["qc-test-t09", "T09 Entry stays after AroFlo status changes", "Test case. Expected: Entry remains until acted on. Record Pass or Fail, date and tester here."], ["qc-test-t10", "T10 Skip", "Test case. Expected: Job recorded as Not Audited, leaves the waiting list. Record Pass or Fail, date and tester here."], ["qc-test-t11", "T11 Start Audit", "Test case. Expected: Clock starts, GPS saved, saved without location if refused. Record Pass or Fail, date and tester here."], ["qc-test-t12", "T12 Draft save and pick up", "Test case. Expected: Mitch can open and continue Andrew's draft. Record Pass or Fail, date and tester here."], ["qc-test-t13", "T13 Fail item", "Test case. Expected: Fault panel needs a photo before it can be saved. Record Pass or Fail, date and tester here."], ["qc-test-t14", "T14 Photo upload", "Test case. Expected: Photo is under 600 KB and sits in Quality, Control, job number folder. Record Pass or Fail, date and tester here."], ["qc-test-t15", "T15 Scoring", "Test case. Expected: Weighted score matches Andrew's tool for the same answers. Record Pass or Fail, date and tester here."], ["qc-test-t16", "T16 Submit with a failed item", "Test case. Expected: PDF on job, substatus QC Required, plumber rebooked. Record Pass or Fail, date and tester here."], ["qc-test-t17", "T17 Urgent fault", "Test case. Expected: Email reaches DFP Jobs with stage and estimated time, return visit covers every failed item. Record Pass or Fail, date and tester here."], ["qc-test-t18", "T18 Submit with nothing to fix", "Test case. Expected: Save to AroFlo and Send to client choices honoured. Record Pass or Fail, date and tester here."], ["qc-test-t19", "T19 AroFlo failure", "Test case. Expected: Audit saves, red AroFlo Not Updated flag, push to Tayler, Retry repeats only the failed step. Record Pass or Fail, date and tester here."], ["qc-test-t20", "T20 Plumber rectification", "Test case. Expected: Only outstanding items shown, both outcomes work. Record Pass or Fail, date and tester here."], ["qc-test-t21", "T21 Reassign", "Test case. Expected: New plumber sees outstanding items only, no previous name. Record Pass or Fail, date and tester here."], ["qc-test-t22", "T22 Approval rights", "Test case. Expected: Andrew and Mitch can approve or return, Tayler can assign but not approve. Record Pass or Fail, date and tester here."], ["qc-test-t23", "T23 Recheck pass", "Test case. Expected: Substatus moves to To Invoice only if not already invoiced. Record Pass or Fail, date and tester here."], ["qc-test-t24", "T24 Push to auditor", "Test case. Expected: Auditor is notified when the plumber finishes. Record Pass or Fail, date and tester here."], ["qc-test-t25", "T25 Access", "Test case. Expected: T2 and above see Quality, T3 does not, and the Worker refuses T3 calls. Record Pass or Fail, date and tester here."], ["qc-test-t26", "T26 Leaderboards", "Test case. Expected: Staff see only their own, team ranking is manager only. Record Pass or Fail, date and tester here."], ["qc-test-t27", "T27 PDF", "Test case. Expected: Real output reviewed and approved by Tayler. Record Pass or Fail, date and tester here."]];
-      let o = 0;
-      for (const r of rows) {
-        o += 1;
-        const ws = r[0].startsWith("qc-test-") ? wsTests : wsSteps;
-        await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES (?, ?, ?, '', ?, '', NULL, 0, ?, '', 'Tayler', ?, ?)").bind(r[0], r[1], r[2], ws, o, today, now).run();
-      }
-      await migMark(env, "todo_quality_component_v2", `${rows.length} items added`);
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 30 November 2026: the Quality test cases move into the Quality Component workspace so the plan steps and tests sit in one list.
-  try {
-    if (!(await migDone(env, "todo_quality_component_v3"))) {
-      const now = new Date().toISOString();
-      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) = 'quality component'").first();
-      if (hit && hit.name) {
-        const r = await env.DB.prepare("UPDATE todo_items SET ws = ?, updated_at = ? WHERE id LIKE 'qc-test-%'").bind(hit.name, now).run();
-        await migMark(env, "todo_quality_component_v3", `${(r.meta && r.meta.changes) || 0} test cases moved`);
-      }
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 30 November 2026: the Quality steps and test cases are put in the order they are worked through, each test straight after the step it proves.
-  try {
-    if (!(await migDone(env, "todo_quality_component_v4"))) {
-      const now = new Date().toISOString();
-      const order = ["qc-step-01", "qc-test-t01", "qc-test-t02", "qc-step-02", "qc-test-t03", "qc-step-03", "qc-test-t04", "qc-step-04", "qc-test-t05", "qc-step-05", "qc-test-t06", "qc-step-06", "qc-test-t07", "qc-step-07", "qc-test-t25", "qc-step-08", "qc-step-09", "qc-test-t08", "qc-test-t09", "qc-step-10", "qc-test-t10", "qc-step-11", "qc-step-12", "qc-test-t12", "qc-test-t15", "qc-step-13", "qc-test-t11", "qc-step-14", "qc-test-t13", "qc-test-t14", "qc-step-15", "qc-test-t16", "qc-test-t18", "qc-test-t19", "qc-test-t27", "qc-step-16", "qc-test-t17", "qc-step-17", "qc-test-t20", "qc-step-18", "qc-test-t21", "qc-test-t22", "qc-step-19", "qc-test-t23", "qc-test-t24", "qc-step-20", "qc-test-t26", "qc-step-21", "qc-step-22"];
-      let n = 0;
-      for (let i = 0; i < order.length; i++) { const r = await env.DB.prepare("UPDATE todo_items SET ord = ?, updated_at = ? WHERE id = ?").bind(i + 1, now, order[i]).run(); n += (r.meta && r.meta.changes) || 0; }
-      await migMark(env, "todo_quality_component_v4", `${n} items ordered`);
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 2 December 2026: a test for the Quality dashboard opening at once, placed straight after the dashboard step and its test.
-  try {
-    if (!(await migDone(env, "todo_quality_component_v5"))) {
-      const now = new Date().toISOString();
-      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) = 'quality component'").first();
-      if (hit && hit.name) {
-        await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('qc-test-t28', 'T28 Dashboard opens without waiting for the sweep', 'Open the Quality dashboard when the last sweep is older than four minutes. The screen must open at once and the sweep must run behind it, not inside the screen request.', '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind(hit.name, now.slice(0, 10), now).run();
-        const order = ["qc-step-01", "qc-test-t01", "qc-test-t02", "qc-step-02", "qc-test-t03", "qc-step-03", "qc-test-t04", "qc-step-04", "qc-test-t05", "qc-step-05", "qc-test-t06", "qc-step-06", "qc-test-t07", "qc-step-07", "qc-test-t25", "qc-step-08", "qc-step-09", "qc-test-t08", "qc-test-t09", "qc-step-10", "qc-test-t10", "qc-test-t28", "qc-step-11", "qc-step-12", "qc-test-t12", "qc-test-t15", "qc-step-13", "qc-test-t11", "qc-step-14", "qc-test-t13", "qc-test-t14", "qc-step-15", "qc-test-t16", "qc-test-t18", "qc-test-t19", "qc-test-t27", "qc-step-16", "qc-test-t17", "qc-step-17", "qc-test-t20", "qc-step-18", "qc-test-t21", "qc-test-t22", "qc-step-19", "qc-test-t23", "qc-test-t24", "qc-step-20", "qc-test-t26", "qc-step-21", "qc-step-22"];
-        let n = 0;
-        for (let i = 0; i < order.length; i++) { const r = await env.DB.prepare("UPDATE todo_items SET ord = ?, updated_at = ? WHERE id = ?").bind(i + 1, now, order[i]).run(); n += (r.meta && r.meta.changes) || 0; }
-        await migMark(env, "todo_quality_component_v5", `T28 added, ${n} items ordered`);
-      }
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 2 December 2026: a Dev List task in the Payroll & Finance workspace to review the leave approval and decline screens.
-  try {
-    if (!(await migDone(env, "todo_dev_leave_review_v1"))) {
-      const now = new Date().toISOString();
-      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) = 'dev: payroll & finance'").first();
-      const ws = hit && hit.name ? hit.name : "Dev: Payroll & Finance";
-      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
-      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-leave-review-20261202', 'Review leave approval and decline screens', '', '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind(ws, now.slice(0, 10), now).run();
-      await migMark(env, "todo_dev_leave_review_v1", "task added");
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 3 December 2026: a weekly recurring Dev List task in the Dev: Weir workspace, the exact request for the Weir diagnostic and housekeeping.
-  try {
-    if (!(await migDone(env, "todo_dev_weir_weekly_v1"))) {
-      const now = new Date().toISOString();
-      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) IN ('dev: weir', 'weir')").first();
-      const ws = hit && hit.name ? hit.name : "Dev: Weir";
-      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
-      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-weekly-20261203', 'Weekly Weir diagnostic and housekeeping', ?, '', ?, '2026-12-07', '{\"type\":\"weekly\",\"dow\":0,\"dom\":1}', 0, 0, '', 'Tayler', ?, ?)").bind('Marty, run the weekly Weir diagnostic and housekeeping. Read the whole of Weir (the Weir JSX, the mail routes in the Worker, the timers and background jobs) and report, before changing anything. 1. Overlapping checks: find anything that asks Microsoft for the same thing more than once, or on a timer when it could happen once on arrival of an email. Count the Microsoft requests per open window, per click, and per background job, and say if any new feature has added load. 2. Duplicated or abundant code: find code doing the same job in more than one place, and anything that can be streamlined to do it once. 3. Old code: list anything old, unused or legacy so we can discuss it and delete what is not needed. 4. One off jobs, tests and ideas: list every one off task, test and leftover that has finished running, and delete the finished ones once I approve. 5. Check that nothing runs on a timer that could run when an email arrives. Then reply Ready when you are, and I will discuss the findings in voice chat.', ws, now.slice(0, 10), now).run();
-      await migMark(env, "todo_dev_weir_weekly_v1", "task added in " + ws);
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 3 December 2026: a Dev List task to review the suggested recipients in Weir.
-  try {
-    if (!(await migDone(env, "todo_dev_weir_recipients_v1"))) {
-      const now = new Date().toISOString();
-      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) IN ('dev: mail', 'mail', 'dev: weir', 'weir') ORDER BY CASE lower(trim(name)) WHEN 'dev: mail' THEN 0 WHEN 'mail' THEN 1 WHEN 'dev: weir' THEN 2 ELSE 3 END LIMIT 1").first();
-      const ws = hit && hit.name ? hit.name : "Dev: Weir";
-      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
-      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-recipients-20261203', 'Review suggested recipients', ?, '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind('Review the suggested recipients in Weir. Find out whether the address index (rcptRefresh) already sits in the database. Then design: save each address the moment an email is sent, no scanning of the mailboxes; a remove button for old addresses; Tab picks the first suggestion and the arrow keys move up and down the list like Outlook; the date each address was last used, with a weekly housekeeping sweep that deletes any not used in 12 months (sending to it again resets the date). Report before changing anything, then Ready when you are.', ws, now.slice(0, 10), now).run();
-      await migMark(env, "todo_dev_weir_recipients_v1", "task added in " + ws);
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 3 December 2026: the suggested recipients task gets its fuller description (delete from the list, Tab and arrow keys, database, housekeeping).
-  try {
-    if (!(await migDone(env, "todo_dev_weir_recipients_v2"))) {
-      await env.DB.prepare("UPDATE todo_items SET note = ?, updated_at = ? WHERE id = 'dev-weir-recipients-20261203'").bind('Review the suggested recipients in Weir. Find out whether the address index (rcptRefresh) already sits in the database. Then design: 1. A database table that stores each address the moment an email is sent, with no scanning of the mailboxes. 2. Delete: each suggestion in the list has a way to delete it, so old addresses can be removed once they appear and are not needed. 3. Keyboard: Tab picks the first suggestion, and the arrow keys move down and up the list, like Outlook. 4. Housekeeping: the date each address was last used is stored, and the weekly housekeeping deletes any not used in 12 months (sending to it again resets the date). Report before changing anything, then Ready when you are.', new Date().toISOString()).run();
-      await migMark(env, "todo_dev_weir_recipients_v2", "description updated");
-    }
-  } catch (e) { todosReady = false; }
-  // One time, 3 December 2026: two Dev List tasks in the Weir workspace, review the search function and build the local mailbox copy.
-  try {
-    if (!(await migDone(env, "todo_dev_weir_search_local_v1"))) {
-      const now = new Date().toISOString();
-      const hit = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(trim(name)) IN ('dev: mail', 'mail', 'dev: weir', 'weir') ORDER BY CASE lower(trim(name)) WHEN 'dev: mail' THEN 0 WHEN 'mail' THEN 1 WHEN 'dev: weir' THEN 2 ELSE 3 END LIMIT 1").first();
-      const ws = hit && hit.name ? hit.name : "Dev: Weir";
-      if (!hit) await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, '[\"Tayler\"]', 'Tayler', ?, ?)").bind(ws, now, now).run();
-      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-search-20261203', 'Review the search function', ?, '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind("Review the search function. The search function is slow by design: it checks one folder at a time (Archive, then Sent Items, then the Inbox, then every folder under the Inbox), up to 40 pages each, and Microsoft's own search is slow too, so the waits stack up. Look at how it can be made fast, and how the local mailbox copy changes it. Report before changing anything, then Ready when you are.", ws, now.slice(0, 10), now).run();
-      await env.DB.prepare("INSERT OR IGNORE INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES ('dev-weir-localcopy-20261203', 'Build the local mailbox copy', ?, '', ?, '', NULL, 0, 0, '', 'Tayler', ?, ?)").bind("Build the local mailbox copy. Weir keeps its own copy of each mailbox in our database: the folder list, the unread counts and the email list details (sender, subject, time, short preview). Microsoft's change notices, which are already registered, update the copy as mail arrives or moves. Every window reads the copy instead of asking Microsoft, and Microsoft is only asked when someone opens an email for the first time (the full body and pictures are saved then). Old archive folders can stay on Microsoft until someone searches them. Search then reads our own database. Done in stages. State the Microsoft request cost per open, per refresh and per click before building each stage. Report the plan before changing anything, then Ready when you are.", ws, now.slice(0, 10), now).run();
-      await migMark(env, "todo_dev_weir_search_local_v1", "two tasks added in " + ws);
-    }
-  } catch (e) { todosReady = false; }
 }
 async function todosRoutes(request, env, user, url) {
   const m = url.pathname.match(/^\/api\/todos(?:\/(items|workspaces)\/([^/]{1,80}))?$/);
@@ -8610,63 +8427,6 @@ async function noticesTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS notices (id TEXT PRIMARY KEY, to_email TEXT NOT NULL, kind TEXT, title TEXT, body TEXT, todo INTEGER NOT NULL DEFAULT 0, link TEXT, data TEXT, by_name TEXT, created_at TEXT DEFAULT (datetime('now')), read_at TEXT, done_at TEXT, done_by TEXT)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS notices_to ON notices (to_email, created_at)").run();
   noticesReady = true;
-  // One time: every notice is cleared so everyone starts fresh (w144).
-  if (!(await migDone(env, "notices_fresh_start_w144"))) {
-    try { await env.DB.prepare("DELETE FROM notices").run(); await migMark(env, "notices_fresh_start_w144", "all notices cleared"); } catch (e) { noticesReady = false; throw e; }
-  }
-  // One time, 16 November 2026: Mitch's notices are cleared except the policy and handbook ones he still has to acknowledge.
-  if (!(await migDone(env, "mitch_notices_reset_v1"))) {
-    try {
-      const mx = await env.DB.prepare("SELECT lower(email) AS e FROM dfp_xero WHERE lower(name) = 'mitchell saba' AND email IS NOT NULL AND email <> '' LIMIT 1").first();
-      if (mx && mx.e) {
-        const d = await env.DB.prepare("DELETE FROM notices WHERE lower(to_email) = ? AND COALESCE(kind, '') <> 'policy'").bind(mx.e).run();
-        await migMark(env, "mitch_notices_reset_v1", `${d && d.meta ? d.meta.changes : 0} notices removed`);
-      }
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 17 November 2026: Tayler's notices are cleared except the policy and handbook ones he still has to acknowledge.
-  if (!(await migDone(env, "tayler_notices_reset_v1"))) {
-    try {
-      const d = await env.DB.prepare("DELETE FROM notices WHERE lower(to_email) = 'tayler@directflow.com.au' AND COALESCE(kind, '') <> 'policy'").run();
-      await migMark(env, "tayler_notices_reset_v1", `${d && d.meta ? d.meta.changes : 0} notices removed`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 17 November 2026: Tayler's remaining policy notices go too, as he asked while testing.
-  if (!(await migDone(env, "tayler_notices_reset_v2"))) {
-    try {
-      const d = await env.DB.prepare("DELETE FROM notices WHERE lower(to_email) = 'tayler@directflow.com.au'").run();
-      await migMark(env, "tayler_notices_reset_v2", `${d && d.meta ? d.meta.changes : 0} notices removed`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 23 November 2026: the contact approval notices go, Tayler approves contacts by hand.
-  if (!(await migDone(env, "contact_approval_notices_off_v1"))) {
-    try {
-      const d = await env.DB.prepare("DELETE FROM notices WHERE title = 'Contact approval'").run();
-      await migMark(env, "contact_approval_notices_off_v1", `${d && d.meta ? d.meta.changes : 0} notices removed`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 23 November 2026: a push asking Tayler to complete his timesheet.
-  if (!(await migDone(env, "timesheet_push_tayler_v1"))) {
-    try {
-      await migMark(env, "timesheet_push_tayler_v1", "sent");
-      await notify(env, { to: "tayler@directflow.com.au", kind: "info", title: "Timesheet", body: "Please complete your timesheet.", by: "Reservoir" });
-    } catch (e) { /* not sent */ }
-  }
-  // One time, 18 November 2026: Tayler's notices are cleared again, as he asked.
-  if (!(await migDone(env, "tayler_notices_reset_v3"))) {
-    try {
-      const d = await env.DB.prepare("DELETE FROM notices WHERE lower(to_email) = 'tayler@directflow.com.au'").run();
-      await migMark(env, "tayler_notices_reset_v3", `${d && d.meta ? d.meta.changes : 0} notices removed`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 17 November 2026: Mitch's two reimbursements from 16 November go back to waiting so they can be processed again and sent to Xero.
-  if (!(await migDone(env, "mitch_reimb_reopen_v1"))) {
-    try {
-      await receiptRecordsTable(env);
-      const d = await env.DB.prepare("UPDATE receipt_records SET status = 'submitted', done_date = '' WHERE type = 'reimbursement' AND lower(by_email) LIKE 'mitch%' AND sent_date = '2026-11-16'").run();
-      await migMark(env, "mitch_reimb_reopen_v1", `${d && d.meta ? d.meta.changes : 0} reimbursements reopened`);
-    } catch (e) { /* tried again on the next start */ }
-  }
   // One time, 11 December 2026: Chad's latest reimbursement carries two receipts that were really two reimbursements. It is split in two. The first keeps the original id, status and number, the second is a new request waiting for approval. The amount is cleared on both because it covered the two.
   if (!(await migDone(env, "chad_split_v1"))) {
     try {
@@ -8700,50 +8460,6 @@ async function noticesTable(env) {
       const n = await reimbursementRefs(env);
       await migMark(env, "reimb_ref_v1", `${n} reimbursements numbered`);
     } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 23 November 2026: reimbursements already sent to Xero today (before the send time was kept) are stamped now, so their draft bills get the team member as contact.
-  if (!(await migDone(env, "reimb_xero_at_v1"))) {
-    try {
-      await receiptRecordsTable(env);
-      const d = await env.DB.prepare("UPDATE receipt_records SET xero_at = ? WHERE type = 'reimbursement' AND xero_at IS NULL AND sent_date >= '2026-11-22'").bind(new Date().toISOString()).run();
-      await migMark(env, "reimb_xero_at_v1", `${d && d.meta ? d.meta.changes : 0} reimbursements stamped`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time, 26 November 2026: the PAYG notice for the pay run ending 22 November again, as a draft bill in Xero with the new reference (the approved one was voided).
-  if (!(await migDone(env, "payg_bill_we22_v1"))) {
-    try {
-      await payslipTables(env);
-      const pr = await env.DB.prepare("SELECT run_id FROM payslip_runs WHERE period_end LIKE '2026-11-22%' LIMIT 1").first();
-      const r = pr ? await paygBill(env, pr.run_id, "DRAFT", true) : { ok: false, note: "no pay run ending 22 November" };
-      if (r && r.ok) await migMark(env, "payg_bill_we22_v1", String(r.note || r.status || "done").slice(0, 200));
-      else console.log("payg we22 bill not made", r && r.note);
-    } catch (e) { console.log("payg we22 bill failed", String(e && e.message || e)); }
-  }
-  // One time, 23 November 2026: the PAYG notice for the pay run ending 15 November, as a draft bill in Xero (any earlier test draft is replaced).
-  if (!(await migDone(env, "payg_bill_test_v2"))) {
-    try {
-      await payslipTables(env);
-      const pr = await env.DB.prepare("SELECT run_id FROM payslip_runs WHERE period_end LIKE '2026-11-15%' LIMIT 1").first();
-      const r = pr ? await paygBill(env, pr.run_id, "DRAFT", true) : { ok: false, note: "no pay run ending 15 November" };
-      if (r && r.ok) await migMark(env, "payg_bill_test_v2", String(r.note || r.status || "done").slice(0, 200));
-      else console.log("payg test bill not made", r && r.note);
-    } catch (e) { console.log("payg test bill failed", String(e && e.message || e)); }
-  }
-  // One time, 17 November 2026: second try, matching Mitch by first name or email, so his two reimbursements from 16 November are waiting again.
-  if (!(await migDone(env, "mitch_reimb_reopen_v2"))) {
-    try {
-      await receiptRecordsTable(env);
-      const d = await env.DB.prepare("UPDATE receipt_records SET status = 'submitted', done_date = '' WHERE type = 'reimbursement' AND status = 'paid' AND (lower(by_name) LIKE 'mitch%' OR lower(by_email) LIKE 'mitch%') AND sent_date >= '2026-11-15'").run();
-      await migMark(env, "mitch_reimb_reopen_v2", `${d && d.meta ? d.meta.changes : 0} reimbursements reopened`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time: the timesheet notices that were kept on their own are brought across.
-  if (!(await migDone(env, "ts_notices_to_notices_v1"))) {
-    try {
-      const old = ((await env.DB.prepare("SELECT id, email, text, created_at, seen FROM ts_notices").all()).results) || [];
-      for (const n of old) await env.DB.prepare("INSERT OR IGNORE INTO notices (id, to_email, kind, title, body, todo, created_at, read_at) VALUES (?, ?, 'timesheet', 'Timesheet', ?, 0, ?, ?)").bind(`ts${n.id}`, String(n.email || "").toLowerCase(), n.text || "", n.created_at || null, n.seen === 1 ? (n.created_at || "seen") : null).run();
-      await migMark(env, "ts_notices_to_notices_v1", `${old.length} timesheet notices copied`);
-    } catch (e) { /* no old table yet */ await migMark(env, "ts_notices_to_notices_v1", "nothing to copy"); }
   }
 }
 // Push notifications. Which kinds of notice also go to people's phones is decided here, once. Anything marked todo (someone has to act) also pushes. To change what pushes, change this list.
@@ -9722,7 +9438,7 @@ async function payrollSweepNote(env, day, text) {
   try {
     await settingsTable(env);
     await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('sweep.payroll_last', ?, ?, 'Payroll sweep', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, detail = excluded.detail, by_name = excluded.by_name, at = excluded.at").bind(day, String(text).slice(0, 500)).run();
-  } catch (e) { /* the note is best effort */ }
+  } catch (e) { /* the note is best effort */ console.log("payrollSweepNote ignored", String(e && e.message || e).slice(0, 160)); }
 }
 async function payrollSweep(env) {
   const now = tsMelbourne(new Date());
@@ -9778,11 +9494,11 @@ async function payrollSweep(env) {
       const p0 = ((await rr.json()).PayRuns || [])[0] || {};
       const { Payslips, ...rest } = p0;
       await payrollSweepNote(env, now.date, `Thursday check, Xero says: ${JSON.stringify(rest)}`);
-    } catch (e) { /* diagnostic only */ }
+    } catch (e) { /* diagnostic only */ console.log("payrollSweep ignored", String(e && e.message || e).slice(0, 160)); }
     return;
   }
   await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = 'Xero' WHERE run_id = ? AND filed = 0").bind(run.run_id).run();
-  try { await timesheetSync(env); } catch (e) { /* banking is retried by the Pay Run Filed button */ }
+  try { await timesheetSync(env); } catch (e) { /* banking is retried by the Pay Run Filed button */ console.log("payrollSweep ignored", String(e && e.message || e).slice(0, 160)); }
   // Filing the pay run issues the PAYG withholding notice as an approved bill in Xero, from the start date.
   try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
 }
@@ -10472,7 +10188,6 @@ async function remitInboxScan(env, addr, folderId) {
 // ---- Accounts mailbox invoice pickup. Supplier emails are moved into the Weir Sweep folder the moment they arrive (inbox rules this Worker creates), Microsoft pings the Worker for each one, and the Worker makes the bill in Xero, then sends it to AroFlo, marks it read and archives it. Xero goes first and nothing is sent to AroFlo unless the bill is in, so a failed invoice has gone nowhere. There is no email to Xero fallback. A failed invoice stays in the Weir Sweep folder tagged ERROR! and is fixed from Reservoir (Retry); a credit or an email with no PDF goes back to the inbox. The half hourly cron is the backstop for a missed ping. ----
 // The folder the accounts payable sweep works from. Found by name ignoring case and spaces, so either "Weir Sweep" or the old "Weir Sweep" is found.
 const INV_FOLDER_KEYS = ["weirsweep", "accpaysweep"];
-const INV_FOLDER_LABEL = "Weir Sweep";
 const invHash = (s) => { s = String(s); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 // A rule marked off is not matched, not swept and has no mail rule in the Accounts inbox, so that supplier's mail is left alone until it is switched back on.
 const invRulesSorted = () => [...INVOICE_MAIL_RULES].filter((r) => !r.off).sort((a, b) => a.name.localeCompare(b.name));
@@ -10913,9 +10628,6 @@ async function invRulesSync(env) {
   if (ok) await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES ('invmail.rules_sync', '1', ?, 'Reservoir', datetime('now'))").bind(sig).run();
 }
 
-// VBA 360 sign in codes. The VBA emails a six digit code to DFP Jobs. It goes to Tayler, Andrew and Mitch as a notice with a tick; when one of them ticks it, the other notices clear and the email is archived.
-const VBA_SUBJECT = /VBA\s*360\s*verification\s*code/i;
-const VBA_PEOPLE = /^(tayler|andrew|mitch)/i;
 // Read receipts that AroFlo mail sends back to DFP Jobs ("Read: ..." with "was read on") go straight to the archive.
 async function jobsReadSweep(env) {
   const jobs = MAILBOXES.find((x) => x.id === "jobs");
@@ -11177,7 +10889,7 @@ const COPY_BATCH = 2500;
 async function mailMarkerCol(env) {
   if (mailMarkerCol.done) return;
   await mailExtraTable(env);
-  try { await env.DB.prepare("ALTER TABLE mail_extra ADD COLUMN marker TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE mail_extra ADD COLUMN marker TEXT NOT NULL DEFAULT ''").run(); } catch (e) { console.log("mailMarkerCol ignored", String(e && e.message || e).slice(0, 160)); }
   mailMarkerCol.done = true;
 }
 // A direct copy: the whole original message (headers, body, attachments) is imported, then its original received and sent times are stamped on it so it sorts and reads exactly as the original did. verify reads the copy back and checks the received time matches.

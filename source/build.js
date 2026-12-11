@@ -58,5 +58,13 @@ const plugin = { name: "sinajee", setup(b) {
 } };
 fs.mkdirSync(out, { recursive: true });
 esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "live" ? "false" : "true" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
-  .then(() => console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB"))
+  .then(() => {
+    console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB");
+    // A live build keeps this bundle and the one before it in the served folder and removes every older one, so old versions are never left public.
+    if (mode === "live") {
+      const all = fs.readdirSync(out).filter((f) => /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+\.js$/.test(f) && f !== name + ".js");
+      const rank = (f) => { const m = f.match(/(\d{4})\.(\d{2})\.(\d{2})-v(\d+)/); return Number(m[1] + m[2] + m[3]) * 1000 + Number(m[4]); };
+      all.sort((a, b) => rank(b) - rank(a)).slice(1).forEach((f) => { fs.unlinkSync(path.join(out, f)); console.log("removed old bundle", f); });
+    }
+  })
   .catch((e) => { console.error(e.message || e); process.exit(1); });

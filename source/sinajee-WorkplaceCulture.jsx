@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.09-v1
+// sinajee-WorkplaceCulture-2026.12.11-v1
+// log sinajee-WorkplaceCulture-2026.12.11-v1: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-WorkplaceCulture-2026.12.09-v1: Access and Hours tiles moved from Workplace Culture to Business Home Team Requests
 // log sinajee-WorkplaceCulture-2026.12.07-v5: Material Order tile on Operations home, Future Leave card
 // log sinajee-WorkplaceCulture-2026.12.07-v4: Future Leave card
@@ -487,10 +488,6 @@ function ReceiptInboxItem({ r, first, canEdit, onPaid, onDecline, onDelete }) {
   ] });
 }
 
-// The office edits a waiting leave request before approving it: the leave type and the hours on each day. Staff often put 8 for every day, and a person without the personal leave for it needs the hours cut back.
-function RxDLvHoursField({ value, onChange, aria }) {
-  return jsx("input", { "aria-label": aria, inputMode: "decimal", value, onChange: (e) => onChange(e.target.value.replace(/[^0-9.]/g, "")), style: { width: 96, height: 40, boxSizing: "border-box", border: 0, outline: "none", borderRadius: 7, padding: "0 12px", backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, textAlign: "right", flexShrink: 0 } });
-}
 
 function RxDLvPill({ status, kind }) {
   const map = { approved: [RXD.spareGreen, "Approved"], declined: [DANGER_RED, "Declined"], cancelled: [RXD.grey, "Cancelled"], actioned: [RXD.grey, "Cancelled"] };
