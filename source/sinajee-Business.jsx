@@ -12,7 +12,7 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, 
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 import { ACCESS, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
-import { DANGER_RED, RxDSend, SIGNED_IN_AS, profileApi, todayISO, useDesktop } from "./sinajee-Core.jsx";
+import { DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop } from "./sinajee-Core.jsx";
 
 
 
@@ -225,21 +225,116 @@ function staffExpiryRow(label, iso, first, up) {
 
 function StaffList({ staff, onPick, onBack }) {
   const people = staff.slice().sort(byShown);
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "DFP Team Members", onBack }),
-    jsx("div", { style: PAGE_BODY, children: people.map((p) => jsxs(
-      "button",
-      {
-        "aria-label": `Open ${preferredFull(p.name)}`,
-        onClick: () => onPick(p.name),
-        style: { ...cardStyle, border: 0, flexDirection: "row", alignItems: "center", gap: 12, minHeight: CARD_HEIGHTS.single, boxSizing: "border-box", padding: "6px 16px", flexShrink: 0, fontFamily: FONT, textAlign: "left", color: C.text, width: "100%", cursor: "pointer" },
-        children: [
-          jsx("span", { style: { flexGrow: 1, minWidth: 0, fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, lineHeight: 1.2 }, children: preferredFull(p.name) }),
-          jsx(ChevronsRight, { strokeWidth: ICON.stroke, size: ICON.size, style: { flexShrink: 0 } })
-        ]
-      },
-      p.name
-    )) })
+  return jsx(RxDPage, { onBack, headline: "DFP\n*Team*", children: people.map((p) => jsx(RxDCard, { label: p.title || p.group, headline: RxDSplitHead(preferredFull(p.name)), noRule: true, onClick: () => onPick(p.name) }, p.name)) });
+}
+
+var escHtml = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var dmyAssess = (d) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : d || "");
+
+// Opens one saved assessment as a print ready page, styled like the DFP policy documents. Print or Save as PDF from there.
+function openAssessmentPdf(a) {
+  const notes = a.notes || {};
+  const r2 = (n) => (n == null ? "" : (Math.round(n * 100) / 100).toFixed(2));
+  const box = (on) => `<span class="bx${on ? " on" : ""}"></span>`;
+  const areaHtml = ASSESS_AREAS.map((ar) => {
+    const rows = ar.items.map((t, i) => `<div class="crit"><span class="t">${escHtml(t)}</span><span class="bxs">${[1, 2, 3, 4, 5].map((v) => box((a.ratings || {})[ar.id + (i + 1)] === v) + `<span class="bxl">${v}</span>`).join("")}</span></div>`).join("");
+    const avg = (a.areaAvg || {})[ar.id];
+    return `<h2><b>${ar.id.toUpperCase()}</b>${escHtml(ar.title)}</h2>${rows}<div class="avg"><span>Area average</span><i>${r2(avg)}</i></div><div class="ev">${escHtml(notes["e" + ar.id] || "")}</div>`;
+  }).join("");
+  const overall = a.overall;
+  const near = overall ? Math.min(5, Math.max(1, Math.round(overall))) : 0;
+  const text = (t, v) => `<div class="lab">${t}</div><div class="ev">${escHtml(v || "")}</div>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(`Assessment ${a.personName} ${dmyAssess(a.adate)}`)}</title><style>
+@page{size:A4;margin:14mm 14mm 18mm}
+*{box-sizing:border-box}
+body{font-family:Aptos,Calibri,"Segoe UI",Arial,sans-serif;font-size:10pt;color:#222;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.top img{height:46px}
+.pol{color:#0F4761;font-weight:700}
+h1{font-size:12pt;color:#0F4761;margin:14px 0 12px}
+h2{font-size:14pt;color:#595959;border-top:1px solid #0F4761;border-left:1px solid #0F4761;padding:2px 6px 2px 8px;margin:20px 0 8px;break-after:avoid;font-weight:400}
+h2 b{color:#F36C34;margin-right:8px;font-weight:400}
+table{border-collapse:collapse;width:100%}
+.meta td{padding:4px 8px;vertical-align:top}
+.meta td:nth-child(odd){color:#0F4761;font-weight:700;width:18%}
+.scale td{text-align:center;padding:6px 4px;border-right:1px solid #0F4761;font-size:9pt}
+.scale td:last-child{border:0}
+.scale .n{font-size:15pt;color:#F36C34}
+.crit{break-inside:avoid;padding:5px 0;border-bottom:1px solid #e3e3e3;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.crit .t{flex:1}
+.bxs{white-space:nowrap}
+.bx{display:inline-block;width:11px;height:11px;border:1px solid #0F4761;margin:0 2px 0 8px;vertical-align:-1px;border-radius:2px}
+.bx.on{background:#F36C34;border-color:#F36C34}
+.bxl{font-size:8.5pt;color:#595959}
+.avg{display:flex;justify-content:space-between;margin-top:8px;color:#0F4761;font-weight:700}
+.avg i{color:#F36C34;font-style:normal}
+.ev{margin-top:6px;font-size:9pt;color:#595959;white-space:pre-wrap}
+.res td{text-align:center;padding:8px 4px;border-right:1px solid #0F4761}
+.res td:last-child{border:0}
+.res .l{font-size:9pt;color:#595959}
+.res .v{font-size:16pt}
+.res td.o .v{color:#F36C34}
+.rn{margin-top:8px;text-align:center;color:#0F4761}
+.lab{color:#0F4761;font-weight:700;margin-top:10px}
+.sig{display:flex;gap:30px;margin-top:34px;break-inside:avoid}
+.sig div{flex:1;border-top:1px solid #222;padding-top:4px;font-size:9pt;color:#595959}
+.foot{margin-top:18px;font-size:8pt;color:#595959;display:flex;justify-content:space-between;align-items:center}
+.foot img{height:18px}
+</style></head><body>
+<div class="top"><div class="pol">Policy</div><img src="${DFP_LOGO_SRC}" alt="DFP"></div>
+<h1>Staff Assessment</h1>
+<table class="meta"><tr><td>Employee</td><td>${escHtml(a.personName)}</td><td>Assessment type</td><td>${a.atype === "annual" ? "Annual" : "Probationary"}</td></tr>
+<tr><td>Date</td><td>${escHtml(dmyAssess(a.adate))}</td><td>Assessed by</td><td>${escHtml(a.assessor || "")}</td></tr></table>
+<h2>Rating Scale</h2>
+<table class="scale"><tr>${ASSESS_SCALE.map((t, i) => `<td><div class="n">${i + 1}</div>${escHtml(t.replace(" Expectations", ""))}<br>Expectations</td>`).join("")}</tr></table>
+${areaHtml}
+<h2>Result</h2>
+<table class="res"><tr>${ASSESS_AREAS.map((ar) => `<td><div class="l">${ar.id.toUpperCase()}</div><div class="v">${r2((a.areaAvg || {})[ar.id])}</div></td>`).join("")}<td class="o"><div class="l">Overall</div><div class="v">${r2(overall)}</div></td></tr></table>
+${near ? `<div class="rn">Nearest rating: ${near}. ${escHtml(ASSESS_SCALE[near - 1])}</div>` : ""}
+<h2>Outcome</h2>
+<div class="lab">Does the level of work match the current rate?</div><div>${ASSESS_MATCH.map(([v, t]) => box(notes.match === v) + " " + t).join(" &nbsp; ")}</div>
+<div class="lab">Recommended outcome</div><div>${ASSESS_OUTCOME.map(([v, t]) => box(notes.outcome === v) + " " + escHtml(t)).join("<br>")}</div>
+${text("Strengths", notes.strengths)}${text("Gaps to work on, top three", notes.gaps)}${text("Employee comments on the last six months", notes.employee)}
+<div class="sig"><div>Assessed by (signature and date)</div><div>Reviewed by (signature and date)</div></div>
+<div class="foot"><span>Confidential. Direct Flow Plumbing staff assessment.</span></div>
+</body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) return false;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  return true;
+}
+
+// T1 only. One row per saved assessment for this person, date and type only, with a view tile that opens the PDF.
+function StaffAssessments({ name }) {
+  const [rows, setRows] = useState(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const pr = await profileApi("/api/assess/people");
+        const hit = pr && pr.ok && (pr.people || []).find((x) => normName(x.name) === normName(name));
+        if (!hit) { if (alive) setRows([]); return; }
+        const lr = await profileApi("/api/assess/list?person=" + encodeURIComponent(hit.key));
+        if (alive) setRows(lr && lr.ok ? lr.items : []);
+      } catch (e) { if (alive) setRows([]); }
+    })();
+    return () => { alive = false; };
+  }, [name]);
+  const view = async (id) => {
+    setMsg("");
+    try {
+      const r = await profileApi("/api/assess/get?id=" + encodeURIComponent(id));
+      if (!r || !r.ok) { setMsg((r && r.error) || "Could not open that assessment"); return; }
+      if (!openAssessmentPdf(r.assessment)) setMsg("Allow pop ups for this site to open the PDF");
+    } catch (e) { setMsg("Could not open that assessment"); }
+  };
+  return jsxs(RxDCard, { label: "T1 only", headline: "*Assessments*", children: [
+    rows === null ? jsx(RxDFRow, { first: true, label: "Assessments", value: "Loading" }) : rows.length === 0 ? jsx(RxDFRow, { first: true, label: "Assessments", value: NOT_RECORDED }) : jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: rows.map((x, i) => jsx(RxDFRow, { first: i === 0, label: x.atype === "annual" ? "Annual Assessment" : "Probationary Assessment", value: dmyAssess(x.adate), onOpen: () => view(x.id) }, x.id)) }),
+    msg ? jsx("div", { style: { marginTop: RXD_GAP, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: DANGER_RED }, children: msg }) : null
   ] });
 }
 
@@ -248,28 +343,22 @@ function StaffMember({ person, canEdit, onChange, onBack, note }) {
   if (!person.fullView) {
     const q = person;
     const nr = (v) => v || NOT_RECORDED;
-    return jsxs("div", { children: [
-      jsx(TopBar, { title: q.name, onBack }),
-      jsxs("div", { style: PAGE_BODY, children: [
-        jsxs("div", { style: COL_12, children: [
-          jsx(LineHeader, { label: "Personal Details" }),
-          jsxs(ViewCard, { children: [
-            q.address ? jsx(InfoRow, { compact: true, first: true, label: "Home Address", value: q.address, kind: "map", href: mapsHref(q.address) }) : jsx(InfoRow, { compact: true, first: true, label: "Home Address", value: NOT_RECORDED }),
-            jsx(InfoRow, { compact: true, label: "Mobile Number", value: q.mobile ? fmtPhone(q.mobile) : NOT_RECORDED, ...q.mobile ? { kind: "call", href: `tel:${String(q.mobile).replace(/[^0-9+]/g, "")}` } : {} }),
-            jsx(InfoRow, { compact: true, label: "Personal Email", value: nr(q.personalEmail), ...q.personalEmail ? { kind: "email", href: `mailto:${q.personalEmail}` } : {} })
-          ] })
-        ] }),
-        jsxs("div", { style: COL_12, children: [
-          jsx(LineHeader, { label: "Emergency Contact" }),
-          jsxs(ViewCard, { children: [
-            jsx(InfoRow, { compact: true, first: true, label: "Name", value: nr(q.emName) }),
-            jsx(InfoRow, { compact: true, label: "Relationship", value: nr(q.emRelationship) }),
-            jsx(InfoRow, { compact: true, label: "Phone Number", value: q.emMobile ? fmtPhone(q.emMobile) : NOT_RECORDED, ...q.emMobile ? { kind: "call", href: `tel:${String(q.emMobile).replace(/[^0-9+]/g, "")}` } : {} }),
-            jsx(InfoRow, { compact: true, label: "Email", value: nr(q.emEmail), ...q.emEmail ? { kind: "email", href: `mailto:${q.emEmail}` } : {} })
-          ] })
-        ] })
-      ] })
-    ] });
+    const tel = (v) => `tel:${String(v).replace(/[^0-9+]/g, "")}`;
+    const col = { display: "flex", flexDirection: "column", gap: RXD_GAP };
+    return jsxs(RxDPage, { onBack, headline: RxDSplitHead(preferredFull(q.name)).replace(/ \*/, "\n*"), children: [
+      jsx(RxDCard, { label: "Staff", headline: "Personal *Details*", children: jsxs("div", { style: col, children: [
+        jsx(RxDFRow, { first: true, label: "Home Address", value: nr(q.address), ...q.address ? { kind: "map", href: mapsHref(q.address) } : {} }, "addr"),
+        jsx(RxDFRow, { label: "Mobile Number", value: q.mobile ? fmtPhone(q.mobile) : NOT_RECORDED, ...q.mobile ? { kind: "call", href: tel(q.mobile) } : {} }, "mob"),
+        jsx(RxDFRow, { label: "Personal Email", value: nr(q.personalEmail), ...q.personalEmail ? { kind: "email", href: `mailto:${q.personalEmail}` } : {} }, "pem")
+      ] }) }, "personal"),
+      jsx(RxDCard, { label: "Staff", headline: "Emergency *Contact*", children: jsxs("div", { style: col, children: [
+        jsx(RxDFRow, { first: true, label: "Name", value: nr(q.emName) }, "en"),
+        jsx(RxDFRow, { label: "Relationship", value: nr(q.emRelationship) }, "er"),
+        jsx(RxDFRow, { label: "Phone Number", value: q.emMobile ? fmtPhone(q.emMobile) : NOT_RECORDED, ...q.emMobile ? { kind: "call", href: tel(q.emMobile) } : {} }, "em"),
+        jsx(RxDFRow, { label: "Email", value: nr(q.emEmail), ...q.emEmail ? { kind: "email", href: `mailto:${q.emEmail}` } : {} }, "ee")
+      ] }) }, "emergency"),
+      ACCESS.business ? jsx(StaffAssessments, { name: q.name }, "assess") : null
+    ].filter(Boolean) });
   }
   const common = { company: person, canEdit, editingId, setEditingId, onChange, divider: true };
   const p = person;
@@ -785,13 +874,11 @@ function AssessScreen({ onBack }) {
   const [notes, setNotes] = useState({});
   const [match, setMatch] = useState("");
   const [outcome, setOutcome] = useState("");
-  const [past, setPast] = useState([]);
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const dmy = (d) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : d || "");
   const loadPeople = () => profileApi("/api/assess/people").then((r) => setPeople(r && r.ok ? r.people : []), () => setPeople([]));
-  const loadPast = (key) => { if (!key) { setPast([]); return; } profileApi("/api/assess/list?person=" + encodeURIComponent(key)).then((r) => setPast(r && r.ok ? r.items : []), () => setPast([])); };
   useEffect(() => { loadPeople(); }, []);
   const who = people && people.find((p) => p.key === personKey);
   const r2 = (n) => Math.round(n * 100) / 100;
@@ -801,7 +888,7 @@ function AssessScreen({ onBack }) {
   const overall = got.length ? r2(got.reduce((t, x) => t + x, 0) / got.length) : null;
   const band = overall === null ? "" : ASSESS_SCALE[Math.min(5, Math.max(1, Math.round(overall))) - 1];
   const fresh = () => { setRatings({}); setNotes({}); setMatch(""); setOutcome(""); setLocked(false); setMsg(""); setAtype(""); setAdate(todayISO()); };
-  const pickPerson = (k) => { setPersonKey(k); fresh(); loadPast(k); };
+  const pickPerson = (k) => { setPersonKey(k); fresh(); };
   const setNote = (k, v) => setNotes((n) => ({ ...n, [k]: v }));
   const tick = (key, v) => { if (locked) return; setMsg(""); setRatings((r) => { const n = { ...r }; if (n[key] === v) delete n[key]; else n[key] = v; return n; }); };
   const save = async () => {
@@ -812,18 +899,9 @@ function AssessScreen({ onBack }) {
     setBusy(true);
     try {
       const r = await profileApi("/api/assess/save", { method: "POST", body: JSON.stringify({ personKey: who.key, personName: who.name, atype, adate, ratings, notes: { ...notes, match, outcome } }) });
-      if (r && r.ok) { setMsg("Saved"); setLocked(true); loadPast(who.key); } else setMsg((r && r.error) || "That did not save, try again");
+      if (r && r.ok) { setMsg("Saved"); setLocked(true); } else setMsg((r && r.error) || "That did not save, try again");
     } catch (e) { setMsg("That did not save, try again"); }
     setBusy(false);
-  };
-  const openPast = async (id) => {
-    try {
-      const r = await profileApi("/api/assess/get?id=" + encodeURIComponent(id));
-      if (!r || !r.ok) { setMsg((r && r.error) || "Could not open it"); return; }
-      const a = r.assessment;
-      const { match: m, outcome: o, ...rest } = a.notes || {};
-      setRatings(a.ratings || {}); setNotes(rest); setMatch(m || ""); setOutcome(o || ""); setAtype(a.atype); setAdate(a.adate); setLocked(true); setMsg("Saved assessment, read only");
-    } catch (e) { setMsg("Could not open it"); }
   };
   const fieldBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.pale, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
   const selectStyle = { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 };
@@ -862,7 +940,6 @@ function AssessScreen({ onBack }) {
         jsxs("div", { children: [lab("Assessed by"), jsx("div", { style: { marginTop: 6 }, children: jsx("div", { style: fieldBox, children: jsx("span", { children: SIGNED_IN_AS || "" }) }) })] })
       ] }) }),
       jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: RXD_GAP }, children: ASSESS_SCALE.map((t, i) => jsxs(RxDCard, { pad: `${RXD_GAP}px 8px`, children: jsxs("div", { style: { textAlign: "center" }, children: [jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 28, color: RXD.orange, lineHeight: 1 }, children: i + 1 }), jsxs("div", { style: { marginTop: 8, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.ink, lineHeight: 1.3 }, children: [jsx("div", { children: t.replace(" Expectations", "") }), jsx("div", { children: "Expectations" })] })] }) }, i)) }),
-      who && past.length > 0 && jsx(RxDCard, { label: "History", headline: `Past *Assessments*, ${who.name}`, children: past.map((x, i) => jsxs("button", { type: "button", onClick: () => openPast(x.id), style: { display: "flex", width: "100%", justifyContent: "space-between", gap: 12, border: 0, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}`, background: "transparent", textAlign: "left", padding: `${RXD_GAP}px 0`, cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [jsx("span", { children: `${dmy(x.adate)}, ${x.atype === "annual" ? "Annual" : "Probationary"}, by ${x.assessor}` }), jsx("span", { style: { color: RXD.orange }, children: x.overall === null || x.overall === undefined ? "" : Number(x.overall).toFixed(2) })] }, x.id)) }),
       jsx("div", { style: twoCol, children: [ASSESS_AREAS[0], ASSESS_AREAS[1]].map((a) => areaCard(a, ASSESS_AREAS.indexOf(a))) }),
       jsx("div", { style: twoCol, children: [ASSESS_AREAS[2], ASSESS_AREAS[3]].map((a) => areaCard(a, ASSESS_AREAS.indexOf(a))) }),
       jsxs(RxDCard, { dark: true, label: "Result", headline: "The *Score*", children: [
@@ -875,10 +952,8 @@ function AssessScreen({ onBack }) {
         jsx("div", { style: twoCol, children: [["strengths", "Strengths"], ["gaps", "Gaps to work on, top three"]].map(([k, t]) => jsxs("div", { style: { marginTop: RXD_GAP }, children: [lab(t), jsx("textarea", { "aria-label": t, rows: 4, value: notes[k] || "", readOnly: locked, onChange: (e) => setNote(k, e.target.value), style: taStyle })] }, k)) }),
         jsxs("div", { style: { marginTop: RXD_GAP }, children: [lab("Employee comments on the last six months"), jsx("textarea", { "aria-label": "Employee comments", rows: 4, value: notes.employee || "", readOnly: locked, onChange: (e) => setNote("employee", e.target.value), style: taStyle })] })
       ] }),
-      jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }, children: [
-        jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: msg === "Saved" ? RXD.spareGreen : msg ? DANGER_RED : RXD.grey }, children: msg || "Ratings are kept with the date, type and who assessed" }),
-        locked ? jsx(ActionRow, { buttons: [{ label: "New Assessment", aria: "Start a new assessment", onClick: () => fresh() }] }) : jsx(RxDSend, { onClick: save, disabled: busy, aria: "Save assessment" })
-      ] })
+      msg ? jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: msg === "Saved" ? RXD.spareGreen : DANGER_RED }, children: msg }) : null,
+      locked ? jsx(ActionRow, { buttons: [{ label: "New Assessment", aria: "Start a new assessment", onClick: () => fresh() }] }) : jsx(RxDCard, { label: "Complete Assessment", headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: save, disabled: busy, aria: "Complete Assessment" }) })
     ] })
   ] });
 }
