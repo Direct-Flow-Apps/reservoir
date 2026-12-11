@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.11-v5
+// sinajee-Business-2026.12.11-v6
+// log sinajee-Business-2026.12.11-v6: DFP Team list and staff record restyled, T1 Assessments card with PDF view, Complete Assessment submit card
 // log sinajee-Business-2026.12.11-v5: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
 // log sinajee-Business-2026.12.11-v4: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
 // log sinajee-Business-2026.12.11-v3: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
