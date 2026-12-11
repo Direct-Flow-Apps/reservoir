@@ -861,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w489";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w490";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4181,12 +4181,12 @@ async function geelongAccessParse(bytes) {
 // A customer remittance advice PDF. Reads the payer, date, payment amount and each invoice line (invoice number first, current payment last).
 async function remittanceParse(bytes) {
   const items0 = await pdfTextRuns(bytes, { cm: true });
-  // Glyphs placed one at a time on the same line are joined into the cell they belong to.
+  // A glyph placed on its own is joined to the glyph just before it on the same line when it sits no more than one letter width after it. Whole words and cells are never joined to each other, so one column cannot run into the next.
   const items = [];
   for (const it of items0.filter((i) => String(i.t).length).sort((a, b) => a.page - b.page || Math.round(b.y) - Math.round(a.y) || a.x - b.x)) {
     const p = items[items.length - 1];
-    if (p && p.page === it.page && Math.abs(p.y - it.y) < 1.5 && it.x - (p.x + String(p.t).length * (p.size || 8) * 0.5) < 6 && it.x >= p.x) p.t = String(p.t) + String(it.t);
-    else items.push({ ...it });
+    if (p && p.page === it.page && Math.abs(p.y - it.y) < 1.5 && String(it.t).length === 1 && it.x >= p.lx && it.x - p.lx < (p.size || 8) * 1.2) { p.t = String(p.t) + String(it.t); p.lx = it.x; }
+    else items.push({ ...it, lx: it.x });
   }
   if (!items.length) return null;
   const moneyRe = /^\(?-?\$?\s?[\d,]+\.\d\d\)?$/;
@@ -4201,7 +4201,7 @@ async function remittanceParse(bytes) {
   const dmy = (t) => { const x = String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (x) return `${x[3]}-${String(x[2]).padStart(2, "0")}-${String(x[1]).padStart(2, "0")}`; const y = String(t).match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})/); const mi = y ? mon.indexOf(y[2].toLowerCase()) : -1; return y && mi >= 0 ? `${y[3]}-${String(mi + 1).padStart(2, "0")}-${String(y[1]).padStart(2, "0")}` : ""; };
   const first = rows[0] && rows[0].cells[0] ? String(rows[0].cells[0].t).trim() : "";
   let payer = first.replace(/\s*-\s*NEW$/i, "").slice(0, 60);
-  const co = rows.flatMap((r) => r.cells).map((c) => String(c.t).trim()).find((t) => /\b(pty|ltd|limited)\b/i.test(t) && !/direct\s*flow/i.test(t) && t.length < 70);
+  const co = rows.map((r) => r.cells.map((c) => String(c.t).trim()).filter((t) => t && !/:$/.test(t)).join(" ")).find((t) => /\b(pty|ltd|limited)\b/i.test(t) && !/direct\s*flow/i.test(t) && t.length < 70);
   if (co) payer = co.replace(/\s*-\s*NEW$/i, "");
   let total = 0, date = "", payX = null;
   const lines = [];
