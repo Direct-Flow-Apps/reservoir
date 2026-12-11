@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.11-v3
+// sinajee-Core-2026.12.11-v4
+// log sinajee-Core-2026.12.11-v4: Send Notice tile moved from Workplace Culture to Business Home
 // log sinajee-Core-2026.12.11-v3: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
 // log sinajee-Core-2026.12.11-v2: Business home: Inboxes card removed, Xero Probe AroFlo Push AroFlo Job moved to Sandbox, Budget moved to Payroll and Finance, cards same size
 // log sinajee-Core-2026.12.11-v1: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
@@ -4944,7 +4945,7 @@ var VOICE_TILES = {
   teamtimesheets: ["Payroll and Finance", "Timesheets"], payroll: ["Payroll and Finance", "Payroll"], xeropayslips: ["Payroll and Finance", "Payslips"], leaverequests: ["Payroll and Finance", "Leave"],
   expenses: ["Payroll and Finance", "Expenses"], financereceipts: ["Payroll and Finance", "Receipts"], invoices: ["Payroll and Finance", "Invoices"], credits: ["Payroll and Finance", "Credits"],
   policyadmin: ["Workplace Culture", "Policies"], handbookadmin: ["Workplace Culture", "Handbook"], teamcontracts: ["Workplace Culture", "Contracts"], shoutout: ["Workplace Culture", "Shout Out"],
-  incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Workplace Culture", "Send Notice"],
+  incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Business", "Send Notice"],
   teambank: ["Workplace Culture", "Account"], teamsuper: ["Workplace Culture", "Super"], teamprofile: ["Workplace Culture", "Profile"]
 };
 
@@ -7170,7 +7171,7 @@ function accessTileGroups() {
     ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "firesafety", label: "Fire Safety" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
     ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
-    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours"), ...PEOPLE_PAYROLL_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
+    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...PEOPLE_PAYROLL_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
     ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
   ];
   return groups.filter((g) => g[1].length);

@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.11-v7
+// sinajee-Business-2026.12.11-v8
+// log sinajee-Business-2026.12.11-v8: Send Notice tile moved from Workplace Culture to Business Home
 // log sinajee-Business-2026.12.11-v7: Assess tile and staff assessments on the phone, scale tiles fit narrow screens
 // log sinajee-Business-2026.12.11-v6: DFP Team list and staff record restyled, T1 Assessments card with PDF view, Complete Assessment submit card
 // log sinajee-Business-2026.12.11-v5: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
@@ -962,7 +963,7 @@ function AssessScreen({ onBack }) {
 
 function BusinessHome({ onPick, onBack, attention }) {
   const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(ACCESS.business ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
-  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "bizhours").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
+  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "bizhours" || t.id === "sendnotice").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Business\n*Home* Screen", children: [
     jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [
