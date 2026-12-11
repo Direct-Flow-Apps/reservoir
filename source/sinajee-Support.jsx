@@ -270,7 +270,6 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 
 // Payroll and Finance home tiles: id (the existing screen it opens), label, icon, small line.
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Uploaded"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"], ["financereport", "Report", L_TrendingUp, "Weekly"]];
-const PAYFIN_PAYROLL = [["teamtimesheets", "Timesheets", L_Clock], ["xeropayslips", "Payslips", L_FileText], ["leaverequests", "Leave", L_CalendarDays]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
@@ -493,10 +492,6 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
     jsxs("div", { className: "card-heading", children: [heading("Company Updates", sxIcon("news")), rowBtn("Company Updates", ["View All ", sxIcon("arrow")], "text-action")] }),
     jsx("div", { className: "card-rows", children: SX_UPDATES.map(([l, s, t]) => rowBtn(l, [jsx("span", { className: "update-dot" }, "d"), jsxs("span", { className: "row-copy", children: [jsx("strong", { children: l }), jsx("small", { children: s })] }, "c"), jsx("span", { className: "row-time", children: t }, "t")], "update-row")) })
   ] });
-  const payrollCard = jsxs("section", { className: "dates surface", "aria-label": "Payroll", children: [
-    jsx("div", { className: "card-heading", children: heading("Payroll", sxIcon("finance")) }),
-    jsx("div", { className: "resources-grid", style: { gridTemplateColumns: "repeat(2,minmax(0,1fr))" }, children: PAYFIN_PAYROLL.map(([id, l, Icon]) => jsxs("button", { type: "button", className: "tile", onClick: () => onTile && onTile(id), "aria-label": l, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: l })] }, id)) })
-  ] });
   const keyDates = jsxs("section", { className: "dates surface", "aria-label": "Key Dates", children: [
     jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), rowBtn("Calendar", ["View Calendar ", sxIcon("arrow")], "text-action")] }),
     jsx("div", { className: "card-rows", children: SX_DATES.map(([d, m, l, t]) => rowBtn(l, [jsxs("span", { className: "date-badge", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }, "b"), jsxs("span", { children: [jsx("strong", { children: l }), jsx("small", { children: t })] }, "c"), sxIcon("arrow")], "date-row")) })
@@ -522,7 +517,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
       quick,
       jsxs("div", { className: "column", children: [tasks, updates] }),
       resources,
-      payfin ? payrollCard : keyDates,
+      payfin ? null : keyDates,
       help
     ] })
   ] }), { home: true });
