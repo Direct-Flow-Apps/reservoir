@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.11-v1
+// sinajee-Core-2026.12.11-v2
+// log sinajee-Core-2026.12.11-v2: Business home: Inboxes card removed, Xero Probe AroFlo Push AroFlo Job moved to Sandbox, Budget moved to Payroll and Finance, cards same size
 // log sinajee-Core-2026.12.11-v1: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-Core-2026.12.09-v1: Quality taken out of live until it is approved
 // log sinajee-Core-2026.12.08-v5: Weir: manual Xero and Xero plus AroFlo buttons removed; desktop bell in header
@@ -5790,7 +5791,10 @@ export var DEVELOPMENT_ROW_TILES = [
   { id: "arostatus", label: "AroFlo\nStatus" },
   { id: "arotimesheets", label: "AroFlo\nTimesheets" },
   { id: "loginas", label: "Login\nAs" },
-  { id: "logomaker", label: "Logo\nMaker" }
+  { id: "logomaker", label: "Logo\nMaker" },
+  { id: "xeroprobe", label: "Xero\nProbe" },
+  { id: "aroflopush", label: "AroFlo\nPush" },
+  { id: "aroflojob", label: "AroFlo\nJob" }
 ];
 
 export var PEOPLE_CULTURE_TILES = [
@@ -5814,7 +5818,8 @@ export var PEOPLE_FINANCE_TILES = [
   { id: "expenses", label: "Expenses", Icon: BsCoin },
   { id: "financereceipts", label: "Receipts", Icon: Receipt },
   { id: "invoices", label: "Invoices", Icon: BsFileText },
-  { id: "credits", label: "Credits", Icon: BsFileText }
+  { id: "credits", label: "Credits", Icon: BsFileText },
+  { id: "budget", label: "Budget" }
 ];
 
 export var PEOPLE_PAYROLL_TILES = [
@@ -7411,7 +7416,7 @@ function SandboxHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
   const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
-  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "loginas" && t.id !== "logomaker");
+  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob");
   return jsx(RxDAccentCtx.Provider, { value: SANDBOX_ACC, children: jsxs(RxDPage, { onBack: void 0, home: true, headline: "Sandbox", children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
@@ -7421,8 +7426,7 @@ function SandboxHome({ onPick }) {
 
 export var BUSINESS_ROW_TILES = [
   { id: "jobcosting", label: "Job Costing" },
-  { id: "documents", label: "Documents" },
-  { id: "budget", label: "Budget" }
+  { id: "documents", label: "Documents" }
 ];
 
 var OPS_DOCUMENTS_URL = "";
