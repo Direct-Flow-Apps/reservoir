@@ -70,7 +70,6 @@ const SX_CSS = `
 .sx .desktop-main>:nth-child(6){grid-area:1/3/3/4}
 .sx .desktop-main>:nth-child(7){grid-area:3/3}
 .sx .desktop-main>.column{grid-template-rows:auto 1fr}
-.sx .desktop-main>.stats-col{grid-template-rows:repeat(3,minmax(0,1fr))}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:100%}
 .sx .shortcuts{grid-auto-rows:1fr}
 .sx .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
@@ -185,7 +184,6 @@ const SX_CSS = `
 .sx .desktop-main,.sx .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
 .sx .desktop-main>*{grid-area:auto !important}
 .sx .desktop-main>.column{grid-template-rows:none}
-.sx .stat-card{min-height:120px}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
 .sx .desktop-secondary{margin-top:12px}
 .sx .welcome{min-height:0;flex-wrap:wrap;padding:14px}
@@ -274,7 +272,7 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Uploaded"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
-function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, focus }) {
+function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const payfin = dept === "payfin";
   const [jobs, setJobs] = useState(null);
   const [err, setErr] = useState("");
@@ -483,14 +481,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, focu
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
   const welcome = jsxs("section", { className: "welcome surface light", children: [jsxs("div", { children: [jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }), jsx("p", { children: recDash ? "Daily Overview" : payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
-  const fToday = payfin && focus ? focus.today : 2;
-  const fWeek = payfin && focus ? focus.week : 1;
-  const fTotal = fToday + fWeek;
   const tasks = jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsxs("div", { children: [jsx("h2", { children: "Today’s Focus" }), jsx("small", { children: `${fTotal} Task${fTotal === 1 ? "" : "s"} Due` })] })] }) }),
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsxs("div", { children: [jsx("h2", { children: "Today’s Focus" }), jsx("small", { children: "3 Tasks Due" })] })] }) }),
     jsxs("div", { className: "task-content", children: [
-      jsx("div", { className: "task-ring", "aria-label": `${fTotal} active tasks`, children: jsx("div", { children: jsx("strong", { children: String(fTotal) }) }) }),
-      jsx("div", { className: "task-list", children: [[fToday, "Due Today"], [fWeek, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
+      jsx("div", { className: "task-ring", "aria-label": "3 active tasks", children: jsx("div", { children: jsx("strong", { children: "3" }) }) }),
+      jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
     ] })
   ] });
   const updates = jsxs("section", { className: "updates surface", "aria-label": "Company Updates", children: [
@@ -507,7 +502,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, focu
   ] });
   const resources = jsxs("section", { className: "resources surface", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
-    jsx("div", { className: "resources-grid", children: [...SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile"))] })
+    jsx("div", { className: "resources-grid", children: SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile")) })
   ] });
   const help = jsxs("section", { className: "supportpanel surface", "aria-label": "Need Help?", children: [
     jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }),
@@ -519,8 +514,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, focu
     jsxs("div", { className: "desktop-main", children: [
       navBar(true),
       jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.slice(0, 2), null, ...PAYFIN_TILES.slice(2)].map((t) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(1)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
-      payfin ? tasks : quick,
-      payfin ? jsxs("div", { className: "column stats-col", children: [0, 1, 2].map((i) => jsx("section", { className: "surface stat-card", "aria-label": "Statistics", children: jsx("div", { className: "card-heading" }) }, i)) }) : jsxs("div", { className: "column", children: [tasks, updates] }),
+      quick,
+      jsxs("div", { className: "column", children: [tasks, updates] }),
       resources,
       payfin ? jsx("section", { className: "dates surface", "aria-label": "Blank card", children: jsx("div", { className: "card-heading" }) }) : keyDates,
       help
