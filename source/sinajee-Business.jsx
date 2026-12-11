@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.11-v6
+// sinajee-Business-2026.12.11-v7
+// log sinajee-Business-2026.12.11-v7: Assess tile and staff assessments on the phone, scale tiles fit narrow screens
 // log sinajee-Business-2026.12.11-v6: DFP Team list and staff record restyled, T1 Assessments card with PDF view, Complete Assessment submit card
 // log sinajee-Business-2026.12.11-v5: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
 // log sinajee-Business-2026.12.11-v4: Assess tile on the Business home Company card, next to DFP Team (T1, desktop)
@@ -940,7 +941,7 @@ function AssessScreen({ onBack }) {
         jsxs("div", { children: [lab("Date of assessment"), jsx("div", { style: { marginTop: 6 }, children: jsx("div", { style: fieldBox, children: jsx("input", { type: "date", "aria-label": "Date of assessment", value: adate, disabled: locked, onChange: (e) => setAdate(e.target.value), style: { flex: "1 1 auto", minWidth: 0, height: 28, lineHeight: "28px", border: 0, padding: 0, margin: 0, background: "transparent", outline: "none", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.blue, WebkitAppearance: "none", appearance: "none" } }) }) })] }),
         jsxs("div", { children: [lab("Assessed by"), jsx("div", { style: { marginTop: 6 }, children: jsx("div", { style: fieldBox, children: jsx("span", { children: SIGNED_IN_AS || "" }) }) })] })
       ] }) }),
-      jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: RXD_GAP }, children: ASSESS_SCALE.map((t, i) => jsxs(RxDCard, { pad: `${RXD_GAP}px 8px`, children: jsxs("div", { style: { textAlign: "center" }, children: [jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 28, color: RXD.orange, lineHeight: 1 }, children: i + 1 }), jsxs("div", { style: { marginTop: 8, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.ink, lineHeight: 1.3 }, children: [jsx("div", { children: t.replace(" Expectations", "") }), jsx("div", { children: "Expectations" })] })] }) }, i)) }),
+      jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: RXD_GAP }, children: ASSESS_SCALE.map((t, i) => jsxs(RxDCard, { pad: `${RXD_GAP}px 8px`, children: jsxs("div", { style: { textAlign: "center" }, children: [jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 28, color: RXD.orange, lineHeight: 1 }, children: i + 1 }), jsxs("div", { style: { marginTop: 8, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: desk ? 13 : 11, color: RXD.ink, lineHeight: 1.3 }, children: [jsx("div", { children: t.replace(" Expectations", "") }), desk ? jsx("div", { children: "Expectations" }) : null] })] }) }, i)) }),
       jsx("div", { style: twoCol, children: [ASSESS_AREAS[0], ASSESS_AREAS[1]].map((a) => areaCard(a, ASSESS_AREAS.indexOf(a))) }),
       jsx("div", { style: twoCol, children: [ASSESS_AREAS[2], ASSESS_AREAS[3]].map((a) => areaCard(a, ASSESS_AREAS.indexOf(a))) }),
       jsxs(RxDCard, { dark: true, label: "Result", headline: "The *Score*", children: [
@@ -960,8 +961,7 @@ function AssessScreen({ onBack }) {
 }
 
 function BusinessHome({ onPick, onBack, attention }) {
-  const deskNow = useDesktop();
-  const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(deskNow && ACCESS.business ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
+  const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(ACCESS.business ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
   const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "bizhours").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Business\n*Home* Screen", children: [
