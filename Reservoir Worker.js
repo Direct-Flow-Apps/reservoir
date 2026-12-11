@@ -861,7 +861,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w487";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w488";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5415,6 +5415,75 @@ async function eomPlannedDate(request, env, user) {
       }
     }
     return reply(env, 200, { ok: !failed.length, set, total: ids.length, failed: failed.slice(0, 10), worker: WORKER_BUILD });
+  } catch (e) {
+    return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 300) });
+  }
+}
+// ---- Assess. Staff assessments (probationary or annual) filled in by T1 only. Ratings 1 to 5 per criterion, kept as given; the averages are worked out here from the ratings so a saved assessment can never disagree with itself. ----
+let assessReady = false;
+async function assessTables(env) {
+  if (assessReady) return;
+  assessReady = true;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS assessments (id TEXT PRIMARY KEY, person_key TEXT, person_name TEXT, atype TEXT, adate TEXT, assessor TEXT, ratings TEXT, notes TEXT, area_avg TEXT, overall REAL, created_at TEXT DEFAULT (datetime('now')))").run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS assessments_person ON assessments (person_key, adate)").run();
+  } catch (e) { assessReady = false; throw e; }
+}
+const ASSESS_AREAS = ["a", "b", "c", "d"];
+function assessAverages(ratings) {
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const area = {};
+  const all = [];
+  for (const a of ASSESS_AREAS) {
+    const v = Object.keys(ratings).filter((k) => k.startsWith(a)).map((k) => ratings[k]);
+    area[a] = v.length ? r2(v.reduce((t, x) => t + x, 0) / v.length) : null;
+    if (area[a] !== null) all.push(area[a]);
+  }
+  return { area, overall: all.length ? r2(all.reduce((t, x) => t + x, 0) / all.length) : null };
+}
+async function assessRoutes(request, env, user, url) {
+  if (!url.pathname.startsWith("/api/assess/")) return null;
+  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  try {
+    await assessTables(env);
+    if (url.pathname === "/api/assess/people" && request.method === "GET") {
+      const rows = (await env.DB.prepare("SELECT person_key, name FROM dfp_reservoir WHERE name IS NOT NULL AND TRIM(name) <> '' ORDER BY name COLLATE NOCASE").all()).results || [];
+      return reply(env, 200, { ok: true, people: rows.map((r) => ({ key: r.person_key, name: r.name })) });
+    }
+    if (url.pathname === "/api/assess/list" && request.method === "GET") {
+      const key = String(url.searchParams.get("person") || "").slice(0, 120);
+      const rows = (await env.DB.prepare("SELECT id, adate, atype, assessor, overall FROM assessments WHERE person_key = ? ORDER BY adate DESC, created_at DESC LIMIT 50").bind(key).all()).results || [];
+      return reply(env, 200, { ok: true, items: rows });
+    }
+    if (url.pathname === "/api/assess/get" && request.method === "GET") {
+      const id = String(url.searchParams.get("id") || "").slice(0, 60);
+      const r = await env.DB.prepare("SELECT * FROM assessments WHERE id = ?").bind(id).first();
+      if (!r) return reply(env, 200, { ok: false, error: "That assessment was not found." });
+      return reply(env, 200, { ok: true, assessment: { id: r.id, personKey: r.person_key, personName: r.person_name, atype: r.atype, adate: r.adate, assessor: r.assessor, ratings: JSON.parse(r.ratings || "{}"), notes: JSON.parse(r.notes || "{}"), areaAvg: JSON.parse(r.area_avg || "{}"), overall: r.overall } });
+    }
+    if (url.pathname === "/api/assess/save" && request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      const personKey = String(b.personKey || "").slice(0, 120);
+      const personName = String(b.personName || "").slice(0, 120);
+      const atype = b.atype === "annual" ? "annual" : b.atype === "probationary" ? "probationary" : "";
+      const adate = String(b.adate || "");
+      if (!personKey || !personName) return reply(env, 200, { ok: false, error: "Choose the employee." });
+      if (!atype) return reply(env, 200, { ok: false, error: "Choose the assessment type." });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(adate)) return reply(env, 200, { ok: false, error: "Choose the date of the assessment." });
+      const ratings = {};
+      for (const k of Object.keys(b.ratings || {})) {
+        const v = Number(b.ratings[k]);
+        if (/^[a-d]\d{1,2}$/.test(k) && Number.isInteger(v) && v >= 1 && v <= 5) ratings[k] = v;
+      }
+      if (!Object.keys(ratings).length) return reply(env, 200, { ok: false, error: "Tick at least one rating." });
+      const notes = {};
+      for (const k of Object.keys(b.notes || {})) if (/^[a-z0-9]{1,12}$/.test(k)) notes[k] = String(b.notes[k] || "").slice(0, 4000);
+      const avg = assessAverages(ratings);
+      const id = "as_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      await env.DB.prepare("INSERT INTO assessments (id, person_key, person_name, atype, adate, assessor, ratings, notes, area_avg, overall) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, personKey, personName, atype, adate, String(user.name || user.email || "").slice(0, 120), JSON.stringify(ratings), JSON.stringify(notes), JSON.stringify(avg.area), avg.overall).run();
+      return reply(env, 200, { ok: true, id, areaAvg: avg.area, overall: avg.overall, worker: WORKER_BUILD });
+    }
+    return reply(env, 404, { error: "not found" });
   } catch (e) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 300) });
   }
@@ -11246,6 +11315,8 @@ export default {
     if (budgetReply) return budgetReply;
     const eomReply = await eomRoutes(request, env, user, url);
     if (eomReply) return eomReply;
+    const assessReply = await assessRoutes(request, env, user, url);
+    if (assessReply) return assessReply;
     const mailReply = await mailRoutes(request, env, user, url);
     if (mailReply) return mailReply;
     const arofloReply = await arofloRoutes(request, env, user, url);
