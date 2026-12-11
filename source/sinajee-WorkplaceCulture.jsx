@@ -1010,7 +1010,7 @@ function IncentivesScreen({ onBack }) {
 
 function CultureHome({ onPick, onBack, counts = {} }) {
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
-  const culture = [...PEOPLE_CULTURE_TILES.slice(0, 3), PEOPLE_CULTURE_TILES.find((t) => t.id === "accessadmin") || { id: "cblank1", blank: true }, { id: "cblank2", blank: true }, ...PEOPLE_CULTURE_TILES.slice(3).filter((t) => t.id !== "accessadmin")];
+  const culture = [...PEOPLE_CULTURE_TILES.slice(0, 3), PEOPLE_CULTURE_TILES.find((t) => t.id === "accessadmin") || { id: "cblank1", blank: true }, { id: "cblank2", blank: true }, ...PEOPLE_CULTURE_TILES.slice(3).filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice")];
   return jsx(RxDAccentCtx.Provider, { value: RXD_CULT_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Workplace\n*Culture*", children: [
     jsx(RxDCard, { label: "People", headline: "Workplace *Culture*", pad: padC, children: jsx(RxDGrid, { cols: 4, quiet: true, children: PeopleTiles({ tiles: culture, counts, onPick }) }) }),
     jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "HR", headline: "Team *Changes*", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 4, quiet: true, children: PeopleTiles({ tiles: PEOPLE_CHANGES_TILES, counts, onPick }) }) })

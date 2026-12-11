@@ -7150,7 +7150,7 @@ function accessTileGroups() {
     ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "firesafety", label: "Fire Safety" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
     ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
-    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours"), ...PEOPLE_PAYROLL_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
+    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...PEOPLE_PAYROLL_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
     ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
   ];
   return groups.filter((g) => g[1].length);
