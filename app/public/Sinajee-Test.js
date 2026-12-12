@@ -509,12 +509,12 @@ Vale`,onClick:o,aria:"Wyndham Vale projects"},"w")]})]})]})}function akt({onBack
 .sx .xwt{display:grid;gap:2px;flex:1;min-width:0;font-size:15px}
 .sx .xwt small,.sx .xwr small{font-size:11px;color:var(--muted)}
 .sx .xwr{display:grid;gap:2px;justify-items:end;font-size:13px}
-.sx .xwr small.acc{color:var(--accent)}
+.sx .xwr small.acc,.sx .xwr span.acc{color:var(--accent)}
 .sx .xsplit{height:100%;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
 .sx .xcols{display:grid;grid-template-columns:minmax(0,26fr) minmax(0,32.5fr);gap:15px;min-height:0}
 .sx .xwkcol{display:flex;flex-direction:column;gap:12px;min-height:0}
 .sx .xwk{flex:1 1 0;display:grid;align-content:center;gap:3px;width:100%;text-align:left;padding:6px clamp(12px,1.65vw,23px);min-height:0;overflow:hidden}
-.sx .xwkdiv{flex:.5 1 0;display:grid;place-items:center;min-height:0;font-size:12px;color:var(--muted)}
+.sx .xwkdiv{flex:.5 1 0;display:grid;align-items:center;justify-items:start;min-height:0;padding:0 clamp(12px,1.65vw,23px);border-radius:7px;font-size:12px;color:var(--muted)}
 .sx .xwk2{font-size:15px}
 .sx .xwk3{font-size:13px}
 .sx .xwk.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,#44454a),color-mix(in srgb,var(--accent) 12%,#26272c) 80%);border:2px solid var(--accent);padding:5px calc(clamp(12px,1.65vw,23px) - 1px)}
@@ -574,7 +574,7 @@ Vale`,onClick:o,aria:"Wyndham Vale projects"},"w")]})]})]})}function akt({onBack
 .sx .xsplit{height:auto}
 .sx .xcols{grid-template-columns:minmax(0,1fr)}
 .sx .xwk,.sx .xwkdiv{flex:none}
-.sx .xwkdiv{padding:8px}
+.sx .xwkdiv{padding:8px 14px}
 .sx .xwk{padding:10px 14px}
 .sx .xwk.on{padding:9px 13px}
 .sx .xdscroll{overflow:visible}
