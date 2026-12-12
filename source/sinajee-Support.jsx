@@ -80,6 +80,7 @@ const SX_CSS = `
 .sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;padding-top:6px}
 .sx .welcome-date .sx-icon{width:17px;height:17px}
 .sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sx .shortcuts.eight{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:linear-gradient(150deg,#44454a,#26272c 80%);border:1px solid #46474d;border-radius:12px;box-shadow:0 5px 10px #0004;padding:8px 3px;font-size:14px;text-align:center}
 .sx .tile svg{width:32px;height:32px;color:var(--accent)}
 .sx .tile.blank{background:linear-gradient(150deg,#3a3b40,#222328 80%)}
@@ -187,7 +188,7 @@ const SX_CSS = `
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
 .sx .desktop-secondary{margin-top:12px}
 .sx .welcome{min-height:0;flex-wrap:wrap;padding:14px}
-.sx .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sx .shortcuts,.sx .shortcuts.eight{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sx .tile{min-height:92px;padding:8px 6px;text-align:center}
 .sx .tile.blank{display:none}
 .sx .resources-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -513,7 +514,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
       navBar(true),
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.slice(0, 2), null, ...PAYFIN_TILES.slice(2)].map((t) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(1)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: payfin && !recDash ? "shortcuts eight" : "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.slice(0, 2), null, null, ...PAYFIN_TILES.slice(2), null].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       jsxs("div", { className: "column", children: [tasks, updates] }),
       resources,
