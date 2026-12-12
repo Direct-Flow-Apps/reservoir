@@ -455,7 +455,7 @@ Vale`,onClick:o,aria:"Wyndham Vale projects"},"w")]})]})]})}function skt({onBack
 .sx .xtedit .xdate .xdico{width:14px;height:14px;margin-top:-7px;right:10px}
 .sx .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sx .xtedit .xbtn{font-size:12px}
-.sx .xtedit .xrow{display:flex;justify-content:space-between;gap:10px;min-height:0;margin-top:4px}
+.sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:4px}
 .sx .xtasklist .xedit{padding:8px 0;border-top:1px solid #404145}
 .sx .xtasklist .xedit .xtaskadd{margin:0;padding:0;border:0}
 .sx .xtask .xchk svg{width:14px;height:14px}
