@@ -9582,6 +9582,20 @@ function ReservoirTeam({ auth }) {
       if (!PREVIEW_BYPASS_AUTH && old) todoItemSave({ ...old, ...data }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     }
   };
+  const untickTodo = (id) => {
+    const old = todoList.find((x) => x.id === id);
+    if (!old || !old.done) return;
+    let drop = null;
+    if (old.repeat && old.repeat.type) {
+      const nd = todoNextDue(old.repeat, old.due);
+      drop = todoList.find((x) => !x.done && x.id !== id && x.title === old.title && x.group === old.group && x.due === nd) || null;
+    }
+    setTodoList((list) => list.filter((x) => !drop || x.id !== drop.id).map((x) => x.id === id ? { ...x, done: false } : x));
+    if (!PREVIEW_BYPASS_AUTH) {
+      workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: false }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
+      if (drop) workerApi(`/api/todos/items/${encodeURIComponent(drop.id)}`, { method: "DELETE" }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
+    }
+  };
   const toggleTodo = (id) => {
     const old = todoList.find((x) => x.id === id);
     if (old && old.done && old.repeat && old.repeat.type) return;
@@ -10021,7 +10035,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "support" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { tasks: todoList.filter((t) => String(t.group || "").trim().toLowerCase() === "finance"), group: (todoList.find((t) => String(t.group || "").trim().toLowerCase() === "finance") || {}).group || "Finance", onToggle: toggleTodo, onEdit: (id, data) => saveTodo(data, id), onAdd: (title, due) => saveTodo({ title, note: "", assignedTo: "", group: (todoList.find((t) => String(t.group || "").trim().toLowerCase() === "finance") || {}).group || "Finance", due: due || "", repeat: null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { tasks: todoList.filter((t) => String(t.group || "").trim().toLowerCase() === "finance"), group: (todoList.find((t) => String(t.group || "").trim().toLowerCase() === "finance") || {}).group || "Finance", onToggle: toggleTodo, onUntick: untickTodo, onEdit: (id, data) => saveTodo(data, id), onAdd: (title, due) => saveTodo({ title, note: "", assignedTo: "", group: (todoList.find((t) => String(t.group || "").trim().toLowerCase() === "finance") || {}).group || "Finance", due: due || "", repeat: null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {

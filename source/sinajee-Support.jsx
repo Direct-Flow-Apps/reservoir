@@ -108,12 +108,12 @@ const SX_CSS = `
 .sx .task-count{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#777880;color:#fff;flex:none}
 .sx .task-item:first-child .task-count{background:var(--accent);color:#1a0d03}
 .sx .task-num{min-width:20px;text-align:center;color:var(--muted);flex:none}
-.sx .xfocus:first-child .task-num{color:var(--accent)}
+.sx .xfocus:nth-child(2) .task-num{color:var(--accent)}
+.sx .xfocus{padding-right:5px}
 .sx .xfocus .sx-icon{transform:rotate(90deg)}
-.sx .xfocus.on{background:#ffffff0d;border-radius:var(--r-tile)}
 .sx .xtasklist{margin-top:0}
 .sx .tasks .card-heading{justify-content:space-between}
-.sx .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--accent);color:var(--accent);flex:none}
+.sx .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid #5b5c63;color:var(--accent);flex:none}
 .sx .xplus svg{width:14px;height:14px}
 .sx .xtaskadd{display:grid;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #404145}
 .sx .xtaskadd .xrow{display:flex;justify-content:flex-end;gap:10px}
@@ -121,13 +121,13 @@ const SX_CSS = `
 .sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
 .sx .xtask .xchk{width:20px;height:20px}
-.sx .xedt{margin-left:auto;display:grid;place-items:center;width:28px;height:28px;padding:0;color:var(--accent);flex:none}
+.sx .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
 .sx .xedt .sx-icon{width:18px;height:18px}
 .sx .xtl .card-heading{margin-bottom:8px}
 .sx .xtedit{display:flex;flex-direction:column;gap:8px;min-height:0;font-size:12px}
 .sx .xtedit .xfield{font-size:10px;gap:3px}
-.sx .xtedit .xin{font-size:12px;height:32px;min-height:32px;padding:0 10px}
-.sx .xtedit .xin.xtxt{height:56px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
+.sx .xtedit .xin,.sx .xtedit input,.sx .xtedit textarea,.sx .xtedit select{font-size:12px !important;height:32px;min-height:32px;padding:0 10px}
+.sx .xtedit textarea.xin.xtxt{height:56px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
 .sx .xtedit .xdate .xdtxt{font-size:12px;left:10px}
 .sx .xtedit .xdate .xdico{width:14px;height:14px;margin-top:-7px;right:10px}
 .sx .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -439,7 +439,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "" });
   const [editOrig, setEditOrig] = useState(null);
   const [editId, setEditId] = useState(null);
-  const [tickedNow, setTickedNow] = useState(false);
+  const [tickedIds, setTickedIds] = useState([]);
   const [pane, setPane] = useState("home");
   const [shown, setShown] = useState("home");
   const [fade, setFade] = useState("in");
@@ -668,8 +668,10 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
   const fToday = fOpenToday;
   const fTotal = fOpen;
-  const tickTask = (t) => { setTickedNow(true); fApi.onToggle(t.id); };
-  const doneToday = tickedNow || (fTasks || []).some((t) => t.done && t.due === tdy);
+  const tickTask = (t) => { setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); fApi.onToggle(t.id); };
+  const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
+  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.due === tdy));
+  const doneToday = fDoneToday.length > 0;
   const startEdit = (t) => { setTaskAdd(false); setEditId(t.id); setEditOrig(t.repeat || null); setNt({ title: t.title, due: t.due || "", note: t.note || "", rep: t.repeat && t.repeat.type ? t.repeat.type : "" }); };
   const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "" }); };
   const addTask = () => {
@@ -718,7 +720,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
         jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${fOpen.length ? Math.round(fOpenToday.length / fOpen.length * 100) : 0}%,#53545a 0)` }, "aria-label": `${fOpen.length} finance tasks`, children: jsx("div", { children: jsx("strong", { children: fOpen.length }) }) }),
-        jsx("div", { className: "task-list", children: [["today", fOpenToday.length, "Due Today"], ["all", fOpen.length, "Total Tasks"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
+        jsx("div", { className: "task-list", children: [["all", fOpen.length, "Total Tasks"], ["today", fOpenToday.length, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
       ] })
     ] })
     : jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
@@ -728,20 +730,20 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
     ] })
   ] });
-  const focusList = fTasks ? (focus === "today" ? fToday : fTotal) : [];
+  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : fTotal) : [];
   const updates = fTasks
     ? jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Finance tasks due today" : "All finance tasks", children: [
       editId ? editForm() : null,
       editId ? null : jsxs("div", { className: "card-heading", children: [
-        jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : "Finance Tasks" }) })] }),
+        jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : "Finance Tasks" }) })] }),
         focus === "all" ? jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }) : null
       ] }),
       !editId && taskAdd ? taskForm("Add Task") : null,
       editId ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: focusList.map((t) => jsxs("div", { className: "update-row xtask", children: [
-        focus === "today" ? jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) }) : null,
+        focus === "today" ? jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) }) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(L_Check, { strokeWidth: 2 }) }) : null,
         jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.title }), jsx("small", { children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
         focus === "all" ? jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(L_SquarePen, { className: "sx-icon" }) }) : null
-      ] }, t.id)) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "Tasks Completed Today" : "No Tasks Due Today") : "No Finance Tasks" })
+      ] }, t.id)) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "Tasks Completed Today" : "No Tasks Due Today") : focus === "done" ? "Nothing Completed Today" : "No Finance Tasks" })
     ] })
     : jsxs("section", { className: "updates surface", "aria-label": "Company Updates", children: [
     jsxs("div", { className: "card-heading", children: [heading("Company Updates", sxIcon("news")), rowBtn("Company Updates", ["View All ", sxIcon("arrow")], "text-action")] }),
