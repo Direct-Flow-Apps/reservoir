@@ -207,6 +207,9 @@ const SX_CSS = `
 .sx .update-row.xwk .update-dot{background:#777980}
 .sx .update-row.xwk.on .update-dot{background:var(--accent)}
 .sx .xwk.on+.update-row,.sx .xwk+.xwk.on{border-top-color:transparent}
+.sx .xwk+.xwk{border-top:0;position:relative}
+.sx .xwk+.xwk::before{content:"";position:absolute;left:0;right:0;top:0;border-top:1px solid #85858d36;pointer-events:none}
+.sx .xwk.on::before,.sx .xwk.on+.xwk::before{display:none}
 .sx .xdetail{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .sx .xclosed span,.sx .xclosed small,.sx .xclosed .xt,.sx .xclosed .xamt{color:var(--muted)}
 .sx .xdhead{display:flex;align-items:center;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
