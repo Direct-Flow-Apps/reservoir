@@ -1468,7 +1468,7 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
         jsx("button", { type: "button", className: "xbtn go", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
       ] });
   return jsxs("div", { className: "xform" + (isNew ? "" : " xinline"), children: [
-    jsxs("section", { className: "surface xhead" + (isNew ? "" : " light"), children: [
+    jsxs("section", { className: "surface xhead", children: [
       isNew
         ? jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("h2", { children: "Add New Expense" }), jsx("small", { children: "DFP Expenses" })] })] })
         : jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Edit ${expense.name || "Expense"}` })] })
