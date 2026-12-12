@@ -1471,20 +1471,16 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
     jsxs("section", { className: "surface xhead", children: [
       isNew
         ? jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("h2", { children: "Add New Expense" }), jsx("small", { children: "DFP Expenses" })] })] })
-        : jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Edit ${expense.name || "Expense"}` })] }),
-      ...(isNew ? [] : [actions])
+        : jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Edit ${expense.name || "Expense"}` })] })
     ] }),
     jsxs("section", { className: "surface xfields", children: [
       field("Expense Name", jsx("input", { className: "xin", "aria-label": "Expense name", value: e.name || "", onChange: (ev) => set({ name: ev.target.value }) })),
       field("Details", jsx("input", { className: "xin", "aria-label": "Expense details", value: e.details || "", onChange: (ev) => set({ details: ev.target.value }) })),
-      jsxs("div", { className: "xfield xswitch", children: [
-        jsx("span", { children: "Fixed Recurring Amount" }),
-        jsx("button", { type: "button", role: "switch", "aria-checked": fixedOn, "aria-label": "Fixed recurring amount", className: "xsw" + (fixedOn ? " on" : ""), onClick: () => set({ fixed: !fixedOn }), children: jsx("i", {}) })
-      ] }),
+      field("Amount Type", jsxs("select", { className: "xin", "aria-label": "Amount type", value: fixedOn ? "fixed" : "varies", onChange: (ev) => set({ fixed: ev.target.value === "fixed" }), children: [jsx("option", { value: "fixed", children: "Fixed Recurring" }), jsx("option", { value: "varies", children: "Varies" })] })),
       field("Expense Amount", jsx("input", { className: "xin", "aria-label": "Expense amount", type: "text", inputMode: "decimal", value: shownAmt, onFocus: () => setAmtFocus(true), onBlur: () => setAmtFocus(false), onChange: (ev) => setAmtRaw(ev.target.value.replace(/[^0-9.]/g, "")) })),
       field("Frequency", jsxs("select", { className: "xin", "aria-label": "Frequency", value: e.freq || "", onChange: (ev) => set({ freq: ev.target.value }), children: [jsx("option", { value: "", disabled: true, children: "Select Frequency" }), ...SX_FREQS.map(([v, l]) => jsx("option", { value: v, children: l }, v))] })),
       field("Next Due Date", jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } })),
-      ...(isNew ? [actions] : [])
+      actions
     ] })
   ] });
 }
