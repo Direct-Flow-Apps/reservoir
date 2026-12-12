@@ -209,7 +209,7 @@ const SX_CSS = `
 .sx .xrw{border-top:1px solid #85858d36}
 .sx .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
 .sx .xrow.done .xt{text-decoration:line-through;color:var(--muted)}
-.sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
+.sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
 .sx .xchk svg{width:15px;height:15px}
 .sx .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
