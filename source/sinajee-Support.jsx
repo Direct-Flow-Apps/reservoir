@@ -247,6 +247,12 @@ const SX_CSS = `
 .sx .xsw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
 .sx .xsw.on{background:var(--accent)}
 .sx .xsw.on i{left:23px}
+.sx .xinline{display:flex;flex-direction:column;gap:15px;min-height:0}
+.sx .xinline>.xhead{flex:none;height:58px;min-height:58px;padding-top:0;padding-bottom:0}
+.sx .xinline>.xfields{flex:1;min-height:0;overflow-y:auto;grid-template-columns:minmax(0,1fr);align-content:start;scrollbar-width:thin;gap:10px;padding-top:14px;padding-bottom:14px}
+.sx .xinline>.xhead .xactions{padding:0;grid-column:auto}
+.sx .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
 .sx .xbtn{min-height:40px;padding:0 18px;border-radius:var(--r-tile);border:1px solid #5b5c63;background:transparent;color:var(--ink);font-size:13px}
 .sx .xbtn.go{background:var(--accent);border-color:var(--accent);color:#1a0d03}

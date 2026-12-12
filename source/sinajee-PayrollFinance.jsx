@@ -1463,25 +1463,28 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
   const ready = !!String(e.name || "").trim() && !!e.freq;
   const field = (label, child) => jsxs("label", { className: "xfield", children: [jsx("span", { children: label }), child] });
   const shownAmt = amtFocus ? amtRaw : amtRaw !== "" && !isNaN(Number(amtRaw)) ? fmtMoney(Number(amtRaw)) : amtRaw;
-  return jsxs("div", { className: "xform", children: [
+  const actions = jsxs("div", { className: "xactions", children: [
+        jsx("button", { type: "button", className: "xbtn", onClick: onCancel, children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn go", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
+      ] });
+  return jsxs("div", { className: "xform" + (isNew ? "" : " xinline"), children: [
     jsxs("section", { className: "surface xhead", children: [
-      jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("h2", { children: isNew ? "Add New Expense" : "Edit Expense" }), jsx("small", { children: "DFP Expenses" })] })] })
+      isNew
+        ? jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("h2", { children: "Add New Expense" }), jsx("small", { children: "DFP Expenses" })] })] })
+        : jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Edit ${expense.name || "Expense"}` })] }),
+      ...(isNew ? [] : [actions])
     ] }),
     jsxs("section", { className: "surface xfields", children: [
       field("Expense Name", jsx("input", { className: "xin", "aria-label": "Expense name", value: e.name || "", onChange: (ev) => set({ name: ev.target.value }) })),
       field("Details", jsx("input", { className: "xin", "aria-label": "Expense details", value: e.details || "", onChange: (ev) => set({ details: ev.target.value }) })),
-      field("Expense Amount", jsx("input", { className: "xin", "aria-label": "Expense amount", type: "text", inputMode: "decimal", value: shownAmt, onFocus: () => setAmtFocus(true), onBlur: () => setAmtFocus(false), onChange: (ev) => setAmtRaw(ev.target.value.replace(/[^0-9.]/g, "")) })),
       jsxs("div", { className: "xfield xswitch", children: [
         jsx("span", { children: "Fixed Recurring Amount" }),
         jsx("button", { type: "button", role: "switch", "aria-checked": fixedOn, "aria-label": "Fixed recurring amount", className: "xsw" + (fixedOn ? " on" : ""), onClick: () => set({ fixed: !fixedOn }), children: jsx("i", {}) })
       ] }),
-      field("Due Date", jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } })),
-      field("Frequency", jsxs("select", { className: "xin", "aria-label": "Frequency", value: e.freq || "", onChange: (ev) => set({ freq: ev.target.value }), children: [jsx("option", { value: "", disabled: true, children: "Select Frequency" }), ...SX_FREQS.map(([v, l]) => jsx("option", { value: v, children: l }, v))] }))
-,
-      jsxs("div", { className: "xactions", children: [
-        jsx("button", { type: "button", className: "xbtn", onClick: onCancel, children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn go", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
-      ] })
+      field("Expense Amount", jsx("input", { className: "xin", "aria-label": "Expense amount", type: "text", inputMode: "decimal", value: shownAmt, onFocus: () => setAmtFocus(true), onBlur: () => setAmtFocus(false), onChange: (ev) => setAmtRaw(ev.target.value.replace(/[^0-9.]/g, "")) })),
+      field("Frequency", jsxs("select", { className: "xin", "aria-label": "Frequency", value: e.freq || "", onChange: (ev) => set({ freq: ev.target.value }), children: [jsx("option", { value: "", disabled: true, children: "Select Frequency" }), ...SX_FREQS.map(([v, l]) => jsx("option", { value: v, children: l }, v))] })),
+      field("Next Due Date", jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } })),
+      ...(isNew ? [actions] : [])
     ] })
   ] });
 }
@@ -1511,7 +1514,8 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     if (!was && w.paidN + 1 === w.items.length) setCloseAsk(w);
     if (was && closedSet.has(expIso(w.start))) onClose(expIso(w.start), false);
   };
-  if (form) return jsx(SxExpenseForm, { key: form.exp.id + (form.occ || ""), expense: form.exp, occ: form.occ, thisAmount: form.thisAmount, isNew: form.isNew, onCancel: () => setForm(null), onConfirm: (updated, tv) => { onSave(updated, form.isNew, !form.isNew && form.occ ? `${form.exp.id}|${form.occ}` : "", tv); setForm(null); } });
+  const formEl = form ? jsx(SxExpenseForm, { key: form.exp.id + (form.occ || ""), expense: form.exp, occ: form.occ, thisAmount: form.thisAmount, isNew: form.isNew, onCancel: () => setForm(null), onConfirm: (updated, tv) => { onSave(updated, form.isNew, !form.isNew && form.occ ? `${form.exp.id}|${form.occ}` : "", tv); setForm(null); } }) : null;
+  if (form && form.isNew) return formEl;
   const addNew = () => { setOpenRow(null); setForm({ exp: { id: `x${Date.now().toString(36)}`, name: "", details: "", amount: null, freq: "", due: todayISO() }, occ: null, thisAmount: null, isNew: true }); };
   const editOne = (it) => { setOpenRow(null); setForm({ exp: it.e, occ: it.date, thisAmount: amounts[it.key] != null ? amounts[it.key] : null, isNew: false }); };
   const rowFor = (w, it) => {
@@ -1574,7 +1578,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
         jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxCal, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Completed Weeks" })] }) }),
         jsx("div", { className: "card-rows", children: doneWeeks.map(weekCard) })
       ] }) : null
-    ] }), detail] }),
+    ] }), form && !form.isNew ? formEl : detail] }),
     closeAsk ? dlg("Week Closed", "This week has now been closed off.", [jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Confirm", onClick: () => { onClose(expIso(closeAsk.start), true); setCloseAsk(null); }, children: jsx(SxCheck, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Leave open", onClick: () => setCloseAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) })]) : null,
     delAsk ? dlg("Delete Expense", "Do you want to delete this expense? This cannot be undone.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Delete", onClick: () => { onDelete(delAsk.id); setDelAsk(null); setOpenRow(null); }, children: jsx(SxTrash, { strokeWidth: 1.2 }) })]) : null
   ] });
