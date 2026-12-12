@@ -186,23 +186,28 @@ const SX_CSS = `
 .sx .xexp,.sx .xform{display:grid;gap:12px;align-content:start}
 .sx .xhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx .xhead small{display:block;font-size:10px;color:color-mix(in srgb,var(--accent) 45%,#fff)}
-.sx .xlist{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
-.sx .xdiv{font-size:12px;color:var(--muted);padding:4px 4px 0}
-.sx .xweek{overflow:hidden}
-.sx .xwhead{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px clamp(12px,1.65vw,23px)}
 .sx .xwt{display:grid;gap:2px;flex:1;min-width:0;font-size:15px}
 .sx .xwt small,.sx .xwr small{font-size:11px;color:var(--muted)}
 .sx .xwr{display:grid;gap:2px;justify-items:end;font-size:13px}
 .sx .xwr small.acc{color:var(--accent)}
-.sx .xchev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s ease}
-.sx .xweek.open .xchev{transform:rotate(180deg)}
+.sx .xsplit{height:100%;grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+.sx .xcols{display:grid;grid-template-columns:minmax(0,26fr) minmax(0,32.5fr);gap:15px;min-height:0}
+.sx .xwkcol{display:flex;flex-direction:column;gap:12px;min-height:0}
+.sx .xwk{flex:1 1 0;display:grid;align-content:center;gap:3px;width:100%;text-align:left;padding:6px clamp(12px,1.65vw,23px);min-height:0;overflow:hidden}
+.sx .xwkdiv{flex:.5 1 0;display:grid;place-items:center;min-height:0;font-size:12px;color:var(--muted)}
+.sx .xwk2{font-size:15px}
+.sx .xwk3{font-size:13px}
+.sx .xwk.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,#44454a),color-mix(in srgb,var(--accent) 12%,#26272c) 80%);border:2px solid var(--accent);padding:5px calc(clamp(12px,1.65vw,23px) - 1px)}
+.sx .xdetail{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sx .xdhead{display:flex;align-items:center;gap:12px;padding:14px clamp(12px,1.65vw,23px);border-bottom:1px solid #85858d36}
+.sx .xdscroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xslide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1)}
 .sx .xslide.open{grid-template-rows:1fr}
 .sx .xslide>div{overflow:hidden;min-height:0}
 .sx .xrows{padding:0 clamp(12px,1.65vw,23px) 8px}
 .sx .xempty{padding:4px clamp(12px,1.65vw,23px) 14px;font-size:13px;color:var(--muted)}
 .sx .xrw{border-top:1px solid #85858d36}
-.sx .xrow{display:flex;align-items:center;gap:10px;min-height:48px;padding-right:30px}
+.sx .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
 .sx .xrow.done .xt{text-decoration:line-through;color:var(--muted)}
 .sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
@@ -246,7 +251,13 @@ const SX_CSS = `
 .sx .desktop-main.xopen>.quick-links{order:3}
 .sx .xscroll{position:static;overflow:visible;padding:0}
 .sx .xfields{grid-template-columns:minmax(0,1fr)}
-.sx .xlist{grid-template-columns:minmax(0,1fr)}
+.sx .xsplit{height:auto}
+.sx .xcols{grid-template-columns:minmax(0,1fr)}
+.sx .xwk,.sx .xwkdiv{flex:none}
+.sx .xwkdiv{padding:8px}
+.sx .xwk{padding:10px 14px}
+.sx .xwk.on{padding:9px 13px}
+.sx .xdscroll{overflow:visible}
 .sx .sx-shell{padding:10px 12px 96px}
 .sx .topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
 .sx .launcher{padding:3px 12px 3px 2px}

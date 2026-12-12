@@ -9,7 +9,7 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, 
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 import { ACCESS, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_SPACE, CARD_TEXT, CHECKBOX, CHROME, COL_12, COMPANY, ChevronsLeft, ChevronsRight, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, Download, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, ICON, IconButton, InfoRow, LIFT_SHADOW, MON_FULL, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PEOPLE_FINANCE_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, VIEW_AS, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, cardStyle, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, keyOf, mondayOf, nextPayday, openReceipt, parseISO, payDay, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, shortFundName, staffShown, to12, todayISO, useDesktop, useReceiptFiles, useXeroStaff, xeroFail, xeroHours } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
-import { Check as SxCheck, X as SxX, Plus as SxPlus, Pencil as SxPencil, Trash2 as SxTrash, ChevronDown as SxChevron, Send as SxPlane, Wallet as SxWallet } from "lucide-react";
+import { Check as SxCheck, X as SxX, Plus as SxPlus, Pencil as SxPencil, Trash2 as SxTrash, Send as SxPlane, Wallet as SxWallet } from "lucide-react";
 
 
 
@@ -1491,7 +1491,7 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
 function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClose, onDelete, onSave }) {
   const today = parseISO(todayISO());
   const [form, setForm] = useState(null);
-  const [openMap, setOpenMap] = useState({});
+  const [selKey, setSelKey] = useState(null);
   const [openRow, setOpenRow] = useState(null);
   const [delAsk, setDelAsk] = useState(null);
   const [closeAsk, setCloseAsk] = useState(null);
@@ -1507,8 +1507,6 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   const closedSet = new Set(closed || []);
   const isDone = (w) => w.items.length > 0 && w.paidN === w.items.length;
   const isHist = (w) => isDone(w) && closedSet.has(expIso(w.start));
-  const isOpen = (w) => { const o = openMap[w.start.getTime()]; const c = isHist(w); return o && o.c === c ? o.v : !c && today >= w.start && today <= w.end; };
-  const flip = (w) => setOpenMap((m) => ({ ...m, [w.start.getTime()]: { c: isHist(w), v: !isOpen(w) } }));
   const tick = (w, it) => {
     const was = !!paid[it.key];
     onToggle(it.key);
@@ -1543,29 +1541,33 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
       ] }) }) })
     ] }, it.key);
   };
-  const weekBlock = (w, hist) => {
-    const thisWeek = today >= w.start && today <= w.end;
-    const remaining = w.items.filter((it) => !paid[it.key]).reduce((t, it) => t + (Number(w.amtOf(it)) || 0), 0);
-    return jsxs("section", { className: "surface xweek" + (isOpen(w) ? " open" : ""), children: [
-      jsxs("button", { type: "button", className: "xwhead", "aria-expanded": isOpen(w), "aria-label": `${isOpen(w) ? "Collapse" : "Expand"} week ${fmtDMY(w.start)}`, onClick: () => flip(w), children: [
-        jsxs("span", { className: "xwt", children: [jsx("small", { children: hist ? "Closed Week" : thisWeek ? "This Week" : "Week" }), jsx("span", { children: `${fmtDMY(w.start)} to ${fmtDMY(w.end)}` })] }),
-        jsxs("span", { className: "xwr", children: [jsx("span", { children: `Weekly Total ${fmtMoney(w.total)}` }), jsx("small", { className: thisWeek && !hist ? "acc" : "", children: thisWeek && !hist ? `Remaining ${fmtMoney(remaining)}` : `${w.paidN} of ${w.items.length} paid` })] }),
-        jsx(SxChevron, { className: "xchev", strokeWidth: 1.4 })
-      ] }),
-      jsx("div", { className: "xslide" + (isOpen(w) ? " open" : ""), children: jsx("div", { children: w.items.length ? jsx("div", { className: "xrows", children: w.items.map((it) => rowFor(w, it)) }) : jsx("div", { className: "xempty", children: "Nothing due this week" }) }) })
+  const activeWeeks = weeks.filter((w) => !isHist(w));
+  const doneWeeks = weeks.filter(isHist).reverse().slice(0, 2);
+  const shownWeeks = [...activeWeeks.slice(0, 4), ...doneWeeks];
+  const isThis = (w) => today >= w.start && today <= w.end;
+  const sel = shownWeeks.find((w) => w.start.getTime() === selKey) || shownWeeks.find((w) => !isHist(w) && isThis(w)) || shownWeeks[0] || null;
+  const weekRemaining = (w) => w.items.filter((it) => !paid[it.key]).reduce((t, it) => t + (Number(w.amtOf(it)) || 0), 0);
+  const weekCard = (w) => {
+    const on = sel && sel.start.getTime() === w.start.getTime();
+    return jsxs("button", { type: "button", className: "surface xwk" + (on ? " on" : ""), "aria-pressed": on, "aria-label": `Week ${fmtDMY(w.start)} to ${fmtDMY(w.end)}`, onClick: () => { setSelKey(w.start.getTime()); setOpenRow(null); }, children: [
+      jsx("span", { className: "xwk2", children: `${fmtDMY(w.start)} to ${fmtDMY(w.end)}` }),
+      jsx("span", { className: "xwk3", children: `Total ${fmtMoney(w.total)}` })
     ] }, w.start.getTime());
   };
-  const activeWeeks = weeks.filter((w) => !isHist(w));
-  const doneWeeks = weeks.filter(isHist).reverse().slice(0, 8);
+  const detail = sel ? jsxs("section", { className: "surface xdetail", "aria-label": `Expenses for week ${fmtDMY(sel.start)}`, children: [
+    jsxs("div", { className: "xdhead", children: [
+      jsx("span", { className: "xwt", children: jsx("span", { children: `${fmtDMY(sel.start)} to ${fmtDMY(sel.end)}` }) }),
+      jsx("span", { className: "xwr", children: jsx("span", { className: isHist(sel) ? "" : "acc", children: `Remaining ${fmtMoney(weekRemaining(sel))}` }) })
+    ] }),
+    jsx("div", { className: "xdscroll", children: sel.items.length ? jsx("div", { className: "xrows", children: sel.items.map((it) => rowFor(sel, it)) }) : jsx("div", { className: "xempty", children: "Nothing due this week" }) })
+  ] }) : jsx("section", { className: "surface xdetail", children: jsx("div", { className: "xempty", children: "No expenses yet" }) });
   const dlg = (title, text, kids) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": title, children: [jsx("h2", { children: title }), jsx("p", { children: text }), jsx("div", { className: "xtiles", children: kids })] }) });
-  return jsxs("div", { className: "xexp", children: [
+  return jsxs("div", { className: "xexp xsplit", children: [
     jsxs("section", { className: "surface xhead", children: [
       jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("h2", { children: "DFP Expenses" }), jsx("small", { children: "Weekly Budget" })] })] }),
       canEdit ? jsxs("button", { type: "button", className: "primary", onClick: addNew, children: [jsx(SxPlus, { className: "sx-icon", strokeWidth: 1.4 }), "Add New Expense"] }) : null
     ] }),
-    jsx("div", { className: "xlist", children: activeWeeks.slice(0, 4).map((w) => weekBlock(w, false)) }),
-    doneWeeks.length > 0 ? jsx("div", { className: "xdiv", children: "History" }) : null,
-    doneWeeks.length > 0 ? jsx("div", { className: "xlist", children: doneWeeks.map((w) => weekBlock(w, true)) }) : null,
+    jsxs("div", { className: "xcols", children: [jsx("div", { className: "xwkcol", children: [...activeWeeks.slice(0, 4).map(weekCard), ...(doneWeeks.length ? [jsx("div", { key: "xdone", className: "surface xwkdiv", children: "Completed Weeks" })] : []), ...doneWeeks.map(weekCard)] }), detail] }),
     closeAsk ? dlg("Week Closed", "This week has now been closed off.", [jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Confirm", onClick: () => { onClose(expIso(closeAsk.start), true); setCloseAsk(null); }, children: jsx(SxCheck, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Leave open", onClick: () => setCloseAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) })]) : null,
     delAsk ? dlg("Delete Expense", "Do you want to delete this expense? This cannot be undone.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Delete", onClick: () => { onDelete(delAsk.id); setDelAsk(null); setOpenRow(null); }, children: jsx(SxTrash, { strokeWidth: 1.2 }) })]) : null
   ] });
