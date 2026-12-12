@@ -24,7 +24,7 @@ const SX_RIBBON = `
 const sxIcon = (name, cls) => jsx("svg", { className: (cls || "sx-icon") + " sxi", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: SX_PATHS[name] || SX_PATHS.grid } });
 
 const SX_CSS = `
-.sx{--accent:#ff873f;--ink:#f4f4f6;--muted:#b9b9bf;--line:#414247;--dark-text:#16171a;--curve:15px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,#3c3d44,#26272d 46%,#17181c 93%);box-sizing:border-box}
+.sx{--accent:#ff873f;--ink:#f4f4f6;--muted:#b9b9bf;--line:#414247;--dark-text:#16171a;--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,#3c3d44,#26272d 46%,#17181c 93%);box-sizing:border-box}
 .sx *{box-sizing:border-box;font-weight:400}
 .sx strong,.sx b{font-weight:400}
 .sx button,.sx input,.sx select{font:inherit;color:inherit}
@@ -83,7 +83,7 @@ const SX_CSS = `
 .sx .welcome-date .sx-icon{width:17px;height:17px}
 .sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .sx .shortcuts.eight{grid-template-columns:repeat(4,minmax(0,1fr))}
-.sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:linear-gradient(150deg,#44454a,#26272c 80%);border:1px solid #46474d;border-radius:12px;box-shadow:0 5px 10px #0004;padding:8px 3px;font-size:14px;text-align:center}
+.sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:linear-gradient(150deg,#44454a,#26272c 80%);border:1px solid #46474d;border-radius:var(--r-tile);box-shadow:0 5px 10px #0004;padding:8px 3px;font-size:14px;text-align:center}
 .sx .tile svg{width:32px;height:32px;color:var(--accent)}
 .sx .tile.blank{background:linear-gradient(150deg,#3a3b40,#222328 80%)}
 .sx .tile .count{position:absolute;right:8px;top:7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:#1a0d03;font-size:12px;line-height:20px}
@@ -122,14 +122,14 @@ const SX_CSS = `
 .sx .row-copy{flex:1;min-width:0}
 .sx .row-time{font-size:12px;white-space:nowrap;color:var(--muted)}
 .sx .light .row-time{color:#4a4b50}
-.sx .quick-row{background:#41424778;min-height:32px;margin-top:3px;padding:5px 10px;border-radius:7px}
+.sx .quick-row{background:#41424778;min-height:32px;margin-top:3px;padding:5px 10px;border-radius:var(--r-tile)}
 .sx .resources-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:10px}
 .sx .resources-grid .tile{min-height:88px;font-size:13px}
 .sx .resources-grid .tile svg{width:30px;height:30px}
 .sx .supportpanel{position:relative;overflow:hidden;isolation:isolate}
 .sx .corner-ribbon{position:absolute;right:0;bottom:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .sx .supportpanel p{font-size:14px;line-height:1.4;color:var(--muted);margin:10px 0;max-width:210px}
-.sx .primary{display:inline-flex;align-items:center;gap:5px;border-radius:24px;min-height:40px;padding:0 16px;font-size:13px}
+.sx .primary{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-tile);min-height:40px;padding:0 16px;font-size:13px}
 .sx .primary:disabled{opacity:.5}
 .sx .primary .sx-icon{width:15px;height:15px}
 .sx .pagehead{display:flex;align-items:center;gap:14px;margin:0 4px 14px}
@@ -155,7 +155,7 @@ const SX_CSS = `
 .sx .rowline.m{margin-top:10px}
 .sx .field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:160px}
 .sx .field span{font-size:12px;color:var(--muted)}
-.sx .inp{height:40px;border-radius:8px;border:1px solid #494a50;background:#17181b;padding:0 12px;font-size:14px;min-width:0;width:100%}
+.sx .inp{height:40px;border-radius:var(--r-field);border:1px solid #494a50;background:#17181b;padding:0 12px;font-size:14px;min-width:0;width:100%}
 .sx .inp:disabled{opacity:.6}
 .sx .inp::placeholder{color:#8a8b92}
 .sx .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -194,7 +194,7 @@ const SX_CSS = `
 .sx .xcols{display:grid;grid-template-columns:minmax(0,26fr) minmax(0,32.5fr);gap:15px;min-height:0}
 .sx .xwkcol{display:flex;flex-direction:column;gap:12px;min-height:0}
 .sx .xwk{flex:1 1 0;display:grid;align-content:center;gap:3px;width:100%;text-align:left;padding:6px clamp(12px,1.65vw,23px);min-height:0;overflow:hidden}
-.sx .xwkdiv{flex:.5 1 0;display:grid;align-items:center;justify-items:start;min-height:0;padding:0 clamp(12px,1.65vw,23px);border-radius:7px;font-size:12px;color:var(--muted)}
+.sx .xwkdiv{flex:.5 1 0;display:grid;align-items:center;justify-items:start;min-height:0;padding:0 clamp(12px,1.65vw,23px);border-radius:var(--r-tile);font-size:12px;color:var(--muted)}
 .sx .xwk2{font-size:15px}
 .sx .xwk3{font-size:13px}
 .sx .xwk.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,#44454a),color-mix(in srgb,var(--accent) 12%,#26272c) 80%);border:2px solid var(--accent);padding:5px calc(clamp(12px,1.65vw,23px) - 1px)}
@@ -223,17 +223,17 @@ const SX_CSS = `
 .sx .xsubtxt{display:grid;flex:1;min-width:0;font-size:13px}
 .sx .xsubtxt small{font-size:12px;color:var(--muted)}
 .sx .xicons,.sx .xtiles{display:flex;gap:8px}
-.sx .xtile{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid #46474d;background:linear-gradient(150deg,#44454a,#26272c 80%);box-shadow:0 5px 10px #0004}
+.sx .xtile{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r-tile);border:1px solid #46474d;background:linear-gradient(150deg,#44454a,#26272c 80%);box-shadow:0 5px 10px #0004}
 .sx .xtile svg{width:22px;height:22px;color:var(--accent)}
 .sx .xtile.go{background:var(--accent);border-color:var(--accent)}
 .sx .xtile.go svg{color:#1a0d03}
 .sx .xtile.bad svg{color:#ff6b5a}
-.sx .xtile.sm{width:34px;height:34px;border-radius:9px}
+.sx .xtile.sm{width:34px;height:34px;border-radius:var(--r-tile)}
 .sx .xtile.sm svg{width:17px;height:17px}
 .sx .xtile:disabled{opacity:.45}
 .sx .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
 .sx .xfield{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
-.sx .xin{width:100%;min-height:42px;border:1px solid #494a50;border-radius:10px;background:#28292d;padding:0 12px;font-size:15px;color:var(--ink);outline:none}
+.sx .xin{width:100%;min-height:42px;border:1px solid #494a50;border-radius:var(--r-field);background:#28292d;padding:0 12px;font-size:15px;color:var(--ink);outline:none}
 .sx .xin:focus{border-color:var(--accent)}
 .sx .xswitch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink);align-self:end;min-height:42px}
 .sx .xsw{width:46px;height:26px;border-radius:13px;background:#53545a;position:relative;flex:none;transition:background .2s}
