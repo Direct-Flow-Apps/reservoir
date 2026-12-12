@@ -251,6 +251,9 @@ const SX_CSS = `
 .sx .xinline>.xhead{flex:none;height:58px;min-height:58px;padding-top:0;padding-bottom:0}
 .sx .xinline>.xfields{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin}
 .sx .xinline>.xfields>.xfield:nth-child(-n+2){grid-column:1/-1}
+.sx.xediting *{pointer-events:none}
+.sx.xediting .xinline,.sx.xediting .xinline *{pointer-events:auto}
+.sx .xinline>.xeditcard{background:linear-gradient(150deg,color-mix(in srgb,#fff 24%,#44454a),color-mix(in srgb,#fff 12%,#26272c) 80%);outline:2px solid #fff;outline-offset:-2px}
 .sx .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}

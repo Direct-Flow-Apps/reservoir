@@ -1468,12 +1468,12 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
         jsx("button", { type: "button", className: "xbtn go", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
       ] });
   return jsxs("div", { className: "xform" + (isNew ? "" : " xinline"), children: [
-    jsxs("section", { className: "surface xhead", children: [
+    jsxs("section", { className: "surface xhead" + (isNew ? "" : " light"), children: [
       isNew
         ? jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("h2", { children: "Add New Expense" }), jsx("small", { children: "DFP Expenses" })] })] })
         : jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Edit ${expense.name || "Expense"}` })] })
     ] }),
-    jsxs("section", { className: "surface xfields", children: [
+    jsxs("section", { className: "surface xfields" + (isNew ? "" : " xeditcard"), children: [
       field("Expense Name", jsx("input", { className: "xin", "aria-label": "Expense name", value: e.name || "", onChange: (ev) => set({ name: ev.target.value }) })),
       field("Details", jsx("input", { className: "xin", "aria-label": "Expense details", value: e.details || "", onChange: (ev) => set({ details: ev.target.value }) })),
       field("Amount Type", jsxs("select", { className: "xin", "aria-label": "Amount type", value: fixedOn ? "fixed" : "varies", onChange: (ev) => set({ fixed: ev.target.value === "fixed" }), children: [jsx("option", { value: "fixed", children: "Fixed Recurring" }), jsx("option", { value: "varies", children: "Varies" })] })),
@@ -1492,6 +1492,13 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   const [openRow, setOpenRow] = useState(null);
   const [delAsk, setDelAsk] = useState(null);
   const [closeAsk, setCloseAsk] = useState(null);
+  const editing = !!(form && !form.isNew);
+  useEffect(() => {
+    const el = document.querySelector(".sx");
+    if (!el) return void 0;
+    el.classList.toggle("xediting", editing);
+    return () => el.classList.remove("xediting");
+  }, [editing]);
   const weeks = expenseWeeks(today).map((w) => {
     const items = [];
     expenses.forEach((e) => expenseDates(e, w.start, w.end).forEach((d) => items.push({ e, date: d, key: `${e.id}|${d}` })));
