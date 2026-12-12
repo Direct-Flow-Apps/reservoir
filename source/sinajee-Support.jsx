@@ -124,15 +124,18 @@ const SX_CSS = `
 .sx .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
 .sx .xedt .sx-icon{width:18px;height:18px}
 .sx .xtl .card-heading{margin-bottom:8px}
+.sx .desktop-main:has(.xtedit)>:nth-child(4){grid-area:1/2/4/3}
+.sx .desktop-main:has(.xtedit)>:nth-child(5){display:none}
+.sx .xtedit .card-heading{margin-bottom:4px}
 .sx .xtedit{display:flex;flex-direction:column;gap:8px;min-height:0;font-size:12px}
 .sx .xtedit .xfield{font-size:10px;gap:3px}
 .sx .xtedit .xin,.sx .xtedit input,.sx .xtedit textarea,.sx .xtedit select{font-size:12px !important;height:32px;min-height:32px;padding:0 10px}
-.sx .xtedit textarea.xin.xtxt{height:56px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
+.sx .xtedit textarea.xin.xtxt{height:112px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
 .sx .xtedit .xdate .xdtxt{font-size:12px;left:10px}
 .sx .xtedit .xdate .xdico{width:14px;height:14px;margin-top:-7px;right:10px}
 .sx .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sx .xtedit .xbtn{font-size:12px}
-.sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:4px}
+.sx .xtedit .xrow{display:flex;justify-content:space-between;gap:10px;min-height:0;margin-top:4px}
 .sx .xtasklist .xedit{padding:8px 0;border-top:1px solid #404145}
 .sx .xtasklist .xedit .xtaskadd{margin:0;padding:0;border:0}
 .sx .xtask .xchk svg{width:14px;height:14px}
@@ -698,6 +701,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     ] })
   ] });
   const editForm = () => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: "Edit Task" }) })] }) }),
     jsxs("label", { className: "xfield", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
     jsxs("label", { className: "xfield", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
     jsxs("div", { className: "xtwo", children: [
