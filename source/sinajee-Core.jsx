@@ -8889,6 +8889,7 @@ function ReservoirTeam({ auth }) {
   const [expenseSettings, setExpenseSettings] = useState({ transfer: EXPENSE_WEEKLY_TRANSFER });
   const [expenseSel, setExpenseSel] = useState(null);
   const [expenseNew, setExpenseNew] = useState(null);
+  const [expensesPane, setExpensesPane] = useState(false);
   const [expenseDone, setExpenseDone] = useState(false);
   const [requests, setRequests] = useState(() => PREVIEW_BYPASS_AUTH ? previewReceipts : []);
   useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
@@ -8939,7 +8940,7 @@ function ReservoirTeam({ auth }) {
   }, [budgetLoaded, expenses, expensePaid, expenseAmounts, expenseSettings]);
   // Ticks and edits made on another device show here within a few seconds while the Expenses screen is open.
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !budgetLoaded || screen !== "expenses" || !auth.signedIn) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !budgetLoaded || !(screen === "expenses" || (screen === "payfin" && expensesPane)) || !auth.signedIn) return void 0;
     let live = true;
     const pull = () => {
       if (!rsvFront() || Date.now() - budgetEditAt.current < 4000) return;
@@ -8956,13 +8957,13 @@ function ReservoirTeam({ auth }) {
     pull();
     window.addEventListener("focus", pull);
     return () => { live = false; clearInterval(timer); window.removeEventListener("focus", pull); };
-  }, [budgetLoaded, screen, auth.signedIn]);
+  }, [budgetLoaded, screen, auth.signedIn, expensesPane]);
   // Any expense line still showing Add Amount is filled from the Awaiting Payment bills in Xero once its week is payable. The line name matches the Xero contact name, and a bill due within a few days of the line's date counts as that week.
   const [billSweepAt, setBillSweepAt] = useState(0);
   const expensesNow = useRef(expenses);
   expensesNow.current = expenses;
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || screen !== "expenses" || !budgetLoaded || VIEW_AS || !EDIT_ACCESS.includes(SIGNED_IN_AS)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !(screen === "expenses" || (screen === "payfin" && expensesPane)) || !budgetLoaded || VIEW_AS || !EDIT_ACCESS.includes(SIGNED_IN_AS)) return void 0;
     if (Date.now() - billSweepAt < 15e3) return void 0;
     setBillSweepAt(Date.now());
     profileApi("/api/budget/bills").then((r) => {
@@ -9000,7 +9001,7 @@ function ReservoirTeam({ auth }) {
       if (Object.keys(fills).length) setExpenseAmounts((m) => { const n = { ...m }; for (const k in fills) if (n[k] == null) n[k] = fills[k]; return n; });
     }).catch(() => {});
     return void 0;
-  }, [screen, budgetLoaded]);
+  }, [screen, budgetLoaded, expensesPane]);
   const [reportItem, setReportItem] = useState("");
   const [reportJustSubmitted, setReportJustSubmitted] = useState(false);
   const [openRepairId, setOpenRepairId] = useState(null);
@@ -9997,7 +9998,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "support" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {

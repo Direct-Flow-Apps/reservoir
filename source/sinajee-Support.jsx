@@ -6,6 +6,8 @@ import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO
 import { RSV } from "./sinajee-Core.jsx";
 import { FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet } from "lucide-react";
 
+import { LayoutDashboard as L_Dash } from "lucide-react";
+
 const SX_PATHS = {"cogs": "<path d=\"M14.14 9.81L15.37 10.74L14.73 12.27L13.21 12.06L12.06 13.21L12.27 14.73L10.74 15.37L9.81 14.14L8.19 14.14L7.26 15.37L5.73 14.73L5.94 13.21L4.79 12.06L3.27 12.27L2.63 10.74L3.86 9.81L3.86 8.19L2.63 7.26L3.27 5.73L4.79 5.94L5.94 4.79L5.73 3.27L7.26 2.63L8.19 3.86L9.81 3.86L10.74 2.63L12.27 3.27L12.06 4.79L13.21 5.94L14.73 5.73L15.37 7.26L14.14 8.19Z\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"M20.62 16.09L21.74 16.43L21.74 17.97L20.62 18.31L19.88 19.61L20.13 20.74L18.80 21.51L17.95 20.72L16.45 20.72L15.60 21.51L14.27 20.74L14.52 19.61L13.78 18.31L12.66 17.97L12.66 16.43L13.78 16.09L14.52 14.79L14.27 13.66L15.60 12.89L16.45 13.68L17.95 13.68L18.80 12.89L20.13 13.66L19.88 14.79Z\"/><circle cx=\"17.2\" cy=\"17.2\" r=\"1.3\"/>", "headset": "<path d=\"M4 14v-2a8 8 0 0 1 16 0v2\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><path d=\"M19 20c0 1.5-1.5 2-4 2h-2\"/>", "more": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
 const SX_RIBBON = `
 <symbol id="sx-corner-ribbon" viewBox="0 0 532 442" preserveAspectRatio="none"><defs>
@@ -173,7 +175,78 @@ const SX_CSS = `
 .sx .modalclose{float:right;font-size:26px;width:38px;height:38px;border-radius:8px}
 .sx .modalclose:hover{background:#393a40}
 /* Phone layout: one column, the app footer does the navigation, every card and tile fits the width. */
+.sx .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 24%,#44454a),color-mix(in srgb,var(--accent) 12%,#26272c) 80%);border:2px solid var(--accent);padding:7px 2px}
+.sx .xf{transition:opacity .22s ease}
+.sx .xfadeout .xf,.sx .xfadeout .xpane{opacity:0}
+.sx .xpane{transition:opacity .22s ease}
+.sx .xanim .xf,.sx .xanim .xpane{animation:sxfadein .26s ease both}
+@keyframes sxfadein{from{opacity:0}to{opacity:1}}
+.sx .desktop-main>.xpane{grid-area:1/2/4/4;position:relative;overflow:hidden;min-height:0;padding:0;background:none;border:0;box-shadow:none}
+.sx .xscroll{position:absolute;inset:0;overflow-y:auto;padding:0 2px 2px 0;scrollbar-width:thin}
+.sx .xexp,.sx .xform{display:grid;gap:12px;align-content:start}
+.sx .xhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
+.sx .xhead small{display:block;font-size:10px;color:color-mix(in srgb,var(--accent) 45%,#fff)}
+.sx .xlist{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.sx .xdiv{font-size:12px;color:var(--muted);padding:4px 4px 0}
+.sx .xweek{overflow:hidden}
+.sx .xwhead{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px clamp(12px,1.65vw,23px)}
+.sx .xwt{display:grid;gap:2px;flex:1;min-width:0;font-size:15px}
+.sx .xwt small,.sx .xwr small{font-size:11px;color:var(--muted)}
+.sx .xwr{display:grid;gap:2px;justify-items:end;font-size:13px}
+.sx .xwr small.acc{color:var(--accent)}
+.sx .xchev{width:18px;height:18px;flex:none;color:var(--muted);transition:transform .25s ease}
+.sx .xweek.open .xchev{transform:rotate(180deg)}
+.sx .xslide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1)}
+.sx .xslide.open{grid-template-rows:1fr}
+.sx .xslide>div{overflow:hidden;min-height:0}
+.sx .xrows{padding:0 clamp(12px,1.65vw,23px) 8px}
+.sx .xempty{padding:4px clamp(12px,1.65vw,23px) 14px;font-size:13px;color:var(--muted)}
+.sx .xrw{border-top:1px solid #85858d36}
+.sx .xrow{display:flex;align-items:center;gap:10px;min-height:48px;padding-right:30px}
+.sx .xrow.done .xt{text-decoration:line-through;color:var(--muted)}
+.sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
+.sx .xchk.on{background:var(--accent);border-color:var(--accent)}
+.sx .xchk svg{width:15px;height:15px}
+.sx .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
+.sx .xname{display:grid;flex:1;min-width:0}
+.sx .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.sx .xname small{font-size:12px;color:var(--muted)}
+.sx .xname small.late{color:#ff6b5a}
+.sx .xamt{font-size:14px;white-space:nowrap}
+.sx .xamt.miss{color:var(--accent)}
+.sx .xsub{display:flex;align-items:center;gap:10px;padding:2px 0 10px 32px}
+.sx .xsubtxt{display:grid;flex:1;min-width:0;font-size:13px}
+.sx .xsubtxt small{font-size:12px;color:var(--muted)}
+.sx .xicons,.sx .xtiles{display:flex;gap:8px}
+.sx .xtile{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid #46474d;background:linear-gradient(150deg,#44454a,#26272c 80%);box-shadow:0 5px 10px #0004}
+.sx .xtile svg{width:22px;height:22px;color:var(--accent)}
+.sx .xtile.go{background:var(--accent);border-color:var(--accent)}
+.sx .xtile.go svg{color:#1a0d03}
+.sx .xtile.bad svg{color:#ff6b5a}
+.sx .xtile.sm{width:34px;height:34px;border-radius:9px}
+.sx .xtile.sm svg{width:17px;height:17px}
+.sx .xtile:disabled{opacity:.45}
+.sx .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
+.sx .xfield{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.sx .xin{width:100%;min-height:42px;border:1px solid #494a50;border-radius:10px;background:#28292d;padding:0 12px;font-size:15px;color:var(--ink);outline:none}
+.sx .xin:focus{border-color:var(--accent)}
+.sx .xswitch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink);align-self:end;min-height:42px}
+.sx .xsw{width:46px;height:26px;border-radius:13px;background:#53545a;position:relative;flex:none;transition:background .2s}
+.sx .xsw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sx .xsw.on{background:var(--accent)}
+.sx .xsw.on i{left:23px}
+.sx .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
+.sx .xsubmit small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sx .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
+.sx .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
+.sx .xdlgbox p{font-size:14px;color:var(--muted)}
+.sx .xdlgbox .xtiles{justify-content:flex-end;margin-top:6px}
 @media (max-width:700px){
+.sx .desktop-main>.xpane{grid-area:auto !important;position:static;overflow:visible;order:2}
+.sx .desktop-main.xopen>.quick-links{order:3}
+.sx .xscroll{position:static;overflow:visible;padding:0}
+.sx .xfields{grid-template-columns:minmax(0,1fr)}
+.sx .xlist{grid-template-columns:minmax(0,1fr)}
 .sx .sx-shell{padding:10px 12px 96px}
 .sx .topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
 .sx .launcher{padding:3px 12px 3px 2px}
@@ -273,8 +346,22 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Uploaded"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
-function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
+function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi }) {
   const payfin = dept === "payfin";
+  const [pane, setPane] = useState("home");
+  const [shown, setShown] = useState("home");
+  const [fade, setFade] = useState("in");
+  const [anim, setAnim] = useState(false);
+  const [rowLock, setRowLock] = useState(null);
+  const mainRef = React.useRef(null);
+  const goPane = (next) => {
+    if (next === pane) return;
+    setPane(next);
+    if (next !== "home" && mainRef.current && window.innerWidth > 700) setRowLock(getComputedStyle(mainRef.current).gridTemplateRows);
+    setFade("out");
+    setTimeout(() => { setShown(next); setAnim(true); setFade("in"); if (next === "home") setRowLock(null); }, 230);
+  };
+  useEffect(() => { if (expensesApi && expensesApi.onPane) expensesApi.onPane(payfin && shown === "expenses"); }, [shown]);
   const [jobs, setJobs] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -477,7 +564,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
   const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
   const dateLabel = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short" }).format(now);
   const tiles = [["New Projects", L_FolderPlus, 1, "To Load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "Open", "recycled"], ["Book Water Meter", L_Meter, 0, "Coming Soon", "watermeter"], ["Compliance Certificates", L_ClipboardCheck, 0, "To Issue", "certs"], ["Daily Tasks", L_Tasks, 0, "To Do", "tasks"]];
-  const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? onTile && onTile(v) : goSupport(v), "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, label);
+  const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: payfin && pane === v ? "tile on" : "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? (v === "home" ? goPane("home") : expensesApi ? goPane(v) : onTile && onTile(v)) : goSupport(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": payfin && pane === v ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, label);
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
@@ -501,25 +588,27 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile }) {
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "card-rows", children: SX_QUICK.map(([l]) => rowBtn(l, [jsx("strong", { children: l }, "l"), sxIcon("external")], "quick-row")) })
   ] });
-  const resources = jsxs("section", { className: "resources surface", "aria-label": "Resources", children: [
+  const resources = jsxs("section", { className: "resources surface xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
     jsx("div", { className: "resources-grid", children: SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile")) })
   ] });
-  const help = jsxs("section", { className: "supportpanel surface", "aria-label": "Need Help?", children: [
+  const help = jsxs("section", { className: "supportpanel surface xf", "aria-label": "Need Help?", children: [
     jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }),
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
     jsx("p", { children: "Find answers, submit a request or contact support." }),
     jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] })
   ] });
   return shell(jsxs("main", { children: [
-    jsxs("div", { className: "desktop-main", children: [
+    jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [
       navBar(true),
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: payfin && !recDash ? "shortcuts eight" : "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [...PAYFIN_TILES.slice(0, 2), null, null, ...PAYFIN_TILES.slice(2), null].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: payfin && !recDash ? "shortcuts eight" : "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [["home", "Dashboard", L_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), null, ...PAYFIN_TILES.slice(2), null].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
-      jsxs("div", { className: "column", children: [tasks, updates] }),
-      resources,
-      payfin ? jsx("section", { className: "dates surface", "aria-label": "Blank card", children: jsx("div", { className: "card-heading" }) }) : keyDates,
-      help
+      ...(payfin && shown !== "home" ? [jsx("section", { className: "xpane surface", "aria-label": (PAYFIN_TILES.find((t) => t[0] === shown) || [0, "Finance"])[1], children: jsx("div", { className: "xscroll", children: shown === "expenses" ? (RSV.SxExpenses && expensesApi ? jsx(RSV.SxExpenses, { ...expensesApi }) : null) : (() => { const pt = PAYFIN_TILES.find((t) => t[0] === shown); return jsx("div", { className: "xexp", children: jsxs("section", { className: "surface xhead", children: [jsxs("div", { className: "heading-label", children: [pt ? jsx(pt[2], { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsxs("div", { children: [jsx("h2", { children: pt ? pt[1] : "Finance" }), jsx("small", { children: "Not In The New Dress Yet" })] })] }), jsxs("button", { type: "button", className: "text-action", onClick: () => onTile && onTile(shown), children: ["Open Current Screen ", sxIcon("arrow")] })] }) }); })() }) }, "xpane")] : [
+        jsxs("div", { className: "column xf", children: [tasks, updates] }),
+        resources,
+        payfin ? jsx("section", { className: "dates surface xf", "aria-label": "Blank card", children: jsx("div", { className: "card-heading" }) }) : keyDates,
+        help
+      ])
     ] })
   ] }), { home: true });
 }
