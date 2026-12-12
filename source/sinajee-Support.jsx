@@ -208,6 +208,7 @@ const SX_CSS = `
 .sx .update-row.xwk.on .update-dot{background:var(--accent)}
 .sx .xwk.on+.update-row,.sx .xwk+.xwk.on{border-top-color:transparent}
 .sx .xdetail{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sx .xclosed span,.sx .xclosed small,.sx .xclosed .xt,.sx .xclosed .xamt{color:var(--muted)}
 .sx .xdhead{display:flex;align-items:center;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx .xdscroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xslide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1)}
@@ -220,6 +221,8 @@ const SX_CSS = `
 .sx .xrow.done .xt{text-decoration:line-through;color:var(--muted)}
 .sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
+.sx .xchk.lock{cursor:default}
+.sx .xchk.lock.on{background:var(--muted);border-color:var(--muted)}
 .sx .xchk svg{width:15px;height:15px}
 .sx .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
 .sx .xname{display:grid;flex:1;min-width:0}
@@ -278,7 +281,8 @@ const SX_CSS = `
 .sx .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
 .sx .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
 .sx .xdlgbox p{font-size:14px;color:var(--muted)}
-.sx .xdlgbox .xtiles{justify-content:flex-end;margin-top:6px}
+.sx .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
+.sx .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
 @media (max-width:700px){
 .sx .desktop-main>.xpane{grid-area:auto !important;position:static;overflow:visible;order:2}
 .sx .desktop-main.xopen>.quick-links{order:3}
