@@ -244,6 +244,16 @@ const SX_CSS = `
 .sx .xfield{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
 .sx .xin{width:100%;min-height:42px;height:42px;box-sizing:border-box;border:1px solid #494a50;border-radius:var(--r-field);background:#28292d;padding:0 12px;font-size:15px;color:var(--ink);outline:none}
 .sx .xin:focus{border-color:var(--accent)}
+.sx .xin:focus-visible{outline:none}
+.sx .xin::placeholder{color:#7c7d85;opacity:1}
+.sx .xform>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
+.sx .xdate{position:relative;display:block}
+.sx .xdate .xin{position:relative;color:transparent;cursor:pointer}
+.sx .xdate .xin::-webkit-datetime-edit{opacity:0}
+.sx .xdate .xin::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sx .xdate .xdtxt{position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font-size:15px;color:var(--ink);pointer-events:none}
+.sx .xdate .xdtxt.ph{color:#7c7d85}
+.sx .xdate .xdico{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none}
 .sx .xswitch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink);align-self:end;min-height:42px}
 .sx .xsw{width:46px;height:26px;border-radius:13px;background:#53545a;position:relative;flex:none;transition:background .2s}
 .sx .xsw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
@@ -378,7 +388,7 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 ] }, key || title);
 
 // Payroll and Finance home tiles: id (the existing screen it opens), label, icon, small line.
-const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Uploaded"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
+const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Supplier"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi }) {
