@@ -97,7 +97,6 @@ const SX_CSS = `
 .sx .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:12px;display:flex;align-items:center;gap:3px}
 .sx .light .text-action{color:#576800}
 .sx .text-action .sx-icon{width:13px;height:13px}
-.sx .tasks .heading-label small{display:block;font-size:10px;color:color-mix(in srgb,var(--accent) 45%,#fff)}
 .sx .task-content{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2.1vw,28px);margin-top:5px}
 .sx .task-ring{width:clamp(68px,6.4vw,95px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--accent) 0 64%,#53545a 64%)}
 .sx .task-ring>div{width:80%;height:80%;display:grid;align-content:center;justify-items:center;border-radius:50%;background:#232428}
@@ -108,6 +107,13 @@ const SX_CSS = `
 .sx .task-item .sx-icon{margin-left:auto;width:14px;height:14px}
 .sx .task-count{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#777880;color:#fff;flex:none}
 .sx .task-item:first-child .task-count{background:var(--accent);color:#1a0d03}
+.sx .task-num{min-width:20px;text-align:center;color:var(--muted);flex:none}
+.sx .xfocus:first-child .task-num{color:var(--accent)}
+.sx .xfocus .sx-icon{transform:rotate(90deg)}
+.sx .xfocus.on{background:#ffffff0d;border-radius:var(--r-tile)}
+.sx .xtasklist{margin-top:0}
+.sx .xtasklist .update-row strong,.sx .xtasklist .update-row small{font-size:13px}
+.sx .xtasklist .note{font-size:13px;color:var(--muted)}
 .sx .card-rows{margin-top:7px}
 .sx .date-row,.sx .update-row,.sx .quick-row,.sx .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:14px;min-height:42px}
 .sx .date-row+.date-row,.sx .update-row+.update-row,.sx .menu-row+.menu-row{border-top:1px solid #85858d36}
@@ -398,8 +404,9 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Supplier"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
-function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi }) {
+function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, focusTasks }) {
   const payfin = dept === "payfin";
+  const [focus, setFocus] = useState("today");
   const [pane, setPane] = useState("home");
   const [shown, setShown] = useState("home");
   const [fade, setFade] = useState("in");
@@ -621,14 +628,27 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
   const welcome = jsxs("section", { className: "welcome surface light", children: [jsxs("div", { children: [jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }), jsx("p", { children: recDash ? "Daily Overview" : payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
-  const tasks = jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsxs("div", { children: [jsx("h2", { children: "Today’s Focus" }), jsx("small", { children: "3 Tasks Due" })] })] }) }),
+  const fTasks = payfin && focusTasks ? focusTasks : null;
+  const fToday = fTasks ? fTasks.filter((t) => t.due && t.due <= todayISO()) : [];
+  const tasks = fTasks
+    ? jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
+      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
+      jsxs("div", { className: "task-content", children: [
+        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${fTasks.length ? Math.round(fToday.length / fTasks.length * 100) : 0}%,#53545a 0)` }, "aria-label": `${fTasks.length} finance tasks`, children: jsx("div", { children: jsx("strong", { children: fTasks.length }) }) }),
+        jsx("div", { className: "task-list", children: [["today", fToday.length, "Due Today"], ["all", fTasks.length, "Total Tasks"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
+      ] })
+    ] })
+    : jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
     jsxs("div", { className: "task-content", children: [
       jsx("div", { className: "task-ring", "aria-label": "3 active tasks", children: jsx("div", { children: jsx("strong", { children: "3" }) }) }),
       jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
     ] })
   ] });
-  const updates = jsxs("section", { className: "updates surface", "aria-label": "Company Updates", children: [
+  const focusList = fTasks ? (focus === "today" ? fToday : fTasks) : [];
+  const updates = fTasks
+    ? jsx("section", { className: "updates surface", "aria-label": focus === "today" ? "Finance tasks due today" : "All finance tasks", children: jsx("div", { className: "card-rows xtasklist", children: focusList.length ? focusList.map((t) => jsxs("div", { className: "update-row", children: [jsx("span", { className: "update-dot" }), jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.title }), jsx("small", { children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] })] }, t.id)) : jsx("p", { className: "note", children: focus === "today" ? "Nothing due today." : "No finance tasks." }) }) })
+    : jsxs("section", { className: "updates surface", "aria-label": "Company Updates", children: [
     jsxs("div", { className: "card-heading", children: [heading("Company Updates", sxIcon("news")), rowBtn("Company Updates", ["View All ", sxIcon("arrow")], "text-action")] }),
     jsx("div", { className: "card-rows", children: SX_UPDATES.map(([l, s, t]) => rowBtn(l, [jsx("span", { className: "update-dot" }, "d"), jsxs("span", { className: "row-copy", children: [jsx("strong", { children: l }), jsx("small", { children: s })] }, "c"), jsx("span", { className: "row-time", children: t }, "t")], "update-row")) })
   ] });
