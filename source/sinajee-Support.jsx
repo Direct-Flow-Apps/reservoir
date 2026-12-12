@@ -112,16 +112,16 @@ const SX_CSS = `
 .sx .xfocus .sx-icon{transform:rotate(90deg)}
 .sx .xfocus.on{background:#ffffff0d;border-radius:var(--r-tile)}
 .sx .xtasklist{margin-top:0}
-.sx .desktop-main.xfin>:nth-child(4){grid-area:1/2/4/3}
-.sx .desktop-main.xfin>:nth-child(5){grid-area:1/3/3/4}
-.sx .desktop-main.xfin>:nth-child(6){grid-area:3/3}
 .sx .tasks .card-heading{justify-content:space-between}
 .sx .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid #5b5c63;color:var(--ink);flex:none}
 .sx .xplus svg{width:14px;height:14px}
 .sx .xtaskadd{display:grid;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #404145}
 .sx .xtaskadd .xrow{display:flex;justify-content:flex-end;gap:10px}
-.sx .xtask .xchk{margin-top:1px}
-.sx .xtask.done strong,.sx .xtask.done small{text-decoration:line-through;color:var(--muted)}
+.sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
+.sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
+.sx .xtask .xchk{width:20px;height:20px}
+.sx .xtask .xchk svg{width:14px;height:14px}
 .sx .xtasklist .update-row strong{font-size:12px}
 .sx .xtasklist .update-row small{font-size:10px}
 .sx .xtasklist .note{font-size:13px;color:var(--muted)}
@@ -304,6 +304,7 @@ const SX_CSS = `
 .sx .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
 .sx .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
 @media (max-width:700px){
+.sx .xtl{contain:none}
 .sx .desktop-main>.xpane{grid-area:auto !important;position:static;overflow:visible;order:2}
 .sx .desktop-main.xopen>.quick-links{order:3}
 .sx .xscroll{position:static;overflow:visible;padding:0}
@@ -418,7 +419,6 @@ const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financerec
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, focusApi }) {
   const payfin = dept === "payfin";
   const [focus, setFocus] = useState("today");
-  const [ticked, setTicked] = useState([]);
   const [taskAdd, setTaskAdd] = useState(false);
   const [nt, setNt] = useState({ title: "", due: "" });
   const [pane, setPane] = useState("home");
@@ -647,14 +647,9 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const tdy = todayISO();
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
   const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
-  const fKeep = (t) => t.done && (t.due === tdy || ticked.includes(t.id));
-  const fToday = fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || fKeep(t)) : [];
-  const fTotal = fTasks ? fTasks.filter((t) => !t.done || fKeep(t)) : [];
-  const tickTask = (t) => {
-    if (t.done && t.repeat && t.repeat.type) return;
-    fApi.onToggle(t.id);
-    setTicked((l) => t.done ? l.filter((x) => x !== t.id) : [...l, t.id]);
-  };
+  const fToday = fOpenToday;
+  const fTotal = fOpen;
+  const tickTask = (t) => fApi.onToggle(t.id);
   const addTask = () => {
     const title = nt.title.trim();
     if (!title) return;
@@ -679,7 +674,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   ] });
   const focusList = fTasks ? (focus === "today" ? fToday : fTotal) : [];
   const updates = fTasks
-    ? jsxs("section", { className: "updates surface", "aria-label": focus === "today" ? "Finance tasks due today" : "All finance tasks", children: [
+    ? jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Finance tasks due today" : "All finance tasks", children: [
       taskAdd ? jsxs("form", { className: "xtaskadd", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
         jsx("input", { className: "xin", "aria-label": "Task name", placeholder: "Task Name", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) }),
         jsxs("div", { className: "xdate", children: [
@@ -692,10 +687,10 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
           jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: "Add Task" })
         ] })
       ] }) : null,
-      jsx("div", { className: "card-rows xtasklist", children: focusList.length ? focusList.map((t) => jsxs("div", { className: "update-row xtask" + (t.done ? " done" : ""), children: [
-        jsx("button", { type: "button", className: "xchk" + (t.done ? " on" : ""), role: "checkbox", "aria-checked": !!t.done, "aria-label": `${t.done ? "Unmark" : "Mark"} ${t.title} done`, onClick: () => tickTask(t), children: t.done ? jsx(L_Check, { strokeWidth: 1.6 }) : null }),
+      focusList.length ? jsx("div", { className: "card-rows xtasklist", children: focusList.map((t) => jsxs("div", { className: "update-row xtask", children: [
+        focus === "today" ? jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) }) : null,
         jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.title }), jsx("small", { children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] })
-      ] }, t.id)) : jsx("p", { className: "note", children: focus === "today" ? "Nothing due today." : "No finance tasks." }) })
+      ] }, t.id)) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? "No Tasks Due Today" : "No Finance Tasks" })
     ] })
     : jsxs("section", { className: "updates surface", "aria-label": "Company Updates", children: [
     jsxs("div", { className: "card-heading", children: [heading("Company Updates", sxIcon("news")), rowBtn("Company Updates", ["View All ", sxIcon("arrow")], "text-action")] }),
@@ -720,13 +715,13 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] })
   ] });
   return shell(jsxs("main", { children: [
-    jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (payfin && shown === "home" ? " xfin" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [
+    jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [
       navBar(true),
       jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: payfin && !recDash ? "shortcuts eight" : "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [["home", "Dashboard", L_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), null, ...PAYFIN_TILES.slice(2), null].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       ...(payfin && shown !== "home" ? [jsx("section", { className: "xpane surface", "aria-label": (PAYFIN_TILES.find((t) => t[0] === shown) || [0, "Finance"])[1], children: jsx("div", { className: "xscroll", children: shown === "expenses" ? (RSV.SxExpenses && expensesApi ? jsx(RSV.SxExpenses, { ...expensesApi }) : null) : (() => { const pt = PAYFIN_TILES.find((t) => t[0] === shown); return jsx("div", { className: "xexp", children: jsxs("section", { className: "surface xhead", children: [jsxs("div", { className: "heading-label", children: [pt ? jsx(pt[2], { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsxs("div", { children: [jsx("h2", { children: pt ? pt[1] : "Finance" }), jsx("small", { children: "Not In The New Dress Yet" })] })] }), jsxs("button", { type: "button", className: "text-action", onClick: () => onTile && onTile(shown), children: ["Open Current Screen ", sxIcon("arrow")] })] }) }); })() }) }, "xpane")] : [
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
-        ...(payfin ? [] : [resources]),
+        resources,
         payfin ? jsx("section", { className: "dates surface xf", "aria-label": "Blank card", children: jsx("div", { className: "card-heading" }) }) : keyDates,
         help
       ])
