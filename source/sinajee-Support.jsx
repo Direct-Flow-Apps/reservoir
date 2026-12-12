@@ -63,7 +63,7 @@ const SX_CSS = `
 .sx .morerow:hover:not(:disabled){background:#393a3f}
 .sx .morerow:disabled{opacity:.7}
 .sx .desktop-main,.sx .desktop-secondary{display:grid;gap:15px;align-items:start}
-.sx .desktop-main{grid-template-columns:minmax(0,39fr) minmax(0,32.5fr) minmax(0,26fr);align-items:stretch}
+.sx .desktop-main{grid-template-columns:minmax(0,39fr) minmax(0,26fr) minmax(0,32.5fr);align-items:stretch}
 .sx .desktop-main>:nth-child(1){grid-area:1/1}
 .sx .desktop-main>:nth-child(2){grid-area:2/1}
 .sx .desktop-main>:nth-child(3){grid-area:3/1}
@@ -123,7 +123,7 @@ const SX_CSS = `
 .sx .row-time{font-size:12px;white-space:nowrap;color:var(--muted)}
 .sx .light .row-time{color:#4a4b50}
 .sx .quick-row{background:#41424778;min-height:32px;margin-top:3px;padding:5px 10px;border-radius:var(--r-tile)}
-.sx .resources-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:10px}
+.sx .resources-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;gap:10px}
 .sx .resources-grid .tile{min-height:88px;font-size:13px}
 .sx .resources-grid .tile svg{width:30px;height:30px}
 .sx .supportpanel{position:relative;overflow:hidden;isolation:isolate}
@@ -316,7 +316,7 @@ const SX_CSS = `
 .sx .shortcuts,.sx .shortcuts.eight{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sx .tile{min-height:92px;padding:8px 6px;text-align:center}
 .sx .tile.blank{display:none}
-.sx .resources-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sx .resources-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sx .task-content{flex-wrap:wrap;gap:14px}
 .sx .task-ring{width:84px}
 .sx .date-row,.sx .update-row{min-width:0}
@@ -345,7 +345,7 @@ const NP_SAMPLE = { builder: "Escape Homes", address: "12 Sample Street, Geelong
 const SX_UPDATES = [["System Upgrade This Weekend", "Access May Be Limited", "Today"], ["Policy Review", "Safety And Compliance", "2 Days Ago"]];
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_QUICK = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
-const SX_RES = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Tools", "tools"]];
+const SX_RES = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"]];
 
 // Where a property sits: the first inspection not done yet, and whether it is booked. A property is in one place at a time.
 function supportPlace(j) {
