@@ -24,7 +24,7 @@ const SX_RIBBON = `
 const sxIcon = (name, cls) => jsx("svg", { className: (cls || "sx-icon") + " sxi", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: SX_PATHS[name] || SX_PATHS.grid } });
 
 const SX_CSS = `
-.sx{--accent:#ff873f;--ink:#f4f4f6;--muted:#b9b9bf;--line:#414247;--dark-text:#16171a;--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,#3c3d44,#26272d 46%,#17181c 93%);box-sizing:border-box}
+.sx{--accent:#ff873f;--ink:#f4f4f6;--muted:#b9b9bf;--line:#414247;--dark-text:#16171a;--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:138px;--btn-cancel-w:77px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,#3c3d44,#26272d 46%,#17181c 93%);box-sizing:border-box}
 .sx *{box-sizing:border-box;font-weight:400}
 .sx strong,.sx b{font-weight:400}
 .sx button,.sx input,.sx select{font:inherit;color:inherit}
@@ -132,6 +132,8 @@ const SX_CSS = `
 .sx .primary{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-tile);min-height:40px;padding:0 16px;font-size:13px}
 .sx .primary:disabled{opacity:.5}
 .sx .primary .sx-icon{width:15px;height:15px}
+.sx .primary.xnew{width:var(--btn-w);justify-content:center;padding:0;white-space:nowrap}
+.sx .xdone .xwk:not(.on) strong{color:var(--muted)}
 .sx .pagehead{display:flex;align-items:center;gap:14px;margin:0 4px 14px}
 .sx .backbtn{display:flex;align-items:center;gap:4px;height:36px;padding:0 12px 0 6px;border-radius:18px;background:#2c2d32;border:1px solid var(--line);font-size:13px}
 .sx .backbtn:hover{background:#393a3f}
@@ -258,8 +260,8 @@ const SX_CSS = `
 .sx .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
-.sx .xbtn{min-height:40px;padding:0 18px;border-radius:var(--r-tile);border:1px solid #5b5c63;background:transparent;color:var(--ink);font-size:13px}
-.sx .xbtn.go{background:var(--accent);border-color:var(--accent);color:#1a0d03}
+.sx .xbtn{width:var(--btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:40px;padding:0;border-radius:var(--r-tile);border:1px solid #5b5c63;background:transparent;color:var(--ink);font-size:13px}
+.sx .xbtn.go{width:var(--btn-w);background:var(--accent);border-color:var(--accent);color:#1a0d03}
 .sx .xbtn:disabled{opacity:.5}
 .sx .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx .xsubmit small{display:block;font-size:12px;color:var(--muted);margin-top:2px}

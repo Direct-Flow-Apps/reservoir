@@ -1570,7 +1570,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   return jsxs("div", { className: "xexp xsplit", children: [
     jsxs("section", { className: "surface xhead", children: [
       jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Weekly Budget" })] }),
-      canEdit ? jsxs("button", { type: "button", className: "primary", onClick: addNew, children: [jsx(SxPlus, { className: "sx-icon", strokeWidth: 1.4 }), "Add New Expense"] }) : null
+      canEdit ? jsxs("button", { type: "button", className: "primary xnew", onClick: addNew, children: [jsx(SxPlus, { className: "sx-icon", strokeWidth: 1.4 }), "New Expense"] }) : null
     ] }),
     jsxs("div", { className: "xcols", children: [jsxs("div", { className: "xwkcol", children: [
       jsxs("section", { className: "surface updates xcur", "aria-label": "Current Weeks", children: [
