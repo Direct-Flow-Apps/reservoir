@@ -268,22 +268,24 @@ const SX_CSS = `
 .sx .xtb small,.sx .xlv small{font-size:10px;color:var(--muted);white-space:nowrap}
 .sx .xtb b{font-weight:400;font-size:14px;white-space:nowrap}
 .sx .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 8px;min-height:0}
-.sx .xlt{display:flex;flex-direction:column;gap:4px}
-.sx .xlt>b{font-weight:400;font-size:clamp(18px,1.6vw,22px);color:var(--accent);line-height:1.1}
+.sx .xlt{display:flex;flex-direction:column;gap:6px}
+.sx .xer{display:flex;justify-content:space-between;align-items:center}
+.sx .xer small{font-size:11px;color:var(--muted)}
+.sx .xer span{font-size:14px}
+.sx .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
+.sx .xer b{font-weight:400;font-size:14px;color:var(--accent);line-height:1.1;text-align:right}
 .sx .xseg{display:flex;gap:2px;height:16px}
 .sx .xseg i{flex:1;border-radius:2px;background:#ffffff14}
 .sx .xseg i.on{background:var(--accent)}
 .sx .xrws{display:flex;flex-direction:column;gap:6px}
 .sx .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
 .sx .xln span{font-size:14px}
-.sx .xbars{flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:6px 0 8px;min-height:0}
-.sx .xbt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
-.sx .xbt small{font-size:11px;color:var(--muted)}
-.sx .xbt b{font-weight:400;font-size:14px}
-.sx .xbk{height:10px;border-radius:5px;background:#ffffff14;overflow:hidden}
-.sx .xbk i{display:block;height:100%;border-radius:5px;background:#9a9aa3}
-.sx .xbr.hi .xbk i{background:var(--accent)}
-.sx .xbr.hi .xbt b{color:var(--accent)}
+.sx .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 8px;min-height:0}
+.sx .xbr{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;padding-left:10px;min-height:0}
+.sx .xbr + .xbr{border-top:1px solid var(--line)}
+.sx .xbr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--rc)}
+.sx .xbr small{font-size:11px;color:var(--muted)}
+.sx .xbr b{font-weight:400;font-size:14px;color:var(--rc)}
 .sx .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 8px;min-height:0}
 .sx .xrt{display:flex;align-items:center;gap:8px}
 .sx .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
@@ -869,15 +871,15 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const supTot = supSorted.reduce((t, x) => t + supW(x[1]), 0);
   const supBlk = (x, i) => jsxs("div", { className: "xtb", style: { flex: supW(x[1]) + " 1 0" }, children: [jsx("small", { children: x[0] }), jsx("b", { children: aud(x[1]) })] }, x[0]);
   const supCard = jsxs("section", { className: "surface xoc", "aria-label": "Supplier Invoices", children: [xh(L_Rc, "Supplier Invoices"), jsxs("div", { className: "xtm", children: [jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supBlk(supSorted[0]) }), jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supSorted.slice(1).map(supBlk) })] })] });
-  const billRows = [["Overdue", bl && bl.overdue, true], ["Due Today", bl && bl.today], ["By Friday", bl && bl.friday], [monthName, bl && bl.month]];
-  const billMax = Math.max(1, ...billRows.map((r) => (r[1] ? r[1].v : 0)));
-  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(L_Bn, "Bills To Pay"), jsx("div", { className: "xbars", children: billRows.map(([l, o, hi]) => jsxs("div", { className: "xbr" + (hi ? " hi" : ""), children: [jsxs("div", { className: "xbt", children: [jsx("small", { children: l }), jsx("b", { children: aud(o ? o.v : null) })] }), jsx("div", { className: "xbk", children: jsx("i", { style: { width: Math.round((o ? o.v : 0) / billMax * 100) + "%" } }) })] }, l)) })] });
-  const expCard = jsxs("section", { className: "surface xoc", "aria-label": "Expenses", children: [xh(L_Wl, "Expenses"), jsxs("div", { className: "xlv", children: [jsxs("div", { className: "xlt", children: [jsx("small", { children: expStats ? expStats.range : "" }), jsx("small", { children: "Week Remaining" }), jsx("b", { children: aud(expStats ? expStats.weekLeft : null) })] }), jsx("div", { className: "xseg", children: Array.from({ length: 22 }, (_, i) => jsx("i", { className: expStats && expStats.weekTotal > 0 && i < Math.round(expStats.weekLeft / expStats.weekTotal * 22) ? "on" : "" }, i)) }), jsxs("div", { className: "xrws", children: [jsxs("div", { className: "xln", children: [jsx("small", { children: "Week Total" }), jsx("span", { children: aud(expStats ? expStats.weekTotal : null) })] }), jsxs("div", { className: "xln", children: [jsx("small", { children: monthName + " Remaining" }), jsx("span", { children: aud(expStats ? expStats.monthLeft : null) })] })] })] })] });
+  const billRow = (label, amt, col) => jsxs("div", { className: "xbr", style: { "--rc": col }, children: [jsx("small", { children: label }), jsx("b", { children: aud(amt) })] }, label);
+  const billTot = bl ? bl.overdue.v + bl.today.v + bl.week.v + bl.month.v : null;
+  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(L_Bn, "Bills To Pay"), jsxs("div", { className: "xbp", children: [billRow("Total Bills", billTot, "#ffffff"), billRow("Overdue", bl ? bl.overdue.v : null, "#e5484d"), billRow("Due Today", bl ? bl.today.v : null, "#a8ce38"), billRow("End Of Week", bl ? bl.week.v : null, "#e8872b"), billRow(monthName, bl ? bl.month.v : null, "#8a8a93")] })] });
+  const expCard = jsxs("section", { className: "surface xoc", "aria-label": "Expenses", children: [xh(L_Wl, "Expenses"), jsxs("div", { className: "xlv", children: [jsxs("div", { className: "xlt", children: [jsx("small", { children: expStats ? expStats.range : "" }), jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Total" }), jsx("span", { children: aud(expStats ? expStats.weekTotal : null) })] }), ] }), jsxs("div", { className: "xmid", children: [jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Remaining" }), jsx("b", { children: aud(expStats ? expStats.weekLeft : null) })] }), jsx("div", { className: "xseg", children: Array.from({ length: 22 }, (_, i) => jsx("i", { className: expStats && expStats.weekTotal > 0 && i < Math.round(expStats.weekLeft / expStats.weekTotal * 22) ? "on" : "" }, i)) })] }), jsxs("div", { className: "xrws", children: [jsxs("div", { className: "xln", children: [jsx("small", { children: monthName + " Remaining" }), jsx("span", { children: aud(expStats ? expStats.monthLeft : null) })] })] })] })] });
   const agedRows = [["0 to 27 Days", FD ? FD.aged.a.v : null, "#a8ce38"], ["28 to 44 Days", FD ? FD.aged.b.v : null, "#e8872b"], ["> 45 Days", FD ? FD.aged.c.v : null, "#e5484d"]];
-  const recCard = jsxs("section", { className: "surface xoc", "aria-label": "Receivables", children: [xh(L_Hg, "Receivables"), jsxs("div", { className: "xag", children: [jsxs("div", { className: "xrt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Receivables" }), jsx("b", { children: aud(FD ? FD.aged.a.v + FD.aged.b.v + FD.aged.c.v : null) })] }), jsx("div", { className: "xagb", children: agedRows.map(([l, v, c]) => jsx("i", { style: { flex: (v > 0 ? v : 1) + " 1 0", background: v == null ? "#ffffff1f" : c } }, l)) }), jsx("div", { className: "xagk", children: agedRows.map(([l, v, c]) => jsxs("div", { children: [jsx("span", { className: "xdt", style: { background: c } }), jsx("small", { children: l }), jsx("b", { style: { color: c }, children: aud(v) })] }, l)) })] })] });
+  const recCard = jsxs("section", { className: "surface xoc", "aria-label": "Receivables", children: [xh(L_Hg, "Receivables"), jsxs("div", { className: "xag", children: [jsxs("div", { className: "xrt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Receivables" }), jsx("b", { children: aud(FD ? FD.aged.a.v + FD.aged.b.v + FD.aged.c.v : null) })] }), jsx("div", { className: "xagb", children: agedRows.map(([l, v, c]) => jsx("i", { style: { flex: (v > 0 ? v : 1) + " 1 0", background: v == null ? "#ffffff1f" : c } }, l)) }), jsx("div", { className: "xagk", children: agedRows.slice().reverse().map(([l, v, c]) => jsxs("div", { children: [jsx("span", { className: "xdt", style: { background: c } }), jsx("small", { children: l }), jsx("b", { style: { color: c }, children: aud(v) })] }, l)) })] })] });
   const finStats = jsxs("div", { className: "dates xf xovw", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }) }),
-    jsxs("div", { className: "xovg", children: [supCard, billCard, expCard, recCard] })
+    jsxs("div", { className: "xovg", children: [billCard, expCard, supCard, recCard] })
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [

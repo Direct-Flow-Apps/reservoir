@@ -9916,10 +9916,10 @@ async function supportRoutes(request, env, user, url) {
       const [ty, tm, td] = todayS.split("-").map(Number);
       const today = new Date(Date.UTC(ty, tm - 1, td));
       const addD = (d, n) => new Date(d.getTime() + n * 86400000);
-      const dow = today.getUTCDay();
-      const friday = addD(today, (5 - dow + 7) % 7);
-      const monthStart = iso(new Date(Date.UTC(ty, tm - 1, 1)));
       const monthEnd = iso(new Date(Date.UTC(ty, tm, 0)));
+      // The finance week runs Tuesday to Monday. End Of Week is the first Monday from tomorrow on, held inside the month.
+      const tomorrow = addD(today, 1);
+      const weekEnd = [iso(addD(tomorrow, (1 - tomorrow.getUTCDay() + 7) % 7)), monthEnd].sort()[0];
       const ag28 = iso(addD(today, -28)), ag45 = iso(addD(today, -45));
       const pull = async (where) => {
         const out = [];
@@ -9949,8 +9949,8 @@ async function supportRoutes(request, env, user, url) {
         bills: {
           overdue: sum(open.filter((i) => due(i) < todayS), owed),
           today: sum(open.filter((i) => due(i) === todayS), owed),
-          friday: sum(open.filter((i) => due(i) <= iso(friday)), owed),
-          month: sum(open.filter((i) => due(i) >= monthStart && due(i) <= monthEnd), owed)
+          week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd), owed),
+          month: sum(open.filter((i) => due(i) > weekEnd && due(i) <= monthEnd), owed)
         },
         aged: { a: sum(rOpen.filter((i) => xeroDate(i.Date) > ag28), owed), b: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag28 && xeroDate(i.Date) > ag45), owed), c: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag45), owed) }
       });
