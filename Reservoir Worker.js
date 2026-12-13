@@ -10670,6 +10670,15 @@ const invMatchRule = (m) => {
   const subj = String(m.subject || "").toLowerCase();
   return invRulesSorted().find((r) => (r.from ? from === r.from.toLowerCase() : from.endsWith("@" + String(r.fromDomain || "").toLowerCase())) && [r.subject, "credit note"].some((t) => subj.includes(t.toLowerCase()))) || null;
 };
+// A failed sweep leaves a Weir note on the email itself, written by "Weir Sweep", giving the reason. It sits beside the ERROR! tag on the email back in the inbox. Notes whose id starts with auto: never wait to be acknowledged.
+async function sweepNote(env, boxId, imid, text) {
+  try {
+    const key = String(imid || "").slice(0, 300);
+    if (!key) return;
+    await mailNotesTable(env);
+    await env.DB.prepare("INSERT INTO mail_notes (id, box, imid, text, by_name, by_email, at) VALUES (?, ?, ?, ?, 'Weir Sweep', '', ?)").bind("auto:" + boxId + ":" + key + ":" + Date.now(), boxId, key, String(text || "It did not go through.").slice(0, 1000), new Date().toISOString()).run();
+  } catch (e) { console.log("sweep note failed", String(e && e.message || e)); }
+}
 // Work out one email. Returns null when there is nothing to do with it, { credit: true } for a credit, otherwise the result shown on the screen.
 async function invProcessHit(env, actor, addr, rule, hit, inFolder) {
   const aroflo = env.AROFLO_BILLS_EMAIL;
@@ -10710,7 +10719,7 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder) {
   if (got.some((g) => g.parsed && g.parsed.credit && !g.parsed.number)) {
     for (const g of got.filter((x) => x.parsed && x.parsed.credit && !x.parsed.number)) {
       const why = `The credit could not be read: ${(g.parsed.miss || "nothing was found").slice(0, 120)}. Found: ${(g.parsed.sample || "nothing").slice(0, 300)}`;
-      await invHistoryAdd(env, msgKey + ":" + invHash(g.p.name || "credit"), rule.name, "Credit " + String(g.p.name || "").slice(0, 60), "error", why, hit.internetMessageId);
+      await sweepNote(env, "accounts", hit.internetMessageId, `${rule.name} credit ${String(g.p.name || "").slice(0, 60)}: ${why}`);
     }
     await patch({ categories: [...new Set([...(hit.categories || []), "Credit"])] });
     if (inFolder) await moveTo("inbox");
@@ -10753,14 +10762,9 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder) {
     // An error never waits in the Weir Sweep folder where nobody looks: it goes back to the inbox with the ERROR! tag.
     const back = inFolder ? await moveTo("inbox") : { ok: true };
     archived = tag && tag.ok ? (back && back.ok ? "moved to the inbox and tagged ERROR!" : `tagged ERROR! but could not be moved to the inbox (Microsoft ${back ? back.status : "no answer"})`) : "left in the mailbox (could not tag it ERROR!)";
-    for (const it of items) await invHistoryAdd(env, msgKey + ":" + invHash(it.file), rule.name, it.number || it.file, "error", failed.join(". ") || it.xeroNote, hit.internetMessageId);
-    // Tayler and Andrey are told when an invoice fails.
-    try {
-      const tiers = await accessTiers(env);
-      const why = (failed.join(". ") || (items.find((x) => x.xeroNote) || {}).xeroNote || "It did not go through.").slice(0, 160);
-      for (const to of Object.keys(tiers).filter((e) => /^(tayler|andrey)[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Unsuccessful invoice sweep", body: `${rule.name}${items[0] && items[0].number ? " " + items[0].number : ""}: ${why}`, link: "invoices", by: "Reservoir" });
-    } catch (e) { console.log("sweep notice failed", String(e && e.message || e)); }
-    if (!items.length) await invHistoryAdd(env, msgKey, rule.name, "", "error", failed.join(". "), hit.internetMessageId);
+    // The reason goes on the email itself as a Weir note, written by Weir Sweep.
+    const why = (failed.join(". ") || (items.find((x) => x.xeroNote) || {}).xeroNote || "It did not go through.").slice(0, 600);
+    await sweepNote(env, "accounts", hit.internetMessageId, `${rule.name}${items[0] && items[0].number ? " " + items[0].number : ""}: ${why}`);
   } else {
     // Some suppliers put the real invoice behind a link in the email. Once everything is in, the email goes back to Accounts with a note so the links get downloaded and uploaded by hand.
     if (rule.forwardBack && !(await done(msgKey + ".fwd"))) {
