@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.13-v2
+// sinajee-Core-2026.12.13-v3
+// log sinajee-Core-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
 // log sinajee-Core-2026.12.13-v2: Dashboard menu restored: Quality and Support reachable from the Finance dashboard menu, still out of the left menu
 // log sinajee-Core-2026.12.13-v1: changed
 // log sinajee-Core-2026.12.11-v6: Timesheets and Leave to Business, Payslips to Workplace Culture, Payroll card removed
@@ -2811,7 +2812,7 @@ export var FLEET_API_URL = (typeof window !== "undefined" && window.RSV_API) || 
 var todoWrites = { busy: 0, last: 0 };
 
 async function workerApi(path, options = {}) {
-  const isTodoWrite = path.indexOf("/api/todos") === 0 && options.method && options.method !== "GET";
+  const isTodoWrite = (path.indexOf("/api/todos") === 0 || path.indexOf("/api/dept-tasks") === 0) && options.method && options.method !== "GET";
   if (isTodoWrite) { todoWrites.busy += 1; todoWrites.last = Date.now(); }
   try {
     const token = await getApiToken();
@@ -5824,8 +5825,6 @@ export var PEOPLE_CHANGES_TILES = [
 export var PEOPLE_FINANCE_TILES = [
   { id: "expenses", label: "Expenses", Icon: BsCoin },
   { id: "financereceipts", label: "Receipts", Icon: Receipt },
-  { id: "invoices", label: "Invoices", Icon: BsFileText },
-  { id: "credits", label: "Credits", Icon: BsFileText },
   { id: "budget", label: "Budget" }
 ];
 
@@ -8420,6 +8419,7 @@ function ReservoirTeam({ auth }) {
     voiceSet({ key, home: voiceHome, screenId: screen, note: "" });
   }, [screen, voiceKey && voiceKey.join("/")]);
   const [todoList, setTodoList] = useState([]);
+  const [finTasks, setFinTasks] = useState([]);
   const [todoEditor, setTodoEditor] = useState(null);
   const [todoDefaults, setTodoDefaults] = useState({});
   const [todoHome, setTodoHome] = useState(0);
@@ -8784,7 +8784,7 @@ function ReservoirTeam({ auth }) {
   }, [auth.signedIn]);
   useEffect(() => {
     if (auth.signedIn) loadFleet();
-    if (auth.signedIn && !PREVIEW_BYPASS_AUTH && liveTick > 0 && todoWrites.busy === 0 && Date.now() - todoWrites.last > 2000) loadTodos(true);
+    if (auth.signedIn && !PREVIEW_BYPASS_AUTH && liveTick > 0 && todoWrites.busy === 0 && Date.now() - todoWrites.last > 2000) { loadTodos(true); if (ACCESS.senior) loadFin(true); }
   }, [liveTick]);
   const setFleet = (change) => {
     const prev = fleetRef.current;
@@ -8821,6 +8821,13 @@ function ReservoirTeam({ auth }) {
     const gone = new Set(r && r.removed || []);
     setPartners((list) => [...list.filter((p) => !gone.has(p.id) && !extra.some((e) => e.id === p.id)), ...extra]);
   }).catch((e) => console.error("Partners load failed", e));
+  const finSig = useRef("");
+  const loadFin = (live) => workerApi("/api/dept-tasks/finance").then((r) => {
+    const sig = JSON.stringify(r && r.items || []);
+    if (live && sig === finSig.current) return;
+    finSig.current = sig;
+    setFinTasks((r && r.items) || []);
+  }).catch((e) => console.error("Finance tasks load failed", e));
   const todoSig = useRef("");
   const loadTodos = (live) => todosLoad().then((r) => {
     const sig = JSON.stringify(r || {});
@@ -8874,7 +8881,7 @@ function ReservoirTeam({ auth }) {
   }).catch((e) => console.error("Tasks load failed", e));
   useEffect(() => {
     if (auth.signedIn && ACCESS.senior && !PREVIEW_BYPASS_AUTH) { loadSecrets(); loadPartners(); }
-    if (auth.signedIn && !PREVIEW_BYPASS_AUTH) loadTodos();
+    if (auth.signedIn && !PREVIEW_BYPASS_AUTH) { loadTodos(); if (ACCESS.senior) loadFin(); }
   }, []);
   // While the Task List is on screen, read it again every few seconds so changes made by someone else show up straight away.
   useEffect(() => {
@@ -9472,7 +9479,6 @@ function ReservoirTeam({ auth }) {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
     const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
-    if ((id === "invoices" || id === "credits") && ACCESS.developer) { setScreen(id); return; }
     if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
     if (id === "expenses" && ACCESS.developer && screen === "payfin") { setScreen("expenses"); return; }
     if (!open) return;
@@ -9551,7 +9557,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === "files" ? "files" : screen === "support" ? "support" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives", "xeropayslips"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["financereceipts", "invoices", "credits", "invoicesphone", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" || screen === "teamtimesheets" || screen === "leaverequests" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
+  const footerActive = screen === "files" ? "files" : screen === "support" ? "support" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives", "xeropayslips"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["financereceipts", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" || screen === "teamtimesheets" || screen === "leaverequests" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -9633,6 +9639,61 @@ function ReservoirTeam({ auth }) {
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
+  // Finance tasks: kept by the Finance dashboard in their own store. Same behaviour as the Task List (repeats, untick, archive).
+  const finPut = (id, body) => workerApi(`/api/dept-tasks/finance/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error("Finance task save failed", e); loadFin(); });
+  const finBody = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
+  const finNewId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const saveFin = (data, id) => {
+    if (!id) {
+      const made = { id: finNewId(), ...data, group: "Finance", done: false, by: SIGNED_IN_AS, created: todayISO() };
+      setFinTasks((list) => [made, ...list]);
+      if (!PREVIEW_BYPASS_AUTH) finPut(made.id, finBody(made));
+    } else {
+      const old = finTasks.find((x) => x.id === id);
+      setFinTasks((list) => list.map((x) => x.id === id ? { ...x, ...data } : x));
+      if (!PREVIEW_BYPASS_AUTH && old) finPut(id, finBody({ ...old, ...data }));
+    }
+  };
+  const toggleFin = (id) => {
+    const old = finTasks.find((x) => x.id === id);
+    if (old && old.done && old.repeat && old.repeat.type) return;
+    let next = null;
+    if (old && !old.done && old.repeat && old.repeat.type) {
+      const nd = todoNextDue(old.repeat, old.due);
+      if (!finTasks.some((x) => !x.done && x.id !== id && x.title === old.title && x.assignedTo === old.assignedTo && x.due === nd)) next = { ...old, id: finNewId(), due: nd, done: false, by: SIGNED_IN_AS, created: todayISO() };
+    }
+    setFinTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : todayISO() } : x); return next ? [next, ...l] : l; });
+    if (!PREVIEW_BYPASS_AUTH) {
+      if (next) finPut(next.id, finBody(next));
+      if (old) finPut(id, { done: !old.done });
+    }
+  };
+  const untickFin = (id) => {
+    const old = finTasks.find((x) => x.id === id);
+    if (!old || !old.done) return;
+    let drop = null;
+    if (old.repeat && old.repeat.type) {
+      const nd = todoNextDue(old.repeat, old.due);
+      drop = finTasks.find((x) => !x.done && x.id !== id && x.title === old.title && x.due === nd) || null;
+    }
+    setFinTasks((list) => list.filter((x) => !drop || x.id !== drop.id).map((x) => x.id === id ? { ...x, done: false, doneBy: "", doneOn: "" } : x));
+    if (!PREVIEW_BYPASS_AUTH) {
+      finPut(id, { done: false });
+      if (drop) workerApi(`/api/dept-tasks/finance/items/${encodeURIComponent(drop.id)}`, { method: "DELETE" }).catch((e) => { console.error("Finance task save failed", e); loadFin(); });
+    }
+  };
+  const archiveFin = (id) => {
+    setFinTasks((list) => list.filter((x) => x.id !== id));
+    if (!PREVIEW_BYPASS_AUTH) finPut(id, { archive: true });
+  };
+  // The Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), in front of its name.
+  const finLabelled = finTasks.map((t) => {
+    if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
+    const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
+    let tot = 0;
+    expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (expenseAmounts[key] != null ? expenseAmounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
+    return { ...t, label: `$${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Expense Transfer` };
+  });
   const payfinCounts = {
     teambank: requests.filter((r) => r.kind === "detailschange" && r.section === "bank" && r.status === "new").length,
     teamsuper: requests.filter((r) => r.kind === "detailschange" && r.section === "super" && r.status === "new").length,
@@ -9678,10 +9739,6 @@ function ReservoirTeam({ auth }) {
       setHomeScreen(screen);
       onMenuTile(id);
     } });
-  } else if (screen === "invoices" && ACCESS.developer) {
-    view = jsx(PF.InvoicesScreen, { onBack: goHome });
-  } else if (screen === "credits" && ACCESS.developer) {
-    view = jsx(PF.CreditsScreen, { onBack: goHome });
   } else if (screen === "financeeom" && ACCESS.developer) {
     view = jsx(PF.EomScreen, { onBack: goHome });
   } else if (screen === "financereceipts" && ACCESS.developer) {
@@ -10060,7 +10117,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "support" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { people: staff.map((x) => x.name), tasks: todoList.filter((t) => String(t.group || "").trim().toLowerCase() === "finance"), group: (todoList.find((t) => String(t.group || "").trim().toLowerCase() === "finance") || {}).group || "Finance", onToggle: toggleTodo, onUntick: untickTodo, onEdit: (id, data) => saveTodo(data, id), onDelete: (id) => { setTodoList((list) => list.filter((x) => x.id !== id)); if (!PREVIEW_BYPASS_AUTH) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "DELETE" }).catch((e) => { console.error("Action item delete failed", e); loadTodos(); }); }, onAdd: (title, due) => saveTodo({ title, note: "", assignedTo: "", group: (todoList.find((t) => String(t.group || "").trim().toLowerCase() === "finance") || {}).group || "Finance", due: due || "", repeat: null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { people: staff.map((x) => x.name), tasks: finLabelled, group: "Finance", onToggle: toggleFin, onUntick: untickFin, onEdit: (id, data) => saveFin(data, id), onArchive: archiveFin, onAdd: (d) => saveFin({ title: d.title, note: d.note || "", assignedTo: d.assignedTo || "", due: d.due || "", repeat: d.repeat || null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {

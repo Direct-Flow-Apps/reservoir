@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.13-v2
+// sinajee-PayrollFinance-2026.12.13-v3
+// log sinajee-PayrollFinance-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
 // log sinajee-PayrollFinance-2026.12.13-v2: changed
 // log sinajee-PayrollFinance-2026.12.13-v1: Sandbox merge: live's optional expense End Date added to the new Expenses screen and the add and edit form
 // log sinajee-PayrollFinance-2026.12.09-v1: Invoices history back to invoices only, credits stay in their own tile
@@ -1174,43 +1175,6 @@ function AddReimbursement({ onBack, onAdded }) {
 }
 
 // Finance, Receipts. The reimbursement inbox for the directors. Processed sends the receipt to Xero as a bill and the count on the People home returns to zero.
-// The invoice pickup history, grouped by Melbourne day, newest day first.
-function invDays(rows) {
-  const out = [];
-  for (const r of rows) {
-    const d = new Date(String(r.at).replace(" ", "T") + "Z");
-    const key = d.toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
-    let g = out.find((x) => x.key === key);
-    if (!g) { g = { key, weekday: d.toLocaleDateString("en-AU", { timeZone: "Australia/Melbourne", weekday: "long" }), date: d.toLocaleDateString("en-AU", { timeZone: "Australia/Melbourne", day: "numeric", month: "long" }), rows: [] }; out.push(g); }
-    g.rows.push(r);
-  }
-  for (const g of out) g.rows.sort((a, b) => String(a.supplier).localeCompare(String(b.supplier), void 0, { sensitivity: "base", numeric: true }) || String(a.number).localeCompare(String(b.number), void 0, { numeric: true }));
-  return out;
-}
-
-// One supplier invoice line in the Invoices history: supplier and invoice number on the left, the time it went through on the right. Only successful lines are listed.
-function RxDInvRow({ r, first }) {
-  const name = `${r.supplier} ${r.number || "No invoice number"}${r.manual ? " (Manual)" : ""}`;
-  const title = jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: name });
-  const side = jsx("span", { style: { fontSize: 12, color: RXD.ink, flexShrink: 0 }, children: new Date(String(r.at).replace(" ", "T") + "Z").toLocaleTimeString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s/g, "").toLowerCase() });
-  return jsx("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: `${RXD_GAP}px 0`, minHeight: 52, boxSizing: "border-box" }, children: [title, side] }) });
-}
-
-// Finance, Invoices, history only: the successful invoices by day. A failed email is not listed here, it waits in the Accounts inbox with a Weir Sweep note giving the reason.
-function InvoicesScreen({ onBack, credits, top, reload }) {
-  const [hist, setHist] = useState(null);
-  const isCr = (r) => /^Credit /i.test(String(r.number || ""));
-  const pick = (list) => (list || []).filter((r) => !!credits === isCr(r));
-  const loadHist = () => profileApi("/api/invoices/history").then((j) => setHist({ done: pick(j && j.done) })).catch(() => setHist((h) => h || { done: [] }));
-  useEffect(() => { loadHist(); }, [reload]);
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
-  return jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs(RxDPage, { onBack, headline: credits ? "Credit\n*Notes*" : "Uploaded\n*Invoices*", children: [
-    top || null,
-    ...(hist && hist.done.length ? invDays(hist.done).map((d) => jsx(RxDCard, { label: "Successful", headline: `${d.weekday} *${d.date}*`, children: jsx("div", { style: body, children: d.rows.map((r, i) => jsx(RxDInvRow, { r, first: i === 0 }, r.id)) }) }, d.key)) : [jsx(RxDCard, { label: "History", headline: credits ? "No *Credits* Yet" : "No *Invoices* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: hist ? "Nothing has gone through yet" : "Reading history" }) }, "none")])
-  ] }) });
-}
-
-// Finance, Credits, a manual test. One press does the next Samios credit note email waiting in the Accounts mailbox and shows what Xero said. Credit notes are never done automatically.
 function EomScreen({ onBack }) {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -1287,38 +1251,6 @@ function EomScreen({ onBack }) {
     r && r.ok && r.notOnStatement && r.notOnStatement.length > 0 && jsx(RxDCard, { label: "Xero", headline: "Not on *Statement*", ruleColor: DANGER_RED, accentColor: DANGER_RED, children: jsx("div", { style: body, children: r.notOnStatement.map((x, k) => row(`${tag(x)}${x.date ? `  ${dots(x.date)}` : ""}`, money(x.total), k)) }) }),
     done.length > 0 && jsx(RxDCard, { label: "Statement", headline: "*Matched*", children: jsx("div", { style: { ...body, textDecoration: "line-through" }, children: done.map((x, k) => row(`${tag(x)}  ${dots(x.date)}`, money(x.amount), k)) }) })
   ] });
-}
-
-function CreditsScreen({ onBack }) {
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState(null);
-  const [reload, setReload] = useState(0);
-  const run = () => {
-    if (busy) return;
-    setBusy(true);
-    setRes(null);
-    profileApi("/api/invoices/mailbox?credits=1", { method: "POST" })
-      .then((j) => setRes(j || { ok: false, error: "No answer." }))
-      .catch((e) => setRes({ ok: false, error: String(e && e.message || "That did not go through.").slice(0, 300) }))
-      .then(() => { setBusy(false); setReload((n) => n + 1); });
-  };
-  const lines = [];
-  if (res) {
-    if (res.ok === false || res.error) lines.push(String(res.error || res.detail || "It did not go through."));
-    else if (res.found === false) lines.push("No credit note emails are waiting.");
-    else {
-      if (res.subject) lines.push(res.subject);
-      (res.items || []).forEach((it) => lines.push(`${it.number || it.file}: Xero ${it.xero || "no answer"}${it.xeroNote ? `. ${it.xeroNote}` : ""}`));
-      if (res.archived) lines.push(`Email ${res.archived}.`);
-      if (res.failed) lines.push(res.failed);
-    }
-  }
-  const bad = !!res && (res.ok === false || !!res.error || !!res.failed || (res.items || []).some((it) => it.xero === "failed"));
-  const top = jsxs(Fragment, { children: [
-    jsx(RxDCard, { label: "Test", headline: busy ? "Running" : "Do Next *Credit*", corner: jsx(RxDSend, { onClick: run, disabled: busy, aria: "Do the next credit note email" }), children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, color: RXD.grey, lineHeight: 1.3 }, children: "One credit note email per press." }) }),
-    res && jsx(RxDCard, { label: "Result", headline: bad ? "Needs *Attention*" : "*Done*", ruleColor: bad ? DANGER_RED : void 0, accentColor: bad ? DANGER_RED : void 0, children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, color: bad ? DANGER_RED : RXD.ink, lineHeight: 1.3, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }, children: lines.map((t, i) => jsx("div", { children: t }, i)) }) }, "res")
-  ] });
-  return jsx(InvoicesScreen, { onBack, credits: true, top, reload });
 }
 
 // Finance, Receipts, in the DFP block style. Reimbursement requests waiting for the office: one card each with the view, decline and delete tiles and the send plane for Processed, then the history.
@@ -1404,7 +1336,7 @@ function TeamPayslipsScreen({ onBack }) {
   ] });
 }
 
-  return { CreditsScreen, EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, InvoicesScreen, TeamPayslipsScreen, TeamTimesheets };
+  return { EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, TeamPayslipsScreen, TeamTimesheets };
 }
 
 var RSV_SHARED_PAYFIN = { get ACCESS() { return ACCESS; }, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_TEXT, CHECKBOX, ChevronsLeft, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, Fragment, ICON, IconButton, InfoRow, LIFT_SHADOW, L_Check, L_ChevronRight, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PEOPLE_FINANCE_TILES, PREVIEW_BYPASS_AUTH, PayslipA4, PayslipList, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDGrid, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, get SEED_USER_NAME() { return SEED_USER_NAME; }, get SIGNED_IN_AS() { return SIGNED_IN_AS; }, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, get VIEW_AS() { return VIEW_AS; }, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, expIso, expenseDates, expenseWeeks, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, loadJsPDF, loadPayslip, makePayslipPdf, openReceipt, parseISO, payslipFileName, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, staffShown, to12, todayISO, useDesktop, useEffect, useLandscape, useReceiptFiles, useRef, useState, useXeroStaff, xeroHours };

@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.13-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.13-w2";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8412,6 +8412,7 @@ async function todosTable(env) {
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN kind TEXT").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_by TEXT").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_on TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN archived INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
 }
 async function todosRoutes(request, env, user, url) {
   const m = url.pathname.match(/^\/api\/todos(?:\/(items|workspaces)\/([^/]{1,80}))?$/);
@@ -8421,11 +8422,11 @@ async function todosRoutes(request, env, user, url) {
   const senior = user.tier === "T1" || user.tier === "T2";
   const firstOf = (n) => String(n || "").trim().split(/\s+/)[0];
   if (request.method === "GET" && !m[1]) {
-    await env.DB.prepare("DELETE FROM todo_items WHERE done = 1 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
+    await env.DB.prepare("DELETE FROM todo_items WHERE done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
     const ws = ((await env.DB.prepare("SELECT name, members FROM todo_workspaces ORDER BY name COLLATE NOCASE").all()).results) || [];
     const workspaces = {};
     for (const w of ws) { let a = []; try { a = JSON.parse(w.members || "[]"); } catch (e) { a = []; } workspaces[w.name] = a; }
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM todo_items ORDER BY created DESC, rowid DESC").all()).results) || [];
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM todo_items WHERE archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
     const items = rows.filter((r) => {
       if (senior) return true;
       const mine = firstOf(r.assigned_to) === me || r.by_name === me;
@@ -8461,7 +8462,7 @@ async function todosRoutes(request, env, user, url) {
   if (request.method === "DELETE" && m[1] === "workspaces") {
     if (!senior) return reply(env, 403, { error: "forbidden" });
     const name = decodeURIComponent(m[2]).trim().slice(0, 50);
-    const openCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_items WHERE ws = ? AND done = 0").bind(name).first();
+    const openCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_items WHERE ws = ? AND done = 0 AND archived = 0").bind(name).first();
     if (openCount && openCount.n > 0) return reply(env, 409, { error: "The workspace still has open action items" });
     await env.DB.prepare("DELETE FROM todo_items WHERE ws = ? AND done = 1").bind(name).run();
     await env.DB.prepare("DELETE FROM todo_workspaces WHERE name = ?").bind(name).run();
@@ -8486,6 +8487,7 @@ async function todosRoutes(request, env, user, url) {
     const now = new Date().toISOString();
     if (cur) {
       const mineItem = firstOf(cur.assigned_to) === me || cur.by_name === me;
+      if (senior && b.archive === true) { await env.DB.prepare("UPDATE todo_items SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
       if (senior && b.title != null) {
         const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
         await env.DB.prepare("UPDATE todo_items SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
@@ -8501,6 +8503,65 @@ async function todosRoutes(request, env, user, url) {
     return reply(env, 200, { ok: true });
   }
   return reply(env, 405, { error: "method not allowed" });
+}
+// Finance tasks live in their own table, owned by the Finance dashboard, not in the Reservoir Task List. The first time the list is read, the Finance tasks (open, done and archived, repeats and history) are copied across from the Task List and the Finance workspace is removed from it.
+let deptTasksReady = false;
+async function deptTasksTable(env) {
+  if (deptTasksReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dept_tasks (id TEXT PRIMARY KEY, dept TEXT NOT NULL, title TEXT NOT NULL, note TEXT, assigned_to TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT, done_by TEXT, done_on TEXT, archived INTEGER NOT NULL DEFAULT 0)").run();
+  await todosTable(env);
+  const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM dept_tasks WHERE dept = 'finance'").first();
+  if (!have || !have.n) {
+    const old = await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_items WHERE lower(trim(ws)) = 'finance'").first();
+    if (old && old.n) {
+      await env.DB.batch([
+        env.DB.prepare("INSERT OR IGNORE INTO dept_tasks (id, dept, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived) SELECT id, 'finance', title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived FROM todo_items WHERE lower(trim(ws)) = 'finance'"),
+        env.DB.prepare("DELETE FROM todo_items WHERE lower(trim(ws)) = 'finance' AND id IN (SELECT id FROM dept_tasks WHERE dept = 'finance')"),
+        env.DB.prepare("DELETE FROM todo_workspaces WHERE lower(trim(name)) = 'finance'")
+      ]);
+    }
+  }
+  deptTasksReady = true;
+}
+async function deptTasksRoutes(request, env, user, url) {
+  const m = url.pathname.match(/^\/api\/dept-tasks\/finance(?:\/items\/([^/]{1,80}))?$/);
+  if (!m) return null;
+  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  await deptTasksTable(env);
+  const me = String(user.name || "").trim().split(/\s+/)[0];
+  const now = new Date().toISOString();
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+  if (request.method === "GET" && !m[1]) {
+    await env.DB.prepare("DELETE FROM dept_tasks WHERE dept = 'finance' AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on FROM dept_tasks WHERE dept = 'finance' AND archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: "Finance", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "" }; });
+    return reply(env, 200, { items, worker: WORKER_BUILD });
+  }
+  if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
+  const id = m[1];
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM dept_tasks WHERE id = ? AND dept = 'finance'").bind(id).run();
+    return reply(env, 200, { ok: true });
+  }
+  if (request.method !== "PUT") return reply(env, 405, { error: "method not allowed" });
+  let b; try { b = await request.json(); } catch (e) { b = null; }
+  if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
+  const cur = await env.DB.prepare("SELECT id FROM dept_tasks WHERE id = ? AND dept = 'finance'").bind(id).first();
+  const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
+  const ord = Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0)));
+  if (cur) {
+    if (b.archive === true) { await env.DB.prepare("UPDATE dept_tasks SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
+    if (b.title != null) {
+      await env.DB.prepare("UPDATE dept_tasks SET title = ?, note = ?, assigned_to = ?, due = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), rp, ord, now, id).run();
+      return reply(env, 200, { ok: true });
+    }
+    await env.DB.prepare("UPDATE dept_tasks SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? today : null, now, id).run();
+    return reply(env, 200, { ok: true });
+  }
+  const title = String(b.title || "").trim().slice(0, 60);
+  if (!title) return reply(env, 400, { error: "A title is needed" });
+  await env.DB.prepare("INSERT INTO dept_tasks (id, dept, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at) VALUES (?, 'finance', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
+  return reply(env, 200, { ok: true });
 }
 async function noticesTable(env) {
   if (noticesReady) return;
@@ -8849,7 +8910,7 @@ async function dailyOpsAlert(env) {
   const today = melbourneDay();
   const sent = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'alert.dailyops'").first();
   if (sent && sent.value === today) return;
-  const rows = ((await env.DB.prepare("SELECT done, due FROM todo_items WHERE ws = 'Daily Operations' AND due <> '' AND due <= ?").bind(today).all()).results) || [];
+  const rows = ((await env.DB.prepare("SELECT done, due FROM todo_items WHERE ws = 'Daily Operations' AND archived = 0 AND due <> '' AND due <= ?").bind(today).all()).results) || [];
   const todays = rows.filter((r) => r.done !== 1 || r.due === today);
   const left = todays.filter((r) => r.done !== 1).length;
   if (!left) return;
@@ -9771,6 +9832,7 @@ async function supportRoutes(request, env, user, url) {
         asOf: todayS,
         suppliers: { galvins: sup(/galvin/i), samios: sup(/samios/i), burnetts: sup(/burnett/i) },
         bills: {
+          total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
           overdue: sum(open.filter((i) => due(i) < todayS), owed),
           today: sum(open.filter((i) => due(i) === todayS), owed),
           week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd), owed),
@@ -10584,19 +10646,11 @@ async function invRebuildHistory(env, budgetMs) {
   } catch (e) { console.log("history rebuild failed", String(e && e.message || e)); }
 }
 // What the Uploaded Invoices screen shows: the successful invoices and credits only. A failure is a note on its email in Weir, not a line here.
-async function invHistoryList(env) {
-  await invOneTimeClear(env);
-  await invRebuildHistory(env, 15000);
-  await invHistoryTidy(env);
-  const rows = ((await env.DB.prepare("SELECT id, supplier, number, status, detail, at, retried, manual FROM invoice_history ORDER BY at DESC, id DESC LIMIT 300").all()).results) || [];
-  const out = (r) => ({ id: r.id, supplier: r.supplier, number: r.number, detail: r.detail || "", at: r.at, retried: !!r.retried, manual: !!r.manual || r.detail === "Rectified" });
-  return { done: rows.filter((r) => r.status === "done").map(out) };
-}
-// Successful invoices are kept for the current month and the one before it, so November goes on 1 January. Old unsuccessful lines from before the Weir note are removed.
+// Successful invoices are kept for three months (the current month and the two before it), so October goes on 1 January. Old unsuccessful lines from before the Weir note are removed.
 async function invHistoryTidy(env) {
   await invHistoryTable(env);
   await env.DB.prepare("DELETE FROM invoice_history WHERE status = 'error'").run();
-  await env.DB.prepare("DELETE FROM invoice_history WHERE status = 'done' AND month < strftime('%Y-%m', 'now', '+11 hours', 'start of month', '-1 month')").run();
+  await env.DB.prepare("DELETE FROM invoice_history WHERE status = 'done' AND month < strftime('%Y-%m', 'now', '+11 hours', 'start of month', '-2 month')").run();
 }
 async function invFolderId(env, addr) {
   if (invFolderCache) return invFolderCache;
@@ -11465,6 +11519,8 @@ export default {
     if (partnersReply) return partnersReply;
     const todosReply = await todosRoutes(request, env, user, url);
     if (todosReply) return todosReply;
+    const deptTasksReply = await deptTasksRoutes(request, env, user, url);
+    if (deptTasksReply) return deptTasksReply;
     const noticesReply = await noticesRoutes(request, env, user, url);
     if (noticesReply) return noticesReply;
     const accessReply = await accessRoutes(request, env, user, url);
@@ -13078,92 +13134,6 @@ export default {
         return reply(env, 200, { ok: true });
       } catch (e) {
         return reply(env, 502, { error: "delete failed" });
-      }
-    }
-
-    if (url.pathname === "/api/invoices/mailbox" && request.method === "POST") {
-      // Do the next waiting supplier email in the Accounts mailbox: first the Weir Sweep folder, then the inbox (A to Z by supplier). One email per press.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      if (!env.AROFLO_BILLS_EMAIL) return reply(env, 501, { error: "not set", detail: "AROFLO_BILLS_EMAIL is not set on the Worker" });
-      try {
-        const box = MAILBOXES.find((x) => x.id === "accounts");
-        const addr = mailAddress(env, box);
-        await settingsTable(env);
-        await invHistoryTable(env);
-        await invOneTimeClear(env);
-        let credits = 0;
-        let lastErr = "";
-        const creditsOnly = url.searchParams.get("credits") === "1";
-        const folderId = await invFolderId(env, addr);
-        if (folderId) {
-          const fh = await invFolderHits(env, addr, folderId, creditsOnly);
-          if (fh.err) lastErr = fh.err;
-          for (const { m, rule } of fh.hits) {
-            if (!(await invClaim(env, "invmail.claim." + invHash(m.internetMessageId || m.id)))) continue;
-            const r = await invProcessHit(env, user, addr, rule, m, true);
-            if (!r) continue;
-            if (r.lastErr) { lastErr = r.lastErr; continue; }
-            if (r.credit) { credits++; continue; }
-            return reply(env, 200, { ...r, credits });
-          }
-        }
-        for (const rule of invRulesSorted()) {
-          // A rule matches one exact sender address, or any address on a sender domain (Samios branches each have their own).
-          const f = `receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true${rule.from ? ` and from/emailAddress/address eq '${rule.from}'` : ""}`;
-          const r = await mailGraph(env, addr, `/mailFolders/inbox/messages?$top=${rule.fromDomain ? 50 : 25}&$select=subject,receivedDateTime,categories,from,internetMessageId&$filter=${encodeURIComponent(f)}&$orderby=receivedDateTime desc`);
-          if (!r.ok) { lastErr = mailWhy(r); continue; }
-          const dom = rule.fromDomain ? "@" + rule.fromDomain.toLowerCase() : "";
-          const hits = ((r.json && r.json.value) || []).filter((m) => (!dom || String((m.from && m.from.emailAddress && m.from.emailAddress.address) || "").toLowerCase().endsWith(dom)) && [rule.subject, "credit note"].some((t) => String(m.subject || "").toLowerCase().includes(t.toLowerCase()))).slice(0, 10);
-          for (const hit of hits) {
-            if (creditsOnly && !invIsCreditMail(hit, rule)) continue;
-            if ((hit.categories || []).some((c) => String(c).toLowerCase() === "credit")) { credits++; continue; }
-            // An email tagged ERROR! waits for Retry in Reservoir.
-            if ((hit.categories || []).some((c) => String(c).toLowerCase() === "error!")) continue;
-            const res = await invProcessHit(env, user, addr, rule, hit, false);
-            if (!res) continue;
-            if (res.lastErr) { lastErr = res.lastErr; continue; }
-            if (res.credit) { credits++; continue; }
-            return reply(env, 200, { ...res, credits });
-          }
-        }
-        if (lastErr) return reply(env, 200, { ok: false, error: lastErr });
-        return reply(env, 200, { ok: true, found: false, credits });
-      } catch (e) {
-        return reply(env, 502, { error: "mailbox failed", detail: String(e.message || "").slice(0, 200) });
-      }
-    }
-
-    if (url.pathname === "/api/invoices/history" && request.method === "GET") {
-      // What the mailbox pickup has done. Successes for this month and last, errors until they are cleared.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      return reply(env, 200, await invHistoryList(env));
-    }
-    const ih = url.pathname.match(/^\/api\/invoices\/history\/(\d{1,12})$/);
-    if (ih && request.method === "DELETE") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      await invHistoryTable(env);
-      await env.DB.prepare("DELETE FROM invoice_history WHERE id = ?").bind(Number(ih[1])).run();
-      return reply(env, 200, { ok: true });
-    }
-
-    const inv = url.pathname.match(/^\/api\/invoices\/(xero|aroflo)$/);
-    if (inv && request.method === "POST") {
-      // Invoices dropped on the desktop screen go out as one email each, so the destination inbox makes one draft per file.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
-      const varName = inv[1] === "xero" ? "XERO_BILLS_EMAIL" : "AROFLO_BILLS_EMAIL";
-      const to = env[varName];
-      if (!to) return reply(env, 501, { error: "not set", detail: `${varName} is not set on the Worker` });
-      try {
-        const body = await request.json();
-        const list = Array.isArray(body && body.files) ? body.files : [];
-        if (!list.length || list.length > 10) return reply(env, 400, { error: "bad request", detail: "1 to 10 files" });
-        for (const f of list) if (!f || !f.data || Math.floor(String(f.data).length * 0.75) > MAX_EMAIL) return reply(env, 413, { error: "too large", detail: `${(f && f.name) || "file"} is over 3.5 MB` });
-        for (const f of list) await mailAttachment(env, user, to, String(f.name || "invoice.pdf").slice(0, 150), String(f.type || "application/pdf"), String(f.data));
-        return reply(env, 200, { ok: true, sent: list.length });
-      } catch (e) {
-        return reply(env, 502, { error: "send failed", detail: String(e.message || "").slice(0, 200) });
       }
     }
 

@@ -1,12 +1,13 @@
-// sinajee-Support-2026.12.08-v2
+// sinajee-Support-2026.12.13-v1
+// log sinajee-Support-2026.12.13-v1: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
 import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
-import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Trash2 as L_Trash, Gauge as L_Gauge } from "lucide-react";
+import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Archive as L_Archive, Gauge as L_Gauge } from "lucide-react";
 
-import { LayoutDashboard as L_Dash, Receipt as L_Rc, Banknote as L_Bn, Hourglass as L_Hg, Wallet as L_Wl } from "lucide-react";
+import { LayoutDashboard as L_Dash, Hourglass as L_Hg, Wallet as L_Wl } from "lucide-react";
 
 const SX_PATHS = {"cogs": "<path d=\"M14.14 9.81L15.37 10.74L14.73 12.27L13.21 12.06L12.06 13.21L12.27 14.73L10.74 15.37L9.81 14.14L8.19 14.14L7.26 15.37L5.73 14.73L5.94 13.21L4.79 12.06L3.27 12.27L2.63 10.74L3.86 9.81L3.86 8.19L2.63 7.26L3.27 5.73L4.79 5.94L5.94 4.79L5.73 3.27L7.26 2.63L8.19 3.86L9.81 3.86L10.74 2.63L12.27 3.27L12.06 4.79L13.21 5.94L14.73 5.73L15.37 7.26L14.14 8.19Z\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"M20.62 16.09L21.74 16.43L21.74 17.97L20.62 18.31L19.88 19.61L20.13 20.74L18.80 21.51L17.95 20.72L16.45 20.72L15.60 21.51L14.27 20.74L14.52 19.61L13.78 18.31L12.66 17.97L12.66 16.43L13.78 16.09L14.52 14.79L14.27 13.66L15.60 12.89L16.45 13.68L17.95 13.68L18.80 12.89L20.13 13.66L19.88 14.79Z\"/><circle cx=\"17.2\" cy=\"17.2\" r=\"1.3\"/>", "headset": "<path d=\"M4 14v-2a8 8 0 0 1 16 0v2\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><path d=\"M19 20c0 1.5-1.5 2-4 2h-2\"/>", "more": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
 const SX_RIBBON = `
@@ -82,7 +83,6 @@ const SX_CSS = `
 .sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;padding-top:6px}
 .sx .welcome-date .sx-icon{width:17px;height:17px}
 .sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.sx .shortcuts.eight{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;background:linear-gradient(150deg,#44454a,#26272c 80%);border:1px solid #46474d;border-radius:var(--r-tile);box-shadow:0 5px 10px #0004;padding:8px 3px;font-size:14px;text-align:center}
 .sx .tile svg{width:32px;height:32px;color:var(--accent)}
 .sx .tile.blank{background:linear-gradient(150deg,#3a3b40,#222328 80%)}
@@ -115,8 +115,6 @@ const SX_CSS = `
 .sx .tasks .card-heading{justify-content:space-between}
 .sx .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid #5b5c63;color:var(--accent);flex:none}
 .sx .xplus svg{width:14px;height:14px}
-.sx .xtaskadd{display:grid;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #404145}
-.sx .xtaskadd .xrow{display:flex;justify-content:flex-end;gap:10px}
 .sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
 .sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
@@ -135,9 +133,8 @@ const SX_CSS = `
 .sx .xtedit .xdate .xdico{width:14px;height:14px;margin-top:-7px;right:10px}
 .sx .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sx .xtedit .xbtn{font-size:12px}
-.sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:4px}
+.sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
 .sx .xtasklist .xedit{padding:8px 0;border-top:1px solid #404145}
-.sx .xtasklist .xedit .xtaskadd{margin:0;padding:0;border:0}
 .sx .xtask .xchk svg{width:14px;height:14px}
 .sx .xtasklist .update-row strong{font-size:12px}
 .sx .xtasklist .update-row small{font-size:10px}
@@ -276,7 +273,7 @@ const SX_CSS = `
 .sx .xer b{font-weight:400;font-size:14px;color:var(--accent);line-height:1.1;text-align:right}
 .sx .xseg{display:flex;gap:2px;height:16px}
 .sx .xseg i{flex:1;border-radius:2px;background:#ffffff14}
-.sx .xseg i.on{background:var(--accent)}
+.sx .xseg i.on{background:#a8ce38}
 .sx .xrws{display:flex;flex-direction:column;gap:6px}
 .sx .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
 .sx .xln span{font-size:14px}
@@ -367,9 +364,8 @@ const SX_CSS = `
 .sx .xsubmit small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .sx .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
 .sx .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
-.sx .xbtn.xdel{width:40px;color:#e5484d;border-color:#e5484d;display:inline-flex;align-items:center;justify-content:center}
+.sx .xbtn.xdel{width:40px;display:inline-flex;align-items:center;justify-content:center}
 .sx .xbtn.xdel .sx-icon{width:18px;height:18px}
-.sx .xbtn.xdelgo{background:#e5484d;border-color:#e5484d;color:#fff}
 .sx .xdlgbox p{font-size:14px;color:var(--muted)}
 .sx .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
 .sx .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
@@ -401,7 +397,7 @@ const SX_CSS = `
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
 .sx .desktop-secondary{margin-top:12px}
 .sx .welcome{min-height:0;flex-wrap:wrap;padding:14px}
-.sx .shortcuts,.sx .shortcuts.eight{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sx .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sx .tile{min-height:92px;padding:8px 6px;text-align:center}
 .sx .tile.blank{display:none}
 .sx .resources-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -485,7 +481,7 @@ const card = (title, iconName, children, key, extra) => jsxs("section", { classN
 ] }, key || title);
 
 // Payroll and Finance home tiles: id (the existing screen it opens), label, icon, small line.
-const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["invoices", "Invoices", L_FileText, "Supplier"], ["credits", "Credits", L_FileMinus, "Supplier"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
+const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["financeeom", "EOM", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, focusApi }) {
@@ -496,12 +492,12 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     let live = true;
     const load = () => profileApi("/api/support/finstats").then((j) => { if (live) setFin(j && j.ok ? j : { ok: false }); }).catch(() => { if (live) setFin({ ok: false }); });
     load();
-    const t = setInterval(load, 300000);
+    const t = setInterval(load, 1800000);
     return () => { live = false; clearInterval(t); };
   }, [payfin]);
   const [focus, setFocus] = useState("today");
   const [taskAdd, setTaskAdd] = useState(false);
-  const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "" });
+  const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
   const [editOrig, setEditOrig] = useState(null);
   const [editId, setEditId] = useState(null);
   const [delAsk, setDelAsk] = useState(false);
@@ -739,36 +735,23 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.due === tdy));
   const doneToday = fDoneToday.length > 0;
   const startEdit = (t) => { setTaskAdd(false); setEditId(t.id); setEditOrig(t.repeat || null); setNt({ title: t.title, due: t.due || "", note: t.note || "", rep: t.repeat && t.repeat.type ? t.repeat.type : "", who: t.assignedTo || "" }); };
-  const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "" }); };
+  const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); };
   const addTask = () => {
     const title = nt.title.trim();
     if (!title) return;
-    if (editId) {
-      const dd = nt.due ? parseISO(nt.due) : null;
-      const o = editOrig || {};
-      const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : nt.rep === "monthly" ? { type: "monthly", dom: o.type === "monthly" ? o.dom : dd ? dd.getDate() : 1 } : null;
-      fApi.onEdit(editId, { title, note: nt.note.trim(), due: nt.due || "", repeat, assignedTo: nt.who || "" });
-    } else fApi.onAdd(title, nt.due);
+    const dd = nt.due ? parseISO(nt.due) : null;
+    const o = (editId ? editOrig : null) || {};
+    const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : nt.rep === "monthly" ? { type: "monthly", dom: o.type === "monthly" ? o.dom : dd ? dd.getDate() : 1 } : null;
+    const data = { title, note: nt.note.trim(), due: nt.due || "", repeat, assignedTo: nt.who || "" };
+    if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
     closeForm();
   };
-  const taskForm = (label) => jsxs("form", { className: "xtaskadd", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
-    jsx("input", { className: "xin", "aria-label": "Task name", placeholder: "Task Name", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) }),
-    jsxs("div", { className: "xdate", children: [
-      jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
-      jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
-      jsx(L_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
-    ] }),
-    jsxs("div", { className: "xrow", children: [
-      jsx("button", { type: "button", className: "xbtn", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: label })
-    ] })
-  ] });
-  const editForm = () => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: "Edit Task" }) })] }) }),
+  const editForm = (isNew) => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? L_Plus : L_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Task" : "Edit Task" }) })] }) }),
     jsxs("label", { className: "xfield", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
     jsxs("label", { className: "xfield", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
     jsxs("div", { className: "xtwo", children: [
-      jsxs("div", { className: "xfield", children: ["Date", jsxs("div", { className: "xdate", children: [
+      jsxs("div", { className: "xfield", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "xdate", children: [
         jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
         jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
         jsx(L_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
@@ -782,16 +765,16 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
     ] })] }),
     jsxs("div", { className: "xrow", children: [
-      jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Delete task", onClick: () => setDelAsk(true), children: jsx(L_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }),
+      isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(L_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
       jsx("button", { type: "button", className: "xbtn", onClick: closeForm, children: "Cancel" }),
       jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: "Confirm Changes" })
     ] }),
-    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Delete Task", children: [
-      jsxs("div", { className: "heading-label", children: [jsx(L_Trash, { className: "sx-icon", strokeWidth: 1.2, style: { color: "#e5484d" } }), jsx("h2", { children: "Delete Task" })] }),
-      jsx("p", { children: "This task will be removed for good." }),
+    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
+      jsxs("div", { className: "heading-label", children: [jsx(L_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
+      jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
         jsx("button", { type: "button", className: "xbtn", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn go xdelgo", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onDelete) fApi.onDelete(id); }, children: "Confirm Delete" })
+        jsx("button", { type: "button", className: "xbtn go", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
       ] })
     ] }) }) : null
   ] });
@@ -813,15 +796,14 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : fTotal) : [];
   const updates = fTasks
     ? jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Finance tasks due today" : "All finance tasks", children: [
-      editId ? editForm() : null,
-      editId ? null : jsxs("div", { className: "card-heading", children: [
+      editId || taskAdd ? editForm(!editId) : null,
+      editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : "Finance Tasks" }) })] }),
-        focus === "all" ? jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }) : null
+        focus === "all" ? jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }) : null
       ] }),
-      !editId && taskAdd ? taskForm("Add Task") : null,
-      editId ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: focusList.map((t) => jsxs("div", { className: "update-row xtask", children: [
-        focus === "today" ? jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) }) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(L_Check, { strokeWidth: 2 }) }) : null,
-        jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.title }), jsxs("small", { children: [t.due ? fmtDMY(parseISO(t.due)) : "No Due Date", focus === "done" && t.doneBy ? jsx("span", { className: "xby", children: String(t.doneBy).split(" ")[0] }) : null] })] }),
+      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: focusList.map((t) => jsxs("div", { className: "update-row xtask", children: [
+        focus === "today" ? jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) }) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(L_Check, { strokeWidth: 2 }) }) : null,
+        jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsxs("small", { children: [t.due ? fmtDMY(parseISO(t.due)) : "No Due Date", focus === "done" && t.doneBy ? jsx("span", { className: "xby", children: String(t.doneBy).split(" ")[0] }) : null] })] }),
         focus === "all" ? jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(L_SquarePen, { className: "sx-icon" }) }) : null
       ] }, t.id)) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "Tasks Completed Today" : "No Tasks Due Today") : focus === "done" ? "Nothing Completed Today" : "No Finance Tasks" })
     ] })
@@ -870,21 +852,21 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const supSorted = sup.map(([n, v]) => [n, v]).sort((x, y) => supW(y[1]) - supW(x[1]));
   const supTot = supSorted.reduce((t, x) => t + supW(x[1]), 0);
   const supBlk = (x, i) => jsxs("div", { className: "xtb", style: { flex: supW(x[1]) + " 1 0" }, children: [jsx("small", { children: x[0] }), jsx("b", { children: aud(x[1]) })] }, x[0]);
-  const supCard = jsxs("section", { className: "surface xoc", "aria-label": "Supplier Invoices", children: [xh(L_Rc, "Supplier Invoices"), jsxs("div", { className: "xtm", children: [jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supBlk(supSorted[0]) }), jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supSorted.slice(1).map(supBlk) })] })] });
+  const supCard = jsxs("section", { className: "surface xoc", "aria-label": "Supplier Invoices", children: [xh(L_FileText, "Supplier Invoices"), jsxs("div", { className: "xtm", children: [jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supBlk(supSorted[0]) }), jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supSorted.slice(1).map(supBlk) })] })] });
   const billRow = (label, amt, col) => jsxs("div", { className: "xbr", style: { "--rc": col }, children: [jsx("small", { children: label }), jsx("b", { children: aud(amt) })] }, label);
-  const billTot = bl ? bl.overdue.v + bl.today.v + bl.week.v + bl.month.v : null;
-  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(L_Bn, "Bills To Pay"), jsxs("div", { className: "xbp", children: [billRow("Total Bills", billTot, "#ffffff"), billRow("Overdue", bl ? bl.overdue.v : null, "#e5484d"), billRow("Due Today", bl ? bl.today.v : null, "#a8ce38"), billRow("End Of Week", bl ? bl.week.v : null, "#e8872b"), billRow(monthName, bl ? bl.month.v : null, "#8a8a93")] })] });
-  const expCard = jsxs("section", { className: "surface xoc", "aria-label": "Expenses", children: [xh(L_Wl, "Expenses"), jsxs("div", { className: "xlv", children: [jsxs("div", { className: "xlt", children: [jsx("small", { children: expStats ? expStats.range : "" }), jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Total" }), jsx("span", { children: aud(expStats ? expStats.weekTotal : null) })] }), ] }), jsxs("div", { className: "xmid", children: [jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Remaining" }), jsx("b", { children: aud(expStats ? expStats.weekLeft : null) })] }), jsx("div", { className: "xseg", children: Array.from({ length: 22 }, (_, i) => jsx("i", { className: expStats && expStats.weekTotal > 0 && i < Math.round(expStats.weekLeft / expStats.weekTotal * 22) ? "on" : "" }, i)) })] }), jsxs("div", { className: "xrws", children: [jsxs("div", { className: "xln", children: [jsx("small", { children: monthName + " Remaining" }), jsx("span", { children: aud(expStats ? expStats.monthLeft : null) })] })] })] })] });
+  const billTot = bl && bl.total ? bl.total.v : null;
+  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(L_Wl, "Bills To Pay"), jsxs("div", { className: "xbp", children: [billRow("Total Bills", billTot, "#ffffff"), billRow("Overdue", bl ? bl.overdue.v : null, "#e5484d"), billRow("Due Today", bl ? bl.today.v : null, "#a8ce38"), billRow("End Of Week", bl ? bl.week.v : null, "#e8872b"), billRow(monthName, bl ? bl.month.v : null, "#8a8a93")] })] });
+  const expCard = jsxs("section", { className: "surface xoc", "aria-label": "Expenses", children: [xh(L_Wl, "Expenses"), jsxs("div", { className: "xlv", children: [jsxs("div", { className: "xlt", children: [jsx("small", { children: expStats ? expStats.range : "" }), jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Total" }), jsx("span", { children: aud(expStats ? expStats.weekTotal : null) })] }), ] }), jsxs("div", { className: "xmid", children: [jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Remaining" }), jsx("b", { children: aud(expStats ? expStats.weekLeft : null) })] }), jsx("div", { className: "xseg", children: Array.from({ length: 22 }, (_, i) => jsx("i", { className: expStats && expStats.weekTotal > 0 && i < Math.round((expStats.weekTotal - expStats.weekLeft) / expStats.weekTotal * 22) ? "on" : "" }, i)) })] }), jsxs("div", { className: "xrws", children: [jsxs("div", { className: "xln", children: [jsx("small", { children: monthName + " Remaining" }), jsx("span", { children: aud(expStats ? expStats.monthLeft : null) })] })] })] })] });
   const agedRows = [["0 to 27 Days", FD ? FD.aged.a.v : null, "#a8ce38"], ["28 to 44 Days", FD ? FD.aged.b.v : null, "#e8872b"], ["> 45 Days", FD ? FD.aged.c.v : null, "#e5484d"]];
   const recCard = jsxs("section", { className: "surface xoc", "aria-label": "Receivables", children: [xh(L_Hg, "Receivables"), jsxs("div", { className: "xag", children: [jsxs("div", { className: "xrt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Receivables" }), jsx("b", { children: aud(FD ? FD.aged.a.v + FD.aged.b.v + FD.aged.c.v : null) })] }), jsx("div", { className: "xagb", children: agedRows.map(([l, v, c]) => jsx("i", { style: { flex: (v > 0 ? v : 1) + " 1 0", background: v == null ? "#ffffff1f" : c } }, l)) }), jsx("div", { className: "xagk", children: agedRows.slice().reverse().map(([l, v, c]) => jsxs("div", { children: [jsx("span", { className: "xdt", style: { background: c } }), jsx("small", { children: l }), jsx("b", { style: { color: c }, children: aud(v) })] }, l)) })] })] });
   const finStats = jsxs("div", { className: "dates xf xovw", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }) }),
-    jsxs("div", { className: "xovg", children: [billCard, expCard, supCard, recCard] })
+    jsxs("div", { className: "xovg", children: [expCard, supCard, recCard, billCard] })
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [
       navBar(true),
-      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: payfin && !recDash ? "shortcuts eight" : "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [["home", "Dashboard", L_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), null, ...PAYFIN_TILES.slice(2), null].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
+      jsxs("div", { className: "column", children: [welcome, jsxs("section", { className: "shortcuts", "aria-label": payfin ? "Finance" : "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), jsx("small", { children: sub })] }, key); }) : payfin ? [["home", "Dashboard", L_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), null, null, ...PAYFIN_TILES.slice(2)].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       ...(payfin && shown !== "home" ? [jsx("section", { className: "xpane surface", "aria-label": (PAYFIN_TILES.find((t) => t[0] === shown) || [0, "Finance"])[1], children: jsx("div", { className: "xscroll", children: shown === "expenses" ? (RSV.SxExpenses && expensesApi ? jsx(RSV.SxExpenses, { ...expensesApi }) : null) : (() => { const pt = PAYFIN_TILES.find((t) => t[0] === shown); return jsx("div", { className: "xexp", children: jsxs("section", { className: "surface xhead", children: [jsxs("div", { className: "heading-label", children: [pt ? jsx(pt[2], { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsxs("div", { children: [jsx("h2", { children: pt ? pt[1] : "Finance" }), jsx("small", { children: "Not In The New Dress Yet" })] })] }), jsxs("button", { type: "button", className: "text-action", onClick: () => onTile && onTile(shown), children: ["Open Current Screen ", sxIcon("arrow")] })] }) }); })() }) }, "xpane")] : [
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
