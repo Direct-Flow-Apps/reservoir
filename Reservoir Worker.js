@@ -8385,6 +8385,8 @@ async function todosTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS todo_items (id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT, assigned_to TEXT, ws TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT)").run();
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN ord INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN kind TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_by TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_on TEXT").run(); } catch (e) {}
   // One time: the finance tasks are moved into the Finance workspace.
   try {
     if (!(await migDone(env, "todo_finance_ws_v1"))) {
@@ -8532,14 +8534,14 @@ async function todosRoutes(request, env, user, url) {
     const ws = ((await env.DB.prepare("SELECT name, members FROM todo_workspaces ORDER BY name COLLATE NOCASE").all()).results) || [];
     const workspaces = {};
     for (const w of ws) { let a = []; try { a = JSON.parse(w.members || "[]"); } catch (e) { a = []; } workspaces[w.name] = a; }
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created FROM todo_items ORDER BY created DESC, rowid DESC").all()).results) || [];
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM todo_items ORDER BY created DESC, rowid DESC").all()).results) || [];
     const items = rows.filter((r) => {
       if (senior) return true;
       const mine = firstOf(r.assigned_to) === me || r.by_name === me;
       if (mine) return true;
       if (!r.ws || !(workspaces[r.ws] || []).includes(me)) return false;
       return r.ws === "DFP Team" ? senior : true;
-    }).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: r.ws || "", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: r.kind || "", by: r.by_name || "", created: r.created || "" }; });
+    }).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: r.ws || "", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: r.kind || "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "" }; });
     return reply(env, 200, { workspaces, items, worker: WORKER_BUILD });
   }
   if (request.method === "PUT" && m[1] === "workspaces") {
@@ -8598,7 +8600,7 @@ async function todosRoutes(request, env, user, url) {
         await env.DB.prepare("UPDATE todo_items SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
         return reply(env, 200, { ok: true });
       }
-      if (mineItem || senior) { await env.DB.prepare("UPDATE todo_items SET done = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, now, id).run(); return reply(env, 200, { ok: true }); }
+      if (mineItem || senior) { await env.DB.prepare("UPDATE todo_items SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : null, now, id).run(); return reply(env, 200, { ok: true }); }
       return reply(env, 403, { error: "forbidden" });
     }
     const title = String(b.title || "").trim().slice(0, 60);
@@ -9904,6 +9906,57 @@ async function supportRoutes(request, env, user, url) {
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(jobs), user.name || "").run();
     const remaining = only ? 0 : jobs.filter((j) => !j.ja || j.ja < since).length;
     return reply(env, 200, { ok: true, jobs, processed, remaining, error: firstError, worker: WORKER_BUILD });
+  }
+  if (url.pathname === "/api/support/finstats" && request.method === "GET") {
+    // Finance dashboard, Where We Stand card. Read only. Everything comes from Xero, nothing is saved.
+    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    try {
+      const iso = (d) => d.toISOString().slice(0, 10);
+      const todayS = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+      const [ty, tm, td] = todayS.split("-").map(Number);
+      const today = new Date(Date.UTC(ty, tm - 1, td));
+      const addD = (d, n) => new Date(d.getTime() + n * 86400000);
+      const dow = today.getUTCDay();
+      const friday = addD(today, (5 - dow + 7) % 7);
+      const monthStart = iso(new Date(Date.UTC(ty, tm - 1, 1)));
+      const monthEnd = iso(new Date(Date.UTC(ty, tm, 0)));
+      const aged = iso(addD(today, -28));
+      const pull = async (where) => {
+        const out = [];
+        for (let page = 1; page <= 10; page++) {
+          const r = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(where)}&summaryOnly=true&page=${page}`);
+          if (!r.ok) throw new Error("Xero said " + r.status);
+          const j = await r.json();
+          const list = j.Invoices || [];
+          out.push(...list);
+          if (list.length < 100) break;
+        }
+        return out;
+      };
+      const bills = await pull('Type=="ACCPAY" AND Status=="AUTHORISED"');
+      const month = await pull(`Type=="ACCPAY" AND Date>=DateTime(${ty}, ${tm}, 1)`);
+      const recv = await pull('Type=="ACCREC" AND Status=="AUTHORISED"');
+      const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
+      const due = (i) => xeroDate(i.DueDate);
+      const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
+      const owed = (i) => i.AmountDue;
+      const sup = (re) => sum(month.filter((i) => !["DELETED", "VOIDED"].includes(i.Status) && re.test(String((i.Contact || {}).Name || ""))), (i) => i.Total).v;
+      const old = recv.filter((i) => Number(i.AmountDue) > 0 && xeroDate(i.Date) && xeroDate(i.Date) <= aged);
+      return reply(env, 200, {
+        ok: true,
+        asOf: todayS,
+        suppliers: { galvins: sup(/galvin/i), samios: sup(/samios/i), burnetts: sup(/burnett/i) },
+        bills: {
+          overdue: sum(open.filter((i) => due(i) < todayS), owed),
+          today: sum(open.filter((i) => due(i) === todayS), owed),
+          friday: sum(open.filter((i) => due(i) <= iso(friday)), owed),
+          month: sum(open.filter((i) => due(i) >= monthStart && due(i) <= monthEnd), owed)
+        },
+        aged: sum(old, owed)
+      });
+    } catch (e) {
+      return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 200) });
+    }
   }
   if (url.pathname !== "/api/support/recycled") return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
