@@ -257,11 +257,12 @@ const SX_CSS = `
 .sx .xstat{display:flex;flex-direction:column;gap:0;min-height:0}
 .sx .xstat .card-heading{margin-bottom:6px}
 .sx .xstat .xmon{margin-left:auto;font-size:12px;color:var(--muted)}
-.sx .xsec{padding:9px 0 10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px;min-height:0}
+.sx .xsec{padding:9px 0 10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px;min-height:0;flex:1}
 .sx .xsec>h3{margin:0;font-size:10px;font-weight:400;color:var(--muted)}
 .sx .xby{margin-left:10px}
-.sx .xcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sx .xcell{background:#00000026;border:1px solid var(--line);border-radius:var(--r-tile);padding:8px 10px 9px;display:flex;flex-direction:column;gap:1px;min-width:0;position:relative;overflow:hidden}
+.sx .xcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1}
+.sx .xcell{background:#00000026;border:1px solid var(--line);border-radius:var(--r-tile);padding:8px 10px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:1px;min-width:0;position:relative;overflow:hidden}
+.sx .xcell b{align-self:flex-end}
 .sx .xstat{min-height:467px}
 .sx .xcells.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sx .xcells.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -844,9 +845,9 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const finStats = jsxs("section", { className: "dates surface xf xstat", "aria-label": "Overview", children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }),
     jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Supplier Invoices" }), jsx("div", { className: "xcells", children: sup.map(([n, v]) => cell(n, aud(v), "", false, v == null ? 0 : Math.round(v / maxSup * 100))) })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Bills To Pay" }), jsxs("div", { className: "xcells four", children: [billCell("Overdue", bl && bl.overdue, true), billCell("Due Today", bl && bl.today), billCell("Due By Friday", bl && bl.friday), billCell("Due In " + monthName, bl && bl.month)] })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Expenses" }), jsx("div", { className: "xcells two", children: [cell("Week Total", aud(expStats ? expStats.weekTotal : null), ""), cell(monthName + " Left", aud(expStats ? expStats.monthLeft : null), "", true)] })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Aged Receivables" }), jsxs("div", { className: "xcells", children: [cell("0 to 27 Days", aud(FD ? FD.aged.a.v : null), ""), cell("28 to 44 Days", aud(FD ? FD.aged.b.v : null), ""), cell("45 Days Or More", aud(FD ? FD.aged.c.v : null), "", true)] })] })
+    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Bills To Pay" }), jsxs("div", { className: "xcells four", children: [billCell("Overdue", bl && bl.overdue, true), billCell("Due Today", bl && bl.today), billCell("By Friday", bl && bl.friday), billCell(monthName, bl && bl.month)] })] }),
+    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Expenses" }), jsx("div", { className: "xcells", children: [cell("Week Total", aud(expStats ? expStats.weekTotal : null), ""), cell("Week Remaining", aud(expStats ? expStats.weekLeft : null), "", true), cell(monthName, aud(expStats ? expStats.monthLeft : null), "")] })] }),
+    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Aged Receivables" }), jsxs("div", { className: "xcells", children: [cell("0 to 27 Days", aud(FD ? FD.aged.a.v : null), ""), cell("28 to 44 Days", aud(FD ? FD.aged.b.v : null), ""), cell("> 45 Days", aud(FD ? FD.aged.c.v : null), "", true)] })] })
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [
