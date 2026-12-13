@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w2";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w3";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9287,23 +9287,27 @@ async function timesheetRoutes(request, env, user, url) {
       if (!email) return reply(env, 400, { error: "No email on your sign in" });
       await timesheetDraftsTable(env);
       const rows = ((await env.DB.prepare("SELECT week_start, data, updated_at FROM timesheet_drafts WHERE email = ? ORDER BY week_start DESC LIMIT 60").bind(email).all()).results) || [];
-      // This week and last week: approved leave and public holidays are written into the person's own timesheet, submitted or not, on any day that has no hours or break on it.
+      // Last week, this week and every later week with approved leave: approved leave and public holidays are written into the person's own timesheet, submitted or not, on any day that has no hours or break on it.
       try {
         const nowM = tsMelbourne(new Date());
         const thisMonday = tsAddDays(nowM.date, -((nowM.dow + 6) % 7));
-        for (const monday of [thisMonday, tsAddDays(thisMonday, -7)]) {
-          const sunday = tsAddDays(monday, 6);
+        const lastMonday = tsAddDays(thisMonday, -7);
+        const leaveRows = ((await env.DB.prepare("SELECT type, from_date, to_date, days FROM xero_leave WHERE email = ? AND status = 'approved' AND split_of IS NULL AND to_date >= ?").bind(email, lastMonday).all()).results) || [];
+        const leaveOn = {};
+        for (const l of leaveRows) {
+          const dayType = l.type === "personal" ? "personal_leave" : l.type === "annual" ? "annual_leave" : "";
+          if (!dayType) continue;
+          let plan = null;
+          try { plan = l.days ? JSON.parse(l.days) : null; } catch (e) { plan = null; }
+          let dates = [];
+          if (Array.isArray(plan) && plan.length) dates = plan.map((x) => String((x && x.date) || "").slice(0, 10));
+          else { for (let d = l.from_date, n = 0; d <= l.to_date && n < 400; d = tsAddDays(d, 1), n++) dates.push(d); }
+          for (const d of dates) if (d && d >= lastMonday) leaveOn[d] = dayType;
+        }
+        const mondays = new Set([lastMonday, thisMonday]);
+        for (const d of Object.keys(leaveOn)) { const [y, m, dd] = d.split("-").map(Number); const dow = new Date(Date.UTC(y, m - 1, dd)).getUTCDay(); mondays.add(tsAddDays(d, -((dow + 6) % 7))); }
+        for (const monday of [...mondays].sort()) {
           const wkey = tsAppKey(monday);
-          const leaveRows = ((await env.DB.prepare("SELECT type, from_date, to_date, days FROM xero_leave WHERE email = ? AND status = 'approved' AND split_of IS NULL AND to_date >= ? AND from_date <= ?").bind(email, monday, sunday).all()).results) || [];
-          const leaveOn = {};
-          for (const l of leaveRows) {
-            const dayType = l.type === "personal" ? "personal_leave" : l.type === "annual" ? "annual_leave" : "";
-            if (!dayType) continue;
-            let plan = null;
-            try { plan = l.days ? JSON.parse(l.days) : null; } catch (e) { plan = null; }
-            const dates = Array.isArray(plan) && plan.length ? plan.map((x) => String((x && x.date) || "").slice(0, 10)) : [0, 1, 2, 3, 4].map((i) => tsAddDays(monday, i)).filter((d) => d >= l.from_date && d <= l.to_date);
-            for (const d of dates) if (d) leaveOn[d] = dayType;
-          }
           const existing = rows.find((r) => r.week_start === wkey);
           let period = null;
           try { period = existing ? JSON.parse(existing.data) : null; } catch (e) { period = null; }
