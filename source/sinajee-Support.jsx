@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.13-v3
+// sinajee-Support-2026.12.13-v4
+// log sinajee-Support-2026.12.13-v4: Finance Overview header, payroll list tick boxes grey, only next person tickable, one second pause before moving down
 // log sinajee-Support-2026.12.13-v3: Payroll payments merged into one scrolling card, menu column narrower, hamburger beside avatar, wider header line
 // log sinajee-Support-2026.12.13-v2: Finance Payroll tile with payment list, Overview rows aligned, Assigned To, Completed Today names
 // log sinajee-Support-2026.12.13-v1: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
@@ -323,6 +324,8 @@ const SX_CSS = `
 .sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
 .sx .xchk.lock{cursor:default}
+.sx .xpay .xchk.on{background:var(--muted);border-color:var(--muted)}
+.sx .xchk.xsp{visibility:hidden;border:0;background:none}
 .sx .xchk.lock.on{background:var(--muted);border-color:var(--muted)}
 .sx .xchk svg{width:15px;height:15px}
 .sx .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
@@ -522,9 +525,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     profileApi("/api/support/payroll").then((j) => { if (live) setPay(j && j.ok ? j : { ok: false }); }).catch(() => { if (live) setPay({ ok: false }); });
     return () => { live = false; };
   }, [payfin, payOn]);
+  const [payHold, setPayHold] = useState(null);
   const tickPay = (r) => {
     if (!pay || !pay.run) return;
     const done = !r.done;
+    if (done) { setPayHold(r.id); setTimeout(() => setPayHold(null), 1000); }
     setPay((p) => ({ ...p, rows: p.rows.map((x) => x.id === r.id ? { ...x, done } : x) }));
     profileApi("/api/support/payroll", { method: "POST", body: JSON.stringify({ run: pay.run.id, id: r.id, done }) }).catch(() => setPay((p) => ({ ...p, rows: p.rows.map((x) => x.id === r.id ? { ...x, done: !done } : x) })));
   };
@@ -898,23 +903,24 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const dayOf = (iso) => { const d = parseISO(String(iso || "").slice(0, 10)); return d ? new Intl.DateTimeFormat("en-AU", { weekday: "long" }).format(d) : ""; };
   const payMoney = (n) => "$" + Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const payRows = pay && pay.ok && pay.rows ? pay.rows : [];
-  const payNextRow = payRows.find((r) => !r.done);
+  const payEff = (r) => r.done && r.id !== payHold;
+  const payNextRow = payRows.find((r) => !payEff(r));
   const payNextId = payNextRow ? payNextRow.id : null;
   const payToday = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   const payLocked = !!(pay && pay.run && String(pay.run.paymentDate).slice(0, 10) > payToday);
-  const payShown = [...payRows.filter((r) => !r.done), ...payRows.filter((r) => r.done)];
+  const payShown = [...payRows.filter((r) => !payEff(r)), ...payRows.filter((r) => payEff(r))];
   const payCard = jsxs("div", { className: "dates xf xovw", children: [
     jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Payroll Payments", children: [
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Payments" + (pay && pay.ok && pay.run ? " " + dmyOf(pay.run.paymentDate) : "") }) })] }) }),
       pay && pay.ok && pay.run ? jsxs("div", { className: "xrt xpt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Payments" }), jsx("b", { children: payMoney(pay.total) })] }) : null,
       pay && pay.ok && pay.run ? jsxs("div", { className: "xrt xpt2", children: [jsx("span", { className: "xdt", style: { background: "var(--accent)" } }), jsx("small", { children: "Team Member Payments" }), jsx("span", { className: "xpnet", children: "Net Amount" })] }) : null,
       pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll Could Not Be Read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No Pay Run Stored Yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
-        ...payShown.map((r) => jsxs("div", { className: "update-row xtask xpr" + (r.done ? " done" : (r.id === payNextId ? " next" : "")), children: [jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(L_Check, { strokeWidth: 2 }) : null }), jsx("span", { className: "row-copy", children: jsx("strong", { children: r.name }) }), jsx("b", { className: "xpa", children: payMoney(r.net) })] }, r.id))
+        ...payShown.map((r) => jsxs("div", { className: "update-row xtask xpr" + (r.done ? " done" : (r.id === payNextId ? " next" : "")), children: [(r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(L_Check, { strokeWidth: 2 }) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "row-copy", children: jsx("strong", { children: r.name }) }), jsx("b", { className: "xpa", children: payMoney(r.net) })] }, r.id))
       ] }),
     ] })
   ] });
   const finStats = jsxs("div", { className: "dates xf xovw", children: [
-    jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }) }),
+    jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Finance Overview" }) })] }) }) }),
     jsxs("div", { className: "xovg", children: [expCard, supCard, recCard, billCard] })
   ] });
   return shell(jsxs("main", { children: [
