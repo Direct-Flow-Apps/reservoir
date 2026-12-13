@@ -6,7 +6,7 @@ import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO
 import { RSV } from "./sinajee-Core.jsx";
 import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Trash2 as L_Trash, Gauge as L_Gauge } from "lucide-react";
 
-import { LayoutDashboard as L_Dash } from "lucide-react";
+import { LayoutDashboard as L_Dash, Receipt as L_Rc, Banknote as L_Bn, Hourglass as L_Hg, Wallet as L_Wl } from "lucide-react";
 
 const SX_PATHS = {"cogs": "<path d=\"M14.14 9.81L15.37 10.74L14.73 12.27L13.21 12.06L12.06 13.21L12.27 14.73L10.74 15.37L9.81 14.14L8.19 14.14L7.26 15.37L5.73 14.73L5.94 13.21L4.79 12.06L3.27 12.27L2.63 10.74L3.86 9.81L3.86 8.19L2.63 7.26L3.27 5.73L4.79 5.94L5.94 4.79L5.73 3.27L7.26 2.63L8.19 3.86L9.81 3.86L10.74 2.63L12.27 3.27L12.06 4.79L13.21 5.94L14.73 5.73L15.37 7.26L14.14 8.19Z\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"M20.62 16.09L21.74 16.43L21.74 17.97L20.62 18.31L19.88 19.61L20.13 20.74L18.80 21.51L17.95 20.72L16.45 20.72L15.60 21.51L14.27 20.74L14.52 19.61L13.78 18.31L12.66 17.97L12.66 16.43L13.78 16.09L14.52 14.79L14.27 13.66L15.60 12.89L16.45 13.68L17.95 13.68L18.80 12.89L20.13 13.66L19.88 14.79Z\"/><circle cx=\"17.2\" cy=\"17.2\" r=\"1.3\"/>", "headset": "<path d=\"M4 14v-2a8 8 0 0 1 16 0v2\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><path d=\"M19 20c0 1.5-1.5 2-4 2h-2\"/>", "more": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
 const SX_RIBBON = `
@@ -254,26 +254,41 @@ const SX_CSS = `
 .sx .xrows{padding:0 clamp(12px,1.65vw,23px) 8px}
 .sx .xempty{padding:4px clamp(12px,1.65vw,23px) 14px;font-size:13px;color:var(--muted)}
 .sx .xrw{border-top:1px solid #85858d36}
-.sx .xstat{display:flex;flex-direction:column;gap:0;min-height:0}
-.sx .xstat .card-heading{margin-bottom:6px}
-.sx .xstat .xmon{margin-left:auto;font-size:12px;color:var(--muted)}
-.sx .xsec{padding:9px 0 10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px;min-height:0;flex:1}
-.sx .xsec>h3{margin:0;font-size:10px;font-weight:400;color:var(--muted)}
-.sx .xby{margin-left:10px}
-.sx .xcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1}
-.sx .xcell{background:#00000026;border:1px solid var(--line);border-radius:var(--r-tile);padding:8px 10px 9px;display:flex;flex-direction:column;justify-content:space-between;gap:1px;min-width:0;position:relative;overflow:hidden}
-.sx .xcell b{align-self:flex-end}
-.sx .xstat{min-height:467px}
-.sx .xcells.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sx .xcells.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.sx .xcells.four .xcell{padding:8px 6px 9px 8px}
-.sx .xcells.four .xcell small{font-size:9.5px;letter-spacing:-.01em}
-.sx .xcells.four .xcell b{font-size:clamp(12px,1.12vw,16px)}
-.sx .xcell small{font-size:10px;color:var(--muted);white-space:nowrap}
-.sx .xcell b{font-weight:400;font-size:clamp(14px,1.45vw,20px);line-height:1.2;white-space:nowrap}
-.sx .xcell i{font-style:normal;font-size:10px;color:var(--muted);white-space:nowrap}
-.sx .xcell.hi b{color:var(--accent)}
-.sx .xcell .xrule{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);border-radius:0 3px 0 0}
+.sx .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
+.sx .xovh{padding:14px clamp(12px,1.65vw,23px)}
+.sx .xovh .card-heading{margin:0}
+.sx .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
+.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 14px 6px}
+.sx .xh3{margin:0 0 4px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400;color:#fff}
+.sx .xhi{width:18px;height:18px;color:var(--accent)}
+.sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:6px;padding-bottom:6px}
+.sx .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sx .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
+.sx .xtc:first-child .xtb{background:#a8ce3818}
+.sx .xtb small,.sx .xlv small{font-size:10px;color:var(--muted);white-space:nowrap}
+.sx .xtb b{font-weight:400;font-size:clamp(12px,1.1vw,16px);white-space:nowrap}
+.sx .xlv{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:5px;padding:2px 0 8px;min-height:0}
+.sx .xlv>b{font-weight:400;font-size:clamp(20px,1.9vw,28px);color:var(--accent);line-height:1.1;margin-bottom:3px}
+.sx .xseg{display:flex;gap:2px;height:16px;margin:3px 0 4px}
+.sx .xseg i{flex:1;border-radius:2px;background:#ffffff14}
+.sx .xseg i.on{background:var(--accent)}
+.sx .xln{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px;font-size:11px}
+.sx .xbars{flex:1;display:flex;flex-direction:column;justify-content:space-around;padding:6px 0 8px;min-height:0}
+.sx .xbt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.sx .xbt small{font-size:11px;color:var(--muted)}
+.sx .xbt b{font-weight:400;font-size:14px}
+.sx .xbk{height:10px;border-radius:5px;background:#ffffff14;overflow:hidden}
+.sx .xbk i{display:block;height:100%;border-radius:5px;background:#9a9aa3}
+.sx .xbr.hi .xbk i{background:var(--accent)}
+.sx .xbr.hi .xbt b{color:var(--accent)}
+.sx .xag{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 0 10px}
+.sx .xagb{display:flex;gap:3px;height:34px}
+.sx .xagb i{border-radius:6px;min-width:10px}
+.sx .xagk{display:flex;flex-direction:column;gap:6px}
+.sx .xagk div{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:6px}
+.sx .xagk .xdt{width:8px;height:8px;border-radius:50%;flex:none}
+.sx .xagk small{flex:1;font-size:11px;color:var(--muted)}
+.sx .xagk b{font-weight:400;font-size:14px}
 .sx .xwide{display:flex;align-items:center;gap:12px;background:#00000026;border:1px solid var(--line);border-radius:var(--r-tile);padding:8px 12px}
 .sx .xwide svg{width:22px;height:22px;color:var(--accent);flex:none}
 .sx .xwide b{font-weight:400;font-size:clamp(16px,1.6vw,22px);line-height:1.15}
@@ -835,19 +850,27 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     const sumRange = (from, to, unpaidOnly) => { let t = 0; expenses.forEach((e) => RSV.expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; if (unpaidOnly && paid[key]) return; t += Number(amtOf(e, d, key)) || 0; })); return t; };
     const w = RSV.expenseWeeks(td).find((x) => td >= x.start && td <= x.end);
     const ms = new Date(td.getFullYear(), td.getMonth(), 1), me = new Date(td.getFullYear(), td.getMonth() + 1, 0);
-    return { weekTotal: w ? sumRange(w.start, w.end, false) : 0, weekLeft: w ? sumRange(w.start, w.end, true) : 0, monthLeft: sumRange(ms, me, true) };
+    return { range: w ? fmtDMY(w.start) + " to " + fmtDMY(w.end) : "", weekTotal: w ? sumRange(w.start, w.end, false) : 0, weekLeft: w ? sumRange(w.start, w.end, true) : 0, monthLeft: sumRange(ms, me, true) };
   })();
   const sup = FD ? [["Galvins", FD.suppliers.galvins], ["Samios", FD.suppliers.samios], ["Burnetts", FD.suppliers.burnetts]] : [["Galvins", null], ["Samios", null], ["Burnetts", null]];
   const maxSup = Math.max(1, ...sup.map((x) => x[1] || 0));
   const bl = FD ? FD.bills : null;
-  const billCell = (label, o, hi) => cell(label, aud(o ? o.v : null), "", hi);
-  const cell = (label, big, sub, hi, rule) => jsxs("div", { className: "xcell" + (hi ? " hi" : ""), children: [jsx("small", { children: label }), jsx("b", { children: big }), sub ? jsx("i", { children: sub }) : null, rule != null ? jsx("span", { className: "xrule", style: { width: rule + "%" } }) : null] }, label);
-  const finStats = jsxs("section", { className: "dates surface xf xstat", "aria-label": "Overview", children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Supplier Invoices" }), jsx("div", { className: "xcells", children: sup.map(([n, v]) => cell(n, aud(v), "", false, v == null ? 0 : Math.round(v / maxSup * 100))) })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Bills To Pay" }), jsxs("div", { className: "xcells four", children: [billCell("Overdue", bl && bl.overdue, true), billCell("Due Today", bl && bl.today), billCell("By Friday", bl && bl.friday), billCell(monthName, bl && bl.month)] })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Expenses" }), jsx("div", { className: "xcells", children: [cell("Week Total", aud(expStats ? expStats.weekTotal : null), ""), cell("Week Remaining", aud(expStats ? expStats.weekLeft : null), "", true), cell(monthName, aud(expStats ? expStats.monthLeft : null), "")] })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Aged Receivables" }), jsxs("div", { className: "xcells", children: [cell("0 to 27 Days", aud(FD ? FD.aged.a.v : null), ""), cell("28 to 44 Days", aud(FD ? FD.aged.b.v : null), ""), cell("> 45 Days", aud(FD ? FD.aged.c.v : null), "", true)] })] })
+  const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
+  const xh = (I, t) => jsxs("h3", { className: "xh3", children: [ico(I), t] });
+  const supW = (v) => (v > 0 ? v : 1);
+  const supSorted = sup.map(([n, v]) => [n, v]).sort((x, y) => supW(y[1]) - supW(x[1]));
+  const supTot = supSorted.reduce((t, x) => t + supW(x[1]), 0);
+  const supBlk = (x, i) => jsxs("div", { className: "xtb", style: { flex: supW(x[1]) + " 1 0" }, children: [jsx("small", { children: x[0] }), jsx("b", { children: aud(x[1]) })] }, x[0]);
+  const supCard = jsxs("section", { className: "surface xoc", "aria-label": "Supplier Invoices", children: [xh(L_Rc, "Supplier Invoices"), jsxs("div", { className: "xtm", children: [jsx("div", { className: "xtc", style: { flex: supW(supSorted[0][1]) + " 1 0" }, children: supBlk(supSorted[0]) }), jsx("div", { className: "xtc", style: { flex: Math.max(supTot - supW(supSorted[0][1]), 1) + " 1 0" }, children: supSorted.slice(1).map(supBlk) })] })] });
+  const billRows = [["Overdue", bl && bl.overdue, true], ["Due Today", bl && bl.today], ["By Friday", bl && bl.friday], [monthName, bl && bl.month]];
+  const billMax = Math.max(1, ...billRows.map((r) => (r[1] ? r[1].v : 0)));
+  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(L_Bn, "Bills To Pay"), jsx("div", { className: "xbars", children: billRows.map(([l, o, hi]) => jsxs("div", { className: "xbr" + (hi ? " hi" : ""), children: [jsxs("div", { className: "xbt", children: [jsx("small", { children: l }), jsx("b", { children: aud(o ? o.v : null) })] }), jsx("div", { className: "xbk", children: jsx("i", { style: { width: Math.round((o ? o.v : 0) / billMax * 100) + "%" } }) })] }, l)) })] });
+  const expCard = jsxs("section", { className: "surface xoc", "aria-label": "Expenses", children: [xh(L_Wl, "Expenses"), jsxs("div", { className: "xlv", children: [jsx("small", { children: expStats ? expStats.range : "" }), jsx("small", { children: "Week Remaining" }), jsx("b", { children: aud(expStats ? expStats.weekLeft : null) }), jsx("div", { className: "xseg", children: Array.from({ length: 22 }, (_, i) => jsx("i", { className: expStats && expStats.weekTotal > 0 && i < Math.round(expStats.weekLeft / expStats.weekTotal * 22) ? "on" : "" }, i)) }), jsxs("div", { className: "xln", children: [jsx("small", { children: "Week Total" }), jsx("span", { children: aud(expStats ? expStats.weekTotal : null) })] }), jsxs("div", { className: "xln", children: [jsx("small", { children: monthName + " Remaining" }), jsx("span", { children: aud(expStats ? expStats.monthLeft : null) })] })] })] });
+  const agedRows = [["0 to 27 Days", FD ? FD.aged.a.v : null, "#a8ce38"], ["28 to 44 Days", FD ? FD.aged.b.v : null, "#e8872b"], ["> 45 Days", FD ? FD.aged.c.v : null, "#e5484d"]];
+  const recCard = jsxs("section", { className: "surface xoc", "aria-label": "Receivables", children: [xh(L_Hg, "Receivables"), jsxs("div", { className: "xag", children: [jsx("div", { className: "xagb", children: agedRows.map(([l, v, c]) => jsx("i", { style: { flex: (v > 0 ? v : 1) + " 1 0", background: v == null ? "#ffffff1f" : c } }, l)) }), jsx("div", { className: "xagk", children: agedRows.map(([l, v, c]) => jsxs("div", { children: [jsx("span", { className: "xdt", style: { background: c } }), jsx("small", { children: l }), jsx("b", { style: { color: c }, children: aud(v) })] }, l)) })] })] });
+  const finStats = jsxs("div", { className: "dates xf xovw", children: [
+    jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }) }),
+    jsxs("div", { className: "xovg", children: [supCard, billCard, expCard, recCard] })
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [
