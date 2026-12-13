@@ -934,13 +934,6 @@ function dfpPayOut(r) {
   const hasFund = !!(r.super_fund_name || r.super_member_number || r.super_usi);
   return { found: true, rates: { ordinary: r.rate_ordinary === undefined ? null : r.rate_ordinary, ot15: r.rate_ot15 === undefined ? null : r.rate_ot15, ot2: r.rate_ot2 === undefined ? null : r.rate_ot2 }, hasOvertime: Number(r.has_overtime) === 1, classification: r.classification || "", employmentType: r.employment_basis || "", leaveLoading: ml, superMemberships: hasFund ? [{ fundName: r.super_fund_name || "", memberNumber: r.super_member_number || "", usi: r.super_usi || "" }] : [], superWhy: hasFund ? "" : "No super fund on record", missing: r.rates_note ? String(r.rates_note).split("; ").filter(Boolean) : [], used: [], templateLines: [], syncedAt: r.synced_at || "", annualSalary: r.annual_salary === null || r.annual_salary === undefined ? null : Number(r.annual_salary), weekHours: r.week_hours === null || r.week_hours === undefined ? null : Number(r.week_hours), superPct: r.super_pct === null || r.super_pct === undefined ? null : Number(r.super_pct), noAward: !String(r.classification || "").trim() };
 }
-// Makes sure a dfp_xero row exists for this work email. A new employee is always created in Xero first, so the row normally exists after the one time fill. This only creates a bare row (email and name) for anyone who has not been filled yet.
-async function dfpXeroRowFor(env, email, name) {
-  const key = String(email || "").trim().toLowerCase();
-  await dfpTables(env);
-  await env.DB.prepare("INSERT OR IGNORE INTO dfp_xero (email, name, status, source, updated_by) VALUES (?, ?, 'ACTIVE', 'reservoir', ?)").bind(key, name || null, key).run();
-  return key;
-}
 // Finds a person's row by work email, then by name. With create, makes one if there is none. When the email is given and the row has none (or a different one), the row keeps it.
 async function reservoirRowFor(env, email, name, create) {
   await reservoirTables(env);
@@ -1091,34 +1084,6 @@ async function xeroPullSuper(env, employeeId, v) {
   if (v.superMember !== undefined && norm(got.memberNumber) !== norm(v.superMember)) throw new Error(`Xero still shows member number ${got.memberNumber || "blank"}, not ${v.superMember}. Update it in Xero first, then press Processed again.`);
   if (v.superUsi !== undefined && norm(got.usi) !== norm(v.superUsi)) throw new Error(`Xero still shows USI ${got.usi || "blank"}, not ${v.superUsi}. Update it in Xero first, then press Processed again.`);
   return { fundName: got.fundName, usi: got.usi, member: got.memberNumber };
-}
-async function xeroPushSuper(env, employeeId, v) {
-  const rec = await xeroEmployeeRecord(env, employeeId);
-  const ms = (Array.isArray(rec.SuperMemberships) ? rec.SuperMemberships : []).map((m) => ({ ...m }));
-  const cur = ms[0] || null;
-  let fundId = cur ? cur.SuperFundID : "";
-  let fundName = "", usiOut = "";
-  const wantUsi = v.superUsi !== undefined ? String(v.superUsi || "").replace(/\s+/g, "").toUpperCase() : "";
-  if (v.superUsi !== undefined || v.superFund !== undefined) {
-    const fr = await xeroFetch(env, "payroll.xro/1.0/Superfunds");
-    if (!fr.ok) throw new Error(await xeroRefusal(fr));
-    const funds = (await fr.json()).SuperFunds || [];
-    let f = wantUsi ? funds.find((x) => String(x.USI || "").replace(/\s+/g, "").toUpperCase() === wantUsi) : null;
-    if (!f && !wantUsi && v.superFund) { const n = String(v.superFund).trim().toLowerCase(); f = funds.find((x) => String(x.Name || "").trim().toLowerCase() === n) || null; }
-    if (!f) throw new Error("That super fund is not set up in Xero yet. Add the fund in Xero, then press Processed again.");
-    fundId = f.SuperFundID;
-    fundName = String(f.Name || "").trim();
-    usiOut = String(f.USI || "").trim();
-  }
-  if (!fundId) throw new Error("There is no super fund on this person's Xero record to change.");
-  const member = v.superMember !== undefined ? String(v.superMember || "").trim() : String(cur ? cur.EmployeeNumber || "" : "").trim();
-  if (!member) throw new Error("The member number is blank.");
-  if (cur) ms[0] = { ...cur, SuperFundID: fundId, EmployeeNumber: member };
-  else ms.push({ SuperFundID: fundId, EmployeeNumber: member });
-  await xeroPostEmployee(env, rec, { SuperMemberships: ms });
-  const got = ((await xeroEmployeeRecord(env, employeeId)).SuperMemberships || [])[0] || {};
-  if (got.SuperFundID !== fundId || String(got.EmployeeNumber || "").trim() !== member) throw new Error("Xero accepted the change but still shows the old super details. Check the employee in Xero.");
-  return { fundName, usi: usiOut, member };
 }
 // Address as the app saves it ("12 Smith Street, Geelong VIC 3220") into the parts Xero keeps.
 function xeroAddressParts(addr, current) {
@@ -8233,10 +8198,6 @@ async function tsPushXero(env, sub) {
   if (second.ok) return { ...second, note: `Xero would not take it as approved (${first.fail}) so it was sent as a draft. Approve it in Xero.${phNote ? ` ${phNote}` : ""}` };
   return { fail: second.fail };
 }
-// The hours a week a salaried person is paid for, from the payroll snapshot. 0 when they are not on a salary.
-async function tsSalaryHours(env, email) {
-  try { const r = await env.DB.prepare("SELECT annual_salary, week_hours FROM xero_payroll WHERE lower(email) = ?").bind(String(email || "").toLowerCase()).first(); return r && Number(r.annual_salary) > 0 ? Number(r.week_hours) || 0 : 0; } catch (e) { return 0; }
-}
 // Weeks that were kept in Reservoir only because the person is salaried (before w144) are sent to Xero now. It only touches weeks from 19 Oct 2026 and each row is done once.
 async function tsResendSalaried(env) {
   await tsTables(env);
@@ -10685,12 +10646,6 @@ async function invHistoryList(env) {
   const out = (r) => ({ id: r.id, supplier: r.supplier, number: r.number, detail: r.detail || "", at: r.at, retried: !!r.retried, manual: !!r.manual || r.detail === "Rectified" });
   return { done: rows.filter((r) => r.status === "done").map(out), errors: rows.filter((r) => r.status === "error").map(out) };
 }
-// The tick: the retry failed and the invoice was entered by hand, so the line moves to the successful history marked manual. Only a line whose retry has failed can be ticked.
-async function invManual(env, id) {
-  await invHistoryTable(env);
-  const r = await env.DB.prepare("UPDATE invoice_history SET status = 'done', manual = 1, detail = '' WHERE id = ? AND status = 'error' AND retried = 1").bind(id).run();
-  return !!(r.meta && r.meta.changes > 0);
-}
 // Successful invoices are kept for the current month and the one before it, so November goes on 1 January. Errors stay until someone clears them.
 async function invHistoryTidy(env) {
   await invHistoryTable(env);
@@ -10716,8 +10671,7 @@ const invMatchRule = (m) => {
   return invRulesSorted().find((r) => (r.from ? from === r.from.toLowerCase() : from.endsWith("@" + String(r.fromDomain || "").toLowerCase())) && [r.subject, "credit note"].some((t) => subj.includes(t.toLowerCase()))) || null;
 };
 // Work out one email. Returns null when there is nothing to do with it, { credit: true } for a credit, otherwise the result shown on the screen.
-// redo is only passed by a retry: it says which file starts again from nothing (true for every file in the email).
-async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
+async function invProcessHit(env, actor, addr, rule, hit, inFolder) {
   const aroflo = env.AROFLO_BILLS_EMAIL;
   const msgUrl = `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(hit.id)}`;
   const patch = (body) => graphFetch(env, msgUrl, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -10775,8 +10729,6 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     if (g.bad) { failed.push(`${fname} could not be read`); allOk = false; continue; }
     const b64 = toB64(g.aro || g.buf);
     const key = `invmail.${msgKey}.${invHash(fname + ":" + (p.size || ""))}`;
-    // A retry starts this file again from nothing: forget that it was ever sent to Xero or AroFlo.
-    if (redo === true || redo === invHash(fname)) await env.DB.prepare("DELETE FROM app_settings WHERE key IN (?, ?)").bind(key + ".xero", key + ".aroflo").run();
     // Xero first.
     let inXero = false;
     // A credit note always asks Xero itself whether it is there (by its number), so a credit deleted in Xero can be done again.
@@ -10802,14 +10754,12 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     const back = inFolder ? await moveTo("inbox") : { ok: true };
     archived = tag && tag.ok ? (back && back.ok ? "moved to the inbox and tagged ERROR!" : `tagged ERROR! but could not be moved to the inbox (Microsoft ${back ? back.status : "no answer"})`) : "left in the mailbox (could not tag it ERROR!)";
     for (const it of items) await invHistoryAdd(env, msgKey + ":" + invHash(it.file), rule.name, it.number || it.file, "error", failed.join(". ") || it.xeroNote, hit.internetMessageId);
-    // Tayler and Andrey are told when an invoice fails the first time. A retry that fails shows on the screen instead.
-    if (redo === undefined) {
-      try {
-        const tiers = await accessTiers(env);
-        const why = (failed.join(". ") || (items.find((x) => x.xeroNote) || {}).xeroNote || "It did not go through.").slice(0, 160);
-        for (const to of Object.keys(tiers).filter((e) => /^(tayler|andrey)[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Unsuccessful invoice sweep", body: `${rule.name}${items[0] && items[0].number ? " " + items[0].number : ""}: ${why}`, link: "invoices", by: "Reservoir" });
-      } catch (e) { console.log("sweep notice failed", String(e && e.message || e)); }
-    }
+    // Tayler and Andrey are told when an invoice fails.
+    try {
+      const tiers = await accessTiers(env);
+      const why = (failed.join(". ") || (items.find((x) => x.xeroNote) || {}).xeroNote || "It did not go through.").slice(0, 160);
+      for (const to of Object.keys(tiers).filter((e) => /^(tayler|andrey)[.@]/i.test(e))) await notify(env, { to, kind: "info", title: "Unsuccessful invoice sweep", body: `${rule.name}${items[0] && items[0].number ? " " + items[0].number : ""}: ${why}`, link: "invoices", by: "Reservoir" });
+    } catch (e) { console.log("sweep notice failed", String(e && e.message || e)); }
     if (!items.length) await invHistoryAdd(env, msgKey, rule.name, "", "error", failed.join(". "), hit.internetMessageId);
   } else {
     // Some suppliers put the real invoice behind a link in the email. Once everything is in, the email goes back to Accounts with a note so the links get downloaded and uploaded by hand.
@@ -10822,74 +10772,6 @@ async function invProcessHit(env, actor, addr, rule, hit, inFolder, redo) {
     for (const it of items) await invHistoryAdd(env, msgKey + ":" + invHash(it.file), rule.name, it.number || it.file, "done", "", hit.internetMessageId);
   }
   return { ok: true, found: true, subject: String(hit.subject || "").slice(0, 120), received: hit.receivedDateTime || "", items, archived, failed: failed.join(". ") };
-}
-// The email behind a failed invoice, for a retry. Read from the Weir Sweep folder only: by the email's own id when the history line has it, then by looking through the folder.
-async function invFindEmail(env, addr, folderId, msgKey, imid) {
-  if (!folderId) return { err: "The Weir Sweep folder could not be found in the Accounts mailbox." };
-  const sel = "$select=subject,receivedDateTime,categories,from,internetMessageId,parentFolderId";
-  const same = (m) => invHash(m.internetMessageId || m.id) === msgKey;
-  const look = async (path) => { const r = await mailGraph(env, addr, path); return r.ok ? { m: ((r.json && r.json.value) || []).find(same) || null } : { err: mailWhy(r) }; };
-  let err = "";
-  // A failed email is in the inbox (errors go back there), or still in the Weir Sweep folder from before.
-  for (const where of [folderId, "inbox"]) {
-    if (imid) {
-      const a = await look(`/mailFolders/${where}/messages?$top=10&${sel}&$filter=${encodeURIComponent(`internetMessageId eq '${String(imid).replace(/'/g, "''")}'`)}`);
-      if (a.m) return a;
-      err = a.err || err;
-    }
-    const plain = `?$top=100&${sel}&$filter=${encodeURIComponent("receivedDateTime ge 1900-01-01T00:00:00Z and hasAttachments eq true")}&$orderby=receivedDateTime desc`;
-    const c = await look(`/mailFolders/${where}/messages${plain}`);
-    if (c.m) return c;
-    err = c.err || err;
-  }
-  return err ? { err } : { m: null };
-}
-// Retry a failed invoice from scratch: forget what was sent, take the ERROR! tag off the email and run it again, Xero first. The line moves to the successful history, or stays under errors with the new reason.
-// A line can be retried as often as needed. Once a retry has failed the line is flagged retried and the screen shows a tick beside the retry, so the invoice can be entered by hand and ticked off.
-async function invRetry(env, actor, id) {
-  await settingsTable(env);
-  await invHistoryTable(env);
-  const row = await env.DB.prepare("SELECT id, msg, imid FROM invoice_history WHERE id = ? AND status = 'error'").bind(id).first();
-  if (!row) return { ok: false, error: "That invoice is no longer waiting." };
-  const [msgKey, fileKey] = String(row.msg || "").split(":");
-  const lock = "invmail.retry." + msgKey;
-  if (!msgKey || !(await invClaim(env, lock))) return { ok: false, error: "That invoice is already being retried." };
-  // The retry never ran the email: say why on the line itself, and put the ERROR! tag back if it was taken off, so nothing picks the email up again by itself.
-  let retag = null;
-  const stop = async (error, tagged) => {
-    if (retag && !tagged) await retag();
-    await env.DB.prepare("UPDATE invoice_history SET retried = 1, detail = ? WHERE id = ? AND status = 'error'").bind(String(error).slice(0, 800), row.id).run();
-    return { ok: false, error };
-  };
-  try {
-    const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
-    const folderId = await invFolderId(env, addr);
-    const found = await invFindEmail(env, addr, folderId, msgKey, row.imid);
-    if (found.err) return stop(found.err);
-    const hit = found.m;
-    if (!hit) return stop("The email for this invoice is not in the Weir Sweep folder or the inbox.");
-    const rule = invMatchRule(hit);
-    if (!rule) return stop("No supplier rule matches that email any more.");
-    const cats = (hit.categories || []).filter((c) => String(c).toLowerCase() !== "error!");
-    if (cats.length !== (hit.categories || []).length) {
-      const tag = (list) => graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(hit.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ categories: list }) }).catch(() => null);
-      await tag(cats);
-      hit.categories = cats;
-      retag = () => tag([...cats, "ERROR!"]);
-    }
-    // One press has to be enough, so the Xero login is tried up to three times here to get past a one off refusal.
-    for (let i = 0; i < 3; i++) { try { await xeroAccess(env); break; } catch (e) { if (i < 2) await xeroSleep(1500); } }
-    const res = await invProcessHit(env, actor, addr, rule, hit, !!folderId && hit.parentFolderId === folderId, fileKey || true);
-    if (!res) return stop("That email no longer has a PDF attached.");
-    if (res.lastErr) return stop(res.lastErr);
-    if (res.credit) return stop("That email is a credit, so it was tagged Credit and left in the inbox.", true);
-    // Every line of this email that is still an error has now had its retry.
-    await env.DB.prepare("UPDATE invoice_history SET retried = 1 WHERE status = 'error' AND (msg = ? OR msg LIKE ?)").bind(msgKey, msgKey + ":%").run();
-    const still = await env.DB.prepare("SELECT detail FROM invoice_history WHERE msg = ? AND status = 'error'").bind(row.msg).first();
-    return { ok: !still, error: still ? String(still.detail || "It did not go through.") : "", items: res.items, archived: res.archived };
-  } finally {
-    await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(lock).run().catch(() => null);
-  }
 }
 // A credit note email, from any supplier. The Credits button does only these; the automatic runs and the normal invoice press do them along with the invoices.
 const invIsCreditMail = (m, rule) => !!(rule && /credit note/i.test(String(m.subject || "")));
@@ -13318,33 +13200,6 @@ export default {
       if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
       return reply(env, 200, await invHistoryList(env));
     }
-    const ih = url.pathname.match(/^\/api\/invoices\/history\/(\d{1,12})$/);
-    if (ih && request.method === "DELETE") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      await invHistoryTable(env);
-      await env.DB.prepare("DELETE FROM invoice_history WHERE id = ?").bind(Number(ih[1])).run();
-      return reply(env, 200, { ok: true });
-    }
-
-    if (ih && request.method === "PATCH") {
-      // Tick: the retry failed, the invoice was entered by hand, so the line moves to the successful history marked Manual.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      return reply(env, 200, { ok: await invManual(env, Number(ih[1])) });
-    }
-    const iry = url.pathname.match(/^\/api\/invoices\/history\/(\d{1,12})\/retry$/);
-    if (iry && request.method === "POST") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-      if (!env.AROFLO_BILLS_EMAIL) return reply(env, 501, { error: "not set", detail: "AROFLO_BILLS_EMAIL is not set on the Worker" });
-      try {
-        return reply(env, 200, await invRetry(env, user, Number(iry[1])));
-      } catch (e) {
-        return reply(env, 502, { error: "retry failed", detail: String(e.message || "").slice(0, 200) });
-      }
-    }
-
     const inv = url.pathname.match(/^\/api\/invoices\/(xero|aroflo)$/);
     if (inv && request.method === "POST") {
       // Invoices dropped on the desktop screen go out as one email each, so the destination inbox makes one draft per file.
