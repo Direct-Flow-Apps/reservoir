@@ -1,4 +1,6 @@
-// sinajee-PersonalHome-2026.12.08-v1
+// sinajee-PersonalHome-2026.12.14-v2
+// log sinajee-PersonalHome-2026.12.14-v2: x
+// log sinajee-PersonalHome-2026.12.14-v1: x
 // log sinajee-PersonalHome-2026.12.08-v1: Send Notice tile, End of Month applied in Xero card, timesheet history all weeks with XeroMe card
 // log sinajee-PersonalHome-2026.12.04-v2: Summer hours notice
 // log sinajee-PersonalHome-2026.12.04-v1: Summer hours notice
@@ -73,6 +75,14 @@ function effectiveStatus(p, filedEnd) {
   return p.status;
 }
 
+// The one place that says which leave covers a day, whatever its type. Both timesheet screens use it. The list comes from the server: every approved leave day of any type, plus requested personal leave days when withPending is set.
+function leaveOnDay(days, iso, withPending) {
+  return (days || []).find((x) => x.date === iso && (x.status === "approved" || (withPending && x.type === "personal" && x.status === "pending"))) || null;
+}
+function leaveRateName(x) {
+  return x.type === "annual" ? "Annual Leave" : x.type === "personal" ? "Personal Leave" : String(x.typeName || "Leave");
+}
+
 function xeroDayHours(sheet, i) {
   return (sheet.lines || []).reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0);
 }
@@ -90,18 +100,21 @@ function XeroSheetScreen({ sheet, onBack }) {
   const [lvItems, setLvItems] = useState([]);
   useEffect(() => {
     let live = true;
-    leaveApi.me().then((d) => { if (live) setLvItems((d && d.items) || []); }, () => {});
+    leaveApi.me().then((d) => { if (live) setLvItems((d && d.calendar) || []); }, () => {});
     return () => { live = false; };
   }, []);
   const baseLines = (sheet.lines || []).filter((l) => (l.units || []).some((u) => Number(u) > 0));
-  const lvLines = [["annual", "Annual Leave"], ["personal", "Personal Leave"]].map(([ty, nm]) => {
-    const units = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-      if (xeroDayHours(sheet, i) > 0 || i > 4) return 0;
-      const iso = isoKeyOf(addDays(monday, i));
-      return lvItems.some((x) => x.type === ty && x.status === "approved" && x.from <= iso && x.to >= iso) ? Math.round(lockedDayMins() / 60 * 100) / 100 : 0;
-    });
-    return units.some((u) => u > 0) ? { rateName: nm, units } : null;
-  }).filter(Boolean);
+  const lvByName = new Map();
+  [0, 1, 2, 3, 4].forEach((i) => {
+    if (xeroDayHours(sheet, i) > 0) return;
+    const hit = leaveOnDay(lvItems, isoKeyOf(addDays(monday, i)), false);
+    if (!hit) return;
+    const nm = leaveRateName(hit);
+    const units = lvByName.get(nm) || [0, 0, 0, 0, 0, 0, 0];
+    units[i] = Math.round(lockedDayMins() / 60 * 100) / 100;
+    lvByName.set(nm, units);
+  });
+  const lvLines = [...lvByName.entries()].map(([rateName, units]) => ({ rateName, units }));
   const lines = [...baseLines, ...lvLines];
   const nameOf = (l) => l.rateName || "Pay line";
   const lineTotal = (l) => l.units.reduce((a, b) => a + (Number(b) || 0), 0);
@@ -467,7 +480,7 @@ function LeaveScreen({ leave, declined, balance, loaded, error, onBack, onReques
       jsx(RxDCard, { label: "Leave", headline: "Request New *Leave*", corner: jsx(RxDSend, { onClick: onRequest, aria: "Request Leave" }) }, "requestnew"),
       rxCard("pending", "Waiting", "*Pending* Leave", pending, void 0, "No pending leave yet", RXD.spareBlue),
       rxCard("comingup", "Approved", "*Approved* Leave", comingUp, void 0, "No approved leave yet", RXD.spareGreen),
-      rxCard("history", "History", "Leave *History*", history, void 0, "No leave history yet"),
+      rxCard("history", "History", "Leave *History*", history, "Processed", "No leave history yet"),
       (declined || []).length > 0 && jsx(RxDCard, { label: "Declined", headline: "*Declined* Leave", accentColor: RXD.orange, ruleColor: RXD.orange, children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: (declined || []).map((l, i) => {
         const n = leaveDays(l).length;
         const range = l.from === l.to ? fmtDMY(parseISO(l.from)) : `${fmtDMY(parseISO(l.from))} to ${fmtDMY(parseISO(l.to))}`;
@@ -1796,7 +1809,7 @@ function PeriodDetail({
   const [leaveItems, setLeaveItems] = useState([]);
   useEffect(() => {
     let live = true;
-    leaveApi.me().then((d) => { if (live) setLeaveItems((d && d.items) || []); }, () => {});
+    leaveApi.me().then((d) => { if (live) setLeaveItems((d && d.calendar) || []); }, () => {});
     return () => { live = false; };
   }, []);
   // The week list is replaced by the Add Time screen and rebuilt on return, so the place the person had scrolled to is kept and put back.
@@ -1814,8 +1827,8 @@ function PeriodDetail({
     const holidayName = day.holiday;
     const isHoliday = !!holidayName;
     const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-    const lv = !isHoliday && day.type === "work" && day.entries.length === 0 ? leaveItems.find((x) => (x.type === "personal" ? x.status === "pending" || x.status === "approved" : x.type === "annual" && x.status === "approved") && x.from <= iso && x.to >= iso) : null;
-    const lvPersonal = !!lv && lv.type === "personal";
+    const lv = !isHoliday && day.type === "work" && day.entries.length === 0 ? leaveOnDay(leaveItems, iso, true) : null;
+    const lvPersonal = !!lv && lv.type !== "annual";
     const hasContent = day.type !== "work" || day.entries.length > 0;
     const locked = isLockedDay(day);
     const mins = lv ? (lvPersonal ? 0 : lockedDayMins()) : dayMinutes(day);
@@ -1843,7 +1856,7 @@ function PeriodDetail({
         else onPickDayType(i, id);
       }, children: ({ toggle, anchor }) => jsx(RxDTpTile, { Icon: icon, bg: tint, onClick: toggle, aria, refEl: anchor }) }, "go"));
     }
-    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: lv ? `${lvPersonal ? "Personal" : "Annual"} leave ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
+    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
     if (i === 4) items.push(totalsBand(periodSplit(period, 0, 5), "tot-wk", "Weekday Totals"));
     else if (i === 5 && hasContent) items.push(totalsBand(periodSplit(period, 5, 6), "tot-sat", "Saturday Totals"));
   });

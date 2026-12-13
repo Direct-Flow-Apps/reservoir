@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.14-v1
+// sinajee-Core-2026.12.14-v2
+// log sinajee-Core-2026.12.14-v2: x
 // log sinajee-Core-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
 // log sinajee-Core-2026.12.13-v4: Workspace Tasks label, fade between dark screens, locked dashboard card height, Overview card padding
 // log sinajee-Core-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
@@ -1949,7 +1950,7 @@ function leaveSimClash(name, from, to, exceptId) {
 export var leaveApi = {
   me() {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/me");
-    return Promise.resolve({ balance: { found: true, hasLeave: !LEAVE_SIM_NONE.includes(SEED_USER_NAME), annualHours: ANNUAL_LEAVE_BALANCE_HOURS, personalHours: 38 }, items: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && (x.status === "pending" || x.status === "approved")).map((x) => ({ ...x })), declined: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && x.status === "declined").map((x) => ({ ...x })) });
+    return Promise.resolve({ balance: { found: true, hasLeave: !LEAVE_SIM_NONE.includes(SEED_USER_NAME), annualHours: ANNUAL_LEAVE_BALANCE_HOURS, personalHours: 38 }, items: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && (x.status === "pending" || x.status === "approved")).map((x) => ({ ...x })), calendar: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && (x.status === "pending" || x.status === "approved")).flatMap((x) => leaveDays({ from: x.from, to: x.to }).map((d) => ({ date: isoKeyOf(d), type: x.type, typeName: x.typeName, status: x.status }))), declined: leaveSim.items.filter((x) => x.name === SEED_USER_NAME && x.status === "declined").map((x) => ({ ...x })) });
   },
   request(p) {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/request", { method: "POST", body: JSON.stringify(p) });
