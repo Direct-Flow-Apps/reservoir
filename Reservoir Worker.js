@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.13-w2";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.13-w3";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9791,6 +9791,38 @@ async function supportRoutes(request, env, user, url) {
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(jobs), user.name || "").run();
     const remaining = only ? 0 : jobs.filter((j) => !j.ja || j.ja < since).length;
     return reply(env, 200, { ok: true, jobs, processed, remaining, error: firstError, worker: WORKER_BUILD });
+  }
+  // Finance dashboard, Payroll Payments. Lists the net pay of each person on the newest stored pay run, with a tick per person kept here so the Thursday transfers can be followed. Reads stored payslips only; nothing is sent to Xero.
+  if (url.pathname === "/api/support/payroll" && (request.method === "GET" || request.method === "POST")) {
+    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    try {
+      await payslipTables(env);
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS payroll_ticks (run_id TEXT NOT NULL, employee_id TEXT NOT NULL, done_by TEXT, done_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (run_id, employee_id))").run();
+      if (request.method === "POST") {
+        const b = await request.json().catch(() => ({}));
+        const runId = String(b.run || ""), empId = String(b.id || "");
+        if (!runId || !empId) return reply(env, 400, { error: "missing run or person" });
+        if (b.done) {
+          const pr = await env.DB.prepare("SELECT payment_date FROM payslip_runs WHERE run_id = ?").bind(runId).first();
+          const todayM = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+          if (pr && String(pr.payment_date).slice(0, 10) > todayM) return reply(env, 409, { error: "not before the payment date" });
+        }
+        if (b.done) await env.DB.prepare("INSERT OR REPLACE INTO payroll_ticks (run_id, employee_id, done_by) VALUES (?, ?, ?)").bind(runId, empId, String(user.name || user.email || "").split(" ")[0]).run();
+        else await env.DB.prepare("DELETE FROM payroll_ticks WHERE run_id = ? AND employee_id = ?").bind(runId, empId).run();
+        return reply(env, 200, { ok: true });
+      }
+      const run = await env.DB.prepare("SELECT run_id, payment_date, period_start, period_end, filed FROM payslip_runs WHERE EXISTS (SELECT 1 FROM payslip_store s WHERE s.run_id = payslip_runs.run_id) ORDER BY payment_date DESC LIMIT 1").first();
+      if (!run) return reply(env, 200, { ok: true, run: null, rows: [], total: 0 });
+      // No history is kept: once a newer pay run is stored, the ticks of every older run are deleted.
+      await env.DB.prepare("DELETE FROM payroll_ticks WHERE run_id != ?").bind(run.run_id).run();
+      const rows = ((await env.DB.prepare("SELECT s.employee_id AS id, s.name AS name, COALESCE(NULLIF(s.net, 0), json_extract(s.slip, '$.net'), 0) AS net, CASE WHEN t.employee_id IS NULL THEN 0 ELSE 1 END AS done FROM payslip_store s LEFT JOIN payroll_ticks t ON t.run_id = s.run_id AND t.employee_id = s.employee_id WHERE s.run_id = ? ORDER BY s.name").bind(run.run_id).all()).results || [])
+        .map((r) => ({ id: String(r.id), name: String(r.name || ""), net: Math.round((Number(r.net) || 0) * 100) / 100, done: !!r.done }))
+        .filter((r) => r.net > 0);
+      const total = Math.round(rows.reduce((t, r) => t + r.net, 0) * 100) / 100;
+      return reply(env, 200, { ok: true, run: { id: run.run_id, paymentDate: run.payment_date, periodStart: run.period_start, periodEnd: run.period_end, filed: !!run.filed }, rows, total });
+    } catch (e) {
+      return reply(env, 502, { error: String(e && e.message || e).slice(0, 200) });
+    }
   }
   if (url.pathname === "/api/support/finstats" && request.method === "GET") {
     // Finance dashboard, Where We Stand card. Read only. Everything comes from Xero, nothing is saved.
