@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from "react";
 import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
-import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet } from "lucide-react";
+import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Trash2 as L_Trash, Gauge as L_Gauge } from "lucide-react";
 
 import { LayoutDashboard as L_Dash } from "lucide-react";
 
@@ -262,6 +262,8 @@ const SX_CSS = `
 .sx .xby{margin-left:10px}
 .sx .xcells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sx .xcell{background:#00000026;border:1px solid var(--line);border-radius:var(--r-tile);padding:8px 10px 9px;display:flex;flex-direction:column;gap:1px;min-width:0;position:relative;overflow:hidden}
+.sx .xstat{min-height:467px}
+.sx .xcells.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sx .xcells.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .sx .xcells.four .xcell{padding:8px 6px 9px 8px}
 .sx .xcells.four .xcell small{font-size:9.5px;letter-spacing:-.01em}
@@ -340,6 +342,9 @@ const SX_CSS = `
 .sx .xsubmit small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .sx .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
 .sx .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
+.sx .xbtn.xdel{width:40px;color:#e5484d;border-color:#e5484d;display:inline-flex;align-items:center;justify-content:center}
+.sx .xbtn.xdel .sx-icon{width:18px;height:18px}
+.sx .xbtn.xdelgo{background:#e5484d;border-color:#e5484d;color:#fff}
 .sx .xdlgbox p{font-size:14px;color:var(--muted)}
 .sx .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
 .sx .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
@@ -474,6 +479,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "" });
   const [editOrig, setEditOrig] = useState(null);
   const [editId, setEditId] = useState(null);
+  const [delAsk, setDelAsk] = useState(false);
   const [tickedIds, setTickedIds] = useState([]);
   const [pane, setPane] = useState("home");
   const [shown, setShown] = useState("home");
@@ -751,9 +757,18 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
     ] })] }),
     jsxs("div", { className: "xrow", children: [
+      jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Delete task", onClick: () => setDelAsk(true), children: jsx(L_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }),
       jsx("button", { type: "button", className: "xbtn", onClick: closeForm, children: "Cancel" }),
       jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: "Confirm Changes" })
-    ] })
+    ] }),
+    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Delete Task", children: [
+      jsxs("div", { className: "heading-label", children: [jsx(L_Trash, { className: "sx-icon", strokeWidth: 1.2, style: { color: "#e5484d" } }), jsx("h2", { children: "Delete Task" })] }),
+      jsx("p", { children: "This task will be removed for good." }),
+      jsxs("div", { className: "xtiles", children: [
+        jsx("button", { type: "button", className: "xbtn", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn go xdelgo", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onDelete) fApi.onDelete(id); }, children: "Confirm Delete" })
+      ] })
+    ] }) }) : null
   ] });
   const tasks = fTasks
     ? jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
@@ -808,6 +823,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] })
   ] });
   const aud = (n) => n == null ? "\u2014" : "$" + Math.round(n).toLocaleString("en-AU");
+  const dayName = new Date().toLocaleString("en-AU", { weekday: "long", timeZone: "Australia/Melbourne" });
   const monthName = new Date().toLocaleString("en-AU", { month: "long" });
   const FD = fin && fin.ok ? fin : null;
   const expStats = (() => {
@@ -823,14 +839,14 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const sup = FD ? [["Galvins", FD.suppliers.galvins], ["Samios", FD.suppliers.samios], ["Burnetts", FD.suppliers.burnetts]] : [["Galvins", null], ["Samios", null], ["Burnetts", null]];
   const maxSup = Math.max(1, ...sup.map((x) => x[1] || 0));
   const bl = FD ? FD.bills : null;
-  const billCell = (label, o, hi) => cell(label, aud(o ? o.v : null), o ? o.n + (o.n === 1 ? " bill" : " bills") : "\u2014", hi);
-  const cell = (label, big, sub, hi, rule) => jsxs("div", { className: "xcell" + (hi ? " hi" : ""), children: [jsx("small", { children: label }), jsx("b", { children: big }), jsx("i", { children: sub }), rule != null ? jsx("span", { className: "xrule", style: { width: rule + "%" } }) : null] }, label);
-  const finStats = jsxs("section", { className: "dates surface xf xstat", "aria-label": "Where We Stand", children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Coins, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Where We Stand" }) })] }) }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Supplier Invoices" }), jsx("div", { className: "xcells", children: sup.map(([n, v]) => cell(n, aud(v), "invoiced", false, v == null ? 0 : Math.round(v / maxSup * 100))) })] }),
+  const billCell = (label, o, hi) => cell(label, aud(o ? o.v : null), "", hi);
+  const cell = (label, big, sub, hi, rule) => jsxs("div", { className: "xcell" + (hi ? " hi" : ""), children: [jsx("small", { children: label }), jsx("b", { children: big }), sub ? jsx("i", { children: sub }) : null, rule != null ? jsx("span", { className: "xrule", style: { width: rule + "%" } }) : null] }, label);
+  const finStats = jsxs("section", { className: "dates surface xf xstat", "aria-label": "Overview", children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: dayName + " Overview" }) })] }) }),
+    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Supplier Invoices" }), jsx("div", { className: "xcells", children: sup.map(([n, v]) => cell(n, aud(v), "", false, v == null ? 0 : Math.round(v / maxSup * 100))) })] }),
     jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Bills To Pay" }), jsxs("div", { className: "xcells four", children: [billCell("Overdue", bl && bl.overdue, true), billCell("Due Today", bl && bl.today), billCell("Due By Friday", bl && bl.friday), billCell("Due In " + monthName, bl && bl.month)] })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Expenses" }), jsx("div", { className: "xcells", children: [cell("Week Total", aud(expStats ? expStats.weekTotal : null), "this week"), cell("Week Remaining", aud(expStats ? expStats.weekLeft : null), "left to pay", true), cell(monthName + " Left", aud(expStats ? expStats.monthLeft : null), "still to come")] })] }),
-    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Aged Receivables" }), jsxs("div", { className: "xwide", children: [jsx(L_Clock, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsxs("div", { children: [jsx("b", { children: aud(FD ? FD.aged.v : null) }), jsx("small", { children: "> 28 Days" })] }), jsx("span", { className: "xr", children: FD ? FD.aged.n + (FD.aged.n === 1 ? " invoice" : " invoices") : "\u2014" })] })] })
+    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Expenses" }), jsx("div", { className: "xcells two", children: [cell("Week Total", aud(expStats ? expStats.weekTotal : null), ""), cell(monthName + " Left", aud(expStats ? expStats.monthLeft : null), "", true)] })] }),
+    jsxs("div", { className: "xsec", children: [jsx("h3", { children: "Aged Receivables" }), jsxs("div", { className: "xcells", children: [cell("0 to 27 Days", aud(FD ? FD.aged.a.v : null), ""), cell("28 to 44 Days", aud(FD ? FD.aged.b.v : null), ""), cell("45 Days Or More", aud(FD ? FD.aged.c.v : null), "", true)] })] })
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { ref: mainRef, className: "desktop-main" + (payfin && shown !== "home" ? " xopen" : "") + (fade === "out" ? " xfadeout" : "") + (anim ? " xanim" : ""), style: payfin && shown !== "home" && rowLock ? { gridTemplateRows: rowLock } : void 0, children: [

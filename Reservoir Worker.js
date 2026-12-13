@@ -9920,7 +9920,7 @@ async function supportRoutes(request, env, user, url) {
       const friday = addD(today, (5 - dow + 7) % 7);
       const monthStart = iso(new Date(Date.UTC(ty, tm - 1, 1)));
       const monthEnd = iso(new Date(Date.UTC(ty, tm, 0)));
-      const aged = iso(addD(today, -28));
+      const ag28 = iso(addD(today, -28)), ag45 = iso(addD(today, -45));
       const pull = async (where) => {
         const out = [];
         for (let page = 1; page <= 10; page++) {
@@ -9941,7 +9941,7 @@ async function supportRoutes(request, env, user, url) {
       const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
       const owed = (i) => i.AmountDue;
       const sup = (re) => sum(month.filter((i) => !["DELETED", "VOIDED"].includes(i.Status) && re.test(String((i.Contact || {}).Name || ""))), (i) => i.Total).v;
-      const old = recv.filter((i) => Number(i.AmountDue) > 0 && xeroDate(i.Date) && xeroDate(i.Date) <= aged);
+      const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && xeroDate(i.Date));
       return reply(env, 200, {
         ok: true,
         asOf: todayS,
@@ -9952,7 +9952,7 @@ async function supportRoutes(request, env, user, url) {
           friday: sum(open.filter((i) => due(i) <= iso(friday)), owed),
           month: sum(open.filter((i) => due(i) >= monthStart && due(i) <= monthEnd), owed)
         },
-        aged: sum(old, owed)
+        aged: { a: sum(rOpen.filter((i) => xeroDate(i.Date) > ag28), owed), b: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag28 && xeroDate(i.Date) > ag45), owed), c: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag45), owed) }
       });
     } catch (e) {
       return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 200) });
