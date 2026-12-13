@@ -1,4 +1,5 @@
-// sinajee-TaskList-2026.12.08-v1
+// sinajee-TaskList-2026.12.14-v1
+// log sinajee-TaskList-2026.12.14-v1: Ticked tasks show the tick for one second before leaving
 // log sinajee-TaskList-2026.12.08-v1: Date boxes open the calendar on a click anywhere in the box
 // Task List: workspaces, task screen, task form
 import { createPortal as rxCreatePortal } from "react-dom";
@@ -131,11 +132,11 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
     if (t.done) return t.repeat && t.repeat.type ? void 0 : onToggle(t.id);
     if (leaving[t.id]) return;
     setLeaving((v) => ({ ...v, [t.id]: 1 }));
-    setTimeout(() => setLeaving((v) => ({ ...v, [t.id]: 2 })), 450);
+    setTimeout(() => setLeaving((v) => ({ ...v, [t.id]: 2 })), 650);
     setTimeout(() => {
       onToggle(t.id);
       setLeaving((v) => { const n = { ...v }; delete n[t.id]; return n; });
-    }, 800);
+    }, 1000);
   };
   const [sub, setSub] = useState(null);
   const first = (n) => n.split(" ")[0];
