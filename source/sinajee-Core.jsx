@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.13-v4
+// sinajee-Core-2026.12.14-v1
+// log sinajee-Core-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
 // log sinajee-Core-2026.12.13-v4: Workspace Tasks label, fade between dark screens, locked dashboard card height, Overview card padding
 // log sinajee-Core-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
 // log sinajee-Core-2026.12.13-v2: Dashboard menu restored: Quality and Support reachable from the Finance dashboard menu, still out of the left menu
@@ -1264,6 +1265,17 @@ export var breakOf = (day) => hoursOnly() ? 0 : day.breakMins || 0;
 var DEFAULT_START = 450;
 
 var DEFAULT_END = 960;
+
+// A new timesheet day starts at the company hours set under the Hours access, the same hours the push notifications use.
+var bizMinutes = (t, fb) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : fb; };
+
+var bizHoursLoaded = false;
+
+function loadBizHours() {
+  if (bizHoursLoaded || PREVIEW_BYPASS_AUTH) return;
+  bizHoursLoaded = true;
+  profileApi("/api/push/business").then((b) => { if (b && b.start && b.end) BIZ_HOURS = { start: b.start, end: b.end }; else bizHoursLoaded = false; }).catch(() => { bizHoursLoaded = false; });
+}
 
 // A locked day (public holiday, leave, trade school) counts as a standard day. Plumbers have 7.6 hours. Clerical staff, who have no overtime rates in Xero, are on a flat 8 hours every day.
 var OWN_DAY_MINS = 0;
@@ -8343,6 +8355,7 @@ function seedPeriods() {
 function ReservoirTeam({ auth }) {
   const { AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, CultureHome, GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
+  useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
   useEffect(() => { reportScreen(screen); }, [screen]);
   const appOnly = rsvStart();
@@ -9385,8 +9398,8 @@ function ReservoirTeam({ auth }) {
     setEntryDraft({
       day,
       id: null,
-      start: DEFAULT_START,
-      end: DEFAULT_END,
+      start: bizMinutes(BIZ_HOURS.start, DEFAULT_START),
+      end: bizMinutes(BIZ_HOURS.end, DEFAULT_END),
       field: null
     });
     setScreen("entry");

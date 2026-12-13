@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.11-v2
+// sinajee-Weir-2026.12.14-v1
+// log sinajee-Weir-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
 // log sinajee-Weir-2026.12.11-v2: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-Weir-2026.12.11-v1: Weir compose: select all works in new, reply and forward windows
 // log sinajee-Weir-2026.12.10-v1: Weir: importance flag shows red when on; replies to emaildelivery@console.com.au go to the other Geelong Commercial contact
@@ -473,8 +474,8 @@ function MxTopBtn({ label, Icon, after, onClick }) {
   return jsxs("button", { type: "button", "aria-label": label, onClick, style: { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: MX_TOPBTN_W, height: 36, flexShrink: 0, boxSizing: "border-box", padding: 0, margin: 0, borderRadius: 10, border: "1px solid #434343", backgroundColor: "#fff", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer" }, children: after ? [label, ic] : [ic, label] });
 }
 
-function MxCircle({ Icon, onClick, aria, dark, danger, on, tone, bg, fill, size = 36, keep, flat, soft, heavy, children }) {
-  return jsxs("button", { type: "button", onClick, onMouseDown: keep ? (e) => e.preventDefault() : void 0, "aria-label": aria, title: aria, style: { position: "relative", boxSizing: "border-box", width: size, height: size, borderRadius: soft ? 6 : flat ? 8 : 10, border: dark || bg || flat ? 0 : "1px solid #434343", padding: 0, margin: 0, flexShrink: 0, backgroundColor: soft ? (on ? "#E6DFD9" : "#F6F3F1") : flat ? "transparent" : bg || (dark ? "rgba(255,255,255,0.10)" : "#fff"), boxShadow: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [jsx(Icon, { size: soft ? 14 : flat ? 16 : 18, strokeWidth: heavy && on ? 3 : ICON.stroke, color: danger ? "#E0243A" : on ? tone || MX.red : dark ? "#fff" : "#434343", fill: fill ? tone || MX.red : on && !tone ? MX.red : "none" }), children] });
+function MxCircle({ Icon, onClick, aria, dark, danger, on, tone, bg, fill, size = 36, keep, flat, soft, heavy, edge, children }) {
+  return jsxs("button", { type: "button", onClick, onMouseDown: keep ? (e) => e.preventDefault() : void 0, "aria-label": aria, title: aria, style: { position: "relative", boxSizing: "border-box", width: size, height: size, borderRadius: soft ? 6 : flat ? 8 : 10, border: edge ? "1px solid " + edge : dark || bg || flat ? 0 : "1px solid #434343", padding: 0, margin: 0, flexShrink: 0, backgroundColor: soft ? (on ? "#E6DFD9" : "#F6F3F1") : flat ? "transparent" : bg || (dark ? "rgba(255,255,255,0.10)" : "#fff"), boxShadow: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [jsx(Icon, { size: soft ? 14 : flat ? 16 : 18, strokeWidth: heavy && on ? 3 : ICON.stroke, color: danger ? "#E0243A" : on ? tone || MX.red : dark ? "#fff" : "#434343", fill: fill ? tone || MX.red : on && !tone ? MX.red : "none" }), children] });
 }
 
 // On desktop the back button sits 72px down, so the mail header starts lower and its 36px icons line up level with it.
@@ -763,6 +764,8 @@ var mxUrgent = (o) => !!o && o.flag !== "complete" && (o.flag === "flagged" || (
 
 // The note icon on a line: DFP orange. While a note is waiting to be acknowledged it blinks between a red outline and a red filled page with the folded corner left clear, for everyone, until it is acknowledged.
 var MX_ALERT_RED = "#E10600";
+
+function MxNoteBtnIcon({ size }) { return jsx(MxNoteIcon, { flash: false, size }); }
 
 function MxNoteIcon({ flash, size }) {
   const [on, setOn] = useState(false);
@@ -1925,6 +1928,7 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const [attOpen, setAttOpen] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const optItems = ok ? [
+    res && res.imid && folder !== "drafts" ? jsx(MxCircle, { Icon: MxNoteBtnIcon, aria: "Add Note to Email", bg: MX_URGENT_SEL, edge: "rgba(243,108,52,0.22)", onClick: () => window.dispatchEvent(new CustomEvent("mx-noteopen", { detail: { msgId, add: true } })) }, "n") : null,
     canDelete ? jsx(MxCircle, { Icon: L_Archive, aria: "Archive", onClick: remove }, "d") : folder === "archive" ? jsx(MxCircle, { Icon: L_ArchiveRestore, aria: "Move to Inbox", onClick: toInbox }, "d") : folder === "drafts" ? jsx(MxCircle, { Icon: BsTrash3, aria: "Discard draft", danger: true, onClick: discardDraft }, "d") : null,
     !pane && MX_AROFLO_SEND && MY_TIER === "T1" && res && res.attachments && res.attachments.length > 0 ? jsx(MxCircle, { Icon: L_AroA, aria: "Send to AroFlo", onClick: () => setAro(true) }, "aro") : null,
     jsx(MxCircle, { Icon: flag === "complete" ? L_Check : L_Flag, aria: flag === "" ? "Flag" : flag === "flagged" ? "Mark flag complete" : "Clear flag", on: flag !== "" || urgent, tone: flag === "complete" ? "#2E9E4F" : void 0, onClick: toggleFlag }, "f"),
@@ -3028,7 +3032,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     }).catch((e) => { setNoteBusy(false); setNotice(String(e && e.message || e).slice(0, 200)); });
   };
   useEffect(() => {
-    const h = (e) => { const d = e.detail || {}; const m = msgs.find((x) => x.id === d.msgId); if (m && m.imid && d.note) { setNoteFor(m); setNoteEdit(d.note); setNoteText(d.note.text || ""); } };
+    const h = (e) => { const d = e.detail || {}; const m = msgs.find((x) => x.id === d.msgId); if (m && m.imid && (d.note || d.add)) { setNoteFor(m); setNoteEdit(d.note || null); setNoteText(d.note ? d.note.text || "" : ""); } };
     window.addEventListener("mx-noteopen", h);
     return () => window.removeEventListener("mx-noteopen", h);
   }, [msgs]);
