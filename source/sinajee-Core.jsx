@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.13-v3
+// sinajee-Core-2026.12.13-v4
+// log sinajee-Core-2026.12.13-v4: Workspace Tasks label, fade between dark screens, locked dashboard card height, Overview card padding
 // log sinajee-Core-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
 // log sinajee-Core-2026.12.13-v2: Dashboard menu restored: Quality and Support reachable from the Finance dashboard menu, still out of the left menu
 // log sinajee-Core-2026.12.13-v1: changed
@@ -224,6 +225,9 @@ var SCREEN_FADE_MS = 300;
 
 // The old screen fades out completely before the new one starts to fade in, so two headings are never on the glass together.
 var SCREEN_OUT_MS = 140;
+// Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
+var DARK_SCREENS = ["support", "payfin"];
+var DARK_GROUND = "#1b1c20";
 
 export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
 
@@ -10441,14 +10445,14 @@ function ReservoirTeam({ auth }) {
                         flexGrow: 1,
                         minHeight: 0,
                         overflow: "hidden",
-                        backgroundColor: RXD.ground
+                        backgroundColor: DARK_SCREENS.includes(screenKey) || (outgoingView && DARK_SCREENS.includes(navRef.current.outKey)) ? DARK_GROUND : RXD.ground
                       },
                       children: [
                         outgoingView && jsx("div", {
                           className: "dfp-screen-out",
                           "aria-hidden": "true",
                           ref: (host) => showScreenPicture(host, outgoingView),
-                          style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", overflow: "hidden", backgroundColor: C.bg, ...ICON_BG_STYLE }
+                          style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", overflow: "hidden", backgroundColor: DARK_SCREENS.includes(navRef.current.outKey) ? DARK_GROUND : C.bg, ...(DARK_SCREENS.includes(navRef.current.outKey) ? {} : ICON_BG_STYLE) }
                         }, `out-${navRef.current.outKey}`),
                         jsx(
                           "div",
@@ -10466,8 +10470,8 @@ function ReservoirTeam({ auth }) {
                               WebkitOverflowScrolling: "touch",
                               display: "flex",
                               flexDirection: "column",
-                              backgroundColor: C.bg,
-                              ...ICON_BG_STYLE,
+                              backgroundColor: DARK_SCREENS.includes(screenKey) ? DARK_GROUND : C.bg,
+                              ...(DARK_SCREENS.includes(screenKey) ? {} : ICON_BG_STYLE),
                               animation: outgoingView ? `dfp-slide-in ${SCREEN_FADE_MS}ms ease ${SCREEN_OUT_MS}ms both` : "none"
                             },
                             ref: screenRef,

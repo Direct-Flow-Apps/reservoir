@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.13-v4
+// sinajee-Support-2026.12.13-v5
+// log sinajee-Support-2026.12.13-v5: Workspace Tasks label, fade between dark screens, locked dashboard card height, Overview card padding
 // log sinajee-Support-2026.12.13-v4: Finance Overview header, payroll list tick boxes grey, only next person tickable, one second pause before moving down
 // log sinajee-Support-2026.12.13-v3: Payroll payments merged into one scrolling card, menu column narrower, hamburger beside avatar, wider header line
 // log sinajee-Support-2026.12.13-v2: Finance Payroll tile with payment list, Overview rows aligned, Assigned To, Completed Today names
@@ -76,6 +77,8 @@ const SX_CSS = `
 .sx .desktop-main>:nth-child(5){grid-area:3/2}
 .sx .desktop-main>:nth-child(6){grid-area:1/3/3/4}
 .sx .desktop-main>:nth-child(7){grid-area:3/3}
+/* One locked height for the two tall cards on every dashboard, so Support, Finance and the rest are the same size. */
+.sx .desktop-main>:nth-child(4),.sx .desktop-main>:nth-child(6){min-height:467px;max-height:467px;overflow:hidden}
 .sx .desktop-main>.column{grid-template-rows:auto 1fr}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:100%}
 .sx .shortcuts{grid-auto-rows:1fr}
@@ -272,16 +275,17 @@ const SX_CSS = `
 .sx .xpay .xpt2 .xpnet{font-size:11px}
 .sx .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xchk.lock{opacity:.45}
-.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 14px 6px}
+/* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
+.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px}
 .sx .xh3{margin:0 0 4px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400;color:#fff}
 .sx .xhi{width:18px;height:18px;color:var(--accent)}
-.sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:6px;padding-bottom:6px}
+.sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:6px;padding-bottom:0}
 .sx .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sx .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx .xtc:first-child .xtb{background:#a8ce3818}
 .sx .xtb small,.sx .xlv small{font-size:10px;color:var(--muted);white-space:nowrap}
 .sx .xtb b{font-weight:400;font-size:14px;white-space:nowrap}
-.sx .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 8px;min-height:0}
+.sx .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .xlt{display:flex;flex-direction:column;gap:6px}
 .sx .xer{display:flex;justify-content:space-between;align-items:center}
 .sx .xer small{font-size:11px;color:var(--muted)}
@@ -294,13 +298,13 @@ const SX_CSS = `
 .sx .xrws{display:flex;flex-direction:column;gap:6px}
 .sx .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
 .sx .xln span{font-size:14px}
-.sx .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 8px;min-height:0}
+.sx .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx .xbr{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;padding-left:10px;min-height:0}
 .sx .xbr + .xbr{border-top:1px solid var(--line)}
 .sx .xbr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--rc)}
 .sx .xbr small{font-size:11px;color:var(--muted)}
 .sx .xbr b{font-weight:400;font-size:14px;color:var(--rc)}
-.sx .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 8px;min-height:0}
+.sx .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .xrt{display:flex;align-items:center;gap:8px}
 .sx .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
 .sx .xrt small{flex:1;font-size:11px;color:var(--muted)}
@@ -415,6 +419,7 @@ const SX_CSS = `
 .sx .desktop-main,.sx .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
 .sx .desktop-main>*{grid-area:auto !important}
 .sx .desktop-main>.column{grid-template-rows:none}
+.sx .desktop-main>:nth-child(4):not(.xovw),.sx .desktop-main>:nth-child(6):not(.xovw){min-height:0;max-height:none;overflow:visible}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
 .sx .desktop-secondary{margin-top:12px}
 .sx .welcome{min-height:0;flex-wrap:wrap;padding:14px}
@@ -823,7 +828,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
         jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${fOpen.length ? Math.round(fOpenToday.length / fOpen.length * 100) : 0}%,#53545a 0)` }, "aria-label": `${fOpen.length} finance tasks`, children: jsx("div", { children: jsx("strong", { children: fOpen.length }) }) }),
-        jsx("div", { className: "task-list", children: [["all", fOpen.length, "Total Tasks"], ["today", fOpenToday.length, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
+        jsx("div", { className: "task-list", children: [["all", fOpen.length, "Workspace Tasks"], ["today", fOpenToday.length, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
       ] })
     ] })
     : jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
