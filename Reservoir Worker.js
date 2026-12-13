@@ -572,90 +572,6 @@ async function paygBill(env, runId, status, replace) {
   const at = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}/Attachments/${encodeURIComponent(ref + ".pdf")}`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf });
   return { ok: true, status: inv.Status, id: inv.InvoiceID, note: `${ref} $${amount.toFixed(2)} ${inv.Status}${at.ok ? "" : ", PDF not attached (Xero " + at.status + ")"}` };
 }
-// Monday Finance Report for Andrew, read from Xero: bills due this week and the rest of the month, and the invoices that are overdue.
-async function xeroAwaiting(env, type) {
-  const out = [];
-  for (let page = 1; page <= 30; page++) {
-    const r = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(`Type=="${type}" AND Status=="AUTHORISED"`)}&page=${page}`);
-    if (!r.ok) throw new Error(`Xero ${r.status}`);
-    const list = ((await r.json()).Invoices) || [];
-    out.push(...list);
-    if (list.length < 100) break;
-  }
-  return out;
-}
-async function financeMonday(env) {
-  const now = tsMelbourne(new Date());
-  const day = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
-  const mon = day(now.date, -((now.dow + 6) % 7));
-  const sun = day(mon, 6);
-  const [y, m] = now.date.split("-").map(Number);
-  const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-  const restFrom = day(sun, 1);
-  const sum = (list, ok) => { let n = 0, t = 0; for (const i of list) { const d = String(i.DueDateString || "").slice(0, 10); const a = Number(i.AmountDue) || 0; if (d && a > 0 && ok(d)) { n++; t += a; } } return { n, total: Math.round(t * 100) / 100 }; };
-  const bills = await xeroAwaiting(env, "ACCPAY");
-  const invs = await xeroAwaiting(env, "ACCREC");
-  return {
-    ok: true, today: now.date, weekStart: mon, weekEnd: sun, monthEnd, restFrom,
-    billsWeek: sum(bills, (d) => d >= mon && d <= sun),
-    billsRest: restFrom <= monthEnd ? sum(bills, (d) => d >= restFrom && d <= monthEnd) : { n: 0, total: 0 },
-    overdue: sum(invs, (d) => d < now.date),
-  };
-}
-function financePdf(o) {
-  const esc = (s) => String(s).replace(/[^\x20-\x7e]/g, "").replace(/[\\()]/g, (m) => "\\" + m);
-  const ops = [];
-  const rect = (x, y, w, h, rgb) => ops.push(`${rgb} rg ${x} ${y} ${w} ${h} re f`);
-  const text = (x, y, size, s, bold, rgb) => ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf ${rgb || "0.13 0.13 0.13"} rg ${x} ${y} Td (${esc(s)}) Tj ET`);
-  const wid = (s, size) => String(s).split("").reduce((n, c) => n + (/[0-9$]/.test(c) ? 0.556 : c === "," || c === "." ? 0.278 : 0.55), 0) * size;
-  const right = (xr, y, size, s, bold, rgb) => text(xr - wid(s, size), y, size, s, bold, rgb);
-  const grey = "0.45 0.47 0.50";
-  const money = (n) => "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  rect(0, 742, 595, 100, "0.16 0.17 0.19");
-  ops.push("q 44 0 0 44 40 770 cm /Im1 Do Q");
-  text(96, 796, 20, "Monday Finance Report", true, "1 1 1");
-  text(96, 778, 11, `Week of ${o.week}`, false, "0.80 0.82 0.85");
-  text(40, 700, 10, "PREPARED FOR", true, grey);
-  text(40, 684, 13, "Andrew Wowk", true);
-  rect(40, 660, 515, 1, "0.85 0.86 0.88");
-  const head = (y, a) => { text(40, y, 10, a, true, grey); right(400, y, 10, "COUNT", true, grey); right(540, y, 10, "AMOUNT", true, grey); rect(40, y - 10, 515, 1, "0.85 0.86 0.88"); };
-  const row = (y, label, r, bold) => { text(40, y, 12, label, bold); right(400, y, 12, String(r.n), bold); right(540, y, 12, money(r.total), bold); rect(40, y - 8, 515, 0.5, "0.92 0.93 0.94"); };
-  head(625, "BILLS TO PAY");
-  row(603, `Due this week (${o.wk})`, o.billsWeek);
-  row(581, o.rest ? `Due rest of month (${o.rest})` : "Due rest of month", o.billsRest);
-  const both = { n: o.billsWeek.n + o.billsRest.n, total: o.billsWeek.total + o.billsRest.total };
-  rect(40, 530, 515, 38, "0.99 0.95 0.92");
-  rect(40, 530, 6, 38, "0.96 0.42 0.20");
-  text(60, 545, 12, "Total bills due this month", true);
-  right(400, 545, 12, String(both.n), true);
-  right(540, 545, 12, money(both.total), true);
-  head(490, "INVOICES OWING TO DFP");
-  row(468, "Overdue", o.overdue, true);
-  rect(0, 0, 595, 40, "0.16 0.17 0.19");
-  text(297.5 - wid("Prepared automatically by Reservoir", 9) * 0.9 / 2, 16, 9, "Prepared automatically by Reservoir", false, "0.80 0.82 0.85");
-  const stream = ops.join("\n");
-  const logo = atob(PAYG_LOGO_B64);
-  const objs = [
-    "<</Type/Catalog/Pages 2 0 R>>",
-    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
-    "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R/F2 6 0 R>>/XObject<</Im1 7 0 R>>>>>>",
-    `<</Length ${stream.length}>>\nstream\n${stream}\nendstream`,
-    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
-    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold>>",
-    `<</Type/XObject/Subtype/Image/Width 144/Height 144/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/Length ${logo.length}>>\nstream\n${logo}\nendstream`,
-  ];
-  let out = "%PDF-1.4\n";
-  const offs = [];
-  objs.forEach((b, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${b}\nendobj\n`; });
-  const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((n) => String(n).padStart(10, "0") + " 00000 n \n").join("");
-  out += `trailer\n<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
-  const b = new Uint8Array(out.length);
-  for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255;
-  return b;
-}
-const financeDots = (iso) => String(iso).split("-").reverse().join(".");
-const financeShort = (iso) => financeDots(iso).slice(0, 5);
 // Xero never replies to the bills inbox email, so Reservoir looks in Xero for the bill it made from each file sent. A reimbursement is only processed once its bill has appeared in Xero. Until then it stays waiting. If nothing has appeared after 10 minutes it is marked missing and the office is pinged.
 let xeroVerifyAt = 0;
 async function receiptSettle(env, id, status, doneOn, who) {
@@ -829,7 +745,8 @@ async function sandboxSeed(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS sandbox_seed (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT)").run();
   const row = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first();
   let st = row && row.state ? JSON.parse(row.state) : { phase: "schema", ti: 0, last: 0, copied: 0, started: new Date().toISOString() };
-  if (st.phase === "done") return;
+  // Always mirroring: once a pass has finished, the next pass starts a minute later, so Sandbox keeps showing what live holds now. Reads live only, nothing is ever written to LIVE_DB.
+  if (st.phase === "done") { if (Date.now() - Date.parse(st.finished || 0) < 60000) return; st = { phase: "schema", ti: 0, last: 0, copied: 0, started: new Date().toISOString(), passes: (st.passes || 0) + 1 }; }
   const save = () => env.DB.prepare("INSERT INTO sandbox_seed (id, state) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET state = excluded.state").bind(JSON.stringify(st)).run();
   const SKIP_ROWS = ["xero_auth", "push_subs"];
   const t0 = Date.now();
@@ -837,6 +754,16 @@ async function sandboxSeed(env) {
     const objs = ((await env.LIVE_DB.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%' AND type IN ('table', 'index') ORDER BY type DESC, name").all()).results) || [];
     st.tables = objs.filter((o) => o.type === "table").map((o) => o.name);
     for (const o of objs) { try { await env.DB.prepare(o.sql).run(); } catch (e) { if (!/already exists/i.test(String(e && e.message || e))) console.log("sandbox seed schema", o.name, String(e && e.message || e)); } }
+    // A table that already exists here may lack columns live has gained since it was first copied: add them, or its rows could never be copied.
+    st.errors = [];
+    for (const t of st.tables) {
+      try {
+        const lc = ((await env.LIVE_DB.prepare(`PRAGMA table_info("${t}")`).all()).results) || [];
+        const sc = ((await env.DB.prepare(`PRAGMA table_info("${t}")`).all()).results) || [];
+        const have = new Set(sc.map((c) => c.name));
+        for (const c of lc) if (!have.has(c.name)) await env.DB.prepare(`ALTER TABLE "${t}" ADD COLUMN "${c.name}" ${c.type || ""}`).run();
+      } catch (e) { st.errors.push(`${t}: ${String(e && e.message || e).slice(0, 120)}`); }
+    }
     st.phase = "rows"; st.ti = 0; st.last = 0;
     await save();
   }
@@ -852,13 +779,13 @@ async function sandboxSeed(env) {
       const cols = Object.keys(r).filter((k) => k !== "__r");
       stmts.push(env.DB.prepare(`INSERT OR REPLACE INTO "${t}" (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).bind(...cols.map((c) => (Array.isArray(r[c]) ? new Uint8Array(r[c]) : r[c]))));
     }
-    await env.DB.batch(stmts);
+    try { await env.DB.batch(stmts); } catch (e) { (st.errors = st.errors || []).push(`${t}: ${String(e && e.message || e).slice(0, 160)}`); st.ti++; st.last = 0; await save(); continue; }
     st.last = rows[rows.length - 1].__r; st.copied += rows.length;
     await save();
   }
 }
 async function sandboxState(env) {
-  try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
+  try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
 const WORKER_BUILD = "Reservoir-Worker-2026.12.11-w492";
@@ -3416,7 +3343,57 @@ async function accessTiers(env) {
 }
 // ---- AroFlo (API v2, personal access token). Read only. T1 only. The token is the Worker secret AROFLO_TOKEN and is never returned. ----
 const AROFLO_BASE = "https://api.aroflo.com/v2";
-async function arofloGet(env, path) {
+// One task from AroFlo by the number people see. From AroFlo's v2 spec: GET /tasks takes sortBy=jobnumber, ascending, page, limit (max 100) and each item carries jobNumber, id, client and location, so the list is read newest job number first until the number is found or passed. A project number is read from GET /projects (projectNumber), then its first task via /tasks?projectId. GET /tasks/{id} then gives the client full name (client.name) and the site (location).
+async function aroTaskByNumber(env, url, user, number, cache) {
+  if (!env.AROFLO_TOKEN) return { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker." };
+  // With a cache, the same list page asked for twice in one call is read from AroFlo once.
+  const arofloGet = cache ? async (e, path) => { if (!cache.has(path)) cache.set(path, await arofloGetRaw(e, path)); return cache.get(path); } : arofloGetRaw;
+  const want = parseInt(String(number).replace(/^P/i, ""), 10);
+  const isP = /^P/i.test(String(number));
+  const steps = [];
+  const itemsOf = (r) => (r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null);
+  let tid = "";
+  if (!isP) {
+    for (const extra of ["", "&statusList=-1,0,1,2,3,4"]) {
+      for (let pg = 1; pg <= 20 && !tid; pg++) {
+        const r = await arofloGet(env, `/tasks?sortBy=jobnumber&ascending=false&limit=100&page=${pg}${extra}`);
+        const items = itemsOf(r);
+        if (!items) { steps.push(`/tasks page ${pg}${extra ? " with statuses" : ""} answered ${r.status}`); break; }
+        const hit = items.find((x) => Number(x.jobNumber) === want);
+        if (hit) { tid = String(hit.id); break; }
+        const nums = items.map((x) => Number(x.jobNumber)).filter(Number.isFinite);
+        if (!items.length || (nums.length && Math.min(...nums) < want)) { steps.push(`/tasks${extra ? " with statuses" : ""} read to job ${nums.length ? Math.min(...nums) : "none"}, ${want} not in it`); break; }
+      }
+      if (tid) break;
+    }
+  }
+  if (!tid) {
+    for (const st of ["OPEN", "CLOSED"]) {
+      for (let pg = 1; pg <= 20 && !tid; pg++) {
+        const r = await arofloGet(env, `/projects?status=${st}&limit=100&page=${pg}`);
+        const items = itemsOf(r);
+        if (!items) { steps.push(`/projects ${st} page ${pg} answered ${r.status}`); break; }
+        if (!items.length) break;
+        const hit = items.find((x) => Number(x.projectNumber) === want);
+        if (hit) {
+          const l = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(hit.id)}&limit=1`);
+          const it = itemsOf(l) && itemsOf(l)[0];
+          if (it) tid = String(it.id); else steps.push(`project ${want} has no task`);
+        }
+      }
+      if (tid) break;
+    }
+  }
+  if (!tid) return { ok: false, error: `AroFlo has no task or project numbered ${number}. ${steps.join("; ")}` };
+  const g = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
+  if (!g.ok || !g.json) return { ok: false, error: `AroFlo task read answered ${g.status}.` };
+  const t = g.json, loc = t.location || {};
+  const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+  const address = [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(t.locationText || "").trim();
+  return { ok: true, id: tid, client: String(t.client && t.client.name || "").slice(0, 160), address: address.slice(0, 300), taskName: String(t.name || "").slice(0, 200), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " "), statusName: String(t.status || "").replace(/_/g, " ").slice(0, 60), substatusName: String(t.substatus && t.substatus.name || "").slice(0, 60) };
+}
+async function arofloGet(env, path) { return arofloGetRaw(env, path); }
+async function arofloGetRaw(env, path) {
   const res = await fetch(AROFLO_BASE + path, { method: "GET", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json" } });
   const text = await res.text();
   let json;
@@ -8433,6 +8410,8 @@ async function todosTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS todo_items (id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT, assigned_to TEXT, ws TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT)").run();
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN ord INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN kind TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_by TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_on TEXT").run(); } catch (e) {}
 }
 async function todosRoutes(request, env, user, url) {
   const m = url.pathname.match(/^\/api\/todos(?:\/(items|workspaces)\/([^/]{1,80}))?$/);
@@ -8446,14 +8425,14 @@ async function todosRoutes(request, env, user, url) {
     const ws = ((await env.DB.prepare("SELECT name, members FROM todo_workspaces ORDER BY name COLLATE NOCASE").all()).results) || [];
     const workspaces = {};
     for (const w of ws) { let a = []; try { a = JSON.parse(w.members || "[]"); } catch (e) { a = []; } workspaces[w.name] = a; }
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created FROM todo_items ORDER BY created DESC, rowid DESC").all()).results) || [];
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM todo_items ORDER BY created DESC, rowid DESC").all()).results) || [];
     const items = rows.filter((r) => {
       if (senior) return true;
       const mine = firstOf(r.assigned_to) === me || r.by_name === me;
       if (mine) return true;
       if (!r.ws || !(workspaces[r.ws] || []).includes(me)) return false;
       return r.ws === "DFP Team" ? senior : true;
-    }).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: r.ws || "", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: r.kind || "", by: r.by_name || "", created: r.created || "" }; });
+    }).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: r.ws || "", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: r.kind || "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "" }; });
     return reply(env, 200, { workspaces, items, worker: WORKER_BUILD });
   }
   if (request.method === "PUT" && m[1] === "workspaces") {
@@ -8512,7 +8491,7 @@ async function todosRoutes(request, env, user, url) {
         await env.DB.prepare("UPDATE todo_items SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
         return reply(env, 200, { ok: true });
       }
-      if (mineItem || senior) { await env.DB.prepare("UPDATE todo_items SET done = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, now, id).run(); return reply(env, 200, { ok: true }); }
+      if (mineItem || senior) { await env.DB.prepare("UPDATE todo_items SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : null, now, id).run(); return reply(env, 200, { ok: true }); }
       return reply(env, 403, { error: "forbidden" });
     }
     const title = String(b.title || "").trim().slice(0, 60);
@@ -9629,6 +9608,204 @@ const incidentOut = (r, full) => {
   if (full) Object.assign(o, { locationKind: r.location_kind, aroflo: r.aroflo_task || "", description: r.description, injured: arr(r.injured), witnesses: arr(r.witnesses), actionTaken: r.action_taken, photos: arr(r.photo_ids), assignedAt: r.assigned_at || "" });
   return o;
 };
+// ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. T1 only. ----
+const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
+async function supportRoutes(request, env, user, url) {
+  // The property address from AroFlo: the project's location. Nothing is guessed: if AroFlo sends no location field the answer says so and lists the location related field names it did send.
+  if (url.pathname === "/api/support/location" && request.method === "GET") {
+    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    const n = String(url.searchParams.get("number") || "").trim();
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "That project number is not valid" });
+    const t = await aroTaskByNumber(env, url, user, n);
+    if (!t.ok || !t.address) return reply(env, 200, { ok: false, error: t.ok ? "AroFlo sent no location for that job." : t.error, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, location: t.address, client: t.client, worker: WORKER_BUILD });
+  }
+  if (url.pathname === "/api/support/recycled/sync" && request.method === "GET") {
+    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    await settingsTable(env);
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
+    let jobs = null;
+    try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
+    if (!Array.isArray(jobs)) jobs = SUPPORT_RECYCLED_SEED;
+    if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
+    const only = String(url.searchParams.get("id") || "");
+    const since = String(url.searchParams.get("since") || "");
+    // Every property is matched to its AroFlo project by street address. Then the BPC, consent and HC/PS numbers and the client come from the project, and each stage (R1 Undergrounds, R2 Rough In, R3 Fit Off) is the project's task whose name fits that stage, with its status and substatus. Nothing is typed by hand and nothing is guessed: no match, or more than one, is said on the card.
+    let calls = 0, limited = false;
+    const cache = new Map();
+    const get = async (path) => { if (cache.has(path)) return cache.get(path); calls++; const r = await arofloGetRaw(env, path); if (r.status === 429) limited = true; else cache.set(path, r); return r; };
+    const now = new Date().toISOString();
+    const abbr = { st: "street", rd: "road", cct: "circuit", cir: "circuit", ave: "avenue", av: "avenue", dr: "drive", crt: "court", ct: "court", cres: "crescent", pde: "parade", bvd: "boulevard", blvd: "boulevard", ln: "lane", pl: "place", tce: "terrace", hwy: "highway", cl: "close", pwy: "parkway" };
+    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean).map((w) => abbr[w] || w).join(" ");
+    const keyOf = (addr) => norm(String(addr || "").replace(/\([^)]*\)/g, " ").split(",")[0]);
+    const fits = (key, text) => (" " + norm(text) + " ").includes(" " + key + " ");
+    const properCase = (x) => String(x || "").toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    const STAGE_RE = { r1: /^\s*under\s*-?\s*grounds\s*$/i, r2: /^\s*rough\s*-?\s*in\s*$/i, r3: /^\s*fit\s*-?\s*off\s*$/i, r4: /^\s*appliances\s*$/i };
+    const LEAD_RE = /^\s*lead\s*-?\s*in\s*(\/|-|&|and)?\s*dry\s*-?\s*tap\s*$/i;
+    const INSP_RE = { r1: /\br1\b/i, r2: /\br2\b/i, r3: /\br3\b/i };
+    const isInsp = (t) => /\br[123]\b/i.test(t.name);
+    const stageTail = (n) => { const x = String(n || ""); const i = x.lastIndexOf(":"); return i < 0 ? x : x.slice(i + 1); };
+    const findProject = async (j) => {
+      const key = keyOf(j.address);
+      if (!key || key.split(" ").length < 2) return { error: "The address has no street to search AroFlo with." };
+      const word = key.split(" ")[1];
+      let hits = [];
+      try {
+        const rows = ((await env.DB.prepare("SELECT id, number, name, client, status, address, site FROM aroflo_projects WHERE LOWER(COALESCE(name,'') || ' ' || COALESCE(address,'') || ' ' || COALESCE(site,'')) LIKE ?").bind("%" + word + "%").all()).results) || [];
+        hits = rows.filter((r) => fits(key, `${r.name} ${r.address} ${r.site}`)).map((r) => ({ id: String(r.id), number: String(r.number || ""), client: String(r.client || ""), status: String(r.status || "") }));
+      } catch (e) { hits = []; }
+      if (!hits.length) {
+        for (const st of ["OPEN", "CLOSED"]) {
+          for (let pg = 1; pg <= 8 && !hits.length; pg++) {
+            const r = await get(`/projects?status=${st}&limit=100&page=${pg}`);
+            if (limited) return { error: "AroFlo is limiting how fast it can be asked. Try again shortly.", limited: true };
+            const items = r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null;
+            if (!items || !items.length) break;
+            hits = items.filter((x) => { const l = x.location || {}; return fits(key, `${x.name || ""} ${l.address1 || ""} ${l.address2 || ""}`); }).map((x) => ({ id: String(x.id), number: String(x.projectNumber ?? ""), client: String(x.client && x.client.name || ""), status: String(x.status || st) }));
+          }
+          if (hits.length) break;
+        }
+      }
+      if (!hits.length) return { error: "AroFlo has no project at this address." };
+      const open = hits.filter((h) => /^open/i.test(h.status));
+      const pick = open.length ? open : hits;
+      if (new Set(pick.map((h) => h.id)).size > 1) return { error: "More than one AroFlo project is at this address: " + pick.slice(0, 4).map((h) => h.number || h.id).join(", ") + "." };
+      return { project: pick[0] };
+    };
+    const syncOne = async (j) => {
+      const f = await findProject(j);
+      if (f.limited) return false;
+      if (f.error) { j.ja = now; j.ae = f.error; return true; }
+      const pr = f.project;
+      const cf = await get(`/projects/${encodeURIComponent(pr.id)}/customFields`);
+      if (limited) return false;
+      if (!cf.ok) { j.ja = now; j.ae = `AroFlo custom fields answered ${cf.status}.`; return true; }
+      const out = { consent: "", hcps: "", bpc: "" };
+      for (const it of arofloList(cf.json) || []) {
+        const c = (it && it.customField) || it || {};
+        const nm = String(c.name || ""), val = String(c.value ?? it.value ?? "").trim();
+        if (/consent/i.test(nm)) out.consent = val; else if (/hc\/?ps|heps|hc.?ps/i.test(nm)) out.hcps = val; else if (/bpc/i.test(nm)) out.bpc = val;
+      }
+      const tk = await get(`/tasks?projectId=${encodeURIComponent(pr.id)}&limit=100`);
+      if (limited) return false;
+      if (!tk.ok) { j.ja = now; j.ae = `AroFlo tasks answered ${tk.status}.`; return true; }
+      const tasks = [];
+      for (const it of (tk.json && Array.isArray(tk.json.items) ? tk.json.items : [])) {
+        let t = it;
+        if (t.name === undefined || t.status === undefined) { const d = await get(`/tasks/${encodeURIComponent(it.id)}`); if (limited) return false; if (d.ok && d.json) t = d.json; }
+        tasks.push({ id: String(it.id ?? t.id ?? ""), sd: t.schedule && t.schedule.startTime ? String(t.schedule.startTime).slice(0, 10) : (("schedule" in t) ? "" : null), number: String(t.jobNumber ?? it.jobNumber ?? ""), name: String(t.name || ""), st: properCase(String(t.status || "").replace(/_/g, " ")).slice(0, 60), ss: properCase(String(t.substatus && t.substatus.name || "")).slice(0, 60) });
+      }
+      const insp = {};
+      for (const k of ["r1", "r2", "r3"]) {
+        const m = tasks.filter((t) => INSP_RE[k].test(t.name));
+        if (m.length === 1) {
+          const t = m[0];
+          if (t.sd === null && t.id) { const d = await get(`/tasks/${encodeURIComponent(t.id)}`); if (limited) return false; t.sd = d.ok && d.json && d.json.schedule && d.json.schedule.startTime ? String(d.json.schedule.startTime).slice(0, 10) : ""; }
+          insp[k] = { it: t.number, ist: t.st, isd: t.sd || "", ie: "" };
+        } else insp[k] = { it: "", ist: "", isd: "", ie: m.length ? "More than one AroFlo task is named " + k.toUpperCase() + ": " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : "" };
+      }
+      j.ap = pr.id; j.pn = pr.number; j.ae = ""; j.ja = now;
+      if (pr.client) j.client = pr.client.slice(0, 80);
+      j.bpc = out.bpc.slice(0, 30); j.consent = out.consent.slice(0, 30); j.hc = out.hcps.slice(0, 30);
+      for (const k of ["r1", "r2", "r3", "r4"]) {
+        const x = j[k] || (j[k] = { s: "" });
+        if (insp[k]) Object.assign(x, insp[k]);
+        let m = tasks.filter((t) => !isInsp(t) && STAGE_RE[k].test(stageTail(t.name)));
+        x.ld = 0;
+        if (k === "r1" && !m.length) { const lm = tasks.filter((t) => !isInsp(t) && LEAD_RE.test(stageTail(t.name))); if (lm.length) { m = lm; x.ld = 1; } }
+        x.sd = "";
+        if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; if (k === "r4") { const t = m[0]; if (t.sd === null && t.id) { const d = await get(`/tasks/${encodeURIComponent(t.id)}`); if (limited) return false; t.sd = d.ok && d.json && d.json.schedule && d.json.schedule.startTime ? String(d.json.schedule.startTime).slice(0, 10) : ""; } x.sd = t.sd || ""; } }
+        else { x.t = ""; x.st = ""; x.ss = ""; x.sa = now; x.se = m.length ? "More than one AroFlo task fits this stage: " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : ("No task for this stage in AroFlo yet. Tasks there: " + (tasks.map((t) => t.name).filter(Boolean).slice(0, 6).join(", ") || "none") + ".").slice(0, 200); }
+      }
+      return true;
+    };
+    const todo = jobs.filter((j) => only ? j.id === only : (!j.ja || j.ja < since));
+    let processed = 0, firstError = "";
+    for (const j of todo) {
+      if (calls >= 40 || limited || processed >= 6) break;
+      const done = await syncOne(j);
+      if (done) processed++;
+    }
+    if (limited) firstError = "AroFlo is limiting how fast it can be asked. Try again shortly.";
+    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(jobs), user.name || "").run();
+    const remaining = only ? 0 : jobs.filter((j) => !j.ja || j.ja < since).length;
+    return reply(env, 200, { ok: true, jobs, processed, remaining, error: firstError, worker: WORKER_BUILD });
+  }
+  if (url.pathname === "/api/support/finstats" && request.method === "GET") {
+    // Finance dashboard, Where We Stand card. Read only. Everything comes from Xero, nothing is saved.
+    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    try {
+      const iso = (d) => d.toISOString().slice(0, 10);
+      const todayS = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+      const [ty, tm, td] = todayS.split("-").map(Number);
+      const today = new Date(Date.UTC(ty, tm - 1, td));
+      const addD = (d, n) => new Date(d.getTime() + n * 86400000);
+      const monthEnd = iso(new Date(Date.UTC(ty, tm, 0)));
+      // The finance week runs Tuesday to Monday. End Of Week is the first Monday from tomorrow on, held inside the month.
+      const tomorrow = addD(today, 1);
+      const weekEnd = [iso(addD(tomorrow, (1 - tomorrow.getUTCDay() + 7) % 7)), monthEnd].sort()[0];
+      const ag28 = iso(addD(today, -28)), ag45 = iso(addD(today, -45));
+      const pull = async (where) => {
+        const out = [];
+        for (let page = 1; page <= 10; page++) {
+          const r = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(where)}&summaryOnly=true&page=${page}`);
+          if (!r.ok) throw new Error("Xero said " + r.status);
+          const j = await r.json();
+          const list = j.Invoices || [];
+          out.push(...list);
+          if (list.length < 100) break;
+        }
+        return out;
+      };
+      const bills = await pull('Type=="ACCPAY" AND Status=="AUTHORISED"');
+      const month = await pull(`Type=="ACCPAY" AND Date>=DateTime(${ty}, ${tm}, 1)`);
+      const recv = await pull('Type=="ACCREC" AND Status=="AUTHORISED"');
+      const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
+      const due = (i) => xeroDate(i.DueDate);
+      const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
+      const owed = (i) => i.AmountDue;
+      const sup = (re) => sum(month.filter((i) => !["DELETED", "VOIDED"].includes(i.Status) && re.test(String((i.Contact || {}).Name || ""))), (i) => i.Total).v;
+      const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && xeroDate(i.Date));
+      return reply(env, 200, {
+        ok: true,
+        asOf: todayS,
+        suppliers: { galvins: sup(/galvin/i), samios: sup(/samios/i), burnetts: sup(/burnett/i) },
+        bills: {
+          overdue: sum(open.filter((i) => due(i) < todayS), owed),
+          today: sum(open.filter((i) => due(i) === todayS), owed),
+          week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd), owed),
+          month: sum(open.filter((i) => due(i) > weekEnd && due(i) <= monthEnd), owed)
+        },
+        aged: { a: sum(rOpen.filter((i) => xeroDate(i.Date) > ag28), owed), b: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag28 && xeroDate(i.Date) > ag45), owed), c: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag45), owed) }
+      });
+    } catch (e) {
+      return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 200) });
+    }
+  }
+  if (url.pathname !== "/api/support/recycled") return null;
+  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  await settingsTable(env);
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
+    let jobs = null;
+    try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
+    return reply(env, 200, { ok: true, jobs: Array.isArray(jobs) ? jobs : SUPPORT_RECYCLED_SEED, worker: WORKER_BUILD });
+  }
+  if (request.method === "PUT") {
+    const raw = await request.text();
+    if (raw.length > 200000) return reply(env, 400, { error: "too big" });
+    let b;
+    try { b = JSON.parse(raw); } catch (e) { return reply(env, 400, { error: "bad json" }); }
+    if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
+    const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
+    const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60), ss: String(x.ss || "").slice(0, 60), sa: String(x.sa || "").slice(0, 30), se: String(x.se || "").slice(0, 200), it: String(x.it || "").slice(0, 30), ist: String(x.ist || "").slice(0, 60), isd: iso(x.isd), ie: String(x.ie || "").slice(0, 200), sd: iso(x.sd), ld: x.ld ? 1 : 0 });
+    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), ap: String(j.ap || "").slice(0, 30), ja: String(j.ja || "").slice(0, 30), ae: String(j.ae || "").slice(0, 200), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3), r4: stage(j.r4 || {}) }));
+    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
+    return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
+  }
+  return reply(env, 404, { error: "not found" });
+}
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
 const QUALITY_FROM = "2026-11-23";
 const QUALITY_PAGES = 20;
@@ -9669,112 +9846,105 @@ function qualityShape(rec) {
   });
   const plumbers = Array.from(new Set(Object.values(groups)));
   const date = (() => { const f = flat.find(([k, v]) => /(complet|finish|modif|updated)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v))); return f ? String(f[1]).slice(0, 10) : ""; })();
-  return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: String(sh.address || "").slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
+  // The address is the task's location name when AroFlo sends one. Otherwise the stored parts, which AroFlo gives as postcode, state, suburb, street, are put in street, suburb, state, postcode order.
+  const locName = pick(/(^|\.)location\.(location)?name$/i) || pick(/(^|\.)locationname$/i);
+  const addr = locName || String(sh.address || "").replace(/^(\d{4}),\s*([A-Za-z]{2,3}),\s*([^,]+),\s*(.+)$/, "$4, $3, $2, $1");
+  return { id: number, name: name.slice(0, 120), client: String(sh.client || "").slice(0, 120), address: addr.slice(0, 300), plumber: plumbers.join(", ").slice(0, 120), date };
+}
+// Quality keeps AroFlo's own facts for every job in quality_aro, saved when the sweep finds the job, so a job opens from saved data and nothing is read from AroFlo on open. Every field is the one AroFlo sends: task id, job number, task name, client.name, location address1 address2 suburb state postCode (or locationText), status, substatus.name and the labour entries.
+let qualityAvatars = { at: 0, items: null };
+let qualityAroReady = false;
+async function qualityAroTable(env) {
+  if (qualityAroReady) return;
+  qualityAroReady = true;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS quality_aro (job_id TEXT PRIMARY KEY, task_id TEXT, task_name TEXT, client TEXT, address TEXT, status TEXT, substatus TEXT, labour TEXT, total_hours REAL, read_at TEXT)").run();
+  } catch (e) { qualityAroReady = false; throw e; }
 }
 // A task Quality picks up: In Progress with the substatus To Invoice. AroFlo writes substatus names with a leading dash, such as "- To Invoice".
-const QUALITY_READY = (rec) => {
-  const flat = arofloFlat(rec, "", [], 0);
-  const status = flat.find(([k]) => /^status$/i.test(k));
-  const sub = flat.find(([k]) => /^substatus\.name$/i.test(k));
-  return !!status && /^in[\s_]?progress$/i.test(String(status[1]).trim()) && !!sub && /^[-\s]*to\s*invoice$/i.test(String(sub[1]).trim());
-};
-// Reads the newest AroFlo task pages for In Progress tasks with the substatus To Invoice and adds the ones Quality has not seen. What AroFlo answered is kept in the sweep log so the screen can show it.
+const qualityIsReady = (t) => !!t && t.status === "IN_PROGRESS" && /^[-\s]*to\s*invoice$/i.test(String(t.substatus && t.substatus.name || "").trim());
+const qualityStatusText = (s) => String(s || "").toLowerCase().replace(/_/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
+// Reads one task from AroFlo by its task id (GET /tasks/{id}, then GET /tasks/{id}/labours) and keeps it. Returns { ok, error }.
+async function qualityKeep(env, jobId, taskId) {
+  await qualityAroTable(env);
+  const g = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}`);
+  if (!g.ok || !g.json) return { ok: false, error: `GET /tasks/${taskId} answered ${g.status}. ${String(g.text || "").slice(0, 120)}` };
+  const t = g.json, loc = t.location || {};
+  const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+  const address = [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(t.locationText || "").trim();
+  const items = [];
+  for (let pg = 1; pg <= 10; pg++) {
+    const r = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}/labours?limit=100&page=${pg}`);
+    if (!r.ok || !r.json || !Array.isArray(r.json.items)) return { ok: false, error: `GET /tasks/${taskId}/labours answered ${r.status}. ${String(r.text || "").slice(0, 120)}` };
+    items.push(...r.json.items);
+    if (r.json.items.length < 100) break;
+  }
+  const by = {};
+  items.filter((x) => x && x.entryType !== "EXPENSE_TIMESHEETS").forEach((x) => {
+    const who = x.user ? [x.user.givenName, x.user.familyName].filter(Boolean).join(" ") : "";
+    const g2 = by[who] = by[who] || { who, hours: 0, entries: [] };
+    const h = Number(x.hours);
+    if (Number.isFinite(h)) g2.hours = Math.round((g2.hours + h) * 100) / 100;
+    const hm = (v) => { const m = String(v || "").match(/(\d{1,2}:\d{2})/); return m ? m[1] : ""; };
+    g2.entries.push({ day: String(x.date || "").slice(0, 10), start: hm(x.startTime), end: hm(x.finishTime), hours: Number.isFinite(h) ? h : null });
+  });
+  const labour = Object.values(by).map((p) => ({ ...p, entries: p.entries.sort((a, b2) => String(a.day).localeCompare(String(b2.day))) }));
+  const total = Math.round(labour.reduce((n, p) => n + p.hours, 0) * 100) / 100;
+  await env.DB.prepare("INSERT OR REPLACE INTO quality_aro (job_id, task_id, task_name, client, address, status, substatus, labour, total_hours, read_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(String(jobId), String(taskId), String(t.name || "").slice(0, 200), String(t.client && t.client.name || "").slice(0, 160), address.slice(0, 300), qualityStatusText(t.status), String(t.substatus && t.substatus.name || "").slice(0, 120), JSON.stringify(labour), total, new Date().toISOString()).run();
+  return { ok: true };
+}
+// The sweep. AroFlo's In Progress tasks are read newest job number first (GET /tasks with status=1, sortBy=jobnumber, ascending=false, limit=100). Each Rough In, Fit Off or Appliances task with the substatus To Invoice that Quality has not seen is added, and for every job still open Quality saves everything the screens need from AroFlo in that same pass.
+const QUALITY_FILLS = 8;
 async function qualitySweep(env, why) {
   await qualityTables(env);
+  await qualityAroTable(env);
   const steps = [];
   const out = { ok: false, added: 0, found: 0 };
   try {
     if (!env.AROFLO_TOKEN) { steps.push("The AROFLO_TOKEN secret is not set on the Worker."); return out; }
-    // Quality starts from Monday 23.11.2026. Jobs found earlier that were held back by an older start date are cleared once so this sweep sorts them again.
-    const goLive = QUALITY_FROM;
     if (!(await qualityGet(env, "quality.sweep.from"))) {
       await env.DB.prepare("DELETE FROM quality_jobs WHERE status = 'before' AND source = 'sweep'").run();
       await qualitySet(env, "quality.sweep.from", QUALITY_FROM);
     }
-    // AroFlo lists tasks newest first, so the newest pages are page 1 onward. They are read in small groups and every task is checked here.
-    const recs = [];
-    const p1 = await arofloGet(env, "/tasks");
-    const l1 = p1.ok ? arofloList(p1.json) : null;
-    if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
-    const lastPage = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
-    const readTo = Math.min(lastPage, QUALITY_PAGES);
-    const pages = [l1];
-    for (let pg = 2; pg <= readTo; pg += 5) {
-      const batch = [];
-      for (let q = pg; q < pg + 5 && q <= readTo; q++) batch.push(q);
-      const rs = await Promise.all(batch.map((q) => arofloGet(env, "/tasks?page=" + q)));
-      rs.forEach((rp, i) => {
-        const lp = rp.ok ? arofloList(rp.json) : null;
-        if (lp) pages.push(lp);
-        else steps.push(`Page ${batch[i]} answered ${rp.status} with no list.`);
-      });
+    const all = [];
+    for (let pg = 1; pg <= QUALITY_PAGES; pg++) {
+      const r = await arofloGet(env, `/tasks?status=1&sortBy=jobnumber&ascending=false&limit=100&page=${pg}`);
+      if (!r.ok || !r.json || !Array.isArray(r.json.items)) { steps.push(`GET /tasks page ${pg} answered ${r.status} with no items. ${String(r.text || "").slice(0, 120)}`); if (pg === 1) return out; break; }
+      all.push(...r.json.items);
+      if (r.json.items.length < 100) break;
     }
-    let scanned = 0, inProgress = 0;
-    for (const lp of pages) for (const rec of lp) {
-      scanned++;
-      const st = arofloFlat(rec, "", [], 0).find(([k]) => /^status$/i.test(k));
-      if (st && /^in[\s_]?progress$/i.test(String(st[1]).trim())) inProgress++;
-      if (QUALITY_READY(rec)) recs.push(rec);
-    }
-    steps.push(`The newest ${readTo} of ${lastPage} pages were read. ${scanned} tasks checked, ${inProgress} In Progress.`);
-    out.found = recs.length;
+    steps.push(`${all.length} In Progress tasks read from AroFlo.`);
+    const byNum = {};
+    all.forEach((t) => { byNum[String(t.jobNumber)] = t; });
+    const ready = all.filter((t) => qualityIsReady(t) && QUALITY_STAGE.test(String(t.name || "")));
+    out.found = ready.length;
     const now = new Date().toISOString();
-    for (const rec of recs) {
-      const s = qualityShape(rec);
-      if (!s.id || !QUALITY_STAGE.test(s.name)) continue;
-      const exists = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(s.id).first();
+    for (const t of ready) {
+      const id = String(t.jobNumber);
+      const exists = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(id).first();
       if (exists) continue;
-      const status = s.date && s.date < goLive ? "before" : "waiting";
-      await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'sweep', ?, ?)").bind(s.id, "QC" + s.id, s.name, s.client, s.address, s.plumber, status, now, now).run();
+      const upd = String(t.timestampUpdated || "").slice(0, 10);
+      const status = upd && upd < QUALITY_FROM ? "before" : "waiting";
+      await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, '', '', '', ?, 'sweep', ?, ?)").bind(id, "QC" + id, String(t.name || "").slice(0, 120), status, now, now).run();
       if (status === "waiting") out.added++;
     }
-    steps.push(`${recs.length} In Progress tasks with the substatus To Invoice found, ${out.added} new ${out.added === 1 ? "job" : "jobs"} added to the waiting list.`);
+    steps.push(`${ready.length} Rough In, Fit Off or Appliances tasks at To Invoice found, ${out.added} new.`);
+    // Every job still open: the list already says its current status and substatus, and the jobs with the oldest or no saved reading are read in full.
+    const open = ((await env.DB.prepare("SELECT q.id AS id, a.task_id AS task_id, a.read_at AS read_at FROM quality_jobs q LEFT JOIN quality_aro a ON a.job_id = q.id WHERE q.status IN ('waiting','ready','drafting','recheck','rectify') ORDER BY (a.read_at IS NOT NULL), a.read_at, q.found_at DESC").all()).results) || [];
+    let filled = 0, missing = 0;
+    for (const j of open) {
+      const t = byNum[j.id];
+      if (!t) { if (!j.task_id) missing++; continue; }
+      if (filled >= QUALITY_FILLS) break;
+      const k = await qualityKeep(env, j.id, t.id);
+      if (k.ok) filled++; else steps.push(`Job ${j.id}: ${k.error}`);
+    }
+    steps.push(`${filled} jobs saved from AroFlo${missing ? `, ${missing} not In Progress in AroFlo so nothing to read` : ""}.`);
     out.ok = true;
   } catch (e) {
     steps.push("The sweep stopped: " + String(e && e.message || e).slice(0, 200));
   } finally {
     try { await qualitySet(env, "quality.sweep.log", JSON.stringify({ at: new Date().toISOString(), why: why || "", steps })); } catch (e) { /* the log is only a help */ }
-  }
-  return out;
-}
-// Seed data: Rough In, Fit Off and Appliances tasks completed in the last two weeks, added once as waiting jobs marked source "seed" so they can be cleared again. AroFlo is read newest pages first and checked here, because the list filters are unproven.
-async function qualitySeed(env) {
-  await qualityTables(env);
-  const steps = [];
-  const out = { ok: false, added: 0 };
-  try {
-    if (!env.AROFLO_TOKEN) { steps.push("The AROFLO_TOKEN secret is not set on the Worker."); return out; }
-    const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-    const p1 = await arofloGet(env, "/tasks");
-    const l1 = p1.ok ? arofloList(p1.json) : null;
-    if (!l1) { steps.push(`GET /tasks answered ${p1.status} with no list. ${p1.text.slice(0, 160)}`); return out; }
-    const lastPage = arofloLastPage(arofloMeta(p1.json), l1.length) || 1;
-    const recs = [];
-    for (let pg = lastPage; pg >= 1 && pg > lastPage - 15; pg--) {
-      const rp = pg === 1 ? { ok: true, json: p1.json } : await arofloGet(env, "/tasks?page=" + pg);
-      const lp = rp.ok ? arofloList(rp.json) : null;
-      if (!lp) { steps.push(`Page ${pg} answered ${rp.status} with no list.`); continue; }
-      lp.forEach((rec) => recs.push(rec));
-    }
-    let checked = 0, stage = 0, done = 0;
-    const now = new Date().toISOString();
-    for (const rec of recs) {
-      checked++;
-      const s = qualityShape(rec);
-      if (!s.id || !QUALITY_STAGE.test(s.name)) continue;
-      stage++;
-      const complete = arofloFlat(rec, "", [], 0).some(([k, v]) => /status/i.test(k) && !/sub.?status/i.test(k) && /^complet/i.test(String(v).trim()));
-      if (!complete || (s.date && s.date < since)) continue;
-      done++;
-      const r = await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'waiting', 'seed', ?, ?)").bind(s.id, "QC" + s.id, s.name, s.client, s.address, s.plumber, now, now).run();
-      if (r.meta && r.meta.changes) out.added++;
-    }
-    steps.push(`Seed: ${checked} tasks checked over ${Math.min(lastPage, 15)} newest pages, ${stage} were Rough In, Fit Off or Appliances, ${done} completed in the last two weeks, ${out.added} added.`);
-    out.ok = true;
-  } catch (e) {
-    steps.push("The seed stopped: " + String(e && e.message || e).slice(0, 200));
-  } finally {
-    try { await qualitySet(env, "quality.seed.log", JSON.stringify({ at: new Date().toISOString(), steps })); } catch (e) { /* the log is only a help */ }
   }
   return out;
 }
@@ -9785,19 +9955,44 @@ async function qualityRoutes(request, env, user, url) {
   const me = String(user.name || "").trim().split(/\s+/)[0] || "";
   const now = new Date().toISOString();
   if (url.pathname === "/api/quality/jobs" && request.method === "GET") {
-    if (!(await qualityGet(env, "quality.seed.done"))) {
-      await qualitySet(env, "quality.seed.done", new Date().toISOString());
-      await qualitySeed(env);
-    }
+    await qualityAroTable(env);
     if (url.searchParams.get("refresh") === "1") await qualitySweep(env, "dashboard");
-    const rows = ((await env.DB.prepare("SELECT id, ref, name, client, address, plumber, status, source, found_at, started_at, started_by, skipped_at, skipped_by, finished_at FROM quality_jobs WHERE status <> 'before' ORDER BY found_at DESC, rowid DESC LIMIT 500").all()).results) || [];
+    const rows = ((await env.DB.prepare("SELECT q.id AS id, q.ref AS ref, a.task_name AS name, a.client AS client, a.address AS address, q.plumber AS plumber, q.status AS status, q.source AS source, q.found_at AS found_at, q.started_at AS started_at, q.started_by AS started_by, q.skipped_at AS skipped_at, q.skipped_by AS skipped_by, q.finished_at AS finished_at, q.name AS list_name FROM quality_jobs q LEFT JOIN quality_aro a ON a.job_id = q.id WHERE q.status <> 'before' ORDER BY q.found_at DESC, q.rowid DESC LIMIT 500").all()).results) || [];
+    rows.forEach((r) => { if (!r.name) r.name = r.list_name || ""; delete r.list_name; });
     const hidden = await env.DB.prepare("SELECT COUNT(*) AS n FROM quality_jobs WHERE status = 'before'").first();
     const lg = await qualityGet(env, "quality.sweep.log");
-    let seedSteps = [];
-    try { const sl = await qualityGet(env, "quality.seed.log"); seedSteps = sl ? JSON.parse(sl.value).steps || [] : []; } catch (e) { seedSteps = []; }
     let sweep = null;
     try { sweep = lg ? JSON.parse(lg.value) : null; } catch (e) { sweep = null; }
-    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? (sweep ? { ...sweep, steps: (sweep.steps || []).concat(seedSteps) } : sweep) : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? sweep : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+  }
+  // One job's details, read from what the sweep saved from AroFlo. Nothing is read from AroFlo here. A field AroFlo had nothing for is blank.
+  if (url.pathname === "/api/quality/detail" && request.method === "GET") {
+    const id = String(url.searchParams.get("id") || "").trim();
+    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(id)) return reply(env, 400, { error: "That job number is not valid" });
+    await qualityAroTable(env);
+    const row = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(id).first();
+    if (!row) return reply(env, 404, { error: "not found" });
+    const a = await env.DB.prepare("SELECT task_name, client, address, status, substatus, labour, total_hours, read_at FROM quality_aro WHERE job_id = ?").bind(id).first();
+    let labour = [];
+    try { labour = a && a.labour ? JSON.parse(a.labour) : []; } catch (e) { labour = []; }
+    return reply(env, 200, { ok: true, jobNumber: id, taskName: a ? a.task_name || "" : "", client: a ? a.client || "" : "", address: a ? a.address || "" : "", status: a ? a.status || "" : "", substatus: a ? a.substatus || "" : "", labour, totalHours: a && labour.length ? a.total_hours : null, readAt: a ? a.read_at : null, worker: WORKER_BUILD });
+  }
+  // The client's avatar from the Client Logos Avatars folder in SharePoint. The client's name from AroFlo is matched to a file name by letters and numbers only: a file whose name is the client's name, or whose name sits inside it (the longest wins). No match gives no avatar.
+  if (url.pathname === "/api/quality/avatar" && request.method === "GET") {
+    const want = String(url.searchParams.get("client") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!want) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    if (!qualityAvatars.items || Date.now() - qualityAvatars.at > 600000) {
+      const lr = await graphFetch(env, `/sites/${siteId(env)}/drive/root:/${pathOf(["Branding & Marketing", "Client Logos Avatars"])}:/children?$top=999&$select=id,name,file`);
+      if (!lr.ok) return reply(env, 200, { ok: false, error: "The Client Logos Avatars folder could not be read.", worker: WORKER_BUILD });
+      qualityAvatars = { at: Date.now(), items: (((await lr.json()).value || []).filter((it) => it.file && /\.png$/i.test(it.name || "")).map((it) => ({ id: it.id, key: String(it.name).replace(/\.png$/i, "").toLowerCase().replace(/[^a-z0-9]/g, "") })).filter((it) => it.key)) };
+    }
+    const hit = qualityAvatars.items.filter((it) => want.includes(it.key) || it.key.includes(want)).sort((a, b2) => b2.key.length - a.key.length)[0];
+    if (!hit) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    const r = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${encodeURIComponent(hit.id)}/content`);
+    if (!r.ok) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength > 200000) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, data: `data:image/png;base64,${toB64(buf)}`, worker: WORKER_BUILD });
   }
   // One job's full details, read live from AroFlo when the details screen opens: the client's full name, the site address in order, every labour entry (who, which days, hours) and who moved the task to To Invoice when AroFlo says. Kept for ten minutes so reopening is quick.
   if (url.pathname === "/api/quality/detail" && request.method === "GET") {
@@ -9893,7 +10088,7 @@ async function qualityRoutes(request, env, user, url) {
   if (url.pathname === "/api/quality/start") {
     const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc);
     const geo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-    const r = await env.DB.prepare("UPDATE quality_jobs SET status = 'drafting', started_at = ?, started_by = ?, start_lat = ?, start_lng = ?, start_acc = ?, updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, me, geo ? lat : null, geo ? lng : null, Number.isFinite(acc) ? acc : null, now, id).run();
+    const r = await env.DB.prepare("UPDATE quality_jobs SET status = 'ready', plumber = 'Andrew', started_at = ?, started_by = ?, start_lat = ?, start_lng = ?, start_acc = ?, updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, me, geo ? lat : null, geo ? lng : null, Number.isFinite(acc) ? acc : null, now, id).run();
     return reply(env, 200, { ok: !!(r.meta && r.meta.changes), worker: WORKER_BUILD });
   }
   if (url.pathname === "/api/quality/add") {
@@ -9902,12 +10097,11 @@ async function qualityRoutes(request, env, user, url) {
       if (have.status === "before") await env.DB.prepare("UPDATE quality_jobs SET status = 'waiting', source = 'manual', updated_at = ? WHERE id = ?").bind(now, id).run();
       return reply(env, 200, { ok: true, existing: have.status !== "before", worker: WORKER_BUILD });
     }
-    const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(id)}`);
-    const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
-    const j = r ? await r.json().catch(() => ({})) : {};
-    if (!j || !j.ok) return reply(env, 200, { ok: false, error: "That job was not found in AroFlo.", worker: WORKER_BUILD });
-    await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, ?, ?, '', 'waiting', 'manual', ?, ?)").bind(id, "QC" + id, String(j.taskName || "").slice(0, 120), String(j.client || "").slice(0, 120), String(j.address || "").slice(0, 300), now, now).run();
-    return reply(env, 200, { ok: true, worker: WORKER_BUILD });
+    const t = await aroTaskByNumber(env, url, user, id);
+    if (!t.ok) return reply(env, 200, { ok: false, error: "That job was not found in AroFlo.", worker: WORKER_BUILD });
+    await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, '', '', '', 'waiting', 'manual', ?, ?)").bind(id, "QC" + id, String(t.taskName || "").slice(0, 120), now, now).run();
+    const k = await qualityKeep(env, id, t.id);
+    return reply(env, 200, { ok: true, saved: k.ok, worker: WORKER_BUILD });
   }
   return reply(env, 404, { error: "not found" });
 }
@@ -11081,7 +11275,16 @@ export default {
   // Runs on a Cloudflare cron trigger if one is added (for example Thursday early morning). It only refreshes leave balances and leave history from Xero into D1.
   async scheduled(event, env, ctx) {
     // Sandbox: no jobs of any kind run. The only thing a Sandbox trigger does is copy the database from live until that is finished.
-    if (env && env.SANDBOX === "1") { sandboxEnv = env; ctx.waitUntil(sandboxSeed(env).catch((e) => console.log("sandbox seed failed", String(e && e.message || e)))); return; }
+    if (env && env.SANDBOX === "1") {
+      sandboxEnv = env;
+      // Sandbox behaves like live for Quality: after the copy, the To Invoice sweep runs here every half hour. It only reads AroFlo and writes to the Sandbox database.
+      ctx.waitUntil(sandboxSeed(env).then(async () => {
+        const lg = await qualityGet(env, "quality.sweep.log").catch(() => null);
+        let at = 0; try { at = lg ? Date.parse(JSON.parse(lg.value).at) : 0; } catch (e) { at = 0; }
+        if (Date.now() - (at || 0) >= 30 * 60000) await qualitySweep(env, "sandbox half hour");
+      }).catch((e) => console.log("sandbox seed failed", String(e && e.message || e))));
+      return;
+    }
     // The one minute trigger only sends the after hours emails, and only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
     if (event && event.cron === "* * * * *") { if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
@@ -11268,6 +11471,8 @@ export default {
     if (accessReply) return accessReply;
     const budgetReply = await budgetRoutes(request, env, user, url);
     if (budgetReply) return budgetReply;
+    const supportReply = await supportRoutes(request, env, user, url);
+    if (supportReply) return supportReply;
     const eomReply = await eomRoutes(request, env, user, url);
     if (eomReply) return eomReply;
     const assessReply = await assessRoutes(request, env, user, url);
@@ -11982,19 +12187,6 @@ export default {
       } catch (e) {
         console.log("passkey error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 200) });
-      }
-    }
-    if (url.pathname === "/api/finance/monday" || url.pathname === "/api/finance/monday.pdf") {
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "This report is for the office." });
-      try {
-        const d = await financeMonday(env);
-        if (url.pathname.endsWith(".pdf")) {
-          const pdf = financePdf({ week: financeDots(d.weekStart), wk: `${financeShort(d.weekStart)} to ${financeShort(d.weekEnd)}`, rest: d.restFrom <= d.monthEnd ? `${financeShort(d.restFrom)} to ${financeShort(d.monthEnd)}` : "", billsWeek: d.billsWeek, billsRest: d.billsRest, overdue: d.overdue });
-          return new Response(pdf, { status: 200, headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="Monday Finance Report ${financeDots(d.weekStart)}.pdf"`, ...cors(env), "Cache-Control": "no-store" } });
-        }
-        return reply(env, 200, d);
-      } catch (e) {
-        return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 200) });
       }
     }
     if (url.pathname === "/api/xero/pay" && request.method === "GET") {
