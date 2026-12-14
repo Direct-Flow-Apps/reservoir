@@ -220,19 +220,26 @@ function graphLogWrite(env, row) {
 }
 const graphPathOf = (url) => String(url).replace(GRAPH, "").split("?")[0].replace(/\/(messages|attachments|mailFolders|events|items)\/[^/]+/g, "/$1/...").slice(0, 160);
 
-// Each mailbox is allowed two Microsoft calls in flight at once on this server. Further calls for the same mailbox wait their turn. Calls that are not for a mailbox are not held.
-const GRAPH_SLOTS = new Map();
+// Each mailbox is allowed two Microsoft calls in flight at once on this server. A call is a lease that expires on its own after 20 seconds, so a request that is cancelled part way can never hold a mailbox shut. A call that has waited 8 seconds goes ahead anyway, so nothing can wait for ever. Each request waits on its own timer and never on another request.
+const GRAPH_LEASES = new Map();
 const GRAPH_PER_BOX = 2;
 async function graphSlot(url) {
   const m = String(url).match(/\/users\/([^/?]+)/i);
   if (!m) return () => {};
   const key = m[1].toLowerCase();
-  let st = GRAPH_SLOTS.get(key);
-  if (!st) { st = { active: 0, queue: [] }; GRAPH_SLOTS.set(key, st); }
-  if (st.active >= GRAPH_PER_BOX) await new Promise((r) => st.queue.push(r));
-  else st.active++;
-  let done = false;
-  return () => { if (done) return; done = true; const next = st.queue.shift(); if (next) next(); else st.active--; };
+  const leases = GRAPH_LEASES.get(key) || new Set();
+  GRAPH_LEASES.set(key, leases);
+  const mine = { until: 0 };
+  const waitFrom = Date.now();
+  for (;;) {
+    const now = Date.now();
+    for (const l of leases) if (l.until <= now) leases.delete(l);
+    if (leases.size < GRAPH_PER_BOX || now - waitFrom > 8000) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  mine.until = Date.now() + 20000;
+  leases.add(mine);
+  return () => { leases.delete(mine); };
 }
 
 async function graphFetch(env, url, init = {}) {
@@ -844,7 +851,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w13";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w14";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
