@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v1
+// sinajee-Support-2026.12.15-v2
+// log sinajee-Support-2026.12.15-v2: Payroll week posted and filed indicator, Finance workspace list alphabetical, Due Today daily tasks first in order
 // log sinajee-Support-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
 // log sinajee-Support-2026.12.14-v14: Expenses: Weekly Expenses header, Active Weeks, remaining on current week only, close week asks before ticking, checkbox 20px
 // log sinajee-Support-2026.12.14-v13: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
@@ -162,6 +163,8 @@ const SX_CSS = `
 .sx .xnote .xnh{display:block;margin:0 0 2px !important;font-size:12px !important;color:#a8ce38 !important}
 .sx .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
 .sx .xedt .sx-icon{width:18px;height:18px}
+.sx .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:#e8872b}
+.sx .xph.filed{color:var(--accent)}
 .sx .xhb{display:flex;align-items:center;gap:8px}
 .sx .xplus.on{background:var(--accent);border-color:var(--accent);color:#1b1c1f}
 .sx .xon{flex:none;font-size:12px;color:var(--accent);margin-right:8px}
@@ -810,8 +813,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const tdy = todayISO();
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
   const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
-  const fToday = fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday;
-  const fTotal = fOpen;
+  const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
+  const isDaily = (t) => !!(t.repeat && t.repeat.type === "daily");
+  const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (isDaily(y) - isDaily(x)) || (isDaily(x) && isDaily(y) ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fTotal = fOpen.slice().sort(byTitle);
   const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === "daily")).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); setTickHold((l) => l.includes(t.id) ? l : [...l, t.id]); setTimeout(() => setTickHold((l) => l.filter((x) => x !== t.id)), CHECK_HOLD_MS); fApi.onToggle(t.id); };
   const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
@@ -994,7 +1000,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const payCard = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Payroll Details", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] }) }) }),
     jsxs("section", { className: "updates surface xtl xpay xpayTop", "aria-label": "Payroll Totals", children: [
-      xh(L_CalendarDays, pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week"),
+      jsxs("h3", { className: "xh3", children: [ico(L_CalendarDays), pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week", pay && pay.ok && pay.run ? jsx("span", { className: "xph" + (pay.run.filed ? " filed" : ""), children: pay.run.filed ? "Week Filed" : "New Week Posted" }) : null] }),
       pay && pay.ok && pay.run ? jsx("div", { className: "xptl", children: [["Gross", pay.totals ? payMoney(pay.totals.gross) : "\u2014"], ["PAYG", pay.totals ? payMoney(pay.totals.tax) : "\u2014"], ["Super", pay.totals ? payMoney(pay.totals.super) : "\u2014"], ["Net Pay", payMoney(pay.total)], ["Payment Date", dmyOf(pay.run.paymentDate)]].map(([l, v]) => jsxs("div", { children: [jsx("small", { children: l }), jsx("b", { children: v })] }, l)) }) : null,
     ] }),
     jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Payroll Payments", children: [
