@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v4
+// sinajee-Support-2026.12.14-v5
+// log sinajee-Support-2026.12.14-v5: Dashboard header dark with corner swoosh on every dashboard, swoosh off Need Help
 // log sinajee-Support-2026.12.14-v4: Dashboard lock only on dashboards, menu column gaps equal
 // log sinajee-Support-2026.12.14-v3: Finance task details chevron, Edit and Add Task form fills the card, space before completed by name
 // log sinajee-Support-2026.12.14-v2: Ticked tasks show the tick for one second before leaving
@@ -96,6 +97,10 @@ const SX_CSS = `
 .sx .welcome p{color:#34353a;margin-top:6px;font-size:14px;line-height:1.35}
 .sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;padding-top:6px}
 .sx .welcome-date .sx-icon{width:17px;height:17px}
+/* Finance header: dark card with the corner swoosh in its bottom right. */
+.sx .welcome.xfin{position:relative;overflow:hidden;isolation:isolate}
+.sx .welcome.xfin p{color:var(--muted)}
+.sx .welcome.xfin .corner-ribbon{left:auto;width:86%}
 .sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 /* One fixed tile size on every dashboard, so the left column never changes height from screen to screen. */
 @media (min-width:701px){.sx .shortcuts{grid-template-rows:repeat(2,114px);height:236px}.sx .shortcuts .tile{min-height:0;overflow:hidden}}
@@ -781,7 +786,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
-  const welcome = jsxs("section", { className: "welcome surface light", children: [jsxs("div", { children: [jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }), jsx("p", { children: recDash ? "Daily Overview" : payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
+  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsxs("div", { children: [jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }), jsx("p", { children: recDash ? "Daily Overview" : payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
   const fApi = payfin && focusApi ? focusApi : null;
   const fTasks = fApi ? fApi.tasks : null;
   const tdy = todayISO();
@@ -884,7 +889,6 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     jsx("div", { className: "resources-grid", children: SX_RES.map(([l, g]) => rowBtn(l, [sxIcon(g), jsx("span", { children: l }, "l")], "tile")) })
   ] });
   const help = jsxs("section", { className: "supportpanel surface xf", "aria-label": "Need Help?", children: [
-    jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }),
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
     jsx("p", { children: "Find answers, submit a request or contact support." }),
     jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] })
