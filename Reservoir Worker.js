@@ -200,16 +200,54 @@ const siteId = (env) => env.GRAPH_SITE_ID || GRAPH_SITE_ID_DEFAULT;
 const cleanName = (s) => String(s || "").replace(/[\\/:*?"<>|#%~&{}]/g, "-").replace(/\s+/g, " ").trim().replace(/^\.+/, "").slice(0, 120);
 const pathOf = (segs) => segs.map((x) => encodeURIComponent(x)).join("/");
 
+// Every call to Microsoft is counted, so a refusal can be tied to how busy Reservoir was in the minute before it. The count is per running copy of the Worker.
+let GRAPH_RECENT = [];
+const graphCallsMinute = () => { const cut = Date.now() - 60000; GRAPH_RECENT = GRAPH_RECENT.filter((t) => t > cut); return GRAPH_RECENT.length; };
+let graphLogMade = false;
+async function graphLogTable(env) {
+  if (graphLogMade) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS graph_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, path TEXT, first_status INTEGER, final_status INTEGER, tries INTEGER, waited_ms INTEGER, took_ms INTEGER, retry_after TEXT, request_id TEXT, reply TEXT, calls_minute INTEGER, kind TEXT)").run();
+  graphLogMade = true;
+}
+// Writes one row for a call that Microsoft refused or answered with a server error, that needed a retry, that took over eight seconds, or that failed to connect. Never allowed to break the call itself.
+function graphLogWrite(env, row) {
+  const job = (async () => {
+    await graphLogTable(env);
+    await env.DB.prepare("INSERT INTO graph_log (at, path, first_status, final_status, tries, waited_ms, took_ms, retry_after, request_id, reply, calls_minute, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(new Date().toISOString(), row.path, row.first, row.final, row.tries, row.waited, row.took, row.retryAfter, row.reqId, row.reply, row.calls, row.kind).run();
+    await env.DB.prepare("DELETE FROM graph_log WHERE id <= (SELECT MAX(id) FROM graph_log) - 300").run();
+  })().catch((e) => console.log("graph log failed", String(e && e.message || e)));
+  try { if (MAIL_CTX && MAIL_CTX.waitUntil) MAIL_CTX.waitUntil(job); } catch (e) { /* the write simply runs unattended */ }
+}
+const graphPathOf = (url) => String(url).replace(GRAPH, "").split("?")[0].replace(/\/(messages|attachments|mailFolders|events|items)\/[^/]+/g, "/$1/...").slice(0, 160);
+
 async function graphFetch(env, url, init = {}) {
   const token = await getGraphToken(env);
   // Microsoft answers 429 (throttled) or 503 when it is asked for too much at once. Wait the time it names and ask again, up to three times.
-  let res;
+  const started = Date.now();
+  let res, first = 0, waited = 0, tries = 0, retryAfter = "", reqId = "", reply = "";
   for (let attempt = 0; attempt < 4; attempt++) {
-    res = await fetch(url.startsWith("http") ? url : GRAPH + url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
+    GRAPH_RECENT.push(Date.now());
+    tries++;
+    try {
+      res = await fetch(url.startsWith("http") ? url : GRAPH + url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
+    } catch (e) {
+      graphLogWrite(env, { path: graphPathOf(url), first: 0, final: 0, tries, waited, took: Date.now() - started, retryAfter: "", reqId: "", reply: String(e && e.message || e).slice(0, 300), calls: graphCallsMinute(), kind: "no connection" });
+      throw e;
+    }
+    if (!first) first = res.status;
+    if (res.status === 429 || res.status >= 500) {
+      retryAfter = res.headers.get("Retry-After") || retryAfter;
+      reqId = res.headers.get("request-id") || res.headers.get("client-request-id") || reqId;
+      try { reply = (await res.clone().text()).slice(0, 400); } catch (e) { reply = ""; }
+    }
     if ((res.status !== 429 && res.status !== 503) || attempt === 3) break;
     const wait = Math.min(10, Math.max(1, Number(res.headers.get("Retry-After")) || 2 * (attempt + 1)));
+    waited += wait * 1000;
     await new Promise((r) => setTimeout(r, wait * 1000));
   }
+  const took = Date.now() - started;
+  const bad = res.status === 429 || res.status >= 500;
+  if (bad || tries > 1 || took > 8000) graphLogWrite(env, { path: graphPathOf(url), first, final: res.status, tries, waited, took, retryAfter, reqId, reply, calls: graphCallsMinute(), kind: bad ? "refused" : tries > 1 ? "refused then answered" : "slow" });
   return res;
 }
 
@@ -788,7 +826,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w8";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w9";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5081,7 +5119,7 @@ async function mailGraph(env, address, qs) {
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch (e) { json = null; }
-  return { ok: res.ok, status: res.status, json, text };
+  return { ok: res.ok, status: res.status, json, text, retryAfter: res.headers.get("Retry-After") || "" };
 }
 const mailWhy = (r, write) => {
   let who = "";
@@ -5094,7 +5132,9 @@ const mailWhy = (r, write) => {
   if ((r.status === 403 || r.status === 401) && write) return "Reservoir's Microsoft app is not allowed to change this mailbox yet. The Reservoir Directories app needs the Mail.ReadWrite and Mail.Send application permissions." + code + who;
   if (r.status === 403 || r.status === 401) return "Reservoir's Microsoft app is not allowed to read this mailbox yet." + code + who;
   if (r.status === 404) return "Microsoft could not find this mailbox." + code;
-  return `Microsoft answered ${r.status}.` + code;
+  const said = r.json && r.json.error && r.json.error.message ? ` It said: ${String(r.json.error.message).slice(0, 140)}` : "";
+  const busy = r.status === 429 || r.status >= 500 ? ` Reservoir made ${graphCallsMinute()} Microsoft calls in the last minute on this server.${r.retryAfter ? ` Microsoft asked it to wait ${r.retryAfter} seconds.` : ""}` : "";
+  return `Microsoft answered ${r.status}.` + code + said + busy;
 };
 // ---- Access (T1 only). Who has which tier, changing it in Entra, and tiles switched off per person. ----
 async function accessTable(env) {
@@ -5877,6 +5917,13 @@ async function mailRoutes(request, env, user, url) {
   if (request.method !== "GET" && !post) return reply(env, 404, { error: "not found" });
   if (post && user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
   try {
+    if (url.pathname === "/api/mail/graphlog" && !post) {
+      // The record of Microsoft refusals, slow calls and failed connections. Tayler only.
+      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      await graphLogTable(env);
+      const rows = ((await env.DB.prepare("SELECT at, path, first_status, final_status, tries, waited_ms, took_ms, retry_after, request_id, reply, calls_minute, kind FROM graph_log ORDER BY id DESC LIMIT 40").all()).results) || [];
+      return reply(env, 200, { rows, now: new Date().toISOString(), worker: WORKER_BUILD });
+    }
     if (url.pathname === "/api/mail/boxes" && !post) {
       const out = await Promise.all(mine.map(async (b) => {
         const r = await mailGraph(env, mailAddress(env, b), "/mailFolders/inbox?$select=unreadItemCount,totalItemCount");

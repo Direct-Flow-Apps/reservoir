@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.14-v2
+// sinajee-Weir-2026.12.14-v3
+// log sinajee-Weir-2026.12.14-v3: Weir mailbox tiles always show; Microsoft refusals recorded with a Microsoft Log; Recycled Water swoosh blue
 // log sinajee-Weir-2026.12.14-v2: Weir copy email address works, tax office left out of due today and end of week
 // log sinajee-Weir-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
 // log sinajee-Weir-2026.12.11-v2: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
@@ -208,6 +209,12 @@ function mailFrameDoc(html, hidePics, pic) {
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
 var MX = { red: "#F36C34", red2: "#F8905F", deep: "#C9531F", ink: "#434343", grey: "#7A706A", line: "#F8E8DF", shadow: "none" };
+// The mailbox tiles are part of the screen. The last good list is kept on this device (one list per person), so a failed count call can never take them away.
+var mxBoxKey = () => "rsvMailBoxes_" + String((MAIL_ME && (MAIL_ME.email || MAIL_ME.fullName || MAIL_ME.name)) || "").toLowerCase();
+var mxBoxesLoad = () => { try { const v = JSON.parse(localStorage.getItem(mxBoxKey()) || "null"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+var mxBoxesSave = (list) => { try { if (list && list.length) localStorage.setItem(mxBoxKey(), JSON.stringify(list)); } catch (e) { /* storage is only a convenience */ } };
+// A mailbox whose count failed keeps the last counts it had; the tile stays.
+var mxBoxesMerge = (old, fresh) => fresh.map((b) => { if (!b.error) return b; const o = (old || []).find((x) => x.id === b.id); return o && !o.error ? { ...b, unread: o.unread, total: o.total } : b; });
 
 // Teleca voicemail emails: the caller's number in the subject shows as the contact's name. The match is on digits only, so any way a number is stored finds the same contact.
 var MX_VM = { map: null, loading: false, subs: [] };
@@ -989,6 +996,27 @@ async function mxSigLogo(box, msg, out) {
   return "";
 }
 
+// The record of every Microsoft refusal, slow call and failed connection, newest first. Tayler only.
+function MxMicrosoftLog({ state, onClose, onBack }) {
+  const fmt = (iso) => { try { return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(/\//g, ".").replace(",", ""); } catch (e) { return String(iso); } };
+  const rows = state.rows;
+  return jsx("div", { onClick: onClose, style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 400, fontFamily: MX_FONT, backgroundColor: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }, children: jsxs("div", { role: "dialog", "aria-label": "Microsoft Log", onClick: (e) => e.stopPropagation(), style: { width: "100%", maxWidth: 560, maxHeight: "86vh", overflowY: "auto", backgroundColor: "#fff", borderRadius: 14, padding: "18px 20px", boxSizing: "border-box", fontFamily: MX_FONT, color: MX.ink, boxShadow: "0 12px 40px rgba(0,0,0,0.3)" }, children: [
+    jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }, children: [
+      jsx("div", { style: { fontSize: 17, fontWeight: 700 }, children: "Microsoft Log" }),
+      jsx(MxCircle, { Icon: L_X, aria: "Back to settings", onClick: onBack })
+    ] }),
+    jsx("div", { style: { fontSize: 12, color: MX.grey, marginBottom: 10 }, children: "Newest first. Calls in the minute is how many calls Reservoir made to Microsoft in the minute before, on the server that handled it." }),
+    state.err ? jsx("div", { style: { fontSize: 13, color: MX.deep, marginBottom: 8 }, children: state.err }) : null,
+    rows === null ? jsx("div", { style: { fontSize: 13, color: MX.grey }, children: "Loading" }) : rows.length === 0 && !state.err ? jsx("div", { style: { fontSize: 13, color: MX.grey }, children: "Nothing recorded yet. Microsoft has not refused or delayed a call since this log started." }) : rows.map((x, i) => jsxs("div", { style: { padding: "10px 0", borderTop: i ? `1px solid ${MX.line}` : "none", fontSize: 12, lineHeight: "17px" }, children: [
+      jsx("div", { style: { fontSize: 13, fontWeight: 600 }, children: `${fmt(x.at)}, ${x.kind}` }),
+      jsx("div", { style: { color: MX.grey, wordBreak: "break-all" }, children: x.path }),
+      jsx("div", { children: `First answer ${x.first_status || "none"}, final ${x.final_status || "none"}, ${x.tries} tries, waited ${Math.round((x.waited_ms || 0) / 1000)} seconds, took ${Math.round((x.took_ms || 0) / 1000)} seconds. Calls in the minute: ${x.calls_minute}.` + (x.retry_after ? ` Microsoft asked for ${x.retry_after} seconds.` : "") }),
+      x.request_id ? jsx("div", { style: { color: MX.grey, wordBreak: "break-all" }, children: `Request id ${x.request_id}` }) : null,
+      x.reply ? jsx("div", { style: { color: MX.grey, wordBreak: "break-word" }, children: `Microsoft said: ${String(x.reply).slice(0, 300)}` }) : null
+    ] }, i))
+  ] }) });
+}
+
 function MxApprovals({ onClose, onBack }) {
   const [items, setItems] = useState(null);
   const [err, setErr] = useState("");
@@ -1170,6 +1198,7 @@ function MxSettingsPanel({ onClose, onChange }) {
   const [sub, setSub] = useState(false);
   const [apv, setApv] = useState(false);
   const [bxs, setBxs] = useState([]);
+  const [lg, setLg] = useState(null);
   useEffect(() => { let live = true; mailApi.boxes().then((r) => { if (live && r && r.boxes) setBxs(r.boxes.filter((b) => (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal))); }).catch(() => {}); return () => { live = false; }; }, []);
   // Notification time: the same three choices as Reservoir. The picked one is kept on this device's registration. Only the senior levels can change it.
   const [hrs, setHrs] = useState(PREVIEW_BYPASS_AUTH ? "24" : "");
@@ -1196,6 +1225,7 @@ function MxSettingsPanel({ onClose, onChange }) {
       if (sub) await profileApi("/api/push/hours", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint, mode: pick }) });
     } catch (e) { /* the list shows the choice again the next time settings open */ }
   };
+  if (lg) return jsx(MxMicrosoftLog, { state: lg, onClose, onBack: () => setLg(null) });
   if (apv) return jsx(MxApprovals, { onClose, onBack: () => setApv(false) });
   if (pickIc) return jsx(MxIconPicker, { onClose, onBack: () => setPickIc(false) });
   return jsx("div", { onClick: onClose, style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 400, fontFamily: MX_FONT, backgroundColor: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }, children: jsxs("div", { role: "dialog", "aria-label": "Weir Email Settings", onClick: (e) => e.stopPropagation(), style: { width: "100%", maxWidth: 440, maxHeight: "86vh", overflowY: "auto", backgroundColor: "#fff", borderRadius: 14, padding: "18px 20px", boxSizing: "border-box", fontFamily: MX_FONT, color: MX.ink, boxShadow: "0 12px 40px rgba(0,0,0,0.3)" }, children: [
@@ -1239,6 +1269,10 @@ function MxSettingsPanel({ onClose, onChange }) {
       jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Contact Approvals" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: "New senders waiting for you to approve, change or skip." })] }),
       jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: MX.ink, style: { flexShrink: 0 } })
     ] }, "apv"),
+    sub || !mxIsMe() ? null : jsxs("button", { type: "button", "aria-label": "Microsoft Log", onClick: () => { setLg({ rows: null, err: "" }); profileApi("/api/mail/graphlog").then((r) => setLg({ rows: (r && r.rows) || [], err: r && r.error ? String(r.error) : "" })).catch((e) => setLg({ rows: [], err: String(e && e.message || e).slice(0, 160) })); }, style: { display: "flex", alignItems: "center", gap: 12, width: "100%", border: 0, margin: 0, padding: "12px 0", textAlign: "left", cursor: "pointer", backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, borderTop: `1px solid ${MX.line}` }, children: [
+      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 14, fontWeight: 600 }, children: "Microsoft Log" }), jsx("div", { style: { fontSize: 12, color: MX.grey, marginTop: 2 }, children: "Every time Microsoft refused, delayed or dropped a call" })] }),
+      jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: MX.ink, style: { flexShrink: 0 } })
+    ] }, "mlog"),
     sub ? null : jsx("div", { key: "ver", style: { fontSize: 12, color: MX.grey, marginTop: 10, paddingTop: 10, textAlign: "center" }, children: String(APP_VERSION).replace(/^Reservoir-/, "").replace("-", " ") })
   ] }) });
 }
@@ -2752,7 +2786,11 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const [id, setId] = useState(initial || "");
   const [catMap, setCatMap] = useState({});
   const [catMgr, setCatMgr] = useState(false);
-  const [boxes, setBoxes] = useState([]);
+  const boxFilter = (b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal);
+  const firstBoxId = (list) => (list.find((b) => b.personal) || list.find((b) => b.unread > 0) || list[0] || {}).id || "";
+  const [boxes, setBoxes] = useState(() => mxBoxesLoad().filter(boxFilter));
+  const boxesRef = useRef([]);
+  boxesRef.current = boxes;
   const [targets, setTargets] = useState([]);
   const [folder, setFolder] = useState(initialFolder || "inbox");
   const [folders, setFolders] = useState([]);
@@ -2776,7 +2814,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const [view, setView] = useState({ kind: "list" });
   useEffect(() => {
     let live = true;
-    mailApi.boxes().then((r) => { if (!live) return; const list = (r.boxes || []).filter((b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal)); setBoxes(list); setTargets(r.targets || []); if (!id) setId((list.find((b) => b.personal) || list.find((b) => b.unread > 0) || list[0] || {}).id || ""); }).catch((e) => { if (live && !id) { setErr(String(e && e.message || e).slice(0, 200)); setBusy(false); } });
+    mailApi.boxes().then((r) => { if (!live) return; const got = ((r && r.boxes) || []).filter(boxFilter); const list = got.length ? mxBoxesMerge(boxesRef.current, got) : boxesRef.current; if (got.length) { setBoxes(list); mxBoxesSave(list); } if (r && r.targets) setTargets(r.targets); if (!id) { if (list.length) setId(firstBoxId(list)); else { setErr("Weir could not load the mailboxes. It will try again."); setBusy(false); } } }).catch((e) => { if (live && !id && !boxesRef.current.length) { setErr(String(e && e.message || e).slice(0, 200)); setBusy(false); } else if (live && !id) setId(firstBoxId(boxesRef.current)); });
     return () => { live = false; };
   }, []);
   useEffect(() => {
@@ -2840,7 +2878,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const countsAsked = useRef(false);
   // The unread counts on the tiles refresh by themselves on every device: every 30 seconds, and shortly after the list or an email changes.
   useEffect(() => {
-    const load = () => { if (rsvFront()) mailApi.boxes().then((r) => { if (r && r.boxes) setBoxes(r.boxes.filter((b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal))); }).catch(() => {}); };
+    const load = () => { if (rsvFront()) mailApi.boxes().then((r) => { if (r && r.boxes) { const got = r.boxes.filter(boxFilter); if (!got.length) return; const list = mxBoxesMerge(boxesRef.current, got); setBoxes(list); mxBoxesSave(list); if (!id) setId(firstBoxId(list)); } }).catch(() => {}); };
     const t = setInterval(load, 30000);
     // The counts are already fresh when the screen opens. A change to the list or an email asks again a moment later.
     const once = countsAsked.current ? setTimeout(load, 1500) : 0;
@@ -3111,7 +3149,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const onDeleteFolder = (f) => { setNotice(""); mailApi.act("deletefolder", { id, folder: f.id }).then((r) => { if (r && r.ok) { if (folder === f.id) setFolder("inbox"); reloadFolders(); } else setNotice((r && r.error) || "The folder could not be deleted."); }).catch((e) => setNotice(String(e && e.message || e).slice(0, 200))); };
   const onMoveFolder = (f, dest) => { setNotice(""); mailApi.act("foldermove", { id, folder: f.id, dest: dest.id }).then((r) => { if (r && r.ok) { if (folder === f.id) setFolder("inbox"); reloadFolders(); } else setNotice((r && r.error) || "The folder could not be moved."); }).catch((e) => setNotice(String(e && e.message || e).slice(0, 160))); };
   const onNewFolder = (parent, nm) => { setNotice(""); mailApi.act("newfolder", { id, parent, name: nm }).then((r) => { if (r && r.ok) reloadFolders(); else setNotice((r && r.error) || "The folder could not be created."); }).catch((e) => setNotice(String(e && e.message || e).slice(0, 200))); };
-  const onMarkAll = (fid, read) => { setNotice(""); mailApi.act("markall", { id, folder: fid, read }).then((r) => { if (!(r && r.ok)) setNotice((r && r.error) || "The emails could not be changed."); reloadFolders(); mailApi.boxes().then((b) => { if (b && b.boxes) setBoxes(b.boxes); }).catch(() => {}); if (fid === folder) { quiet.current = true; setTick((t) => t + 1); } }).catch((e) => setNotice(String(e && e.message || e).slice(0, 200))); };
+  const onMarkAll = (fid, read) => { setNotice(""); mailApi.act("markall", { id, folder: fid, read }).then((r) => { if (!(r && r.ok)) setNotice((r && r.error) || "The emails could not be changed."); reloadFolders(); mailApi.boxes().then((b) => { if (b && b.boxes) { const got = b.boxes.filter(boxFilter); if (got.length) { const l = mxBoxesMerge(boxesRef.current, got); setBoxes(l); mxBoxesSave(l); } } }).catch(() => {}); if (fid === folder) { quiet.current = true; setTick((t) => t + 1); } }).catch((e) => setNotice(String(e && e.message || e).slice(0, 200))); };
   const runSearch = () => { setTop(40); setScope("quick"); setQSort("folder"); setAsked(q.trim()); if (wide) { setRes(null); setView({ kind: "list" }); } };
   const runFull = () => { if (!q.trim()) return; setTop(40); setScope("full"); setQSort("date"); setAsked(q.trim()); if (wide) { setRes(null); setView({ kind: "list" }); } };
   const newMail = () => { if (!openCompose("new", null)) setView({ kind: "compose", mode: "new", orig: null, from: "list" }); };
@@ -3167,7 +3205,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     ] }, "undo")] }), bottom: null, head: [
     tileBoxes.length > 1 && jsx("div", { "data-mxtiles": "1", style: { display: "flex", gap: wide ? 8 : CARD_GAP, margin: 0, padding: wide ? "4px 0 4px" : `0 0 ${CARD_GAP}px` }, children: tileBoxes.map((b) => { const on = b.id === id; return jsxs("button", { type: "button", onClick: () => pickBox(b.id), onDragOver: wide && b.id !== id && targets.some((t) => t.id === b.id) ? (e) => { e.preventDefault(); if (dropId !== b.id) setDropId(b.id); } : void 0, onDragLeave: wide ? () => setDropId("") : void 0, onDrop: wide && b.id !== id && targets.some((t) => t.id === b.id) ? (e) => { e.preventDefault(); setDropId(""); const mm = msgs.find((x) => x.id === e.dataTransfer.getData("text/plain")); if (mm) rowAct("moveto", mm, { id: b.id, label: b.label || MAIL_LABELS[b.id] || b.id }); } : void 0, "aria-label": `${b.label || MAIL_LABELS[b.id] || b.id} mailbox, ${b.unread || 0} unread`, style: { flex: "1 1 0", minWidth: 0, textAlign: "center", border: 0, margin: 0, borderRadius: 10, padding: "10px 10px", fontFamily: MX_FONT, cursor: "pointer", color: on ? "#fff" : MX.ink, background: on ? "#F36C34" : "#fff", boxShadow: dropId === b.id ? "0 0 0 3px #F36C34" : on ? "none" : MX.shadow }, children: [
       jsxs("div", { style: { fontSize: 10, opacity: on ? 0.85 : 0.6, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textAlign: "center" }, children: [b.label || MAIL_LABELS[b.id] || b.id] }),
-      jsx("div", { style: { fontSize: 20, fontWeight: 700, marginTop: 4, letterSpacing: "-0.02em", textAlign: "center" }, children: b.total || 0 }),
+      jsx("div", { style: { fontSize: 20, fontWeight: 700, marginTop: 4, letterSpacing: "-0.02em", textAlign: "center" }, children: b.error && !b.total ? "\u2026" : (b.total || 0) }),
       jsx("div", { style: { fontSize: 10, opacity: on ? 0.85 : 0.6, textAlign: "center", visibility: b.unread ? "visible" : "hidden" }, children: `${b.unread || 0} unread` })
     ] }, b.id); }) }, "boxes"),
     jsx("div", { "aria-live": "polite", style: { position: "fixed", zIndex: 70, ...(wide ? { left: 20, top: MX_HEAD_TOP_WIDE + 52, width: updRail - 20 } : { left: 16, right: 16, top: "calc(env(safe-area-inset-top, 0px) + 64px)" }), height: 40, boxSizing: "border-box", borderRadius: 10, backgroundColor: "rgba(255,255,255,0.45)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MX_FONT, fontSize: 13, fontWeight: 600, color: MX.ink, opacity: upd ? 1 : 0, transform: upd ? "translateY(0)" : "translateY(-12px)", pointerEvents: "none", transition: "opacity 220ms ease, transform 260ms cubic-bezier(.2,.8,.2,1)" }, children: upd || " " }, "updcard"),
