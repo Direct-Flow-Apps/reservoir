@@ -242,6 +242,41 @@ async function graphSlot(url) {
   return () => { leases.delete(mine); };
 }
 
+// NAB balances from Redbark (open banking). Returns { operating, expenses, budgets, reserve, team } in dollars, or null when Redbark cannot be reached, so the card falls back to the Xero figures. The key stays in the Worker secret and is never sent anywhere else. Kept for 60 seconds so a screen refresh does not use up Redbark's rate limit.
+let REDBARK_CACHE = { at: 0, val: null };
+async function redbarkBalances(env) {
+  if (!env.REDBARK_API_KEY) return null;
+  if (Date.now() - REDBARK_CACHE.at < 60000) return REDBARK_CACHE.val;
+  let out = null;
+  try {
+    const head = { Authorization: `Bearer ${env.REDBARK_API_KEY}`, "Redbark-Version": "2026-10-01.wattle" };
+    const ar = await fetch("https://api.redbark.com/v2/accounts?limit=100", { headers: head });
+    if (ar.ok) {
+      const accts = ((await ar.json()).data || []).filter((a) => a.category !== "brokerage");
+      const keyOf = (a) => {
+        const nm = String(a.nickname || a.name || "").toLowerCase();
+        return /team expense/.test(nm) ? "team" : /budget/.test(nm) ? "budgets" : /operating/.test(nm) ? "operating" : /expense/.test(nm) ? "expenses" : /reserve/.test(nm) ? "reserve" : "";
+      };
+      const wanted = accts.map((a) => ({ id: a.id, key: keyOf(a) })).filter((a) => a.key);
+      if (wanted.length) {
+        const qs = wanted.map((a) => "account=" + encodeURIComponent(a.id)).join("&");
+        const br = await fetch("https://api.redbark.com/v2/balances?" + qs, { headers: head });
+        if (br.ok) {
+          const rows = (await br.json()).data || [];
+          out = {};
+          for (const r of rows) {
+            const hit = wanted.find((a) => a.id === r.account);
+            const cents = r.current && Number(r.current.amount);
+            if (hit && Number.isFinite(cents)) out[hit.key] = cents / 100;
+          }
+        }
+      }
+    }
+  } catch (e) { out = null; }
+  REDBARK_CACHE = { at: Date.now(), val: out };
+  return out;
+}
+
 async function graphFetch(env, url, init = {}) {
   const token = await getGraphToken(env);
   // Microsoft answers 429 (throttled) or 503 when it is asked for too much at once. Wait the time it names and ask again, up to three times.
@@ -851,7 +886,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w14";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w16";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8581,6 +8616,8 @@ let deptTasksReady = false;
 async function deptTasksTable(env) {
   if (deptTasksReady) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dept_tasks (id TEXT PRIMARY KEY, dept TEXT NOT NULL, title TEXT NOT NULL, note TEXT, assigned_to TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT, done_by TEXT, done_on TEXT, archived INTEGER NOT NULL DEFAULT 0)").run();
+  try { await env.DB.prepare("ALTER TABLE dept_tasks ADD COLUMN done_at TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE dept_tasks ADD COLUMN done_due TEXT").run(); } catch (e) {}
   await todosTable(env);
   const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM dept_tasks WHERE dept = 'finance'").first();
   if (!have || !have.n) {
@@ -8605,8 +8642,8 @@ async function deptTasksRoutes(request, env, user, url) {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   if (request.method === "GET" && !m[1]) {
     await env.DB.prepare("DELETE FROM dept_tasks WHERE dept = 'finance' AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on FROM dept_tasks WHERE dept = 'finance' AND archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
-    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: "Finance", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "" }; });
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on, done_at, done_due FROM dept_tasks WHERE dept = 'finance' AND archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: "Finance", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneAt: r.done ? (r.done_at || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
     return reply(env, 200, { items, worker: WORKER_BUILD });
   }
   if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
@@ -8618,7 +8655,7 @@ async function deptTasksRoutes(request, env, user, url) {
   if (request.method !== "PUT") return reply(env, 405, { error: "method not allowed" });
   let b; try { b = await request.json(); } catch (e) { b = null; }
   if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
-  const cur = await env.DB.prepare("SELECT id FROM dept_tasks WHERE id = ? AND dept = 'finance'").bind(id).first();
+  const cur = await env.DB.prepare("SELECT id, due FROM dept_tasks WHERE id = ? AND dept = 'finance'").bind(id).first();
   const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
   const ord = Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0)));
   if (cur) {
@@ -8627,7 +8664,7 @@ async function deptTasksRoutes(request, env, user, url) {
       await env.DB.prepare("UPDATE dept_tasks SET title = ?, note = ?, assigned_to = ?, due = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), rp, ord, now, id).run();
       return reply(env, 200, { ok: true });
     }
-    await env.DB.prepare("UPDATE dept_tasks SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? today : null, now, id).run();
+    await env.DB.prepare("UPDATE dept_tasks SET done = ?, done_by = ?, done_on = ?, done_at = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? today : null, b.done ? now : null, b.done ? (cur.due || null) : null, now, id).run();
     return reply(env, 200, { ok: true });
   }
   const title = String(b.title || "").trim().slice(0, 60);
@@ -9987,6 +10024,7 @@ async function supportRoutes(request, env, user, url) {
       const sup = (re) => Math.round((sum(month.filter((i) => re.test(String((i.Contact || {}).Name || ""))), (i) => i.AmountDue).v - sum(credits.filter((c) => re.test(String((c.Contact || {}).Name || ""))), (c) => c.RemainingCredit).v) * 100) / 100;
       const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
       const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && dueOf(i));
+      const nab = await redbarkBalances(env);
       // DFP Accounts: the Balance in Xero of each bank account, from Xero's Bank Summary report. If Xero will not give it (the reports permission is not connected yet) the rest of the feed still works and the card shows dashes.
       let accounts = null;
       try {
@@ -10011,7 +10049,7 @@ async function supportRoutes(request, env, user, url) {
       return reply(env, 200, {
         ok: true,
         asOf: todayS,
-        accounts,
+        accounts: accounts || nab ? { ...(accounts || {}), ...(nab || {}) } : null,
         suppliers: { galvins: sup(/galvin/i), samios: sup(/samios/i), burnetts: sup(/burnett/i) },
         bills: {
           total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
