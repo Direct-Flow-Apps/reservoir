@@ -220,6 +220,21 @@ function graphLogWrite(env, row) {
 }
 const graphPathOf = (url) => String(url).replace(GRAPH, "").split("?")[0].replace(/\/(messages|attachments|mailFolders|events|items)\/[^/]+/g, "/$1/...").slice(0, 160);
 
+// Each mailbox is allowed two Microsoft calls in flight at once on this server. Further calls for the same mailbox wait their turn. Calls that are not for a mailbox are not held.
+const GRAPH_SLOTS = new Map();
+const GRAPH_PER_BOX = 2;
+async function graphSlot(url) {
+  const m = String(url).match(/\/users\/([^/?]+)/i);
+  if (!m) return () => {};
+  const key = m[1].toLowerCase();
+  let st = GRAPH_SLOTS.get(key);
+  if (!st) { st = { active: 0, queue: [] }; GRAPH_SLOTS.set(key, st); }
+  if (st.active >= GRAPH_PER_BOX) await new Promise((r) => st.queue.push(r));
+  else st.active++;
+  let done = false;
+  return () => { if (done) return; done = true; const next = st.queue.shift(); if (next) next(); else st.active--; };
+}
+
 async function graphFetch(env, url, init = {}) {
   const token = await getGraphToken(env);
   // Microsoft answers 429 (throttled) or 503 when it is asked for too much at once. Wait the time it names and ask again, up to three times.
@@ -229,7 +244,8 @@ async function graphFetch(env, url, init = {}) {
     GRAPH_RECENT.push(Date.now());
     tries++;
     try {
-      res = await fetch(url.startsWith("http") ? url : GRAPH + url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
+      const free = await graphSlot(url);
+      try { res = await fetch(url.startsWith("http") ? url : GRAPH + url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } }); } finally { free(); }
     } catch (e) {
       graphLogWrite(env, { path: graphPathOf(url), first: 0, final: 0, tries, waited, took: Date.now() - started, retryAfter: "", reqId: "", reply: String(e && e.message || e).slice(0, 300), calls: graphCallsMinute(), kind: "no connection" });
       throw e;
@@ -240,6 +256,8 @@ async function graphFetch(env, url, init = {}) {
       reqId = res.headers.get("request-id") || res.headers.get("client-request-id") || reqId;
       try { reply = (await res.clone().text()).slice(0, 400); } catch (e) { reply = ""; }
     }
+    // When Microsoft says its own queue is full, asking again straight away only adds to the pile, so the refusal is passed on.
+    if (res.status === 503 && /Request Queue Full/i.test(reply)) break;
     if ((res.status !== 429 && res.status !== 503) || attempt === 3) break;
     const wait = Math.min(10, Math.max(1, Number(res.headers.get("Retry-After")) || 2 * (attempt + 1)));
     waited += wait * 1000;
@@ -826,7 +844,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w10";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w11";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
