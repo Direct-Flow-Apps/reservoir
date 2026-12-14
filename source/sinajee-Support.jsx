@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v6
+// sinajee-Support-2026.12.14-v7
+// log sinajee-Support-2026.12.14-v7: Fiskil Test button in Need Help card, Copy Log and Save As Text File on the Microsoft Log
 // log sinajee-Support-2026.12.14-v6: Weir mailbox tiles always show; Microsoft refusals recorded with a Microsoft Log; Recycled Water swoosh blue
 // log sinajee-Support-2026.12.14-v5: Dashboard header dark with corner swoosh on every dashboard, swoosh off Need Help
 // log sinajee-Support-2026.12.14-v4: Dashboard lock only on dashboards, menu column gaps equal
@@ -531,6 +532,8 @@ const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financerec
 function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, focusApi }) {
   const payfin = dept === "payfin";
   const [fin, setFin] = useState(null);
+  const [fk, setFk] = useState({ busy: false, said: "" });
+  const fkTest = () => { setFk({ busy: true, said: "" }); profileApi("/api/support/fiskiltest").then((j) => setFk({ busy: false, said: String(j && j.said || (j && j.error) || "No answer.").slice(0, 80) })).catch((e) => setFk({ busy: false, said: String(e && e.message || "Could not reach the test.").slice(0, 80) })); };
   useEffect(() => {
     if (!payfin) return void 0;
     let live = true;
@@ -891,8 +894,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   ] });
   const help = jsxs("section", { className: "supportpanel surface xf", "aria-label": "Need Help?", children: [
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
-    jsx("p", { children: "Find answers, submit a request or contact support." }),
-    jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] })
+    jsx("p", { children: fk.said || "Find answers, submit a request or contact support." }),
+    jsxs("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+      jsxs("button", { type: "button", className: "primary", onClick: () => sample("Support"), children: ["Get Support ", sxIcon("arrow")] }),
+      /^tayler/i.test(SEED_USER_NAME || "") ? jsx("button", { type: "button", className: "primary", disabled: fk.busy, onClick: fkTest, children: fk.busy ? "Testing" : "Fiskil Test" }) : null
+    ] })
   ] });
   const aud = (n) => n == null ? "\u2014" : "$" + Math.round(n).toLocaleString("en-AU");
   const dayName = new Date().toLocaleString("en-AU", { weekday: "long", timeZone: "Australia/Melbourne" });

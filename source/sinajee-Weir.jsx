@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.14-v3
+// sinajee-Weir-2026.12.14-v4
+// log sinajee-Weir-2026.12.14-v4: Fiskil Test button in Need Help card, Copy Log and Save As Text File on the Microsoft Log
 // log sinajee-Weir-2026.12.14-v3: Weir mailbox tiles always show; Microsoft refusals recorded with a Microsoft Log; Recycled Water swoosh blue
 // log sinajee-Weir-2026.12.14-v2: Weir copy email address works, tax office left out of due today and end of week
 // log sinajee-Weir-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
@@ -1000,12 +1001,23 @@ async function mxSigLogo(box, msg, out) {
 function MxMicrosoftLog({ state, onClose, onBack }) {
   const fmt = (iso) => { try { return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }).replace(/\//g, ".").replace(",", ""); } catch (e) { return String(iso); } };
   const rows = state.rows;
+  const [said, setSaid] = useState("");
+  // The whole log as plain text, so it can be copied into a chat or saved as a file.
+  const asText = () => "Microsoft Log, read " + fmt(new Date().toISOString()) + "\n\n" + (rows || []).map((x) => [fmt(x.at) + ", " + x.kind, x.path, `First answer ${x.first_status || "none"}, final ${x.final_status || "none"}, ${x.tries} tries, waited ${Math.round((x.waited_ms || 0) / 1000)} seconds, took ${Math.round((x.took_ms || 0) / 1000)} seconds, calls in the minute ${x.calls_minute}` + (x.retry_after ? `, Microsoft asked for ${x.retry_after} seconds` : ""), x.request_id ? "Request id " + x.request_id : "", x.reply ? "Microsoft said: " + String(x.reply).slice(0, 400) : ""].filter(Boolean).join("\n")).join("\n\n") + "\n";
+  const doCopy = () => { mxCopy(asText()); setSaid("Copied"); setTimeout(() => setSaid(""), 2500); };
+  const doSave = () => { try { const b = new Blob([asText()], { type: "text/plain" }); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "Microsoft Log.txt"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); setSaid("Saved"); setTimeout(() => setSaid(""), 2500); } catch (e) { setSaid("Could not save"); } };
+  const tb = { height: 32, padding: "0 14px", margin: 0, border: `1px solid ${MX.line}`, borderRadius: 8, backgroundColor: "#fff", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, cursor: "pointer" };
   return jsx("div", { onClick: onClose, style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 400, fontFamily: MX_FONT, backgroundColor: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }, children: jsxs("div", { role: "dialog", "aria-label": "Microsoft Log", onClick: (e) => e.stopPropagation(), style: { width: "100%", maxWidth: 560, maxHeight: "86vh", overflowY: "auto", backgroundColor: "#fff", borderRadius: 14, padding: "18px 20px", boxSizing: "border-box", fontFamily: MX_FONT, color: MX.ink, boxShadow: "0 12px 40px rgba(0,0,0,0.3)" }, children: [
     jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }, children: [
       jsx("div", { style: { fontSize: 17, fontWeight: 700 }, children: "Microsoft Log" }),
       jsx(MxCircle, { Icon: L_X, aria: "Back to settings", onClick: onBack })
     ] }),
     jsx("div", { style: { fontSize: 12, color: MX.grey, marginBottom: 10 }, children: "Newest first. Calls in the minute is how many calls Reservoir made to Microsoft in the minute before, on the server that handled it." }),
+    rows && rows.length ? jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }, children: [
+      jsx("button", { type: "button", onClick: doCopy, style: tb, children: "Copy Log" }),
+      jsx("button", { type: "button", onClick: doSave, style: tb, children: "Save As Text File" }),
+      said ? jsx("span", { style: { fontSize: 12, color: MX.grey }, children: said }) : null
+    ] }) : null,
     state.err ? jsx("div", { style: { fontSize: 13, color: MX.deep, marginBottom: 8 }, children: state.err }) : null,
     rows === null ? jsx("div", { style: { fontSize: 13, color: MX.grey }, children: "Loading" }) : rows.length === 0 && !state.err ? jsx("div", { style: { fontSize: 13, color: MX.grey }, children: "Nothing recorded yet. Microsoft has not refused or delayed a call since this log started." }) : rows.map((x, i) => jsxs("div", { style: { padding: "10px 0", borderTop: i ? `1px solid ${MX.line}` : "none", fontSize: 12, lineHeight: "17px" }, children: [
       jsx("div", { style: { fontSize: 13, fontWeight: 600 }, children: `${fmt(x.at)}, ${x.kind}` }),

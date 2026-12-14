@@ -826,7 +826,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w9";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w10";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9906,6 +9906,21 @@ async function supportRoutes(request, env, user, url) {
       return reply(env, 200, { ok: true, run: { id: run.run_id, paymentDate: run.payment_date, periodStart: run.period_start, periodEnd: run.period_end, filed: !!run.filed }, rows, total });
     } catch (e) {
       return reply(env, 502, { error: String(e && e.message || e).slice(0, 200) });
+    }
+  }
+  if (url.pathname === "/api/support/fiskiltest" && request.method === "GET") {
+    // Fiskil sandbox check. Tayler only. Asks Fiskil for a token with the two secrets and says whether it worked. Never returns the keys or the token.
+    if (user.tier !== "T1" || !(/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")))) return reply(env, 403, { error: "forbidden" });
+    if (!env.FISKIL_CLIENT_ID || !env.FISKIL_CLIENT_SECRET) return reply(env, 200, { ok: false, said: "The Fiskil keys are not set on this Worker." });
+    try {
+      const res = await fetch("https://api.fiskil.com/v1/token", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ client_id: env.FISKIL_CLIENT_ID, client_secret: env.FISKIL_CLIENT_SECRET }) });
+      const raw = await res.text();
+      let j = null; try { j = JSON.parse(raw); } catch (e) {}
+      if (res.ok && j && j.access_token) return reply(env, 200, { ok: true, said: "Fiskil gave a token. The keys work." });
+      const why = String(j && (j.message || j.error || j.error_description) || raw || "").replace(/\s+/g, " ").slice(0, 50);
+      return reply(env, 200, { ok: false, said: "Fiskil said " + res.status + (why ? ": " + why : ".") });
+    } catch (e) {
+      return reply(env, 200, { ok: false, said: "Could not reach Fiskil." });
     }
   }
   if (url.pathname === "/api/support/finstats" && request.method === "GET") {
