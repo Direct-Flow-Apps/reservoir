@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.15-v1
+// sinajee-Core-2026.12.15-v2
+// log sinajee-Core-2026.12.15-v2: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-Core-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
 // log sinajee-Core-2026.12.14-v3: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
 // log sinajee-Core-2026.12.14-v2: x
@@ -4990,7 +4991,14 @@ export var RXD_CULT_ACCENT = { main: "#F36C34", light: "#F36C34", dark: "#C9531F
 export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23", mid: "#2E7D32", front: "#2E7D32", tail: "#2E7D32", sq: "#1F5A23" };
 
 // The colour a home screen carries in the side menu, the phone footer and its header.
-function navAccentColour(id) {
+// How many items each department has waiting for the office, set on every render of the app. A flashing bar sits under the department's icon in every menu while it is above zero.
+export var DEPT_ALERT = {};
+
+export function DeptBar({ id, bottom = 3, inset = 8 }) {
+  return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: id === "payfin" ? "#A8CE38" : navAccentColour(id), pointerEvents: "none" } }) : null;
+}
+
+export function navAccentColour(id) {
   return id === "development" || id === "sandbox" || id === "devlist" ? DEV_GREEN : id === "operations" ? RXD_OPS_ACCENT.main : id === "company" ? RXD_BIZ_ACCENT.main : id === "culture" ? RXD_CULT_ACCENT.main : id === "payfin" ? RXD_FIN_ACCENT.main : C.orange;
 }
 
@@ -8275,6 +8283,7 @@ function SideNav({ active, onPick, company, developer, senior, business, mail, o
       return jsxs("button", { onClick: () => onPick(id), onContextMenu: id === "email" ? (e) => { e.preventDefault(); setMxMenu({ x: e.clientX, y: e.clientY }); } : void 0, "aria-label": label, "aria-current": on ? "page" : void 0, style: { display: "flex", alignItems: "center", gap: 12, width: "100%", height: 44, padding: "0 10px", border: on ? `1px solid ${col}` : "1px solid transparent", borderRadius: 6, backgroundColor: on ? "#FAFAF9" : "transparent", color: col, fontFamily: FONT, fontSize: 15, fontWeight: on ? 700 : 500, cursor: "pointer", textAlign: "left", position: "relative" }, children: [
         jsx(Icon2, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }),
         jsx("span", { style: { color: C.text }, children: label }),
+        jsx(DeptBar, { id, bottom: 2, inset: 10 })
       ] }, id);
   };
   const navGroup = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map(navItem);
@@ -8352,6 +8361,7 @@ function FooterBar({ active, onPick, company, developer, senior, business, mail,
             "aria-current": on ? "page" : void 0,
             style: {
               flex: "none",
+              position: "relative",
               width: rx ? 40 : 48,
               height: 56,
               border: 0,
@@ -8363,7 +8373,7 @@ function FooterBar({ active, onPick, company, developer, senior, business, mail,
               justifyContent: "center",
               cursor: "pointer"
             },
-            children: jsx(Icon2, { size: FOOTER.iconSize, strokeWidth: FOOTER.stroke, color: "currentColor" })
+            children: [jsx(Icon2, { size: FOOTER.iconSize, strokeWidth: FOOTER.stroke, color: "currentColor" }, "i"), jsx(DeptBar, { id, bottom: 4, inset: 6 }, "b")]
           },
           id
         )];
@@ -8388,7 +8398,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, CultureHome, GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF } = RSV;
+  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, CultureHome, GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -9742,13 +9752,13 @@ function ReservoirTeam({ auth }) {
     setFinTasks((list) => list.filter((x) => x.id !== id));
     if (!PREVIEW_BYPASS_AUTH) finPut(id, { archive: true });
   };
-  // The Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), in front of its name.
+  // The Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), after its name.
   const finLabelled = finTasks.map((t) => {
     if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
     const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
     let tot = 0;
     expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (expenseAmounts[key] != null ? expenseAmounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
-    return { ...t, label: `$${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Expense Transfer` };
+    return { ...t, label: `Expense Transfer $${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
   });
   const payfinCounts = {
     teambank: requests.filter((r) => r.kind === "detailschange" && r.section === "bank" && r.status === "new").length,
@@ -9757,6 +9767,7 @@ function ReservoirTeam({ auth }) {
     leaverequests: requests.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length,
     financereceipts: requests.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length
   };
+  DEPT_ALERT = ACCESS.senior ? deptAlerts(requests, fleet) : {};
   let view = null;
   if (screen === "signin") {
     view = jsx(SignIn, { onSignIn: startSignIn });

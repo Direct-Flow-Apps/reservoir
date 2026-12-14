@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.14-v3
+// sinajee-PersonalHome-2026.12.15-v1
+// log sinajee-PersonalHome-2026.12.15-v1: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-PersonalHome-2026.12.14-v3: x
 // log sinajee-PersonalHome-2026.12.14-v2: x
 // log sinajee-PersonalHome-2026.12.14-v1: x
@@ -2193,6 +2194,18 @@ function requestsAttention(requests, fleet) {
   return a + vehicleReportsPending(fleet).length + vehicleOfficeUpdates(fleet).length + requestOfficeUpdates(requests).length;
 }
 
+// What is waiting for the office, split by the department that works it. The menu draws a flashing bar under that department's icon.
+function deptAlerts(requests, fleet) {
+  const R = requests || [];
+  const leave = R.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length;
+  return {
+    operations: R.filter((r) => r.kind === "injury" && r.status === "new" || r.kind === "ppe" && r.status === "requested").length + vehicleReportsPending(fleet).length + vehicleOfficeUpdates(fleet).length,
+    company: R.filter((r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert)).length + requestOfficeUpdates(R).length,
+    culture: R.filter((r) => r.kind === "detailschange" && r.status === "new" && (r.section === "bank" || r.section === "super" || PROFILE_CHANGE_SECTIONS.includes(r.section))).length + leave,
+    payfin: R.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length
+  };
+}
+
 // Bank and super changes go to their own tiles on the Workplace Culture and Payroll screen, so they are kept out of Team Requests.
 var PROFILE_CHANGE_SECTIONS = ["personal", "emergency"];
 
@@ -2510,4 +2523,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
