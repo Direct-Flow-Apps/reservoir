@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v10
+// sinajee-Support-2026.12.14-v11
+// log sinajee-Support-2026.12.14-v11: Little Black Dress: bottom gap equals top gap on main header and subheader cards
 // log sinajee-Support-2026.12.14-v10: Little Black Dress global header style, Payroll Details screen, dashboard headers, white totals, Workspace Tasks one line
 // log sinajee-Support-2026.12.14-v9: Finance tasks: Due Today and Completed Today rows, red overdue dates; Worker stores completion details
 // log sinajee-Support-2026.12.14-v8: DFP Accounts card with Xero balances in place of Need Help on the Finance Overview
@@ -47,11 +48,11 @@ const SX_CSS = `
 .sx button{cursor:pointer;border:0;background:transparent;margin:0}
 .sx button:disabled{cursor:default}
 .sx button:focus-visible,.sx input:focus-visible,.sx select:focus-visible{outline:2px solid #e06f25;outline-offset:2px}
-/* LITTLE BLACK DRESS: global style guide. Dashboard header, card header, card subheader. Change a value here and every card follows. */
-.sx{--lbd-dash-font:32px;--lbd-card-font:20px;--lbd-card-icon:22px;--lbd-card-under:10px;--lbd-sub-font:14px;--lbd-sub-icon:16px;--lbd-sub-top:12px;--lbd-sub-under:10px}
+/* LITTLE BLACK DRESS: global style guide. Dashboard header, main header, subheader. Main header cards: 15 top, 15 bottom. Subheader cards: 12 top, 12 bottom. Change a value here and every card follows. */
+.sx{--lbd-dash-font:32px;--lbd-main-font:20px;--lbd-main-icon:22px;--lbd-main-under:10px;--lbd-sub-font:14px;--lbd-sub-icon:16px;--lbd-sub-top:12px;--lbd-sub-under:10px;--lbd-sub-bottom:12px}
 .sx h1,.sx h2,.sx p{margin:0}
 .sx h1{font-size:var(--lbd-dash-font);letter-spacing:-.04em;line-height:1.12}
-.sx h2{font-size:var(--lbd-card-font);letter-spacing:-.025em;line-height:1.2}
+.sx h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
 .sx .sxi *{vector-effect:non-scaling-stroke}
 .sx .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
 .sx .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -120,8 +121,8 @@ const SX_CSS = `
 .sx .tile:not(:disabled):hover{filter:brightness(1.12)}
 .sx .tasks,.sx .dates,.sx .updates,.sx .quick-links,.sx .resources,.sx .supportpanel{padding:14px clamp(12px,1.65vw,23px);min-width:0}
 .sx .card-heading,.sx .heading-label{display:flex;align-items:center;gap:9px}
-.sx .card-heading{justify-content:space-between;margin-bottom:var(--lbd-card-under)}
-.sx .heading-label>.sx-icon{color:var(--accent);width:var(--lbd-card-icon);height:var(--lbd-card-icon)}
+.sx .card-heading{justify-content:space-between;margin-bottom:var(--lbd-main-under)}
+.sx .heading-label>.sx-icon{color:var(--accent);width:var(--lbd-main-icon);height:var(--lbd-main-icon)}
 .sx .light .heading-label>.sx-icon{color:var(--dark-text)}
 .sx .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:12px;display:flex;align-items:center;gap:3px}
 .sx .light .text-action{color:#576800}
@@ -158,7 +159,7 @@ const SX_CSS = `
 .sx .xnote .xnh{display:block;margin:0 0 2px !important;font-size:12px !important;color:#a8ce38 !important}
 .sx .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
 .sx .xedt .sx-icon{width:18px;height:18px}
-.sx .xtl .card-heading{margin-bottom:var(--lbd-card-under)}
+.sx .xtl .card-heading{margin-bottom:var(--lbd-main-under)}
 .sx .desktop-main:has(.xtedit)>:nth-child(4){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden}
 .sx .desktop-main:has(.xtedit)>:nth-child(5){display:none}
 .sx .xtedit .card-heading{margin-bottom:4px}
@@ -315,8 +316,8 @@ const SX_CSS = `
 .sx .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xchk.lock{opacity:.45}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
-.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px 14px}
-.sx .xpay{padding-top:var(--lbd-sub-top)}
+.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px var(--lbd-sub-bottom)}
+.sx .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
 .sx .xh3{margin:0 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:#fff}
 .sx .xhi{width:var(--lbd-sub-icon);height:var(--lbd-sub-icon);color:var(--accent)}
 .sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:0;padding-bottom:0}
