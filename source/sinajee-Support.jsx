@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v9
+// sinajee-Support-2026.12.14-v10
+// log sinajee-Support-2026.12.14-v10: Little Black Dress global header style, Payroll Details screen, dashboard headers, white totals, Workspace Tasks one line
 // log sinajee-Support-2026.12.14-v9: Finance tasks: Due Today and Completed Today rows, red overdue dates; Worker stores completion details
 // log sinajee-Support-2026.12.14-v8: DFP Accounts card with Xero balances in place of Need Help on the Finance Overview
 // log sinajee-Support-2026.12.14-v7: Fiskil Test button in Need Help card, Copy Log and Save As Text File on the Microsoft Log
@@ -46,9 +47,11 @@ const SX_CSS = `
 .sx button{cursor:pointer;border:0;background:transparent;margin:0}
 .sx button:disabled{cursor:default}
 .sx button:focus-visible,.sx input:focus-visible,.sx select:focus-visible{outline:2px solid #e06f25;outline-offset:2px}
+/* LITTLE BLACK DRESS: global style guide. Dashboard header, card header, card subheader. Change a value here and every card follows. */
+.sx{--lbd-dash-font:32px;--lbd-card-font:20px;--lbd-card-icon:22px;--lbd-card-under:10px;--lbd-sub-font:14px;--lbd-sub-icon:16px;--lbd-sub-top:12px;--lbd-sub-under:10px}
 .sx h1,.sx h2,.sx p{margin:0}
-.sx h1{font-size:clamp(23px,2.2vw,32px);letter-spacing:-.04em;line-height:1.12}
-.sx h2{font-size:clamp(15px,1.38vw,21px);letter-spacing:-.025em;line-height:1.2}
+.sx h1{font-size:var(--lbd-dash-font);letter-spacing:-.04em;line-height:1.12}
+.sx h2{font-size:var(--lbd-card-font);letter-spacing:-.025em;line-height:1.2}
 .sx .sxi *{vector-effect:non-scaling-stroke}
 .sx .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
 .sx .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -104,6 +107,7 @@ const SX_CSS = `
 /* Finance header: dark card with the corner swoosh in its bottom right. */
 .sx .welcome.xfin{position:relative;overflow:hidden;isolation:isolate}
 .sx .welcome.xfin p{color:var(--muted)}
+.sx .welcome.xfin>div{border-left-color:transparent}
 .sx .welcome.xfin .corner-ribbon{left:auto;width:86%}
 .sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 /* One fixed tile size on every dashboard, so the left column never changes height from screen to screen. */
@@ -116,13 +120,13 @@ const SX_CSS = `
 .sx .tile:not(:disabled):hover{filter:brightness(1.12)}
 .sx .tasks,.sx .dates,.sx .updates,.sx .quick-links,.sx .resources,.sx .supportpanel{padding:14px clamp(12px,1.65vw,23px);min-width:0}
 .sx .card-heading,.sx .heading-label{display:flex;align-items:center;gap:9px}
-.sx .card-heading{justify-content:space-between}
-.sx .heading-label>.sx-icon{color:var(--accent);width:22px;height:22px}
+.sx .card-heading{justify-content:space-between;margin-bottom:var(--lbd-card-under)}
+.sx .heading-label>.sx-icon{color:var(--accent);width:var(--lbd-card-icon);height:var(--lbd-card-icon)}
 .sx .light .heading-label>.sx-icon{color:var(--dark-text)}
 .sx .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:12px;display:flex;align-items:center;gap:3px}
 .sx .light .text-action{color:#576800}
 .sx .text-action .sx-icon{width:13px;height:13px}
-.sx .task-content{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2.1vw,28px);margin-top:5px}
+.sx .task-content{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2.1vw,28px);margin-top:0}
 .sx .task-ring{width:clamp(68px,6.4vw,95px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--accent) 0 64%,#53545a 64%)}
 .sx .task-ring>div{width:80%;height:80%;display:grid;align-content:center;justify-items:center;border-radius:50%;background:#232428}
 .sx .task-ring strong{font-size:clamp(20px,2.1vw,32px)}
@@ -154,7 +158,7 @@ const SX_CSS = `
 .sx .xnote .xnh{display:block;margin:0 0 2px !important;font-size:12px !important;color:#a8ce38 !important}
 .sx .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
 .sx .xedt .sx-icon{width:18px;height:18px}
-.sx .xtl .card-heading{margin-bottom:8px}
+.sx .xtl .card-heading{margin-bottom:var(--lbd-card-under)}
 .sx .desktop-main:has(.xtedit)>:nth-child(4){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden}
 .sx .desktop-main:has(.xtedit)>:nth-child(5){display:none}
 .sx .xtedit .card-heading{margin-bottom:4px}
@@ -172,7 +176,7 @@ const SX_CSS = `
 .sx .xtasklist .update-row strong{font-size:12px}
 .sx .xtasklist .update-row small{font-size:10px}
 .sx .xtasklist .note{font-size:13px;color:var(--muted)}
-.sx .card-rows{margin-top:7px}
+.sx .card-rows{margin-top:0}
 .sx .date-row,.sx .update-row,.sx .quick-row,.sx .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:14px;min-height:42px}
 .sx .date-row+.date-row,.sx .update-row+.update-row,.sx .menu-row+.menu-row{border-top:1px solid #85858d36}
 .sx .date-row{min-height:56px}
@@ -187,7 +191,8 @@ const SX_CSS = `
 .sx .row-time{font-size:12px;white-space:nowrap;color:var(--muted)}
 .sx .light .row-time{color:#4a4b50}
 .sx .quick-row{background:#41424778;min-height:32px;margin-top:3px;padding:5px 10px;border-radius:var(--r-tile)}
-.sx .resources-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;gap:10px}
+.sx .resources{display:flex;flex-direction:column}
+.sx .resources-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0;gap:10px;flex:1;min-height:0}
 .sx .resources-grid .tile{min-height:88px;font-size:13px}
 .sx .resources-grid .tile svg{width:30px;height:30px}
 .sx .supportpanel{position:relative;overflow:hidden;isolation:isolate}
@@ -310,10 +315,11 @@ const SX_CSS = `
 .sx .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xchk.lock{opacity:.45}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
-.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px}
-.sx .xh3{margin:0 0 4px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400;color:#fff}
-.sx .xhi{width:18px;height:18px;color:var(--accent)}
-.sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:6px;padding-bottom:0}
+.sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px 14px}
+.sx .xpay{padding-top:var(--lbd-sub-top)}
+.sx .xh3{margin:0 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:#fff}
+.sx .xhi{width:var(--lbd-sub-icon);height:var(--lbd-sub-icon);color:var(--accent)}
+.sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:0;padding-bottom:0}
 .sx .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sx .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx .xtc:first-child .xtb{background:#a8ce3818}
@@ -323,7 +329,7 @@ const SX_CSS = `
 .sx .xlt{display:flex;flex-direction:column;gap:6px}
 .sx .xer{display:flex;justify-content:space-between;align-items:center}
 .sx .xer small{font-size:11px;color:var(--muted)}
-.sx .xer span{font-size:14px}
+.sx .xer span{font-size:14px;color:#fff}
 .sx .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
 .sx .xer b{font-weight:400;font-size:14px;color:var(--accent);line-height:1.1;text-align:right}
 .sx .xseg{display:flex;gap:2px;height:16px}
@@ -331,7 +337,7 @@ const SX_CSS = `
 .sx .xseg i.on{background:#a8ce38}
 .sx .xrws{display:flex;flex-direction:column;gap:6px}
 .sx .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
-.sx .xln span{font-size:14px}
+.sx .xln span{font-size:14px;color:#fff}
 .sx{--mg:8px}
 .sx .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx .xbr{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;padding-left:calc(3px + var(--mg));min-height:0}
@@ -343,7 +349,7 @@ const SX_CSS = `
 .sx .xrt{display:flex;align-items:center;gap:var(--mg)}
 .sx .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
 .sx .xrt small{flex:1;font-size:11px;color:var(--muted)}
-.sx .xrt b{font-weight:400;font-size:14px;color:var(--muted)}
+.sx .xrt b{font-weight:400;font-size:14px;color:#fff}
 .sx .xag .xrt{flex:1}
 .sx .xagb{display:flex;gap:3px;flex:1;align-items:center}
 .sx .xagb i{border-radius:3px;min-width:10px;height:16px}
@@ -799,13 +805,12 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const now = new Date();
   const hour = now.getHours();
   const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
-  const dateLabel = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short" }).format(now);
   const tiles = [["New Projects", L_FolderPlus, 1, "To Load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "Open", "recycled"], ["Book Water Meter", L_Meter, 0, "Coming Soon", "watermeter"], ["Compliance Certificates", L_ClipboardCheck, 0, "To Issue", "certs"], ["Daily Tasks", L_Tasks, 0, "To Do", "tasks"]];
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: payfin && (v === "payroll" ? payOn && pane === "home" : v === "home" ? pane === "home" && !payOn : pane === v) ? "tile on" : "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? (v === "payroll" ? (setPayOn(true), goPane("home")) : (setPayOn(false), v === "home" ? goPane("home") : expensesApi ? goPane(v) : onTile && onTile(v))) : goSupport(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": payfin && (v === "payroll" ? payOn && pane === "home" : v === "home" ? pane === "home" && !payOn : pane === v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), ] }, label);
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
-  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsxs("div", { children: [jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }), jsx("p", { children: recDash ? "Daily Overview" : payfin ? "Daily Finance Overview" : "Daily Support Overview" })] }), jsxs("span", { className: "welcome-date", children: [sxIcon("calendar"), dateLabel] })] });
+  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsx("div", { children: jsx("h1", { children: recDash ? "Recycled Water" : payfin ? "Finance" : "Business Support" }) })] });
   const fApi = payfin && focusApi ? focusApi : null;
   const fTasks = fApi ? fApi.tasks : null;
   const tdy = todayISO();
@@ -886,7 +891,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       ] }),
       editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t) => [jsxs("div", { className: "update-row xtask", children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(L_Check, { strokeWidth: 2 }) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(L_Check, { strokeWidth: 2 }) }) : null,
-        focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
+        focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
         focus === "all" ? jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(L_SquarePen, { className: "sx-icon" }) }) : null,
         focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
       ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "Tasks Completed Today" : "No Tasks Due Today") : focus === "done" ? "Nothing Completed Today" : "No Finance Tasks" })
@@ -956,9 +961,10 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const payToday = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   const payLocked = !!(pay && pay.run && String(pay.run.paymentDate).slice(0, 10) > payToday);
   const payShown = [...payRows.filter((r) => !payEff(r)), ...payRows.filter((r) => payEff(r))];
-  const payCard = jsxs("div", { className: "dates xf xovw", children: [
+  const payCard = jsxs("div", { className: "dates xf xovw xovt", children: [
+    jsx("section", { className: "surface xovh", "aria-label": "Payroll Details", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] }) }) }),
     jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Payroll Payments", children: [
-      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Payments" + (pay && pay.ok && pay.run ? " " + dmyOf(pay.run.paymentDate) : "") }) })] }) }),
+      xh(L_CalendarDays, pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week"),
       pay && pay.ok && pay.run ? jsxs("div", { className: "xrt xpt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Payments" }), jsx("b", { children: payMoney(pay.total) })] }) : null,
       pay && pay.ok && pay.run ? jsxs("div", { className: "xrt xpt2", children: [jsx("span", { className: "xdt", style: { background: "var(--accent)" } }), jsx("small", { children: "Team Member Payments" }), jsx("span", { className: "xpnet", children: "Net Amount" })] }) : null,
       pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll Could Not Be Read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No Pay Run Stored Yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
@@ -980,7 +986,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
         resources,
         payfin ? (payOn ? payCard : finStats) : keyDates,
-        payfin && !payOn ? null : help
+        payfin ? null : help
       ])
     ] })
   ] }), { home: true });
