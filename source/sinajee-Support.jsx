@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v13
+// sinajee-Support-2026.12.14-v14
+// log sinajee-Support-2026.12.14-v14: Expenses: Weekly Expenses header, Active Weeks, remaining on current week only, close week asks before ticking, checkbox 20px
 // log sinajee-Support-2026.12.14-v13: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
 // log sinajee-Support-2026.12.14-v12: Payroll screen: five tiles, Payroll Payments card, totals rows removed
 // log sinajee-Support-2026.12.14-v11: Little Black Dress: bottom gap equals top gap on main header and subheader cards
@@ -150,7 +151,6 @@ const SX_CSS = `
 .sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
 .sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
-.sx .xtask .xchk{width:20px;height:20px}
 .sx .xdnm{display:flex;align-items:center}
 .sx .xdby{flex:none;margin:0 5px 0 0 !important;color:var(--muted);white-space:nowrap}
 .sx .xover{color:#e5484d !important}
@@ -175,7 +175,6 @@ const SX_CSS = `
 .sx .xtedit .xbtn{font-size:12px}
 .sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
 .sx .xtasklist .xedit{padding:8px 0;border-top:1px solid #404145}
-.sx .xtask .xchk svg{width:14px;height:14px}
 .sx .xtasklist .update-row strong{font-size:12px}
 .sx .xtasklist .update-row small{font-size:10px}
 .sx .xtasklist .note{font-size:13px;color:var(--muted)}
@@ -356,13 +355,13 @@ const SX_CSS = `
 .sx .xwide .xr{margin-left:auto;text-align:right;font-size:12px;color:var(--ink)}
 .sx .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
 .sx .xrow.done .xt{text-decoration:line-through;color:var(--muted)}
-.sx .xchk{width:22px;height:22px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
+.sx .xchk{width:20px;height:20px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
 .sx .xchk.lock{cursor:default}
 .sx .xpay .xchk.on{background:var(--muted);border-color:var(--muted)}
 .sx .xchk.xsp{visibility:hidden;border:0;background:none}
 .sx .xchk.lock.on{background:var(--muted);border-color:var(--muted)}
-.sx .xchk svg{width:15px;height:15px}
+.sx .xchk svg{width:14px;height:14px}
 .sx .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
 .sx .xname{display:grid;flex:1;min-width:0}
 .sx .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}

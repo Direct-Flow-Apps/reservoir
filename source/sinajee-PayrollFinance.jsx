@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.14-v2
+// sinajee-PayrollFinance-2026.12.14-v3
+// log sinajee-PayrollFinance-2026.12.14-v3: Expenses: Weekly Expenses header, Active Weeks, remaining on current week only, close week asks before ticking, checkbox 20px
 // log sinajee-PayrollFinance-2026.12.14-v2: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
 // log sinajee-PayrollFinance-2026.12.14-v1: Leave shows on the office timesheet and leave history says Processed, Bills To Pay leaves out expenses
 // log sinajee-PayrollFinance-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
@@ -1423,9 +1424,16 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   const isHist = (w) => isDone(w) && closedSet.has(expIso(w.start));
   const tick = (w, it) => {
     const was = !!paid[it.key];
+    if (!was && w.paidN + 1 === w.items.length) { setCloseAsk({ w, it }); return; }
     onToggle(it.key);
-    if (!was && w.paidN + 1 === w.items.length) setTimeout(() => setCloseAsk(w), CHECK_HOLD_MS);
     if (was && closedSet.has(expIso(w.start))) onClose(expIso(w.start), false);
+  };
+  const confirmClose = () => {
+    const a = closeAsk;
+    setCloseAsk(null);
+    if (!a) return;
+    onToggle(a.it.key);
+    setTimeout(() => onClose(expIso(a.w.start), true), CHECK_HOLD_MS);
   };
   const formEl = form ? jsx(SxExpenseForm, { key: form.exp.id + (form.occ || ""), expense: form.exp, occ: form.occ, thisAmount: form.thisAmount, isNew: form.isNew, onCancel: () => setForm(null), onConfirm: (updated, tv) => { onSave(updated, form.isNew, !form.isNew && form.occ ? `${form.exp.id}|${form.occ}` : "", tv); setForm(null); } }) : null;
   if (form && form.isNew) return formEl;
@@ -1472,24 +1480,24 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     return jsxs("div", { className: "xwr2" + (open ? " open" : "") + (hist ? " xclosed" : ""), children: [
       jsxs("button", { type: "button", className: "xwh", "aria-expanded": open, "aria-label": `Week ${fmtDMY(w.start)} to ${fmtDMY(w.end)}`, onClick: () => { setOpenWk(open ? null : k); setOpenRow(null); }, children: [
         jsxs("span", { className: "xwn", children: [jsx("span", { className: "xt", children: `${fmtDMY(w.start)} to ${fmtDMY(w.end)}` }), jsx("small", { children: `Total ${fmtMoney(w.total)}` })] }),
-        jsx("span", { className: "xwm" + (hist ? "" : " acc"), children: hist ? `${w.paidN} of ${w.items.length}` : `Remaining ${fmtMoney(weekRemaining(w))}` }),
+        jsx("span", { className: "xwm" + (!hist && isThis(w) ? " acc" : ""), children: !hist && isThis(w) ? `Remaining ${fmtMoney(weekRemaining(w))}` : `${w.paidN} of ${w.items.length}` }),
         jsx(SxChev, { className: "xchev", strokeWidth: 1.4 })
       ] }),
       jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: w.items.length ? jsx("div", { className: "xwb", children: w.items.map((it) => rowFor(w, it)) }) : jsx("div", { className: "xempty", children: "Nothing due this week" }) }) })
     ] }, k);
   };
-  const headCard = jsx("section", { className: "surface xovh", "aria-label": "Weekly Budget", children: jsxs("div", { className: "card-heading xbhd", children: [
-    jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Weekly Budget" }) })] }),
+  const headCard = jsx("section", { className: "surface xovh", "aria-label": "Weekly Expenses", children: jsxs("div", { className: "card-heading xbhd", children: [
+    jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Weekly Expenses" }) })] }),
     canEdit ? jsx("button", { type: "button", className: "xplus", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) }) : null
   ] }) });
-  const weeksCard = jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Weekly Expenses", children: [
-    subHead(SxCal, "Weekly Expenses"),
+  const weeksCard = jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Active Weeks", children: [
+    subHead(SxCal, "Active Weeks"),
     shownWeeks.length ? jsx("div", { className: "xelist", children: shownWeeks.map(weekRow) }) : jsx("div", { className: "xempty", children: "No expenses yet" })
   ] });
   const dlg = (title, text, kids, icon) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": title, children: [icon ? jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: title })] }) : jsx("h2", { children: title }), jsx("p", { children: text }), jsx("div", { className: "xtiles", children: kids })] }) });
   return jsxs("div", { className: "dates xf xovw xovt xexpc", children: [
     ...(form && !form.isNew ? [formEl] : [headCard, weeksCard]),
-    closeAsk ? dlg("Week Completed", ["All expenses are marked complete.", jsx("br", { key: "b" }), "Confirm to close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn go", onClick: () => { onClose(expIso(closeAsk.start), true); setCloseAsk(null); }, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
+    closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn go", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
     delAsk ? dlg("Delete Expense", "Do you want to delete this expense? This cannot be undone.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Delete", onClick: () => { onDelete(delAsk.id); setDelAsk(null); setOpenRow(null); }, children: jsx(SxTrash, { strokeWidth: 1.2 }) })]) : null
   ] });
 }
