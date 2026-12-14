@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w5";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w6";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9902,7 +9902,8 @@ async function supportRoutes(request, env, user, url) {
       const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
       const owed = (i) => i.AmountDue;
       const sup = (re) => sum(month.filter((i) => !["DELETED", "VOIDED"].includes(i.Status) && re.test(String((i.Contact || {}).Name || ""))), (i) => i.Total).v;
-      const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && xeroDate(i.Date));
+      const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
+      const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && dueOf(i));
       return reply(env, 200, {
         ok: true,
         asOf: todayS,
@@ -9914,7 +9915,7 @@ async function supportRoutes(request, env, user, url) {
           week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd), owed),
           month: sum(open.filter((i) => due(i) > weekEnd && due(i) <= monthEnd), owed)
         },
-        aged: { a: sum(rOpen.filter((i) => xeroDate(i.Date) > ag28), owed), b: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag28 && xeroDate(i.Date) > ag45), owed), c: sum(rOpen.filter((i) => xeroDate(i.Date) <= ag45), owed) }
+        aged: { a: sum(rOpen.filter((i) => dueOf(i) > ag28), owed), b: sum(rOpen.filter((i) => dueOf(i) <= ag28 && dueOf(i) > ag45), owed), c: sum(rOpen.filter((i) => dueOf(i) <= ag45), owed) }
       });
     } catch (e) {
       return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 200) });
