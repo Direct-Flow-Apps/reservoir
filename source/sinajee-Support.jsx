@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v3
+// sinajee-Support-2026.12.14-v4
+// log sinajee-Support-2026.12.14-v4: Dashboard lock only on dashboards, menu column gaps equal
 // log sinajee-Support-2026.12.14-v3: Finance task details chevron, Edit and Add Task form fills the card, space before completed by name
 // log sinajee-Support-2026.12.14-v2: Ticked tasks show the tick for one second before leaving
 // log sinajee-Support-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
@@ -82,8 +83,10 @@ const SX_CSS = `
 .sx .desktop-main>:nth-child(6){grid-area:1/3/3/4}
 .sx .desktop-main>:nth-child(7){grid-area:3/3}
 /* One locked height for the two tall cards on every dashboard, so Support, Finance and the rest are the same size. */
-.sx .desktop-main>:nth-child(4),.sx .desktop-main>:nth-child(6){min-height:467px;max-height:467px;overflow:hidden}
+.sx .desktop-main:not(.xopen)>:nth-child(4),.sx .desktop-main:not(.xopen)>:nth-child(6){min-height:467px;max-height:467px;overflow:hidden}
 .sx .desktop-main>.column{grid-template-rows:auto 1fr}
+/* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
+.sx .desktop-main>.column:has(>.welcome){grid-template-rows:auto auto;align-content:end}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:100%}
 .sx .shortcuts{grid-auto-rows:1fr}
 .sx .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
