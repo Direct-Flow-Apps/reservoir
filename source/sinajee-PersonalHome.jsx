@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.14-v2
+// sinajee-PersonalHome-2026.12.14-v3
+// log sinajee-PersonalHome-2026.12.14-v3: x
 // log sinajee-PersonalHome-2026.12.14-v2: x
 // log sinajee-PersonalHome-2026.12.14-v1: x
 // log sinajee-PersonalHome-2026.12.08-v1: Send Notice tile, End of Month applied in Xero card, timesheet history all weeks with XeroMe card
@@ -1779,6 +1780,13 @@ function PeriodDetail({
   submitError,
   submitBusy
 }) {
+  // Leave the person has asked for, so a requested day shows as leave and not as an empty work day.
+  const [leaveItems, setLeaveItems] = useState([]);
+  useEffect(() => {
+    let live = true;
+    leaveApi.me().then((d) => { if (live) setLeaveItems((d && d.calendar) || []); }, () => {});
+    return () => { live = false; };
+  }, []);
   // Once Xero has approved the week, the hours shown are the ones Xero holds (read from the database), never Reservoir's own draft.
   const [xeroSheet, setXeroSheet] = useState(null);
   useEffect(() => {
@@ -1791,7 +1799,7 @@ function PeriodDetail({
     return () => { live = false; };
   }, [periodIn.key]);
   // A week opened from an older draft still shows its public holidays.
-  const period = periodIn.status === "draft" ? { ...periodIn, days: periodIn.days.map((d, i) => d.holiday ? d : { ...d, holiday: publicHolidayName(isoKeyOf(addDays(parseKey(periodIn.key), i)), DEFAULT_REGION) || null }) }
+  const periodMid = periodIn.status === "draft" ? { ...periodIn, days: periodIn.days.map((d, i) => d.holiday ? d : { ...d, holiday: publicHolidayName(isoKeyOf(addDays(parseKey(periodIn.key), i)), DEFAULT_REGION) || null }) }
     : xeroSheet && periodIn.status === "submitted" ? { ...periodIn, days: periodIn.days.map((d, i) => {
       const lv = (xeroSheet.lines || []).filter((l) => /leave|sick|carer/i.test(String(l.rateName || ""))), lvMin = Math.round(lv.reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0) * 60);
       const m = Math.round(xeroDayHours(xeroSheet, i) * 60) - lvMin;
@@ -1799,19 +1807,19 @@ function PeriodDetail({
       const lvType = lvMin > 0 ? (lv.some((l) => /personal|sick|carer/i.test(String(l.rateName || "")) && (Number((l.units || [])[i]) || 0) > 0) ? "personal_leave" : "annual_leave") : wasLeave && m === 0 ? d.type : "work";
       return { ...d, type: m > 0 ? "work" : lvType, holiday: d.holiday && m === 0 && lvType === "work" ? d.holiday : null, breakMins: 0, entries: m > 0 ? [{ id: `xero-${i}`, start: 450, end: 450 + m }] : [] };
     }) } : periodIn;
+  // Approved annual and personal leave counts as a standard day in the day, the week total and the ordinary hours, the same as a public holiday, so every figure on the screen agrees.
+  const period = { ...periodMid, days: periodMid.days.map((d, i) => {
+    if (d.holiday || d.type !== "work" || (d.entries || []).length) return d;
+    const hit = leaveOnDay(leaveItems, isoKeyOf(addDays(parseKey(periodMid.key), i)), false);
+    if (!hit || (hit.type !== "annual" && hit.type !== "personal")) return d;
+    return { ...d, type: hit.type === "annual" ? "annual_leave" : "personal_leave", leaveNote: `${hit.type === "annual" ? "Annual leave" : "Personal leave"} approved` };
+  }) };
   const monday = parseKey(period.key);
   const isDraft = period.status === "draft";
   const total = periodMinutes(period);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const scrollRef = useRef(null);
   const wide = useDesktop();
-  // Leave the person has asked for, so a requested day shows as leave and not as an empty work day.
-  const [leaveItems, setLeaveItems] = useState([]);
-  useEffect(() => {
-    let live = true;
-    leaveApi.me().then((d) => { if (live) setLeaveItems((d && d.calendar) || []); }, () => {});
-    return () => { live = false; };
-  }, []);
   // The week list is replaced by the Add Time screen and rebuilt on return, so the place the person had scrolled to is kept and put back.
   useLayoutEffect(() => {
     if (scrollRef.current && periodScroll.key === period.key) scrollRef.current.scrollTop = periodScroll.top;
@@ -1844,7 +1852,7 @@ function PeriodDetail({
     if (!locked) sorted.forEach((e) => details.push(jsx(RxDTpLine, { left: "Work Day", right: hoursOnly() || String(e.id).startsWith("xero-") ? `${fmtHours(e.end - e.start - legacyAutoBreak(day))} hrs` : `${fmtTime(e.start)} to ${fmtTime(e.end)}` }, e.id)));
     if (!locked && breakOf(day) > 0) details.push(jsx(RxDTpLine, { left: "Unpaid Break", right: `${day.breakMins} min` }, "brk"));
     const actions = [];
-    if (lv && isDraft) actions.push(jsx(RxDTpTile, { Icon: L_Plus, bg: tint, onClick: () => {}, aria: `Leave on ${fmtDay(date)}`, disabled: true }, "go"));
+    if ((lv || day.leaveNote) && isDraft) actions.push(jsx(RxDTpTile, { Icon: L_Plus, bg: tint, onClick: () => {}, aria: `Leave on ${fmtDay(date)}`, disabled: true }, "go"));
     else if (isDraft && !isHoliday) {
       const openDay = () => day.type === "work" && sorted.length > 0 ? onEditEntry(i, sorted[0]) : onAddTime(i);
       const aria = `${hasContent ? "Edit" : "Add time on"} ${fmtDay(date)}`;
@@ -1856,7 +1864,7 @@ function PeriodDetail({
         else onPickDayType(i, id);
       }, children: ({ toggle, anchor }) => jsx(RxDTpTile, { Icon: icon, bg: tint, onClick: toggle, aria, refEl: anchor }) }, "go"));
     }
-    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
+    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: day.leaveNote ? day.leaveNote : lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
     if (i === 4) items.push(totalsBand(periodSplit(period, 0, 5), "tot-wk", "Weekday Totals"));
     else if (i === 5 && hasContent) items.push(totalsBand(periodSplit(period, 5, 6), "tot-sat", "Saturday Totals"));
   });
