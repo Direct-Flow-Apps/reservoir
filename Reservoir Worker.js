@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w7";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w8";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9909,6 +9909,8 @@ async function supportRoutes(request, env, user, url) {
       const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
       const due = (i) => xeroDate(i.DueDate);
       const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
+      // The Australian Tax Office is left out of Due Today and End Of Week only.
+      const notAto = (i) => !/australian tax/i.test(String((i.Contact || {}).Name || ""));
       const owed = (i) => i.AmountDue;
       const sup = (re) => Math.round((sum(month.filter((i) => re.test(String((i.Contact || {}).Name || ""))), (i) => i.AmountDue).v - sum(credits.filter((c) => re.test(String((c.Contact || {}).Name || ""))), (c) => c.RemainingCredit).v) * 100) / 100;
       const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
@@ -9920,8 +9922,8 @@ async function supportRoutes(request, env, user, url) {
         bills: {
           total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
           overdue: sum(open.filter((i) => due(i) < todayS), owed),
-          today: sum(open.filter((i) => due(i) === todayS), owed),
-          week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd), owed),
+          today: sum(open.filter((i) => due(i) === todayS && notAto(i)), owed),
+          week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd && notAto(i)), owed),
           month: sum(open.filter((i) => due(i) > weekEnd && due(i) <= monthEnd), owed)
         },
         aged: { a: sum(rOpen.filter((i) => dueOf(i) > ag28), owed), b: sum(rOpen.filter((i) => dueOf(i) <= ag28 && dueOf(i) > ag45), owed), c: sum(rOpen.filter((i) => dueOf(i) <= ag45), owed) }

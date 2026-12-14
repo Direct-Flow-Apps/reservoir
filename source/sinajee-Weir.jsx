@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.14-v1
+// sinajee-Weir-2026.12.14-v2
+// log sinajee-Weir-2026.12.14-v2: Weir copy email address works, tax office left out of due today and end of week
 // log sinajee-Weir-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
 // log sinajee-Weir-2026.12.11-v2: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-Weir-2026.12.11-v1: Weir compose: select all works in new, reply and forward windows
@@ -266,11 +267,18 @@ function useMxContact(addr, box) {
   return (m && m[String(addr || "").trim().toLowerCase()]) || null;
 }
 
+// Copies text to the clipboard. The browser's own copy is tried first; if it is refused (Safari does this in web apps) a hidden text box and the older copy command do it, inside the same click.
+function mxCopy(text) {
+  const old = () => { try { const t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0;"; document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, text.length); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; } };
+  if (old()) return;
+  try { const pr = navigator.clipboard && navigator.clipboard.writeText(text); if (pr && pr.catch) pr.catch(() => {}); } catch (e) { /* nothing left to try */ }
+}
+
 // Right click on a sender: copy the address, and for someone who is not a contact, make them one.
 function MxSenderMenu({ x, y, addr, known, onNew, onClose }) {
   const btn = { display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 10, width: "100%", textAlign: "left", border: 0, margin: 0, padding: "8px 12px", borderRadius: 8, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, cursor: "pointer" };
   const item = (t, fn, I) => jsxs("button", { type: "button", role: "menuitem", onClick: () => { onClose(); fn(); }, style: btn, onMouseEnter: (e) => { e.currentTarget.style.backgroundColor = "#EBEBEB"; }, onMouseLeave: (e) => { e.currentTarget.style.backgroundColor = "transparent"; }, children: [jsx(I, { size: 18, strokeWidth: ICON.stroke, color: MX.ink, style: { flexShrink: 0 } }), jsx("span", { children: t })] }, t);
-  const rows = [item("Copy email address", () => { try { navigator.clipboard.writeText(addr); } catch (e) { /* the address stays in the title */ } }, BsCopy), !onNew ? null : item(known ? "Edit contact" : "Create contact from email", onNew, BsPersonAdd)].filter(Boolean);
+  const rows = [item("Copy email address", () => mxCopy(addr), BsCopy), !onNew ? null : item(known ? "Edit contact" : "Create contact from email", onNew, BsPersonAdd)].filter(Boolean);
   return jsx("div", { onClick: onClose, onContextMenu: (e) => { e.preventDefault(); onClose(); }, style: { position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 60 }, children: jsx("div", { role: "menu", ref: mxFitRef, onClick: (e) => e.stopPropagation(), style: { position: "fixed", left: Math.min(x, window.innerWidth - 230), top: Math.min(y, window.innerHeight - 120), width: 216, boxSizing: "border-box", padding: 6, borderRadius: 12, backgroundColor: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,0.22)" }, children: rows }) });
 }
 
@@ -2107,7 +2115,7 @@ function MxRcptRow({ label, items, setItems, onType, onFocus, last, aria, clearK
           items[menu.k].name ? jsx("div", { style: { fontSize: 13, fontWeight: 600, color: MX.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: items[menu.k].name }) : null,
           jsx("div", { style: { fontSize: 12, color: MX.grey, whiteSpace: "nowrap" }, children: items[menu.k].address })
         ] }),
-        ...[["Copy email address", BsCopy, () => { try { navigator.clipboard.writeText(items[menu.k].address); } catch (e) {} }], ["Edit email address", L_Pencil, () => setEdit({ k: menu.k, v: items[menu.k].address })], ["Remove", L_X, () => setItems(items.filter((_, n) => n !== menu.k))]].map(([tx, Ic, fn]) => jsxs("button", { key: tx, type: "button", role: "menuitem", onClick: () => { const f = fn; setMenu(null); f(); }, style: { display: "flex", alignItems: "center", gap: 10, width: "100%", margin: 0, padding: "8px 12px", border: 0, borderRadius: 8, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, textAlign: "left", cursor: "pointer", whiteSpace: "nowrap" }, onMouseEnter: (e) => { e.currentTarget.style.backgroundColor = "#EBEBEB"; }, onMouseLeave: (e) => { e.currentTarget.style.backgroundColor = "transparent"; }, children: [jsx(Ic, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }), tx] }))
+        ...[["Copy email address", BsCopy, () => mxCopy(items[menu.k].address)], ["Edit email address", L_Pencil, () => setEdit({ k: menu.k, v: items[menu.k].address })], ["Remove", L_X, () => setItems(items.filter((_, n) => n !== menu.k))]].map(([tx, Ic, fn]) => jsxs("button", { key: tx, type: "button", role: "menuitem", onClick: () => { const f = fn; setMenu(null); f(); }, style: { display: "flex", alignItems: "center", gap: 10, width: "100%", margin: 0, padding: "8px 12px", border: 0, borderRadius: 8, backgroundColor: "transparent", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, textAlign: "left", cursor: "pointer", whiteSpace: "nowrap" }, onMouseEnter: (e) => { e.currentTarget.style.backgroundColor = "#EBEBEB"; }, onMouseLeave: (e) => { e.currentTarget.style.backgroundColor = "transparent"; }, children: [jsx(Ic, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }), tx] }))
       ] })
     ] }) : null
   ] });
