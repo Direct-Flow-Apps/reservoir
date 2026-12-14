@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.11-v2
+// sinajee-WorkplaceCulture-2026.12.14-v1
+// log sinajee-WorkplaceCulture-2026.12.14-v1: Leave shows on the office timesheet and leave history says Processed, Bills To Pay leaves out expenses
 // log sinajee-WorkplaceCulture-2026.12.11-v2: Send Notice tile moved from Workplace Culture to Business Home
 // log sinajee-WorkplaceCulture-2026.12.11-v1: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
 // log sinajee-WorkplaceCulture-2026.12.09-v1: Access and Hours tiles moved from Workplace Culture to Business Home Team Requests
@@ -491,7 +492,7 @@ function ReceiptInboxItem({ r, first, canEdit, onPaid, onDecline, onDelete }) {
 
 
 function RxDLvPill({ status, kind }) {
-  const map = { approved: [RXD.spareGreen, "Approved"], declined: [DANGER_RED, "Declined"], cancelled: [RXD.grey, "Cancelled"], actioned: [RXD.grey, "Cancelled"] };
+  const map = { approved: [RXD.spareGreen, "Approved"], processed: [RXD.orange, "Processed"], declined: [DANGER_RED, "Declined"], cancelled: [RXD.grey, "Cancelled"], actioned: [RXD.grey, "Cancelled"] };
   const [bg, text] = kind === "leavecancel" && status === "declined" ? [RXD.spareGreen, "Kept"] : map[status] || [RXD.grey, "Saved"];
   return jsx("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 80, boxSizing: "border-box", height: 24, padding: "0 6px", borderRadius: 7, backgroundColor: bg, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap" }, children: text });
 }
@@ -509,7 +510,7 @@ function lvMonthCards(list, rangeOf, label = "History") {
   });
   const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
   if (!groups.length) return [jsx(RxDCard, { label: "History", headline: "No *Leave* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: "Nothing has been decided yet" }) }, "none")];
-  return groups.map((g) => jsx(RxDCard, { label, headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}${r.kind === "leave" && r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
+  return groups.map((g) => jsx(RxDCard, { label, headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}${r.kind === "leave" && r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.kind === "leave" && r.status === "approved" ? "processed" : r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
 }
 
 // Approved leave not yet paid: one card, soonest leave date first, no month split.

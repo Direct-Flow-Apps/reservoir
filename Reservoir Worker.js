@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w4";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w5";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9012,6 +9012,34 @@ async function tsOfficeRoute(env, user) {
     const auto = r.decided_by === "auto" ? "Automatic approval" : r.decided_by === "auto trade school" ? "Five days trade school, automatic approval" : "";
     return { id: out.id, name: out.name, email: r.email, state, total: out.total, days: out.days, auto, error: out.error, at: r.created_at || "" };
   };
+  // Approved leave of every type, split pieces included, by person and day, so the director sees the leave day on that person's timesheet. Leave is sent to Xero as no hours, so it is added here for display only.
+  const leaveBy = new Map();
+  try {
+    await leaveTable(env);
+    const dm = await leaveDayMap(env);
+    const lrows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND to_date >= ?").bind(tsAddDays(today, -200)).all()).results) || [];
+    for (const r of lrows) {
+      const shown = leaveShownType(r);
+      const label = shown === r.type ? (r.type_name || LEAVE_LABELS[r.type] || "Leave") : (LEAVE_LABELS[shown] || "Leave");
+      for (const d of leavePlanOf(r, leaveDayFrom(dm, r.email, r.name))) {
+        const k = `${String(r.email).toLowerCase()}|${d.date}`;
+        const have = leaveBy.get(k);
+        if (have) have.hours = Math.round((have.hours + (Number(d.hours) || 0)) * 100) / 100; else leaveBy.set(k, { type: shown, typeName: label, hours: Number(d.hours) || 0 });
+      }
+    }
+  } catch (e) { /* the screen shows hours only */ }
+  const withLeave = (c, week) => {
+    const days = Array.from({ length: 7 }, (_, i) => (c.days && c.days[i]) || { ord: 0, ot15: 0, ot2: 0 });
+    let extra = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = days[i];
+      const lv = leaveBy.get(`${String(c.email || "").toLowerCase()}|${tsAddDays(week, i)}`);
+      if (!lv || (Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) > 0) continue;
+      days[i] = { ...d, leave: lv };
+      extra += lv.hours;
+    }
+    return extra > 0 ? { ...c, days, leaveHours: Math.round(extra * 100) / 100 } : c;
+  };
   const build = (week) => {
     const rows = byWeek.get(week) || [];
     const used = new Set();
@@ -9022,9 +9050,9 @@ async function tsOfficeRoute(env, user) {
       if (r) used.add(r.id);
       const xr = !r && xeroBy.get(`${who.email}|${week}`);
       if (!r && !xr && who.casual) continue;
-      cards.push({ ...withDetail(xr ? xeroCard(xr, who) : card(r, who), week), name: who.name });
+      cards.push({ ...withLeave(withDetail(xr ? xeroCard(xr, who) : card(r, who), week), week), name: who.name });
     }
-    rows.filter((r) => !used.has(r.id)).forEach((r) => cards.push(withDetail(card(r, { name: r.name || r.email, email: r.email }), week)));
+    rows.filter((r) => !used.has(r.id)).forEach((r) => cards.push(withLeave(withDetail(card(r, { name: r.name || r.email, email: r.email }), week), week)));
     return { week, weekEnd: tsAddDays(week, 6), payDate: tsAddDays(week, 10), cards };
   };
   const weeks = new Set(byWeek.keys());
@@ -9859,7 +9887,14 @@ async function supportRoutes(request, env, user, url) {
         }
         return out;
       };
-      const bills = await pull('Type=="ACCPAY" AND Status=="AUTHORISED"');
+      // Bills To Pay is only what is paid by hand. A bill whose supplier is on the expenses list (the whole monthly list, not just this week) is paid automatically and is left out of every figure.
+      await settingsTable(env);
+      const budgetRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'budget.state'").first();
+      let budgetState = null;
+      try { budgetState = budgetRow && budgetRow.value ? JSON.parse(budgetRow.value) : null; } catch (e) { budgetState = null; }
+      const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
+      const expenseNames = new Set(((budgetState && budgetState.expenses) || []).map((x) => norm(x && x.name)).filter(Boolean));
+      const bills = (await pull('Type=="ACCPAY" AND Status=="AUTHORISED"')).filter((i) => !expenseNames.has(norm((i.Contact || {}).Name)));
       const month = await pull(`Type=="ACCPAY" AND Date>=DateTime(${ty}, ${tm}, 1)`);
       const recv = await pull('Type=="ACCREC" AND Status=="AUTHORISED"');
       const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });

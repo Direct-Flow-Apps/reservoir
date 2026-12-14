@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.13-v3
+// sinajee-PayrollFinance-2026.12.14-v1
+// log sinajee-PayrollFinance-2026.12.14-v1: Leave shows on the office timesheet and leave history says Processed, Bills To Pay leaves out expenses
 // log sinajee-PayrollFinance-2026.12.13-v3: Finance: tiles two rows of three, Invoices and Credits removed, finance task storage and Expense Transfer, overview order, 30 minute refresh
 // log sinajee-PayrollFinance-2026.12.13-v2: changed
 // log sinajee-PayrollFinance-2026.12.13-v1: Sandbox merge: live's optional expense End Date added to the new Expenses screen and the add and edit form
@@ -829,22 +830,23 @@ function TeamSheetScreen({ card: c, week, busy, error, onApprove, onBack }) {
   const range = `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))}`;
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = (c.days || [])[i] || {};
-    const ord = Number(d.ord) || 0, a = Number(d.ot15) || 0, b = Number(d.ot2) || 0;
-    return { i, date: addDays(monday, i), ord, a, b, h: ord + a + b, entries: Array.isArray(d.entries) ? d.entries : [], brk: Number(d.breakMins) || 0 };
+    const lv = d.leave && (Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) === 0 ? d.leave : null;
+    const ord = lv ? Number(lv.hours) || 0 : Number(d.ord) || 0, a = Number(d.ot15) || 0, b = Number(d.ot2) || 0;
+    return { i, date: addDays(monday, i), ord, a, b, h: ord + a + b, leave: lv, entries: Array.isArray(d.entries) ? d.entries : [], brk: Number(d.breakMins) || 0 };
   });
   const clock = (m) => `${String(to12(Math.floor(m / 60) % 24).h12).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} ${to12(Math.floor(m / 60) % 24).ampm.toUpperCase()}`;
   const sum = (from, to) => days.slice(from, to).reduce((t, d) => ({ ord: t.ord + d.ord, a: t.a + d.a, b: t.b + d.b }), { ord: 0, a: 0, b: 0 });
   const hasOt = days.some((d) => d.a > 0 || d.b > 0);
   const band = (x, key, title) => jsx(RxDTpTotals, { title, cols: (hasOt ? [["Ordinary", xeroHours(x.ord)], ["< 2 Hours", xeroHours(x.a)], ["> 2 Hours", xeroHours(x.b)]] : [["Ordinary", xeroHours(x.ord)]]) }, key);
-  const total = Number(c.total) || days.reduce((t, d) => t + d.h, 0);
+  const total = Number(c.total) ? Number(c.total) + (Number(c.leaveHours) || 0) : days.reduce((t, d) => t + d.h, 0);
   const items = [];
   days.forEach((d) => {
     if (d.i === 6 && d.h <= 0) return;
-    const details = d.h > 0 ? (d.entries.length ? [
+    const details = d.leave ? [jsx(RxDTpLine, { left: d.leave.typeName, right: `${xeroHours(d.h)} hrs` }, "lv")] : d.h > 0 ? (d.entries.length ? [
       ...d.entries.map((e, k) => jsx(RxDTpLine, { left: "Work Day", right: String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}` }, "w" + k)),
       ...(d.brk > 0 ? [jsx(RxDTpLine, { left: "Unpaid Break", right: `${d.brk} min` }, "brk")] : [])
     ] : [jsx(RxDTpLine, { left: "Work Day", right: `${xeroHours(d.h)} hrs` }, "w")]) : [];
-    items.push(jsx(RxDTpRow, { first: items.length === 0, date: d.date, name: DOW_FULL[d.date.getDay()], sub: d.h > 0 ? "" : "No time yet", hours: xeroHours(d.h), on: d.h > 0, details }, d.i));
+    items.push(jsx(RxDTpRow, { first: items.length === 0, date: d.date, name: DOW_FULL[d.date.getDay()], sub: d.leave ? `${d.leave.typeName} approved` : d.h > 0 ? "" : "No time yet", hours: xeroHours(d.h), on: d.h > 0, details }, d.i));
     if (d.i === 4) items.push(band(sum(0, 5), "tot-wk", "Weekday Totals"));
     if (d.i === 5 && d.h > 0) items.push(band(sum(5, 6), "tot-sat", "Saturday Totals"));
     if (d.i === 6) items.push(band(sum(6, 7), "tot-sun", "Sunday Totals"));
@@ -883,7 +885,7 @@ function TeamTimesheets({ data, onBack, busy, error, onApprove }) {
       jsx("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: RXD.grey, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white, fontSize: 15, letterSpacing: "0.02em" }, children: tsInitials(c.name) }),
       jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
         jsx("div", { style: { fontSize: 14, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: preferredFull(c.name) }),
-        jsx("div", { style: { fontSize: 13, color: RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: c.state === "notsubmitted" ? "Not submitted yet" : `${xeroHours(c.total)} hrs` })
+        jsx("div", { style: { fontSize: 13, color: RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: c.state === "notsubmitted" && !c.leaveHours ? "Not submitted yet" : `${xeroHours((Number(c.total) || 0) + (Number(c.leaveHours) || 0))} hrs` })
       ] }),
       jsx(RxDTsPill, { status }),
       jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey, style: { flexShrink: 0, marginLeft: -2 } })
