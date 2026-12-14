@@ -844,11 +844,11 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w11";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w13";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
-const XERO_SCOPES_DEFAULT = "offline_access accounting.contacts accounting.settings accounting.invoices accounting.payments payroll.employees payroll.settings payroll.payruns payroll.payslip payroll.timesheets accounting.attachments";
+const XERO_SCOPES_DEFAULT = "offline_access accounting.contacts accounting.settings accounting.invoices accounting.payments payroll.employees payroll.settings payroll.payruns payroll.payslip payroll.timesheets accounting.attachments accounting.reports.banksummary.read";
 const xeroId = (env) => env.XERO_CLIENT_ID || XERO_CLIENT_ID_DEFAULT;
 const xeroRedirect = (env) => env.XERO_REDIRECT || XERO_REDIRECT_DEFAULT;
 const b64enc = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -9926,21 +9926,6 @@ async function supportRoutes(request, env, user, url) {
       return reply(env, 502, { error: String(e && e.message || e).slice(0, 200) });
     }
   }
-  if (url.pathname === "/api/support/fiskiltest" && request.method === "GET") {
-    // Fiskil sandbox check. Tayler only. Asks Fiskil for a token with the two secrets and says whether it worked. Never returns the keys or the token.
-    if (user.tier !== "T1" || !(/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")))) return reply(env, 403, { error: "forbidden" });
-    if (!env.FISKIL_CLIENT_ID || !env.FISKIL_CLIENT_SECRET) return reply(env, 200, { ok: false, said: "The Fiskil keys are not set on this Worker." });
-    try {
-      const res = await fetch("https://api.fiskil.com/v1/token", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ client_id: env.FISKIL_CLIENT_ID, client_secret: env.FISKIL_CLIENT_SECRET }) });
-      const raw = await res.text();
-      let j = null; try { j = JSON.parse(raw); } catch (e) {}
-      if (res.ok && j && j.access_token) return reply(env, 200, { ok: true, said: "Fiskil gave a token. The keys work." });
-      const why = String(j && (j.message || j.error || j.error_description) || raw || "").replace(/\s+/g, " ").slice(0, 50);
-      return reply(env, 200, { ok: false, said: "Fiskil said " + res.status + (why ? ": " + why : ".") });
-    } catch (e) {
-      return reply(env, 200, { ok: false, said: "Could not reach Fiskil." });
-    }
-  }
   if (url.pathname === "/api/support/finstats" && request.method === "GET") {
     // Finance dashboard, Where We Stand card. Read only. Everything comes from Xero, nothing is saved.
     if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
@@ -9995,9 +9980,31 @@ async function supportRoutes(request, env, user, url) {
       const sup = (re) => Math.round((sum(month.filter((i) => re.test(String((i.Contact || {}).Name || ""))), (i) => i.AmountDue).v - sum(credits.filter((c) => re.test(String((c.Contact || {}).Name || ""))), (c) => c.RemainingCredit).v) * 100) / 100;
       const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
       const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && dueOf(i));
+      // DFP Accounts: the Balance in Xero of each bank account, from Xero's Bank Summary report. If Xero will not give it (the reports permission is not connected yet) the rest of the feed still works and the card shows dashes.
+      let accounts = null;
+      try {
+        const br = await xeroFetch(env, `api.xro/2.0/Reports/BankSummary?fromDate=${ty}-${String(tm).padStart(2, "0")}-01&toDate=${todayS}`);
+        if (br.ok) {
+          const rep = ((await br.json()).Reports || [])[0] || {};
+          const found = {};
+          const walk = (rows) => (rows || []).forEach((r) => {
+            if (r.RowType === "Row" && r.Cells && r.Cells.length >= 5) {
+              const nm = String(r.Cells[0].Value || "").toLowerCase();
+              const bal = Number(String(r.Cells[4].Value || "").replace(/,/g, ""));
+              if (!Number.isFinite(bal)) return;
+              const key = /team expenses/.test(nm) ? "team" : /annual budget/.test(nm) ? "budgets" : /^operating/.test(nm) ? "operating" : /^expenses/.test(nm) ? "expenses" : /^reserve/.test(nm) ? "reserve" : /american express|amex/.test(nm) ? "amex" : "";
+              if (key) found[key] = bal;
+            }
+            if (r.Rows) walk(r.Rows);
+          });
+          walk(rep.Rows);
+          accounts = found;
+        }
+      } catch (e) { accounts = null; }
       return reply(env, 200, {
         ok: true,
         asOf: todayS,
+        accounts,
         suppliers: { galvins: sup(/galvin/i), samios: sup(/samios/i), burnetts: sup(/burnett/i) },
         bills: {
           total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
