@@ -886,7 +886,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w16";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w17";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9965,7 +9965,9 @@ async function supportRoutes(request, env, user, url) {
         .map((r) => ({ id: String(r.id), name: String(r.name || ""), net: Math.round((Number(r.net) || 0) * 100) / 100, done: !!r.done }))
         .filter((r) => r.net > 0);
       const total = Math.round(rows.reduce((t, r) => t + r.net, 0) * 100) / 100;
-      return reply(env, 200, { ok: true, run: { id: run.run_id, paymentDate: run.payment_date, periodStart: run.period_start, periodEnd: run.period_end, filed: !!run.filed }, rows, total });
+      const tt = await env.DB.prepare("SELECT COALESCE(SUM(gross),0) g, COALESCE(SUM(tax),0) t, COALESCE(SUM(super_amt),0) s FROM payslip_store WHERE run_id = ?").bind(run.run_id).first();
+      const totals = { gross: Math.round((Number(tt && tt.g) || 0) * 100) / 100, tax: Math.round((Number(tt && tt.t) || 0) * 100) / 100, super: Math.round((Number(tt && tt.s) || 0) * 100) / 100 };
+      return reply(env, 200, { ok: true, run: { id: run.run_id, paymentDate: run.payment_date, periodStart: run.period_start, periodEnd: run.period_end, filed: !!run.filed }, rows, total, totals });
     } catch (e) {
       return reply(env, 502, { error: String(e && e.message || e).slice(0, 200) });
     }

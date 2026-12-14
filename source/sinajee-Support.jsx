@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v11
+// sinajee-Support-2026.12.14-v12
+// log sinajee-Support-2026.12.14-v12: Payroll screen: five tiles, Payroll Payments card, totals rows removed
 // log sinajee-Support-2026.12.14-v11: Little Black Dress: bottom gap equals top gap on main header and subheader cards
 // log sinajee-Support-2026.12.14-v10: Little Black Dress global header style, Payroll Details screen, dashboard headers, white totals, Workspace Tasks one line
 // log sinajee-Support-2026.12.14-v9: Finance tasks: Due Today and Completed Today rows, red overdue dates; Worker stores completion details
@@ -303,16 +304,15 @@ const SX_CSS = `
 .sx .xar b{font-weight:400;font-size:14px;color:#fff}
 .sx .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
-.sx .xpnet{font-size:12px;color:var(--muted)}
 .sx .xtasklist .xpr strong{font-size:14px;font-weight:400}
 .sx .xpr b.xpa{font-weight:400;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}
 .sx .xpr.done strong,.sx .xpr.done b.xpa{text-decoration:line-through;color:#85858d}
 .sx .xtasklist .xpr.next strong,.sx .xpr.next b.xpa{font-size:16px;color:var(--accent)}
-.sx .xpay .xpt{gap:10px;padding:2px 0 12px;margin-bottom:8px;border-bottom:1px solid #85858d36}
-.sx .xpay .xpt .xdt{margin:0 6px}
-.sx .xpay .xpt2{gap:10px;padding:4px 0 6px}
-.sx .xpay .xpt2 .xdt{margin:0 6px}
-.sx .xpay .xpt2 .xpnet{font-size:11px}
+.sx .xpay .xptl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
+.sx .xpay .xptl>div{background:#41424778;border-radius:var(--r-tile);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0;min-height:60px}
+.sx .xpay .xptl small{font-size:11px;color:var(--muted);white-space:nowrap}
+.sx .xpay .xptl b{font-size:13px;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx .xpay.xpayTop{flex:none}
 .sx .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xchk.lock{opacity:.45}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
@@ -964,10 +964,12 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const payShown = [...payRows.filter((r) => !payEff(r)), ...payRows.filter((r) => payEff(r))];
   const payCard = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Payroll Details", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] }) }) }),
-    jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Payroll Payments", children: [
+    jsxs("section", { className: "updates surface xtl xpay xpayTop", "aria-label": "Payroll Totals", children: [
       xh(L_CalendarDays, pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week"),
-      pay && pay.ok && pay.run ? jsxs("div", { className: "xrt xpt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Payments" }), jsx("b", { children: payMoney(pay.total) })] }) : null,
-      pay && pay.ok && pay.run ? jsxs("div", { className: "xrt xpt2", children: [jsx("span", { className: "xdt", style: { background: "var(--accent)" } }), jsx("small", { children: "Team Member Payments" }), jsx("span", { className: "xpnet", children: "Net Amount" })] }) : null,
+      pay && pay.ok && pay.run ? jsx("div", { className: "xptl", children: [["Gross", pay.totals ? payMoney(pay.totals.gross) : "\u2014"], ["PAYG", pay.totals ? payMoney(pay.totals.tax) : "\u2014"], ["Super", pay.totals ? payMoney(pay.totals.super) : "\u2014"], ["Net Pay", payMoney(pay.total)], ["Payment Date", dmyOf(pay.run.paymentDate)]].map(([l, v]) => jsxs("div", { children: [jsx("small", { children: l }), jsx("b", { children: v })] }, l)) }) : null,
+    ] }),
+    jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Payroll Payments", children: [
+      xh(L_Banknote, "Payroll Payments"),
       pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll Could Not Be Read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No Pay Run Stored Yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
         ...payShown.map((r) => jsxs("div", { className: "update-row xtask xpr" + (r.done ? " done" : (r.id === payNextId ? " next" : "")), children: [(r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(L_Check, { strokeWidth: 2 }) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "row-copy", children: jsx("strong", { children: r.name }) }), jsx("b", { className: "xpa", children: payMoney(r.net) })] }, r.id))
       ] }),
