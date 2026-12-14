@@ -788,7 +788,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w6";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w7";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9895,13 +9895,22 @@ async function supportRoutes(request, env, user, url) {
       const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
       const expenseNames = new Set(((budgetState && budgetState.expenses) || []).map((x) => norm(x && x.name)).filter(Boolean));
       const bills = (await pull('Type=="ACCPAY" AND Status=="AUTHORISED"')).filter((i) => !expenseNames.has(norm((i.Contact || {}).Name)));
-      const month = await pull(`Type=="ACCPAY" AND Date>=DateTime(${ty}, ${tm}, 1)`);
+      // Supplier Invoices: what is still owed to each supplier for this month only. Bills awaiting payment dated this month (amount still owing, no drafts, awaiting approval or paid), less this month's unused credit notes.
+      const month = await pull(`Type=="ACCPAY" AND Status=="AUTHORISED" AND Date>=DateTime(${ty}, ${tm}, 1)`);
+      const credits = [];
+      for (let page = 1; page <= 5; page++) {
+        const cr = await xeroFetch(env, `api.xro/2.0/CreditNotes?where=${encodeURIComponent(`Type=="ACCPAYCREDIT" AND Status=="AUTHORISED" AND Date>=DateTime(${ty}, ${tm}, 1)`)}&page=${page}`);
+        if (!cr.ok) throw new Error("Xero said " + cr.status);
+        const cl = (await cr.json()).CreditNotes || [];
+        credits.push(...cl);
+        if (cl.length < 100) break;
+      }
       const recv = await pull('Type=="ACCREC" AND Status=="AUTHORISED"');
       const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
       const due = (i) => xeroDate(i.DueDate);
       const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
       const owed = (i) => i.AmountDue;
-      const sup = (re) => sum(month.filter((i) => !["DELETED", "VOIDED"].includes(i.Status) && re.test(String((i.Contact || {}).Name || ""))), (i) => i.Total).v;
+      const sup = (re) => Math.round((sum(month.filter((i) => re.test(String((i.Contact || {}).Name || ""))), (i) => i.AmountDue).v - sum(credits.filter((c) => re.test(String((c.Contact || {}).Name || ""))), (c) => c.RemainingCredit).v) * 100) / 100;
       const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
       const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && dueOf(i));
       return reply(env, 200, {
