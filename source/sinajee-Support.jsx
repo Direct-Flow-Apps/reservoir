@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.14-v14
+// sinajee-Support-2026.12.15-v1
+// log sinajee-Support-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
 // log sinajee-Support-2026.12.14-v14: Expenses: Weekly Expenses header, Active Weeks, remaining on current week only, close week asks before ticking, checkbox 20px
 // log sinajee-Support-2026.12.14-v13: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
 // log sinajee-Support-2026.12.14-v12: Payroll screen: five tiles, Payroll Payments card, totals rows removed
@@ -22,7 +23,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull } from "./sinajee-Core.jsx";
+import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay } from "./sinajee-Core.jsx";
 import { RSV, CHECK_HOLD_MS } from "./sinajee-Core.jsx";
 import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Archive as L_Archive, Gauge as L_Gauge } from "lucide-react";
 
@@ -161,6 +162,11 @@ const SX_CSS = `
 .sx .xnote .xnh{display:block;margin:0 0 2px !important;font-size:12px !important;color:#a8ce38 !important}
 .sx .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
 .sx .xedt .sx-icon{width:18px;height:18px}
+.sx .xhb{display:flex;align-items:center;gap:8px}
+.sx .xplus.on{background:var(--accent);border-color:var(--accent);color:#1b1c1f}
+.sx .xon{flex:none;font-size:12px;color:var(--accent);margin-right:8px}
+.sx .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:32px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sx .xgrip .sx-icon{width:18px;height:18px}
 .sx .xtl .card-heading{margin-bottom:var(--lbd-main-under)}
 .sx .desktop-main:has(.xtedit)>:nth-child(4){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden}
 .sx .desktop-main:has(.xtedit)>:nth-child(5){display:none}
@@ -296,6 +302,8 @@ const SX_CSS = `
 .sx .xexpc .xwn small{font-size:12px;color:var(--muted)}
 .sx .xexpc .xwm{font-size:13px;color:var(--muted);white-space:nowrap}
 .sx .xexpc .xwm.acc{color:var(--accent)}
+.sx .xexpc .xt.xcur{color:var(--accent)}
+.sx .xexpc .xclh{margin-top:var(--lbd-sub-top)}
 .sx .xexpc .xchev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
 .sx .xexpc .xwr2.open .xchev{transform:rotate(180deg)}
 .sx .xexpc .xwb{padding:0 0 4px 8px}
@@ -469,6 +477,8 @@ const SX_CSS = `
 const L_Meter = ({ strokeWidth = 1.2 }) => jsxs("svg", { className: "sxi", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("circle", { cx: "12", cy: "12", r: "9" }), jsx("path", { d: "M1 12H3M21 12H23" }), jsx("rect", { x: "5.6", y: "9.7", width: "3.2", height: "4.6" }), jsx("rect", { x: "10.4", y: "9.7", width: "3.2", height: "4.6" }), jsx("rect", { x: "15.2", y: "9.7", width: "3.2", height: "4.6" })] });
 const L_Tasks = ({ className }) => jsxs("svg", { className: "sxi" + (className ? " " + className : ""), viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true", children: [jsx("path", { fillRule: "evenodd", d: "M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3.854 2.146a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 3.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 7.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0" })] });
 // Generic edit icon for the whole app (the square pen), same line style as the other new dress icons.
+const L_Filter = ({ strokeWidth = 1.2, className }) => jsx("svg", { className: "sxi" + (className ? " " + className : ""), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: jsx("path", { d: "M22 3H2l8 9.46V19l4 2v-8.54z" }) });
+const L_Grip = ({ strokeWidth = 1.2, className }) => jsxs("svg", { className: "sxi" + (className ? " " + className : ""), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M4 6h16" }), jsx("path", { d: "M4 12h16" }), jsx("path", { d: "M4 18h16" })] });
 const L_SquarePen = ({ strokeWidth = 1.2, className }) => jsxs("svg", { className: "sxi" + (className ? " " + className : ""), viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" }), jsx("path", { d: "M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" })] });
 
 const STAGES = [["r1", "R1", "Undergrounds"], ["r2", "R2", "Rough In"], ["r3", "R3", "Fit Off"]];
@@ -563,6 +573,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   };
   const [focus, setFocus] = useState("today");
   const [taskAdd, setTaskAdd] = useState(false);
+  const [dailyOnly, setDailyOnly] = useState(false);
+  const [dragO, setDragO] = useState(null);
   const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
   const [editOrig, setEditOrig] = useState(null);
   const [editId, setEditId] = useState(null);
@@ -800,6 +812,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
   const fToday = fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday;
   const fTotal = fOpen;
+  const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === "daily")).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); setTickHold((l) => l.includes(t.id) ? l : [...l, t.id]); setTimeout(() => setTickHold((l) => l.filter((x) => x !== t.id)), CHECK_HOLD_MS); fApi.onToggle(t.id); };
   const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
   const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.doneOn === tdy));
@@ -812,7 +825,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     const dd = nt.due ? parseISO(nt.due) : null;
     const o = (editId ? editOrig : null) || {};
     const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : nt.rep === "monthly" ? { type: "monthly", dom: o.type === "monthly" ? o.dom : dd ? dd.getDate() : 1 } : null;
-    const data = { title, note: nt.note.trim(), due: nt.due || "", repeat, assignedTo: nt.who || "" };
+    const data = { title, note: nt.note.trim(), due: nt.rep === "monthly" && nt.due ? nextBusinessDay(nt.due) : nt.due || "", repeat, assignedTo: nt.who || "" };
     if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
     closeForm();
   };
@@ -863,18 +876,53 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
     ] })
   ] });
-  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : fTotal) : [];
+  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : dailyOnly ? dailyList : fTotal) : [];
+  const dailyView = !!fTasks && dailyOnly && focus === "all";
+  const dragStart = (e, t, idx) => {
+    e.preventDefault();
+    const box = e.currentTarget.closest(".xtasklist");
+    if (!box) return;
+    const rects = Array.from(box.querySelectorAll("[data-xo]")).map((r) => r.getBoundingClientRect());
+    if (!rects[idx]) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
+    setDragO({ id: t.id, from: idx, to: idx, y0: e.clientY, dy: 0, mids: rects.map((r) => r.top + r.height / 2), h: rects[idx].height });
+  };
+  const dragMove = (e) => {
+    if (!dragO) return;
+    const dy = e.clientY - dragO.y0;
+    const cy = dragO.mids[dragO.from] + dy;
+    let to = dragO.from, best = Infinity;
+    dragO.mids.forEach((m, i) => { const d = Math.abs(m - cy); if (d < best) { best = d; to = i; } });
+    setDragO({ ...dragO, dy, to });
+  };
+  const dragEnd = () => {
+    const d = dragO;
+    setDragO(null);
+    if (!d || d.to === d.from || !fApi || !fApi.onOrder) return;
+    const ids = dailyList.map((x) => x.id);
+    const [m] = ids.splice(d.from, 1);
+    ids.splice(d.to, 0, m);
+    const changes = [];
+    ids.forEach((id, k) => { const x = dailyList.find((y) => y.id === id); if (x && Number(x.ord) !== k + 1) changes.push({ id, ord: k + 1 }); });
+    if (changes.length) fApi.onOrder(changes);
+  };
+  const rowShift = (i) => {
+    if (!dragO) return void 0;
+    if (i === dragO.from) return { transform: `translateY(${dragO.dy}px)`, position: "relative", zIndex: 3, background: "#34353a", boxShadow: "0 4px 14px #0008", borderRadius: 8 };
+    const sh = dragO.from < dragO.to && i > dragO.from && i <= dragO.to ? -dragO.h : dragO.from > dragO.to && i >= dragO.to && i < dragO.from ? dragO.h : 0;
+    return { transform: `translateY(${sh}px)`, transition: "transform 180ms ease" };
+  };
   const updates = fTasks
     ? jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Finance tasks due today" : "All finance tasks", children: [
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : "Finance Tasks" }) })] }),
-        focus === "all" ? jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }) : null
+        focus === "all" ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (dailyOnly ? " on" : ""), "aria-label": "Show daily tasks only", "aria-pressed": dailyOnly, onClick: () => { setDragO(null); setDailyOnly((v) => !v); }, children: jsx(L_Filter, { strokeWidth: 1.4 }) })] }) : null
       ] }),
-      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t) => [jsxs("div", { className: "update-row xtask", children: [
+      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "update-row xtask", ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(L_Check, { strokeWidth: 2 }) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(L_Check, { strokeWidth: 2 }) }) : null,
-        focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
-        focus === "all" ? jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(L_SquarePen, { className: "sx-icon" }) }) : null,
+        focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
+        focus === "all" ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(L_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(L_SquarePen, { className: "sx-icon" }) })) : null,
         focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
       ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "Tasks Completed Today" : "No Tasks Due Today") : focus === "done" ? "Nothing Completed Today" : "No Finance Tasks" })
     ] })

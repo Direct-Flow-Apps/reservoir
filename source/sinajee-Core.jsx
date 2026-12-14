@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.14-v3
+// sinajee-Core-2026.12.15-v1
+// log sinajee-Core-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
 // log sinajee-Core-2026.12.14-v3: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
 // log sinajee-Core-2026.12.14-v2: x
 // log sinajee-Core-2026.12.14-v1: Timesheet new days use company hours; Weir Add Note in email options; dashboard tiles fixed size
@@ -1308,6 +1309,23 @@ var VIC_HOLIDAYS_2025_H2 = {
   "2025-12-26": "Boxing Day"
 };
 
+// Victorian public holidays for 2027 that fall on or near a working day (business.vic.gov.au, Fair Work). Grand Final Friday and Geelong Cup Day for 2027 are not announced yet. Melbourne Cup Day is not observed in Greater Geelong.
+var VIC_HOLIDAYS_COMMON_2027 = {
+  "2027-01-01": "New Year's Day",
+  "2027-01-26": "Australia Day",
+  "2027-03-08": "Labour Day",
+  "2027-03-26": "Good Friday",
+  "2027-03-27": "Easter Saturday",
+  "2027-03-28": "Easter Sunday",
+  "2027-03-29": "Easter Monday",
+  "2027-04-25": "ANZAC Day",
+  "2027-06-14": "King's Birthday",
+  "2027-12-25": "Christmas Day",
+  "2027-12-26": "Boxing Day",
+  "2027-12-27": "Additional day (Christmas Day falls on a Saturday)",
+  "2027-12-28": "Additional day (Boxing Day falls on a Sunday)"
+};
+
 var VIC_REGIONS = {
   geelong: { label: "Geelong", localCup: { date: "2026-10-21", name: "Geelong Cup" } }
 };
@@ -1316,11 +1334,24 @@ export var DEFAULT_REGION = "geelong";
 
 function publicHolidaysFor(region) {
   const r = VIC_REGIONS[region] || VIC_REGIONS[DEFAULT_REGION];
-  return { ...VIC_HOLIDAYS_2025_H2, ...VIC_HOLIDAYS_COMMON_2026, [r.localCup.date]: r.localCup.name };
+  return { ...VIC_HOLIDAYS_2025_H2, ...VIC_HOLIDAYS_COMMON_2026, ...VIC_HOLIDAYS_COMMON_2027, [r.localCup.date]: r.localCup.name };
 }
 
 export function publicHolidayName(dateKey, region) {
   return publicHolidaysFor(region)[dateKey] || null;
+}
+
+// The day itself if it is a business day, otherwise the next weekday that is not a Victorian public holiday.
+export function nextBusinessDay(iso) {
+  if (!iso) return iso;
+  let d = parseISO(iso);
+  if (!d || isNaN(d.getTime())) return iso;
+  for (let k = 0; k < 14; k++) {
+    const g = d.getDay();
+    if (g !== 0 && g !== 6 && !publicHolidayName(isoKeyOf(d), DEFAULT_REGION)) break;
+    d = addDays(d, 1);
+  }
+  return isoKeyOf(d);
 }
 
 export function isLockedDay(day) {
@@ -9703,6 +9734,10 @@ function ReservoirTeam({ auth }) {
       if (drop) workerApi(`/api/dept-tasks/finance/items/${encodeURIComponent(drop.id)}`, { method: "DELETE" }).catch((e) => { console.error("Finance task save failed", e); loadFin(); });
     }
   };
+  const orderFin = (changes) => {
+    setFinTasks((list) => list.map((x) => { const c = changes.find((y) => y.id === x.id); return c ? { ...x, ord: c.ord } : x; }));
+    if (!PREVIEW_BYPASS_AUTH) changes.forEach((c) => { const old = finTasks.find((x) => x.id === c.id); if (old) finPut(c.id, finBody({ ...old, ord: c.ord })); });
+  };
   const archiveFin = (id) => {
     setFinTasks((list) => list.filter((x) => x.id !== id));
     if (!PREVIEW_BYPASS_AUTH) finPut(id, { archive: true });
@@ -9831,7 +9866,7 @@ function ReservoirTeam({ auth }) {
         setExpenseOcc(date || null);
         setScreen("expense");
       },
-      onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)),
+      onArchive: (id, iso) => setExpenses((list) => list.map((x) => x.id === id && iso ? { ...x, end: iso } : x)),
       onAdd: () => {
         setExpenseNew({ id: `x${Date.now().toString(36)}`, name: "", details: "", amount: null, freq: "", due: todayISO() });
         setExpenseSel(null);
@@ -10138,7 +10173,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "support" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { people: staff.map((x) => x.name), tasks: finLabelled, group: "Finance", onToggle: toggleFin, onUntick: untickFin, onEdit: (id, data) => saveFin(data, id), onArchive: archiveFin, onAdd: (d) => saveFin({ title: d.title, note: d.note || "", assignedTo: d.assignedTo || "", due: d.due || "", repeat: d.repeat || null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onDelete: (id) => setExpenses((list) => list.filter((x) => x.id !== id)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { people: staff.map((x) => x.name), tasks: finLabelled, group: "Finance", onToggle: toggleFin, onUntick: untickFin, onEdit: (id, data) => saveFin(data, id), onArchive: archiveFin, onOrder: orderFin, onAdd: (d) => saveFin({ title: d.title, note: d.note || "", assignedTo: d.assignedTo || "", due: d.due || "", repeat: d.repeat || null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onArchive: (id, iso) => setExpenses((list) => list.map((x) => x.id === id && iso ? { ...x, end: iso } : x)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {
