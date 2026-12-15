@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w4";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w5";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8529,12 +8529,14 @@ async function todosTable(env) {
   if (todosReady) return;
   todosReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS todo_workspaces (name TEXT PRIMARY KEY, members TEXT NOT NULL DEFAULT '[]', by_name TEXT, created_at TEXT, updated_at TEXT)").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS todo_items (id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT, assigned_to TEXT, ws TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT)").run();
-  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN ord INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
-  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN kind TEXT").run(); } catch (e) {}
-  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_by TEXT").run(); } catch (e) {}
-  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN done_on TEXT").run(); } catch (e) {}
-  try { await env.DB.prepare("ALTER TABLE todo_items ADD COLUMN archived INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+  // The task list table used to be called todo_items. Renamed once; this does nothing when the old name is already gone.
+  try { await env.DB.prepare("ALTER TABLE todo_items RENAME TO reservoir_task_lists").run(); } catch (e) {}
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS reservoir_task_lists (id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT, assigned_to TEXT, ws TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT)").run();
+  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN ord INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN kind TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN done_by TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN done_on TEXT").run(); } catch (e) {}
+  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN archived INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
 }
 async function todosRoutes(request, env, user, url) {
   const m = url.pathname.match(/^\/api\/todos(?:\/(items|workspaces)\/([^/]{1,80}))?$/);
@@ -8544,11 +8546,11 @@ async function todosRoutes(request, env, user, url) {
   const senior = user.tier === "T1" || user.tier === "T2";
   const firstOf = (n) => String(n || "").trim().split(/\s+/)[0];
   if (request.method === "GET" && !m[1]) {
-    await env.DB.prepare("DELETE FROM todo_items WHERE done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
+    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
     const ws = ((await env.DB.prepare("SELECT name, members FROM todo_workspaces ORDER BY name COLLATE NOCASE").all()).results) || [];
     const workspaces = {};
     for (const w of ws) { let a = []; try { a = JSON.parse(w.members || "[]"); } catch (e) { a = []; } workspaces[w.name] = a; }
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM todo_items WHERE archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM reservoir_task_lists WHERE archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
     const items = rows.filter((r) => {
       if (senior) return true;
       const mine = firstOf(r.assigned_to) === me || r.by_name === me;
@@ -8569,7 +8571,7 @@ async function todosRoutes(request, env, user, url) {
       if (clash) return reply(env, 409, { error: "A workspace with that name already exists" });
       const now = new Date().toISOString();
       await env.DB.prepare("UPDATE todo_workspaces SET name = ?, updated_at = ? WHERE name = ?").bind(nu, now, name).run();
-      await env.DB.prepare("UPDATE todo_items SET ws = ?, updated_at = ? WHERE ws = ?").bind(nu, now, name).run();
+      await env.DB.prepare("UPDATE reservoir_task_lists SET ws = ?, updated_at = ? WHERE ws = ?").bind(nu, now, name).run();
       return reply(env, 200, { ok: true });
     }
     if (!name || !b || !Array.isArray(b.members)) return reply(env, 400, { error: "bad request" });
@@ -8584,9 +8586,9 @@ async function todosRoutes(request, env, user, url) {
   if (request.method === "DELETE" && m[1] === "workspaces") {
     if (!senior) return reply(env, 403, { error: "forbidden" });
     const name = decodeURIComponent(m[2]).trim().slice(0, 50);
-    const openCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_items WHERE ws = ? AND done = 0 AND archived = 0").bind(name).first();
+    const openCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservoir_task_lists WHERE ws = ? AND done = 0 AND archived = 0").bind(name).first();
     if (openCount && openCount.n > 0) return reply(env, 409, { error: "The workspace still has open action items" });
-    await env.DB.prepare("DELETE FROM todo_items WHERE ws = ? AND done = 1").bind(name).run();
+    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE ws = ? AND done = 1").bind(name).run();
     await env.DB.prepare("DELETE FROM todo_workspaces WHERE name = ?").bind(name).run();
     return reply(env, 200, { ok: true });
   }
@@ -8594,10 +8596,10 @@ async function todosRoutes(request, env, user, url) {
     if (!senior) return reply(env, 403, { error: "forbidden" });
     const id = m[2];
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return reply(env, 400, { error: "bad id" });
-    const cur = await env.DB.prepare("SELECT id, title, assigned_to, ws FROM todo_items WHERE id = ?").bind(id).first();
+    const cur = await env.DB.prepare("SELECT id, title, assigned_to, ws FROM reservoir_task_lists WHERE id = ?").bind(id).first();
     if (!cur) return reply(env, 200, { ok: true });
-    if (url.searchParams.get("series") === "1") await env.DB.prepare("DELETE FROM todo_items WHERE done = 1 AND title = ? AND COALESCE(assigned_to, '') = ? AND COALESCE(ws, '') = ?").bind(cur.title, cur.assigned_to || "", cur.ws || "").run();
-    await env.DB.prepare("DELETE FROM todo_items WHERE id = ?").bind(id).run();
+    if (url.searchParams.get("series") === "1") await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE done = 1 AND title = ? AND COALESCE(assigned_to, '') = ? AND COALESCE(ws, '') = ?").bind(cur.title, cur.assigned_to || "", cur.ws || "").run();
+    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ?").bind(id).run();
     return reply(env, 200, { ok: true });
   }
   if (request.method === "PUT" && m[1] === "items") {
@@ -8605,23 +8607,23 @@ async function todosRoutes(request, env, user, url) {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return reply(env, 400, { error: "bad id" });
     let b; try { b = await request.json(); } catch (e) { b = null; }
     if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
-    const cur = await env.DB.prepare("SELECT id, assigned_to, by_name FROM todo_items WHERE id = ?").bind(id).first();
+    const cur = await env.DB.prepare("SELECT id, assigned_to, by_name FROM reservoir_task_lists WHERE id = ?").bind(id).first();
     const now = new Date().toISOString();
     if (cur) {
       const mineItem = firstOf(cur.assigned_to) === me || cur.by_name === me;
-      if (senior && b.archive === true) { await env.DB.prepare("UPDATE todo_items SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
+      if (senior && b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
       if (senior && b.title != null) {
         const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
-        await env.DB.prepare("UPDATE todo_items SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
+        await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
         return reply(env, 200, { ok: true });
       }
-      if (mineItem || senior) { await env.DB.prepare("UPDATE todo_items SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : null, now, id).run(); return reply(env, 200, { ok: true }); }
+      if (mineItem || senior) { await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : null, now, id).run(); return reply(env, 200, { ok: true }); }
       return reply(env, 403, { error: "forbidden" });
     }
     const title = String(b.title || "").trim().slice(0, 60);
     if (!title) return reply(env, 400, { error: "A title is needed" });
     const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
-    await env.DB.prepare("INSERT INTO todo_items (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)").bind(id, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
+    await env.DB.prepare("INSERT INTO reservoir_task_lists (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)").bind(id, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
     return reply(env, 200, { ok: true });
   }
   return reply(env, 405, { error: "method not allowed" });
@@ -8636,11 +8638,11 @@ async function deptTasksTable(env) {
   await todosTable(env);
   const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM dept_tasks WHERE dept = 'finance'").first();
   if (!have || !have.n) {
-    const old = await env.DB.prepare("SELECT COUNT(*) AS n FROM todo_items WHERE lower(trim(ws)) = 'finance'").first();
+    const old = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservoir_task_lists WHERE lower(trim(ws)) = 'finance'").first();
     if (old && old.n) {
       await env.DB.batch([
-        env.DB.prepare("INSERT OR IGNORE INTO dept_tasks (id, dept, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived) SELECT id, 'finance', title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived FROM todo_items WHERE lower(trim(ws)) = 'finance'"),
-        env.DB.prepare("DELETE FROM todo_items WHERE lower(trim(ws)) = 'finance' AND id IN (SELECT id FROM dept_tasks WHERE dept = 'finance')"),
+        env.DB.prepare("INSERT OR IGNORE INTO dept_tasks (id, dept, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived) SELECT id, 'finance', title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived FROM reservoir_task_lists WHERE lower(trim(ws)) = 'finance'"),
+        env.DB.prepare("DELETE FROM reservoir_task_lists WHERE lower(trim(ws)) = 'finance' AND id IN (SELECT id FROM dept_tasks WHERE dept = 'finance')"),
         env.DB.prepare("DELETE FROM todo_workspaces WHERE lower(trim(name)) = 'finance'")
       ]);
     }
@@ -9034,7 +9036,7 @@ async function dailyOpsAlert(env) {
   const today = melbourneDay();
   const sent = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'alert.dailyops'").first();
   if (sent && sent.value === today) return;
-  const rows = ((await env.DB.prepare("SELECT done, due FROM todo_items WHERE ws = 'Daily Operations' AND archived = 0 AND due <> '' AND due <= ?").bind(today).all()).results) || [];
+  const rows = ((await env.DB.prepare("SELECT done, due FROM reservoir_task_lists WHERE ws = 'Daily Operations' AND archived = 0 AND due <> '' AND due <= ?").bind(today).all()).results) || [];
   const todays = rows.filter((r) => r.done !== 1 || r.due === today);
   const left = todays.filter((r) => r.done !== 1).length;
   if (!left) return;
