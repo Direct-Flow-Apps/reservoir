@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.15-v3
+// sinajee-PayrollFinance-2026.12.15-v4
+// log sinajee-PayrollFinance-2026.12.15-v4: Receipts: delete works from the Pending Requests card
 // log sinajee-PayrollFinance-2026.12.15-v3: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
 // log sinajee-PayrollFinance-2026.12.15-v2: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
 // log sinajee-PayrollFinance-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
@@ -961,12 +962,6 @@ function PayslipScreen({ id, onBack, jobTitle, employeeId }) {
   ] });
 }
 
-// Removes a receipt for good: the SharePoint file, the saved record and the history row. T1 only.
-async function receiptDelete(r) {
-  if (PREVIEW_BYPASS_AUTH) return;
-  await profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}`, { method: "DELETE" });
-}
-
 var EXPENSE_FREQS = [["weekly", "Weekly"], ["fortnightly", "Fortnightly"], ["monthly", "Monthly"], ["quarterly", "Quarterly"], ["annually", "Annually"], ["once", "One-off Payment"]];
 
 function ExpensesList({ expenses, paid, amounts, closed, canEdit, onToggle, onClose, onEdit, onArchive, onAdd, onBack }) {
@@ -1508,6 +1503,12 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn go", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
     delAsk ? dlg("Archive Expense", "This expense stops after this one. This one and all past records stay.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Archive", onClick: () => { onArchive(delAsk.id, delAsk.date); setDelAsk(null); setOpenRow(null); }, children: jsx(SxArchive, { strokeWidth: 1.2 }) })]) : null
   ] });
+}
+
+// Removes a receipt for good: the SharePoint file, the saved record and the history row. T1 only.
+async function receiptDelete(r) {
+  if (PREVIEW_BYPASS_AUTH) return;
+  await profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}`, { method: "DELETE" });
 }
 
 // Receipts in the Little Black Dress (Finance dashboard right column): waiting reimbursements, history by month, add form and every popup. Same data and rules as FinanceReceipts.
