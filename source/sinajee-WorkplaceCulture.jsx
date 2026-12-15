@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.14-v1
+// sinajee-WorkplaceCulture-2026.12.15-v1
+// log sinajee-WorkplaceCulture-2026.12.15-v1: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-WorkplaceCulture-2026.12.14-v1: Leave shows on the office timesheet and leave history says Processed, Bills To Pay leaves out expenses
 // log sinajee-WorkplaceCulture-2026.12.11-v2: Send Notice tile moved from Workplace Culture to Business Home
 // log sinajee-WorkplaceCulture-2026.12.11-v1: Weir pictures cached and capped, counts asked once, old bundles pruned, unused code removed
@@ -1008,15 +1009,6 @@ function IncentivesScreen({ onBack }) {
   ] });
 }
 
-function CultureHome({ onPick, onBack, counts = {} }) {
-  const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
-  const culture = PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice");
-  return jsx(RxDAccentCtx.Provider, { value: RXD_CULT_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Workplace\n*Culture*", children: [
-    jsx(RxDCard, { label: "People", headline: "Workplace *Culture*", pad: padC, children: jsx(RxDGrid, { cols: 4, quiet: true, children: PeopleTiles({ tiles: culture, counts, onPick }) }) }),
-    jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "HR", headline: "Team *Changes*", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 4, quiet: true, children: PeopleTiles({ tiles: PEOPLE_CHANGES_TILES, counts, onPick }) }) })
-  ] }) });
-}
-
 // Friday card game. One board of 25 cards (12 pairs plus a joker in a random spot that never matches), three turns of two flips, prize pairs win. Board and turns are kept per person per Friday on this device. Edit GAMES_PRIZES to change what can be won; every pair that is not a prize is a no prize pair. More prizes in the list means more matches pay out.
 var GAMES_TEST = true;
 
@@ -1313,4 +1305,4 @@ function GamesScreen({ onBack }) {
   ] });
 }
 
-Object.assign(RSV, { fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, CultureHome, GamesScreen, gamesPlayable });
+Object.assign(RSV, { fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });

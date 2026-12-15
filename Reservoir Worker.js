@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w2";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w3";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12418,24 +12418,6 @@ export default {
         return reply(env, 200, { payslip: out });
       } catch (e) {
         console.log("payslip error", String(e && e.message || e));
-        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
-      }
-    }
-    // Director only (T1): another person's stored pay slips, for the Team Pay Slips screen. The person is named by their Xero employee id. Read only, nothing is read from Xero.
-    const tf = url.pathname.match(/^\/api\/dfp\/payslips\/for\/([0-9a-fA-F-]{20,40})(?:\/([0-9a-fA-F-]{20,40}))?$/);
-    if (tf && request.method === "GET") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-      try {
-        await dfpTables(env);
-        const who = await env.DB.prepare("SELECT email FROM xero_payroll WHERE employee_id = ?").bind(tf[1]).first();
-        const email = who && who.email ? String(who.email).trim().toLowerCase() : "";
-        if (!email) return reply(env, 200, tf[2] ? { error: "No email on record for that person" } : { found: false, reason: "That person has no work email in Reservoir yet" });
-        if (!tf[2]) return reply(env, 200, await payslipListFor(env, email));
-        const out = await payslipOneFor(env, email, tf[2]);
-        if (!out) return reply(env, 404, { error: "That pay slip is not in Reservoir yet" });
-        return reply(env, 200, { payslip: out });
-      } catch (e) {
-        console.log("team payslip error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
       }
     }

@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.15-v4
+// sinajee-PayrollFinance-2026.12.15-v5
+// log sinajee-PayrollFinance-2026.12.15-v5: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-PayrollFinance-2026.12.15-v4: Receipts: delete works from the Pending Requests card
 // log sinajee-PayrollFinance-2026.12.15-v3: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
 // log sinajee-PayrollFinance-2026.12.15-v2: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
@@ -39,37 +40,27 @@ function paySlipHistory() {
 var FY_NUM = (n) => Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // The financial year stats page: pay totals, hours and paid days off for one year (1 July to 30 June). A year still running says so.
-function FinancialYearStats({ f, onBack, embedded }) {
-  const sofar = f.closed ? "" : " So Far";
+function FinancialYearStats({ f, onBack }) {
   const row = (label, value, i) => jsx(InfoRow, { compact: true, first: i === 0, label, value }, label);
   const pay = [
     row("Gross Pay", fmtMoney(f.gross), 0), row("Tax Withheld", fmtMoney(f.tax), 1), row("Net Pay", fmtMoney(f.net), 2), row("Super Paid", fmtMoney(f.super), 3),
     row("Pays", String(f.runs), 4), row("First Paid", fmtDMY(parseISO(f.firstPaid)), 5), row(f.closed ? "Final Paid" : "Last Paid", fmtDMY(parseISO(f.lastPaid)), 6),
     row("Total Hours Worked", FY_NUM(f.worked), 7)
   ];
-  if (!embedded) {
-    return jsxs(RxDPage, { onBack, headline: "Financial\n*Year*", children: [
-      jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-        jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.spareGreen } }),
-        jsxs("div", { style: { position: "relative" }, children: [
-          jsx(RxDLabel, { color: RXD.pale, children: "Financial Year" }),
-          jsx(RxDHead, { text: f.closed ? `${f.label}` : `${f.label} *So Far*`, accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } })
-        ] }),
-        jsxs("div", { style: { position: "relative", display: "flex", alignItems: "baseline", gap: 8, margin: "18px 0 6px" }, children: [
-          jsx("span", { style: { fontWeight: 400, fontSize: 44, lineHeight: 1, letterSpacing: "-0.04em", color: RXD.white }, children: fmtMoney(f.net) })
-        ] }),
-        jsx("div", { style: { position: "relative", fontSize: 14, color: RXD.pale, lineHeight: 1.25 }, children: "Net Pay" })
+  return jsxs(RxDPage, { onBack, headline: "Financial\n*Year*", children: [
+    jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
+      jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.spareGreen } }),
+      jsxs("div", { style: { position: "relative" }, children: [
+        jsx(RxDLabel, { color: RXD.pale, children: "Financial Year" }),
+        jsx(RxDHead, { text: f.closed ? `${f.label}` : `${f.label} *So Far*`, accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } })
       ] }),
-      jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: "Pay *Summary*", children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [jsx(RxDFSplit, { first: true, cells: [{ label: "Gross Pay", value: fmtMoney(f.gross) }, { label: "Net Pay", value: fmtMoney(f.net) }] }, "r1"), jsx(RxDFSplit, { cells: [{ label: "Tax Withheld", value: fmtMoney(f.tax) }, { label: "Super Paid", value: fmtMoney(f.super) }] }, "r2")] }) }, "fypay"),
-      jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: "Pay *Dates*", children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [jsx(RxDFSplit, { first: true, cells: [{ label: "First Paid", value: fmtDMY(parseISO(f.firstPaid)) }, { label: f.closed ? "Final Paid" : "Last Paid", value: fmtDMY(parseISO(f.lastPaid)) }] }, "r1"), jsx(RxDFSplit, { cells: [{ label: "Pays", value: String(f.runs) }, { label: "Total Hours Worked", value: FY_NUM(f.worked) }] }, "r2")] }) }, "fydates")
-    ] });
-  }
-  return jsxs("div", { style: embedded ? void 0 : SCREEN_COL, children: [
-    embedded ? null : jsx(TopBar, { title: `Financial Year ${f.label}`, onBack }),
-    jsxs("div", { style: { padding: embedded ? "0 16px 24px" : "16px 16px 24px", display: "flex", flexDirection: "column", gap: CARD_SPACE.gap, flexGrow: 1, overflowY: embedded ? "visible" : "auto" }, children: [
-      embedded ? jsx(CardLines, { ariaLabel: "Back to payslips", onClick: onBack, lines: [{ text: `Financial Year ${f.label}${sofar}`, bold: true, color: C.orange }, { text: "Tap to go back to payslips" }], right: jsx(ChevronsLeft, { strokeWidth: ICON.stroke, size: ICON.size, style: { flexShrink: 0 } }) }) : null,
-      jsxs("div", { style: COL_12, children: [jsx(SectionDivider, { label: `${f.label} Summary${sofar}` }), jsx(ViewCard, { children: pay })] })
-    ] })
+      jsxs("div", { style: { position: "relative", display: "flex", alignItems: "baseline", gap: 8, margin: "18px 0 6px" }, children: [
+        jsx("span", { style: { fontWeight: 400, fontSize: 44, lineHeight: 1, letterSpacing: "-0.04em", color: RXD.white }, children: fmtMoney(f.net) })
+      ] }),
+      jsx("div", { style: { position: "relative", fontSize: 14, color: RXD.pale, lineHeight: 1.25 }, children: "Net Pay" })
+    ] }),
+    jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: "Pay *Summary*", children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [jsx(RxDFSplit, { first: true, cells: [{ label: "Gross Pay", value: fmtMoney(f.gross) }, { label: "Net Pay", value: fmtMoney(f.net) }] }, "r1"), jsx(RxDFSplit, { cells: [{ label: "Tax Withheld", value: fmtMoney(f.tax) }, { label: "Super Paid", value: fmtMoney(f.super) }] }, "r2")] }) }, "fypay"),
+    jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: "Pay *Dates*", children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [jsx(RxDFSplit, { first: true, cells: [{ label: "First Paid", value: fmtDMY(parseISO(f.firstPaid)) }, { label: f.closed ? "Final Paid" : "Last Paid", value: fmtDMY(parseISO(f.lastPaid)) }] }, "r1"), jsx(RxDFSplit, { cells: [{ label: "Pays", value: String(f.runs) }, { label: "Total Hours Worked", value: FY_NUM(f.worked) }] }, "r2")] }) }, "fydates")
   ] });
 }
 
@@ -91,7 +82,7 @@ function PayDaysHero() {
         ] });
       }
 
-function PayslipList({ onBack, onReport, onOpen, employeeId, embedded, jobTitle }) {
+function PayslipList({ onBack, onReport, onOpen, jobTitle }) {
   const [openSlip, setOpenSlip] = useState(null);
   const [state, setState] = useState({ status: "loading", slips: [], why: "", partial: false });
   const [fySel, setFySel] = useState(null);
@@ -105,7 +96,7 @@ function PayslipList({ onBack, onReport, onOpen, employeeId, embedded, jobTitle 
     (async () => {
       try {
         const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}${employeeId ? `/api/dfp/payslips/for/${encodeURIComponent(employeeId)}` : "/api/xero/payslips"}`, { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch(`${FLEET_API_URL}/api/xero/payslips`, { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error(xeroFail(res, await res.text()));
         const data = await res.json();
         if (!alive) return;
@@ -119,8 +110,7 @@ function PayslipList({ onBack, onReport, onOpen, employeeId, embedded, jobTitle 
       alive = false;
     };
   }, []);
-  if (state.status !== "ok" && embedded) return jsx("div", { style: { padding: "0 16px" }, children: jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Payslips", value: state.status === "loading" ? "Loading" : state.why || NOT_RECORDED }, "pm")] }) });
-  if (state.status !== "ok") return jsx(ProfileMessage, { title: "Payslips", what: "payslips", headline: !embedded && !employeeId ? "Payslip\n*History*" : void 0, why: state.why, loading: state.status === "loading", reported, onReport: () => {
+  if (state.status !== "ok") return jsx(ProfileMessage, { title: "Payslips", what: "payslips", headline: "Payslip\n*History*", why: state.why, loading: state.status === "loading", reported, onReport: () => {
     onReport && onReport(`Payslips could not be retrieved from Xero. ${state.why || "No reason given"}`);
     setReported(true);
   }, onBack });
@@ -133,51 +123,26 @@ function PayslipList({ onBack, onReport, onOpen, employeeId, embedded, jobTitle 
     if (last && last.label === label) last.items.push(s);
     else groups.push({ label, items: [s] });
   });
-  const range = (s) => `${fmtDMY(s.start)} to ${fmtDMY(s.end)}`;
-  const fyCard = (f) => jsx(CardLines, {
-    ariaLabel: `Financial Year ${f.label}`,
-    onClick: () => setFySel(f.fy),
-    lines: [{ text: f.closed ? `Financial Year ${f.label}` : `Financial Year ${f.label}, So Far`, bold: true, color: C.orange }],
-    right: jsx(ChevronsRight, { strokeWidth: ICON.stroke, size: ICON.size, style: { flexShrink: 0 } })
-  }, `fy${f.fy}`);
   // A finished year sits at the top of the June it ended in, as the last card of that tax year.
   (state.fyStats || []).filter((f) => f.closed).forEach((f) => {
     const g = groups.find((x) => x.label === `June ${Number(f.fy) + 1}`);
     if (g) groups.splice(groups.indexOf(g), 0, { label: `fy${f.fy}`, fyOnly: f });
   });
   const picked = fySel && (state.fyStats || []).find((f) => f.fy === fySel);
-  if (picked) return jsx(FinancialYearStats, { f: picked, embedded, onBack: () => setFySel(null) });
-  if (!embedded && !employeeId) {
-    const body = { display: "flex", flexDirection: "column", gap: RXD_GAP };
-    const slipRow = (s, i) => s.fyCard ? jsx(RxDFRow, { first: i === 0, label: "Financial Year", value: s.fyCard.closed ? s.fyCard.label : `${s.fyCard.label}, So Far`, onOpen: () => setFySel(s.fyCard.fy) }, `fy${s.fyCard.fy}`) : jsx(RxDFRow, { first: i === 0, label: `${s.filed === false ? "Due" : "Paid"} ${fmtDMY(s.paid)}`, value: `Total Pay ${s.net === null || s.net === void 0 ? NOT_RECORDED : fmtMoney(s.net)}`, note: range(s), onOpen: () => setOpenSlip(s.id) }, s.id);
-    const today0 = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
-    return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [openSlip && jsx(PayslipFloat, { id: openSlip, jobTitle, onClose: () => setOpenSlip(null) }), jsxs(RxDPage, { onBack, headline: "Payslip\n*History*", children: [
-      jsx(PayDaysHero, {}, "paydays"),
-      state.slips.length === 0 && jsx(RxDCard, { label: "Payslips", headline: "No *Payslips*", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: "No Payslips Yet" }) }, "none"),
-      ...(state.fyStats || []).filter((f) => !f.closed).map((f) => jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: `*${f.label}* So Far`, corner: jsx(RxDTpTile, { Icon: BsEye, bg: RXD.ink, onClick: () => setFySel(f.fy), aria: `Financial Year ${f.label}` }) }, `fytop${f.fy}`)),
-      ...groups.map((g) => {
-        if (g.fyOnly) return jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: `*${g.fyOnly.label}*`, corner: jsx(RxDTpTile, { Icon: BsEye, bg: RXD.ink, onClick: () => setFySel(g.fyOnly.fy), aria: `Financial Year ${g.fyOnly.label}` }) }, `fyc${g.fyOnly.fy}`);
-        const w = g.label.split(" ");
-        return jsx(RxDCard, { label: g.label === "Next Pay" ? "Payslips" : "Paid", headline: g.label === "Next Pay" ? "Next *Pay*" : `${w[0]} *${w[1]}*`, children: jsx("div", { style: body, children: g.items.map(slipRow) }) }, g.label);
-      })
-    ] })] });
-  }
-  return jsxs("div", { style: SCREEN_COL, children: [
-    embedded ? null : jsx(TopBar, { title: "Payslip History", onBack }),
-    jsx("div", { style: { padding: embedded ? "0 16px 24px" : "16px 16px 24px", display: "flex", flexDirection: "column", gap: CARD_SPACE.gap, flexGrow: 1, overflowY: embedded ? "visible" : "auto" }, children: [
-      state.slips.length === 0 && jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Payslips", value: "No Payslips Yet" }, "none")] }),
-      ...(state.fyStats || []).filter((f) => !f.closed).map((f) => jsx("div", { style: COL_12, children: fyCard(f) }, `fytop${f.fy}`)),
-      ...groups.map((g) => g.fyOnly ? jsx("div", { style: COL_12, children: fyCard(g.fyOnly) }, g.label) : jsxs("div", { style: COL_12, children: [
-        jsx(SectionDivider, { label: g.label }),
-        ...g.items.map((s) => s.fyCard ? fyCard(s.fyCard) : jsx(CardLines, {
-          ariaLabel: range(s),
-          onClick: () => onOpen && onOpen(s.id),
-          lines: [{ text: `${s.filed === false ? "Due" : "Paid"} ${fmtDMY(s.paid)}`, bold: true, after: `, Total Pay ${s.net === null || s.net === void 0 ? NOT_RECORDED : fmtMoney(s.net)}` }, { text: range(s) }],
-          right: jsx(BsEye, { strokeWidth: ICON.stroke, size: ICON.size, color: ICON.accent, style: { flexShrink: 0 } })
-        }, s.id))
-      ] }, g.label))
-    ] })
-  ] });
+  if (picked) return jsx(FinancialYearStats, { f: picked, onBack: () => setFySel(null) });
+  const body = { display: "flex", flexDirection: "column", gap: RXD_GAP };
+  const slipRow = (s, i) => s.fyCard ? jsx(RxDFRow, { first: i === 0, label: "Financial Year", value: s.fyCard.closed ? s.fyCard.label : `${s.fyCard.label}, So Far`, onOpen: () => setFySel(s.fyCard.fy) }, `fy${s.fyCard.fy}`) : jsx(RxDFRow, { first: i === 0, label: `${s.filed === false ? "Due" : "Paid"} ${fmtDMY(s.paid)}`, value: `Total Pay ${s.net === null || s.net === void 0 ? NOT_RECORDED : fmtMoney(s.net)}`, note: range(s), onOpen: () => setOpenSlip(s.id) }, s.id);
+  const today0 = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
+  return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [openSlip && jsx(PayslipFloat, { id: openSlip, jobTitle, onClose: () => setOpenSlip(null) }), jsxs(RxDPage, { onBack, headline: "Payslip\n*History*", children: [
+    jsx(PayDaysHero, {}, "paydays"),
+    state.slips.length === 0 && jsx(RxDCard, { label: "Payslips", headline: "No *Payslips*", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: "No Payslips Yet" }) }, "none"),
+    ...(state.fyStats || []).filter((f) => !f.closed).map((f) => jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: `*${f.label}* So Far`, corner: jsx(RxDTpTile, { Icon: BsEye, bg: RXD.ink, onClick: () => setFySel(f.fy), aria: `Financial Year ${f.label}` }) }, `fytop${f.fy}`)),
+    ...groups.map((g) => {
+      if (g.fyOnly) return jsx(RxDCard, { ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, label: "Financial Year", headline: `*${g.fyOnly.label}*`, corner: jsx(RxDTpTile, { Icon: BsEye, bg: RXD.ink, onClick: () => setFySel(g.fyOnly.fy), aria: `Financial Year ${g.fyOnly.label}` }) }, `fyc${g.fyOnly.fy}`);
+      const w = g.label.split(" ");
+      return jsx(RxDCard, { label: g.label === "Next Pay" ? "Payslips" : "Paid", headline: g.label === "Next Pay" ? "Next *Pay*" : `${w[0]} *${w[1]}*`, children: jsx("div", { style: body, children: g.items.map(slipRow) }) }, g.label);
+    })
+  ] })] });
 }
 
 // The payslip as a real A4 PDF, drawn at A4 size in millimetres. Opened for viewing like a policy, never through a print dialog.
@@ -450,10 +415,10 @@ function PayslipA4({ p }) {
 }
 
 // Fetches one payslip for the screen and the PDF.
-async function loadPayslip(id, employeeId) {
+async function loadPayslip(id) {
   if (PREVIEW_BYPASS_AUTH) return PAYSLIP_SAMPLE;
   const token = await getApiToken();
-  const res = await fetch(`${FLEET_API_URL}${employeeId ? `/api/dfp/payslips/for/${encodeURIComponent(employeeId)}/${encodeURIComponent(id)}` : `/api/xero/payslips/${encodeURIComponent(id)}`}`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(`${FLEET_API_URL}/api/xero/payslips/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error(xeroFail(res, await res.text()));
   const slip = (await res.json()).payslip;
   let logo = "";
@@ -467,7 +432,7 @@ async function loadPayslip(id, employeeId) {
 
 var payslipFileName = (p) => `DFP Payslip WE ${p.period && p.period.end ? fmtDMY(parseISO(p.period.end)) : NOT_RECORDED}.pdf`;
 
-function PayslipFloat({ id, onClose, jobTitle, employeeId }) {
+function PayslipFloat({ id, onClose, jobTitle }) {
   useEffect(() => {
     PDF_FLOAT.open = true;
     CHROME.hide = true;
@@ -509,7 +474,7 @@ function PayslipFloat({ id, onClose, jobTitle, employeeId }) {
     let alive = true;
     (async () => {
       try {
-        const loaded = await loadPayslip(id, employeeId);
+        const loaded = await loadPayslip(id);
         const slip = { ...loaded, employee: { ...(loaded.employee || {}), jobTitle: (loaded.employee && loaded.employee.jobTitle) || jobTitle || "" } };
         await loadJsPDF();
         blobRef.current = makePayslipPdf(slip);
@@ -908,7 +873,7 @@ function TeamTimesheets({ data, onBack, busy, error, onApprove }) {
   ] });
 }
 
-function PayslipScreen({ id, onBack, jobTitle, employeeId }) {
+function PayslipScreen({ id, onBack, jobTitle }) {
   const land = useLandscape();
   const [state, setState] = useState({ status: "loading", slip: null, why: "" });
   const [scale, setScale] = useState(0.45);
@@ -919,7 +884,7 @@ function PayslipScreen({ id, onBack, jobTitle, employeeId }) {
     let alive = true;
     (async () => {
       try {
-        const loaded = await loadPayslip(id, employeeId);
+        const loaded = await loadPayslip(id);
         const slip = { ...loaded, employee: { ...(loaded.employee || {}), jobTitle: (loaded.employee && loaded.employee.jobTitle) || jobTitle || "" } };
         await loadJsPDF();
         blobRef.current = makePayslipPdf(slip);
@@ -1319,26 +1284,7 @@ function FinanceReceipts({ requests, setRequests, onBack }) {
   ] }) });
 }
 
-function TeamPayslipsScreen({ onBack }) {
-  const { rows, error } = useXeroStaff();
-  const [pick, setPick] = useState("");
-  const [openId, setOpenId] = useState(null);
-  const current = (rows || []).filter((x) => x.status === "ACTIVE" || !x.status).sort((a, b) => staffShown(a).localeCompare(staffShown(b), "en-AU", { sensitivity: "base" }));
-  if (openId && pick) return jsx(PayslipScreen, { id: openId, employeeId: pick, onBack: () => setOpenId(null) });
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Team Payslips", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      rows === null && jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Team", value: "Reading team" }, "l")] }),
-      error && jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Team", value: error }, "e")] }),
-      rows && jsx(Field, { label: "Team Member", children: jsxs(SelectInput, { "aria-label": "Team Member", value: pick, onChange: (e) => setPick(e.target.value), children: [
-        current.map((e) => jsx("option", { value: e.id || e.name, children: staffShown(e) }, e.id || e.name))
-      ] }) })
-    ] }),
-    pick && jsx(PayslipList, { embedded: true, employeeId: pick, onOpen: (id) => setOpenId(id) }, pick)
-  ] });
-}
-
-  return { EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, TeamPayslipsScreen, TeamTimesheets };
+  return { EomScreen, ExpenseDetail, ExpensesList, FinanceReceipts, TeamTimesheets };
 }
 
 var RSV_SHARED_PAYFIN = { get ACCESS() { return ACCESS; }, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_TEXT, CHECKBOX, ChevronsLeft, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, Fragment, ICON, IconButton, InfoRow, LIFT_SHADOW, L_Check, L_ChevronRight, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PEOPLE_FINANCE_TILES, PREVIEW_BYPASS_AUTH, PayslipA4, PayslipList, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDGrid, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, get SEED_USER_NAME() { return SEED_USER_NAME; }, get SIGNED_IN_AS() { return SIGNED_IN_AS; }, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, get VIEW_AS() { return VIEW_AS; }, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, expIso, expenseDates, expenseWeeks, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, loadJsPDF, loadPayslip, makePayslipPdf, openReceipt, parseISO, payslipFileName, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, staffShown, to12, todayISO, useDesktop, useEffect, useLandscape, useReceiptFiles, useRef, useState, useXeroStaff, xeroHours };
