@@ -521,7 +521,7 @@ async function receiptRecordsTable(env) {
   if (receiptRecordsReady) return;
   receiptRecordsReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS receipt_records (id TEXT PRIMARY KEY, by_name TEXT, by_email TEXT, type TEXT, amount TEXT, note TEXT, item_id TEXT, file_name TEXT, status TEXT, view TEXT, sent_date TEXT, done_date TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
-  for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT", "decline_note TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
 }
 
 // A company receipt Xero turns into a draft bill with no contact gets one when it is fuel: DFP Fuel, due on its own date. Drafts stay drafts. A reimbursement's bill is completed in xeroVerify.
@@ -672,8 +672,9 @@ async function paygBill(env, runId, status, replace) {
 }
 // Xero never replies to the bills inbox email, so Reservoir looks in Xero for the bill it made from each file sent. A reimbursement is only processed once its bill has appeared in Xero. Until then it stays waiting. If nothing has appeared after 10 minutes it is marked missing and the office is pinged.
 let xeroVerifyAt = 0;
-async function receiptSettle(env, id, status, doneOn, who) {
+async function receiptSettle(env, id, status, doneOn, who, note) {
   await env.DB.prepare("UPDATE receipt_records SET status = ?, done_date = ? WHERE id = ?").bind(status, doneOn, id).run();
+  if (status === "declined" && note) await env.DB.prepare("UPDATE receipt_records SET decline_note = ? WHERE id = ?").bind(note, id).run();
   if (/^inc-[A-Za-z0-9_-]{8,64}$/.test(id)) {
     const incId = id.slice(4);
     try {
@@ -684,7 +685,7 @@ async function receiptSettle(env, id, status, doneOn, who) {
   const rr = await env.DB.prepare("SELECT by_email, type FROM receipt_records WHERE id = ?").bind(id).first();
   if (rr && rr.by_email && rr.type === "reimbursement") {
     if (status === "paid") await notify(env, { to: rr.by_email, kind: "receipt", title: "Reimbursement request processed", body: "Your reimbursement has been paid. Open Receipts to see it.", link: "receipts", by: who });
-    else await notify(env, { to: rr.by_email, kind: "receipt", title: "Reimbursement request declined", body: "Your reimbursement was not approved. Open Receipts to see it.", link: "receipts", by: who });
+    else await notify(env, { to: rr.by_email, kind: "receipt", title: "Reimbursement request declined", body: note ? `Your reimbursement was not approved. Note: ${note}` : "Your reimbursement was not approved. Open Receipts to see it.", link: "receipts", by: who });
   }
 }
 // Called when a file goes to Xero. The record remembers which files went and when, and starts waiting for the bill.
@@ -761,7 +762,7 @@ async function xeroVerify(env) {
     if (state === "missing" && r.xero_state !== "missing") await notify(env, { to: "tayler@directflow.com.au", kind: "receipt", title: "Not seen in Xero", body: `${String(r.by_name || "A")} ${r.type === "reimbursement" ? "reimbursement" : "receipt"}${r.amount ? ` $${r.amount}` : ""} was sent to Xero but no bill has appeared. ${r.type === "reimbursement" ? "It has not been processed. " : ""}Open Receipts.`, link: "receipts", by: "Reservoir" });
   }
 }
-const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.type, amount: r.amount || "", text: r.note || "", itemId: r.item_id || "", fileName: r.file_name || "", status: r.status, by: r.by_name || "", date: r.sent_date || String(r.created_at || "").slice(0, 10), doneDate: r.done_date || "", photos: r.view ? [{ name: r.file_name || "", view: r.view }] : [], xero: r.xero_state || "", server: true });
+const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.type, amount: r.amount || "", text: r.note || "", itemId: r.item_id || "", fileName: r.file_name || "", status: r.status, by: r.by_name || "", date: r.sent_date || String(r.created_at || "").slice(0, 10), doneDate: r.done_date || "", photos: r.view ? [{ name: r.file_name || "", view: r.view }] : [], xero: r.xero_state || "", declineNote: r.decline_note || "", server: true });
 
 // Update push. Set this to a bundle name (for example "Full-Reservoir-2026.11.25-v26") and every open Reservoir and Weir window that finds that bundle newer than its own reloads straight away, instead of waiting for midnight or a home screen. Leave it empty for the normal gentle update.
 const APP_FORCE_UPDATE = "Reservoir-2026.12.08-v6";
@@ -886,7 +887,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.14-w17";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -13466,7 +13467,7 @@ export default {
             }
           }
         }
-        await receiptSettle(env, rrm[1], body.status, date, user.name || mail);
+        await receiptSettle(env, rrm[1], body.status, date, user.name || mail, body.status === "declined" ? String(body.note || "").trim().slice(0, 500) : "");
         return reply(env, 200, { ok: true, status: body.status });
       }
       return reply(env, 405, { error: "method not allowed" });

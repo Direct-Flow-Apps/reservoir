@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.15-v1
+// sinajee-PayrollFinance-2026.12.15-v2
+// log sinajee-PayrollFinance-2026.12.15-v2: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
 // log sinajee-PayrollFinance-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
 // log sinajee-PayrollFinance-2026.12.14-v3: Expenses: Weekly Expenses header, Active Weeks, remaining on current week only, close week asks before ticking, checkbox 20px
 // log sinajee-PayrollFinance-2026.12.14-v2: Expenses in right column as expanding weeks, global checkbox half second, Payroll circle dollar icon, tile amounts aligned right
@@ -16,7 +17,7 @@ import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, 
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 import { ACCESS, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsCheck, BsCopy, BsEye, BsFilePdf, BsGraphUpArrow, BsPencilSquare, BsArchiveI, BsTrash3, BsXCircleFill, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_SPACE, CARD_TEXT, CHECKBOX, CHROME, COL_12, COMPANY, ChevronsLeft, ChevronsRight, CloudBackup, CloudUpload, DANGER_RED, DIALOG, DIV, DOC_VIEW, DOW_FULL, DialogFrame, Download, EDGE, EditField, ExpenseCheck, FLEET_API_URL, FONT, Field, FileText, FolderCheck, ICON, IconButton, InfoRow, LIFT_SHADOW, MON_FULL, NOT_RECORDED, OVERLAY, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PEOPLE_FINANCE_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RADIUS, ROW, RXD, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, RxDAccentCtx, RxDCard, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTrash, RxDTsNote, RxDTsPill, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, SectionDivider, SelectInput, SentNote, ServiceConfirm, TYPE, TopBar, Upload, VIEW_AS, ViewCard, WEIGHT, X, addDays, buildReceiptRecord, byShown, cardStyle, fmtDMY, fmtMoney, fmtStamp, formCard, getApiToken, joinedCard, jsx, jsxs, keyOf, mondayOf, nextPayday, openReceipt, parseISO, payDay, pickFile, polFetch, preferredFull, profileApi, rcItems, rcMonthCards, receiptSendXeroAll, receiptStatusSave, rowOf, savePayslipPdf, shortFundName, staffShown, to12, todayISO, useDesktop, useReceiptFiles, useXeroStaff, xeroFail, xeroHours } from "./sinajee-Core.jsx";
 import { RSV, CHECK_HOLD_MS } from "./sinajee-Core.jsx";
-import { Check as SxCheck, X as SxX, Plus as SxPlus, Pencil as SxPencil, Trash2 as SxTrash, Archive as SxArchive, Send as SxPlane, Wallet as SxWallet, CalendarDays as SxCal, CalendarCheck as SxCalCheck, ChevronDown as SxChev } from "lucide-react";
+import { Check as SxCheck, X as SxX, Plus as SxPlus, Pencil as SxPencil, Trash2 as SxTrash, Archive as SxArchive, Send as SxPlane, Wallet as SxWallet, CalendarDays as SxCal, CalendarCheck as SxCalCheck, ChevronDown as SxChev, Eye as SxEye, Receipt as SxReceipt, RefreshCw as SxRefresh } from "lucide-react";
 
 
 
@@ -1508,4 +1509,119 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   ] });
 }
 
-Object.assign(RSV, { PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF, SxExpenses });
+// Receipts in the Little Black Dress (Finance dashboard right column): waiting reimbursements, history by month, add form and every popup. Same data and rules as FinanceReceipts.
+function SxReceipts({ requests, setRequests, canAct }) {
+  const [openMon, setOpenMon] = useState(null);
+  const [sel, setSel] = useState("");
+  const [ask, setAsk] = useState(null);
+  const [busyId, setBusyId] = useState("");
+  const [errs, setErrs] = useState({});
+  const [decl, setDecl] = useState("");
+  const [dnote, setDnote] = useState("");
+  const all = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement");
+  const waiting = all.filter((r) => r.status === "submitted" || r.status === "checking");
+  const done = all.filter((r) => r.status === "paid" || r.status === "declined");
+  const patch = (id, fn) => setRequests((list) => list.map((x) => x.id === id ? fn(x) : x));
+  const setErr = (id, m) => setErrs((e) => ({ ...e, [id]: m }));
+  const run = async (r, fn) => {
+    setBusyId(r.id);
+    setErr(r.id, "");
+    try { await fn(); } catch (e) { setErr(r.id, e.message || "That did not go through. Try again."); }
+    setBusyId("");
+  };
+  const view = (r, i) => { setErr(r.id, ""); openReceipt(r, i).catch((e) => setErr(r.id, e.message || "That could not be opened.")); };
+  const doPaid = (r) => run(r, async () => { await receiptSendXeroAll(r.itemId); const res = await receiptStatusSave(r, "paid"); patch(r.id, (x) => res && res.status === "checking" ? { ...x, status: "checking", xero: "waiting" } : { ...x, status: "paid", doneDate: todayISO() }); });
+  const doHand = (r) => run(r, async () => { await receiptStatusSave(r, "paid", { manual: true }); patch(r.id, (x) => ({ ...x, status: "paid", doneDate: todayISO(), xero: "manual" })); });
+  const doDecline = (r) => run(r, async () => { const note = dnote.trim(); await receiptStatusSave(r, "declined", note ? { note } : void 0); patch(r.id, (x) => ({ ...x, status: "declined", doneDate: todayISO(), declineNote: note })); setDecl(""); setDnote(""); });
+  const doDelete = (r) => run(r, async () => { await receiptDelete(r); setRequests((list) => list.filter((x) => x.id !== r.id)); });
+  const doAgain = (r) => run(r, async () => { patch(r.id, (x) => ({ ...x, xero: "waiting" })); await receiptSendXeroAll(r.itemId); });
+  const confirm = (title, lines, go, icon) => setAsk({ title, lines, icon, go: () => { setAsk(null); go(); } });
+  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "xtile sm" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
+  const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
+  const isInc = (r) => String(r.id || "").startsWith("inc-");
+  const waitRow = (r) => {
+    const name = preferredFull(r.by);
+    const checking = r.status === "checking";
+    const busy = busyId === r.id;
+    const open = sel === r.id;
+    return jsxs("div", { className: "xrw" + (open ? " xrexp" : ""), children: [
+      jsxs("button", { type: "button", className: "xrsel", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
+        jsx("span", { className: "xt", children: name }),
+        jsx("span", { className: "xrd", children: fmtDMY(parseISO(r.date)) })
+      ] }),
+      open ? jsxs("div", { className: "xrbtns", children: [
+        ...rcItems(r).map((it, i, arr) => tile("", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i))),
+        canAct && !checking ? tile("bad", `Decline reimbursement for ${name}`, SxX, () => { if (busy) return; setDnote(""); setDecl(decl === r.id ? "" : r.id); }, busy) : null,
+        canAct ? tile("bad", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy) : null,
+        canAct && !checking ? jsx("button", { type: "button", className: "xbtn go", disabled: busy, onClick: () => confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck), children: "Processed" }) : null
+      ] }) : null,
+      open && decl === r.id && canAct ? jsxs("div", { className: "xrdn", children: [
+        jsxs("label", { className: "xfield", children: ["Decline Note", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: dnote, onChange: (e) => setDnote(e.target.value) })] }),
+        jsx("div", { className: "xrbtns", children: tile("go", `Confirm decline for ${name}`, SxCheck, () => !busy && doDecline(r), busy) })
+      ] }) : null,
+      open && errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null,
+      open && checking && r.xero === "missing" && canAct ? jsxs("div", { className: "xrstep", children: [
+        jsxs("div", { children: [jsx("div", { className: "xrstl bad", children: "Xero Not Seen" }), jsx("small", { className: "xrbad", children: "The bill has not appeared in Xero. It stays here and is not processed. Send it again, or tick if you entered it by hand." })] }),
+        jsxs("span", { className: "xicons", children: [
+          tile("", `Send receipt for ${name} to Xero again`, SxRefresh, () => !busy && doAgain(r), busy),
+          tile("go", `Entered in Xero by hand for ${name}`, SxCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
+        ] })
+      ] }) : null
+    ] }, r.id);
+  };
+  const selRec = waiting.find((r) => r.id === sel);
+  const shown = selRec ? [selRec] : waiting;
+  const groups = [];
+  [...done].sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((r) => {
+    const d = parseISO(r.date);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    let g = groups.find((x) => x.key === key);
+    if (!g) { g = { key, label: `${MON_FULL[d.getMonth()]} ${d.getFullYear()}`, rows: [] }; groups.push(g); }
+    g.rows.push(r);
+  });
+  const effMon = openMon === null && groups.length ? groups[0].key : openMon;
+  const histRow = (r) => {
+    const d = parseISO(r.date);
+    const t = String(r.fileName || "").split("|")[0].replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(/(\d{2})(\d{2})$/, "$1:$2").match(/\d{1,2}:\d{2}/);
+    return jsxs("div", { className: "xrw", children: [
+      jsxs("div", { className: "xrow", children: [
+        jsxs("div", { className: "xdtile", children: [jsx("b", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3).toUpperCase() })] }),
+        jsxs("span", { className: "xname", style: { flex: 1 }, children: [jsx("span", { className: "xt", children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
+        jsxs("span", { className: "xicons", children: [...rcItems(r).map((it, i, arr) => tile("", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
+      ] }),
+      r.xero === "missing" ? jsx("div", { className: "xerr", children: "Not seen in Xero. Press send to try again." }) : null,
+      errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
+    ] }, r.id);
+  };
+  const monRow = (g) => {
+    const open = effMon === g.key;
+    return jsxs("div", { className: "xwr2" + (open ? " open" : ""), children: [
+      jsxs("button", { type: "button", className: "xwh", "aria-expanded": open, "aria-label": g.label, onClick: () => setOpenMon(open ? "" : g.key), children: [
+        jsx("span", { className: "xwn", children: jsx("span", { className: "xt", children: g.label }) }),
+        jsx("span", { className: "xwm", children: `${g.rows.length} ${g.rows.length === 1 ? "Receipt" : "Receipts"}` }),
+        jsx(SxChev, { className: "xchev", strokeWidth: 1.4 })
+      ] }),
+      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "xwb", children: g.rows.map(histRow) }) }) })
+    ] }, g.key);
+  };
+  const headCard = jsx("section", { className: "surface xovh xrhead", "aria-label": "Reimbursement Receipts", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) });
+  const inCard = jsxs("section", { className: "updates surface xrin", "aria-label": "Pending Requests", children: [
+    jsxs("h3", { className: "xh3", children: [ico(SxReceipt), "Pending Requests"] }),
+    waiting.length ? jsx("div", { className: "xrlist", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" })
+  ] });
+  const histCard = jsxs("section", { className: "updates surface xtl xpay xrch", "aria-label": "Receipt History", children: [
+    jsxs("h3", { className: "xh3", children: [ico(SxCalCheck), "History"] }),
+    groups.length ? jsx("div", { className: "xelist", children: groups.map(monRow) }) : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" })
+  ] });
+  const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": ask.title, children: [
+    jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
+    jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
+    jsxs("div", { className: "xtiles", children: [
+      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => setAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }),
+      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", onClick: ask.go, children: jsx(SxCheck, { strokeWidth: 1.2 }) })
+    ] })
+  ] }) }) : null;
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, histCard, dlg] });
+}
+
+Object.assign(RSV, { PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF, SxExpenses, SxReceipts });

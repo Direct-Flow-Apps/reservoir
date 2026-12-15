@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v3
+// sinajee-Support-2026.12.15-v4
+// log sinajee-Support-2026.12.15-v4: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
 // log sinajee-Support-2026.12.15-v3: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-Support-2026.12.15-v2: Payroll week posted and filed indicator, Finance workspace list alphabetical, Due Today daily tasks first in order
 // log sinajee-Support-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
@@ -317,6 +318,38 @@ const SX_CSS = `
 .sx .xovw>.xform{flex:1;min-height:0}
 .sx .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xchk.lock{opacity:.45}
+.sx .xrc .xrhead{padding:14px 16px;flex:none}
+.sx .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
+.sx .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
+.sx .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid #85858d36;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.sx .xrc .xrsel .xrd{color:var(--muted);font-size:13px}
+.sx .xrc .xrexp .xrsel{border-bottom:0}
+.sx .xrc .xrin>.xempty{flex:1;display:grid;place-items:center;text-align:center;padding:0 16px;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
+.sx .xrc .xrdn{padding:0 16px 4px}
+.sx .xrc .xrdn .xfield{font-size:12px;gap:5px}
+.sx .xrc .xrdn textarea.xin.xtxt{height:84px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
+.sx .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px}
+.sx .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid #85858d36}
+.sx .xrc .xrstep small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sx .xrc .xrstl{font-size:14px;color:var(--accent)}
+.sx .xrc .xrstl.bad,.sx .xrc .xrbad{color:#ff6b5a}
+.sx .xrc .xdtile{width:40px;height:40px;flex:none;border-radius:var(--r-tile);background:#44454a;display:grid;place-content:center;text-align:center;line-height:1}
+.sx .xrc .xdtile b{font-size:18px;font-weight:400}
+.sx .xrc .xdtile small{font-size:9px;letter-spacing:.06em;color:var(--muted);margin-top:2px}
+.sx .xrc{overflow:hidden;contain:size;min-height:0}
+.sx .xrc>section{flex:none}
+.sx .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.sx .xrc .xrch .xelist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx .xrc .xamt{margin-right:6px}
+.sx .xrc .xrow .xicons{margin-left:6px}
+.sx .xerr{font-size:12px;color:#ff6b5a;padding:0 0 8px 8px;line-height:1.3}
+.sx .xerr.ok{color:var(--accent)}
+.sx .xfull{grid-column:1/-1}
+.sx .xdrop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 10px 0 12px;border:1px dashed #5b5c63;border-radius:var(--r-field);font-size:13px;color:var(--muted)}
+.sx .xdrop.over{border-color:var(--accent)}
+.sx .xdrop.bad{border-color:#ff6b5a;color:#ff6b5a}
+.sx .xrfile{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #85858d36;font-size:14px}
+.sx .xrfile .xt{flex:1;min-width:0}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
 .sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px var(--lbd-sub-bottom)}
 .sx .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
@@ -549,7 +582,7 @@ const PAYROLL_TILE = ["payroll", "Payroll", L_Banknote, "This Week"];
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["financeeom", "End Of Month", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
-function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, focusApi }) {
+function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, receiptsApi, focusApi }) {
   const payfin = dept === "payfin";
   const [fin, setFin] = useState(null);
   useEffect(() => {
@@ -562,6 +595,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   }, [payfin]);
   const [payOn, setPayOn] = useState(false);
   const [expOn, setExpOn] = useState(false);
+  const [rcpOn, setRcpOn] = useState(false);
   const [pay, setPay] = useState(null);
   useEffect(() => {
     if (!payfin) return void 0;
@@ -807,7 +841,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const hour = now.getHours();
   const greeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
   const tiles = [["New Projects", L_FolderPlus, 1, "To Load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "Open", "recycled"], ["Book Water Meter", L_Meter, 0, "Coming Soon", "watermeter"], ["Compliance Certificates", L_ClipboardCheck, 0, "To Issue", "certs"], ["Daily Tasks", L_Tasks, 0, "To Do", "tasks"]];
-  const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: payfin && (v === "payroll" ? payOn && pane === "home" : v === "expenses" && expensesApi ? expOn && pane === "home" : v === "home" ? pane === "home" && !payOn && !expOn : pane === v) ? "tile on" : "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? (v === "payroll" ? (setExpOn(false), setPayOn(true), goPane("home")) : v === "expenses" && expensesApi ? (setPayOn(false), setExpOn(true), goPane("home")) : (setPayOn(false), setExpOn(false), v === "home" ? goPane("home") : expensesApi ? goPane(v) : onTile && onTile(v))) : goSupport(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": payfin && (v === "payroll" ? payOn && pane === "home" : v === "expenses" && expensesApi ? expOn && pane === "home" : v === "home" ? pane === "home" && !payOn && !expOn : pane === v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), ] }, label);
+  const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: payfin && (v === "payroll" ? payOn && pane === "home" : v === "expenses" && expensesApi ? expOn && pane === "home" : v === "financereceipts" && receiptsApi ? rcpOn && pane === "home" : v === "home" ? pane === "home" && !payOn && !expOn && !rcpOn : pane === v) ? "tile on" : "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? (v === "payroll" ? (setExpOn(false), setRcpOn(false), setPayOn(true), goPane("home")) : v === "expenses" && expensesApi ? (setPayOn(false), setRcpOn(false), setExpOn(true), goPane("home")) : v === "financereceipts" && receiptsApi ? (setPayOn(false), setExpOn(false), setRcpOn(true), goPane("home")) : (setPayOn(false), setExpOn(false), setRcpOn(false), v === "home" ? goPane("home") : expensesApi ? goPane(v) : onTile && onTile(v))) : goSupport(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": payfin && (v === "payroll" ? payOn && pane === "home" : v === "expenses" && expensesApi ? expOn && pane === "home" : v === "financereceipts" && receiptsApi ? rcpOn && pane === "home" : v === "home" ? pane === "home" && !payOn && !expOn && !rcpOn : pane === v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), ] }, label);
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
@@ -1028,7 +1062,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       ...(payfin && shown !== "home" ? [jsx("section", { className: "xpane surface", "aria-label": (PAYFIN_TILES.find((t) => t[0] === shown) || [0, "Finance"])[1], children: jsx("div", { className: "xscroll", children: (() => { const pt = PAYFIN_TILES.find((t) => t[0] === shown); return jsx("div", { className: "xexp", children: jsxs("section", { className: "surface xhead", children: [jsxs("div", { className: "heading-label", children: [pt ? jsx(pt[2], { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsxs("div", { children: [jsx("h2", { children: pt ? pt[1] : "Finance" }), jsx("small", { children: "Not In The New Dress Yet" })] })] }), jsxs("button", { type: "button", className: "text-action", onClick: () => onTile && onTile(shown), children: ["Open Current Screen ", sxIcon("arrow")] })] }) }); })() }) }, "xpane")] : [
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
         resources,
-        payfin ? (payOn ? payCard : expOn && expensesApi && RSV.SxExpenses ? jsx(RSV.SxExpenses, { ...expensesApi }) : finStats) : keyDates,
+        payfin ? (payOn ? payCard : expOn && expensesApi && RSV.SxExpenses ? jsx(RSV.SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi && RSV.SxReceipts ? jsx(RSV.SxReceipts, { ...receiptsApi }) : finStats) : keyDates,
         payfin ? null : help
       ])
     ] })
