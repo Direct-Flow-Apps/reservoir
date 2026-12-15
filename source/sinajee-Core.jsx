@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.15-v3
+// sinajee-Core-2026.12.15-v4
+// log sinajee-Core-2026.12.15-v4: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
 // log sinajee-Core-2026.12.15-v3: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
 // log sinajee-Core-2026.12.15-v2: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-Core-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
@@ -5562,6 +5563,8 @@ export function rcMonthCards(list, showBy, emptyText) {
 function RxDRcRow({ r, first, showBy }) {
   const [err, setErr] = useState("");
   const [resend, setResend] = useState("");
+  const [why, setWhy] = useState(false);
+  const hasWhy = r.status === "declined" && !!r.declineNote;
   const canResend = !!ACCESS.business && !VIEW_AS && r.receiptType === "reimbursement" && r.status === "paid";
   const doResend = async () => {
     setResend("busy");
@@ -5575,14 +5578,14 @@ function RxDRcRow({ r, first, showBy }) {
         jsx("span", { style: { fontSize: 18, lineHeight: 1 }, children: d.getDate() }),
         jsx("span", { style: { fontSize: 9, lineHeight: 1, marginTop: 2, textTransform: "uppercase", letterSpacing: "0.06em" }, children: RXD_TP_MON[d.getMonth()] })
       ] }),
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
+      jsxs("div", { style: { flexGrow: 1, minWidth: 0, cursor: hasWhy ? "pointer" : "default" }, onClick: hasWhy ? () => setWhy(!why) : void 0, children: [
         jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: r.receiptType === "company" ? "Company receipt" : String(r.id || "").startsWith("inc-") ? "Incentive reimbursement" : "Reimbursement" }),
-        jsx("div", { style: { fontSize: 12, color: r.status === "declined" ? DANGER_RED : RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: `${preferredFull(r.by)}${(receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0] ? ` at ${(receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` }),
-        r.status === "declined" && r.declineNote ? jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 3, lineHeight: 1.25, overflowWrap: "anywhere" }, children: `Decline Note: ${r.declineNote}` }) : null
+        jsx("div", { style: { fontSize: 12, color: r.status === "declined" ? DANGER_RED : RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: `${preferredFull(r.by)}${(receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0] ? ` at ${(receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })
       ] }),
       ...rcEyes(r, (i, aria) => jsx(RxDTpTile, { Icon: BsEye, bg: RXD.grey, aria, onClick: () => { setErr(""); openReceipt(r, i).catch((e) => setErr(e.message || "That could not be opened.")); } }, `eye${i}`)),
       canResend ? jsx(RxDSend, { onClick: () => resend !== "busy" && doResend(), disabled: resend === "busy", aria: "Resend to Xero" }, "resend") : null
     ] }),
+    why && hasWhy ? jsx("div", { style: { fontSize: 12, color: RXD.grey, paddingBottom: 10, marginLeft: 48, lineHeight: 1.3, overflowWrap: "anywhere" }, children: `Why it was declined: ${r.declineNote}` }) : null,
     resend === "done" && !r.xero ? jsx("div", { style: { fontSize: 12, color: RXD.grey, paddingBottom: 10, marginLeft: 48 }, children: "Sent to Xero again. Checking Xero." }) : null,
     r.xero === "missing" ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, paddingBottom: 10, marginLeft: 48 }, children: "Not seen in Xero. Press send to try again." }) : null,
     err ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, paddingBottom: 10, marginLeft: 48 }, children: err }) : null

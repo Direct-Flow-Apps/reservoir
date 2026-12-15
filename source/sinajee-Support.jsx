@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v4
+// sinajee-Support-2026.12.15-v5
+// log sinajee-Support-2026.12.15-v5: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
 // log sinajee-Support-2026.12.15-v4: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
 // log sinajee-Support-2026.12.15-v3: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-Support-2026.12.15-v2: Payroll week posted and filed indicator, Finance workspace list alphabetical, Due Today daily tasks first in order
@@ -322,13 +323,19 @@ const SX_CSS = `
 .sx .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
 .sx .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
 .sx .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid #85858d36;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.sx .xrc .xrsel .xrr{display:flex;align-items:center;gap:8px}
+.sx .xrc .xrexp .xchev{transform:rotate(180deg)}
 .sx .xrc .xrsel .xrd{color:var(--muted);font-size:13px}
 .sx .xrc .xrexp .xrsel{border-bottom:0}
 .sx .xrc .xrin>.xempty{flex:1;display:grid;place-items:center;text-align:center;padding:0 16px;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
-.sx .xrc .xrdn{padding:0 16px 4px}
-.sx .xrc .xrdn .xfield{font-size:12px;gap:5px}
-.sx .xrc .xrdn textarea.xin.xtxt{height:84px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
-.sx .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px}
+.sx .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
+.sx .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px 8px;display:flex;flex-direction:column;gap:6px}
+.sx .xrc .xrnt{font-size:10px;gap:3px;flex:1;min-height:0;display:flex;flex-direction:column}
+.sx .xrc .xrnt textarea.xin.xtxt{flex:1;min-height:0;font-size:12px !important;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
+.sx .xrc .xrnt textarea.xin.xtxt:focus{border-color:#494a50}
+.sx .xrc .xrnt textarea.xin.xtxt[readonly]{cursor:default}
+.sx .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
+.sx .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px;margin-top:auto}
 .sx .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid #85858d36}
 .sx .xrc .xrstep small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .sx .xrc .xrstl{font-size:14px;color:var(--accent)}
