@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v9
+// sinajee-Support-2026.12.15-v10
+// log sinajee-Support-2026.12.15-v10: Team Profiles: Employment, Credentials, Financial, Pay and Leave tabs
 // log sinajee-Support-2026.12.15-v9: Team Profiles: slim tabs, selector in header, tile layout, Financial tab
 // log sinajee-Support-2026.12.15-v8: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-Support-2026.12.15-v7: Finance tasks: order daily, weekly or monthly tasks, Due Today shows daily then weekly then monthly
@@ -31,7 +32,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, normName, ageFrom, tenureText, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, DEPT_ALERT, navAccentColour } from "./sinajee-Core.jsx";
+import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, normName, ageFrom, tenureText, fmtMoney, shortFundName, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, DEPT_ALERT, navAccentColour } from "./sinajee-Core.jsx";
 import { RSV, CHECK_HOLD_MS } from "./sinajee-Core.jsx";
 import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Archive as L_Archive, Gauge as L_Gauge } from "lucide-react";
 
@@ -324,8 +325,15 @@ const SX_CSS = `
 .sx .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:13px;font-weight:400;color:var(--muted);cursor:pointer}
 .sx .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 .sx .xprofbody{padding-top:14px;padding-bottom:14px}
-.sx .xpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sx .xpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .sx .xpt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#41424778;border-radius:var(--r-tile);padding:11px 14px;min-width:0;min-height:56px}
+.sx .xpt{grid-column:span 2}
+.sx .xpflip{margin:0 0 16px;background:#41424778;border-radius:var(--r-tile);padding:12px 14px 10px}
+.sx .xpflip>div{border:0 !important;padding:0 !important;margin:0 !important;height:auto !important;min-height:0 !important}
+.sx .xpflip>div>span:first-child{color:#fff !important;font-size:11px !important;font-weight:400 !important}
+.sx .xpflip .dfp-flip+div{color:#fff !important;opacity:1 !important}
+.sx .xpsplit{grid-column:span 2;display:grid;grid-template-columns:65fr 35fr;gap:10px;min-width:0}
+.sx .xpsplit .xpt{grid-column:auto}
 .sx .xpt.wide{grid-column:1/-1}
 .sx .xpt>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx .xpt small{font-size:11px;color:var(--muted)}
@@ -1123,37 +1131,51 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
   const pAct = (kind, v) => !v ? null : jsx("a", { className: "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? L_MapPin : kind === "call" ? L_Phone : L_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
-  const prow = (l, v, over, kind, wide) => jsxs("div", { className: "xpt" + (wide ? " wide" : ""), children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || "Not Recorded" })] }), kind ? pAct(kind, v) : null] }, l);
+  const prow = (l, v, over, kind, wide, span) => jsxs("div", { className: "xpt" + (wide ? " wide" : "") + (span ? " " + span : ""), children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || "Not Recorded" })] }), kind ? pAct(kind, v) : null] }, l);
   const pgrid = (k, items) => jsx("div", { className: "xpgrid", children: items }, k);
   const mask = (v) => { const t = String(v || "").replace(/\s/g, ""); return t ? "\u2022\u2022\u2022\u2022 " + t.slice(-3) : ""; };
   const pExpiry = (iso) => iso ? { v: pdmy(iso), over: iso < tdy } : { v: "" };
-  const profLic = profSeed ? [["White Card", profSeed.whiteCard && "On file"], ["Working With Children", profSeed.wwccExpiry, 1], ["First Aid", profSeed.firstAidExpiry, 1], ["CPR", profSeed.cprExpiry, 1], ["Driver Licence", profSeed.driverExpiry, 1], ["Truck Licence", profSeed.truckExpiry, 1], ["Forklift Licence", profSeed.forkliftExpiry, 1], ["Excavator Licence", profSeed.excavatorExpiry, 1], ["Plumbing Registration", profSeed.plumbRegExpiry, 1], ...(profSeed.training || []).filter((t) => t.name).map((t) => [t.name, t.expiry, 1])].filter((r) => r[1]) : [];
+  const S = profSeed || {};
+  const cE = (l, iso) => iso ? prow(l, pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy) : null;
+  const cV = (l, v, wide) => v ? prow(l, v, 0, 0, wide) : null;
+  const credSecs = [
+    ["Licences", L_ClipboardCheck, [cV("Plumbing Registration Number", S.plumbRegNo), cE("Plumbing Registration Expiry", S.plumbRegExpiry), cV("Driver Licence Number", S.driverNo), cE("Driver Licence Expiry", S.driverExpiry), cV("Truck Licence Class", S.truckClass, 1), cV("Truck Licence Number", S.truckNo), cE("Truck Licence Expiry", S.truckExpiry), cV("Forklift Licence Number", S.forkliftNo), cE("Forklift Expiry", S.forkliftExpiry), cV("Excavator Licence Number", S.excavatorNo), cE("Excavator Expiry", S.excavatorExpiry)].filter(Boolean)],
+    ["Compliance", L_FileSignature, [cV("White Card", S.whiteCard && S.whiteCard !== true ? String(S.whiteCard) : S.whiteCard ? "On file" : ""), cV("Working With Children Number", S.wwccNo), cE("Working With Children Expiry", S.wwccExpiry)].filter(Boolean)],
+    ["Training", L_BookOpen, [cV("Unique Student Identifier", S.usi, 1), cE("First Aid Expiry", S.firstAidExpiry), cE("CPR Expiry", S.cprExpiry), ...(S.training || []).filter((t) => t.name).flatMap((t) => [prow("Additional Training", t.name, 0, 0, 1), cV("Date Completed", t.completed ? pdmy(t.completed) : ""), cE("Expiry", t.expiry)].filter(Boolean))].filter(Boolean)]
+  ];
   const pm = (n) => n == null ? "" : "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const phrs = (n) => n == null ? "" : `${Math.round(Number(n) * 100) / 100} hours`;
   const pp = profPay && profPay.found ? profPay : null;
   const W = profWho || {};
+  const pEnd = W.commenced ? RSV.probationEnd(W.commenced) : "";
   const psup = pp && pp.superMemberships && pp.superMemberships[0];
+  const perHr = (v) => v === null || v === void 0 ? "" : `${fmtMoney(v)} per hour`;
+  const payCells = !pp ? [] : (pp.annualSalary > 0 ? [["Annual Salary", fmtMoney(pp.annualSalary).replace(/\.00$/, "")], ["Weekly Gross", fmtMoney(pp.annualSalary / 52)], ...(pp.weekHours > 0 ? [["Hourly Rate", perHr(pp.annualSalary / 52 / pp.weekHours)]] : [])] : [["Ordinary", perHr(pp.rates && pp.rates.ordinary)], ...(pp.hasOvertime ? [["Overtime < 2 Hours", perHr(pp.rates && pp.rates.ot15)], ["Overtime > 2 Hours", perHr(pp.rates && pp.rates.ot2)]] : [])]).concat(pp.superPct > 0 ? [["Superannuation", `${Math.round(pp.superPct * 10) / 10}%`]] : [], pp.leaveLoading === true ? [["Annual Leave Loading", `${Math.round(RSV.ANNUAL_LEAVE_LOADING * 1000) / 10}%`]] : []);
   const profTabs = [["Personal", [
       xh(L_Users, "Personal Details"),
-      pgrid("p1", [prow("Date Of Birth", W.dob ? `${pdmy(W.dob)}, age ${ageFrom(W.dob)}` : ""), prow("Mobile", W.mobile, 0, "call"), prow("Address", W.address, 0, "map", 1), prow("Work Email", W.email, 0, "mail"), prow("Personal Email", W.personalEmail, 0, "mail")]),
+      pgrid("p1", [prow("Mobile", W.mobile, 0, "call"), jsxs("div", { className: "xpsplit", children: [prow("Date Of Birth", W.dob ? pdmy(W.dob) : ""), prow("Age", W.dob ? String(ageFrom(W.dob)) : "")] }, "dobage"), prow("Address", W.address, 0, "map", 1), prow("Personal Email", W.personalEmail, 0, "mail", 1), prow("Work Email", W.email, 0, "mail", 1)]),
       xh(L_Phone, "Emergency Contact"),
-      pgrid("p2", [prow("Name", W.emName), prow("Relationship", W.emRelationship), prow("Phone", W.emMobile, 0, "call"), prow("Email", W.emEmail, 0, "mail")])]],
+      pgrid("p2", [prow("Name", W.emName), prow("Contact Number", W.emMobile, 0, "call"), prow("Relationship", W.emRelationship), prow("Email", W.emEmail, 0, "mail")])]],
     ["Employment", [
       xh(L_FileSignature, "Employment"),
-      pgrid("e1", [prow("Job Title", W.title), prow("Start Date", pdmy(W.commenced)), prow("Time With DFP", W.commenced ? tenureText(W.commenced) : "", 0, 0, 1), prow("Employment", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : ""), prow("Classification", pp && pp.classification)])]],
-    ["Licences", [
-      xh(L_ClipboardCheck, "Licences, Tickets and Training"),
-      profLic.length ? pgrid("l1", profLic.map(([l, v, d]) => d ? prow(l, pdmy(v) + (v < tdy ? ", expired" : ""), v < tdy) : prow(l, v))) : pgrid("l0", [prow("Licences", "", 0, 0, 1)])]],
+      pgrid("e1", [prow("Job Title", W.title), prow("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : ""), prow("Classification / Award", pp && pp.classification, 0, 0, 1), prow("Date Commenced", pdmy(W.commenced)), prow(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completion Date", pEnd ? pdmy(pEnd) : "")]),
+      W.commenced ? jsx("div", { className: "xpflip", children: jsx(RSV.TenureFlip, { iso: W.commenced, first: false, plain: true }) }, "tenure") : null,
+      xh(L_CalendarDays, "Leave Entitlements"),
+      pgrid("e2", [prow("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? RSV.ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : ""), prow("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? RSV.PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "")])]],
+    ["Credentials", [
+      ...credSecs.flatMap(([ttl, Ic, rows]) => [xh(Ic, ttl), pgrid("c" + ttl, rows.length ? rows : [prow("Nothing Recorded", "", 0, 0, 1)])])]],
     ["Financial", [
       xh(L_Landmark, "Bank Details"),
-      pgrid("f1", [prow("Account Name", W.accountName, 0, 0, 1), prow("BSB", W.bsb), prow("Account Number", mask(W.accountNumber))]),
-      xh(L_Coins, "Superannuation"),
-      profPay == null ? pgrid("f0", [prow("Super Fund", "Loading", 0, 0, 1)]) : pgrid("f2", [prow("Super Fund", psup && psup.fundName, 0, 0, 1), prow("Member Number", mask(psup && psup.memberNumber)), prow("USI", psup && psup.usi), prow("Super Rate", pp && pp.superPct != null ? pp.superPct + " percent" : "")])]],
+      pgrid("f1", [prow("Account Name", W.accountName, 0, 0, 1), prow("BSB", W.bsb), prow("Account Number", W.accountNumber)]),
+      xh(L_Coins, "LeavePlus"),
+      pgrid("f3", [prow("LeavePlus", profSeed && profSeed.leavePlus, 0, 0, 1)]),
+      xh(L_Landmark, "Superannuation"),
+      profPay == null ? pgrid("f0", [prow("Fund Name", "Loading", 0, 0, 1)]) : pgrid("f2", [prow("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : "", 0, 0, 1), prow("Member Number", psup && psup.memberNumber), prow("USI", psup && psup.usi)])]],
     ["Pay and Leave", [
-      xh(L_Banknote, "Pay and Leave"),
-      profPay == null ? pgrid("y0", [prow("Pay", "Loading", 0, 0, 1)]) : !pp ? pgrid("y0", [prow("Pay", "No Pay Details Saved Yet", 0, 0, 1)]) : pgrid("y1", [
-        prow("Annual Salary", pm(pp.annualSalary)), prow("Ordinary Rate", pp.rates && pp.rates.ordinary != null ? pm(pp.rates.ordinary) + " an hour" : ""), prow("Hours A Week", pp.weekHours != null ? String(pp.weekHours) : ""),
-        prow("Annual Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.annualHours) : "No Leave"), prow("Personal Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.personalHours) : "No Leave")])]]];
+      xh(L_Banknote, "Pay Rates"),
+      profPay == null ? pgrid("y0", [prow("Pay", "Loading", 0, 0, 1)]) : !pp ? pgrid("y0", [prow("Pay", "No Pay Details Saved Yet", 0, 0, 1)]) : pgrid("y1", payCells.map((c) => prow(c[0], c[1]))),
+      pp && pp.leave ? xh(L_CalendarDays, "Leave Balances") : null,
+      pp && pp.leave ? pgrid("y2", [prow("Annual Leave", pp.leave.hasLeave ? phrs(pp.leave.annualHours) : "No Leave"), prow("Personal Leave", pp.leave.hasLeave ? phrs(pp.leave.personalHours) : "No Leave")]) : null]]];
   const profCard = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(L_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Team Profiles" }) })] }),
       jsxs("label", { className: "xpick", children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow"),
@@ -1161,7 +1183,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     ] }) }),
     jsxs("section", { className: "updates surface xtl xprofone", "aria-label": "Team Member", children: [
       jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
-      jsx("div", { className: "xprofbody xprofgap", children: profWho ? profTabs[profTab][1] : jsx("h2", { className: "xempty", children: "Choose A Team Member" }) })
+      jsx("div", { className: "xprofbody xprofgap", children: profWho ? profTabs[profTab][1] : null })
     ] })
   ] });
   const finStats = jsxs("div", { className: "dates xf xovw xovt", children: [

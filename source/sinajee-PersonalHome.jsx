@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.15-v1
+// sinajee-PersonalHome-2026.12.15-v2
+// log sinajee-PersonalHome-2026.12.15-v2: Team Profiles: Employment, Credentials, Financial, Pay and Leave tabs
 // log sinajee-PersonalHome-2026.12.15-v1: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-PersonalHome-2026.12.14-v3: x
 // log sinajee-PersonalHome-2026.12.14-v2: x
@@ -2523,4 +2524,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, probationEnd, ANNUAL_LEAVE_LOADING, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
