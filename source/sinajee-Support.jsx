@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v10
+// sinajee-Support-2026.12.15-v11
+// log sinajee-Support-2026.12.15-v11: Little Black Dress style file, Dashboard Template, Support blue 0E86FF from Business Support section, Personal tab cards
 // log sinajee-Support-2026.12.15-v10: Team Profiles: Employment, Credentials, Financial, Pay and Leave tabs
 // log sinajee-Support-2026.12.15-v9: Team Profiles: slim tabs, selector in header, tile layout, Financial tab
 // log sinajee-Support-2026.12.15-v8: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
@@ -37,7 +38,7 @@ import { RSV, CHECK_HOLD_MS } from "./sinajee-Core.jsx";
 import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Archive as L_Archive, Gauge as L_Gauge } from "lucide-react";
 
 import { UserPlus as L_UserPlus, UserMinus as L_UserMinus, Handshake as L_Handshake, BookOpen as L_BookOpen, FileSignature as L_FileSignature, Trophy as L_Trophy, Megaphone as L_Megaphone } from "lucide-react";
-import { MapPin as L_MapPin, Mail as L_Mail, Phone as L_Phone } from "lucide-react";
+import { MapPin as L_MapPin, Mail as L_Mail, Phone as L_Phone, UserRound as L_UserRound } from "lucide-react";
 import { LayoutDashboard as L_Dash, Hourglass as L_Hg, Wallet as L_Wl, CircleDollarSign as L_Banknote, Users as L_Users, Landmark as L_Landmark } from "lucide-react";
 
 const SX_PATHS = {"cogs": "<path d=\"M14.14 9.81L15.37 10.74L14.73 12.27L13.21 12.06L12.06 13.21L12.27 14.73L10.74 15.37L9.81 14.14L8.19 14.14L7.26 15.37L5.73 14.73L5.94 13.21L4.79 12.06L3.27 12.27L2.63 10.74L3.86 9.81L3.86 8.19L2.63 7.26L3.27 5.73L4.79 5.94L5.94 4.79L5.73 3.27L7.26 2.63L8.19 3.86L9.81 3.86L10.74 2.63L12.27 3.27L12.06 4.79L13.21 5.94L14.73 5.73L15.37 7.26L14.14 8.19Z\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"M20.62 16.09L21.74 16.43L21.74 17.97L20.62 18.31L19.88 19.61L20.13 20.74L18.80 21.51L17.95 20.72L16.45 20.72L15.60 21.51L14.27 20.74L14.52 19.61L13.78 18.31L12.66 17.97L12.66 16.43L13.78 16.09L14.52 14.79L14.27 13.66L15.60 12.89L16.45 13.68L17.95 13.68L18.80 12.89L20.13 13.66L19.88 14.79Z\"/><circle cx=\"17.2\" cy=\"17.2\" r=\"1.3\"/>", "headset": "<path d=\"M4 14v-2a8 8 0 0 1 16 0v2\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><path d=\"M19 20c0 1.5-1.5 2-4 2h-2\"/>", "more": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
@@ -63,8 +64,6 @@ const SX_CSS = `
 .sx button{cursor:pointer;border:0;background:transparent;margin:0}
 .sx button:disabled{cursor:default}
 .sx button:focus-visible,.sx input:focus-visible,.sx select:focus-visible{outline:2px solid #e06f25;outline-offset:2px}
-/* LITTLE BLACK DRESS: global style guide. Dashboard header, main header, subheader. Main header cards: 15 top, 15 bottom. Subheader cards: 12 top, 12 bottom. Change a value here and every card follows. */
-.sx{--lbd-dash-font:32px;--lbd-main-font:20px;--lbd-main-icon:22px;--lbd-main-under:10px;--lbd-sub-font:14px;--lbd-sub-icon:16px;--lbd-sub-top:12px;--lbd-sub-under:10px;--lbd-sub-bottom:12px}
 .sx h1,.sx h2,.sx p{margin:0}
 .sx h1{font-size:var(--lbd-dash-font);letter-spacing:-.04em;line-height:1.12}
 .sx h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
@@ -242,7 +241,7 @@ const SX_CSS = `
 .sx .rowline{display:flex;gap:8px;flex-wrap:wrap}
 .sx .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
 .sx .quad .wide{grid-column:1 / -1}
-.sx .card.insp .heading-label h2{color:#6C9AD0}
+.sx .card.insp .heading-label h2{color:var(--bs-accent)}
 .sx .quad .field{min-width:110px}
 @media (max-width:820px){.sx .quad{grid-template-columns:minmax(0,1fr)}}
 .sx .missing{font-size:12px;color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
@@ -328,6 +327,16 @@ const SX_CSS = `
 .sx .xpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .sx .xpt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#41424778;border-radius:var(--r-tile);padding:11px 14px;min-width:0;min-height:56px}
 .sx .xpt{grid-column:span 2}
+.sx .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
+.sx .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:11px 0;min-height:56px;box-sizing:border-box;align-items:center}
+.sx .xprw:first-child{border-top:0}
+.sx .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
+.sx .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sx .xcl small{font-size:11px;color:var(--muted)}
+.sx .xcl span{font-size:14px;color:#fff;overflow-wrap:anywhere}
+.sx .xcl span.none{color:var(--muted)}
+.sx .xpsubtop{margin:var(--lbd-sub-top,12px) 0 var(--lbd-sub-under,10px)}
+.sx .xpsub{margin:12px 0 4px;border-top:1px solid #ffffff1a;padding-top:14px}
 .sx .xpflip{margin:0 0 16px;background:#41424778;border-radius:var(--r-tile);padding:12px 14px 10px}
 .sx .xpflip>div{border:0 !important;padding:0 !important;margin:0 !important;height:auto !important;min-height:0 !important}
 .sx .xpflip>div>span:first-child{color:#fff !important;font-size:11px !important;font-weight:400 !important}
@@ -803,7 +812,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
   const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(L_ChevronLeft, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });
-  const shell = (content, opts) => jsxs("div", { className: "sx", style: payfin ? { "--accent": "#A8CE38" } : cult ? { "--accent": "#ff873f" } : { "--accent": "#6C9AD0" }, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: payfin ? "#A8CE38" : cult ? "#ff873f" : "#6C9AD0" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
+  const shell = (content, opts) => jsxs("div", { className: "sx", style: payfin ? { "--accent": "#A8CE38" } : cult ? { "--accent": "#ff873f" } : { "--accent": "var(--bs-accent)" }, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: payfin ? "#A8CE38" : cult ? "#ff873f" : "var(--bs-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
   const chip = (on, label, onClick) => jsx("button", { type: "button", className: "chip", onClick, "aria-pressed": on, children: label }, label);
   const heading = (label, icon2, onClick) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
@@ -1132,6 +1141,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
   const pAct = (kind, v) => !v ? null : jsx("a", { className: "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? L_MapPin : kind === "call" ? L_Phone : L_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
   const prow = (l, v, over, kind, wide, span) => jsxs("div", { className: "xpt" + (wide ? " wide" : "") + (span ? " " + span : ""), children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || "Not Recorded" })] }), kind ? pAct(kind, v) : null] }, l);
+  const pcell = (l, v, over, kind, grow) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || "Not Recorded" })] }), kind ? pAct(kind, v) : null] }, l);
+  const pline = (k, cells) => jsx("div", { className: "xprw", children: cells }, k);
   const pgrid = (k, items) => jsx("div", { className: "xpgrid", children: items }, k);
   const mask = (v) => { const t = String(v || "").replace(/\s/g, ""); return t ? "\u2022\u2022\u2022\u2022 " + t.slice(-3) : ""; };
   const pExpiry = (iso) => iso ? { v: pdmy(iso), over: iso < tdy } : { v: "" };
@@ -1152,10 +1163,19 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const perHr = (v) => v === null || v === void 0 ? "" : `${fmtMoney(v)} per hour`;
   const payCells = !pp ? [] : (pp.annualSalary > 0 ? [["Annual Salary", fmtMoney(pp.annualSalary).replace(/\.00$/, "")], ["Weekly Gross", fmtMoney(pp.annualSalary / 52)], ...(pp.weekHours > 0 ? [["Hourly Rate", perHr(pp.annualSalary / 52 / pp.weekHours)]] : [])] : [["Ordinary", perHr(pp.rates && pp.rates.ordinary)], ...(pp.hasOvertime ? [["Overtime < 2 Hours", perHr(pp.rates && pp.rates.ot15)], ["Overtime > 2 Hours", perHr(pp.rates && pp.rates.ot2)]] : [])]).concat(pp.superPct > 0 ? [["Superannuation", `${Math.round(pp.superPct * 10) / 10}%`]] : [], pp.leaveLoading === true ? [["Annual Leave Loading", `${Math.round(RSV.ANNUAL_LEAVE_LOADING * 1000) / 10}%`]] : []);
   const profTabs = [["Personal", [
-      xh(L_Users, "Personal Details"),
-      pgrid("p1", [prow("Mobile", W.mobile, 0, "call"), jsxs("div", { className: "xpsplit", children: [prow("Date Of Birth", W.dob ? pdmy(W.dob) : ""), prow("Age", W.dob ? String(ageFrom(W.dob)) : "")] }, "dobage"), prow("Address", W.address, 0, "map", 1), prow("Personal Email", W.personalEmail, 0, "mail", 1), prow("Work Email", W.email, 0, "mail", 1)]),
-      xh(L_Phone, "Emergency Contact"),
-      pgrid("p2", [prow("Name", W.emName), prow("Contact Number", W.emMobile, 0, "call"), prow("Relationship", W.emRelationship), prow("Email", W.emEmail, 0, "mail")])]],
+      jsxs("div", { className: "xpcard", children: [
+        jsxs("h3", { className: "xh3 xpsubtop", children: [ico(L_UserRound), "Personal Details"] }, "ph"),
+        pline("n", [pcell("Name", W.name, 0, 0, 2), pcell("Preferred Name", W.preferredName, 0, 0, 1)]),
+        pline("m", [pcell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), pcell("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7), pcell("Mobile", W.mobile, 0, "call", 2)]),
+        pline("a", [pcell("Address", W.address, 0, "map", 1)]),
+        pline("pe", [pcell("Personal Email", W.personalEmail, 0, "mail", 1)]),
+        pline("we", [pcell("Work Email", W.email, 0, "mail", 1)])
+      ] }, "pcard"),
+      jsxs("div", { className: "xpcard", children: [
+        jsxs("h3", { className: "xh3 xpsubtop", children: [ico(L_Phone), "Emergency Contact"] }, "es"),
+        pline("e1", [pcell("Name", W.emName, 0, 0, 1), pcell("Contact Number", W.emMobile, 0, "call", 1)]),
+        pline("e2", [pcell("Relationship", W.emRelationship, 0, 0, 1), pcell("Email", W.emEmail, 0, "mail", 1)])
+      ] }, "ecard")]],
     ["Employment", [
       xh(L_FileSignature, "Employment"),
       pgrid("e1", [prow("Job Title", W.title), prow("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : ""), prow("Classification / Award", pp && pp.classification, 0, 0, 1), prow("Date Commenced", pdmy(W.commenced)), prow(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completion Date", pEnd ? pdmy(pEnd) : "")]),

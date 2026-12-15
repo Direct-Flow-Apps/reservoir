@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.15-v6
+// sinajee-Core-2026.12.15-v7
+// log sinajee-Core-2026.12.15-v7: Little Black Dress style file, Dashboard Template, Support blue 0E86FF from Business Support section, Personal tab cards
 // log sinajee-Core-2026.12.15-v6: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-Core-2026.12.15-v5: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-Core-2026.12.15-v4: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
@@ -47,7 +48,7 @@
 // Core: sign in, access tiers, lock screen, menu, header, footer, shared look, Team Home, Hub, Sandbox and Development, shared Worker services, and the main app
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
-import { LifeBuoy as L_LifeBuoy, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
+import { LayoutDashboard as L_LayoutDash, LifeBuoy as L_LifeBuoy, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 // Shared registry. Each component file adds the names the main app needs, then the build starts the app.
 export var RSV = {};
 
@@ -235,7 +236,7 @@ var SCREEN_FADE_MS = 300;
 // The old screen fades out completely before the new one starts to fade in, so two headings are never on the glass together.
 var SCREEN_OUT_MS = 140;
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = ["support", "payfin", "culture"];
+var DARK_SCREENS = ["support", "payfin", "culture", "dashtemplate"];
 var DARK_GROUND = "#1b1c20";
 
 export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
@@ -4929,7 +4930,7 @@ var RXD_HERO = "image";
 
 var RXD_FACET_TONES = {
   orange: ["#FBB48C", "#F8905F", "#F36C34", "#E05A22", "#C9531F"],
-  blue: ["#B9D1EE", "#8FB4E0", "#6C9AD0", "#4F7FB5", "#2C5A8C"],
+  blue: ["#B9D1EE", "#8FB4E0", "#0E86FF", "#4F7FB5", "#2C5A8C"],
   grey: ["#C4C4C0", "#9A9A96", "#7A7A7A", "#5A5A5A", "#434343"],
   white: ["#FFFFFF", "#FAFAF8", "#F2F2F0", "#E6E6E3", "#DCDCD8"]
 };
@@ -4980,7 +4981,7 @@ var RXD_HERO_SRC_GREEN = "data:image/webp;base64,UklGRmpgAABXRUJQVlA4WAoAAAAQAAA
 
 function RxDHeroImage({ accent, style }) {
   const t = accent && accent.tail ? String(accent.tail).toUpperCase() : "";
-  const f = t === "#6C9AD0" ? "hue-rotate(197deg) saturate(0.9)" : t === String(DEV_GREEN).toUpperCase() ? "hue-rotate(53deg) saturate(0.95)" : (t && t !== "#F36C34" && t !== "#2E7D32") ? "grayscale(1)" : "none";
+  const f = t === "#0E86FF" ? "hue-rotate(197deg) saturate(0.9)" : t === String(DEV_GREEN).toUpperCase() ? "hue-rotate(53deg) saturate(0.95)" : (t && t !== "#F36C34" && t !== "#2E7D32") ? "grayscale(1)" : "none";
   return jsx("img", { alt: "", "aria-hidden": "true", src: t === "#2E7D32" ? RXD_HERO_SRC_GREEN : RXD_HERO_SRC, width: 200, height: 162, style: { position: "absolute", pointerEvents: "none", filter: f, ...style } });
 }
 
@@ -4988,7 +4989,7 @@ export var RxDAccentCtx = createContext(null);
 
 export var RXD_BIZ_ACCENT = { main: "#636363", light: "#8A8A8A", dark: "#434343", mid: "#8A8A8A", front: "#434343", tail: "#B5B5B2", sq: "#8A8A8A" };
 
-export var RXD_OPS_ACCENT = { main: "#6C9AD0", light: "#6C9AD0", dark: "#2C5A8C", mid: "#6C9AD0", front: "#005EB8", tail: "#6C9AD0", sq: "#2C5A8C" };
+export var RXD_OPS_ACCENT = { main: "#0E86FF", light: "#0E86FF", dark: "#2C5A8C", mid: "#0E86FF", front: "#005EB8", tail: "#0E86FF", sq: "#2C5A8C" };
 
 export var RXD_CULT_ACCENT = { main: "#F36C34", light: "#F36C34", dark: "#C9531F", mid: "#F36C34", front: "#F36C34", tail: "#F36C34", sq: "#C9531F" };
 
@@ -7685,11 +7686,11 @@ function RxDBlocks({ flip, scale = 1, style, variant, smallBlue, smallColor, whi
     ] }),
     jsxs("g", { transform: "translate(38 20.3) scale(0.906)", children: [
       whiteBox ? jsx(RxDCube, { x: 44, y: 30, s: 40, a: "#ffffff", b: "#f6f6f4", c: "#dcdcd8" }) : null,
-      multi ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#6C9AD0", b: RXD.spareBlue, c: "#2C5A8C" }) : accent ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: accent.mid, b: accent.front, c: accent.dark }) : jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#f8905f", b: "url(#rxdgt)", c: "#c9531f" }),
-      smallColor ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#6C9AD0", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#f8905f", b: "#F36C34", c: "#c9531f" }),
+      multi ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#0E86FF", b: RXD.spareBlue, c: "#2C5A8C" }) : accent ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: accent.mid, b: accent.front, c: accent.dark }) : jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#f8905f", b: "url(#rxdgt)", c: "#c9531f" }),
+      smallColor ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#0E86FF", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#f8905f", b: "#F36C34", c: "#c9531f" }),
       jsx(RxDCube, { x: 62, y: 74, s: 46, a: "#8a8a8a", b: "url(#rxdgb)", c: "#2f2f2f" }),
       multi ? jsx(RxDCube, { x: 126, y: 112, s: 40, a: "#6FB674", b: RXD.spareGreen, c: "#1F5A23" }) : jsx(RxDCube, { x: 126, y: 112, s: 40, a: "#ffffff", b: "#f6f6f4", c: "#dcdcd8" }),
-      smallColor ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#6C9AD0", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#f8905f", b: "#F36C34", c: "#c9531f" })
+      smallColor ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#0E86FF", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#f8905f", b: "#F36C34", c: "#c9531f" })
     ] })
   ] });
 }
@@ -8246,6 +8247,7 @@ var FOOTER_ITEMS = [
   { id: "company", label: "Business", Icon: BsBuildingsFill, business: true, secret: true },
   { id: "culture", label: "Workplace Culture", Icon: BsPeopleFill, developer: true, secret: true },
   { id: "payfin", label: "Finance", Icon: BsBank, developer: true, secret: true },
+  { id: "dashtemplate", label: "Dashboard Template", Icon: (p) => jsx(L_LayoutDash, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: "currentColor" }), developer: true, desktop: true },
   { id: "email", label: "Outlook", Icon: WeirEnvelope, mail: true },
   { id: "todo", label: "Tasks", Icon: BsListCheck },
   { id: "files", label: "OneDrive", Icon: OneDriveLogo, desktop: true, developer: true },
@@ -8274,7 +8276,7 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 // Support brings its own top menu in place of the left menu. This hands it the same items and icons as the left menu, so the two always agree.
 function supportNavItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.id === "email" ? "Weir" : f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
-  return { onPick, main: pick(["home", "operations", "support", "company", "audit", "culture", "payfin"]), more: [...pick(["files"]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick(["development", "sandbox", "devlist"])] };
+  return { onPick, main: pick(["home", "operations", "support", "company", "audit", "culture", "payfin", "dashtemplate"]), more: [...pick(["files"]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick(["development", "sandbox", "devlist"])] };
 }
 
 function SideNav({ active, onPick, company, developer, senior, business, mail, onSignOut }) {
@@ -8403,7 +8405,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF } = RSV;
+  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, DashboardTemplate, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -9508,7 +9510,7 @@ function ReservoirTeam({ auth }) {
       setHomeScreen("sandbox");
       setScreen("sandbox");
     }
-    else if ((id === "culture" || id === "payfin") && ACCESS.developer) {
+    else if ((id === "culture" || id === "payfin" || id === "dashtemplate") && ACCESS.developer) {
       setHomeScreen(id);
       setScreen(id);
     }
@@ -9623,7 +9625,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === "files" ? "files" : screen === "support" ? "support" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && (screen === "payfin" || ["financereceipts", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" || screen === "teamtimesheets" || screen === "leaverequests" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
+  const footerActive = screen === "files" ? "files" : screen === "support" ? "support" : screen === "emailbox" ? "email" : screen === "myemail" ? "home" : devSide ? "sandbox" : devOnly ? "development" : screen === "devlist" ? "devlist" : screen === "menu" || screen === "personal" ? "home" : ACCESS.developer && (screen === "culture" || ["teambank", "teamsuper", "teamprofile", "teamcontracts", "bizhours", "accessadmin", "incentives"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === "culture") ? "culture" : ACCESS.developer && screen === "dashtemplate" ? "dashtemplate" : ACCESS.developer && (screen === "payfin" || ["financereceipts", "expenses"].includes(screen)) ? "payfin" : screen === "operations" ? "operations" : screen === "business" || screen === "teamtimesheets" || screen === "leaverequests" ? "company" : screen === "development" ? "development" : screen === "todo" ? "todo" : screen === "audit" ? "audit" : screen === "all" ? "home" : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -9805,6 +9807,8 @@ function ReservoirTeam({ auth }) {
       setHomeScreen("sandbox");
       onMenuTile(id);
     } });
+  } else if (screen === "dashtemplate" && ACCESS.developer) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "culture" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "culture", counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "financeeom" && ACCESS.developer) {
@@ -10447,7 +10451,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== "support" && screen !== "payfin" && screen !== "culture" && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
+            desktop && showFooter && screen !== "support" && screen !== "payfin" && screen !== "culture" && screen !== "dashtemplate" && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(
@@ -10862,7 +10866,7 @@ function resumeScreen() {
   return w ? w.sc : "menu";
 }
 
-var UPDATE_HOME = { menu: 1, personal: 1, operations: 1, business: 1, culture: 1, payfin: 1, development: 1, signin: 1 };
+var UPDATE_HOME = { menu: 1, personal: 1, operations: 1, business: 1, culture: 1, payfin: 1, dashtemplate: 1, development: 1, signin: 1 };
 
 function reportScreen(sc) {
   UPDATE_STATE.screen = sc;

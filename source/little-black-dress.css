@@ -1,0 +1,741 @@
+/* LITTLE BLACK DRESS: the one global style sheet for Reservoir.
+   It is in sections. The CORE section holds the global styles every dashboard reads from.
+   Each component has its own section after it, holding only that component's styles (its colours and its own rules).
+   A section never reads from another component's section. */
+
+/* ##################################################################################################
+   # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #
+   ################################################################################################## */
+
+:root {
+  /* Font family: one font for the whole app, Aller (the DFP font) */
+  --lbd-font-family: Aller, Carlito, Calibri, 'Segoe UI', sans-serif;
+
+  /* Dashboard header (the word Finance, Workplace Culture, etc.) */
+  --lbd-dash-font: 32px;
+
+  /* Main header (Quick Links, Today's Focus, Resources, etc.): font 20, icon 22 long side.
+     15 from top of card to top of header, 10 under it, 15 from last thing to bottom of card. */
+  --lbd-main-font: 20px;
+  --lbd-main-icon: 22px;
+  --lbd-main-top: 15px;
+  --lbd-main-under: 10px;
+  --lbd-main-bottom: 15px;
+
+  /* Subheader (DFP Accounts, Personal Details, Emergency Contact, etc.): font 14, icon 16 long side.
+     12 from inside top of card to top of icon, 10 under the row. The bottom gap of every card is 15, whichever header it opens with. */
+  --lbd-sub-font: 14px;
+  --lbd-sub-icon: 16px;
+  --lbd-sub-top: 12px;
+  --lbd-sub-under: 10px;
+  --lbd-sub-bottom: var(--lbd-main-bottom);  /* the bottom gap is always the main header bottom gap, 15 */
+
+  /* Spacing between cards and between tiles */
+  --lbd-card-gap: 15px;
+  --lbd-tile-gap: 8px;
+
+  /* Checkbox: one shared size. The 500 ms done pause is a script setting (CHECK_HOLD_MS), not a style. */
+  --lbd-checkbox: 20px;
+
+  /* Gap between a marker (dot, coloured line, triangle) and its label */
+  --lbd-marker-gap: 8px;
+
+  /* Colours: Workplace Culture and anything business is orange, Finance chartreuse, Business Support blue */
+  --lbd-orange: #ff873f;
+  --lbd-finance: #A8CE38;
+  --lbd-support: #0E86FF;
+}
+
+/* ##################################################################################################
+   # SECTION: LEFT COMPONENTS (the left hand column of a dashboard, global styles read by every      #
+   # dashboard component)                                                                            #
+   ################################################################################################## */
+
+/* ------------------------------------------------------------------------------------------------
+   Left component 1: DASHBOARD HEADER (the dark card with the dashboard name and the corner swoosh)
+   Its colour always comes from the component: the swoosh and any accent read var(--accent), which
+   each component sets in its own section. Nothing in here names a colour of its own for the accent.
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  --lbd-dh-radius: 15px;                      /* corner radius of the card */
+  --lbd-dh-bg: linear-gradient(145deg,#2c2d32,#1e1f23 83%);  /* card gradient */
+  --lbd-dh-border: 1px solid #414247;
+  --lbd-dh-shadow: 0 7px 15px #0005;
+  --lbd-dh-min-height: 98px;
+  --lbd-dh-padding: 17px 17px 17px 19px;     /* top right bottom left */
+  --lbd-dh-gap: 9px;
+  --lbd-dh-text-inset: 15px;                  /* gap between the card edge area and the name */
+  --lbd-dh-bar-width: 6px;                    /* clear bar left of the name (carries no colour) */
+  --lbd-dh-letter-spacing: -.04em;
+  --lbd-dh-line-height: 1.12;
+  /* Swoosh: anchored to the bottom right corner of the card (how far left = width, how far up = height).
+     Its colour is the component's accent (var(--accent), set by each component's own section). */
+  --lbd-dh-swoosh-width: 86%;                 /* how far left it reaches, as a share of the card width */
+  --lbd-dh-swoosh-height: 100%;               /* how far up it reaches, as a share of the card height */
+  --lbd-dh-swoosh-right: 0;                   /* gap from the right edge */
+  --lbd-dh-swoosh-bottom: 0;                  /* gap from the bottom edge */
+  /* Swoosh brightness (taken from the Finance header): opacity of the accent colour along each ribbon, 0 is clear and 1 is full colour.
+     The swoosh is an SVG, which cannot read variables, so these numbers are written straight into the .dh-* rules below. Change them there. */
+  --lbd-dh-min-height-phone: 0px;
+  --lbd-dh-padding-phone: 14px;
+}
+.sx h1{font-size:var(--lbd-dash-font);letter-spacing:var(--lbd-dh-letter-spacing);line-height:var(--lbd-dh-line-height)}
+.sx .welcome.surface{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:var(--lbd-dh-gap);min-height:var(--lbd-dh-min-height);padding:var(--lbd-dh-padding);background:var(--lbd-dh-bg);border:var(--lbd-dh-border);border-radius:var(--lbd-dh-radius);box-shadow:var(--lbd-dh-shadow)}
+.sx .welcome>div{padding-left:var(--lbd-dh-text-inset);border-left:var(--lbd-dh-bar-width) solid transparent}
+.sx .welcome p{color:var(--muted);margin-top:6px;font-size:14px;line-height:1.35}
+.sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;padding-top:6px}
+.sx .welcome-date .sx-icon{width:17px;height:17px}
+.sx .corner-ribbon{position:absolute;right:var(--lbd-dh-swoosh-right);bottom:var(--lbd-dh-swoosh-bottom);left:auto;width:var(--lbd-dh-swoosh-width);height:var(--lbd-dh-swoosh-height);z-index:-1;pointer-events:none}
+/* Swoosh brightness and lines, copied from the Finance header. Main ribbon (low to high): 0, .26, .65, .94. Lower fold: 0, .16, .28.
+   Seam lines (near the bend to the far end): .93, .6, .08. Sharp seam width 1.5, glow width 5, glow brightness .56. */
+.sx .dh-sweep-0,.sx .dh-sweep-1,.sx .dh-sweep-2,.sx .dh-sweep-3,.sx .dh-fold-0,.sx .dh-fold-1,.sx .dh-fold-2,.sx .dh-line-0,.sx .dh-line-1,.sx .dh-line-2{stop-color:currentColor}
+.sx .dh-sweep-0{stop-opacity:0}.sx .dh-sweep-1{stop-opacity:.26}.sx .dh-sweep-2{stop-opacity:.65}.sx .dh-sweep-3{stop-opacity:.94}
+.sx .dh-fold-0{stop-opacity:0}.sx .dh-fold-1{stop-opacity:.16}.sx .dh-fold-2{stop-opacity:.28}
+.sx .dh-line-0{stop-opacity:.93}.sx .dh-line-1{stop-opacity:.6}.sx .dh-line-2{stop-opacity:.08}
+/* These two rules deliberately have no .sx in front: the swoosh lines are drawn inside a copied SVG, and a rule that starts with .sx does not reach them. */
+.dh-seam{stroke-width:1.5}
+.dh-glow{stroke-width:5;opacity:.56}
+@media (max-width:700px){.sx .welcome.surface{min-height:var(--lbd-dh-min-height-phone);flex-wrap:wrap;padding:var(--lbd-dh-padding-phone)}}
+
+
+/* ------------------------------------------------------------------------------------------------
+   Left component 2: FUNCTION TILES (the six tiles under the dashboard header: three across, two rows)
+   Every dashboard has the same six tile grid, the same size. Only the accent colour (icon, selected
+   tile border and tint) comes from the component's own section.
+   Gap between tiles is --lbd-tile-gap. Selected tile is the one with the class "on".
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  --lbd-ft-columns: 3;                        /* tiles across */
+  --lbd-ft-rows: 2;                           /* rows of tiles */
+  --lbd-ft-height: 114px;                     /* height of one tile (desktop) */
+  --lbd-ft-columns-phone: 2;                  /* tiles across (phone) */
+  --lbd-ft-height-phone: 92px;                /* height of one tile (phone) */
+  --lbd-ft-radius: 12px;
+  --lbd-ft-font: 14px;                        /* function tile name */
+  --lbd-ft-icon: 32px;                        /* icon, long side */
+  --lbd-ft-gap: 7px;                          /* gap between the icon and the name */
+  --lbd-ft-padding: 8px 3px;
+  --lbd-ft-bg: linear-gradient(150deg,#44454a,#26272c 80%);
+  --lbd-ft-border: 1px solid #46474d;
+  --lbd-ft-shadow: 0 5px 10px #0004;
+  --lbd-ft-on-border-width: 2px;              /* selected tile border (colour is the accent) */
+  --lbd-ft-on-tint: 24%;                      /* how much accent shows at the top left of a selected tile */
+  --lbd-ft-on-tint-end: 12%;                  /* and at the bottom right */
+}
+.sx .shortcuts{display:grid;gap:var(--lbd-tile-gap);grid-template-columns:repeat(var(--lbd-ft-columns),minmax(0,1fr));grid-auto-rows:1fr}
+@media (min-width:701px){.sx .shortcuts{grid-template-rows:repeat(var(--lbd-ft-rows),var(--lbd-ft-height));height:calc(var(--lbd-ft-rows) * var(--lbd-ft-height) + (var(--lbd-ft-rows) - 1) * var(--lbd-tile-gap))}.sx .shortcuts .tile{min-height:0;overflow:hidden}}
+.sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--lbd-ft-gap);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:var(--lbd-ft-padding);font-size:var(--lbd-ft-font);text-align:center}
+.sx .tile svg{width:var(--lbd-ft-icon);height:var(--lbd-ft-icon);color:var(--accent)}
+.sx .tile:not(:disabled):hover{filter:brightness(1.12)}
+.sx .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),#44454a),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),#26272c) 80%);border:var(--lbd-ft-on-border-width) solid var(--accent);padding:7px 2px}
+.sx .tile.blank{background:linear-gradient(150deg,#3a3b40,#222328 80%)}
+.sx .tile .count{position:absolute;right:8px;top:7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:#1a0d03;font-size:12px;line-height:20px}
+.sx .tile small{font-size:11px;color:var(--muted)}
+/* Phone: two tiles across, shorter tiles, empty placeholder tiles hidden */
+@media (max-width:700px){
+  .sx .shortcuts{grid-template-columns:repeat(var(--lbd-ft-columns-phone),minmax(0,1fr))}
+  .sx .tile{min-height:var(--lbd-ft-height-phone);padding:8px 6px;text-align:center}
+  .sx .tile.blank:not(.keep){display:none}
+}
+
+/* ------------------------------------------------------------------------------------------------
+   Left component 3: QUICK LINKS (the card under the function tiles: header, then four link tiles across)
+   The header is the main header. The tiles take the accent from the component's own section.
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  --lbd-ql-columns: 4;                        /* link tiles across */
+  --lbd-ql-gap: 10px;                         /* gap between link tiles */
+  --lbd-ql-tile-ratio: 1.25;                  /* link tile width divided by height, same as the function tiles (width 125% of height) */
+  --lbd-ql-font: 13px;                        /* link tile name */
+  --lbd-ql-icon-ratio: 24.7cqw;               /* icon long side, sized so it is the same share of the tile width as on the function tiles (32 of 142.7, about 22.4%); cqw counts inside the tile padding */
+}
+.sx .quick-links{display:flex;flex-direction:column}
+.sx .quick-grid{display:grid;grid-template-columns:repeat(var(--lbd-ql-columns),minmax(0,1fr));gap:var(--lbd-ql-gap);align-content:start}
+.sx .quick-grid .tile{aspect-ratio:var(--lbd-ql-tile-ratio);min-height:0;font-size:var(--lbd-ql-font);container-type:inline-size}
+.sx .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio)}
+
+/* ##################################################################################################
+   # SECTION: MIDDLE COMPONENTS (the middle column of a dashboard, global styles read by every        #
+   # dashboard component)                                                                            #
+   ################################################################################################## */
+
+/* ------------------------------------------------------------------------------------------------
+   Middle component 4: TODAY'S FOCUS (ring with the number, then the three rows with a chevron)
+   Every dashboard has the same card. The ring fill, the first count badge and the chevron row
+   numbers take the component's accent. The numbers come from the component's own workspace tasks.
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  --lbd-tf-content-gap: clamp(10px,2.1vw,28px);   /* gap between the ring and the rows */
+  --lbd-tf-ring-size: clamp(68px,6.4vw,95px);     /* ring diameter */
+  --lbd-tf-ring-size-phone: 84px;
+  --lbd-tf-ring-track: #53545a;                   /* the unfilled part of the ring */
+  --lbd-tf-ring-hole: #232428;                    /* the dark centre of the ring */
+  --lbd-tf-ring-hole-size: 80%;                   /* centre as a share of the ring */
+  --lbd-tf-ring-number-font: clamp(20px,2.1vw,32px); /* the number in the middle of the ring */
+  --lbd-tf-row-font: 13px;                        /* Workspace Tasks, Due Today, Completed Today */
+  --lbd-tf-row-gap: 8px;                          /* gap between the number and the row name */
+  --lbd-tf-row-padding: 5px 0;
+  --lbd-tf-row-line: 1px solid #404145;           /* line between rows */
+  --lbd-tf-number-width: 20px;                    /* width of the number at the start of a row */
+  --lbd-tf-chevron: 14px;                         /* chevron, long side */
+  --lbd-tf-badge: 20px;                           /* count badge */
+  --lbd-tf-badge-bg: #777880;
+  --lbd-tf-badge-ink: #fff;
+  --lbd-tf-badge-ink-on-accent: #1a0d03;
+}
+.sx .task-content{display:flex;justify-content:center;align-items:center;gap:var(--lbd-tf-content-gap);margin-top:0}
+.sx .task-ring{width:var(--lbd-tf-ring-size);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--accent) 0 64%,var(--lbd-tf-ring-track) 64%)}
+.sx .task-ring>div{width:var(--lbd-tf-ring-hole-size);height:var(--lbd-tf-ring-hole-size);display:grid;align-content:center;justify-items:center;border-radius:50%;background:var(--lbd-tf-ring-hole)}
+.sx .task-ring strong{font-size:var(--lbd-tf-ring-number-font)}
+.sx .task-list{flex:1;min-width:0}
+.sx .task-item{display:flex;align-items:center;gap:var(--lbd-tf-row-gap);width:100%;text-align:left;padding:var(--lbd-tf-row-padding);font-size:var(--lbd-tf-row-font)}
+.sx .task-item+.task-item{border-top:var(--lbd-tf-row-line)}
+.sx .task-item .sx-icon{margin-left:auto;width:var(--lbd-tf-chevron);height:var(--lbd-tf-chevron)}
+.sx .task-count{display:grid;place-items:center;width:var(--lbd-tf-badge);height:var(--lbd-tf-badge);border-radius:50%;background:var(--lbd-tf-badge-bg);color:var(--lbd-tf-badge-ink);flex:none}
+.sx .task-item:first-child .task-count{background:var(--accent);color:var(--lbd-tf-badge-ink-on-accent)}
+.sx .task-num{min-width:var(--lbd-tf-number-width);text-align:center;color:var(--muted);flex:none}
+.sx .xfocus:nth-child(2) .task-num{color:var(--accent)}
+.sx .xfocus{padding-right:5px}
+.sx .xfocus .sx-icon{transform:rotate(90deg)}
+.sx .tasks .card-heading{justify-content:space-between}
+@media (max-width:700px){.sx .task-content{flex-wrap:wrap;gap:14px}.sx .task-ring{width:var(--lbd-tf-ring-size-phone)}}
+
+/* ------------------------------------------------------------------------------------------------
+   Middle component 5: DUE TODAY (the task list card under Today's Focus)
+   Heading is the main header. With no tasks due, the empty message shows in the accent colour,
+   centred in the card.
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  --lbd-dt-empty-font: clamp(15px,1.38vw,21px);   /* "No Tasks Due Today" */
+}
+.sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
+.sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-dt-empty-font)}
+
+/* ------------------------------------------------------------------------------------------------
+   Middle component 6: RESOURCES (the card under Due Today: header, then link rows)
+   Header is the main header. Each row is a dark rounded bar with its name and an outward arrow.
+   (The selector names .resources so it wins over the shared row rule further down the file.)
+   ------------------------------------------------------------------------------------------------ */
+:root {
+  --lbd-rs-row-bg: #41424778;
+  --lbd-rs-row-min-height: 32px;
+  --lbd-rs-row-gap: 3px;                          /* gap above each row */
+  --lbd-rs-row-padding: 5px 10px;
+  --lbd-rs-row-radius: 12px;
+}
+.sx .resources .quick-row{background:var(--lbd-rs-row-bg);min-height:var(--lbd-rs-row-min-height);margin-top:var(--lbd-rs-row-gap);padding:var(--lbd-rs-row-padding);border-radius:var(--lbd-rs-row-radius)}
+.sx .resources{display:flex;flex-direction:column}
+
+/* ##################################################################################################
+   # SECTION: HEADERS AND CARD GAPS (main header, subheader, card bottom gap: read by every component)#
+   ################################################################################################## */
+
+/* ------------------------------------------------------------------------------------------------
+   MAIN HEADER (Quick Links, Today's Focus, Resources, etc.)
+   Font 20, icon 22 long side. 15 from the top of the card to the top of the header, 10 under it,
+   15 from the last thing in the card to the bottom of the card. The icon takes the component's accent.
+   Values: --lbd-main-font, --lbd-main-icon, --lbd-main-top, --lbd-main-under, --lbd-main-bottom
+   ------------------------------------------------------------------------------------------------ */
+.sx h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
+.sx .tasks,.sx .dates,.sx .updates,.sx .quick-links,.sx .resources,.sx .supportpanel{padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
+.sx .card-heading,.sx .heading-label{display:flex;align-items:center;gap:9px}
+.sx .card-heading{justify-content:space-between;margin-bottom:var(--lbd-main-under)}
+.sx .heading-label>.sx-icon{color:var(--accent);width:var(--lbd-main-icon);height:var(--lbd-main-icon)}
+
+/* ------------------------------------------------------------------------------------------------
+   SUBHEADER (DFP Accounts, Personal Details, Emergency Contact, etc.)
+   Font 14, icon 16 long side. 12 from the inside top of the card to the top of the subheader,
+   10 under it. The icon takes the component's accent.
+   Values: --lbd-sub-font, --lbd-sub-icon, --lbd-sub-top, --lbd-sub-under
+   ------------------------------------------------------------------------------------------------ */
+.sx .xh3{margin:var(--lbd-sub-top) 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:#fff}
+.sx .xhi{width:var(--lbd-sub-icon);height:var(--lbd-sub-icon);color:var(--accent)}
+
+/* ------------------------------------------------------------------------------------------------
+   CARD BOTTOM GAP (core rule for every card, so no component sets its own)
+   Whatever header a card opens with, the gap from the last thing in the card to the bottom edge is
+   --lbd-main-bottom (15). A main header card also gets --lbd-main-top (15) at the top. A subheader
+   card gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
+   ------------------------------------------------------------------------------------------------ */
+.sx .surface:has(>.card-heading){padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
+.sx .surface:has(>.xh3:first-child){padding-bottom:var(--lbd-main-bottom)}
+
+
+/* ##################################################################################################
+   # SECTION: DASHBOARD TEMPLATE (only the Dashboard Template component reads from this section)      #
+   ################################################################################################## */
+
+:root {
+  /* Accent colour: the yellow (bumblebee) the Dashboard Template uses for its accents */
+  --dt-accent: #FFC20E;
+}
+
+.sx:where(.dt){--accent:var(--dt-accent);--ink:#f4f4f6;--muted:#b9b9bf;--line:#414247;--dark-text:#16171a;--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:138px;--btn-cancel-w:77px;--shadow:0 7px 15px #0005;font-family:var(--lbd-font-family);font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,#3c3d44,#26272d 46%,#17181c 93%);box-sizing:border-box}
+.sx:where(.dt) *{box-sizing:border-box;font-weight:400}
+.sx:where(.dt) strong,.sx:where(.dt) b{font-weight:400}
+.sx:where(.dt) button,.sx:where(.dt) input,.sx:where(.dt) select{font:inherit;color:inherit}
+.sx:where(.dt) button{cursor:pointer;border:0;background:transparent;margin:0}
+.sx:where(.dt) button:disabled{cursor:default}
+.sx:where(.dt) button:focus-visible,.sx:where(.dt) input:focus-visible,.sx:where(.dt) select:focus-visible{outline:2px solid #e06f25;outline-offset:2px}
+.sx:where(.dt) h1,.sx:where(.dt) h2,.sx:where(.dt) p{margin:0}
+.sx:where(.dt) .sxi *{vector-effect:non-scaling-stroke}
+.sx:where(.dt) .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
+.sx:where(.dt) .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.sx:where(.dt) .sx-shell{width:min(100%,1550px);padding:17px 3.6% 32px;margin-inline:auto}
+.sx:where(.dt) .surface{background:linear-gradient(145deg,#2c2d32,#1e1f23 83%);border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
+.sx:where(.dt) .light{background:linear-gradient(140deg,#f9f9f9,#ebebee);color:var(--dark-text);border-color:#dedee1}
+.sx:where(.dt) .topbar,.sx:where(.dt) .topnav{display:flex;align-items:center;background:linear-gradient(145deg,#222326,#16171a)}
+.sx:where(.dt) .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;position:relative}
+.sx:where(.dt) .topact{display:flex;align-items:center;gap:14px;flex:none}
+.sx:where(.dt) .launcher{display:grid;place-items:center;padding:5px 25px 5px 4px;border-right:1px solid #44454b}
+.sx:where(.dt) .launcher img{width:34px;height:34px;border-radius:0;display:block}
+.sx:where(.dt) .brand{font-size:clamp(18px,2.1vw,29px);white-space:nowrap;margin-right:auto;letter-spacing:-.035em}
+.sx:where(.dt) .search-form{display:flex;align-items:center;gap:9px;border:1px solid #494a50;border-radius:24px;padding:0 12px;background:#28292d;width:32%}
+.sx:where(.dt) .search-form input{border:0;background:transparent;width:100%;min-width:0;min-height:36px;font-size:14px;outline:none}
+.sx:where(.dt) .search-form input::placeholder{color:#cbcbce}
+.sx:where(.dt) .notification{position:relative;padding:6px;display:grid;place-items:center}
+.sx:where(.dt) .notification .badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:#1a0d03;font-size:11px;line-height:18px;text-align:center}
+.sx:where(.dt) .profile{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
+.sx:where(.dt) .navwrap{position:relative;margin:0 0 19px}
+.sx:where(.dt) .navalert{position:absolute;left:0;right:0;top:100%;margin-top:2px;padding:0 10px;display:flex;gap:2px;pointer-events:none}.sx:where(.dt) .navalert>div{flex:1 1 0;min-width:0;padding:0 12px}.sx:where(.dt) .navalert span{display:block;height:4px;border-radius:2px}
+.sx:where(.dt) .navwrap.narrow{width:calc((100% - 30px)*.4);margin-bottom:34px}
+.sx:where(.dt) .topnav{justify-content:space-between;gap:2px;min-height:55px;padding:7px 10px}
+.sx:where(.dt) .topnav button{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;border-radius:12px;padding:8px 0}
+.sx:where(.dt) .topnav .sx-icon{width:26px;height:26px}
+.sx:where(.dt) .topnav button:not(.selected):hover{background:#393a3f}
+.sx:where(.dt) .topnav .selected,.sx:where(.dt) .primary{background:var(--accent);color:#1a0d03}
+.sx:where(.dt) .morepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px}
+.sx:where(.dt) .morerow{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 10px;border-radius:8px;font-size:15px;text-align:left}
+.sx:where(.dt) .morerow:hover:not(:disabled){background:#393a3f}
+.sx:where(.dt) .morerow:disabled{opacity:.7}
+.sx:where(.dt) .desktop-main,.sx:where(.dt) .desktop-secondary{display:grid;gap:15px;align-items:start}
+.sx:where(.dt) .desktop-main{grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch}
+.sx:where(.dt) .desktop-main>:nth-child(1){grid-area:1/1}
+.sx:where(.dt) .desktop-main>:nth-child(2){grid-area:2/1/4/2}
+.sx:where(.dt) .desktop-main>:nth-child(3){grid-area:1/2/3/3}
+.sx:where(.dt) .desktop-main>:nth-child(4){grid-area:3/2}
+.sx:where(.dt) .desktop-main>:nth-child(5){grid-area:1/3/3/4}
+.sx:where(.dt) .desktop-main>:nth-child(6){grid-area:3/3}
+/* One locked height for the two tall cards on every dashboard, so Support, Finance and the rest are the same size. */
+.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(3),.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(5){min-height:467px;max-height:467px;overflow:hidden}
+.sx:where(.dt) .desktop-main>.column{grid-template-rows:auto 1fr}
+/* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
+.sx:where(.dt) .desktop-main>.column:has(>.welcome){grid-template-rows:auto auto auto;align-content:end}
+.sx:where(.dt) .desktop-main>.surface,.sx:where(.dt) .desktop-main>.column>.surface{height:100%}
+.sx:where(.dt) .desktop-main>.column>.quick-links{height:auto}
+.sx:where(.dt) .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
+.sx:where(.dt) .column{display:grid;gap:15px;min-width:0}
+.sx:where(.dt) .tasks,.sx:where(.dt) .dates,.sx:where(.dt) .updates,.sx:where(.dt) .quick-links,.sx:where(.dt) .resources,.sx:where(.dt) .supportpanel{padding-left:clamp(12px,1.65vw,23px);padding-right:clamp(12px,1.65vw,23px);min-width:0}
+.sx:where(.dt) .light .heading-label>.sx-icon{color:var(--dark-text)}
+.sx:where(.dt) .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:12px;display:flex;align-items:center;gap:3px}
+.sx:where(.dt) .light .text-action{color:#576800}
+.sx:where(.dt) .text-action .sx-icon{width:13px;height:13px}
+.sx:where(.dt) .xtasklist{margin-top:0}
+.sx:where(.dt) .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid #5b5c63;color:var(--accent);flex:none}
+.sx:where(.dt) .xplus svg{width:14px;height:14px}
+.sx:where(.dt) .xdnm{display:flex;align-items:center}
+.sx:where(.dt) .xdby{flex:none;margin:0 5px 0 0 !important;color:var(--muted);white-space:nowrap}
+.sx:where(.dt) .xover{color:#e5484d !important}
+.sx:where(.dt) .xtdue{margin-top:0 !important;flex:none;white-space:nowrap}
+.sx:where(.dt) .xtdue.xhd{margin-right:-5px}
+.sx:where(.dt) .xnote{margin:0;padding:8px 4px 4px 30px;font-size:12px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
+.sx:where(.dt) .xnote p{margin:0;white-space:pre-wrap}
+.sx:where(.dt) .xnote .xnh{display:block;margin:0 0 2px !important;font-size:12px !important;color:#a8ce38 !important}
+.sx:where(.dt) .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
+.sx:where(.dt) .xedt .sx-icon{width:18px;height:18px}
+.sx:where(.dt) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:#e8872b}
+.sx:where(.dt) .xph.filed{color:var(--accent)}
+.sx:where(.dt) .xpay .xptl b.xtoday{color:var(--accent)}
+.sx:where(.dt) .xhb{display:flex;align-items:center;gap:8px}
+.sx:where(.dt) .xkinds{display:flex;gap:8px;margin:0 0 10px}
+.sx:where(.dt) .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid #5b5c63;color:var(--accent);font-size:12px}
+.sx:where(.dt) .xkinds button:hover{background:var(--accent);border-color:var(--accent);color:#1b1c1f}
+.sx:where(.dt) .xplus.on{background:var(--accent);border-color:var(--accent);color:#1b1c1f}
+.sx:where(.dt) .xon{flex:none;font-size:12px;color:var(--accent);margin-right:8px}
+.sx:where(.dt) .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:32px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sx:where(.dt) .xgrip .sx-icon{width:18px;height:18px}
+.sx:where(.dt) .xtl .card-heading{margin-bottom:var(--lbd-main-under)}
+/* Add or edit task: the middle card grows down into the Resources space. A hidden spacer holds the same locked height for the top two rows so nothing else on the dashboard moves or resizes. */
+.sx:where(.dt) .desktop-main:has(.xtedit)::before{content:"";grid-area:1/2/3/3;min-height:467px;pointer-events:none}
+.sx:where(.dt) .desktop-main:has(.xtedit)>:nth-child(3){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden;contain:size}
+.sx:where(.dt) .desktop-main:has(.xtedit)>:nth-child(4){display:none}
+.sx:where(.dt) .xtedit .card-heading{margin-bottom:4px}
+.sx:where(.dt) .xtedit{display:flex;flex-direction:column;gap:8px;min-height:0;font-size:12px}
+.sx:where(.dt) .xtedit .xfield{font-size:10px;gap:3px}
+.sx:where(.dt) .xtedit .xin,.sx:where(.dt) .xtedit input,.sx:where(.dt) .xtedit textarea,.sx:where(.dt) .xtedit select{font-size:12px !important;height:32px;min-height:32px;padding:0 10px}
+.sx:where(.dt) .xtedit textarea.xin.xtxt{height:112px;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
+.sx:where(.dt) .xtedit .xdate .xdtxt{font-size:12px;left:10px}
+.sx:where(.dt) .xtedit .xdate .xdico{width:14px;height:14px;margin-top:-7px;right:10px}
+.sx:where(.dt) .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.sx:where(.dt) .xtedit .xbtn{font-size:12px}
+.sx:where(.dt) .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
+.sx:where(.dt) .xtasklist .xedit{padding:8px 0;border-top:1px solid #404145}
+.sx:where(.dt) .xtasklist .update-row strong{font-size:12px}
+.sx:where(.dt) .xtasklist .update-row small{font-size:10px}
+.sx:where(.dt) .xtasklist .note{font-size:13px;color:var(--muted)}
+.sx:where(.dt) .card-rows{margin-top:0}
+.sx:where(.dt) .date-row,.sx:where(.dt) .update-row,.sx:where(.dt) .quick-row,.sx:where(.dt) .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:14px;min-height:42px}
+.sx:where(.dt) .date-row+.date-row,.sx:where(.dt) .update-row+.update-row,.sx:where(.dt) .menu-row+.menu-row{border-top:1px solid #85858d36}
+.sx:where(.dt) .date-row{min-height:56px}
+.sx:where(.dt) .date-row>.sx-icon:last-child,.sx:where(.dt) .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
+.sx:where(.dt) .date-row small,.sx:where(.dt) .update-row small{display:block;font-size:13px;line-height:1.3;color:var(--muted);margin-top:2px}
+.sx:where(.dt) .light .date-row small,.sx:where(.dt) .light .update-row small{color:#393a3f}
+.sx:where(.dt) .date-badge{display:grid;justify-items:center;width:46px;flex:none;padding:4px;border-radius:8px;background:#0000000b}
+.sx:where(.dt) .date-badge strong{font-size:17px}
+.sx:where(.dt) .update-dot{width:10px;height:10px;flex:none;border-radius:50%;background:#777980}
+.sx:where(.dt) .update-row:first-child .update-dot{background:#a7c100}
+.sx:where(.dt) .row-copy{flex:1;min-width:0}
+.sx:where(.dt) .row-time{font-size:12px;white-space:nowrap;color:var(--muted)}
+.sx:where(.dt) .light .row-time{color:#4a4b50}
+.sx:where(.dt) .supportpanel{position:relative;overflow:hidden;isolation:isolate}
+.sx:where(.dt) .supportpanel p{font-size:14px;line-height:1.4;color:var(--muted);margin:10px 0;max-width:210px}
+.sx:where(.dt) .primary{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-tile);min-height:40px;padding:0 16px;font-size:13px}
+.sx:where(.dt) .primary:disabled{opacity:.5}
+.sx:where(.dt) .primary .sx-icon{width:15px;height:15px}
+.sx:where(.dt) .primary.xnew{width:var(--btn-w);justify-content:center;padding:0;white-space:nowrap}
+.sx:where(.dt) .pagehead{display:flex;align-items:center;gap:14px;margin:0 4px 14px}
+.sx:where(.dt) .backbtn{display:flex;align-items:center;gap:4px;height:36px;padding:0 12px 0 6px;border-radius:18px;background:#2c2d32;border:1px solid var(--line);font-size:13px}
+.sx:where(.dt) .backbtn:hover{background:#393a3f}
+.sx:where(.dt) .backbtn svg{width:18px;height:18px}
+.sx:where(.dt) .stack{display:grid;gap:12px;max-width:980px;margin:0 4px}
+.sx:where(.dt) .card{padding:14px clamp(12px,1.65vw,23px)}
+.sx:where(.dt) .note{font-size:13px;line-height:1.35;color:var(--muted)}
+.sx:where(.dt) .note.red{color:#ff8a80}
+.sx:where(.dt) .addr{font-size:15px;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere}
+.sx:where(.dt) .rowline{display:flex;gap:8px;flex-wrap:wrap}
+.sx:where(.dt) .quad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.sx:where(.dt) .quad .wide{grid-column:1 / -1}
+.sx:where(.dt) .card.insp .heading-label h2{color:#0E86FF}
+.sx:where(.dt) .quad .field{min-width:110px}
+@media (max-width:820px){.sx:where(.dt) .quad{grid-template-columns:minmax(0,1fr)}}
+.sx:where(.dt) .missing{font-size:12px;color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+.sx:where(.dt) .inp.ro.done{background-image:linear-gradient(rgba(108,154,208,0.12),rgba(108,154,208,0.12))}
+.sx:where(.dt) .inp.ro{opacity:1;color:#cfd0d6;background:#202125;font-size:15px !important}
+.sx:where(.dt) .rowline.tri{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr) minmax(0,7fr);gap:8px}
+.sx:where(.dt) .rowline.tri .field{min-width:0}
+.sx:where(.dt) .rowline.m{margin-top:10px}
+.sx:where(.dt) .field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:160px}
+.sx:where(.dt) .field span{font-size:12px;color:var(--muted)}
+.sx:where(.dt) .inp{height:40px;border-radius:var(--r-field);border:1px solid #494a50;background:#17181b;padding:0 12px;font-size:14px;min-width:0;width:100%}
+.sx:where(.dt) .inp:disabled{opacity:.6}
+.sx:where(.dt) .inp::placeholder{color:#8a8b92}
+.sx:where(.dt) .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sx:where(.dt) .chip{height:34px;border-radius:17px;padding:0 14px;background:#393a3f;font-size:13px}
+.sx:where(.dt) .chip[aria-pressed=true]{background:var(--accent);color:#1a0d03}
+.sx:where(.dt) .jobrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px}
+.sx:where(.dt) .jobrow:hover{filter:brightness(1.1)}
+.sx:where(.dt) .stagebox{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px solid #6a6b72;flex:none}
+.sx:where(.dt) .stagebox.done{background:#1E9E4E;border-color:#1E9E4E;color:#fff}
+.sx:where(.dt) .stagebox.booked{background:var(--accent);border-color:var(--accent);color:#1a0d03}
+.sx:where(.dt) .chev{width:34px;height:34px;border-radius:8px;background:#393a3f;display:grid;place-items:center;flex:none}
+.sx:where(.dt) .chev svg{width:18px;height:18px}
+.sx:where(.dt) .modalback{position:fixed;inset:0;z-index:50;background:#0b0b0cbd;display:grid;place-items:center}
+.sx:where(.dt) .modal{width:min(94%,470px);max-height:80vh;overflow:auto;background:#242529;border:1px solid #53545b;border-radius:16px;padding:21px}
+.sx:where(.dt) .modal h2{margin:0 0 12px}
+.sx:where(.dt) .modal .menu-row:hover{background:#393a40}
+.sx:where(.dt) .modalclose{float:right;font-size:26px;width:38px;height:38px;border-radius:8px}
+.sx:where(.dt) .modalclose:hover{background:#393a40}
+/* Phone layout: one column, the app footer does the navigation, every card and tile fits the width. */
+.sx:where(.dt) .xf{transition:opacity .22s ease}
+.sx:where(.dt) .xfadeout .xf,.sx:where(.dt) .xfadeout .xpane{opacity:0}
+.sx:where(.dt) .xpane{transition:opacity .22s ease}
+.sx:where(.dt) .xanim .xf,.sx:where(.dt) .xanim .xpane{animation:sxfadein .26s ease both}
+@keyframes sxfadein{from{opacity:0}to{opacity:1}}
+.sx:where(.dt) .desktop-main>.xpane{grid-area:1/2/4/4;position:relative;overflow:hidden;min-height:0;padding:0;background:none;border:0;box-shadow:none}
+.sx:where(.dt) .xscroll{position:absolute;inset:0;overflow-y:auto;padding:0 2px 2px 0;scrollbar-width:thin}
+.sx:where(.dt) .xexp,.sx:where(.dt) .xform{display:grid;gap:12px;align-content:start}
+.sx:where(.dt) .xhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
+.sx:where(.dt) .xhead small{display:block;font-size:10px;color:color-mix(in srgb,var(--accent) 45%,#fff)}
+.sx:where(.dt) .xexp>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
+.sx:where(.dt) .xclosed span,.sx:where(.dt) .xclosed small,.sx:where(.dt) .xclosed .xt,.sx:where(.dt) .xclosed .xamt{color:var(--muted)}
+.sx:where(.dt) .xslide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1)}
+.sx:where(.dt) .xslide.open{grid-template-rows:1fr}
+.sx:where(.dt) .xslide>div{overflow:hidden;min-height:0}
+.sx:where(.dt) .xempty{padding:4px clamp(12px,1.65vw,23px) 14px;font-size:13px;color:var(--muted)}
+.sx:where(.dt) .xrw{border-top:1px solid #85858d36}
+.sx:where(.dt) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
+.sx:where(.dt) .xovh{padding:14px clamp(12px,1.65vw,23px)}
+.sx:where(.dt) .xovh .card-heading{margin:0}
+.sx:where(.dt) .desktop-main:not(.xopen)>.xovw.xovt{grid-area:1/3/4/4;min-height:0;max-height:none}
+.sx:where(.dt) .xacc{flex:none;height:154px}
+.sx:where(.dt) .xaccg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:24px}
+.sx:where(.dt) .xar{display:flex;justify-content:space-between;align-items:center;min-height:0}
+.sx:where(.dt) .xar:not(:nth-child(3n)){border-bottom:1px solid var(--line)}
+.sx:where(.dt) .xar small{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:var(--mg)}
+.sx:where(.dt) .xar .xac{width:8px;height:8px;flex:none}
+.sx:where(.dt) .xar b{font-weight:400;font-size:14px;color:#fff}
+.sx:where(.dt) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
+.sx:where(.dt) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
+.sx:where(.dt) .xtasklist .xpr strong{font-size:14px;font-weight:400}
+.sx:where(.dt) .xpr b.xpa{font-weight:400;font-size:14px;font-variant-numeric:tabular-nums;margin-left:auto}
+.sx:where(.dt) .xpr.done strong,.sx:where(.dt) .xpr.done b.xpa{text-decoration:line-through;color:#85858d}
+.sx:where(.dt) .xtasklist .xpr.next strong,.sx:where(.dt) .xpr.next b.xpa{font-size:16px;color:var(--accent)}
+.sx:where(.dt) .xpay .xptl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
+.sx:where(.dt) .xpay .xptl>div{background:#41424778;border-radius:var(--r-tile);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0;min-height:60px}
+.sx:where(.dt) .xpay .xptl small{font-size:11px;color:var(--muted);white-space:nowrap}
+.sx:where(.dt) .xpay .xptl b{font-size:13px;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sx:where(.dt) .xpay .xptl>div:last-child b{text-align:center}
+.sx:where(.dt) .xpay.xpayTop{flex:none}
+.sx:where(.dt) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
+.sx:where(.dt) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:#fff;font-size:15px;cursor:pointer;min-width:0}
+.sx:where(.dt) .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.sx:where(.dt) .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
+.sx:where(.dt) .xpick span.sel{color:var(--accent)}
+.sx:where(.dt) .xpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:15px}
+.sx:where(.dt) .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px clamp(12px,1.65vw,23px) 0}
+.sx:where(.dt) .xproftabs{flex:none;display:flex;justify-content:space-between;gap:2px;padding:0 clamp(12px,1.65vw,23px);border-bottom:1px solid #ffffff1a}
+.sx:where(.dt) .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:13px;font-weight:400;color:var(--muted);cursor:pointer}
+.sx:where(.dt) .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.sx:where(.dt) .xprofbody{padding-top:14px;padding-bottom:14px}
+.sx:where(.dt) .xpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sx:where(.dt) .xpt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#41424778;border-radius:var(--r-tile);padding:11px 14px;min-width:0;min-height:56px}
+.sx:where(.dt) .xpt{grid-column:span 2}
+.sx:where(.dt) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
+.sx:where(.dt) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:11px 0;min-height:56px;box-sizing:border-box;align-items:center}
+.sx:where(.dt) .xprw:first-child{border-top:0}
+.sx:where(.dt) .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
+.sx:where(.dt) .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sx:where(.dt) .xcl small{font-size:11px;color:var(--muted)}
+.sx:where(.dt) .xcl span{font-size:14px;color:#fff;overflow-wrap:anywhere}
+.sx:where(.dt) .xcl span.none{color:var(--muted)}
+.sx:where(.dt) .xpsubtop{margin:var(--lbd-sub-top,12px) 0 var(--lbd-sub-under,10px)}
+.sx:where(.dt) .xpsub{margin:12px 0 4px;border-top:1px solid #ffffff1a;padding-top:14px}
+.sx:where(.dt) .xpflip{margin:0 0 16px;background:#41424778;border-radius:var(--r-tile);padding:12px 14px 10px}
+.sx:where(.dt) .xpflip>div{border:0 !important;padding:0 !important;margin:0 !important;height:auto !important;min-height:0 !important}
+.sx:where(.dt) .xpflip>div>span:first-child{color:#fff !important;font-size:11px !important;font-weight:400 !important}
+.sx:where(.dt) .xpflip .dfp-flip+div{color:#fff !important;opacity:1 !important}
+.sx:where(.dt) .xpsplit{grid-column:span 2;display:grid;grid-template-columns:65fr 35fr;gap:10px;min-width:0}
+.sx:where(.dt) .xpsplit .xpt{grid-column:auto}
+.sx:where(.dt) .xpt.wide{grid-column:1/-1}
+.sx:where(.dt) .xpt>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sx:where(.dt) .xpt small{font-size:11px;color:var(--muted)}
+.sx:where(.dt) .xpt span{font-size:14px;color:#fff;overflow-wrap:anywhere}
+.sx:where(.dt) .xpt span.none{color:var(--muted)}
+.sx:where(.dt) .xpt span.xover{color:#e5484d !important}
+.sx:where(.dt) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
+.sx:where(.dt) .xpact:hover{background:#ffffff14}
+.sx:where(.dt) .xexpc .xbhd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sx:where(.dt) .xexpc .xwr2{border-top:1px solid #85858d36}
+.sx:where(.dt) .xexpc .xwr2:first-child{border-top:0}
+.sx:where(.dt) .xexpc .xwh{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 0;text-align:left;border:0;background:none;color:inherit;cursor:pointer}
+.sx:where(.dt) .xexpc .xwn{display:grid;flex:1;min-width:0;font-size:15px}
+.sx:where(.dt) .xexpc .xwn small{font-size:12px;color:var(--muted)}
+.sx:where(.dt) .xexpc .xwm{font-size:13px;color:var(--muted);white-space:nowrap}
+.sx:where(.dt) .xexpc .xwm.acc{color:var(--accent)}
+.sx:where(.dt) .xexpc .xt.xcur{color:var(--accent)}
+.sx:where(.dt) .xexpc .xclh{margin-top:var(--lbd-sub-top)}
+.sx:where(.dt) .xexpc .xchev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
+.sx:where(.dt) .xexpc .xwr2.open .xchev{transform:rotate(180deg)}
+.sx:where(.dt) .xexpc .xwb{padding:0 0 4px 8px}
+.sx:where(.dt) .xexpc .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx:where(.dt) .xovw>.xform{flex:1;min-height:0}
+.sx:where(.dt) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx:where(.dt) .xchk.lock{opacity:.45}
+.sx:where(.dt) .xrc .xrhead{padding:14px 16px;flex:none}
+.sx:where(.dt) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
+.sx:where(.dt) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
+.sx:where(.dt) .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid #85858d36;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.sx:where(.dt) .xrc .xrsel .xrr{display:flex;align-items:center;gap:8px}
+.sx:where(.dt) .xrc .xrexp .xchev{transform:rotate(180deg)}
+.sx:where(.dt) .xrc .xrsel .xrd{color:var(--muted);font-size:13px}
+.sx:where(.dt) .xrc .xrexp .xrsel{border-bottom:0}
+.sx:where(.dt) .xrc .xrin>.xempty{flex:1;display:grid;place-items:center;text-align:center;padding:0 16px;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
+.sx:where(.dt) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
+.sx:where(.dt) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px 8px;display:flex;flex-direction:column;gap:6px}
+.sx:where(.dt) .xrc .xrnt{font-size:10px;gap:3px;flex:1;min-height:0;display:flex;flex-direction:column}
+.sx:where(.dt) .xrc .xrnt textarea.xin.xtxt{flex:1;min-height:0;font-size:12px !important;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
+.sx:where(.dt) .xrc .xrnt textarea.xin.xtxt:focus{border-color:#494a50}
+.sx:where(.dt) .xrc .xrnt textarea.xin.xtxt[readonly]{cursor:default}
+.sx:where(.dt) .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:clamp(15px,1.38vw,21px)}
+.sx:where(.dt) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px;margin-top:auto}
+.sx:where(.dt) .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid #85858d36}
+.sx:where(.dt) .xrc .xrstep small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sx:where(.dt) .xrc .xrstl{font-size:14px;color:var(--accent)}
+.sx:where(.dt) .xrc .xrstl.bad,.sx:where(.dt) .xrc .xrbad{color:#ff6b5a}
+.sx:where(.dt) .xrc .xdtile{width:40px;height:40px;flex:none;border-radius:var(--r-tile);background:#44454a;display:grid;place-content:center;text-align:center;line-height:1}
+.sx:where(.dt) .xrc .xdtile b{font-size:18px;font-weight:400}
+.sx:where(.dt) .xrc .xdtile small{font-size:9px;letter-spacing:.06em;color:var(--muted);margin-top:2px}
+.sx:where(.dt) .xrc{overflow:hidden;contain:size;min-height:0}
+.sx:where(.dt) .xrc>section{flex:none}
+.sx:where(.dt) .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.sx:where(.dt) .xrc .xrch .xelist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx:where(.dt) .xrc .xamt{margin-right:6px}
+.sx:where(.dt) .xrc .xrow .xicons{margin-left:6px}
+.sx:where(.dt) .xerr{font-size:12px;color:#ff6b5a;padding:0 0 8px 8px;line-height:1.3}
+.sx:where(.dt) .xerr.ok{color:var(--accent)}
+.sx:where(.dt) .xfull{grid-column:1/-1}
+.sx:where(.dt) .xdrop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 10px 0 12px;border:1px dashed #5b5c63;border-radius:var(--r-field);font-size:13px;color:var(--muted)}
+.sx:where(.dt) .xdrop.over{border-color:var(--accent)}
+.sx:where(.dt) .xdrop.bad{border-color:#ff6b5a;color:#ff6b5a}
+.sx:where(.dt) .xrfile{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid #85858d36;font-size:14px}
+.sx:where(.dt) .xrfile .xt{flex:1;min-width:0}
+/* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
+.sx:where(.dt) .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px var(--lbd-sub-bottom)}
+.sx:where(.dt) .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
+.sx:where(.dt) .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:0;padding-bottom:0}
+.sx:where(.dt) .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sx:where(.dt) .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
+.sx:where(.dt) .xtc:first-child .xtb{background:#a8ce3818}
+.sx:where(.dt) .xtb small,.sx:where(.dt) .xlv small{font-size:10px;color:var(--muted);white-space:nowrap}
+.sx:where(.dt) .xtb b{font-weight:400;font-size:14px;white-space:nowrap}
+.sx:where(.dt) .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
+.sx:where(.dt) .xlt{display:flex;flex-direction:column;gap:6px}
+.sx:where(.dt) .xer{display:flex;justify-content:space-between;align-items:center}
+.sx:where(.dt) .xer small{font-size:11px;color:var(--muted)}
+.sx:where(.dt) .xer span{font-size:14px;color:#fff}
+.sx:where(.dt) .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
+.sx:where(.dt) .xer b{font-weight:400;font-size:14px;color:var(--accent);line-height:1.1;text-align:right}
+.sx:where(.dt) .xseg{display:flex;gap:2px;height:16px}
+.sx:where(.dt) .xseg i{flex:1;border-radius:2px;background:#ffffff14}
+.sx:where(.dt) .xseg i.on{background:#a8ce38}
+.sx:where(.dt) .xrws{display:flex;flex-direction:column;gap:6px}
+.sx:where(.dt) .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
+.sx:where(.dt) .xln span{font-size:14px;color:#fff}
+.sx:where(.dt){--mg:8px}
+.sx:where(.dt) .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
+.sx:where(.dt) .xbr{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;padding-left:calc(3px + var(--mg));min-height:0}
+.sx:where(.dt) .xbr + .xbr{border-top:1px solid var(--line)}
+.sx:where(.dt) .xbr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--rc)}
+.sx:where(.dt) .xbr small{font-size:11px;color:var(--muted)}
+.sx:where(.dt) .xbr b{font-weight:400;font-size:14px;color:var(--rc)}
+.sx:where(.dt) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
+.sx:where(.dt) .xrt{display:flex;align-items:center;gap:var(--mg)}
+.sx:where(.dt) .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
+.sx:where(.dt) .xrt small{flex:1;font-size:11px;color:var(--muted)}
+.sx:where(.dt) .xrt b{font-weight:400;font-size:14px;color:#fff}
+.sx:where(.dt) .xag .xrt{flex:1}
+.sx:where(.dt) .xagb{display:flex;gap:3px;flex:1;align-items:center}
+.sx:where(.dt) .xagb i{border-radius:3px;min-width:10px;height:16px}
+.sx:where(.dt) .xagk{display:contents}
+.sx:where(.dt) .xagk div{flex:1;display:flex;align-items:center;gap:var(--mg);border-top:1px solid var(--line)}
+.sx:where(.dt) .xagk .xdt{width:8px;height:8px;border-radius:50%;flex:none}
+.sx:where(.dt) .xagk small{flex:1;font-size:11px;color:var(--muted)}
+.sx:where(.dt) .xagk b{font-weight:400;font-size:14px}
+.sx:where(.dt) .xwide{display:flex;align-items:center;gap:12px;background:#00000026;border:1px solid var(--line);border-radius:var(--r-tile);padding:8px 12px}
+.sx:where(.dt) .xwide svg{width:22px;height:22px;color:var(--accent);flex:none}
+.sx:where(.dt) .xwide b{font-weight:400;font-size:clamp(16px,1.6vw,22px);line-height:1.15}
+.sx:where(.dt) .xwide div{display:flex;flex-direction:column;min-width:0}
+.sx:where(.dt) .xwide small{font-size:10px;color:var(--muted)}
+.sx:where(.dt) .xwide .xr{margin-left:auto;text-align:right;font-size:12px;color:var(--ink)}
+.sx:where(.dt) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
+.sx:where(.dt) .xrow.done .xt{text-decoration:line-through;color:var(--muted)}
+.sx:where(.dt) .xchk{width:20px;height:20px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid #5c5d64;background:#2a2b30;color:#1a0d03}
+.sx:where(.dt) .xchk.on{background:var(--accent);border-color:var(--accent)}
+.sx:where(.dt) .xchk.lock{cursor:default}
+.sx:where(.dt) .xpay .xchk.on{background:var(--muted);border-color:var(--muted)}
+.sx:where(.dt) .xchk.xsp{visibility:hidden;border:0;background:none}
+.sx:where(.dt) .xchk.lock.on{background:var(--muted);border-color:var(--muted)}
+.sx:where(.dt) .xchk svg{width:14px;height:14px}
+.sx:where(.dt) .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
+.sx:where(.dt) .xname{display:grid;flex:1;min-width:0}
+.sx:where(.dt) .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.sx:where(.dt) .xname small{font-size:12px;color:var(--muted)}
+.sx:where(.dt) .xname small.late{color:#ff6b5a}
+.sx:where(.dt) .xamt{font-size:14px;white-space:nowrap}
+.sx:where(.dt) .xamt.miss{color:var(--accent)}
+.sx:where(.dt) .xsub{display:flex;align-items:center;gap:10px;padding:2px 0 10px 32px}
+.sx:where(.dt) .xsubtxt{display:grid;flex:1;min-width:0;font-size:13px}
+.sx:where(.dt) .xsubtxt small{font-size:12px;color:var(--muted)}
+.sx:where(.dt) .xicons,.sx:where(.dt) .xtiles{display:flex;gap:8px}
+.sx:where(.dt) .xtile{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r-tile);border:1px solid #46474d;background:linear-gradient(150deg,#44454a,#26272c 80%);box-shadow:0 5px 10px #0004}
+.sx:where(.dt) .xtile svg{width:22px;height:22px;color:var(--accent)}
+.sx:where(.dt) .xtile.go{background:var(--accent);border-color:var(--accent)}
+.sx:where(.dt) .xtile.go svg{color:#1a0d03}
+.sx:where(.dt) .xtile.bad svg{color:#ff6b5a}
+.sx:where(.dt) .xtile.sm{width:34px;height:34px;border-radius:var(--r-tile)}
+.sx:where(.dt) .xtile.sm svg{width:17px;height:17px}
+.sx:where(.dt) .xtile:disabled{opacity:.45}
+.sx:where(.dt) .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
+.sx:where(.dt) .xfield{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.sx:where(.dt) .xin{width:100%;min-height:42px;height:42px;box-sizing:border-box;border:1px solid #494a50;border-radius:var(--r-field);background:#28292d;padding:0 12px;font-size:15px;color:var(--ink);outline:none}
+.sx:where(.dt) .xin:focus{border-color:var(--accent)}
+.sx:where(.dt) .xin:focus-visible{outline:none}
+.sx:where(.dt) .xin::placeholder{color:#7c7d85;opacity:1}
+.sx:where(.dt) .xform>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
+.sx:where(.dt) .xdate{position:relative;display:block}
+.sx:where(.dt) .xdate .xin{position:relative;color:transparent;cursor:pointer}
+.sx:where(.dt) .xdate .xin::-webkit-datetime-edit{opacity:0}
+.sx:where(.dt) .xdate .xin::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sx:where(.dt) .xdate .xdtxt{position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;font-size:15px;color:var(--ink);pointer-events:none}
+.sx:where(.dt) .xdate .xdtxt.ph{color:#7c7d85}
+.sx:where(.dt) .xdate .xdico{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none}
+.sx:where(.dt) .xswitch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink);align-self:end;min-height:42px}
+.sx:where(.dt) .xsw{width:46px;height:26px;border-radius:13px;background:#53545a;position:relative;flex:none;transition:background .2s}
+.sx:where(.dt) .xsw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sx:where(.dt) .xsw.on{background:var(--accent)}
+.sx:where(.dt) .xsw.on i{left:23px}
+.sx:where(.dt) .xinline{display:flex;flex-direction:column;gap:15px;min-height:0}
+.sx:where(.dt) .xinline>.xhead{flex:none;height:58px;min-height:58px;padding-top:0;padding-bottom:0}
+.sx:where(.dt) .xinline>.xfields{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin}
+.sx:where(.dt) .xinline>.xfields>.xfield:nth-child(-n+2){grid-column:1/-1}
+.sx:where(.dt).xediting *{pointer-events:none}
+.sx:where(.dt).xediting .xinline,.sx:where(.dt).xediting .xinline *{pointer-events:auto}
+.sx:where(.dt) .xinline>.xhead,.sx:where(.dt) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
+.sx:where(.dt) .xinline .xbtn.go{background:#fff;border-color:#fff;color:#1a1b1e}
+.sx:where(.dt) .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx:where(.dt) .xinline>.xhead .heading-label{min-width:0;flex:1}
+.sx:where(.dt) .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
+.sx:where(.dt) .xbtn{width:var(--btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:40px;padding:0;border-radius:var(--r-tile);border:1px solid #5b5c63;background:transparent;color:var(--ink);font-size:13px}
+.sx:where(.dt) .xbtn.go{width:var(--btn-w);background:var(--accent);border-color:var(--accent);color:#1a0d03}
+.sx:where(.dt) .xbtn:disabled{opacity:.5}
+.sx:where(.dt) .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
+.sx:where(.dt) .xsubmit small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sx:where(.dt) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
+.sx:where(.dt) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
+.sx:where(.dt) .xbtn.xdel{width:40px;display:inline-flex;align-items:center;justify-content:center}
+.sx:where(.dt) .xbtn.xdel .sx-icon{width:18px;height:18px}
+.sx:where(.dt) .xdlgbox p{font-size:14px;color:var(--muted)}
+.sx:where(.dt) .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
+.sx:where(.dt) .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
+@media (max-width:700px){
+.sx:where(.dt) .xtl{contain:none}
+.sx:where(.dt) .desktop-main>.xpane{grid-area:auto !important;position:static;overflow:visible;order:2}
+.sx:where(.dt) .desktop-main.xopen>.quick-links{order:3}
+.sx:where(.dt) .xscroll{position:static;overflow:visible;padding:0}
+.sx:where(.dt) .xfields{grid-template-columns:minmax(0,1fr)}
+.sx:where(.dt) .sx-shell{padding:10px 12px 96px}
+.sx:where(.dt) .topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
+.sx:where(.dt) .launcher{padding:3px 12px 3px 2px}
+.sx:where(.dt) .launcher img{width:30px;height:30px}
+.sx:where(.dt) .brand{display:none}
+.sx:where(.dt) .search-form{flex:1 1 auto;width:auto;min-width:0;margin-left:0}
+.sx:where(.dt) .profile{width:34px;height:34px}
+.sx:where(.dt) .navwrap,.sx:where(.dt) .navwrap.narrow{display:none}
+.sx:where(.dt) .hdrmore{display:none}
+.sx:where(.dt) .desktop-main,.sx:where(.dt) .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
+.sx:where(.dt) .desktop-main>*{grid-area:auto !important}
+.sx:where(.dt) .desktop-main>.column{grid-template-rows:none}
+.sx:where(.dt) .desktop-main>:nth-child(3):not(.xovw),.sx:where(.dt) .desktop-main>:nth-child(5):not(.xovw){min-height:0;max-height:none;overflow:visible}
+.sx:where(.dt) .desktop-main>.surface,.sx:where(.dt) .desktop-main>.column>.surface{height:auto}
+.sx:where(.dt) .desktop-secondary{margin-top:12px}
+.sx:where(.dt) .date-row,.sx:where(.dt) .update-row{min-width:0}
+.sx:where(.dt) .row-copy{overflow-wrap:anywhere}
+.sx:where(.dt) .supportpanel p{max-width:none}
+.sx:where(.dt) .pagehead{margin:0 0 12px;flex-wrap:wrap}
+.sx:where(.dt) .stack{margin:0;max-width:none}
+.sx:where(.dt) .rowline,.sx:where(.dt) .rowline.tri{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sx:where(.dt) .field{min-width:0}
+.sx:where(.dt) .quad{grid-template-columns:minmax(0,1fr)}
+.sx:where(.dt) .jobrow{padding:12px}
+.sx:where(.dt) .morepanel{right:0;max-width:calc(100vw - 24px)}
+.sx:where(.dt) .modal{padding:16px}
+}
+
+/* Dashboard template: the template draws no styles of its own, everything comes from this file. */
+.sx:where(.dt){--accent:var(--dt-accent)}
+.sx:where(.dt) button:focus-visible,.sx:where(.dt) input:focus-visible{outline-color:var(--dt-accent)}
+.sx:where(.dt) .task-ring{background:conic-gradient(var(--accent) 0 0%,#53545a 0)}
+.sx:where(.dt) .dt-defs{position:absolute;overflow:hidden;color:var(--accent)}
+.sx:where(.dt) .topnav button[aria-label="Dashboard Template"]:not(.selected){color:var(--dt-accent)}
+
+
+/* ##################################################################################################
+   # SECTION: BUSINESS SUPPORT (the Support dashboard reads its accent from this section)             #
+   ################################################################################################## */
+
+:root {
+  /* Accent colour: the blue the Support dashboard uses for its accents */
+  --bs-accent: #0E86FF;
+}
+
