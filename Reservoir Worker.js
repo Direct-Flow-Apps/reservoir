@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w6";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w7";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8632,31 +8632,15 @@ async function todosRoutes(request, env, user, url) {
   }
   return reply(env, 405, { error: "method not allowed" });
 }
-// Finance tasks live in their own table, owned by the Finance dashboard, not in the Reservoir Task List. The first time the list is read, the Finance tasks (open, done and archived, repeats and history) are copied across from the Task List and the Finance workspace is removed from it.
+// Finance tasks live in reservoir_task_lists with component = 'Finance'. The old dept_tasks table was copied across once (finance_tasks_copy_v1) and, at Tayler's order, is dropped once here, only after that copy is recorded.
 let deptTasksReady = false;
 async function deptTasksTable(env) {
   if (deptTasksReady) return;
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dept_tasks (id TEXT PRIMARY KEY, dept TEXT NOT NULL, title TEXT NOT NULL, note TEXT, assigned_to TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, ord INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT, done_by TEXT, done_on TEXT, archived INTEGER NOT NULL DEFAULT 0)").run();
-  try { await env.DB.prepare("ALTER TABLE dept_tasks ADD COLUMN done_at TEXT").run(); } catch (e) {}
-  try { await env.DB.prepare("ALTER TABLE dept_tasks ADD COLUMN done_due TEXT").run(); } catch (e) {}
   await todosTable(env);
-  const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM dept_tasks WHERE dept = 'finance'").first();
-  if (!have || !have.n) {
-    const old = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservoir_task_lists WHERE lower(trim(ws)) = 'finance'").first();
-    if (old && old.n) {
-      await env.DB.batch([
-        env.DB.prepare("INSERT OR IGNORE INTO dept_tasks (id, dept, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived) SELECT id, 'finance', title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived FROM reservoir_task_lists WHERE lower(trim(ws)) = 'finance'"),
-        env.DB.prepare("DELETE FROM reservoir_task_lists WHERE lower(trim(ws)) = 'finance' AND id IN (SELECT id FROM dept_tasks WHERE dept = 'finance')"),
-        env.DB.prepare("DELETE FROM todo_workspaces WHERE lower(trim(name)) = 'finance'")
-      ]);
-    }
-  }
-  // Finance tasks now live in reservoir_task_lists with component = 'Finance'. Copied once; dept_tasks is left exactly as it was until it is proven.
-  if (!(await migDone(env, "finance_tasks_copy_v1"))) {
+  if (!(await migDone(env, "dept_tasks_dropped_v1")) && (await migDone(env, "finance_tasks_copy_v1"))) {
     try {
-      await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived, done_at, done_due) SELECT id, 'Finance', title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, archived, done_at, done_due FROM dept_tasks WHERE dept = 'finance'").run();
-      const c = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM dept_tasks WHERE dept = 'finance') AS a, (SELECT COUNT(*) FROM reservoir_task_lists WHERE component = 'Finance') AS b").first();
-      await migMark(env, "finance_tasks_copy_v1", `copied: dept_tasks ${c ? c.a : "?"}, reservoir_task_lists ${c ? c.b : "?"}`);
+      await env.DB.prepare("DROP TABLE IF EXISTS dept_tasks").run();
+      await migMark(env, "dept_tasks_dropped_v1", "dept_tasks dropped");
     } catch (e) { /* tried again on the next start */ }
   }
   deptTasksReady = true;
