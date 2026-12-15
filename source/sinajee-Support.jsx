@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v8
+// sinajee-Support-2026.12.15-v9
+// log sinajee-Support-2026.12.15-v9: Team Profiles: slim tabs, selector in header, tile layout, Financial tab
 // log sinajee-Support-2026.12.15-v8: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-Support-2026.12.15-v7: Finance tasks: order daily, weekly or monthly tasks, Due Today shows daily then weekly then monthly
 // log sinajee-Support-2026.12.15-v6: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
@@ -35,6 +36,7 @@ import { RSV, CHECK_HOLD_MS } from "./sinajee-Core.jsx";
 import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Archive as L_Archive, Gauge as L_Gauge } from "lucide-react";
 
 import { UserPlus as L_UserPlus, UserMinus as L_UserMinus, Handshake as L_Handshake, BookOpen as L_BookOpen, FileSignature as L_FileSignature, Trophy as L_Trophy, Megaphone as L_Megaphone } from "lucide-react";
+import { MapPin as L_MapPin, Mail as L_Mail, Phone as L_Phone } from "lucide-react";
 import { LayoutDashboard as L_Dash, Hourglass as L_Hg, Wallet as L_Wl, CircleDollarSign as L_Banknote, Users as L_Users, Landmark as L_Landmark } from "lucide-react";
 
 const SX_PATHS = {"cogs": "<path d=\"M14.14 9.81L15.37 10.74L14.73 12.27L13.21 12.06L12.06 13.21L12.27 14.73L10.74 15.37L9.81 14.14L8.19 14.14L7.26 15.37L5.73 14.73L5.94 13.21L4.79 12.06L3.27 12.27L2.63 10.74L3.86 9.81L3.86 8.19L2.63 7.26L3.27 5.73L4.79 5.94L5.94 4.79L5.73 3.27L7.26 2.63L8.19 3.86L9.81 3.86L10.74 2.63L12.27 3.27L12.06 4.79L13.21 5.94L14.73 5.73L15.37 7.26L14.14 8.19Z\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"M20.62 16.09L21.74 16.43L21.74 17.97L20.62 18.31L19.88 19.61L20.13 20.74L18.80 21.51L17.95 20.72L16.45 20.72L15.60 21.51L14.27 20.74L14.52 19.61L13.78 18.31L12.66 17.97L12.66 16.43L13.78 16.09L14.52 14.79L14.27 13.66L15.60 12.89L16.45 13.68L17.95 13.68L18.80 12.89L20.13 13.66L19.88 14.79Z\"/><circle cx=\"17.2\" cy=\"17.2\" r=\"1.3\"/>", "headset": "<path d=\"M4 14v-2a8 8 0 0 1 16 0v2\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><path d=\"M19 20c0 1.5-1.5 2-4 2h-2\"/>", "more": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
@@ -311,13 +313,27 @@ const SX_CSS = `
 .sx .xpay .xptl b{font-size:13px;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sx .xpay .xptl>div:last-child b{text-align:center}
 .sx .xpay.xpayTop{flex:none}
-.sx .xprofs{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:15px}
-.sx .xprof.xtl{contain:none;overflow:visible}
-.sx .xprof{flex:none;padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom);display:flex;flex-direction:column;gap:0}
-.sx .xprow{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;border-top:1px solid #ffffff14;min-width:0}
-.sx .xprow small{font-size:12px;color:var(--muted);white-space:nowrap}
-.sx .xprow span{font-size:13px;color:#fff;text-align:right;min-width:0;overflow-wrap:anywhere}
-.sx .xprow span.xover{color:#e5484d !important}
+.sx .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
+.sx .xpick{position:relative;display:flex;align-items:center;gap:6px;color:#fff;font-size:15px;cursor:pointer;min-width:0}
+.sx .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.sx .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
+.sx .xpick span.sel{color:var(--accent)}
+.sx .xpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:15px}
+.sx .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px clamp(12px,1.65vw,23px) 0}
+.sx .xproftabs{flex:none;display:flex;justify-content:space-between;gap:2px;padding:0 clamp(12px,1.65vw,23px);border-bottom:1px solid #ffffff1a}
+.sx .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:13px;font-weight:400;color:var(--muted);cursor:pointer}
+.sx .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.sx .xprofbody{padding-top:14px;padding-bottom:14px}
+.sx .xpgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sx .xpt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#41424778;border-radius:var(--r-tile);padding:11px 14px;min-width:0;min-height:56px}
+.sx .xpt.wide{grid-column:1/-1}
+.sx .xpt>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sx .xpt small{font-size:11px;color:var(--muted)}
+.sx .xpt span{font-size:14px;color:#fff;overflow-wrap:anywhere}
+.sx .xpt span.none{color:var(--muted)}
+.sx .xpt span.xover{color:#e5484d !important}
+.sx .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
+.sx .xpact:hover{background:#ffffff14}
 .sx .xexpc .xbhd{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sx .xexpc .xwr2{border-top:1px solid #85858d36}
 .sx .xexpc .xwr2:first-child{border-top:0}
@@ -641,6 +657,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const [profOn, setProfOn] = useState(false);
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
+  const [profTab, setProfTab] = useState(0);
   const [profPay, setProfPay] = useState(null);
   useEffect(() => {
     if (!cult || !profOn || profPeople) return void 0;
@@ -1105,32 +1122,47 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const profWho = profList.find((x) => (x.id || x.name) === profSel) || null;
   const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
-  const prow = (l, v, over) => jsxs("div", { className: "xprow", children: [jsx("small", { children: l }), jsx("span", { className: over ? "xover" : void 0, children: v || "Not Recorded" })] }, l);
+  const pAct = (kind, v) => !v ? null : jsx("a", { className: "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? L_MapPin : kind === "call" ? L_Phone : L_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
+  const prow = (l, v, over, kind, wide) => jsxs("div", { className: "xpt" + (wide ? " wide" : ""), children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || "Not Recorded" })] }), kind ? pAct(kind, v) : null] }, l);
+  const pgrid = (k, items) => jsx("div", { className: "xpgrid", children: items }, k);
+  const mask = (v) => { const t = String(v || "").replace(/\s/g, ""); return t ? "\u2022\u2022\u2022\u2022 " + t.slice(-3) : ""; };
   const pExpiry = (iso) => iso ? { v: pdmy(iso), over: iso < tdy } : { v: "" };
   const profLic = profSeed ? [["White Card", profSeed.whiteCard && "On file"], ["Working With Children", profSeed.wwccExpiry, 1], ["First Aid", profSeed.firstAidExpiry, 1], ["CPR", profSeed.cprExpiry, 1], ["Driver Licence", profSeed.driverExpiry, 1], ["Truck Licence", profSeed.truckExpiry, 1], ["Forklift Licence", profSeed.forkliftExpiry, 1], ["Excavator Licence", profSeed.excavatorExpiry, 1], ["Plumbing Registration", profSeed.plumbRegExpiry, 1], ...(profSeed.training || []).filter((t) => t.name).map((t) => [t.name, t.expiry, 1])].filter((r) => r[1]) : [];
   const pm = (n) => n == null ? "" : "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const phrs = (n) => n == null ? "" : `${Math.round(Number(n) * 100) / 100} hours`;
   const pp = profPay && profPay.found ? profPay : null;
-  const profStack = !profWho ? jsx("h2", { className: "xempty", children: "Choose A Team Member" }) : jsxs("div", { className: "xprofs", children: [
-    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Personal Details", children: [xh(L_Users, "Personal Details"),
-      prow("Date Of Birth", profWho.dob ? `${pdmy(profWho.dob)}, age ${ageFrom(profWho.dob)}` : ""), prow("Address", profWho.address), prow("Mobile", profWho.mobile), prow("Work Email", profWho.email), prow("Personal Email", profWho.personalEmail),
-      prow("Emergency Contact", profWho.emName), prow("Relationship", profWho.emRelationship), prow("Emergency Phone", profWho.emMobile), prow("Emergency Email", profWho.emEmail)] }),
-    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Employment", children: [xh(L_FileSignature, "Employment"),
-      prow("Job Title", profWho.title), prow("Start Date", pdmy(profWho.commenced)), prow("Time With DFP", profWho.commenced ? tenureText(profWho.commenced) : ""), prow("Employment", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : ""), prow("Classification", pp && pp.classification)] }),
-    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Licences, Tickets and Training", children: [xh(L_ClipboardCheck, "Licences, Tickets and Training"),
-      profLic.length ? profLic.map(([l, v, d]) => d ? prow(l, pdmy(v) + (v < tdy ? ", expired" : ""), v < tdy) : prow(l, v)) : jsx("div", { className: "xprow", children: jsx("small", { children: "Nothing Recorded" }) })] }),
-    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Pay and Leave", children: [xh(L_Banknote, "Pay and Leave"),
-      profPay == null ? jsx("div", { className: "xprow", children: jsx("small", { children: "Loading" }) }) : !pp ? jsx("div", { className: "xprow", children: jsx("small", { children: "No Pay Details Saved Yet" }) }) : [
-        prow("Annual Salary", pm(pp.annualSalary)), prow("Ordinary Rate", pp.rates && pp.rates.ordinary != null ? pm(pp.rates.ordinary) + " an hour" : ""), prow("Hours A Week", pp.weekHours != null ? String(pp.weekHours) : ""), prow("Super", pp.superPct != null ? pp.superPct + " percent" : ""),
-        prow("Annual Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.annualHours) : "No Leave"), prow("Personal Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.personalHours) : "No Leave")]] })
-  ] });
+  const W = profWho || {};
+  const psup = pp && pp.superMemberships && pp.superMemberships[0];
+  const profTabs = [["Personal", [
+      xh(L_Users, "Personal Details"),
+      pgrid("p1", [prow("Date Of Birth", W.dob ? `${pdmy(W.dob)}, age ${ageFrom(W.dob)}` : ""), prow("Mobile", W.mobile, 0, "call"), prow("Address", W.address, 0, "map", 1), prow("Work Email", W.email, 0, "mail"), prow("Personal Email", W.personalEmail, 0, "mail")]),
+      xh(L_Phone, "Emergency Contact"),
+      pgrid("p2", [prow("Name", W.emName), prow("Relationship", W.emRelationship), prow("Phone", W.emMobile, 0, "call"), prow("Email", W.emEmail, 0, "mail")])]],
+    ["Employment", [
+      xh(L_FileSignature, "Employment"),
+      pgrid("e1", [prow("Job Title", W.title), prow("Start Date", pdmy(W.commenced)), prow("Time With DFP", W.commenced ? tenureText(W.commenced) : "", 0, 0, 1), prow("Employment", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : ""), prow("Classification", pp && pp.classification)])]],
+    ["Licences", [
+      xh(L_ClipboardCheck, "Licences, Tickets and Training"),
+      profLic.length ? pgrid("l1", profLic.map(([l, v, d]) => d ? prow(l, pdmy(v) + (v < tdy ? ", expired" : ""), v < tdy) : prow(l, v))) : pgrid("l0", [prow("Licences", "", 0, 0, 1)])]],
+    ["Financial", [
+      xh(L_Landmark, "Bank Details"),
+      pgrid("f1", [prow("Account Name", W.accountName, 0, 0, 1), prow("BSB", W.bsb), prow("Account Number", mask(W.accountNumber))]),
+      xh(L_Coins, "Superannuation"),
+      profPay == null ? pgrid("f0", [prow("Super Fund", "Loading", 0, 0, 1)]) : pgrid("f2", [prow("Super Fund", psup && psup.fundName, 0, 0, 1), prow("Member Number", mask(psup && psup.memberNumber)), prow("USI", psup && psup.usi), prow("Super Rate", pp && pp.superPct != null ? pp.superPct + " percent" : "")])]],
+    ["Pay and Leave", [
+      xh(L_Banknote, "Pay and Leave"),
+      profPay == null ? pgrid("y0", [prow("Pay", "Loading", 0, 0, 1)]) : !pp ? pgrid("y0", [prow("Pay", "No Pay Details Saved Yet", 0, 0, 1)]) : pgrid("y1", [
+        prow("Annual Salary", pm(pp.annualSalary)), prow("Ordinary Rate", pp.rates && pp.rates.ordinary != null ? pm(pp.rates.ordinary) + " an hour" : ""), prow("Hours A Week", pp.weekHours != null ? String(pp.weekHours) : ""),
+        prow("Annual Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.annualHours) : "No Leave"), prow("Personal Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.personalHours) : "No Leave")])]]];
   const profCard = jsxs("div", { className: "dates xf xovw xovt", children: [
-    jsx("section", { className: "surface xovh", "aria-label": "Team Profiles", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Team Profiles" }) })] }) }) }),
-    jsxs("section", { className: "updates surface xtl xpay xpayTop", "aria-label": "Team Member", children: [
-      xh(L_Users, "Team Member"),
-      jsxs("select", { className: "xin", "aria-label": "Team member", value: profSel, onChange: (e) => setProfSel(e.target.value), children: [jsx("option", { value: "", children: profPeople == null ? "Loading" : "Select Team Member" }), ...profList.map((x) => jsx("option", { value: x.id || x.name, children: preferredFull(x.name) }, x.id || x.name))] })
-    ] }),
-    profStack
+    jsx("section", { className: "surface xovh", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(L_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Team Profiles" }) })] }),
+      jsxs("label", { className: "xpick", children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow"),
+        jsxs("select", { "aria-label": "Select team member", value: profSel, onChange: (e) => setProfSel(e.target.value), children: [jsx("option", { value: "", children: "Select Team Member" }), ...profList.map((x) => jsx("option", { value: x.id || x.name, children: preferredFull(x.name) }, x.id || x.name))] })] })
+    ] }) }),
+    jsxs("section", { className: "updates surface xtl xprofone", "aria-label": "Team Member", children: [
+      jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
+      jsx("div", { className: "xprofbody xprofgap", children: profWho ? profTabs[profTab][1] : jsx("h2", { className: "xempty", children: "Choose A Team Member" }) })
+    ] })
   ] });
   const finStats = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Finance Overview" }) })] }) }) }),
