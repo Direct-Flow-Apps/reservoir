@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v6
+// sinajee-Support-2026.12.15-v7
+// log sinajee-Support-2026.12.15-v7: Finance tasks: order daily, weekly or monthly tasks, Due Today shows daily then weekly then monthly
 // log sinajee-Support-2026.12.15-v6: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-Support-2026.12.15-v5: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
 // log sinajee-Support-2026.12.15-v4: Receipts: Pending Requests, Processed button, decline note, history eye only, empty state
@@ -173,6 +174,9 @@ const SX_CSS = `
 .sx .xph.filed{color:var(--accent)}
 .sx .xpay .xptl b.xtoday{color:var(--accent)}
 .sx .xhb{display:flex;align-items:center;gap:8px}
+.sx .xkinds{display:flex;gap:8px;margin:0 0 10px}
+.sx .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid #5b5c63;color:var(--accent);font-size:12px}
+.sx .xkinds button:hover{background:var(--accent);border-color:var(--accent);color:#1b1c1f}
 .sx .xplus.on{background:var(--accent);border-color:var(--accent);color:#1b1c1f}
 .sx .xon{flex:none;font-size:12px;color:var(--accent);margin-right:8px}
 .sx .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:32px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -625,7 +629,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   };
   const [focus, setFocus] = useState("today");
   const [taskAdd, setTaskAdd] = useState(false);
-  const [dailyOnly, setDailyOnly] = useState(false);
+  const [orderKind, setOrderKind] = useState("");
+  const [kindMenu, setKindMenu] = useState(false);
   const [dragO, setDragO] = useState(null);
   const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
   const [editOrig, setEditOrig] = useState(null);
@@ -872,10 +877,11 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
   const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
   const isDaily = (t) => !!(t.repeat && t.repeat.type === "daily");
+  const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
   const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
-  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (isDaily(y) - isDaily(x)) || (isDaily(x) && isDaily(y) ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
   const fTotal = fOpen.slice().sort(byTitle);
-  const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === "daily")).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
+  const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); setTickHold((l) => l.includes(t.id) ? l : [...l, t.id]); setTimeout(() => setTickHold((l) => l.filter((x) => x !== t.id)), CHECK_HOLD_MS); fApi.onToggle(t.id); };
   const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
   const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.doneOn === tdy));
@@ -939,8 +945,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       jsx("div", { className: "task-list", children: [[2, "Due Today"], [1, "Due This Week"]].map(([n, l]) => rowBtn(l, [jsx("span", { className: "task-count", children: n }, "c"), jsx("span", { children: l }, "l"), sxIcon("arrow")], "task-item")) })
     ] })
   ] });
-  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : dailyOnly ? dailyList : fTotal) : [];
-  const dailyView = !!fTasks && dailyOnly && focus === "all";
+  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : orderKind ? dailyList : fTotal) : [];
+  const dailyView = !!fTasks && !!orderKind && focus === "all";
   const dragStart = (e, t, idx) => {
     e.preventDefault();
     const box = e.currentTarget.closest(".xtasklist");
@@ -979,9 +985,10 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     ? jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
-        jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : `${fApi.group} Tasks` }) })] }),
-        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (dailyOnly ? " on" : ""), "aria-label": "Show daily tasks only", "aria-pressed": dailyOnly, onClick: () => { setDragO(null); setDailyOnly((v) => !v); }, children: jsx(L_Filter, { strokeWidth: 1.4 }) })] }) : null
+        jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(L_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (orderKind || kindMenu ? " on" : ""), "aria-label": "Put daily, weekly or monthly tasks in order", "aria-pressed": !!orderKind, onClick: () => { setDragO(null); if (orderKind) { setOrderKind(""); setKindMenu(false); } else setKindMenu((v) => !v); }, children: jsx(L_Filter, { strokeWidth: 1.4 }) })] }) : null
       ] }),
+      kindMenu && !orderKind && !editId && !taskAdd ? jsx("div", { className: "xkinds", role: "group", "aria-label": "Choose which tasks to put in order", children: [["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, l]) => jsx("button", { type: "button", key: k, onClick: () => { setOrderKind(k); setKindMenu(false); }, children: l })) }) : null,
       editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "update-row xtask", ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(L_Check, { strokeWidth: 2 }) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(L_Check, { strokeWidth: 2 }) }) : null,
         focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
