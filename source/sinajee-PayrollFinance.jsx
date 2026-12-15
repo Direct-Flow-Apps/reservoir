@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.15-v5
+// sinajee-PayrollFinance-2026.12.15-v6
+// log sinajee-PayrollFinance-2026.12.15-v6: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-PayrollFinance-2026.12.15-v5: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-PayrollFinance-2026.12.15-v4: Receipts: delete works from the Pending Requests card
 // log sinajee-PayrollFinance-2026.12.15-v3: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
@@ -130,6 +131,7 @@ function PayslipList({ onBack, onReport, onOpen, jobTitle }) {
   });
   const picked = fySel && (state.fyStats || []).find((f) => f.fy === fySel);
   if (picked) return jsx(FinancialYearStats, { f: picked, onBack: () => setFySel(null) });
+  const range = (s) => `${fmtDMY(s.start)} to ${fmtDMY(s.end)}`;
   const body = { display: "flex", flexDirection: "column", gap: RXD_GAP };
   const slipRow = (s, i) => s.fyCard ? jsx(RxDFRow, { first: i === 0, label: "Financial Year", value: s.fyCard.closed ? s.fyCard.label : `${s.fyCard.label}, So Far`, onOpen: () => setFySel(s.fyCard.fy) }, `fy${s.fyCard.fy}`) : jsx(RxDFRow, { first: i === 0, label: `${s.filed === false ? "Due" : "Paid"} ${fmtDMY(s.paid)}`, value: `Total Pay ${s.net === null || s.net === void 0 ? NOT_RECORDED : fmtMoney(s.net)}`, note: range(s), onOpen: () => setOpenSlip(s.id) }, s.id);
   const today0 = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();

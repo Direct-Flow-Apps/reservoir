@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.15-v7
+// sinajee-Support-2026.12.15-v8
+// log sinajee-Support-2026.12.15-v8: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-Support-2026.12.15-v7: Finance tasks: order daily, weekly or monthly tasks, Due Today shows daily then weekly then monthly
 // log sinajee-Support-2026.12.15-v6: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-Support-2026.12.15-v5: Receipts: note box, disabled buttons while sending, Reimbursement Complete, decline reason in history, chevron
@@ -29,7 +30,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, DEPT_ALERT, navAccentColour } from "./sinajee-Core.jsx";
+import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, normName, ageFrom, tenureText, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, DEPT_ALERT, navAccentColour } from "./sinajee-Core.jsx";
 import { RSV, CHECK_HOLD_MS } from "./sinajee-Core.jsx";
 import { Plus as L_Plus, Check as L_Check, FolderPlus as L_FolderPlus, Droplets as L_Droplets, ClipboardCheck as L_ClipboardCheck, ChevronLeft as L_ChevronLeft, Clock as L_Clock, Coins as L_Coins, FileText as L_FileText, CalendarDays as L_CalendarDays, Receipt as L_Receipt, FileMinus as L_FileMinus, CalendarCheck as L_CalendarCheck, Wallet as L_Wallet, Archive as L_Archive, Gauge as L_Gauge } from "lucide-react";
 
@@ -310,6 +311,13 @@ const SX_CSS = `
 .sx .xpay .xptl b{font-size:13px;font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sx .xpay .xptl>div:last-child b{text-align:center}
 .sx .xpay.xpayTop{flex:none}
+.sx .xprofs{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:15px}
+.sx .xprof.xtl{contain:none;overflow:visible}
+.sx .xprof{flex:none;padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom);display:flex;flex-direction:column;gap:0}
+.sx .xprow{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;border-top:1px solid #ffffff14;min-width:0}
+.sx .xprow small{font-size:12px;color:var(--muted);white-space:nowrap}
+.sx .xprow span{font-size:13px;color:#fff;text-align:right;min-width:0;overflow-wrap:anywhere}
+.sx .xprow span.xover{color:#e5484d !important}
 .sx .xexpc .xbhd{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sx .xexpc .xwr2{border-top:1px solid #85858d36}
 .sx .xexpc .xwr2:first-child{border-top:0}
@@ -597,7 +605,7 @@ const PAYROLL_TILE = ["payroll", "Payroll", L_Banknote, "This Week"];
 const PAYFIN_TILES = [["expenses", "Expenses", L_Wallet, "Weekly"], ["financereceipts", "Receipts", L_Receipt, "To Check"], ["financeeom", "End Of Month", L_CalendarCheck, "Month End"]];
 
 // One screen, two departments: Support (the default) and Payroll and Finance (dept "payfin"), which share the same new look.
-function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, receiptsApi, focusApi }) {
+function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expensesApi, receiptsApi, focusApi, profilesApi }) {
   const payfin = dept === "payfin";
   const cult = dept === "culture";
   const [fin, setFin] = useState(null);
@@ -630,6 +638,24 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const [focus, setFocus] = useState("today");
   const [taskAdd, setTaskAdd] = useState(false);
   const [orderKind, setOrderKind] = useState("");
+  const [profOn, setProfOn] = useState(false);
+  const [profPeople, setProfPeople] = useState(null);
+  const [profSel, setProfSel] = useState("");
+  const [profPay, setProfPay] = useState(null);
+  useEffect(() => {
+    if (!cult || !profOn || profPeople) return void 0;
+    let live = true;
+    profileApi("/api/xero/staff").then((j) => { if (live) setProfPeople(j && Array.isArray(j.employees) ? j.employees : []); }).catch(() => { if (live) setProfPeople([]); });
+    return () => { live = false; };
+  }, [cult, profOn]);
+  useEffect(() => {
+    const who = (profPeople || []).find((x) => (x.id || x.name) === profSel);
+    if (!cult || !who || !who.id) { setProfPay(null); return void 0; }
+    let live = true;
+    setProfPay(null);
+    profileApi("/api/xero/staffpay?id=" + encodeURIComponent(who.id)).then((j) => { if (live) setProfPay(j && j.found ? j : { found: false }); }).catch(() => { if (live) setProfPay({ found: false }); });
+    return () => { live = false; };
+  }, [cult, profSel, profPeople]);
   const [kindMenu, setKindMenu] = useState(false);
   const [dragO, setDragO] = useState(null);
   const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
@@ -860,7 +886,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const tiles = [["New Projects", L_FolderPlus, 1, "To Load", "newprojects"], ["Recycled Water", L_Droplets, jobs ? open : 0, "Open", "recycled"], ["Book Water Meter", L_Meter, 0, "Coming Soon", "watermeter"], ["Compliance Certificates", L_ClipboardCheck, 0, "To Issue", "certs"], ["Daily Tasks", L_Tasks, 0, "To Do", "tasks"]];
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: payfin && (v === "payroll" ? payOn && pane === "home" : v === "expenses" && expensesApi ? expOn && pane === "home" : v === "financereceipts" && receiptsApi ? rcpOn && pane === "home" : v === "home" ? pane === "home" && !payOn && !expOn && !rcpOn : pane === v) ? "tile on" : "tile", onClick: v === "watermeter" ? void 0 : () => payfin ? (v === "payroll" ? (setExpOn(false), setRcpOn(false), setPayOn(true), goPane("home")) : v === "expenses" && expensesApi ? (setPayOn(false), setRcpOn(false), setExpOn(true), goPane("home")) : v === "financereceipts" && receiptsApi ? (setPayOn(false), setExpOn(false), setRcpOn(true), goPane("home")) : (setPayOn(false), setExpOn(false), setRcpOn(false), v === "home" ? goPane("home") : expensesApi ? goPane(v) : onTile && onTile(v))) : goSupport(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": payfin && (v === "payroll" ? payOn && pane === "home" : v === "expenses" && expensesApi ? expOn && pane === "home" : v === "financereceipts" && receiptsApi ? rcpOn && pane === "home" : v === "home" ? pane === "home" && !payOn && !expOn && !rcpOn : pane === v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label }), ] }, label);
   const CULT_TILES = [["home", "Dashboard", L_Dash, false, true], ["staff", "Team Profiles", L_Users], ["performance", "Performance", L_Handshake, true], ["teamcontracts", "Onboarding", L_UserPlus], ["offboarding", "Offboarding", L_UserMinus, true], ["policyadmin", "Policies", L_FileText]];
-  const cultTile = ([v, label, Icon, off, on]) => { const n = counts && counts[v] || 0; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", disabled: !!off, onClick: off || on ? void 0 : () => onTile && onTile(v), "aria-label": n > 0 ? `${label}, ${n} waiting` : label, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, v); };
+  const cultTile = ([v, label, Icon, off]) => { const n = counts && counts[v] || 0; const isOn = v === "home" ? !profOn : v === "staff" ? profOn : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", disabled: !!off, "aria-current": isOn ? "page" : void 0, onClick: off ? void 0 : v === "home" ? () => setProfOn(false) : v === "staff" ? () => setProfOn(true) : () => onTile && onTile(v), "aria-label": n > 0 ? `${label}, ${n} waiting` : label, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, v); };
   const CULT_CHANGES = [["teambank", "Account"], ["teamsuper", "Super"], ["teamprofile", "Profile"]];
   const cultChanges = jsxs("section", { className: "quick-links surface", "aria-label": "Team Changes", children: [
     jsx("div", { className: "card-heading", children: heading("Team Changes", jsx(L_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
@@ -1075,6 +1101,37 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       ] }),
     ] })
   ] });
+  const profList = (profPeople || []).filter((x) => !x.status || x.status === "ACTIVE");
+  const profWho = profList.find((x) => (x.id || x.name) === profSel) || null;
+  const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
+  const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
+  const prow = (l, v, over) => jsxs("div", { className: "xprow", children: [jsx("small", { children: l }), jsx("span", { className: over ? "xover" : void 0, children: v || "Not Recorded" })] }, l);
+  const pExpiry = (iso) => iso ? { v: pdmy(iso), over: iso < tdy } : { v: "" };
+  const profLic = profSeed ? [["White Card", profSeed.whiteCard && "On file"], ["Working With Children", profSeed.wwccExpiry, 1], ["First Aid", profSeed.firstAidExpiry, 1], ["CPR", profSeed.cprExpiry, 1], ["Driver Licence", profSeed.driverExpiry, 1], ["Truck Licence", profSeed.truckExpiry, 1], ["Forklift Licence", profSeed.forkliftExpiry, 1], ["Excavator Licence", profSeed.excavatorExpiry, 1], ["Plumbing Registration", profSeed.plumbRegExpiry, 1], ...(profSeed.training || []).filter((t) => t.name).map((t) => [t.name, t.expiry, 1])].filter((r) => r[1]) : [];
+  const pm = (n) => n == null ? "" : "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const phrs = (n) => n == null ? "" : `${Math.round(Number(n) * 100) / 100} hours`;
+  const pp = profPay && profPay.found ? profPay : null;
+  const profStack = !profWho ? jsx("h2", { className: "xempty", children: "Choose A Team Member" }) : jsxs("div", { className: "xprofs", children: [
+    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Personal Details", children: [xh(L_Users, "Personal Details"),
+      prow("Date Of Birth", profWho.dob ? `${pdmy(profWho.dob)}, age ${ageFrom(profWho.dob)}` : ""), prow("Address", profWho.address), prow("Mobile", profWho.mobile), prow("Work Email", profWho.email), prow("Personal Email", profWho.personalEmail),
+      prow("Emergency Contact", profWho.emName), prow("Relationship", profWho.emRelationship), prow("Emergency Phone", profWho.emMobile), prow("Emergency Email", profWho.emEmail)] }),
+    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Employment", children: [xh(L_FileSignature, "Employment"),
+      prow("Job Title", profWho.title), prow("Start Date", pdmy(profWho.commenced)), prow("Time With DFP", profWho.commenced ? tenureText(profWho.commenced) : ""), prow("Employment", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : ""), prow("Classification", pp && pp.classification)] }),
+    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Licences, Tickets and Training", children: [xh(L_ClipboardCheck, "Licences, Tickets and Training"),
+      profLic.length ? profLic.map(([l, v, d]) => d ? prow(l, pdmy(v) + (v < tdy ? ", expired" : ""), v < tdy) : prow(l, v)) : jsx("div", { className: "xprow", children: jsx("small", { children: "Nothing Recorded" }) })] }),
+    jsxs("section", { className: "updates surface xtl xprof", "aria-label": "Pay and Leave", children: [xh(L_Banknote, "Pay and Leave"),
+      profPay == null ? jsx("div", { className: "xprow", children: jsx("small", { children: "Loading" }) }) : !pp ? jsx("div", { className: "xprow", children: jsx("small", { children: "No Pay Details Saved Yet" }) }) : [
+        prow("Annual Salary", pm(pp.annualSalary)), prow("Ordinary Rate", pp.rates && pp.rates.ordinary != null ? pm(pp.rates.ordinary) + " an hour" : ""), prow("Hours A Week", pp.weekHours != null ? String(pp.weekHours) : ""), prow("Super", pp.superPct != null ? pp.superPct + " percent" : ""),
+        prow("Annual Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.annualHours) : "No Leave"), prow("Personal Leave", pp.leave && pp.leave.hasLeave ? phrs(pp.leave.personalHours) : "No Leave")]] })
+  ] });
+  const profCard = jsxs("div", { className: "dates xf xovw xovt", children: [
+    jsx("section", { className: "surface xovh", "aria-label": "Team Profiles", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Team Profiles" }) })] }) }) }),
+    jsxs("section", { className: "updates surface xtl xpay xpayTop", "aria-label": "Team Member", children: [
+      xh(L_Users, "Team Member"),
+      jsxs("select", { className: "xin", "aria-label": "Team member", value: profSel, onChange: (e) => setProfSel(e.target.value), children: [jsx("option", { value: "", children: profPeople == null ? "Loading" : "Select Team Member" }), ...profList.map((x) => jsx("option", { value: x.id || x.name, children: preferredFull(x.name) }, x.id || x.name))] })
+    ] }),
+    profStack
+  ] });
   const finStats = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Finance Overview" }) })] }) }) }),
     accCard,
@@ -1088,8 +1145,8 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
       ...(payfin && shown !== "home" ? [jsx("section", { className: "xpane surface", "aria-label": (PAYFIN_TILES.find((t) => t[0] === shown) || [0, "Finance"])[1], children: jsx("div", { className: "xscroll", children: (() => { const pt = PAYFIN_TILES.find((t) => t[0] === shown); return jsx("div", { className: "xexp", children: jsxs("section", { className: "surface xhead", children: [jsxs("div", { className: "heading-label", children: [pt ? jsx(pt[2], { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsxs("div", { children: [jsx("h2", { children: pt ? pt[1] : "Finance" }), jsx("small", { children: "Not In The New Dress Yet" })] })] }), jsxs("button", { type: "button", className: "text-action", onClick: () => onTile && onTile(shown), children: ["Open Current Screen ", sxIcon("arrow")] })] }) }); })() }) }, "xpane")] : [
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
         resources,
-        payfin ? (payOn ? payCard : expOn && expensesApi && RSV.SxExpenses ? jsx(RSV.SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi && RSV.SxReceipts ? jsx(RSV.SxReceipts, { ...receiptsApi }) : finStats) : keyDates,
-        payfin ? null : help
+        payfin ? (payOn ? payCard : expOn && expensesApi && RSV.SxExpenses ? jsx(RSV.SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi && RSV.SxReceipts ? jsx(RSV.SxReceipts, { ...receiptsApi }) : finStats) : cult && profOn ? profCard : keyDates,
+        payfin || (cult && profOn) ? null : help
       ])
     ] })
   ] }), { home: true });
