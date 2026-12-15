@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.15-v7
+// sinajee-Core-2026.12.15-v8
+// log sinajee-Core-2026.12.15-v8: Dashboard Template transition fix, Support and Operations blue 4692E3
 // log sinajee-Core-2026.12.15-v7: Little Black Dress style file, Dashboard Template, Support blue 0E86FF from Business Support section, Personal tab cards
 // log sinajee-Core-2026.12.15-v6: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-Core-2026.12.15-v5: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
@@ -4930,7 +4931,7 @@ var RXD_HERO = "image";
 
 var RXD_FACET_TONES = {
   orange: ["#FBB48C", "#F8905F", "#F36C34", "#E05A22", "#C9531F"],
-  blue: ["#B9D1EE", "#8FB4E0", "#0E86FF", "#4F7FB5", "#2C5A8C"],
+  blue: ["#B9D1EE", "#8FB4E0", "#4692E3", "#4F7FB5", "#2C5A8C"],
   grey: ["#C4C4C0", "#9A9A96", "#7A7A7A", "#5A5A5A", "#434343"],
   white: ["#FFFFFF", "#FAFAF8", "#F2F2F0", "#E6E6E3", "#DCDCD8"]
 };
@@ -4981,7 +4982,7 @@ var RXD_HERO_SRC_GREEN = "data:image/webp;base64,UklGRmpgAABXRUJQVlA4WAoAAAAQAAA
 
 function RxDHeroImage({ accent, style }) {
   const t = accent && accent.tail ? String(accent.tail).toUpperCase() : "";
-  const f = t === "#0E86FF" ? "hue-rotate(197deg) saturate(0.9)" : t === String(DEV_GREEN).toUpperCase() ? "hue-rotate(53deg) saturate(0.95)" : (t && t !== "#F36C34" && t !== "#2E7D32") ? "grayscale(1)" : "none";
+  const f = t === "#4692E3" ? "hue-rotate(197deg) saturate(0.9)" : t === String(DEV_GREEN).toUpperCase() ? "hue-rotate(53deg) saturate(0.95)" : (t && t !== "#F36C34" && t !== "#2E7D32") ? "grayscale(1)" : "none";
   return jsx("img", { alt: "", "aria-hidden": "true", src: t === "#2E7D32" ? RXD_HERO_SRC_GREEN : RXD_HERO_SRC, width: 200, height: 162, style: { position: "absolute", pointerEvents: "none", filter: f, ...style } });
 }
 
@@ -4989,7 +4990,7 @@ export var RxDAccentCtx = createContext(null);
 
 export var RXD_BIZ_ACCENT = { main: "#636363", light: "#8A8A8A", dark: "#434343", mid: "#8A8A8A", front: "#434343", tail: "#B5B5B2", sq: "#8A8A8A" };
 
-export var RXD_OPS_ACCENT = { main: "#0E86FF", light: "#0E86FF", dark: "#2C5A8C", mid: "#0E86FF", front: "#005EB8", tail: "#0E86FF", sq: "#2C5A8C" };
+export var RXD_OPS_ACCENT = { main: "#4692E3", light: "#4692E3", dark: "#2C5A8C", mid: "#4692E3", front: "#005EB8", tail: "#4692E3", sq: "#2C5A8C" };
 
 export var RXD_CULT_ACCENT = { main: "#F36C34", light: "#F36C34", dark: "#C9531F", mid: "#F36C34", front: "#F36C34", tail: "#F36C34", sq: "#C9531F" };
 
@@ -7686,11 +7687,11 @@ function RxDBlocks({ flip, scale = 1, style, variant, smallBlue, smallColor, whi
     ] }),
     jsxs("g", { transform: "translate(38 20.3) scale(0.906)", children: [
       whiteBox ? jsx(RxDCube, { x: 44, y: 30, s: 40, a: "#ffffff", b: "#f6f6f4", c: "#dcdcd8" }) : null,
-      multi ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#0E86FF", b: RXD.spareBlue, c: "#2C5A8C" }) : accent ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: accent.mid, b: accent.front, c: accent.dark }) : jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#f8905f", b: "url(#rxdgt)", c: "#c9531f" }),
-      smallColor ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#0E86FF", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#f8905f", b: "#F36C34", c: "#c9531f" }),
+      multi ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#4692E3", b: RXD.spareBlue, c: "#2C5A8C" }) : accent ? jsx(RxDCube, { x: 118, y: 40, s: 58, a: accent.mid, b: accent.front, c: accent.dark }) : jsx(RxDCube, { x: 118, y: 40, s: 58, a: "#f8905f", b: "url(#rxdgt)", c: "#c9531f" }),
+      smallColor ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#4692E3", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 2, y: 65, s: 30, a: "#f8905f", b: "#F36C34", c: "#c9531f" }),
       jsx(RxDCube, { x: 62, y: 74, s: 46, a: "#8a8a8a", b: "url(#rxdgb)", c: "#2f2f2f" }),
       multi ? jsx(RxDCube, { x: 126, y: 112, s: 40, a: "#6FB674", b: RXD.spareGreen, c: "#1F5A23" }) : jsx(RxDCube, { x: 126, y: 112, s: 40, a: "#ffffff", b: "#f6f6f4", c: "#dcdcd8" }),
-      smallColor ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#0E86FF", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#f8905f", b: "#F36C34", c: "#c9531f" })
+      smallColor ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: rxdShade(smallColor, 0.3), b: smallColor, c: rxdShade(smallColor, -0.3) }) : accent ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: accent.mid, b: accent.front, c: accent.dark }) : smallBlue ? jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#4692E3", b: RXD.spareBlue, c: "#2C5A8C" }) : jsx(RxDCube, { x: 74, y: 126, s: 26, a: "#f8905f", b: "#F36C34", c: "#c9531f" })
     ] })
   ] });
 }
