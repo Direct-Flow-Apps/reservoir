@@ -522,6 +522,20 @@ async function receiptRecordsTable(env) {
   receiptRecordsReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS receipt_records (id TEXT PRIMARY KEY, by_name TEXT, by_email TEXT, type TEXT, amount TEXT, note TEXT, item_id TEXT, file_name TEXT, status TEXT, view TEXT, sent_date TEXT, done_date TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
   for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT", "decline_note TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
+    if (!(await env.DB.prepare("SELECT k FROM app_flags WHERE k = 'receipt_test_delete_20261215'").first())) {
+      const row = await env.DB.prepare("SELECT id, item_id FROM receipt_records WHERE by_name LIKE 'Tayler%' AND type = 'reimbursement' AND status = 'declined' AND COALESCE(done_date, sent_date) = '2026-12-15' ORDER BY created_at DESC LIMIT 1").first();
+      if (row) {
+        for (const one of String(row.item_id || "").split(",").map((x) => x.trim()).filter(Boolean)) {
+          try { await graphFetch(env, `/sites/${siteId(env)}/drive/items/${one}`, { method: "DELETE" }); } catch (e) { /* the record still goes */ }
+        }
+        await env.DB.prepare("DELETE FROM receipt_records WHERE id = ?").bind(row.id).run();
+      }
+      await env.DB.prepare("INSERT OR IGNORE INTO app_flags (k, at) VALUES ('receipt_test_delete_20261215', datetime('now'))").run();
+    }
+  } catch (e) { /* tries again on the next start */ }
 }
 
 // A company receipt Xero turns into a draft bill with no contact gets one when it is fuel: DFP Fuel, due on its own date. Drafts stay drafts. A reimbursement's bill is completed in xeroVerify.
@@ -887,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w2";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
