@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.16-v9
+// sinajee-Support-2026.12.16-v10
+// log sinajee-Support-2026.12.16-v10: eggshell main text colour, muted gray kept
 // log sinajee-Support-2026.12.16-v9: snowball for headers and function tiles, all other text muted gray, checkbox accent and ticked rows muted, muted gray colour
 // log sinajee-Support-2026.12.16-v8: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
 // log sinajee-Support-2026.12.16-v7: Date tile 34x34
@@ -66,7 +67,7 @@ const SX_RIBBON = `
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
 const SX_CSS = `
-.sx{--accent:var(--lbd-dfp-orange);--ink:var(--lbd-muted-gray);--muted:var(--lbd-muted-gray);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:138px;--btn-cancel-w:77px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}
+.sx{--accent:var(--lbd-dfp-orange);--ink:var(--lbd-eggshell);--muted:var(--lbd-eggshell);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:138px;--btn-cancel-w:77px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}
 .sx *{box-sizing:border-box;font-weight:400}
 .sx strong,.sx b{font-weight:400}
 .sx button,.sx input,.sx select{font:inherit;color:inherit}

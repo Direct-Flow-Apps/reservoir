@@ -115,8 +115,11 @@
   /* Bumblebee: the one yellow. */
   --lbd-bumblebee: #FFC20E;
 
-  /* Muted gray: the one muted text grey (labels, row detail, ticked rows). */
-  --lbd-muted-gray: #ebebee;
+  /* Muted gray: the muted grey colour, kept as its own named colour. */
+  --lbd-muted-gray: #b9b9bf;
+
+  /* Eggshell: the main text colour of the app (labels, row detail, ticked rows, every figure). */
+  --lbd-eggshell: #ebebee;
 
   /* Snowball: stark white, only for headers (dashboard header, main header, subheader) and function tile text. */
   --lbd-snowball: #ffffff;
@@ -464,7 +467,7 @@
   --dt-accent: var(--lbd-bumblebee);
 }
 
-.sx.sx:where(.dt){--accent:var(--dt-accent);--ink:var(--lbd-muted-gray);--muted:var(--lbd-muted-gray);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:var(--lbd-btn-confirm-w);--btn-cancel-w:var(--lbd-btn-cancel-w);--shadow:0 7px 15px #0005;font-family:var(--lbd-font-family);font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}
+.sx.sx:where(.dt){--accent:var(--dt-accent);--ink:var(--lbd-eggshell);--muted:var(--lbd-eggshell);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:var(--lbd-btn-confirm-w);--btn-cancel-w:var(--lbd-btn-cancel-w);--shadow:0 7px 15px #0005;font-family:var(--lbd-font-family);font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}
 .sx.sx:where(.dt) *{box-sizing:border-box;font-weight:400}
 .sx.sx:where(.dt) strong,.sx.sx:where(.dt) b{font-weight:400}
 .sx.sx:where(.dt) button,.sx.sx:where(.dt) input,.sx.sx:where(.dt) select{font:inherit;color:inherit}
