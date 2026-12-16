@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.16-v6
+// sinajee-Support-2026.12.16-v7
+// log sinajee-Support-2026.12.16-v7: Date tile 34x34
 // log sinajee-Support-2026.12.16-v6: Date tile 38x39 numbers 12/11 from style file, Receipts header full width
 // log sinajee-Support-2026.12.16-v5: Receipts column points at style file, Finance chartreuse points at Finance accent
 // log sinajee-Support-2026.12.16-v4: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
@@ -215,7 +216,7 @@ const SX_CSS = `
 .sx .date-row,.sx .update-row{font-size:var(--lbd-row-title-font)}
 .sx .date-row small,.sx .update-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx .light .date-row small,.sx .light .update-row small{color:var(--lbd-grey-d8)}
-.sx .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:4px;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
+.sx .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
 .sx .date-tile strong{font-size:var(--lbd-date-tile-number-font)}
 .sx .date-tile small{display:block;font-size:var(--lbd-date-tile-month-font);line-height:1.3;color:var(--muted);margin-top:0}
 .sx .update-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--lbd-grey-l2)}
