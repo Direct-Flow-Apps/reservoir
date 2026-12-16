@@ -40,9 +40,11 @@
   /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
   --lbd-brand-font: 28px;
   /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */
-  /* Date tile size: 41 wide, 42 high (the old square was 46 by 47, scaled down). */
-  --lbd-date-tile-width: 41px;
-  --lbd-date-tile-height: 42px;
+  /* Date tile (the small square with the day and month, every list): 38 wide, 39 high, day number 12, three letter month 11 in muted grey. One definition, every date tile points here. */
+  --lbd-date-tile-width: 38px;
+  --lbd-date-tile-height: 39px;
+  --lbd-date-tile-number-font: var(--lbd-text-small);
+  --lbd-date-tile-month-font: var(--lbd-text-tiny);
   --lbd-drag-shadow: 0 4px 14px #0008;
   --lbd-drag-radius: 8px;
   --lbd-sub-icon: 16px;
@@ -571,8 +573,8 @@
 .sx.sx:where(.dt) .date-row small,.sx.sx:where(.dt) .update-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx.sx:where(.dt) .light .date-row small,.sx.sx:where(.dt) .light .update-row small{color:var(--lbd-grey-d8)}
 .sx.sx:where(.dt) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:4px;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
-.sx.sx:where(.dt) .date-tile strong{font-size:var(--lbd-row-title-font)}
-.sx.sx:where(.dt) .date-tile small{font-size:var(--lbd-row-detail-font);margin-top:0}
+.sx.sx:where(.dt) .date-tile strong{font-size:var(--lbd-date-tile-number-font)}
+.sx.sx:where(.dt) .date-tile small{display:block;font-size:var(--lbd-date-tile-month-font);line-height:1.3;color:var(--muted);margin-top:0}
 .sx.sx:where(.dt) .update-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--lbd-grey-l2)}
 .sx.sx:where(.dt) .update-row:first-child .update-dot{background:var(--accent)}
 .sx.sx:where(.dt) .row-copy{flex:1;min-width:0}
@@ -700,7 +702,7 @@
 .sx.sx:where(.dt) .xpact:hover{background:#ffffff14}
 .sx.sx:where(.dt) .xovw>.xform{flex:1;min-height:0}
 .sx.sx:where(.dt) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx.sx:where(.dt) .xrc .rc-head.surface{align-self:stretch;flex:none}
+.sx.sx.sx .xrc .rc-head.surface{align-self:stretch;flex:none}
 .sx.sx:where(.dt) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
 .sx.sx:where(.dt) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
 .sx.sx:where(.dt) .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid var(--lbd-row-divider);color:var(--ink);font:inherit;font-size:var(--lbd-row-title-font);cursor:pointer;text-align:left}
