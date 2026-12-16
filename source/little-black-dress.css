@@ -399,7 +399,7 @@
 /* One locked height for the two tall cards on every dashboard, so Support, Finance and the rest are the same size. */
 .sx.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(3){min-height:467px;max-height:467px;overflow:hidden}
 /* Resources and Need Help keep their natural height. The screen fading out sets a fixed height on its fourth and sixth cards, so this puts them back. */
-.sx.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(4),.sx.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(7){min-height:0;max-height:none;overflow:visible}
+.sx.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(4),.sx.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(7),.sx.sx:where(.dt) .desktop-main:not(.xopen)>:nth-child(6):not(.xovw){min-height:0;max-height:none;overflow:visible}
 .sx.sx:where(.dt) .desktop-main>.column{grid-template-rows:auto 1fr}
 /* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
 .sx.sx:where(.dt) .desktop-main>.column:has(>.welcome){grid-template-rows:auto auto auto;align-content:end}
