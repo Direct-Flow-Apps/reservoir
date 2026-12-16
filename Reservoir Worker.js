@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w8";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.16-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12559,6 +12559,19 @@ export default {
       } catch (e) {
         console.log("names error", String(e && e.message || e));
         return reply(env, 500, { error: "Could not read the preferred names" });
+      }
+    }
+    if (url.pathname === "/api/team/names" && request.method === "GET") {
+      // T1 and T2. Names only, of the people whose status in dfp_xero is Active, in the form the app shows (preferred first name where there is one). For lists that pick a person, such as who a task is assigned to. No other field leaves the database.
+      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      try {
+        await reservoirTables(env);
+        const rows = ((await env.DB.prepare("SELECT x.name AS name, r.preferred_name AS preferred_name FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE upper(COALESCE(x.status, 'ACTIVE')) = 'ACTIVE' AND x.name IS NOT NULL AND TRIM(x.name) <> ''").all()).results) || [];
+        const names = rows.map((r) => teamName(r)).filter(Boolean).sort((a, b) => a.localeCompare(b));
+        return reply(env, 200, { names });
+      } catch (e) {
+        console.log("team names error", String(e && e.message || e));
+        return reply(env, 500, { error: "Could not read the team names" });
       }
     }
     if (url.pathname === "/api/xero/staff/birthtime" && request.method === "POST") {

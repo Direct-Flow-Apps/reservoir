@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.16-v3
+// sinajee-Core-2026.12.16-v4
+// log sinajee-Core-2026.12.16-v4: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-Core-2026.12.16-v3: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
 // log sinajee-Core-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-Core-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
@@ -2721,7 +2722,7 @@ export var SIGNED_IN_AS = "";
 // Everyone acknowledges the policies except Andrew, the director.
 export var ackRequired = () => ACCESS.ackPolicies !== false && SIGNED_IN_AS !== "Andrew";
 
-var EDIT_ACCESS = [];
+export var EDIT_ACCESS = [];
 
 export var DRIVER_NONE = "__unassigned";
 
@@ -2739,37 +2740,6 @@ export function mapsHref(address, ua) {
   if (/Android/i.test(agent)) return `geo:0,0?q=${q}`;
   return `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
-
-var EXPENSE_WEEKLY_TRANSFER = 5e3;
-
-var EXPENSES_SEED = [
-  { id: "x01", name: "Momentum Electricity", amount: 115.94, dueDay: 2 },
-  { id: "x02", name: "Microsoft Licences", amount: null, dueDay: 3 },
-  { id: "x03", name: "Microsoft Licences", amount: null, dueDay: 3 },
-  { id: "x04", name: "Teleca 1300", amount: 44, dueDay: 4 },
-  { id: "x05", name: "Equity Trustees - Iveco Truck", amount: 1593.87, dueDay: 6 },
-  { id: "x06", name: "FleetCard", amount: 2e3, dueDay: 7 },
-  { id: "x07", name: "Attvest - Insurance Premiums", amount: 3151.95, dueDay: 8 },
-  { id: "x08", name: "Optus - Director's Phone", amount: 70, dueDay: 8 },
-  { id: "x09", name: "Tradify", amount: 41, dueDay: 8 },
-  { id: "x10", name: "AroFlo", amount: 254.1, dueDay: 11 },
-  { id: "x11", name: "VentraIP - Domain Hosting", amount: 27, dueDay: 11 },
-  { id: "x12", name: "Superloop NBN", amount: 85, dueDay: 13 },
-  { id: "x13", name: "PMFA - Office Printers", amount: 255.74, dueDay: 16 },
-  { id: "x14", name: "JJs Waste Removal", amount: 150.5, dueDay: 16 },
-  { id: "x15", name: "617516 Equity Trustees 344253 - Excavator", amount: 1409.46, dueDay: 18 },
-  { id: "x16", name: "Lease Pay 001-1421042-005 - Hilux 1ZR4BY", amount: 702.18, dueDay: 20 },
-  { id: "x17", name: "Xero Subscription", amount: 174, dueDay: 23 },
-  { id: "x18", name: "Adobe", amount: 24, dueDay: 24 },
-  { id: "x19", name: "EstimateOne", amount: 77, dueDay: 24 },
-  { id: "x20", name: "Adamsons Accounting Fees", amount: 679, dueDay: 26 },
-  { id: "x21", name: "Tax Bill", amount: 3e3, dueDay: 26 },
-  { id: "x22", name: "Capital Finance - 2023 Yanmar SV 100 Excavator", amount: 1950.14, dueDay: 26 },
-  { id: "x23", name: "Geelong Commercial - Rent", amount: 2291.67, dueDay: 26 },
-  { id: "x24", name: "Toyota Finance - Hilux 1XK2VN", amount: 730.55, dueDay: 28 }
-];
-
-var EXPENSES_PAID_SEED = {};
 
 var PARTNERS_SEED = [
   { id: "p35", name: "WorkSafe (WorkCover Allianz)", website: "https://www4.worksafe.vic.gov.au/", email: "", account: "15468828", username: "", password: "" },
@@ -2888,7 +2858,7 @@ export var FLEET_API_URL = (typeof window !== "undefined" && window.RSV_API) || 
 // Task List writes in flight, so the live refresh never overwrites a change that has not reached the server yet.
 var todoWrites = { busy: 0, last: 0 };
 
-async function workerApi(path, options = {}) {
+export async function workerApi(path, options = {}) {
   const isTodoWrite = (path.indexOf("/api/todos") === 0 || path.indexOf("/api/dept-tasks") === 0) && options.method && options.method !== "GET";
   if (isTodoWrite) { todoWrites.busy += 1; todoWrites.last = Date.now(); }
   try {
@@ -3691,6 +3661,35 @@ function IconLibraryScreen({ onBack }) {
   ] }, ic.name)) }) }, grp.group)) });
 }
 
+// A component built to its own JS file (Finance, and the others to come). It is fetched the first time its menu item is opened: the manifest (never cached) names the current file, the file registers its screen in RSV, and this draws it. The core holds no copy of the component.
+var componentLoads = {};
+function loadComponentFile(key) {
+  if (!componentLoads[key]) {
+    componentLoads[key] = fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("component list " + r.status); return r.json(); }).then((m) => new Promise((resolve, reject) => {
+      if (!m[key]) return reject(new Error("no file named for " + key));
+      const s = document.createElement("script");
+      s.src = "/" + m[key];
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("component file " + m[key] + " did not load"));
+      document.body.appendChild(s);
+    })).catch((e) => { delete componentLoads[key]; throw e; });
+  }
+  return componentLoads[key];
+}
+function LoadedComponent({ name, exportName, props }) {
+  const [, setTick] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (RSV[exportName]) return void 0;
+    let live = true;
+    loadComponentFile(name).then(() => { if (live) setTick((n) => n + 1); }).catch((e) => { console.error("Component load failed", e); if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+  const C = RSV[exportName];
+  if (C) return jsx(C, props);
+  return failed ? jsx("div", { children: "This screen did not load. Close the app and open it again." }) : null;
+}
+
 var SECTIONS = {
   expenseSettings: {
     get: (st) => ({ transfer: String(st.transfer) }),
@@ -4280,6 +4279,21 @@ export function fullDriverName(name, staff) {
 export function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// The leave loading rate and the leave days a year. Shared by every screen that shows pay or leave.
+export var ANNUAL_LEAVE_LOADING = 0.175;
+export var ANNUAL_LEAVE_DAYS_PER_YEAR = 20;
+export var PERSONAL_LEAVE_DAYS_PER_YEAR = 10;
+
+// Every contract has six months of probation. The completion date is the commencement date plus six months, kept inside the month (31 August becomes 28 February).
+export function probationEnd(commenced) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(commenced || ""));
+  if (!m) return "";
+  const y = Number(m[1]), mo = Number(m[2]) - 1 + 6, day = Number(m[3]);
+  const ty = y + Math.floor(mo / 12), tm = mo % 12;
+  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  return `${ty}-${String(tm + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
 }
 
 export function RepairsCard({ title, children, cards }) {
@@ -5025,8 +5039,10 @@ export function DeptBar({ id, bottom = 3, inset = 8 }) {
   return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: navAccentColour(id), pointerEvents: "none" } }) : null;
 }
 
+// The menu names no accent colour. It names the component, and the colour is that component's accent in little-black-dress.css (--<component>-accent).
+var MENU_COMPONENT = { payfin: "fin", culture: "wc", support: "bs", dashtemplate: "dt" };
 export function navAccentColour(id) {
-  return id === "development" || id === "sandbox" || id === "devlist" ? DEV_GREEN : id === "operations" ? RXD_OPS_ACCENT.main : id === "company" ? RXD_BIZ_ACCENT.main : id === "culture" ? RXD_CULT_ACCENT.main : id === "payfin" ? "var(--fin-accent)" : C.orange;
+  return id === "development" || id === "sandbox" || id === "devlist" ? DEV_GREEN : id === "operations" ? RXD_OPS_ACCENT.main : id === "company" ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(--${MENU_COMPONENT[id]}-accent)` : C.orange;
 }
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
@@ -7604,12 +7620,24 @@ const ALLER_FACES = [
 // GLOBAL CHECKBOX RULE: a ticked checkbox shows as done for this long before the row moves, closes or does anything else.
 export const CHECK_HOLD_MS = 500;
 
+// GLOBAL CHECKBOX FUNCTION: every checkbox in the app uses this. On a tick the box is held as ticked for CHECK_HOLD_MS so the person sees the accent colour, and only then does the row move or the next step run. A screen never carries its own timer.
+export function useCheckHold() {
+  const [held, setHeld] = useState([]);
+  const hold = (id) => {
+    setHeld((l) => l.includes(id) ? l : [...l, id]);
+    setTimeout(() => setHeld((l) => l.filter((x) => x !== id)), CHECK_HOLD_MS);
+  };
+  return { held, hold, isHeld: (id) => held.includes(id) };
+}
+export const checkHoldThen = (fn) => setTimeout(fn, CHECK_HOLD_MS);
+
 // COMPONENT TASKS: the one set of task functions every dashboard uses (Today's Focus and Due Today). A dashboard calls this with its own component name (for example "Dashboard Template"). Every task it saves carries that name in the component column of reservoir_task_lists, and it only ever reads back the rows with that name. A new dashboard needs nothing added here or in the Worker.
 export function useComponentTasks(component) {
   const [tasks, setTasks] = useState([]);
   const ref = useRef([]);
   ref.current = tasks;
   const sig = useRef("");
+  const lastWrite = useRef(0);
   const base = `/api/dept-tasks/${encodeURIComponent(component)}`;
   const itemPath = (id) => `${base}/items/${encodeURIComponent(id)}`;
   const load = (live) => {
@@ -7623,10 +7651,13 @@ export function useComponentTasks(component) {
   };
   useEffect(() => {
     load();
-    const t = setInterval(() => { if (!document.hidden) load(true); }, 30000);
-    return () => clearInterval(t);
+    const bump = () => { if (!document.hidden && Date.now() - lastWrite.current > 2000) load(true); };
+    const t = setInterval(bump, 30000);
+    document.addEventListener("visibilitychange", bump);
+    window.addEventListener("focus", bump);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
   }, [component]);
-  const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(itemPath(id), { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error(`${component} task save failed`, e); load(); });
+  const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : (lastWrite.current = Date.now(), workerApi(itemPath(id), { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error(`${component} task save failed`, e); load(); }));
   const bodyOf = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
   const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const nextDue = (r, d) => RSV.todoNextDue(r, d);
@@ -7673,6 +7704,161 @@ export function useComponentTasks(component) {
     put(id, { archive: true });
   };
   return { tasks, add, edit, toggle, untick, order, archive, reload: load };
+}
+
+// =====================================================================================================
+// LITTLE BLACK DRESS TASK LISTS. Every dashboard shows its workspace tasks with these two cards and nothing else: a dashboard only drops them in with its own component name. All the code behind them lives here, in two sections, one per card, over the one task data function above (useComponentTasks) and the one checkbox function (useCheckHold). Nothing about how the cards work is kept in a dashboard file; a dashboard keeps only how it looks.
+// =====================================================================================================
+const TL_I = {};
+const tlIcon = (n) => TL_I[n] || (TL_I[n] = iconLibrary(n));
+
+// The state and logic both cards share (the selected list, the add and edit form, ticking, the order). A dashboard calls this once with its own component name and the people a task can be given to, then hands the result to both cards.
+export function useLbdTaskLists(component, people, decorate) {
+  const [focus, setFocus] = useState("today");
+  const [taskAdd, setTaskAdd] = useState(false);
+  const [orderKind, setOrderKind] = useState("");
+  const [kindMenu, setKindMenu] = useState(false);
+  const [dragO, setDragO] = useState(null);
+  const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
+  const [editOrig, setEditOrig] = useState(null);
+  const [editId, setEditId] = useState(null);
+  const [delAsk, setDelAsk] = useState(false);
+  const [tickedIds, setTickedIds] = useState([]);
+  const tickHoldFn = useCheckHold();
+  const tickHold = tickHoldFn.held;
+  const [detId, setDetId] = useState(null);
+  const store = useComponentTasks(component);
+  const fApi = { people: people || [], tasks: decorate ? decorate(store.tasks) : store.tasks, group: String(component).replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
+  const fTasks = fApi.tasks;
+  useEffect(() => { setDetId(null); }, [focus]);
+  const tdy = todayISO();
+  const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
+  const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
+  const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
+  const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
+  const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fTotal = fOpen.slice().sort(byTitle);
+  const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
+  const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
+  const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
+  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.doneOn === tdy));
+  const doneToday = fDoneToday.length > 0;
+  const startEdit = (t) => { setTaskAdd(false); setEditId(t.id); setEditOrig(t.repeat || null); setNt({ title: t.title, due: t.due || "", note: t.note || "", rep: t.repeat && t.repeat.type ? t.repeat.type : "", who: t.assignedTo || "" }); };
+  const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); };
+  const addTask = () => {
+    const title = nt.title.trim();
+    if (!title) return;
+    const dd = nt.due ? parseISO(nt.due) : null;
+    const o = (editId ? editOrig : null) || {};
+    const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : nt.rep === "monthly" ? { type: "monthly", dom: o.type === "monthly" ? o.dom : dd ? dd.getDate() : 1 } : null;
+    const data = { title, note: nt.note.trim(), due: nt.rep === "monthly" && nt.due ? nextBusinessDay(nt.due) : nt.due || "", repeat, assignedTo: nt.who || "" };
+    if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
+    closeForm();
+  };
+  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : orderKind ? dailyList : fTotal) : [];
+  const dailyView = !!fTasks && !!orderKind && focus === "all";
+  const dragStart = (e, t, idx) => {
+    e.preventDefault();
+    const box = e.currentTarget.closest(".xtasklist");
+    if (!box) return;
+    const rects = Array.from(box.querySelectorAll("[data-xo]")).map((r) => r.getBoundingClientRect());
+    if (!rects[idx]) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
+    setDragO({ id: t.id, from: idx, to: idx, y0: e.clientY, dy: 0, mids: rects.map((r) => r.top + r.height / 2), h: rects[idx].height });
+  };
+  const dragMove = (e) => {
+    if (!dragO) return;
+    const dy = e.clientY - dragO.y0;
+    const cy = dragO.mids[dragO.from] + dy;
+    let to = dragO.from, best = Infinity;
+    dragO.mids.forEach((m, i) => { const d = Math.abs(m - cy); if (d < best) { best = d; to = i; } });
+    setDragO({ ...dragO, dy, to });
+  };
+  const dragEnd = () => {
+    const d = dragO;
+    setDragO(null);
+    if (!d || d.to === d.from || !fApi || !fApi.onOrder) return;
+    const ids = dailyList.map((x) => x.id);
+    const [m] = ids.splice(d.from, 1);
+    ids.splice(d.to, 0, m);
+    const changes = [];
+    ids.forEach((id, k) => { const x = dailyList.find((y) => y.id === id); if (x && Number(x.ord) !== k + 1) changes.push({ id, ord: k + 1 }); });
+    if (changes.length) fApi.onOrder(changes);
+  };
+  const rowShift = (i) => {
+    if (!dragO) return void 0;
+    if (i === dragO.from) return { transform: `translateY(${dragO.dy}px)` };
+    const sh = dragO.from < dragO.to && i > dragO.from && i <= dragO.to ? -dragO.h : dragO.from > dragO.to && i >= dragO.to && i < dragO.from ? dragO.h : 0;
+    return { transform: `translateY(${sh}px)`, transition: "transform 180ms ease" };
+  };
+  return { focus, setFocus, taskAdd, setTaskAdd, orderKind, setOrderKind, kindMenu, setKindMenu, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fOpenToday, fDoneToday, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask };
+}
+
+// SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
+export function LbdTodaysFocus({ tl }) {
+  const { focus, setFocus, fOpen, fOpenToday, fDoneToday } = tl;
+  const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
+  return jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
+      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
+      jsxs("div", { className: "task-content", children: [
+        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${fOpen.length ? Math.round(fOpenToday.length / fOpen.length * 100) : 0}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fOpenToday.length} due today`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
+        jsx("div", { className: "task-list", children: [["all", fOpen.length, "Workspace Tasks"], ["today", fOpenToday.length, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
+      ] })
+    ] });
+}
+
+// SECTION 2, COMPONENT TASKS: the task card itself: the three lists, ticking and unticking, the add and edit form, archive, the daily, weekly and monthly order with drag to reorder.
+export function LbdComponentTasks({ tl }) {
+  const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, kindMenu, setKindMenu, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
+  const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
+  const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_CalendarDays = tlIcon("CalendarDays"), I_Archive = tlIcon("Archive"), I_Filter = tlIcon("Funnel"), I_SquarePen = tlIcon("SquarePen"), I_Tasks = tlIcon("Tasks"), I_Grip = tlIcon("Grip");
+  const editForm = (isNew) => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? I_Plus : I_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Task" : "Edit Task" }) })] }) }),
+    jsxs("label", { className: "xfield", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
+    jsxs("label", { className: "xfield", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
+    jsxs("div", { className: "xtwo", children: [
+      jsxs("div", { className: "xfield", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "xdate", children: [
+        jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
+        jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
+        jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
+      ] })] }),
+      jsxs("label", { className: "xfield", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
+        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })
+      ] })] })
+    ] }),
+    jsxs("label", { className: "xfield", children: ["Assigned To", jsxs("select", { className: "xin", value: nt.who || "", onChange: (e) => setNt({ ...nt, who: e.target.value }), children: [
+      jsx("option", { value: "", children: "Not Assigned" }),
+      ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
+    ] })] }),
+    jsxs("div", { className: "xrow", children: [
+      isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
+      jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "submit", className: "xbtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
+    ] }),
+    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
+      jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
+      jsx("p", { children: "This task will stop and move to history." }),
+      jsxs("div", { className: "xtiles", children: [
+        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+      ] })
+    ] }) }) : null
+  ] });
+  return jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
+      editId || taskAdd ? editForm(!editId) : null,
+      editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
+        jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (orderKind || kindMenu ? " on" : ""), "aria-label": "Put daily, weekly or monthly tasks in order", "aria-pressed": !!orderKind, onClick: () => { setDragO(null); if (orderKind) { setOrderKind(""); setKindMenu(false); } else setKindMenu((v) => !v); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) })] }) : null
+      ] }),
+      kindMenu && !orderKind && !editId && !taskAdd ? jsx("div", { className: "xkinds", role: "group", "aria-label": "Choose which tasks to put in order", children: [["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, l]) => jsx("button", { type: "button", key: k, onClick: () => { setOrderKind(k); setKindMenu(false); }, children: l })) }) : null,
+      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "update-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
+        focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
+        focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
+        focus === "all" ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_SquarePen, { className: "sx-icon" }) })) : null,
+        focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
+      ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "All tasks completed" : "No tasks due today") : focus === "done" ? "Nothing completed today" : `No ${String(fApi.group).toLowerCase()} tasks` })
+    ] });
 }
 export const ALLER_FONT = "Aller, Carlito, Calibri, 'Segoe UI', sans-serif";
 
@@ -8498,7 +8684,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, DashboardTemplate, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, expIso, expenseMigrate, expenseDates, expenseWeeks, useLandscape, PF } = RSV;
+  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, DashboardTemplate, WorkplaceCultureDashboard, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -8581,7 +8767,6 @@ function ReservoirTeam({ auth }) {
     voiceSet({ key, home: voiceHome, screenId: screen, note: "" });
   }, [screen, voiceKey && voiceKey.join("/")]);
   const [todoList, setTodoList] = useState([]);
-  const [finTasks, setFinTasks] = useState([]);
   const [todoEditor, setTodoEditor] = useState(null);
   const [todoDefaults, setTodoDefaults] = useState({});
   const [todoHome, setTodoHome] = useState(0);
@@ -8946,7 +9131,7 @@ function ReservoirTeam({ auth }) {
   }, [auth.signedIn]);
   useEffect(() => {
     if (auth.signedIn) loadFleet();
-    if (auth.signedIn && !PREVIEW_BYPASS_AUTH && liveTick > 0 && todoWrites.busy === 0 && Date.now() - todoWrites.last > 2000) { loadTodos(true); if (ACCESS.senior) loadFin(true); }
+    if (auth.signedIn && !PREVIEW_BYPASS_AUTH && liveTick > 0 && todoWrites.busy === 0 && Date.now() - todoWrites.last > 2000) { loadTodos(true) }
   }, [liveTick]);
   const setFleet = (change) => {
     const prev = fleetRef.current;
@@ -8983,13 +9168,6 @@ function ReservoirTeam({ auth }) {
     const gone = new Set(r && r.removed || []);
     setPartners((list) => [...list.filter((p) => !gone.has(p.id) && !extra.some((e) => e.id === p.id)), ...extra]);
   }).catch((e) => console.error("Partners load failed", e));
-  const finSig = useRef("");
-  const loadFin = (live) => workerApi("/api/dept-tasks/finance").then((r) => {
-    const sig = JSON.stringify(r && r.items || []);
-    if (live && sig === finSig.current) return;
-    finSig.current = sig;
-    setFinTasks((r && r.items) || []);
-  }).catch((e) => console.error("Finance tasks load failed", e));
   const todoSig = useRef("");
   const loadTodos = (live) => todosLoad().then((r) => {
     const sig = JSON.stringify(r || {});
@@ -9043,7 +9221,7 @@ function ReservoirTeam({ auth }) {
   }).catch((e) => console.error("Tasks load failed", e));
   useEffect(() => {
     if (auth.signedIn && ACCESS.senior && !PREVIEW_BYPASS_AUTH) { loadSecrets(); loadPartners(); }
-    if (auth.signedIn && !PREVIEW_BYPASS_AUTH) { loadTodos(); if (ACCESS.senior) loadFin(); }
+    if (auth.signedIn && !PREVIEW_BYPASS_AUTH) { loadTodos(); }
   }, []);
   // While the Task List is on screen, read it again every few seconds so changes made by someone else show up straight away.
   useEffect(() => {
@@ -9076,126 +9254,8 @@ function ReservoirTeam({ auth }) {
     partnerSave(p).catch((e) => { console.error("Partner save failed", e); loadPartners(); });
   };
   const [partnerSel, setPartnerSel] = useState(null);
-  const [expenses, setExpenses] = useState(() => EXPENSES_SEED.map(expenseMigrate));
-  const [expenseAmounts, setExpenseAmounts] = useState({});
-  const [expenseOcc, setExpenseOcc] = useState(null);
-  const [expensePaid, setExpensePaid] = useState(EXPENSES_PAID_SEED);
-  const [expenseSettings, setExpenseSettings] = useState({ transfer: EXPENSE_WEEKLY_TRANSFER });
-  const [expenseSel, setExpenseSel] = useState(null);
-  const [expenseNew, setExpenseNew] = useState(null);
-  const [expensesPane, setExpensesPane] = useState(false);
-  const [expenseDone, setExpenseDone] = useState(false);
   const [requests, setRequests] = useState(() => PREVIEW_BYPASS_AUTH ? previewReceipts : []);
   useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
-  const toggleExpense = (id) => {
-    setExpenseDone(false);
-    setExpensePaid((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-  useEffect(() => {
-    if (!expenses.length || !expenses.every((x) => expensePaid[x.id])) return void 0;
-    const t = setTimeout(() => {
-      setExpensePaid({});
-      setExpenseDone(true);
-    }, 1200);
-    return () => clearTimeout(t);
-  }, [expensePaid, expenses]);
-  const [budgetLoaded, setBudgetLoaded] = useState(false);
-  const budgetKey = useRef("");
-  const budgetEditAt = useRef(0);
-  const budgetApply = (st) => {
-    setExpenses(st.expenses.map(expenseMigrate));
-    if (st.settings && typeof st.settings === "object") setExpenseSettings((s) => ({ ...s, ...st.settings }));
-    if (st.paid && typeof st.paid === "object") setExpensePaid(st.paid);
-    if (st.amounts && typeof st.amounts === "object") setExpenseAmounts(st.amounts);
-  };
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(ACCESS.tiles || []).includes("expenses")) return void 0;
-    let live = true;
-    profileApi("/api/budget").then((r) => {
-      if (!live) return;
-      const st = r && r.state;
-      if (st && Array.isArray(st.expenses) && st.expenses.length) {
-        budgetKey.current = JSON.stringify([st.expenses, st.paid, st.amounts, st.settings]);
-        budgetApply(st);
-      }
-      setBudgetLoaded(true);
-    }).catch(() => {});
-    return () => { live = false; };
-  }, [auth.signedIn]);
-  useEffect(() => {
-    if (!budgetLoaded || VIEW_AS || !EDIT_ACCESS.includes(SIGNED_IN_AS)) return void 0;
-    budgetEditAt.current = Date.now();
-    const t = setTimeout(() => {
-      const key = JSON.stringify([expenses, expensePaid, expenseAmounts, expenseSettings]);
-      if (key === budgetKey.current) return;
-      profileApi("/api/budget", { method: "PUT", body: JSON.stringify({ expenses, paid: expensePaid, amounts: expenseAmounts, settings: expenseSettings, month: todayISO().slice(0, 7) }) }).then(() => { budgetKey.current = key; budgetEditAt.current = Date.now(); }).catch((e) => console.error("Budget save failed", e));
-    }, 600);
-    return () => clearTimeout(t);
-  }, [budgetLoaded, expenses, expensePaid, expenseAmounts, expenseSettings]);
-  // Ticks and edits made on another device show here within a few seconds while the Expenses screen is open.
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !budgetLoaded || !(screen === "expenses" || (screen === "payfin" && expensesPane)) || !auth.signedIn) return void 0;
-    let live = true;
-    const pull = () => {
-      if (!rsvFront() || Date.now() - budgetEditAt.current < 4000) return;
-      profileApi("/api/budget").then((r) => {
-        const st = r && r.state;
-        if (!live || !st || !Array.isArray(st.expenses) || !st.expenses.length || Date.now() - budgetEditAt.current < 4000) return;
-        const key = JSON.stringify([st.expenses, st.paid, st.amounts, st.settings]);
-        if (key === budgetKey.current) return;
-        budgetKey.current = key;
-        budgetApply(st);
-      }).catch(() => {});
-    };
-    const timer = setInterval(pull, 4000);
-    pull();
-    window.addEventListener("focus", pull);
-    return () => { live = false; clearInterval(timer); window.removeEventListener("focus", pull); };
-  }, [budgetLoaded, screen, auth.signedIn, expensesPane]);
-  // Any expense line still showing Add Amount is filled from the Awaiting Payment bills in Xero once its week is payable. The line name matches the Xero contact name, and a bill due within a few days of the line's date counts as that week.
-  const [billSweepAt, setBillSweepAt] = useState(0);
-  const expensesNow = useRef(expenses);
-  expensesNow.current = expenses;
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !(screen === "expenses" || (screen === "payfin" && expensesPane)) || !budgetLoaded || VIEW_AS || !EDIT_ACCESS.includes(SIGNED_IN_AS)) return void 0;
-    if (Date.now() - billSweepAt < 15e3) return void 0;
-    setBillSweepAt(Date.now());
-    profileApi("/api/budget/bills").then((r) => {
-      if (!r || !r.ok || !Array.isArray(r.bills) || !r.bills.length) return;
-      const today = parseISO(todayISO());
-      const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      const days = (iso) => Math.round(parseISO(iso).getTime() / 864e5);
-      const fills = {};
-      for (const w of expenseWeeks(today)) {
-        if (addDays(w.start, -1) > today || w.end < today) continue;
-        const from = expIso(w.start), to = expIso(w.end);
-        const groups = {};
-        for (const e of expensesNow.current) {
-          if (e.fixed !== false) continue;
-          const names = [norm(e.name), norm(e.details ? `${e.name} - ${e.details}` : e.name)];
-          const same = (n, c) => !!n && !!c && (n === c || (" " + c + " ").includes(" " + n + " ") || (" " + n + " ").includes(" " + c + " ") || (n.split(" ")[0].length >= 3 && n.split(" ")[0] === c.split(" ")[0]));
-          const hitBill = r.bills.find((b) => names.some((n) => same(n, norm(b.contact))));
-          if (!hitBill) continue;
-          const key = norm(hitBill.contact);
-          for (const d of expenseDates(e, addDays(w.start, -4), addDays(w.end, 4))) {
-            const k = `${e.id}|${d}`;
-            if (expenseAmounts[k] != null) continue;
-            if (d < from || d > to) { if (e.freq === "weekly") continue; }
-            (groups[key] = groups[key] || []).push({ k, d });
-          }
-        }
-        for (const key in groups) {
-          const bills = r.bills.filter((b) => norm(b.contact) === key && (b.due >= from && b.due <= to || groups[key].some((s) => Math.abs(days(b.due) - days(s.d)) <= 4))).sort((a, b) => a.number < b.number ? -1 : 1);
-          const slots = groups[key].filter((s, i, arr) => arr.findIndex((o) => o.k === s.k) === i);
-          if (!bills.length || !slots.length) continue;
-          if (slots.length === 1) fills[slots[0].k] = Math.round(bills.reduce((t, b) => t + b.amount, 0) * 100) / 100;
-          else slots.forEach((s, i) => { if (bills[i]) fills[s.k] = bills[i].amount; });
-        }
-      }
-      if (Object.keys(fills).length) setExpenseAmounts((m) => { const n = { ...m }; for (const k in fills) if (n[k] == null) n[k] = fills[k]; return n; });
-    }).catch(() => {});
-    return void 0;
-  }, [screen, budgetLoaded, expensesPane]);
   const [reportItem, setReportItem] = useState("");
   const [reportJustSubmitted, setReportJustSubmitted] = useState(false);
   const [openRepairId, setOpenRepairId] = useState(null);
@@ -9275,8 +9335,8 @@ function ReservoirTeam({ auth }) {
       .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
-  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", "culture", "payfin", "teambank", "teamsuper", "teamprofile", "financereceipts"].includes(screen) ? screen : "other";
-  const requestsLive = ["teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "teambank", "teamsuper", "teamprofile", "financereceipts"].includes(screen);
+  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", "culture", "payfin", "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const requestsLive = ["teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "teambank", "teamsuper", "teamprofile"].includes(screen);
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
     let alive = true;
@@ -9307,7 +9367,7 @@ function ReservoirTeam({ auth }) {
   }, [auth.signedIn, profileScreen, requestsLive ? liveTick : 0]);
   // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "financereceipts"].includes(screen)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin"].includes(screen)) return void 0;
     let alive = true;
     profileApi("/api/receipt-records").then((d) => {
       if (!alive) return;
@@ -9316,7 +9376,7 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...mine, ...list.filter((x) => x.kind !== "receipt" || !x.server && !ids.has(x.id))]);
     }, (e) => console.error("Receipt history load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, screen, ["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "financereceipts"].includes(screen) ? liveTick : 0]);
+  }, [auth.signedIn, screen, ["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin"].includes(screen) ? liveTick : 0]);
   // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
   const reqSyncRef = useRef({});
   useEffect(() => {
@@ -9482,7 +9542,7 @@ function ReservoirTeam({ auth }) {
     if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
     const alias = { policies: "all", profile: "myfile" };
     const sc = alias[L] || L;
-    const gated = { financereceipts: ACCESS.developer, incentives: ACCESS.developer };
+    const gated = { incentives: ACCESS.developer };
     if (!/^[a-z]+$/.test(sc) || sc === "notices" || (sc in gated && !gated[sc])) { openNotices(); return; }
     setMailFolder("");
     setScreen(sc);
@@ -9641,7 +9701,6 @@ function ReservoirTeam({ auth }) {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
     const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
-    if (id === "expenses" && ACCESS.developer && screen === "payfin") { setScreen("expenses"); return; }
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -9687,7 +9746,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "teambank" && ACCESS.developer) setScreen("teambank");
     else if (id === "teamsuper" && ACCESS.developer) setScreen("teamsuper");
     else if (id === "teamprofile" && ACCESS.developer) setScreen("teamprofile");
-    else if (id === "financereceipts" && ACCESS.developer) setScreen("financereceipts");
     else if (id === "teamcontracts" && ACCESS.developer) setScreen("teamcontracts");
     else if (id === "policyadmin" && ACCESS.business) setScreen("policyadmin");
     else if (id === "handbookadmin" && ACCESS.business) setScreen("handbookadmin");
@@ -9705,7 +9763,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "suppliers") setScreen("suppliers");
     else if (id === "samios") setScreen("samios");
     else if (id === "harris") setScreen("harris");
-    else if (id === "expenses") setScreen("expenses");
     else if (id === "teamrequests") setScreen("teamrequests");
     else if (id === "receipts") setScreen("receipts");
     else if (id === "injuryreport") setScreen("injuryreport");
@@ -9799,71 +9856,11 @@ function ReservoirTeam({ auth }) {
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
-  // Finance tasks: kept by the Finance dashboard in their own store. Same behaviour as the Task List (repeats, untick, archive).
-  const finPut = (id, body) => workerApi(`/api/dept-tasks/finance/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error("Finance task save failed", e); loadFin(); });
-  const finBody = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
-  const finNewId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const saveFin = (data, id) => {
-    if (!id) {
-      const made = { id: finNewId(), ...data, group: "Finance", done: false, by: SIGNED_IN_AS, created: todayISO() };
-      setFinTasks((list) => [made, ...list]);
-      if (!PREVIEW_BYPASS_AUTH) finPut(made.id, finBody(made));
-    } else {
-      const old = finTasks.find((x) => x.id === id);
-      setFinTasks((list) => list.map((x) => x.id === id ? { ...x, ...data } : x));
-      if (!PREVIEW_BYPASS_AUTH && old) finPut(id, finBody({ ...old, ...data }));
-    }
-  };
-  const toggleFin = (id) => {
-    const old = finTasks.find((x) => x.id === id);
-    if (old && old.done && old.repeat && old.repeat.type) return;
-    let next = null;
-    if (old && !old.done && old.repeat && old.repeat.type) {
-      const nd = todoNextDue(old.repeat, old.due);
-      if (!finTasks.some((x) => !x.done && x.id !== id && x.title === old.title && x.assignedTo === old.assignedTo && x.due === nd)) next = { ...old, id: finNewId(), due: nd, done: false, by: SIGNED_IN_AS, created: todayISO() };
-    }
-    setFinTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : todayISO() } : x); return next ? [next, ...l] : l; });
-    if (!PREVIEW_BYPASS_AUTH) {
-      if (next) finPut(next.id, finBody(next));
-      if (old) finPut(id, { done: !old.done });
-    }
-  };
-  const untickFin = (id) => {
-    const old = finTasks.find((x) => x.id === id);
-    if (!old || !old.done) return;
-    let drop = null;
-    if (old.repeat && old.repeat.type) {
-      const nd = todoNextDue(old.repeat, old.due);
-      drop = finTasks.find((x) => !x.done && x.id !== id && x.title === old.title && x.due === nd) || null;
-    }
-    setFinTasks((list) => list.filter((x) => !drop || x.id !== drop.id).map((x) => x.id === id ? { ...x, done: false, doneBy: "", doneOn: "" } : x));
-    if (!PREVIEW_BYPASS_AUTH) {
-      finPut(id, { done: false });
-      if (drop) workerApi(`/api/dept-tasks/finance/items/${encodeURIComponent(drop.id)}`, { method: "DELETE" }).catch((e) => { console.error("Finance task save failed", e); loadFin(); });
-    }
-  };
-  const orderFin = (changes) => {
-    setFinTasks((list) => list.map((x) => { const c = changes.find((y) => y.id === x.id); return c ? { ...x, ord: c.ord } : x; }));
-    if (!PREVIEW_BYPASS_AUTH) changes.forEach((c) => { const old = finTasks.find((x) => x.id === c.id); if (old) finPut(c.id, finBody({ ...old, ord: c.ord })); });
-  };
-  const archiveFin = (id) => {
-    setFinTasks((list) => list.filter((x) => x.id !== id));
-    if (!PREVIEW_BYPASS_AUTH) finPut(id, { archive: true });
-  };
-  // The Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), after its name.
-  const finLabelled = finTasks.map((t) => {
-    if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
-    const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
-    let tot = 0;
-    expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (expenseAmounts[key] != null ? expenseAmounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
-    return { ...t, label: `Expense Transfer $${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
-  });
   const payfinCounts = {
     teambank: requests.filter((r) => r.kind === "detailschange" && r.section === "bank" && r.status === "new").length,
     teamsuper: requests.filter((r) => r.kind === "detailschange" && r.section === "super" && r.status === "new").length,
     teamprofile: requests.filter((r) => r.kind === "detailschange" && PROFILE_CHANGE_SECTIONS.includes(r.section) && r.status === "new").length,
-    leaverequests: requests.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length,
-    financereceipts: requests.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length
+    leaverequests: requests.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length
   };
   DEPT_ALERT = ACCESS.senior ? deptAlerts(requests, fleet) : {};
   let view = null;
@@ -9902,9 +9899,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "dashtemplate" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), people: staff.map((x) => x.name) }) });
   } else if (screen === "culture" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "culture", counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
-  } else if (screen === "financereceipts" && ACCESS.developer) {
-    view = jsx(PF.FinanceReceipts, { requests, setRequests, onBack: goHome });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(WorkplaceCultureDashboard, { counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "teambank" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamsuper" && ACCESS.developer) {
@@ -9955,50 +9950,6 @@ function ReservoirTeam({ auth }) {
         ] })
       }
     );
-  } else if (screen === "expenses") {
-    view = jsx(PF.ExpensesList, {
-      expenses,
-      paid: expensePaid,
-      amounts: expenseAmounts,
-      canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
-      closed: expenseSettings.closed || [],
-      onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }),
-      onToggle: toggleExpense,
-      onEdit: (id, date) => {
-        setExpenseNew(null);
-        setExpenseSel(id);
-        setExpenseOcc(date || null);
-        setScreen("expense");
-      },
-      onArchive: (id, iso) => setExpenses((list) => list.map((x) => x.id === id && iso ? { ...x, end: iso } : x)),
-      onAdd: () => {
-        setExpenseNew({ id: `x${Date.now().toString(36)}`, name: "", details: "", amount: null, freq: "", due: todayISO() });
-        setExpenseSel(null);
-        setExpenseOcc(null);
-        setScreen("expense");
-      },
-      onBack: () => ACCESS.developer ? setScreen("payfin") : goHome()
-    });
-  } else if (screen === "expense" && (expenseNew || expenses.find((x) => x.id === expenseSel))) {
-    const cur = expenseNew || expenses.find((x) => x.id === expenseSel);
-    const occKey = !expenseNew && expenseOcc ? `${cur.id}|${expenseOcc}` : "";
-    const leave = () => { setExpenseNew(null); setScreen("expenses"); };
-    view = jsx(PF.ExpenseDetail, {
-      key: cur.id + (expenseOcc || ""),
-      expense: cur,
-      isNew: !!expenseNew,
-      occ: expenseNew ? null : expenseOcc,
-      thisAmount: occKey ? expenseAmounts[occKey] : null,
-      canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
-      onConfirm: (updated, tv) => {
-        if (expenseNew) setExpenses((list) => [...list, updated]);
-        else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x));
-        if (occKey && tv !== undefined) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; });
-        leave();
-      },
-      onCancel: leave,
-      onBack: leave
-    });
   } else if (screen === "vba") {
     view = jsx(VbaScreen, { company, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onChange: changeCompany, onBack: goHome });
   } else if (screen === "harris") {
@@ -10275,9 +10226,9 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "myemail") {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
   } else if (screen === "support" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "payfin", counts: payfinCounts, focusApi: { people: staff.map((x) => x.name), tasks: finLabelled, group: "Finance", onToggle: toggleFin, onUntick: untickFin, onEdit: (id, data) => saveFin(data, id), onArchive: archiveFin, onOrder: orderFin, onAdd: (d) => saveFin({ title: d.title, note: d.note || "", assignedTo: d.assignedTo || "", due: d.due || "", repeat: d.repeat || null, ord: 0, kind: "" }) }, expensesApi: { expenses, paid: expensePaid, amounts: expenseAmounts, closed: expenseSettings.closed || [], canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onToggle: toggleExpense, onClose: (iso, on) => setExpenseSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }), onArchive: (id, iso) => setExpenses((list) => list.map((x) => x.id === id && iso ? { ...x, end: iso } : x)), onSave: (updated, isNew, occKey, tv) => { if (isNew) setExpenses((list) => [...list, updated]); else setExpenses((list) => list.map((x) => x.id === updated.id ? updated : x)); if (occKey && tv !== void 0) setExpenseAmounts((m) => { const n = { ...m }; if (tv == null) delete n[occKey]; else n[occKey] = tv; return n; }); }, onPane: setExpensesPane }, receiptsApi: ACCESS.developer ? { requests, setRequests, canAct: !!ACCESS.business } : void 0, onTile: (id) => { setHomeScreen("payfin"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {

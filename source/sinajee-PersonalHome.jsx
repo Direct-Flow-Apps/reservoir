@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.15-v2
+// sinajee-PersonalHome-2026.12.16-v1
+// log sinajee-PersonalHome-2026.12.16-v1: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-PersonalHome-2026.12.15-v2: Team Profiles: Employment, Credentials, Financial, Pay and Leave tabs
 // log sinajee-PersonalHome-2026.12.15-v1: Payroll payday view, department alert bars, Expense Transfer label
 // log sinajee-PersonalHome-2026.12.14-v3: x
@@ -15,7 +16,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { XEROME_BLUE, ACCESS, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DEFAULT_REGION, DIALOG, DOC_VIEW, DOW, DOW_FULL, DialogFrame, Download, DropMenu, EDGE, EditField, FONT, Field, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, LEAVE_TYPES, MenuTile, NOT_RECORDED, OVERLAY, OVERTIME_OFF, OWN_INBOX_SECTIONS, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, PolicyRow, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqSelect, RxDRule, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpPill, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTsHero, RxDTsHistory, RxDTsNote, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, ServiceDateBox, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, ViewCard, VoiceCardCtx, WEIGHT, X, XERO_LEAVE_TYPES, ackRequired, addDays, breakOf, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dayMinutes, dropOptions, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, hoursOnly, isLockedDay, isoKeyOf, joinedCard, jsx, jsxs, keyOf, leaveApi, leaveDays, leaveLabel, legacyAutoBreak, loadPdfJs, lockedDayMins, mapsHref, mondayOf, nextPayday, openCardPhoto, parseISO, payDay, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, publicHolidayName, rcMonthCards, repairActions, repairIsDriver, repairNorm, repairNow, repairStage, reqApply, reqNorm, rowOf, satRates, savePayslipPdf, shortFundName, splitMinutes, tenureParts, timesheetApi, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, usePolicyHits, useReceiptFiles, useVoice, useXeroStaff, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, xeroHours } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_LOADING, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, XEROME_BLUE, ACCESS, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DEFAULT_REGION, DIALOG, DOC_VIEW, DOW, DOW_FULL, DialogFrame, Download, DropMenu, EDGE, EditField, FONT, Field, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, LEAVE_TYPES, MenuTile, NOT_RECORDED, OVERLAY, OVERTIME_OFF, OWN_INBOX_SECTIONS, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, PolicyRow, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqSelect, RxDRule, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpPill, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTsHero, RxDTsHistory, RxDTsNote, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, ServiceDateBox, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, ViewCard, VoiceCardCtx, WEIGHT, X, XERO_LEAVE_TYPES, ackRequired, addDays, breakOf, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dayMinutes, dropOptions, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, hoursOnly, isLockedDay, isoKeyOf, joinedCard, jsx, jsxs, keyOf, leaveApi, leaveDays, leaveLabel, legacyAutoBreak, loadPdfJs, lockedDayMins, mapsHref, mondayOf, nextPayday, openCardPhoto, parseISO, payDay, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, publicHolidayName, rcMonthCards, repairActions, repairIsDriver, repairNorm, repairNow, repairStage, reqApply, reqNorm, rowOf, satRates, savePayslipPdf, shortFundName, splitMinutes, tenureParts, timesheetApi, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, usePolicyHits, useReceiptFiles, useVoice, useXeroStaff, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, xeroHours } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
 
@@ -60,8 +61,6 @@ function splitLabel(s) {
   if (s.ot2 > 0) parts.push(`${fmtHours(s.ot2)} at 2x`);
   return parts.join(", ");
 }
-
-var ANNUAL_LEAVE_LOADING = 0.175;
 
 function fmtHours(m) {
   return (Math.round(m / 60 * 100) / 100).toString();
@@ -543,10 +542,6 @@ function LeaveRequest({ editing, onSubmit, onBack }) {
     jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: submit, disabled: !ready || busy, aria: "Submit leave request" }) }, "rd")
   ] });
 }
-
-var ANNUAL_LEAVE_DAYS_PER_YEAR = 20;
-
-var PERSONAL_LEAVE_DAYS_PER_YEAR = 10;
 
 var FAIR_WORK_LINKS = [
   { label: "Fair Work Wage Calculator", url: "https://calculate.fairwork.gov.au" },
@@ -1453,16 +1448,6 @@ var UPLOAD_SECTIONS = {
   excavator: ["licences", "Licences"],
   plumbReg: ["registrations", "Registrations"]
 };
-
-// Every contract has six months of probation. The completion date is the commencement date plus six months, kept inside the month (31 August becomes 28 February).
-function probationEnd(commenced) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(commenced || ""));
-  if (!m) return "";
-  const y = Number(m[1]), mo = Number(m[2]) - 1 + 6, day = Number(m[3]);
-  const ty = y + Math.floor(mo / 12), tm = mo % 12;
-  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
-  return `${ty}-${String(tm + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
-}
 
 function fileSections(d, onUpload, onView, onEditCard, rx) {
   const RowC = rx ? RxDFRow : InfoRow;
@@ -2524,4 +2509,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, probationEnd, ANNUAL_LEAVE_LOADING, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });

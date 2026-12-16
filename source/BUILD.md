@@ -29,4 +29,23 @@ Every Little Black Dress icon is one SVG file in source/icons, named by its job 
 Every grey is a named step in the core of little-black-dress.css (--lbd-grey-d1 to d14 for dark surfaces, l1 to l12 for light text and lines, --lbd-muted-gray #b9b9bf is kept as its own colour, and --lbd-eggshell #ebebee is the main text colour that --ink and --muted point at). Every text size is one of six named sizes (--lbd-text-micro 10, tiny 11, small 12, base 13, body 14, large 15). Rules point at these names, never at a typed in hex or pixel number. The form parts (text field, date picker, tick box, lock switch) are defined once in the core FORM PARTS section.
 
 ## Style sheet is its own file
-little-black-dress.css is not inside the bundle. build.js copies it to app/public/little-black-dress.css on every build, and index.html, sandbox.html and sinajee.html load it with a link tag (mail.html and weir.html are made from index.html). _headers sets Cache-Control: no-cache on it so browsers check for a new copy on every load. A style only change needs no bundle and no version number: copy source/little-black-dress.css to app/public/little-black-dress.css and push. The Support screen still carries its own copy of some rules inside the bundle, so a rule that exists in both places must be changed in both until the Support copy is removed.
+little-black-dress.css is not inside the bundle. build.js copies it to app/public/little-black-dress.css on every build, and index.html, sandbox.html and sinajee.html load it with a link tag (mail.html and weir.html are made from index.html). _headers sets Cache-Control: no-cache on it so browsers check for a new copy on every load. A style only change needs no bundle and no version number: copy source/little-black-dress.css to app/public/little-black-dress.css and push. Only the Support screen still carries its own copy of rules inside the bundle (Dashboard Template, Finance and Workplace Culture no longer do).
+
+## Three independent dashboard files
+dashboard-template.jsx, finance.jsx and workplace-culture.jsx each hold one whole dashboard and nothing else. Each imports only React and sinajee-Core.jsx, never another dashboard file, never reads RSV for anything but registering itself, and carries no style inside the bundle. Each reads only its own section of little-black-dress.css (selectors gated by .sx:where(.dt), .sx:where(.fin), .sx:where(.wc)) plus the core. Core mounts them. build.js imports the three after the ten files; they are not versioned.
+
+
+Finance fetches its own data. finance.jsx loads and saves its own tasks (/api/dept-tasks/finance), expenses (/api/budget, /api/budget/bills), receipts (/api/receipt-records) and staff names (/api/xero/staff). The core holds none of it and passes Finance only the menu and the bell. Finance still imports the core's shared tools (React, session, workerApi, profileApi).
+
+## Finance is its own JS file (first separate component)
+
+finance.jsx is no longer inside the Reservoir bundle. build.js builds it on its own (buildComponents in build.js) into Finance-YYYY.MM.DD-vN.js, written next to the bundle in app/public.
+- The file reads the core and React from the page (window.__rsvHost, set by the bundle) and registers FinanceDashboard in RSV. It imports nothing else.
+- The version goes up only when the built Finance code changed since the last live build (hash kept in source/component-versions.json, which is committed). N restarts at v1 each new date. The date and version are written into the file and shown when hovering the word Finance in the dashboard header.
+- app/public/components.json names the current file per component, for example {"finance": "Finance-2026.12.16-v1.js"}. Every live build rewrites it. It is never cached (_headers).
+- The core opens Finance by reading components.json, then loading the file it names (LoadedComponent in sinajee-Core.jsx). A Finance only change therefore needs a new Finance file and a new components.json line, not a new bundle.
+- A live build keeps the current and the one previous Finance file and removes older ones, the same as the bundle.
+- Preview and test builds write Finance-Test.js and components-test.json, no version numbers. A Sandbox test deploy must put those two files on main with Sinajee-Test.js.
+- On deploy, git add must include the new Finance file, components.json, component-versions.json and _headers if changed. Push live only after the load check passes and the Finance dashboard opens.
+- The Worker (Reservoir Worker.js) does not serve these files and needed no change. The app update push (APP_FORCE_UPDATE) still follows the bundle name only, so a Finance only deploy reaches an open window the next time it loads Finance after a reload.
+- Dashboard Template and Workplace Culture are still inside the bundle. They move the same way, one at a time.

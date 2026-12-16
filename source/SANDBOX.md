@@ -28,3 +28,5 @@ Once only setup (Tayler)
 4. Entra, the Reservoir app, single page application redirect addresses: add the Reservoir site address followed by /sandbox.
 5. Open https://sandbox.directflow.workers.dev/api/ping to watch the copy: phase goes schema, rows, done. When done, Marty removes the LIVE_DB line from wrangler.sandbox.jsonc and pushes, which cuts the Worker off from live data.
 
+
+Finance is a separate file now. A test build also writes Finance-Test.js and components-test.json. A test deploy puts those two files on main beside Sinajee-Test.js and sandbox.html (they are additive and never touch the live components.json). See BUILD.md, "Finance is its own JS file".

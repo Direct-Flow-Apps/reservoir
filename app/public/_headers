@@ -19,3 +19,12 @@
 
 /sinajee-erp-jms/*
   Cache-Control: no-cache
+
+/components.json
+  Cache-Control: no-store
+
+/components-test.json
+  Cache-Control: no-store
+
+/Finance-Test.js
+  Cache-Control: no-cache

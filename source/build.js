@@ -1,4 +1,4 @@
-// sinajee build: combines the ten JSX files into one js file.
+// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the three dashboard files (dashboard-template.jsx, finance.jsx, workplace-culture.jsx), which are not versioned.
 // usage: node build.js <out dir> live|preview <bundle name, e.g. Reservoir-2026.12.02-v1> ["one line note of what changed"]
 // test builds the Sandbox bundle, always named Sinajee-Test.js: no version numbers, no version bumps, nothing in versions.json changes, and the live Reservoir bundle names are never used.
 // live sets PREVIEW_BYPASS_AUTH to false. preview leaves it true. The bundle name is written into APP_VERSION.
@@ -37,10 +37,13 @@ const COMPONENTS = ["Weir", "Quality", "Support", "Operations", "WorkplaceCultur
 const entry = `import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
-import Reservoir from "./sinajee-Core.jsx";
+import Reservoir, * as CoreNS from "./sinajee-Core.jsx";
 ${COMPONENTS.map((c) => `import "./sinajee-${c}.jsx";`).join("\n")}
 import "./dashboard-template.jsx";
+import "./workplace-culture.jsx";
 window.__rxPortal = (t, e, n) => createPortal(t, e, n);
+// What the separately loaded component files (Finance and the others to come) read from: the core and React, as already loaded.
+window.__rsvHost = { core: CoreNS, react: React };
 createRoot(document.getElementById("root")).render(React.createElement(Reservoir));
 `;
 // A name written alone inside an object ({ A, PREVIEW_BYPASS_AUTH, B }) keeps its name, because other files read it by that key.
@@ -61,9 +64,48 @@ const plugin = { name: "sinajee", setup(b) {
     return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
   });
 } };
+
+// Separately loaded component files. Each is built on its own from its one jsx file, reads the core and React from the page (window.__rsvHost) and registers itself in RSV. The core loads it when its menu item is first opened, by reading the manifest (components.json, never cached) that names the current file.
+// Live: Finance-YYYY.MM.DD-vN.js. The version goes up only when that component's built code changed since the last live build, and the manifest line changes only then. Preview and test: Finance-Test.js and components-test.json, no version numbers.
+const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }];
+const hostShim = { name: "host-shim", setup(b) {
+  b.onResolve({ filter: /^react$/ }, () => ({ path: "react", namespace: "host" }));
+  b.onResolve({ filter: /sinajee-Core\.jsx$/ }, () => ({ path: "core", namespace: "host" }));
+  b.onLoad({ filter: /.*/, namespace: "host" }, (a) => ({ contents: a.path === "react" ? "module.exports = window.__rsvHost.react;" : "module.exports = window.__rsvHost.core;", loader: "js" }));
+} };
+async function buildComponents() {
+  const cvf = path.join(src, "component-versions.json");
+  const seen = fs.existsSync(cvf) ? JSON.parse(fs.readFileSync(cvf, "utf8")) : {};
+  const manifestFile = path.join(out, mode === "live" ? "components.json" : "components-test.json");
+  const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : {};
+  for (const c of SEPARATE) {
+    const r = await esbuild.build({ entryPoints: [path.join(src, c.file)], bundle: true, minify: true, write: false, define: { __COMPONENT_VERSION__: JSON.stringify("@@V@@") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [hostShim, { name: "icons", setup(b) {
+      b.onResolve({ filter: /^icon-library$/ }, () => ({ path: "icon-library", namespace: "icons" }));
+      b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js" }; });
+    } }], nodePaths: (process.env.NODE_PATH || "").split(":") });
+    const code = r.outputFiles[0].text, h = hashOf(code);
+    let file, version;
+    if (mode === "live") {
+      let s = seen[c.key] || {};
+      if (s.hash !== h || !s.file) { const m = /-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/.exec(s.file || ""); s = { hash: h, file: `${c.name}-${today}-v${m && m[1] === today ? Number(m[2]) + 1 : 1}.js` }; seen[c.key] = s; console.log("component up: " + s.file); }
+      file = s.file; version = `${c.label} ${file.replace(/^.*?-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/, "$1 v$2")}`;
+    } else { file = `${c.name}-Test.js`; version = `${c.label} test`; }
+    fs.writeFileSync(path.join(out, file), code.split("@@V@@").join(version));
+    manifest[c.key] = file;
+    console.log(file, (code.length / 1e6).toFixed(2) + " MB");
+    if (mode === "live") {
+      const all = fs.readdirSync(out).filter((f) => new RegExp(`^${c.name}-\\d{4}\\.\\d{2}\\.\\d{2}-v\\d+\\.js$`).test(f) && f !== file);
+      const rank = (f) => { const m = f.match(/(\d{4})\.(\d{2})\.(\d{2})-v(\d+)/); return Number(m[1] + m[2] + m[3]) * 1000 + Number(m[4]); };
+      all.sort((a, b) => rank(b) - rank(a)).slice(1).forEach((f) => { fs.unlinkSync(path.join(out, f)); console.log("removed old component", f); });
+    }
+  }
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1) + "\n");
+  if (mode === "live") fs.writeFileSync(cvf, JSON.stringify(seen, null, 1) + "\n");
+}
 fs.mkdirSync(out, { recursive: true });
-esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
-  .then(() => {
+esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false", __COMPONENTS_MANIFEST__: JSON.stringify(mode === "live" ? "/components.json" : "/components-test.json") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
+  .then(async () => {
+    await buildComponents();
     console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB");
     // The Little Black Dress style sheet is its own served file, not part of the bundle: a style change never needs a new bundle or version number.
     fs.copyFileSync(path.join(src, "little-black-dress.css"), path.join(out, "little-black-dress.css"));
