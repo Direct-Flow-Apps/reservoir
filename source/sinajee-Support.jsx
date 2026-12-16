@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.16-v2
+// sinajee-Support-2026.12.16-v3
+// log sinajee-Support-2026.12.16-v3: Little Black Dress: dollar font size 14 for every money figure
 // log sinajee-Support-2026.12.16-v2: Little Black Dress: named greys and text sizes, form parts, row title and detail, brand name 28, drag shadow, date tile
 // log sinajee-Support-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
 // log sinajee-Support-2026.12.15-v11: Little Black Dress style file, Dashboard Template, Support blue 0E86FF from Business Support section, Personal tab cards
@@ -294,17 +295,18 @@ const SX_CSS = `
 .sx .xar:not(:nth-child(3n)){border-bottom:1px solid var(--line)}
 .sx .xar small{font-size:var(--lbd-text-tiny);color:var(--muted);display:flex;align-items:center;gap:var(--mg)}
 .sx .xar .xac{width:8px;height:8px;flex:none}
-.sx .xar b{font-weight:400;font-size:var(--lbd-text-body);color:#fff}
+.sx .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:#fff}
 .sx .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
 .sx .xtasklist .xpr strong{font-size:var(--lbd-text-body);font-weight:400}
-.sx .xpr b.xpa{font-weight:400;font-size:var(--lbd-text-body);font-variant-numeric:tabular-nums;margin-left:auto}
+.sx .xpr b.xpa{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
 .sx .xpr.done strong,.sx .xpr.done b.xpa{text-decoration:line-through;color:var(--lbd-grey-l4)}
-.sx .xtasklist .xpr.next strong,.sx .xpr.next b.xpa{font-size:16px;color:var(--accent)}
+.sx .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
+.sx .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
 .sx .xpay .xptl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
 .sx .xpay .xptl>div{background:#41424778;border-radius:var(--r-tile);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0;min-height:60px}
 .sx .xpay .xptl small{font-size:var(--lbd-text-tiny);color:var(--muted);white-space:nowrap}
-.sx .xpay .xptl b{font-size:var(--lbd-text-base);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sx .xpay .xptl b{font-size:var(--lbd-dollar-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sx .xpay .xptl>div:last-child b{text-align:center}
 .sx .xpay.xpayTop{flex:none}
 .sx .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
@@ -395,14 +397,14 @@ const SX_CSS = `
 .sx .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx .xtc:first-child .xtb{background:color-mix(in srgb, var(--lbd-chartreuse) 9%, transparent)}
 .sx .xtb small,.sx .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
-.sx .xtb b{font-weight:400;font-size:var(--lbd-text-body);white-space:nowrap}
+.sx .xtb b{font-weight:400;font-size:var(--lbd-dollar-font);white-space:nowrap}
 .sx .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .xlt{display:flex;flex-direction:column;gap:6px}
 .sx .xer{display:flex;justify-content:space-between;align-items:center}
 .sx .xer small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xer span{font-size:var(--lbd-text-body);color:#fff}
+.sx .xer span{font-size:var(--lbd-dollar-font);color:#fff}
 .sx .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
-.sx .xer b{font-weight:400;font-size:var(--lbd-text-body);color:var(--accent);line-height:1.1;text-align:right}
+.sx .xer b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--accent);line-height:1.1;text-align:right}
 .sx .xseg{display:flex;gap:2px;height:16px}
 .sx .xseg i{flex:1;border-radius:2px;background:#ffffff14}
 .sx .xseg i.on{background:var(--lbd-chartreuse)}
@@ -415,12 +417,12 @@ const SX_CSS = `
 .sx .xbr + .xbr{border-top:1px solid var(--line)}
 .sx .xbr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--rc)}
 .sx .xbr small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xbr b{font-weight:400;font-size:var(--lbd-text-body);color:var(--rc)}
+.sx .xbr b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc)}
 .sx .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .xrt{display:flex;align-items:center;gap:var(--mg)}
 .sx .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
 .sx .xrt small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xrt b{font-weight:400;font-size:var(--lbd-text-body);color:#fff}
+.sx .xrt b{font-weight:400;font-size:var(--lbd-dollar-font);color:#fff}
 .sx .xag .xrt{flex:1}
 .sx .xagb{display:flex;gap:3px;flex:1;align-items:center}
 .sx .xagb i{border-radius:3px;min-width:10px;height:16px}
@@ -437,7 +439,7 @@ const SX_CSS = `
 .sx .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--lbd-text-body)}
 .sx .xname small{font-size:var(--lbd-text-small);color:var(--muted)}
 .sx .xname small.late{color:var(--lbd-critical-red)}
-.sx .xamt{font-size:var(--lbd-text-body);white-space:nowrap}
+.sx .xamt{font-size:var(--lbd-dollar-font);white-space:nowrap}
 .sx .xamt.miss{color:var(--accent)}
 .sx .xsub{display:flex;align-items:center;gap:10px;padding:2px 0 10px 32px}
 .sx .xsubtxt{display:grid;flex:1;min-width:0;font-size:var(--lbd-text-base)}

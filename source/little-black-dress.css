@@ -30,6 +30,8 @@
      Row detail (the line under it, such as the time): font 13. */
   --lbd-row-title-font: var(--lbd-text-body);
   --lbd-row-detail-font: var(--lbd-text-base);
+  /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
+  --lbd-dollar-font: var(--lbd-text-body);
   /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
   --lbd-brand-font: 28px;
   /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */
@@ -639,17 +641,18 @@
 .sx.sx:where(.dt) .xar:not(:nth-child(3n)){border-bottom:1px solid var(--line)}
 .sx.sx:where(.dt) .xar small{font-size:var(--lbd-text-tiny);color:var(--muted);display:flex;align-items:center;gap:var(--mg)}
 .sx.sx:where(.dt) .xar .xac{width:8px;height:8px;flex:none}
-.sx.sx:where(.dt) .xar b{font-weight:400;font-size:var(--lbd-text-body);color:#fff}
+.sx.sx:where(.dt) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:#fff}
 .sx.sx:where(.dt) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.dt) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
 .sx.sx:where(.dt) .xtasklist .xpr strong{font-size:var(--lbd-text-body);font-weight:400}
-.sx.sx:where(.dt) .xpr b.xpa{font-weight:400;font-size:var(--lbd-text-body);font-variant-numeric:tabular-nums;margin-left:auto}
+.sx.sx:where(.dt) .xpr b.xpa{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
 .sx.sx:where(.dt) .xpr.done strong,.sx.sx:where(.dt) .xpr.done b.xpa{text-decoration:line-through;color:var(--lbd-grey-l4)}
-.sx.sx:where(.dt) .xtasklist .xpr.next strong,.sx.sx:where(.dt) .xpr.next b.xpa{font-size:16px;color:var(--accent)}
+.sx.sx:where(.dt) .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
+.sx.sx:where(.dt) .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
 .sx.sx:where(.dt) .xpay .xptl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
 .sx.sx:where(.dt) .xpay .xptl>div{background:#41424778;border-radius:var(--r-tile);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0;min-height:60px}
 .sx.sx:where(.dt) .xpay .xptl small{font-size:var(--lbd-text-tiny);color:var(--muted);white-space:nowrap}
-.sx.sx:where(.dt) .xpay .xptl b{font-size:var(--lbd-text-base);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sx.sx:where(.dt) .xpay .xptl b{font-size:var(--lbd-dollar-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .sx.sx:where(.dt) .xpay .xptl>div:last-child b{text-align:center}
 .sx.sx:where(.dt) .xpay.xpayTop{flex:none}
 .sx.sx:where(.dt) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
@@ -738,14 +741,14 @@
 .sx.sx:where(.dt) .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx.sx:where(.dt) .xtc:first-child .xtb{background:color-mix(in srgb, var(--lbd-chartreuse) 9%, transparent)}
 .sx.sx:where(.dt) .xtb small,.sx.sx:where(.dt) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
-.sx.sx:where(.dt) .xtb b{font-weight:400;font-size:var(--lbd-text-body);white-space:nowrap}
+.sx.sx:where(.dt) .xtb b{font-weight:400;font-size:var(--lbd-dollar-font);white-space:nowrap}
 .sx.sx:where(.dt) .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt) .xlt{display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt) .xer{display:flex;justify-content:space-between;align-items:center}
 .sx.sx:where(.dt) .xer small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt) .xer span{font-size:var(--lbd-text-body);color:#fff}
+.sx.sx:where(.dt) .xer span{font-size:var(--lbd-dollar-font);color:#fff}
 .sx.sx:where(.dt) .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
-.sx.sx:where(.dt) .xer b{font-weight:400;font-size:var(--lbd-text-body);color:var(--accent);line-height:1.1;text-align:right}
+.sx.sx:where(.dt) .xer b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--accent);line-height:1.1;text-align:right}
 .sx.sx:where(.dt) .xseg{display:flex;gap:2px;height:16px}
 .sx.sx:where(.dt) .xseg i{flex:1;border-radius:2px;background:#ffffff14}
 .sx.sx:where(.dt) .xseg i.on{background:var(--lbd-chartreuse)}
@@ -758,12 +761,12 @@
 .sx.sx:where(.dt) .xbr + .xbr{border-top:1px solid var(--line)}
 .sx.sx:where(.dt) .xbr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--rc)}
 .sx.sx:where(.dt) .xbr small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt) .xbr b{font-weight:400;font-size:var(--lbd-text-body);color:var(--rc)}
+.sx.sx:where(.dt) .xbr b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc)}
 .sx.sx:where(.dt) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt) .xrt{display:flex;align-items:center;gap:var(--mg)}
 .sx.sx:where(.dt) .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
 .sx.sx:where(.dt) .xrt small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt) .xrt b{font-weight:400;font-size:var(--lbd-text-body);color:#fff}
+.sx.sx:where(.dt) .xrt b{font-weight:400;font-size:var(--lbd-dollar-font);color:#fff}
 .sx.sx:where(.dt) .xag .xrt{flex:1}
 .sx.sx:where(.dt) .xagb{display:flex;gap:3px;flex:1;align-items:center}
 .sx.sx:where(.dt) .xagb i{border-radius:3px;min-width:10px;height:16px}
@@ -780,7 +783,7 @@
 .sx.sx:where(.dt) .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--lbd-text-body)}
 .sx.sx:where(.dt) .xname small{font-size:var(--lbd-text-small);color:var(--muted)}
 .sx.sx:where(.dt) .xname small.late{color:var(--lbd-critical-red)}
-.sx.sx:where(.dt) .xamt{font-size:var(--lbd-text-body);white-space:nowrap}
+.sx.sx:where(.dt) .xamt{font-size:var(--lbd-dollar-font);white-space:nowrap}
 .sx.sx:where(.dt) .xamt.miss{color:var(--accent)}
 .sx.sx:where(.dt) .xsub{display:flex;align-items:center;gap:10px;padding:2px 0 10px 32px}
 .sx.sx:where(.dt) .xsubtxt{display:grid;flex:1;min-width:0;font-size:var(--lbd-text-base)}
