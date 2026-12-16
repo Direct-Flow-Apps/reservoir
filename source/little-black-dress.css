@@ -116,7 +116,7 @@
   --lbd-bumblebee: #FFC20E;
 
   /* Muted gray: the one muted text grey (labels, row detail, ticked rows). */
-  --lbd-muted-gray: #b9b9bf;
+  --lbd-muted-gray: #ebebee;
 
   /* Snowball: stark white, only for headers (dashboard header, main header, subheader) and function tile text. */
   --lbd-snowball: #ffffff;

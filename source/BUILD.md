@@ -27,3 +27,6 @@ Every Little Black Dress icon is one SVG file in source/icons, named by its job 
 
 ## Greys, text sizes and form parts
 Every grey is a named step in the core of little-black-dress.css (--lbd-grey-d1 to d14 for dark surfaces, l1 to l12 for light text and lines, l6 is the named --lbd-muted-gray). Every text size is one of six named sizes (--lbd-text-micro 10, tiny 11, small 12, base 13, body 14, large 15). Rules point at these names, never at a typed in hex or pixel number. The form parts (text field, date picker, tick box, lock switch) are defined once in the core FORM PARTS section.
+
+## Style sheet is its own file
+little-black-dress.css is not inside the bundle. build.js copies it to app/public/little-black-dress.css on every build, and index.html, sandbox.html and sinajee.html load it with a link tag (mail.html and weir.html are made from index.html). _headers sets Cache-Control: no-cache on it so browsers check for a new copy on every load. A style only change needs no bundle and no version number: copy source/little-black-dress.css to app/public/little-black-dress.css and push. The Support screen still carries its own copy of some rules inside the bundle, so a rule that exists in both places must be changed in both until the Support copy is removed.

@@ -38,11 +38,9 @@ const entry = `import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Reservoir from "./sinajee-Core.jsx";
-import lbdCss from "./little-black-dress.css";
 ${COMPONENTS.map((c) => `import "./sinajee-${c}.jsx";`).join("\n")}
 import "./dashboard-template.jsx";
 window.__rxPortal = (t, e, n) => createPortal(t, e, n);
-{ const st = document.createElement("style"); st.setAttribute("data-lbd", ""); st.textContent = lbdCss; document.head.appendChild(st); }
 createRoot(document.getElementById("root")).render(React.createElement(Reservoir));
 `;
 // A name written alone inside an object ({ A, PREVIEW_BYPASS_AUTH, B }) keeps its name, because other files read it by that key.
@@ -67,6 +65,8 @@ fs.mkdirSync(out, { recursive: true });
 esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
   .then(() => {
     console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB");
+    // The Little Black Dress style sheet is its own served file, not part of the bundle: a style change never needs a new bundle or version number.
+    fs.copyFileSync(path.join(src, "little-black-dress.css"), path.join(out, "little-black-dress.css"));
     // A live build keeps this bundle and the one before it in the served folder and removes every older one, so old versions are never left public.
     if (mode === "live") {
       const all = fs.readdirSync(out).filter((f) => /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+\.js$/.test(f) && f !== name + ".js");
