@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.16-v3
+// sinajee-PayrollFinance-2026.12.16-v4
+// log sinajee-PayrollFinance-2026.12.16-v4: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
 // log sinajee-PayrollFinance-2026.12.16-v3: Receipts column points at style file, Finance chartreuse points at Finance accent
 // log sinajee-PayrollFinance-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-PayrollFinance-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
@@ -1398,7 +1399,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     const freqLabel = (SX_FREQS.find((f) => f[0] === (it.e.freq || "monthly")) || ["", "Monthly"])[1];
     return jsxs("div", { className: "xrw", children: [
       jsxs("div", { className: "xrow" + (done ? " done" : ""), children: [
-        jsx("button", { type: "button", className: "xchk" + (done ? " on" : "") + (isHist(w) ? " lock" : ""), disabled: isHist(w), role: "checkbox", "aria-checked": done, "aria-label": `${done ? "Unmark" : "Mark"} ${it.e.name} paid`, onClick: () => tick(w, it), children: done ? jsx(SxCheck, { strokeWidth: 1.6 }) : null }),
+        jsx("button", { type: "button", className: "xchk" + (done ? " on" : "") + (isHist(w) ? " lock" : ""), disabled: isHist(w), role: "checkbox", "aria-checked": done, "aria-label": `${done ? "Unmark" : "Mark"} ${it.e.name} paid`, onClick: () => tick(w, it), children: done ? jsx(SxCheck, {}) : null }),
         jsxs("button", { type: "button", className: "xmain", "aria-expanded": rowOpen, "aria-label": `Show options for ${it.e.name}`, onClick: () => setOpenRow(rowOpen ? null : it.key), children: [
           jsxs("span", { className: "xname", children: [jsx("span", { className: "xt", children: it.e.name }), jsx("small", { className: passed ? "late" : "", children: fmtDMY(d) })] }),
           jsx("span", { className: "xamt" + (missing && it.e.fixed === false ? " miss" : ""), children: missing ? it.e.fixed === false ? "Add Amount" : NOT_RECORDED : fmtMoney(amt) })

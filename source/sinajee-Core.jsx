@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.16-v2
+// sinajee-Core-2026.12.16-v3
+// log sinajee-Core-2026.12.16-v3: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
 // log sinajee-Core-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-Core-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
 // log sinajee-Core-2026.12.15-v8: Dashboard Template transition fix, Support and Operations blue 4692E3
@@ -5021,11 +5022,11 @@ export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23"
 export var DEPT_ALERT = {};
 
 export function DeptBar({ id, bottom = 3, inset = 8 }) {
-  return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: id === "payfin" ? "#A8CE38" : navAccentColour(id), pointerEvents: "none" } }) : null;
+  return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: navAccentColour(id), pointerEvents: "none" } }) : null;
 }
 
 export function navAccentColour(id) {
-  return id === "development" || id === "sandbox" || id === "devlist" ? DEV_GREEN : id === "operations" ? RXD_OPS_ACCENT.main : id === "company" ? RXD_BIZ_ACCENT.main : id === "culture" ? RXD_CULT_ACCENT.main : id === "payfin" ? RXD_FIN_ACCENT.main : C.orange;
+  return id === "development" || id === "sandbox" || id === "devlist" ? DEV_GREEN : id === "operations" ? RXD_OPS_ACCENT.main : id === "company" ? RXD_BIZ_ACCENT.main : id === "culture" ? RXD_CULT_ACCENT.main : id === "payfin" ? "var(--fin-accent)" : C.orange;
 }
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
