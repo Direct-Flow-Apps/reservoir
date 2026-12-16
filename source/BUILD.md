@@ -24,3 +24,6 @@ Sandbox: see source/SANDBOX.md and read its HARD RULES first. Work for a Sandbox
 
 ## Icon library
 Every Little Black Dress icon is one SVG file in source/icons, named by its job (home, Plus, Droplets, Tasks...). Screens ask for an icon by name with iconLibrary("Name") from Core and never import Lucide or draw an icon themselves. build.js copies every .svg in that folder into the bundle (the virtual module "icon-library"). To change an icon everywhere, replace its file and build. A file may carry class, width and height on its root tag; the library applies them.
+
+## Greys, text sizes and form parts
+Every grey is a named step in the core of little-black-dress.css (--lbd-grey-d1 to d14 for dark surfaces, l1 to l12 for light text and lines). Every text size is one of six named sizes (--lbd-text-micro 10, tiny 11, small 12, base 13, body 14, large 15). Rules point at these names, never at a typed in hex or pixel number. The form parts (text field, date picker, tick box, lock switch) are defined once in the core FORM PARTS section.
