@@ -1,6 +1,6 @@
 // dashboard-template
 // Dashboard template: a flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
-import { DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, jsx, jsxs, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, iconLibrary } from "./sinajee-Core.jsx";
+import { DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, jsx, jsxs, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, iconLibrary } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Dashboard Template 2026.12.16 v1";
@@ -28,13 +28,12 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Links", "link"]];
-const NAV_ICON = { home: "home", operations: "cogs", support: "headset", company: "briefcase", audit: "checklist", culture: "people", payfin: "finance" };
 const TILES = [["Dashboard", I_Dash, true], ["Tile One", I_Tile], ["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
-function DashboardTemplate({ nav, bell, onAvatar, people }) {
+function DashboardTemplate({ nav, bell, onAvatar }) {
   const title = COMPONENT;
-  const tl = useLbdTaskLists(COMPONENT, people);
+  const tl = useLbdTaskLists(COMPONENT);
 
   const unread = bell && bell.unreadCount || 0;
   const header = jsxs("header", { className: "topbar surface", children: [
@@ -47,11 +46,7 @@ function DashboardTemplate({ nav, bell, onAvatar, people }) {
       jsx("button", { type: "button", className: "notification hdrmore", "aria-label": "More", title: "More", children: sxIcon("more") })
     ] })
   ] });
-  const items = nav && nav.main ? nav.main : [];
-  const navBar = jsxs("div", { className: "navwrap", children: [
-    jsx("nav", { className: "topnav surface", "aria-label": "Main menu", children: items.map((it) => jsx("button", { type: "button", onClick: () => nav.onPick(it.id), "aria-label": it.label, title: it.label, "aria-current": it.id === "dashtemplate" ? "page" : void 0, className: it.id === "dashtemplate" ? "selected" : "", children: it.id === "dashtemplate" ? jsx(I_Dash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : sxIcon(NAV_ICON[it.id] || "grid") }, it.id)) }),
-    jsx("div", { className: "navalert", "aria-hidden": "true", children: items.map((it) => jsx("div", {}, it.id)) })
-  ] });
+  const navBar = jsx(LbdMenuBar, { nav, self: "dashtemplate" });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [

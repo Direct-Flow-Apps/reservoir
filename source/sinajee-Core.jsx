@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.16-v4
+// sinajee-Core-2026.12.17-v1
+// log sinajee-Core-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
 // log sinajee-Core-2026.12.16-v4: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-Core-2026.12.16-v3: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
 // log sinajee-Core-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
@@ -7713,7 +7714,15 @@ const TL_I = {};
 const tlIcon = (n) => TL_I[n] || (TL_I[n] = iconLibrary(n));
 
 // The state and logic both cards share (the selected list, the add and edit form, ticking, the order). A dashboard calls this once with its own component name and the people a task can be given to, then hands the result to both cards.
-export function useLbdTaskLists(component, people, decorate) {
+export function useLbdTaskLists(component, decorate) {
+  // Who a task can be given to: the people whose status is Active in the Xero staff table, names only. Read here once for every dashboard, never kept in a dashboard and never a fixed list.
+  const [people, setPeople] = useState([]);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !ACCESS.senior) return void 0;
+    let live = true;
+    profileApi("/api/team/names").then((j) => { if (live && j && Array.isArray(j.names)) setPeople(j.names); }).catch((e) => console.error("Team names load failed", e));
+    return () => { live = false; };
+  }, []);
   const [focus, setFocus] = useState("today");
   const [taskAdd, setTaskAdd] = useState(false);
   const [orderKind, setOrderKind] = useState("");
@@ -7728,7 +7737,7 @@ export function useLbdTaskLists(component, people, decorate) {
   const tickHold = tickHoldFn.held;
   const [detId, setDetId] = useState(null);
   const store = useComponentTasks(component);
-  const fApi = { people: people || [], tasks: decorate ? decorate(store.tasks) : store.tasks, group: String(component).replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
+  const fApi = { people, tasks: decorate ? decorate(store.tasks) : store.tasks, group: String(component).replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
   const fTasks = fApi.tasks;
   useEffect(() => { setDetId(null); }, [focus]);
   const tdy = todayISO();
@@ -8552,10 +8561,41 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
   document.head.appendChild(st);
 }
 
-// Support brings its own top menu in place of the left menu. This hands it the same items and icons as the left menu, so the two always agree.
-function supportNavItems({ developer, senior, business, mail, onPick }) {
+// ##################################################################################################
+// # LITTLE BLACK DRESS MENU BAR                                                                      #
+// # The one menu bar every Little Black Dress dashboard drops in, written once. A dashboard asks for #
+// # it by its own menu name and holds no menu code. Its look is the one LITTLE BLACK DRESS MENU BAR  #
+// # section of little-black-dress.css; the icon each menu item shows is the "menu icon" line in that #
+// # component's own section of the same file (the four menu items with no component of their own    #
+// # are in the menu bar section). Nothing is copied from the old per dashboard menus.                       #
+// ##################################################################################################
+
+// Who sees which menu item: the master list FOOTER_ITEMS tags each item (developer, senior, business, mail); this picks the dashboard menu items and drops the ones the person does not have the tag for. main is the row of icons, more is the rest (used by each dashboard's own More panel).
+function lbdMenuItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.id === "email" ? "Weir" : f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
   return { onPick, main: pick(["home", "operations", "support", "company", "audit", "culture", "payfin", "dashtemplate"]), more: [...pick(["files"]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick(["development", "sandbox", "devlist"])] };
+}
+
+// A name from the style sheet: reads one custom property off the page (for example --fin-menu-icon) and hands back its text.
+function lbdSheetName(prop) {
+  try { return String(getComputedStyle(document.documentElement).getPropertyValue(prop) || "").replace(/["']/g, "").trim(); } catch (e) { return ""; }
+}
+
+// The icon name for a menu item: its component's menu icon line, or the menu bar section's line for the items with no component.
+function lbdMenuIconName(id) {
+  return lbdSheetName(MENU_COMPONENT[id] ? `--${MENU_COMPONENT[id]}-menu-icon` : `--lbd-menu-icon-${id}`) || "grid";
+}
+
+// The menu bar. nav is what lbdMenuItems hands the dashboard, self is the dashboard's own menu name (that item shows selected), onSelf is what pressing the selected item does (nothing when left out), narrow draws the shorter bar used on a sub screen. The bar under each icon lights up in that component's accent when it has something waiting.
+export function LbdMenuBar({ nav, self, onSelf, narrow }) {
+  const items = nav && nav.main ? nav.main : [];
+  return jsxs("div", { className: narrow ? "lbd-menubar narrow" : "lbd-menubar", children: [
+    jsx("nav", { className: "lbd-menubar-card", "aria-label": "Main menu", children: items.map((it) => {
+      const on = it.id === self;
+      return jsx("button", { type: "button", className: on ? "selected" : "", "aria-label": it.label, "aria-current": on ? "page" : void 0, title: it.label, onClick: () => { if (!on) nav.onPick(it.id); else if (onSelf) onSelf(); }, children: jsx(iconLibrary(lbdMenuIconName(it.id)), { className: "sx-icon" }) }, it.id);
+    }) }),
+    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => jsx("div", { children: DEPT_ALERT[it.id] > 0 ? jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }) : null }, it.id)) })
+  ] });
 }
 
 function SideNav({ active, onPick, company, developer, senior, business, mail, onSignOut }) {
@@ -9897,9 +9937,9 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     } });
   } else if (screen === "dashtemplate" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), people: staff.map((x) => x.name) }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "culture" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(WorkplaceCultureDashboard, { counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(WorkplaceCultureDashboard, { counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "teambank" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamsuper" && ACCESS.developer) {
@@ -10226,9 +10266,9 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "myemail") {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
   } else if (screen === "support" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {

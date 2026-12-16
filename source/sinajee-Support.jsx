@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.16-v12
+// sinajee-Support-2026.12.17-v1
+// log sinajee-Support-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
 // log sinajee-Support-2026.12.16-v12: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-Support-2026.12.16-v11: Empty State Message style, End Of Month dead tile
 // log sinajee-Support-2026.12.16-v10: eggshell main text colour, muted gray kept
@@ -45,7 +46,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, DEPT_ALERT, navAccentColour, iconLibrary } from "./sinajee-Core.jsx";
+import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, LbdMenuBar, iconLibrary } from "./sinajee-Core.jsx";
 import { RSV, useCheckHold } from "./sinajee-Core.jsx";
 // Icons come from the icon library (source/icons), by name.
 const I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_FolderPlus = iconLibrary("FolderPlus"), I_Droplets = iconLibrary("Droplets"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_ChevronLeft = iconLibrary("ChevronLeft"), I_FileText = iconLibrary("FileText"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive");
@@ -82,7 +83,7 @@ const SX_CSS = `
 .sx .sx-shell{width:min(100%,1550px);padding:17px 3.6% 32px;margin-inline:auto}
 .sx .surface{background:linear-gradient(145deg,var(--lbd-grey-d6),var(--lbd-grey-d3) 83%);border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
 .sx .light{background:linear-gradient(140deg,var(--lbd-grey-l12),var(--lbd-grey-l10));color:var(--dark-text);border-color:var(--lbd-grey-l9)}
-.sx .topbar,.sx .topnav{display:flex;align-items:center;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1))}
+.sx .topbar{display:flex;align-items:center;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1))}
 .sx .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;position:relative}
 .sx .topact{display:flex;align-items:center;gap:14px;flex:none}
 .sx .launcher{display:grid;place-items:center;padding:5px 25px 5px 4px;border-right:1px solid var(--lbd-grey-d11)}
@@ -93,14 +94,7 @@ const SX_CSS = `
 .sx .search-form input::placeholder{color:var(--lbd-grey-l7)}
 .sx .notification{position:relative;padding:6px;display:grid;place-items:center}
 .sx .profile{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
-.sx .navwrap{position:relative;margin:0 0 19px}
-.sx .navalert{position:absolute;left:0;right:0;top:100%;margin-top:2px;padding:0 10px;display:flex;gap:2px;pointer-events:none}.sx .navalert>div{flex:1 1 0;min-width:0;padding:0 12px}.sx .navalert span{display:block;height:4px;border-radius:2px}
-.sx .navwrap.narrow{width:calc((100% - 30px)*.4);margin-bottom:34px}
-.sx .topnav{justify-content:space-between;gap:2px;min-height:55px;padding:7px 10px}
-.sx .topnav button{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;border-radius:12px;padding:8px 0}
-.sx .topnav .sx-icon{width:26px;height:26px}
-.sx .topnav button:not(.selected):hover{background:var(--lbd-grey-d8)}
-.sx .topnav .selected,.sx .primary{background:var(--accent);color:var(--lbd-espresso)}
+.sx .primary{background:var(--accent);color:var(--lbd-espresso)}
 .sx .morepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px}
 .sx .morerow{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 10px;border-radius:8px;font-size:var(--lbd-text-large);text-align:left}
 .sx .morerow:hover:not(:disabled){background:var(--lbd-grey-d8)}
@@ -491,7 +485,6 @@ const SX_CSS = `
 .sx .brand{display:none}
 .sx .search-form{flex:1 1 auto;width:auto;min-width:0;margin-left:0}
 .sx .profile{width:34px;height:34px}
-.sx .navwrap,.sx .navwrap.narrow{display:none}
 .sx .hdrmore{display:none}
 .sx .desktop-main,.sx .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
 .sx .desktop-main>*{grid-area:auto !important}
@@ -656,8 +649,6 @@ function SupportScreen({ nav, bell, onAvatar }) {
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
   const unread = bell && bell.unreadCount || 0;
 
-  const NAV_ICON = { home: "home", operations: "cogs", support: "headset", company: "briefcase", audit: "checklist", culture: "people", payfin: "finance" };
-  const navButton = (it) => jsxs("button", { type: "button", onClick: () => pick(it.id), "aria-label": it.label, title: it.label, "aria-current": it.id === selfId ? "page" : void 0, className: it.id === selfId ? "selected" : "", children: [sxIcon(NAV_ICON[it.id] || "grid")] }, it.id);
   const moreRow = (it) => jsxs("button", { type: "button", className: "morerow", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
   const onSearch = (e) => {
     e.preventDefault();
@@ -682,16 +673,10 @@ function SupportScreen({ nav, bell, onAvatar }) {
     ] }),
     more ? jsxs("div", { children: [jsx("div", { style: { position: "fixed", inset: 0, zIndex: 20 }, onClick: () => setMore(false) }), jsx("div", { className: "morepanel surface", role: "menu", children: nav.more.map(moreRow) })] }) : null
   ] });
-  const navBar = (home) => jsxs("div", { className: home ? "navwrap" : "navwrap narrow", children: [
-    jsxs("nav", { className: "topnav surface", "aria-label": "Main menu", children: [
-      ...nav.main.map(navButton)
-    ] }),
-    jsx("div", { className: "navalert", "aria-hidden": "true", children: nav.main.map((it) => jsx("div", { children: DEPT_ALERT[it.id] > 0 ? jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }) : null }, it.id)) })
-  ] });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
   const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(I_ChevronLeft, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });
-  const shell = (content, opts) => jsxs("div", { className: "sx", style: { "--accent": "var(--bs-accent)" }, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "var(--bs-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
+  const shell = (content, opts) => jsxs("div", { className: "sx", style: { "--accent": "var(--bs-accent)" }, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "var(--bs-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : jsx(LbdMenuBar, { nav, self: selfId, onSelf: goHome, narrow: true }), errEl, content] }), modalEl] });
   const chip = (on, label, onClick) => jsx("button", { type: "button", className: "chip", onClick, "aria-pressed": on, children: label }, label);
   const heading = (label, icon2, onClick) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
@@ -951,7 +936,7 @@ function SupportScreen({ nav, bell, onAvatar }) {
   ] });
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
-      navBar(true),
+      jsx(LbdMenuBar, { nav, self: selfId, onSelf: goHome }),
       jsxs("div", { className: "column", children: [welcome, jsx("section", { className: "shortcuts", "aria-label": "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, key); }) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       jsxs("div", { className: "column xf", children: [tasks, updates] }),

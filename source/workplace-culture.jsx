@@ -3,7 +3,7 @@
 // It holds the dashboard and the Team Profiles pane that opens in its right hand column. The tiles that open the older Workplace Culture screens go back to the core.
 
 import { useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, ANNUAL_LEAVE_LOADING, C, CARD_TEXT, DEPT_ALERT, DFP_LOGO_SRC, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RSV, RXD, RXD_GAP, SEED_USER_NAME, StaffAvatar, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, navAccentColour, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, ANNUAL_LEAVE_LOADING, C, CARD_TEXT, DFP_LOGO_SRC, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RSV, RXD, RXD_GAP, SEED_USER_NAME, StaffAvatar, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, LbdMenuBar, iconLibrary, jsx, jsxs, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Workplace Culture 2026.12.16 v1";
@@ -27,7 +27,6 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 const SX_QUICK = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_RES = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"]];
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
-const NAV_ICON = { home: "home", operations: "cogs", support: "headset", company: "briefcase", audit: "checklist", culture: "people", payfin: "finance" };
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
 function FlipTile({ value, label, digit, w = 45 }) {
@@ -94,7 +93,6 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
   const pick = (id) => { setMore(false); if (id !== "culture") nav.onPick(id); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
   const unread = bell && bell.unreadCount || 0;
-  const navButton = (it) => jsxs("button", { type: "button", onClick: () => pick(it.id), "aria-label": it.label, title: it.label, "aria-current": it.id === "culture" ? "page" : void 0, className: it.id === "culture" ? "selected" : "", children: [sxIcon(NAV_ICON[it.id] || "grid")] }, it.id);
   const moreRow = (it) => jsxs("button", { type: "button", className: "morerow", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
   const onSearch = (e) => {
     e.preventDefault();
@@ -114,12 +112,6 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
       jsxs("button", { type: "button", className: "notification hdrmore", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") })
     ] }),
     more ? jsxs("div", { children: [jsx("div", { style: { position: "fixed", inset: 0, zIndex: 20 }, onClick: () => setMore(false) }), jsx("div", { className: "morepanel surface", role: "menu", children: nav.more.map(moreRow) })] }) : null
-  ] });
-  const navBar = (home) => jsxs("div", { className: home ? "navwrap" : "navwrap narrow", children: [
-    jsxs("nav", { className: "topnav surface", "aria-label": "Main menu", children: [
-      ...nav.main.map(navButton)
-    ] }),
-    jsx("div", { className: "navalert", "aria-hidden": "true", children: nav.main.map((it) => jsx("div", { children: DEPT_ALERT[it.id] > 0 ? jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }) : null }, it.id)) })
   ] });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
@@ -231,7 +223,7 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
     jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "var(--wc-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }),
     jsxs("div", { className: "sx-shell", children: [header, jsxs("main", { children: [
       jsxs("div", { className: "desktop-main", children: [
-        navBar(true),
+        jsx(LbdMenuBar, { nav, self: "culture" }),
         jsxs("div", { className: "column", children: [welcome, jsx("section", { className: "shortcuts", "aria-label": "Workplace Culture", children: CULT_TILES.map(cultTile) })] }),
         quick,
         jsxs("div", { className: "column xf", children: [tasks, updates] }),

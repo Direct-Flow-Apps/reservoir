@@ -3,7 +3,7 @@
 // It holds the dashboard itself, the Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ACCESS, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, DEPT_ALERT, EDIT_ACCESS, DFP_LOGO_SRC, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SEED_USER_NAME, SIGNED_IN_AS,  VIEW_AS, StaffAvatar, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, navAccentColour, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { ACCESS, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, EDIT_ACCESS, DFP_LOGO_SRC, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SEED_USER_NAME, SIGNED_IN_AS,  VIEW_AS, StaffAvatar, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Finance";
@@ -26,7 +26,6 @@ const SX_RIBBON = `
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const SX_QUICK = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_RES = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"]];
-const NAV_ICON = { home: "home", operations: "cogs", support: "headset", company: "briefcase", audit: "checklist", culture: "people", payfin: "finance" };
 const PAYROLL_TILE = ["payroll", "Payroll", I_Banknote, "This Week"];
 const PAYFIN_TILES = [["expenses", "Expenses", I_Wallet, "Weekly"], ["financereceipts", "Receipts", I_Receipt, "To Check"], ["financeeom", "End Of Month", I_CalendarCheck, "Month End"]];
 
@@ -417,18 +416,6 @@ function expenseMigrate(e) {
   return x;
 }
 
-// Who a Finance task can be given to: the people whose status is Active in the team table, names only, read from the database here.
-function useFinancePeople() {
-  const [people, setPeople] = useState([]);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH) return void 0;
-    let live = true;
-    profileApi("/api/team/names").then((j) => { if (live && j && Array.isArray(j.names)) setPeople(j.names); }).catch((e) => console.error("Team names load failed", e));
-    return () => { live = false; };
-  }, []);
-  return people;
-}
-
 // Expenses (the DFP weekly budget): loaded, saved and kept in step with other devices here, not in the core.
 function useFinanceExpenses(active) {
   const [expenses, setExpenses] = useState(() => EXPENSES_SEED.map(expenseMigrate));
@@ -577,7 +564,6 @@ function FinanceDashboard({ nav, bell, onAvatar }) {
   const expensesApi = useFinanceExpenses(expOn);
   const receiptsApi = useFinanceReceipts();
   const counts = { financereceipts: receiptsApi ? receiptsApi.requests.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length : 0 };
-  const people = useFinancePeople();
   // The Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), after its name.
   const labelTasks = (list) => list.map((t) => {
     if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
@@ -610,7 +596,7 @@ function FinanceDashboard({ nav, bell, onAvatar }) {
     setPay((p) => ({ ...p, rows: p.rows.map((x) => x.id === r.id ? { ...x, done } : x) }));
     profileApi("/api/support/payroll", { method: "POST", body: JSON.stringify({ run: pay.run.id, id: r.id, done }) }).catch(() => setPay((p) => ({ ...p, rows: p.rows.map((x) => x.id === r.id ? { ...x, done: !done } : x) })));
   };
-  const tl = useLbdTaskLists("finance", people, labelTasks);
+  const tl = useLbdTaskLists("finance", labelTasks);
   // Payroll amounts are hidden (asterisks) until Show is pressed, and stay shown until the screen is left.
   const [payShow, setPayShow] = useState(false);
   const [more, setMore] = useState(false);
@@ -618,7 +604,6 @@ function FinanceDashboard({ nav, bell, onAvatar }) {
   const pick = (id) => { setMore(false); if (id !== "payfin") nav.onPick(id); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
   const unread = bell && bell.unreadCount || 0;
-  const navButton = (it) => jsxs("button", { type: "button", onClick: () => pick(it.id), "aria-label": it.label, title: it.label, "aria-current": it.id === "payfin" ? "page" : void 0, className: it.id === "payfin" ? "selected" : "", children: [sxIcon(NAV_ICON[it.id] || "grid")] }, it.id);
   const moreRow = (it) => jsxs("button", { type: "button", className: "morerow", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
   const onSearch = (e) => {
     e.preventDefault();
@@ -639,12 +624,6 @@ function FinanceDashboard({ nav, bell, onAvatar }) {
       jsxs("button", { type: "button", className: "notification hdrmore", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") })
     ] }),
     more ? jsxs("div", { children: [jsx("div", { style: { position: "fixed", inset: 0, zIndex: 20 }, onClick: () => setMore(false) }), jsx("div", { className: "morepanel surface", role: "menu", children: nav.more.map(moreRow) })] }) : null
-  ] });
-  const navBar = (home) => jsxs("div", { className: home ? "navwrap" : "navwrap narrow", children: [
-    jsxs("nav", { className: "topnav surface", "aria-label": "Main menu", children: [
-      ...nav.main.map(navButton)
-    ] }),
-    jsx("div", { className: "navalert", "aria-hidden": "true", children: nav.main.map((it) => jsx("div", { children: DEPT_ALERT[it.id] > 0 ? jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }) : null }, it.id)) })
   ] });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
@@ -728,7 +707,7 @@ function FinanceDashboard({ nav, bell, onAvatar }) {
     jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "var(--fin-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }),
     jsxs("div", { className: "sx-shell", children: [header, jsxs("main", { children: [
       jsxs("div", { className: "desktop-main", children: [
-        navBar(true),
+        jsx(LbdMenuBar, { nav, self: "payfin" }),
         jsxs("div", { className: "column", children: [welcome, jsx("section", { className: "shortcuts", "aria-label": "Finance", children: [["home", "Dashboard", I_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), PAYROLL_TILE, null, ...PAYFIN_TILES.slice(2)].map((t, i) => t ? tileEl([t[1], t[2], t[0] === "payroll" ? (payDue ? 1 : 0) : counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) })] }),
         quick,
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
