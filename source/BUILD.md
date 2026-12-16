@@ -21,3 +21,6 @@ Steps for a bundle
 A preview build (`preview` instead of `live`) leaves auth bypass on and does not bump versions. Never deploy a preview bundle.
 
 Sandbox: see source/SANDBOX.md and read its HARD RULES first. Work for a Sandbox idea happens only on branch `sandbox`, and the Sandbox bundle is always Sinajee-Test.js (no version numbers, built with `node build.js ../app/public test Sinajee-Test`). Never touch the live JSX, the live Worker, index.html, versions.json or any Reservoir-YYYY.MM.DD-vN file for a Sandbox idea. Never push the Worker file or JSX to main until Tayler says "test approved". Live Worker and index.html only change at deploy.
+
+## Icon library
+Every Little Black Dress icon is one SVG file in source/icons, named by its job (home, Plus, Droplets, Tasks...). Screens ask for an icon by name with iconLibrary("Name") from Core and never import Lucide or draw an icon themselves. build.js copies every .svg in that folder into the bundle (the virtual module "icon-library"). To change an icon everywhere, replace its file and build. A file may carry class, width and height on its root tag; the library applies them.

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.15-v8
+// sinajee-Core-2026.12.16-v1
+// log sinajee-Core-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
 // log sinajee-Core-2026.12.15-v8: Dashboard Template transition fix, Support and Operations blue 4692E3
 // log sinajee-Core-2026.12.15-v7: Little Black Dress style file, Dashboard Template, Support blue 0E86FF from Business Support section, Personal tab cards
 // log sinajee-Core-2026.12.15-v6: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
@@ -48,6 +49,7 @@
 // log sinajee-Core-2026.12.02-v4: Bundle named Reservoir-date-vN, update check follows
 // Core: sign in, access tiers, lock screen, menu, header, footer, shared look, Team Home, Hub, Sandbox and Development, shared Worker services, and the main app
 import { createPortal as rxCreatePortal } from "react-dom";
+import ICON_FILES from "icon-library";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { LayoutDashboard as L_LayoutDash, LifeBuoy as L_LifeBuoy, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 // Shared registry. Each component file adds the names the main app needs, then the build starts the app.
@@ -171,7 +173,8 @@ export var CARD_ROW_HEIGHT = 48;
 
 export var CARD_HEIGHTS = { single: 48, oneAndHalf: 72, double: 96 };
 
-export var DANGER_RED = "#c0392b";
+// Critical Red lives once, in little-black-dress.css. This points at it.
+export var DANGER_RED = "var(--lbd-critical-red)";
 
 export var DEV_GREEN = "#A8CE38";
 
@@ -369,6 +372,22 @@ function iconFit(name, size) {
 const lucideIcon = (Base, name) => (props) => {
   const f = iconFit(name, props && props.size || 24);
   return jsx(Base, { ...props, viewBox: f.viewBox, strokeWidth: f.sw });
+};
+
+
+// Icon library. Every Little Black Dress icon is one SVG file in source/icons, named by its job (home, Plus, Droplets...). A screen asks for an icon by that name with iconLibrary("Droplets") and never draws one or imports one from Lucide. The build copies the files into the bundle. To change an icon everywhere, replace its file and build.
+const LIB_COMPONENTS = {};
+export const iconLibrary = (name) => {
+  if (LIB_COMPONENTS[name]) return LIB_COMPONENTS[name];
+  const file = ICON_FILES[name] || ICON_FILES.Square, m = /^<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(file);
+  const at = (k) => { const r = new RegExp("\\s" + k + '="([^"]*)"').exec(m[1]); return r ? r[1] : void 0; };
+  const base = { cls: at("class"), w: at("width"), viewBox: at("viewBox"), fill: at("fill"), stroke: at("stroke"), sw: at("stroke-width"), cap: at("stroke-linecap"), join: at("stroke-linejoin") };
+  const C = ({ size = base.w, strokeWidth, absoluteStrokeWidth, className, ...rest }) => {
+    const sw = strokeWidth != null ? strokeWidth : base.sw;
+    return jsx("svg", { width: size, height: size, viewBox: base.viewBox, fill: base.fill, stroke: base.stroke, strokeWidth: sw != null && absoluteStrokeWidth ? Number(sw) * 24 / Number(size || 24) : sw, strokeLinecap: base.cap, strokeLinejoin: base.join, className: [base.cls, className].filter(Boolean).join(" ") || void 0, "aria-hidden": "true", ...rest, dangerouslySetInnerHTML: { __html: m[2] } });
+  };
+  C.displayName = "Icon " + name;
+  return (LIB_COMPONENTS[name] = C);
 };
 
 export const Search = lucideIcon(L_Search, "Search");
@@ -5013,7 +5032,7 @@ var VOICE_TILES = {
   teamtimesheets: ["Business", "Timesheets"], leaverequests: ["Business", "Leave"],
   expenses: ["Finance", "Expenses"], financereceipts: ["Finance", "Receipts"], invoices: ["Finance", "Invoices"], credits: ["Finance", "Credits"],
   policyadmin: ["Workplace Culture", "Policies"], handbookadmin: ["Workplace Culture", "Handbook"], teamcontracts: ["Workplace Culture", "Contracts"],
-  incentives: ["Workplace Culture", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Business", "Send Notice"],
+  incentives: ["Business", "Incentives"], accessadmin: ["Workplace Culture", "Access"], bizhours: ["Workplace Culture", "Hours"], sendnotice: ["Business", "Send Notice"],
   teambank: ["Workplace Culture", "Account"], teamsuper: ["Workplace Culture", "Super"], teamprofile: ["Workplace Culture", "Profile"]
 };
 
@@ -5686,18 +5705,18 @@ export function MxThumb({ box, msgId, a, px }) {
 
 export function MxFileIcon({ name, type, size = 22 }) {
   const ext = (String(name || "").match(/\.([A-Za-z0-9]{1,5})$/) || [, ""])[1].toLowerCase();
-  const kind = /^(pdf)$/.test(ext) ? ["PDF", "#E8281C"] : /^(jpe?g|png|gif|heic|heif|webp|bmp|tiff?)$/.test(ext) ? [ext === "jpeg" ? "JPG" : ext === "tiff" ? "TIF" : ext.toUpperCase(), "#7B3FBF"] : /^(docx?|dotx?|rtf|odt)$/.test(ext) ? [ext.toUpperCase(), "#2B579A"] : /^(xlsx?|xlsm|csv|ods)$/.test(ext) ? [ext.toUpperCase(), "#1D6F42"] : /^(txt|log|md)$/.test(ext) ? ["TXT", "#6B6B6B"] : /^(pptx?)$/.test(ext) ? [ext.toUpperCase(), "#C43E1C"] : /^(zip|rar|7z)$/.test(ext) ? [ext.toUpperCase(), "#8A6D1F"] : [ext ? ext.toUpperCase().slice(0, 4) : "FILE", "#6B6B6B"];
+  const kind = /^(pdf)$/.test(ext) ? ["PDF", DANGER_RED] : /^(jpe?g|png|gif|heic|heif|webp|bmp|tiff?)$/.test(ext) ? [ext === "jpeg" ? "JPG" : ext === "tiff" ? "TIF" : ext.toUpperCase(), "#7B3FBF"] : /^(docx?|dotx?|rtf|odt)$/.test(ext) ? [ext.toUpperCase(), "#2B579A"] : /^(xlsx?|xlsm|csv|ods)$/.test(ext) ? [ext.toUpperCase(), "#1D6F42"] : /^(txt|log|md)$/.test(ext) ? ["TXT", "#6B6B6B"] : /^(pptx?)$/.test(ext) ? [ext.toUpperCase(), "#C43E1C"] : /^(zip|rar|7z)$/.test(ext) ? [ext.toUpperCase(), "#8A6D1F"] : [ext ? ext.toUpperCase().slice(0, 4) : "FILE", "#6B6B6B"];
   const label = kind[0], col = kind[1];
   const px = ICON.stroke * ICON.size / 24;
   const k = (size - px) / 84;
   const st = px / k;
   const T = size / k;
-  return jsxs("svg", { "aria-hidden": "true", width: size, height: size, viewBox: `${45 - T / 2} ${50 - T / 2} ${T} ${T}`, style: { flexShrink: 0, display: "block" }, children: [
-    jsx("path", { d: "M32 8 H62 L82 28 V84 Q82 92 74 92 H32 Q24 92 24 84 V16 Q24 8 32 8 Z", fill: C.white, stroke: col, strokeWidth: st, strokeLinejoin: "round" }),
+  return jsxs("svg", { "aria-hidden": "true", width: size, height: size, viewBox: `${45 - T / 2} ${50 - T / 2} ${T} ${T}`, style: { flexShrink: 0, display: "block", color: col }, children: [
+    jsx("path", { d: "M32 8 H62 L82 28 V84 Q82 92 74 92 H32 Q24 92 24 84 V16 Q24 8 32 8 Z", fill: C.white, stroke: "currentColor", strokeWidth: st, strokeLinejoin: "round" }),
     jsx("line", { x1: 36, y1: 26, x2: 58, y2: 26, stroke: "#8C8C8C", strokeWidth: st, strokeLinecap: "round" }),
     jsx("line", { x1: 36, y1: 37, x2: 72, y2: 37, stroke: "#8C8C8C", strokeWidth: st, strokeLinecap: "round" }),
     jsx("line", { x1: 36, y1: 48, x2: 72, y2: 48, stroke: "#8C8C8C", strokeWidth: st, strokeLinecap: "round" }),
-    jsx("rect", { x: 8, y: 58, width: 60, height: 28, rx: 4, fill: col }),
+    jsx("rect", { x: 8, y: 58, width: 60, height: 28, rx: 4, fill: "currentColor" }),
     jsx("text", { x: 38, y: 79, textAnchor: "middle", fontFamily: FONT, fontSize: label.length > 3 ? 17 : 21, fontWeight: WEIGHT.bold, fill: C.white, children: label })
   ] });
 }
@@ -5707,12 +5726,12 @@ function PdfIcon({ size = 22 }) {
   const k = (size - px) / 84;
   const pdfStroke = px / k;
   const T = size / k;
-  return jsxs("svg", { "aria-hidden": "true", width: size, height: size, viewBox: `${45 - T / 2} ${50 - T / 2} ${T} ${T}`, style: { flexShrink: 0, display: "block" }, children: [
-    jsx("path", { d: "M32 8 H62 L82 28 V84 Q82 92 74 92 H32 Q24 92 24 84 V16 Q24 8 32 8 Z", fill: C.white, stroke: "#E8281C", strokeWidth: pdfStroke, strokeLinejoin: "round" }),
+  return jsxs("svg", { "aria-hidden": "true", width: size, height: size, viewBox: `${45 - T / 2} ${50 - T / 2} ${T} ${T}`, style: { flexShrink: 0, display: "block", color: DANGER_RED }, children: [
+    jsx("path", { d: "M32 8 H62 L82 28 V84 Q82 92 74 92 H32 Q24 92 24 84 V16 Q24 8 32 8 Z", fill: C.white, stroke: "currentColor", strokeWidth: pdfStroke, strokeLinejoin: "round" }),
     jsx("line", { x1: 36, y1: 26, x2: 58, y2: 26, stroke: "#8C8C8C", strokeWidth: pdfStroke, strokeLinecap: "round" }),
     jsx("line", { x1: 36, y1: 37, x2: 72, y2: 37, stroke: "#8C8C8C", strokeWidth: pdfStroke, strokeLinecap: "round" }),
     jsx("line", { x1: 36, y1: 48, x2: 72, y2: 48, stroke: "#8C8C8C", strokeWidth: pdfStroke, strokeLinecap: "round" }),
-    jsx("rect", { x: 8, y: 58, width: 60, height: 28, rx: 4, fill: "#E8281C" }),
+    jsx("rect", { x: 8, y: 58, width: 60, height: 28, rx: 4, fill: "currentColor" }),
     jsx("text", { x: 38, y: 79, textAnchor: "middle", fontFamily: FONT, fontSize: 21, fontWeight: WEIGHT.bold, fill: C.white, children: "PDF" })
   ] });
 }
@@ -5759,10 +5778,10 @@ function HazardIcon({ size = 40 }) {
 }
 
 function FireIcon({ size = 40 }) {
-  const R = DANGER_RED;
+  const R = "currentColor";
   const FG = { F: "M432 1181V745H1153V517H432V0H137V1409H1176V1181Z", I: "M137 0V1409H432V0Z", R: "M1105 0 778 535H432V0H137V1409H841Q1093 1409 1230.0 1300.5Q1367 1192 1367 989Q1367 841 1283.0 733.5Q1199 626 1056 592L1437 0ZM1070 977Q1070 1180 810 1180H432V764H818Q942 764 1006.0 820.0Q1070 876 1070 977Z", E: "M137 0V1409H1245V1181H432V827H1184V599H432V228H1286V0Z", S: "M1286 406Q1286 199 1132.5 89.5Q979 -20 682 -20Q411 -20 257.0 76.0Q103 172 59 367L344 414Q373 302 457.0 251.5Q541 201 690 201Q999 201 999 389Q999 449 963.5 488.0Q928 527 863.5 553.0Q799 579 616 616Q458 653 396.0 675.5Q334 698 284.0 728.5Q234 759 199.0 802.0Q164 845 144.5 903.0Q125 961 125 1036Q125 1227 268.5 1328.5Q412 1430 686 1430Q948 1430 1079.5 1348.0Q1211 1266 1249 1077L963 1038Q941 1129 873.5 1175.0Q806 1221 680 1221Q412 1221 412 1053Q412 998 440.5 963.0Q469 928 525.0 903.5Q581 879 752 842Q955 799 1042.5 762.5Q1130 726 1181.0 677.5Q1232 629 1259.0 561.5Q1286 494 1286 406Z", A: "M1133 0 1008 360H471L346 0H51L565 1409H913L1425 0ZM739 1192 733 1170Q723 1134 709.0 1088.0Q695 1042 537 582H942L803 987L760 1123Z" };
   const LETTERS = [["F", 89.22, 156.66, -63.54, 625.5], ["I", 107.14, 128.84, -50.87, 284.5], ["R", 133.38, 103.59, -36.93, 739.5], ["E", 175.85, 81.27, -18.52, 683.0], ["S", 250.18, 75.89, 10.25, 683.0], ["A", 295.42, 91.87, 28.65, 739.5], ["F", 332.14, 120.08, 46.41, 625.5], ["E", 357.78, 156.66, 63.54, 683.0]].concat([["F", 52.24, 308.75, 63.54, 625.5], ["I", 75.11, 344.23, 50.87, 284.5], ["R", 108.57, 376.43, 36.93, 739.5], ["E", 162.73, 404.89, 18.52, 683.0], ["S", 257.53, 411.75, -10.25, 683.0], ["A", 315.22, 391.38, -28.65, 739.5], ["F", 362.06, 355.4, -46.41, 625.5], ["E", 394.76, 308.75, -63.54, 683.0]]);
-  return jsxs("svg", { width: size, height: size, viewBox: "0 0 447 447", role: "img", "aria-label": "Fire safety", style: { display: "block" }, children: [
+  return jsxs("svg", { width: size, height: size, viewBox: "0 0 447 447", role: "img", "aria-label": "Fire safety", style: { display: "block", color: DANGER_RED }, children: [
     jsx("circle", { cx: 223.5, cy: 223.5, r: 213.25, fill: "none", stroke: R, strokeWidth: 17.5 }),
     jsx("circle", { cx: 223.5, cy: 223.5, r: 137.5, fill: R }),
     jsx("circle", { cx: 52, cy: 223.5, r: 18.5, fill: R }),
@@ -7582,6 +7601,77 @@ const ALLER_FACES = [
 
 // GLOBAL CHECKBOX RULE: a ticked checkbox shows as done for this long before the row moves, closes or does anything else.
 export const CHECK_HOLD_MS = 500;
+
+// COMPONENT TASKS: the one set of task functions every dashboard uses (Today's Focus and Due Today). A dashboard calls this with its own component name (for example "Dashboard Template"). Every task it saves carries that name in the component column of reservoir_task_lists, and it only ever reads back the rows with that name. A new dashboard needs nothing added here or in the Worker.
+export function useComponentTasks(component) {
+  const [tasks, setTasks] = useState([]);
+  const ref = useRef([]);
+  ref.current = tasks;
+  const sig = useRef("");
+  const base = `/api/dept-tasks/${encodeURIComponent(component)}`;
+  const itemPath = (id) => `${base}/items/${encodeURIComponent(id)}`;
+  const load = (live) => {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve();
+    return workerApi(base).then((r) => {
+      const next = JSON.stringify((r && r.items) || []);
+      if (live && next === sig.current) return;
+      sig.current = next;
+      setTasks((r && r.items) || []);
+    }).catch((e) => console.error(`${component} tasks load failed`, e));
+  };
+  useEffect(() => {
+    load();
+    const t = setInterval(() => { if (!document.hidden) load(true); }, 30000);
+    return () => clearInterval(t);
+  }, [component]);
+  const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(itemPath(id), { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error(`${component} task save failed`, e); load(); });
+  const bodyOf = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
+  const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const nextDue = (r, d) => RSV.todoNextDue(r, d);
+  const add = (data) => {
+    const made = { id: newId(), ...data, group: component, done: false, by: SIGNED_IN_AS, created: todayISO() };
+    setTasks((list) => [made, ...list]);
+    put(made.id, bodyOf(made));
+  };
+  const edit = (id, data) => {
+    const old = ref.current.find((x) => x.id === id);
+    setTasks((list) => list.map((x) => x.id === id ? { ...x, ...data } : x));
+    if (old) put(id, bodyOf({ ...old, ...data }));
+  };
+  const toggle = (id) => {
+    const old = ref.current.find((x) => x.id === id);
+    if (old && old.done && old.repeat && old.repeat.type) return;
+    let next = null;
+    if (old && !old.done && old.repeat && old.repeat.type) {
+      const nd = nextDue(old.repeat, old.due);
+      if (!ref.current.some((x) => !x.done && x.id !== id && x.title === old.title && x.assignedTo === old.assignedTo && x.due === nd)) next = { ...old, id: newId(), due: nd, done: false, by: SIGNED_IN_AS, created: todayISO() };
+    }
+    setTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : todayISO() } : x); return next ? [next, ...l] : l; });
+    if (next) put(next.id, bodyOf(next));
+    if (old) put(id, { done: !old.done });
+  };
+  const untick = (id) => {
+    const old = ref.current.find((x) => x.id === id);
+    if (!old || !old.done) return;
+    let drop = null;
+    if (old.repeat && old.repeat.type) {
+      const nd = nextDue(old.repeat, old.due);
+      drop = ref.current.find((x) => !x.done && x.id !== id && x.title === old.title && x.due === nd) || null;
+    }
+    setTasks((list) => list.filter((x) => !drop || x.id !== drop.id).map((x) => x.id === id ? { ...x, done: false, doneBy: "", doneOn: "" } : x));
+    put(id, { done: false });
+    if (drop && !PREVIEW_BYPASS_AUTH) workerApi(itemPath(drop.id), { method: "DELETE" }).catch((e) => { console.error(`${component} task save failed`, e); load(); });
+  };
+  const order = (changes) => {
+    setTasks((list) => list.map((x) => { const c = changes.find((y) => y.id === x.id); return c ? { ...x, ord: c.ord } : x; }));
+    changes.forEach((c) => { const old = ref.current.find((x) => x.id === c.id); if (old) put(c.id, bodyOf({ ...old, ord: c.ord })); });
+  };
+  const archive = (id) => {
+    setTasks((list) => list.filter((x) => x.id !== id));
+    put(id, { archive: true });
+  };
+  return { tasks, add, edit, toggle, untick, order, archive, reload: load };
+}
 export const ALLER_FONT = "Aller, Carlito, Calibri, 'Segoe UI', sans-serif";
 
 let allerReady = null;
@@ -7879,8 +7969,8 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
         jsxs("div", { style: { position: "relative", width: 46, height: 27 }, children: [
           jsxs("svg", { width: 46, height: 27, viewBox: "0 0 54 31", style: { position: "absolute", left: 0, top: 0, overflow: "visible" }, children: [
             jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", stroke: "rgba(253,253,253,0.35)", strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: "100 100" }),
-            frac > 0 ? jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", stroke: uvSpec(v), strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: `${Math.max(frac * 100, 3)} 100` }) : null,
-            jsx("circle", { cx: kx, cy: ky, r: 4.2, fill: uvSpec(v) })
+            frac > 0 ? jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", style: { stroke: uvSpec(v) }, strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: `${Math.max(frac * 100, 3)} 100` }) : null,
+            jsx("circle", { cx: kx, cy: ky, r: 4.2, style: { fill: uvSpec(v) } })
           ] }),
           jsx("div", { style: { position: "absolute", left: 0, right: 0, bottom: -1, textAlign: "center", fontSize: 16, lineHeight: 1, textShadow: "0 1px 3px rgba(0,0,0,0.3)" }, children: uvBig })
         ] }),
@@ -8150,7 +8240,7 @@ export function GamesIcon({ size = 28 }) {
   ] });
 }
 
-function uvSpec(v) { return v < 3 ? "#1E9E4E" : v < 6 ? "#F2C21B" : v < 8 ? "#F36C34" : v < 11 ? "#D2362B" : "#8E3FB5"; }
+function uvSpec(v) { return v < 3 ? "#1E9E4E" : v < 6 ? "#F2C21B" : v < 8 ? "#F36C34" : v < 11 ? DANGER_RED : "#8E3FB5"; }
 
 function uvWord(v) { return v < 3 ? "Low" : v < 6 ? "Moderate" : v < 8 ? "High" : v < 11 ? "Very high" : "Extreme"; }
 
@@ -9809,7 +9899,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     } });
   } else if (screen === "dashtemplate" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), people: staff.map((x) => x.name) }) });
   } else if (screen === "culture" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "culture", counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "financeeom" && ACCESS.developer) {

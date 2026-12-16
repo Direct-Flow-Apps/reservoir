@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w7";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.15-w8";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8646,29 +8646,34 @@ async function deptTasksTable(env) {
   deptTasksReady = true;
 }
 async function deptTasksRoutes(request, env, user, url) {
-  const m = url.pathname.match(/^\/api\/dept-tasks\/finance(?:\/items\/([^/]{1,80}))?$/);
-  if (!m) return null;
+  // One route for every dashboard: the name in the address is the component (Finance, Dashboard Template, and so on). Its tasks are the rows with that name in the component column. A new component needs no new code here.
+  const m0 = url.pathname.match(/^\/api\/dept-tasks\/([A-Za-z0-9%_-]{1,60})(?:\/items\/([^/]{1,80}))?$/);
+  if (!m0) return null;
+  let comp = ""; try { comp = decodeURIComponent(m0[1]).trim(); } catch (e) { comp = ""; }
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/.test(comp)) return reply(env, 400, { error: "bad component" });
+  if (comp.toLowerCase() === "finance") comp = "Finance";
+  const m = [m0[0], m0[2]];
   if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
   await deptTasksTable(env);
   const me = String(user.name || "").trim().split(/\s+/)[0];
   const now = new Date().toISOString();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   if (request.method === "GET" && !m[1]) {
-    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = 'Finance' AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on, done_at, done_due FROM reservoir_task_lists WHERE component = 'Finance' AND archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
-    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: "Finance", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneAt: r.done ? (r.done_at || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
+    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = ? AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(comp, new Date(Date.now() - 92 * 86400000).toISOString()).run();
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on, done_at, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneAt: r.done ? (r.done_at || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
     return reply(env, 200, { items, worker: WORKER_BUILD });
   }
   if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
   const id = m[1];
   if (request.method === "DELETE") {
-    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ? AND component = 'Finance'").bind(id).run();
+    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).run();
     return reply(env, 200, { ok: true });
   }
   if (request.method !== "PUT") return reply(env, 405, { error: "method not allowed" });
   let b; try { b = await request.json(); } catch (e) { b = null; }
   if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
-  const cur = await env.DB.prepare("SELECT id, due FROM reservoir_task_lists WHERE id = ? AND component = 'Finance'").bind(id).first();
+  const cur = await env.DB.prepare("SELECT id, due FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).first();
   const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
   const ord = Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0)));
   if (cur) {
@@ -8682,7 +8687,7 @@ async function deptTasksRoutes(request, env, user, url) {
   }
   const title = String(b.title || "").trim().slice(0, 60);
   if (!title) return reply(env, 400, { error: "A title is needed" });
-  await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at) VALUES (?, 'Finance', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
+  await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, comp, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
   return reply(env, 200, { ok: true });
 }
 async function noticesTable(env) {

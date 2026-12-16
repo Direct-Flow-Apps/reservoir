@@ -50,6 +50,9 @@ const previewSwitch = (code) => code.split("\n").map((l) => (/^\s*(import|export
 const swap = (code, from, to) => { if (code.split(from).length !== 2) throw new Error("line not found: " + from); return code.replace(from, to); };
 const plugin = { name: "sinajee", setup(b) {
   b.onResolve({ filter: /^sinajee-entry$/ }, () => ({ path: "sinajee-entry", namespace: "entry" }));
+  // The icon library: every .svg file in source/icons, keyed by file name without the extension.
+  b.onResolve({ filter: /^icon-library$/ }, () => ({ path: "icon-library", namespace: "icons" }));
+  b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js", resolveDir: src, watchFiles: [] }; });
   b.onLoad({ filter: /.*/, namespace: "entry" }, () => ({ contents: entry, loader: "jsx", resolveDir: src }));
   // Sample data and preview only branches are written as `if (PREVIEW_BYPASS_AUTH) ...`. The build turns that switch into a plain constant (false in a live build) so esbuild drops those branches, and the sample data they hold, from the live file. The JSX files keep all of it for preview builds.
   b.onLoad({ filter: /sinajee-\w+\.jsx$/ }, (a) => {

@@ -1,10 +1,12 @@
 // dashboard-template
 // Dashboard template: a flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
-import React from "react";
-import { DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, jsx, jsxs, RSV } from "./sinajee-Core.jsx";
-import { Square as L_Tile, LayoutDashboard as L_Dash } from "lucide-react";
+import React, { useState } from "react";
+import { DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, jsx, jsxs, RSV, CHECK_HOLD_MS, fmtDMY, parseISO, nextBusinessDay, preferredFull, todayISO, useComponentTasks, iconLibrary } from "./sinajee-Core.jsx";
+const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_SquarePen = iconLibrary("SquarePen"), I_Tasks = iconLibrary("Tasks"), I_Grip = iconLibrary("Grip");
 
-const SX_PATHS = {"cogs": "<path d=\"M14.14 9.81L15.37 10.74L14.73 12.27L13.21 12.06L12.06 13.21L12.27 14.73L10.74 15.37L9.81 14.14L8.19 14.14L7.26 15.37L5.73 14.73L5.94 13.21L4.79 12.06L3.27 12.27L2.63 10.74L3.86 9.81L3.86 8.19L2.63 7.26L3.27 5.73L4.79 5.94L5.94 4.79L5.73 3.27L7.26 2.63L8.19 3.86L9.81 3.86L10.74 2.63L12.27 3.27L12.06 4.79L13.21 5.94L14.73 5.73L15.37 7.26L14.14 8.19Z\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"M20.62 16.09L21.74 16.43L21.74 17.97L20.62 18.31L19.88 19.61L20.13 20.74L18.80 21.51L17.95 20.72L16.45 20.72L15.60 21.51L14.27 20.74L14.52 19.61L13.78 18.31L12.66 17.97L12.66 16.43L13.78 16.09L14.52 14.79L14.27 13.66L15.60 12.89L16.45 13.68L17.95 13.68L18.80 12.89L20.13 13.66L19.88 14.79Z\"/><circle cx=\"17.2\" cy=\"17.2\" r=\"1.3\"/>", "headset": "<path d=\"M4 14v-2a8 8 0 0 1 16 0v2\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"6\" rx=\"1.5\"/><path d=\"M19 20c0 1.5-1.5 2-4 2h-2\"/>", "more": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "home": "<path d=\"m3 10 9-7 9 7v11h-6v-7H9v7H3z\"/>", "people": "<circle cx=\"9\" cy=\"7\" r=\"3\"/><path d=\"M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2\"/>", "policies": "<path d=\"M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8\"/>", "safety": "<path d=\"M3 17h18v3H3zM5 17v-4a7 7 0 0 1 14 0v4M12 6v7\"/>", "training": "<path d=\"m2 9 10-5 10 5-10 5zM6 11v6l6 3 6-3v-6m4-2v8\"/>", "resources": "<path d=\"m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 2v6m10-6v6M3 11h18\"/>", "search": "<circle cx=\"10\" cy=\"10\" r=\"6\"/><path d=\"m15 15 6 6\"/>", "bell": "<path d=\"M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 21h4\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"m12 12 9-9\"/>", "news": "<path d=\"m3 9 17-5v16L3 15zM6 16l2 5h4l-2-5\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3 3 0 1 1 4 3l-1 2m0 3v1\"/>", "arrow": "<path d=\"m9 5 7 7-7 7\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 7V4h8v3M2 12l10 3 10-3m-12 2h4\"/>", "checklist": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"m8 11 2 2 5-5m-7 9h8\"/>", "finance": "<path d=\"M3 21h18M5 21V12h3v9m3 0V8h3v13m3 0V3h3v18\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"m10 2-1 3-2 1-3-1-2 4 2 2v2l-2 2 2 4 3-1 2 1 1 3h4l1-3 2-1 3 1 2-4-2-2v-2l2-2-2-4-3 1-2-1-1-3z\"/>", "profile": "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "link": "<path d=\"m11 13 2-2m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m2 8a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2\" transform=\"translate(2 2) scale(.83)\"/>", "external": "<path d=\"M13 4h7v7m0-7-9 9m7 0v7H4V6h7\"/>", "book": "<path d=\"M12 6v15M12 6C8 3 4 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-2-1-6-1-10 2Z\"/>", "tools": "<path d=\"m14 6 3 3 4-4a6 6 0 0 1-7 8l-8 8-3-3 8-8a6 6 0 0 1 8-7Zm-9-3 3 3m8 10 5 5 2-2-5-5\"/>", "plus": "<path d=\"M12 4v16M4 12h16\"/>", "pin": "<path d=\"M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z\"/><circle cx=\"12\" cy=\"9\" r=\"2\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/>", "cloud": "<path d=\"M6 20a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>", "partly": "<path d=\"M20 10a4 4 0 1 0-7-4m4-5v2m5 2 1-1m-1 6h2M5 21a4 4 0 1 1 1-8 5 5 0 0 1 9-2 5 5 0 1 1 3 10z\"/>"};
+// The name this dashboard keeps its tasks under (the component column of the task table). Change it here, in the one place, when this template is copied for a new dashboard.
+const COMPONENT = "Dashboard Template";
+
 const SX_RIBBON = `
 <symbol id="sx-corner-ribbon" viewBox="0 0 532 442" preserveAspectRatio="none"><defs>
 <linearGradient id="sx-flow-sweep" gradientUnits="userSpaceOnUse" x1="445" y1="409" x2="525" y2="168"><stop class="dh-sweep-0"/><stop offset=".38" class="dh-sweep-1"/><stop offset=".76" class="dh-sweep-2"/><stop offset="1" class="dh-sweep-3"/></linearGradient>
@@ -17,20 +19,35 @@ const SX_RIBBON = `
 <use class="dh-glow" href="#sx-flow-seams" fill="none" stroke="url(#sx-flow-line)" filter="url(#sx-flow-glow)"/>
 <use class="dh-seam" href="#sx-flow-seams" fill="none" stroke="url(#sx-flow-line)"/></symbol>
 `;
-const sxIcon = (name, cls) => jsx("svg", { className: (cls || "sx-icon") + " sxi", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: SX_PATHS[name] || SX_PATHS.grid } });
+const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
 
-const L_Tasks = ({ className }) => jsxs("svg", { className: "sxi" + (className ? " " + className : ""), viewBox: "0 0 16 16", fill: "currentColor", "aria-hidden": "true", children: [jsx("path", { fillRule: "evenodd", d: "M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3.854 2.146a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 3.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 7.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0" })] });
 
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Links", "link"]];
 const NAV_ICON = { home: "home", operations: "cogs", support: "headset", company: "briefcase", audit: "checklist", culture: "people", payfin: "finance" };
-const TILES = [["Dashboard", L_Dash, true], ["Tile One", L_Tile], ["Tile Two", L_Tile], ["Tile Three", L_Tile], ["Tile Four", L_Tile], ["Tile Five", L_Tile]];
+const TILES = [["Dashboard", I_Dash, true], ["Tile One", I_Tile], ["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
-function DashboardTemplate({ nav, bell, onAvatar }) {
-  const title = "Dashboard Template";
+function DashboardTemplate({ nav, bell, onAvatar, people }) {
+  const title = COMPONENT;
+  const [focus, setFocus] = useState("today");
+  const [taskAdd, setTaskAdd] = useState(false);
+  const [orderKind, setOrderKind] = useState("");
+  const [kindMenu, setKindMenu] = useState(false);
+  const [dragO, setDragO] = useState(null);
+  const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
+  const [editOrig, setEditOrig] = useState(null);
+  const [editId, setEditId] = useState(null);
+  const [delAsk, setDelAsk] = useState(false);
+  const [tickedIds, setTickedIds] = useState([]);
+  const [tickHold, setTickHold] = useState([]);
+  const [detId, setDetId] = useState(null);
+  const store = useComponentTasks(COMPONENT);
+  const fApi = { people: people || [], tasks: store.tasks, group: COMPONENT, onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
+  const fTasks = fApi.tasks;
+
   const unread = bell && bell.unreadCount || 0;
   const header = jsxs("header", { className: "topbar surface", children: [
     jsx("button", { type: "button", className: "launcher", "aria-label": "Home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
@@ -44,7 +61,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   ] });
   const items = nav && nav.main ? nav.main : [];
   const navBar = jsxs("div", { className: "navwrap", children: [
-    jsx("nav", { className: "topnav surface", "aria-label": "Main menu", children: items.map((it) => jsx("button", { type: "button", onClick: () => nav.onPick(it.id), "aria-label": it.label, title: it.label, "aria-current": it.id === "dashtemplate" ? "page" : void 0, className: it.id === "dashtemplate" ? "selected" : "", children: it.id === "dashtemplate" ? jsx(L_Dash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : sxIcon(NAV_ICON[it.id] || "grid") }, it.id)) }),
+    jsx("nav", { className: "topnav surface", "aria-label": "Main menu", children: items.map((it) => jsx("button", { type: "button", onClick: () => nav.onPick(it.id), "aria-label": it.label, title: it.label, "aria-current": it.id === "dashtemplate" ? "page" : void 0, className: it.id === "dashtemplate" ? "selected" : "", children: it.id === "dashtemplate" ? jsx(I_Dash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : sxIcon(NAV_ICON[it.id] || "grid") }, it.id)) }),
     jsx("div", { className: "navalert", "aria-hidden": "true", children: items.map((it) => jsx("div", {}, it.id)) })
   ] });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsx("div", { children: jsx("h1", { children: title }) })] });
@@ -53,29 +70,131 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
+  const tdy = todayISO();
+  const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
+  const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
+  const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
+  const isDaily = (t) => !!(t.repeat && t.repeat.type === "daily");
+  const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
+  const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fTotal = fOpen.slice().sort(byTitle);
+  const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
+  const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); setTickHold((l) => l.includes(t.id) ? l : [...l, t.id]); setTimeout(() => setTickHold((l) => l.filter((x) => x !== t.id)), CHECK_HOLD_MS); fApi.onToggle(t.id); };
+  const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
+  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.doneOn === tdy));
+  const doneToday = fDoneToday.length > 0;
+  const startEdit = (t) => { setTaskAdd(false); setEditId(t.id); setEditOrig(t.repeat || null); setNt({ title: t.title, due: t.due || "", note: t.note || "", rep: t.repeat && t.repeat.type ? t.repeat.type : "", who: t.assignedTo || "" }); };
+  const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); };
+  const addTask = () => {
+    const title = nt.title.trim();
+    if (!title) return;
+    const dd = nt.due ? parseISO(nt.due) : null;
+    const o = (editId ? editOrig : null) || {};
+    const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : nt.rep === "monthly" ? { type: "monthly", dom: o.type === "monthly" ? o.dom : dd ? dd.getDate() : 1 } : null;
+    const data = { title, note: nt.note.trim(), due: nt.rep === "monthly" && nt.due ? nextBusinessDay(nt.due) : nt.due || "", repeat, assignedTo: nt.who || "" };
+    if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
+    closeForm();
+  };
+  const editForm = (isNew) => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? I_Plus : I_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Task" : "Edit Task" }) })] }) }),
+    jsxs("label", { className: "xfield", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
+    jsxs("label", { className: "xfield", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
+    jsxs("div", { className: "xtwo", children: [
+      jsxs("div", { className: "xfield", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "xdate", children: [
+        jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
+        jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
+        jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
+      ] })] }),
+      jsxs("label", { className: "xfield", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
+        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })
+      ] })] })
+    ] }),
+    jsxs("label", { className: "xfield", children: ["Assigned To", jsxs("select", { className: "xin", value: nt.who || "", onChange: (e) => setNt({ ...nt, who: e.target.value }), children: [
+      jsx("option", { value: "", children: "Not Assigned" }),
+      ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
+    ] })] }),
+    jsxs("div", { className: "xrow", children: [
+      isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
+      jsx("button", { type: "button", className: "xbtn", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: "Confirm Changes" })
+    ] }),
+    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
+      jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
+      jsx("p", { children: "This task will stop and move to history." }),
+      jsxs("div", { className: "xtiles", children: [
+        jsx("button", { type: "button", className: "xbtn", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn go", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+      ] })
+    ] }) }) : null
+  ] });
+  const focusList = fTasks ? (focus === "today" ? fToday : focus === "done" ? fDoneToday : orderKind ? dailyList : fTotal) : [];
+  const dailyView = !!fTasks && !!orderKind && focus === "all";
+  const dragStart = (e, t, idx) => {
+    e.preventDefault();
+    const box = e.currentTarget.closest(".xtasklist");
+    if (!box) return;
+    const rects = Array.from(box.querySelectorAll("[data-xo]")).map((r) => r.getBoundingClientRect());
+    if (!rects[idx]) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
+    setDragO({ id: t.id, from: idx, to: idx, y0: e.clientY, dy: 0, mids: rects.map((r) => r.top + r.height / 2), h: rects[idx].height });
+  };
+  const dragMove = (e) => {
+    if (!dragO) return;
+    const dy = e.clientY - dragO.y0;
+    const cy = dragO.mids[dragO.from] + dy;
+    let to = dragO.from, best = Infinity;
+    dragO.mids.forEach((m, i) => { const d = Math.abs(m - cy); if (d < best) { best = d; to = i; } });
+    setDragO({ ...dragO, dy, to });
+  };
+  const dragEnd = () => {
+    const d = dragO;
+    setDragO(null);
+    if (!d || d.to === d.from || !fApi || !fApi.onOrder) return;
+    const ids = dailyList.map((x) => x.id);
+    const [m] = ids.splice(d.from, 1);
+    ids.splice(d.to, 0, m);
+    const changes = [];
+    ids.forEach((id, k) => { const x = dailyList.find((y) => y.id === id); if (x && Number(x.ord) !== k + 1) changes.push({ id, ord: k + 1 }); });
+    if (changes.length) fApi.onOrder(changes);
+  };
+  const rowShift = (i) => {
+    if (!dragO) return void 0;
+    if (i === dragO.from) return { transform: `translateY(${dragO.dy}px)`, position: "relative", zIndex: 3, background: "#34353a", boxShadow: "0 4px 14px #0008", borderRadius: 8 };
+    const sh = dragO.from < dragO.to && i > dragO.from && i <= dragO.to ? -dragO.h : dragO.from > dragO.to && i >= dragO.to && i < dragO.from ? dragO.h : 0;
+    return { transform: `translateY(${sh}px)`, transition: "transform 180ms ease" };
+  };
   const tasks = jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today\u2019s Focus" }) })] }) }),
-    jsxs("div", { className: "task-content", children: [
-      jsx("div", { className: "task-ring", "aria-label": "0 due today", children: jsx("div", { children: jsx("strong", { children: 0 }) }) }),
-      jsx("div", { className: "task-list", children: [[0, "Workspace Tasks"], [0, "Due Today"], [0, "Completed Today"]].map(([n, l]) => jsxs("button", { type: "button", className: "task-item xfocus", children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] }, l)) })
-    ] })
-  ] });
-  const updates = jsxs("section", { className: "updates surface xtl", "aria-label": "Tasks due today", children: [
-    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(L_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: "Due Today" }) })] }) }),
-    jsx("h2", { className: "xempty", children: "No Tasks Due Today" })
-  ] });
+      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
+      jsxs("div", { className: "task-content", children: [
+        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${fOpen.length ? Math.round(fOpenToday.length / fOpen.length * 100) : 0}%,#53545a 0)` }, "aria-label": `${fOpenToday.length} due today`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
+        jsx("div", { className: "task-list", children: [["all", fOpen.length, "Workspace Tasks"], ["today", fOpenToday.length, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
+      ] })
+    ] });
+  const updates = jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
+      editId || taskAdd ? editForm(!editId) : null,
+      editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
+        jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (orderKind || kindMenu ? " on" : ""), "aria-label": "Put daily, weekly or monthly tasks in order", "aria-pressed": !!orderKind, onClick: () => { setDragO(null); if (orderKind) { setOrderKind(""); setKindMenu(false); } else setKindMenu((v) => !v); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) })] }) : null
+      ] }),
+      kindMenu && !orderKind && !editId && !taskAdd ? jsx("div", { className: "xkinds", role: "group", "aria-label": "Choose which tasks to put in order", children: [["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, l]) => jsx("button", { type: "button", key: k, onClick: () => { setOrderKind(k); setKindMenu(false); }, children: l })) }) : null,
+      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "update-row xtask", ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
+        focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(I_Check, { strokeWidth: 2 }) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, { strokeWidth: 2 }) }) : null,
+        focus === "today" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : focus === "done" ? [jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "row-copy xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "row-copy", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
+        focus === "all" ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_SquarePen, { className: "sx-icon" }) })) : null,
+        focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
+      ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "Tasks Completed Today" : "No Tasks Due Today") : focus === "done" ? "Nothing Completed Today" : `No ${fApi.group} Tasks` })
+    ] });
   const resources = jsxs("section", { className: "resources surface xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
     jsx("div", { className: "card-rows", children: SX_RES.map(([l]) => jsxs("button", { type: "button", className: "quick-row", children: [jsx("strong", { children: l }), sxIcon("external")] }, l)) })
   ] });
-  const keyDates = jsxs("section", { className: "dates surface", "aria-label": "Key Dates", children: [
-    jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "text-action", children: ["View Calendar ", sxIcon("arrow")] })] }),
-    jsx("div", { className: "card-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "date-row", children: [jsxs("span", { className: "date-badge", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { children: [jsx("strong", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) })
-  ] });
-  const help = jsxs("section", { className: "supportpanel surface xf", "aria-label": "Need Help?", children: [
+  const rightHead = jsx("section", { className: "rc-head surface", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "rc-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
+  const rightBody = jsx("section", { className: "rc-body surface", "aria-label": "Dates", children: jsx("div", { className: "rc-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "rc-row", children: [jsxs("span", { className: "rc-badge", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { children: [jsx("strong", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) }) });
+  const help = jsxs("section", { className: "rc-help surface xf", "aria-label": "Need Help?", children: [
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
     jsx("p", { children: "Find answers, submit a request or contact support." }),
-    jsxs("button", { type: "button", className: "primary", children: ["Get Support ", sxIcon("arrow")] })
+    jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
   ] });
   return jsxs("div", { className: "sx dt", children: [
     jsx("svg", { className: "dt-defs", "aria-hidden": "true", width: 0, height: 0, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }),
@@ -84,7 +203,8 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
       jsxs("div", { className: "column", children: [welcome, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [tasks, updates] }),
       resources,
-      keyDates,
+      rightHead,
+      rightBody,
       help
     ] }) })] })
   ] });
