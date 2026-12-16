@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.16-v1
+// sinajee-PersonalHome-2026.12.17-v1
+// log sinajee-PersonalHome-2026.12.17-v1: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
 // log sinajee-PersonalHome-2026.12.16-v1: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-PersonalHome-2026.12.15-v2: Team Profiles: Employment, Credentials, Financial, Pay and Leave tabs
 // log sinajee-PersonalHome-2026.12.15-v1: Payroll payday view, department alert bars, Expense Transfer label
@@ -2183,12 +2184,9 @@ function requestsAttention(requests, fleet) {
 // What is waiting for the office, split by the department that works it. The menu draws a flashing bar under that department's icon.
 function deptAlerts(requests, fleet) {
   const R = requests || [];
-  const leave = R.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length;
   return {
     operations: R.filter((r) => r.kind === "injury" && r.status === "new" || r.kind === "ppe" && r.status === "requested").length + vehicleReportsPending(fleet).length + vehicleOfficeUpdates(fleet).length,
-    company: R.filter((r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert)).length + requestOfficeUpdates(R).length,
-    culture: R.filter((r) => r.kind === "detailschange" && r.status === "new" && (r.section === "bank" || r.section === "super" || PROFILE_CHANGE_SECTIONS.includes(r.section))).length + leave,
-    payfin: R.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length
+    company: R.filter((r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert)).length + requestOfficeUpdates(R).length
   };
 }
 

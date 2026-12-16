@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v1
+// sinajee-Core-2026.12.17-v2
+// log sinajee-Core-2026.12.17-v2: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
 // log sinajee-Core-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
 // log sinajee-Core-2026.12.16-v4: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-Core-2026.12.16-v3: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
@@ -8562,6 +8563,46 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 }
 
 // ##################################################################################################
+// # TOP BAR                                                                                          #
+// # The bar across the top of every Little Black Dress dashboard (DFP logo, Reservoir, search, bell, #
+// # avatar, and the hamburger for developers), written once. A dashboard drops it in and holds no    #
+// # top bar code. Its look is the one TOP BAR section of little-black-dress.css. Opening the         #
+// # hamburger takes no room in the row, so nothing moves.                                            #
+// ##################################################################################################
+
+// self: the menu name of the dashboard it sits in (picking it calls onHome). extraSearch(q, go): more search results as [label, action] pairs.
+export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
+  const [more, setMore] = useState(false);
+  const [found, setFound] = useState(null);
+  const unread = bell && bell.unreadCount || 0;
+  const icon = (name) => jsx(iconLibrary(name), { className: "sx-icon" });
+  const pick = (id) => { setMore(false); setFound(null); if (id === self) { if (onHome) onHome(); } else nav.onPick(id); };
+  const moreRow = (it) => jsxs("button", { type: "button", className: "lbd-top-row", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
+  const onSearch = (e) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("query") || "").trim().toLowerCase();
+    if (!q) return;
+    const hits = [];
+    [...nav.main, ...nav.more].filter((it) => !it.noClick && it.label.toLowerCase().includes(q)).forEach((it) => hits.push([it.label, () => pick(it.id)]));
+    if (extraSearch) extraSearch(q, () => setFound(null)).forEach((h) => hits.push(h));
+    setFound(hits);
+  };
+  const header = jsxs("header", { className: "lbd-topbar", children: [
+    jsx("button", { type: "button", className: "lbd-top-logo", onClick: () => pick(self), "aria-label": "Home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
+    jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
+    jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
+    jsxs("div", { className: "lbd-top-actions", children: [
+      jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
+      jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
+      ACCESS.developer ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
+    ] }),
+    more ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "lbd-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
+  ] });
+  const results = found ? jsx("div", { className: "lbd-top-back", onClick: () => setFound(null), children: jsxs("div", { className: "lbd-top-dialog", role: "dialog", "aria-label": "Search results", onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "lbd-top-close", "aria-label": "Close", onClick: () => setFound(null), children: "\u00d7" }), jsx("h2", { children: "Search results" }), found.length ? found.map(([label, go]) => jsxs("button", { type: "button", className: "lbd-top-hit", onClick: go, children: [jsx("span", { children: label }), icon("arrow")] }, label)) : jsx("p", { className: "lbd-top-none", children: "No matching items." })] }) }) : null;
+  return jsxs(Fragment, { children: [header, results] });
+}
+
+// ##################################################################################################
 // # LITTLE BLACK DRESS MENU BAR                                                                      #
 // # The one menu bar every Little Black Dress dashboard drops in, written once. A dashboard asks for #
 // # it by its own menu name and holds no menu code. Its look is the one LITTLE BLACK DRESS MENU BAR  #
@@ -8574,6 +8615,36 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 function lbdMenuItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.id === "email" ? "Weir" : f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
   return { onPick, main: pick(["home", "operations", "support", "company", "audit", "culture", "payfin", "dashtemplate"]), more: [...pick(["files"]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick(["development", "sandbox", "devlist"])] };
+}
+
+// THE LINE RULE. A dashboard's menu icon gets a line under it whenever any function tile in that dashboard has a badge above zero, on every screen, until the badges clear. This is the only place the badge counts are worked out. The tiles read the same numbers, so a tile badge and the line can never disagree.
+export var LBD_TILE_BADGES = {};
+
+export function lbdPayDue(pay) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+  const locked = !!(pay && pay.run && String(pay.run.paymentDate).slice(0, 10) > today);
+  return !!(pay && pay.ok && pay.run && !locked && (pay.rows || []).some((r) => !r.done));
+}
+
+export function lbdTileBadges(requests, payDue, profileSections) {
+  const R = requests || [];
+  const sect = (name) => R.filter((r) => r.kind === "detailschange" && r.section === name && r.status === "new").length;
+  return {
+    culture: {
+      teambank: sect("bank"),
+      teamsuper: sect("super"),
+      teamprofile: R.filter((r) => r.kind === "detailschange" && profileSections.includes(r.section) && r.status === "new").length,
+      leaverequests: R.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length
+    },
+    payfin: {
+      financereceipts: R.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length,
+      payroll: payDue ? 1 : 0
+    }
+  };
+}
+
+function lbdBadgeTotal(group) {
+  return Object.keys(group || {}).reduce((t, k) => t + (group[k] > 0 ? group[k] : 0), 0);
 }
 
 // A name from the style sheet: reads one custom property off the page (for example --fin-menu-icon) and hands back its text.
@@ -9376,7 +9447,7 @@ function ReservoirTeam({ auth }) {
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
   const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", "culture", "payfin", "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
-  const requestsLive = ["teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin", "teambank", "teamsuper", "teamprofile"].includes(screen);
+  const requestsLive = !!ACCESS.senior;
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
     let alive = true;
@@ -9405,9 +9476,17 @@ function ReservoirTeam({ auth }) {
     })();
     return () => { alive = false; };
   }, [auth.signedIn, profileScreen, requestsLive ? liveTick : 0]);
+  // Whether a pay run is waiting to be ticked off. Read on every screen, because the Finance menu line depends on it.
+  const [corePay, setCorePay] = useState(null);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !ACCESS.developer) return void 0;
+    let alive = true;
+    profileApi("/api/support/payroll").then((j) => { if (alive) setCorePay(j && j.ok ? j : { ok: false }); }, () => { if (alive) setCorePay({ ok: false }); });
+    return () => { alive = false; };
+  }, [auth.signedIn, liveTick]);
   // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin"].includes(screen)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(ACCESS.senior || screen === "receipts")) return void 0;
     let alive = true;
     profileApi("/api/receipt-records").then((d) => {
       if (!alive) return;
@@ -9416,11 +9495,11 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...mine, ...list.filter((x) => x.kind !== "receipt" || !x.server && !ids.has(x.id))]);
     }, (e) => console.error("Receipt history load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, screen, ["receipts", "teamrequests", "leaverequests", "ppeorders", "business", "culture", "payfin"].includes(screen) ? liveTick : 0]);
+  }, [auth.signedIn, ACCESS.senior ? "all" : screen, ACCESS.senior || screen === "receipts" ? liveTick : 0]);
   // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
   const reqSyncRef = useRef({});
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !["menu", "makerequest", "teamrequests"].includes(screen)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !ACCESS.senior && !["menu", "makerequest", "teamrequests"].includes(screen)) return void 0;
     let alive = true;
     profileApi("/api/requests").then((d) => {
       if (!alive) return;
@@ -9433,7 +9512,7 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...got, ...list.filter((x) => x.kind !== "request" || !ids.has(x.id) && !x.server)]);
     }, (e) => console.error("Requests load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, screen, ["menu", "makerequest", "teamrequests"].includes(screen) ? liveTick : 0]);
+  }, [auth.signedIn, ACCESS.senior ? "all" : screen, ACCESS.senior || ["menu", "makerequest", "teamrequests"].includes(screen) ? liveTick : 0]);
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return;
     const seen = reqSyncRef.current;
@@ -9896,13 +9975,8 @@ function ReservoirTeam({ auth }) {
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
-  const payfinCounts = {
-    teambank: requests.filter((r) => r.kind === "detailschange" && r.section === "bank" && r.status === "new").length,
-    teamsuper: requests.filter((r) => r.kind === "detailschange" && r.section === "super" && r.status === "new").length,
-    teamprofile: requests.filter((r) => r.kind === "detailschange" && PROFILE_CHANGE_SECTIONS.includes(r.section) && r.status === "new").length,
-    leaverequests: requests.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length
-  };
-  DEPT_ALERT = ACCESS.senior ? deptAlerts(requests, fleet) : {};
+  LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay), PROFILE_CHANGE_SECTIONS) : {};
+  DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), culture: lbdBadgeTotal(LBD_TILE_BADGES.culture), payfin: lbdBadgeTotal(LBD_TILE_BADGES.payfin) } : {};
   let view = null;
   if (screen === "signin") {
     view = jsx(SignIn, { onSignIn: startSignIn });
@@ -9939,7 +10013,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "dashtemplate" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "culture" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(WorkplaceCultureDashboard, { counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(WorkplaceCultureDashboard, { counts: LBD_TILE_BADGES.culture, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "teambank" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamsuper" && ACCESS.developer) {
@@ -10268,7 +10342,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "support" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "payfin" && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES.payfin, onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "audit" && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(QualityScreen, { onBack: goHome }) });
   } else if (screen === "files") {

@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.17-v1
+// sinajee-Support-2026.12.17-v2
+// log sinajee-Support-2026.12.17-v2: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
 // log sinajee-Support-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
 // log sinajee-Support-2026.12.16-v12: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
 // log sinajee-Support-2026.12.16-v11: Empty State Message style, End Of Month dead tile
@@ -46,7 +47,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, DFP_LOGO_SRC, SEED_USER_NAME, StaffAvatar, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, LbdMenuBar, iconLibrary } from "./sinajee-Core.jsx";
+import { ALLER_FONT, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
 import { RSV, useCheckHold } from "./sinajee-Core.jsx";
 // Icons come from the icon library (source/icons), by name.
 const I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_FolderPlus = iconLibrary("FolderPlus"), I_Droplets = iconLibrary("Droplets"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_ChevronLeft = iconLibrary("ChevronLeft"), I_FileText = iconLibrary("FileText"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive");
@@ -83,22 +84,7 @@ const SX_CSS = `
 .sx .sx-shell{width:min(100%,1550px);padding:17px 3.6% 32px;margin-inline:auto}
 .sx .surface{background:linear-gradient(145deg,var(--lbd-grey-d6),var(--lbd-grey-d3) 83%);border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
 .sx .light{background:linear-gradient(140deg,var(--lbd-grey-l12),var(--lbd-grey-l10));color:var(--dark-text);border-color:var(--lbd-grey-l9)}
-.sx .topbar{display:flex;align-items:center;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1))}
-.sx .topbar{min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;position:relative}
-.sx .topact{display:flex;align-items:center;gap:14px;flex:none}
-.sx .launcher{display:grid;place-items:center;padding:5px 25px 5px 4px;border-right:1px solid var(--lbd-grey-d11)}
-.sx .launcher img{width:34px;height:34px;border-radius:0;display:block}
-.sx .brand{font-size:var(--lbd-brand-font);white-space:nowrap;margin-right:auto;letter-spacing:-.035em}
-.sx .search-form{display:flex;align-items:center;gap:9px;border:1px solid var(--lbd-grey-d12);border-radius:24px;padding:0 12px;background:var(--lbd-grey-d5);width:32%}
-.sx .search-form input{border:0;background:transparent;width:100%;min-width:0;min-height:36px;font-size:var(--lbd-text-body);outline:none}
-.sx .search-form input::placeholder{color:var(--lbd-grey-l7)}
-.sx .notification{position:relative;padding:6px;display:grid;place-items:center}
-.sx .profile{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
 .sx .primary{background:var(--accent);color:var(--lbd-espresso)}
-.sx .morepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px}
-.sx .morerow{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 10px;border-radius:8px;font-size:var(--lbd-text-large);text-align:left}
-.sx .morerow:hover:not(:disabled){background:var(--lbd-grey-d8)}
-.sx .morerow:disabled{opacity:.7}
 .sx .desktop-main,.sx .desktop-secondary{display:grid;gap:15px;align-items:start}
 .sx .desktop-main{grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch}
 .sx .desktop-main>:nth-child(1){grid-area:1/1}
@@ -479,13 +465,6 @@ const SX_CSS = `
 .sx .xscroll{position:static;overflow:visible;padding:0}
 .sx .xfields{grid-template-columns:minmax(0,1fr)}
 .sx .sx-shell{padding:10px 12px 96px}
-.sx .topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
-.sx .launcher{padding:3px 12px 3px 2px}
-.sx .launcher img{width:30px;height:30px}
-.sx .brand{display:none}
-.sx .search-form{flex:1 1 auto;width:auto;min-width:0;margin-left:0}
-.sx .profile{width:34px;height:34px}
-.sx .hdrmore{display:none}
 .sx .desktop-main,.sx .desktop-secondary{grid-template-columns:minmax(0,1fr);gap:12px}
 .sx .desktop-main>*{grid-area:auto !important}
 .sx .desktop-main>.column{grid-template-rows:none}
@@ -508,7 +487,6 @@ const SX_CSS = `
 .sx .field{min-width:0}
 .sx .quad{grid-template-columns:minmax(0,1fr)}
 .sx .jobrow{padding:12px}
-.sx .morepanel{right:0;max-width:calc(100vw - 24px)}
 .sx .modal{padding:16px}
 }
 `;
@@ -595,7 +573,6 @@ function SupportScreen({ nav, bell, onAvatar }) {
   const [filter, setFilter] = useState("all");
   const [adding, setAdding] = useState({ address: "", client: "", bpc: "" });
   const [npOpen, setNpOpen] = useState(false);
-  const [more, setMore] = useState(false);
   const [modal, setModal] = useState(null);
   useEffect(() => {
     profileApi("/api/support/recycled").then((j) => { if (j && j.ok) setJobs(j.jobs); else setErr(String(j && j.error || "Support could not be read.")); }).catch((e) => setErr(String(e && e.message || "Support could not be read.")));
@@ -643,36 +620,12 @@ function SupportScreen({ nav, bell, onAvatar }) {
   const open = list.length - count("done");
   const goHome = () => { setView(null); setNpOpen(false); setOpenId(null); };
   const selfId = "support";
-  const pick = (id) => { setMore(false); if (id === selfId) goHome(); else nav.onPick(id); };
   const goSupport = (v, id) => { if (v === "tasks") { nav.onPick("todo"); return; }
-    setModal(null); setMore(false); setNpOpen(false); setOpenId(id || null); setView(v); };
+    setModal(null); setNpOpen(false); setOpenId(id || null); setView(v); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
-  const unread = bell && bell.unreadCount || 0;
 
-  const moreRow = (it) => jsxs("button", { type: "button", className: "morerow", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
-  const onSearch = (e) => {
-    e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("query") || "").trim().toLowerCase();
-    if (!q) return;
-    const hits = [];
-    [...nav.main, ...nav.more].filter((it) => !it.noClick && it.label.toLowerCase().includes(q)).forEach((it) => hits.push([it.label, () => { setModal(null); pick(it.id); }]));
-    [["New Projects", "newprojects"], ["Recycled Water", "recycled"], ["Compliance Certificates", "certs"]].filter(([n]) => n.toLowerCase().includes(q)).forEach(([n, v]) => hits.push([`Support, ${n}`, () => goSupport(v)]));
-    if (`${NP_SAMPLE.builder} ${NP_SAMPLE.address}`.toLowerCase().includes(q)) hits.push([`New Projects, ${NP_SAMPLE.address}`, () => { goSupport("newprojects"); setNpOpen(true); }]);
-    list.filter((j) => `${j.address} ${j.client || ""}`.toLowerCase().includes(q)).slice(0, 12).forEach((j) => hits.push([`Recycled Water, ${j.address}`, () => goSupport("recycled", j.id)]));
-    setModal({ title: "Search results", body: hits.length ? hits.map(([label, go]) => jsxs("button", { type: "button", className: "menu-row", onClick: go, children: [jsx("span", { children: label }), sxIcon("arrow")] }, label)) : jsx("p", { className: "note", children: "No matching items." }) });
-  };
 
-  const header = jsxs("header", { className: "topbar surface", children: [
-    jsx("button", { type: "button", className: "launcher", onClick: goHome, "aria-label": "Support home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
-    jsx("p", { className: "brand", children: "Reservoir" }),
-    jsxs("form", { className: "search-form", role: "search", onSubmit: onSearch, children: [sxIcon("search"), jsx("label", { className: "sx-sr", htmlFor: "sx-search", children: "Search Reservoir" }), jsx("input", { id: "sx-search", type: "search", name: "query", placeholder: "Search People, Resources, Forms…", required: true })] }),
-    jsxs("div", { className: "topact", children: [
-      jsxs("button", { type: "button", className: "notification", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [sxIcon("bell"), unread > 0 ? jsx("span", { className: "badge", children: unread > 9 ? "9+" : unread }) : null] }),
-      jsx("button", { type: "button", className: "profile", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
-      jsxs("button", { type: "button", className: "notification hdrmore", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") })
-    ] }),
-    more ? jsxs("div", { children: [jsx("div", { style: { position: "fixed", inset: 0, zIndex: 20 }, onClick: () => setMore(false) }), jsx("div", { className: "morepanel surface", role: "menu", children: nav.more.map(moreRow) })] }) : null
-  ] });
+  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: "support", onHome: goHome, extraSearch: (q, close) => { const hits = []; const go = (f) => () => { close(); f(); }; [["New Projects", "newprojects"], ["Recycled Water", "recycled"], ["Compliance Certificates", "certs"]].filter(([n]) => n.toLowerCase().includes(q)).forEach(([n, v]) => hits.push([`Support, ${n}`, go(() => goSupport(v))])); if (`${NP_SAMPLE.builder} ${NP_SAMPLE.address}`.toLowerCase().includes(q)) hits.push([`New Projects, ${NP_SAMPLE.address}`, go(() => { goSupport("newprojects"); setNpOpen(true); })]); list.filter((j) => `${j.address} ${j.client || ""}`.toLowerCase().includes(q)).slice(0, 12).forEach((j) => hits.push([`Recycled Water, ${j.address}`, go(() => goSupport("recycled", j.id))])); return hits; } });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
   const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(I_ChevronLeft, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });

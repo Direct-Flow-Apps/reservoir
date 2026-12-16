@@ -3,7 +3,7 @@
 // It holds the dashboard and the Team Profiles pane that opens in its right hand column. The tiles that open the older Workplace Culture screens go back to the core.
 
 import { useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, ANNUAL_LEAVE_LOADING, C, CARD_TEXT, DFP_LOGO_SRC, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RSV, RXD, RXD_GAP, SEED_USER_NAME, StaffAvatar, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, LbdMenuBar, iconLibrary, jsx, jsxs, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, ANNUAL_LEAVE_LOADING, C, CARD_TEXT, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RSV, RXD, RXD_GAP, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, LbdMenuBar, LbdTopBar, iconLibrary, jsx, jsxs, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Workplace Culture 2026.12.16 v1";
@@ -88,31 +88,9 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
     return () => { live = false; };
   }, [profSel, profPeople]);
   const [focus, setFocus] = useState("today");
-  const [more, setMore] = useState(false);
   const [modal, setModal] = useState(null);
-  const pick = (id) => { setMore(false); if (id !== "culture") nav.onPick(id); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
-  const unread = bell && bell.unreadCount || 0;
-  const moreRow = (it) => jsxs("button", { type: "button", className: "morerow", disabled: !!it.noClick, onClick: () => pick(it.id), children: [it.icon(false), jsx("span", { children: it.label })] }, it.id);
-  const onSearch = (e) => {
-    e.preventDefault();
-    const q = String(new FormData(e.currentTarget).get("query") || "").trim().toLowerCase();
-    if (!q) return;
-    const hits = [];
-    [...nav.main, ...nav.more].filter((it) => !it.noClick && it.label.toLowerCase().includes(q)).forEach((it) => hits.push([it.label, () => { setModal(null); pick(it.id); }]));
-    setModal({ title: "Search results", body: hits.length ? hits.map(([label, go]) => jsxs("button", { type: "button", className: "menu-row", onClick: go, children: [jsx("span", { children: label }), sxIcon("arrow")] }, label)) : jsx("p", { className: "note", children: "No matching items." }) });
-  };
-  const header = jsxs("header", { className: "topbar surface", children: [
-    jsx("button", { type: "button", className: "launcher", "aria-label": "Workplace Culture home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
-    jsx("p", { className: "brand", children: "Reservoir" }),
-    jsxs("form", { className: "search-form", role: "search", onSubmit: onSearch, children: [sxIcon("search"), jsx("label", { className: "sx-sr", htmlFor: "sx-search", children: "Search Reservoir" }), jsx("input", { id: "sx-search", type: "search", name: "query", placeholder: "Search People, Resources, Forms…", required: true })] }),
-    jsxs("div", { className: "topact", children: [
-      jsxs("button", { type: "button", className: "notification", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [sxIcon("bell"), unread > 0 ? jsx("span", { className: "badge", children: unread > 9 ? "9+" : unread }) : null] }),
-      jsx("button", { type: "button", className: "profile", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
-      jsxs("button", { type: "button", className: "notification hdrmore", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") })
-    ] }),
-    more ? jsxs("div", { children: [jsx("div", { style: { position: "fixed", inset: 0, zIndex: 20 }, onClick: () => setMore(false) }), jsx("div", { className: "morepanel surface", role: "menu", children: nav.more.map(moreRow) })] }) : null
-  ] });
+  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: "culture" });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
   const CULT_TILES = [["home", "Dashboard", I_Dash, false, true], ["staff", "Team Profiles", I_Users], ["performance", "Performance", I_Handshake, true], ["teamcontracts", "Onboarding", I_UserPlus], ["offboarding", "Offboarding", I_UserMinus, true], ["policyadmin", "Policies", I_FileText]];
