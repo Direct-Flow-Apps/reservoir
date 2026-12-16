@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.16-v8
+// sinajee-Support-2026.12.16-v9
+// log sinajee-Support-2026.12.16-v9: snowball for headers and function tiles, all other text muted gray, checkbox accent and ticked rows muted, muted gray colour
 // log sinajee-Support-2026.12.16-v8: checkbox ticked uses accent, ticked rows muted no strike through, date tile gap tighter, Finance alert bar and menu on accent
 // log sinajee-Support-2026.12.16-v7: Date tile 34x34
 // log sinajee-Support-2026.12.16-v6: Date tile 38x39 numbers 12/11 from style file, Receipts header full width
@@ -65,7 +66,7 @@ const SX_RIBBON = `
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
 const SX_CSS = `
-.sx{--accent:var(--lbd-dfp-orange);--ink:var(--lbd-grey-l11);--muted:var(--lbd-grey-l6);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:138px;--btn-cancel-w:77px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}
+.sx{--accent:var(--lbd-dfp-orange);--ink:var(--lbd-muted-gray);--muted:var(--lbd-muted-gray);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:138px;--btn-cancel-w:77px;--shadow:0 7px 15px #0005;font-family:${ALLER_FONT};font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}
 .sx *{box-sizing:border-box;font-weight:400}
 .sx strong,.sx b{font-weight:400}
 .sx button,.sx input,.sx select{font:inherit;color:inherit}
@@ -264,7 +265,7 @@ const SX_CSS = `
 .sx .jobrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px}
 .sx .jobrow:hover{filter:brightness(1.1)}
 .sx .stagebox{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-base);border:1px solid var(--lbd-grey-l1);flex:none}
-.sx .stagebox.done{background:var(--accent);border-color:var(--accent);color:#fff}
+.sx .stagebox.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
 .sx .stagebox.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 .sx .chev{width:34px;height:34px;border-radius:8px;background:var(--lbd-grey-d8);display:grid;place-items:center;flex:none}
 .sx .chev svg{width:18px;height:18px}
@@ -300,7 +301,7 @@ const SX_CSS = `
 .sx .xar:not(:nth-child(3n)){border-bottom:1px solid var(--line)}
 .sx .xar small{font-size:var(--lbd-text-tiny);color:var(--muted);display:flex;align-items:center;gap:var(--mg)}
 .sx .xar .xac{width:8px;height:8px;flex:none}
-.sx .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:#fff}
+.sx .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
 .sx .xtasklist .xpr strong{font-size:var(--lbd-text-body);font-weight:400}
@@ -311,10 +312,10 @@ const SX_CSS = `
 .sx .xpay .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
 .sx .xpay .ptiles>div{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
 .sx .xpay .ptiles small{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
-.sx .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+.sx .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
 .sx .xpay.xpayTop{flex:none}
 .sx .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
-.sx .xpick{position:relative;display:flex;align-items:center;gap:6px;color:#fff;font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
+.sx .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
 .sx .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .sx .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
 .sx .xpick span.sel{color:var(--accent)}
@@ -333,20 +334,20 @@ const SX_CSS = `
 .sx .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
 .sx .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx .xcl small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xcl span{font-size:var(--lbd-text-body);color:#fff;overflow-wrap:anywhere}
+.sx .xcl span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
 .sx .xcl span.none{color:var(--muted)}
 .sx .xpsubtop{margin:var(--lbd-sub-top,12px) 0 var(--lbd-sub-under,10px)}
 .sx .xpsub{margin:12px 0 4px;border-top:1px solid #ffffff1a;padding-top:14px}
 .sx .xpflip{margin:0 0 16px;background:#41424778;border-radius:var(--r-tile);padding:12px 14px 10px}
 .sx .xpflip>div{border:0 !important;padding:0 !important;margin:0 !important;height:auto !important;min-height:0 !important}
-.sx .xpflip>div>span:first-child{color:#fff !important;font-size:var(--lbd-text-tiny) !important;font-weight:400 !important}
-.sx .xpflip .dfp-flip+div{color:#fff !important;opacity:1 !important}
+.sx .xpflip>div>span:first-child{color:var(--muted) !important;font-size:var(--lbd-text-tiny) !important;font-weight:400 !important}
+.sx .xpflip .dfp-flip+div{color:var(--muted) !important;opacity:1 !important}
 .sx .xpsplit{grid-column:span 2;display:grid;grid-template-columns:65fr 35fr;gap:10px;min-width:0}
 .sx .xpsplit .xpt{grid-column:auto}
 .sx .xpt.wide{grid-column:1/-1}
 .sx .xpt>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx .xpt small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xpt span{font-size:var(--lbd-text-body);color:#fff;overflow-wrap:anywhere}
+.sx .xpt span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
 .sx .xpt span.none{color:var(--muted)}
 .sx .xpt span.xover{color:var(--lbd-critical-red) !important}
 .sx .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
@@ -390,7 +391,7 @@ const SX_CSS = `
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
 .sx .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px var(--lbd-sub-bottom)}
 .sx .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
-.sx .xh3{margin:0 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:#fff}
+.sx .xh3{margin:0 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:var(--lbd-snowball)}
 .sx .xhi{width:var(--lbd-sub-icon);height:var(--lbd-sub-icon);color:var(--accent)}
 .sx .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:0;padding-bottom:0}
 .sx .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -402,7 +403,7 @@ const SX_CSS = `
 .sx .xlt{display:flex;flex-direction:column;gap:6px}
 .sx .xer{display:flex;justify-content:space-between;align-items:center}
 .sx .xer small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xer span{font-size:var(--lbd-dollar-font);color:#fff}
+.sx .xer span{font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
 .sx .xer b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--accent);line-height:1.1;text-align:right}
 .sx .xseg{display:flex;gap:2px;height:16px}
@@ -410,7 +411,7 @@ const SX_CSS = `
 .sx .xseg i.on{background:var(--accent)}
 .sx .xrws{display:flex;flex-direction:column;gap:6px}
 .sx .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
-.sx .xln span{font-size:var(--lbd-text-body);color:#fff}
+.sx .xln span{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx{--mg:8px}
 .sx .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx .xbr{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;padding-left:calc(3px + var(--mg));min-height:0}
@@ -420,9 +421,9 @@ const SX_CSS = `
 .sx .xbr b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc)}
 .sx .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .xrt{display:flex;align-items:center;gap:var(--mg)}
-.sx .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none}
+.sx .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
 .sx .xrt small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx .xrt b{font-weight:400;font-size:var(--lbd-dollar-font);color:#fff}
+.sx .xrt b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc,var(--muted))}
 .sx .xag .xrt{flex:1}
 .sx .xagb{display:flex;gap:3px;flex:1;align-items:center}
 .sx .xagb i{border-radius:3px;min-width:10px;height:16px}
@@ -463,7 +464,7 @@ const SX_CSS = `
 .sx.xediting *{pointer-events:none}
 .sx.xediting .xinline,.sx.xediting .xinline *{pointer-events:auto}
 .sx .xinline>.xhead,.sx .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
-.sx .xinline .xbtn.main-action{background:#fff;border-color:#fff;color:var(--lbd-grey-d2)}
+.sx .xinline .xbtn.main-action{background:#fff;border-color:var(--muted);color:var(--lbd-grey-d2)}
 .sx .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
@@ -1052,14 +1053,14 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const supCard = jsxs("section", { className: "surface xoc", "aria-label": "Supplier Invoices", children: [xh(I_FileText, "Supplier Invoices"), jsxs("div", { className: "xtm", children: [jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supBlk(supSorted[0]) }), jsx("div", { className: "xtc", style: { flex: "1 1 0" }, children: supSorted.slice(1).map(supBlk) })] })] });
   const billRow = (label, amt, col) => jsxs("div", { className: "xbr", style: { "--rc": col }, children: [jsx("small", { children: label }), jsx("b", { children: aud(amt) })] }, label);
   const billTot = bl && bl.total ? bl.total.v : null;
-  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(I_Wl, "Bills To Pay"), jsxs("div", { className: "xbp", children: [billRow("Total Bills", billTot, "#ffffff"), billRow("Overdue", bl ? bl.overdue.v : null, "var(--lbd-critical-red)"), billRow("Due Today", bl ? bl.today.v : null, "var(--fin-accent)"), billRow("End Of Week", bl ? bl.week.v : null, "var(--lbd-dfp-orange)"), billRow(monthName, bl ? bl.month.v : null, "var(--lbd-grey-l5)")] })] });
+  const billCard = jsxs("section", { className: "surface xoc", "aria-label": "Bills To Pay", children: [xh(I_Wl, "Bills To Pay"), jsxs("div", { className: "xbp", children: [billRow("Total Bills", billTot, "var(--lbd-snowball)"), billRow("Overdue", bl ? bl.overdue.v : null, "var(--lbd-critical-red)"), billRow("Due Today", bl ? bl.today.v : null, "var(--fin-accent)"), billRow("End Of Week", bl ? bl.week.v : null, "var(--lbd-dfp-orange)"), billRow(monthName, bl ? bl.month.v : null, "var(--lbd-grey-l5)")] })] });
   const expCard = jsxs("section", { className: "surface xoc", "aria-label": "Expenses", children: [xh(I_Wl, "Expenses"), jsxs("div", { className: "xlv", children: [jsxs("div", { className: "xlt", children: [jsx("small", { children: expStats ? expStats.range : "" }), jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Total" }), jsx("span", { children: aud(expStats ? expStats.weekTotal : null) })] }), ] }), jsxs("div", { className: "xmid", children: [jsxs("div", { className: "xer", children: [jsx("small", { children: "Week Remaining" }), jsx("b", { children: aud(expStats ? expStats.weekLeft : null) })] }), jsx("div", { className: "xseg", children: Array.from({ length: 22 }, (_, i) => jsx("i", { className: expStats && expStats.weekTotal > 0 && i < Math.round((expStats.weekTotal - expStats.weekLeft) / expStats.weekTotal * 22) ? "on" : "" }, i)) })] }), jsxs("div", { className: "xrws", children: [jsxs("div", { className: "xln", children: [jsx("small", { children: monthName + " Remaining" }), jsx("span", { children: aud(expStats ? expStats.monthLeft : null) })] })] })] })] });
   const accRows = [["Operating", "operating", "var(--fin-accent)"], ["Expenses", "expenses", "var(--fin-accent)"], ["Team Expenses", "team", "var(--fin-accent)"], ["Annual Budgets", "budgets", "var(--lbd-dfp-orange)"], ["Reserve", "reserve", "var(--lbd-critical-red)"], ["Amex", "amex", "var(--fin-accent)"]];
   const accBal = FD && FD.accounts ? FD.accounts : {};
   const accMoney = (n) => n == null ? "\u2014" : (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const accCard = jsxs("section", { className: "surface xoc xacc", "aria-label": "DFP Accounts", children: [xh(I_Landmark, "DFP Accounts"), jsx("div", { className: "xaccg", children: accRows.map(([l, k, c]) => jsxs("div", { className: "xar", children: [jsxs("small", { children: [jsx(I_Marker, { className: "xac", style: { color: c } }), l] }), jsx("b", { style: k === "operating" ? { color: "var(--accent)" } : void 0, children: accMoney(accBal[k]) })] }, k)) })] });
   const agedRows = [["0 to 27 Days", FD ? FD.aged.a.v : null, "var(--fin-accent)"], ["28 to 44 Days", FD ? FD.aged.b.v : null, "var(--lbd-dfp-orange)"], ["> 45 Days", FD ? FD.aged.c.v : null, "var(--lbd-critical-red)"]];
-  const recCard = jsxs("section", { className: "surface xoc", "aria-label": "Receivables", children: [xh(I_Hg, "Receivables"), jsxs("div", { className: "xag", children: [jsxs("div", { className: "xrt", children: [jsx("span", { className: "xdt", style: { background: "#fff" } }), jsx("small", { children: "Total Receivables" }), jsx("b", { children: aud(FD ? FD.aged.a.v + FD.aged.b.v + FD.aged.c.v : null) })] }), jsx("div", { className: "xagb", children: agedRows.map(([l, v, c]) => jsx("i", { style: { flex: (v > 0 ? v : 1) + " 1 0", background: v == null ? "#ffffff1f" : c } }, l)) }), jsx("div", { className: "xagk", children: agedRows.slice().reverse().map(([l, v, c]) => jsxs("div", { children: [jsx("span", { className: "xdt", style: { background: c } }), jsx("small", { children: l }), jsx("b", { style: { color: c }, children: aud(v) })] }, l)) })] })] });
+  const recCard = jsxs("section", { className: "surface xoc", "aria-label": "Receivables", children: [xh(I_Hg, "Receivables"), jsxs("div", { className: "xag", children: [jsxs("div", { className: "xrt", style: { "--rc": "var(--lbd-snowball)" }, children: [jsx("span", { className: "xdt" }), jsx("small", { children: "Total Receivables" }), jsx("b", { children: aud(FD ? FD.aged.a.v + FD.aged.b.v + FD.aged.c.v : null) })] }), jsx("div", { className: "xagb", children: agedRows.map(([l, v, c]) => jsx("i", { style: { flex: (v > 0 ? v : 1) + " 1 0", background: v == null ? "#ffffff1f" : c } }, l)) }), jsx("div", { className: "xagk", children: agedRows.slice().reverse().map(([l, v, c]) => jsxs("div", { children: [jsx("span", { className: "xdt", style: { background: c } }), jsx("small", { children: l }), jsx("b", { style: { color: c }, children: aud(v) })] }, l)) })] })] });
   const dmyOf = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join(".");
   const dayOf = (iso) => { const d = parseISO(String(iso || "").slice(0, 10)); return d ? new Intl.DateTimeFormat("en-AU", { weekday: "long" }).format(d) : ""; };
   const payMoney = (n) => payShow ? "$" + Number(n || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "*****";
