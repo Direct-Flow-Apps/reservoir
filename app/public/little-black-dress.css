@@ -292,11 +292,10 @@
    centred in the card.
    ------------------------------------------------------------------------------------------------ */
 :root {
-  --lbd-dt-empty-font: clamp(15px,1.38vw,21px);   /* "No Tasks Due Today" */
+  --lbd-esm-font: clamp(15px,1.38vw,21px);   /* Empty State Message: the line saying why a card is empty, e.g. "No tasks due today" */
 }
 .sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
 .sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-dt-empty-font)}
 
 /* ------------------------------------------------------------------------------------------------
    Middle component 6: RESOURCES (the card under Due Today: header, then link rows)
@@ -645,7 +644,7 @@
 .sx.sx:where(.dt) .xhead small{display:block;font-size:var(--lbd-text-micro);color:color-mix(in srgb,var(--accent) 45%,#fff)}
 .sx.sx:where(.dt) .xexp>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
 .sx.sx:where(.dt) .xclosed span,.sx.sx:where(.dt) .xclosed small,.sx.sx:where(.dt) .xclosed .xt,.sx.sx:where(.dt) .xclosed .xamt{color:var(--muted)}
-.sx.sx:where(.dt) .xempty{padding:4px clamp(12px,1.65vw,23px) 14px;font-size:var(--lbd-text-base);color:var(--muted)}
+.sx.sx:where(.dt) .xempty{flex:1;display:grid;place-items:center;text-align:center;padding:14px 16px;color:var(--accent);font-size:var(--lbd-esm-font);font-weight:400}
 .sx.sx:where(.dt) .xrw{border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
 .sx.sx:where(.dt) .xovh{padding:14px clamp(12px,1.65vw,23px)}
@@ -719,14 +718,13 @@
 .sx.sx:where(.dt) .xrc .xrexp .xchev{transform:rotate(180deg)}
 .sx.sx:where(.dt) .xrc .xrsel .xrd{color:var(--muted);font-size:var(--lbd-row-detail-font)}
 .sx.sx:where(.dt) .xrc .xrexp .xrsel{border-bottom:0}
-.sx.sx:where(.dt) .xrc .xrin>.xempty{flex:1;display:grid;place-items:center;text-align:center;padding:0 16px;color:var(--accent);font-size:var(--lbd-dt-empty-font)}
 .sx.sx:where(.dt) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
 .sx.sx:where(.dt) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px 8px;display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt) .xrc .xrnt{font-size:var(--lbd-text-micro);gap:3px;flex:1;min-height:0;display:flex;flex-direction:column}
 .sx.sx:where(.dt) .xrc .xrnt textarea.xin.xtxt{flex:1;min-height:0;font-size:var(--lbd-text-small) !important;padding:7px 10px;resize:none;font-family:inherit;line-height:1.35}
 .sx.sx:where(.dt) .xrc .xrnt textarea.xin.xtxt:focus{border-color:var(--lbd-grey-d12)}
 .sx.sx:where(.dt) .xrc .xrnt textarea.xin.xtxt[readonly]{cursor:default}
-.sx.sx:where(.dt) .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-dt-empty-font)}
+.sx.sx:where(.dt) .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-esm-font)}
 .sx.sx:where(.dt) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px;margin-top:auto}
 .sx.sx:where(.dt) .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt) .xrc .xrstep small{display:block;font-size:var(--lbd-row-detail-font);color:var(--muted);margin-top:2px}
@@ -914,7 +912,6 @@
 @media (max-width:700px){.sx.sx:where(.dt) .task-content{flex-wrap:wrap;gap:14px}.sx.sx:where(.dt) .task-ring{width:var(--lbd-tf-ring-size-phone)}}
 .sx.sx:where(.dt) .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
 .sx.sx:where(.dt) .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx:where(.dt) .xtl .xempty{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-dt-empty-font)}
 .sx.sx:where(.dt) .resources .quick-row{background:var(--lbd-rs-row-bg);min-height:var(--lbd-rs-row-min-height);margin-top:var(--lbd-rs-row-gap);padding:var(--lbd-rs-row-padding);border-radius:var(--lbd-rs-row-radius)}
 .sx.sx:where(.dt) .resources{display:flex;flex-direction:column}
 .sx.sx:where(.dt) h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
