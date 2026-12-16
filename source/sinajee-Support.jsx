@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.16-v3
+// sinajee-Support-2026.12.16-v4
+// log sinajee-Support-2026.12.16-v4: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-Support-2026.12.16-v3: Little Black Dress: dollar font size 14 for every money figure
 // log sinajee-Support-2026.12.16-v2: Little Black Dress: named greys and text sizes, form parts, row title and detail, brand name 28, drag shadow, date tile
 // log sinajee-Support-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
@@ -175,7 +176,7 @@ const SX_CSS = `
 .sx .xedt .sx-icon{width:18px;height:18px}
 .sx .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx .xph.filed{color:var(--accent)}
-.sx .xpay .xptl b.xtoday{color:var(--accent)}
+.sx .xpay .ptiles b.xtoday{color:var(--accent)}
 .sx .xhb{display:flex;align-items:center;gap:8px}
 .sx .xkinds{display:flex;gap:8px;margin:0 0 10px}
 .sx .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);font-size:var(--lbd-text-small)}
@@ -303,11 +304,10 @@ const SX_CSS = `
 .sx .xpr.done strong,.sx .xpr.done b.xpa{text-decoration:line-through;color:var(--lbd-grey-l4)}
 .sx .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
 .sx .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
-.sx .xpay .xptl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
-.sx .xpay .xptl>div{background:#41424778;border-radius:var(--r-tile);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0;min-height:60px}
-.sx .xpay .xptl small{font-size:var(--lbd-text-tiny);color:var(--muted);white-space:nowrap}
-.sx .xpay .xptl b{font-size:var(--lbd-dollar-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.sx .xpay .xptl>div:last-child b{text-align:center}
+.sx .xpay .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
+.sx .xpay .ptiles>div{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
+.sx .xpay .ptiles small{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
+.sx .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
 .sx .xpay.xpayTop{flex:none}
 .sx .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
 .sx .xpick{position:relative;display:flex;align-items:center;gap:6px;color:#fff;font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
@@ -370,9 +370,6 @@ const SX_CSS = `
 .sx .xrc .xrstep small{display:block;font-size:var(--lbd-text-small);color:var(--muted);margin-top:2px}
 .sx .xrc .xrstl{font-size:var(--lbd-text-body);color:var(--accent)}
 .sx .xrc .xrstl.bad,.sx .xrc .xrbad{color:var(--lbd-critical-red)}
-.sx .xrc .xdtile{width:40px;height:40px;flex:none;border-radius:var(--r-tile);background:var(--lbd-grey-d11);display:grid;place-content:center;text-align:center;line-height:1}
-.sx .xrc .xdtile b{font-size:18px;font-weight:400}
-.sx .xrc .xdtile small{font-size:9px;letter-spacing:.06em;color:var(--muted);margin-top:2px}
 .sx .xrc{overflow:hidden;contain:size;min-height:0}
 .sx .xrc>section{flex:none}
 .sx .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -449,6 +446,7 @@ const SX_CSS = `
 .sx .xtile svg{width:22px;height:22px;color:var(--accent)}
 .sx .xtile.go{background:var(--accent);border-color:var(--accent)}
 .sx .xtile.go svg{color:var(--lbd-espresso)}
+.sx .xtile.decline svg,.sx .xtile.delete svg,
 .sx .xtile.bad svg{color:var(--lbd-critical-red)}
 .sx .xtile.sm{width:34px;height:34px;border-radius:var(--r-tile)}
 .sx .xtile.sm svg{width:17px;height:17px}
@@ -463,12 +461,12 @@ const SX_CSS = `
 .sx.xediting *{pointer-events:none}
 .sx.xediting .xinline,.sx.xediting .xinline *{pointer-events:auto}
 .sx .xinline>.xhead,.sx .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
-.sx .xinline .xbtn.go{background:#fff;border-color:#fff;color:var(--lbd-grey-d2)}
+.sx .xinline .xbtn.main-action{background:#fff;border-color:#fff;color:var(--lbd-grey-d2)}
 .sx .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
 .sx .xbtn{width:var(--btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:40px;padding:0;border-radius:var(--r-tile);border:1px solid var(--lbd-grey-d14);background:transparent;color:var(--ink);font-size:var(--lbd-text-base)}
-.sx .xbtn.go{width:var(--btn-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+.sx .xbtn.main-action{width:var(--btn-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 .sx .xbtn:disabled{opacity:.5}
 .sx .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx .xsubmit small{display:block;font-size:var(--lbd-text-small);color:var(--muted);margin-top:2px}
@@ -761,7 +759,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
   const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(I_ChevronLeft, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });
-  const shell = (content, opts) => jsxs("div", { className: "sx", style: payfin ? { "--accent": "var(--lbd-chartreuse)" } : cult ? { "--accent": "var(--wc-accent)" } : { "--accent": "var(--bs-accent)" }, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: payfin ? "var(--lbd-chartreuse)" : cult ? "var(--wc-accent)" : "var(--bs-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
+  const shell = (content, opts) => jsxs("div", { className: "sx", style: payfin ? { "--accent": "var(--fin-accent)" } : cult ? { "--accent": "var(--wc-accent)" } : { "--accent": "var(--bs-accent)" }, children: [jsx("style", { children: SX_CSS }), jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: payfin ? "var(--lbd-chartreuse)" : cult ? "var(--wc-accent)" : "var(--bs-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }), jsxs("div", { className: "sx-shell", children: [header, opts && opts.home ? null : navBar(false), errEl, content] }), modalEl] });
   const chip = (on, label, onClick) => jsx("button", { type: "button", className: "chip", onClick, "aria-pressed": on, children: label }, label);
   const heading = (label, icon2, onClick) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
@@ -927,15 +925,15 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     ] })] }),
     jsxs("div", { className: "xrow", children: [
       isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
-      jsx("button", { type: "button", className: "xbtn", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: "Confirm Changes" })
+      jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "submit", className: "xbtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
       jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "xbtn", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn go", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
       ] })
     ] }) }) : null
   ] });
@@ -1075,7 +1073,7 @@ function SupportScreen({ onBack, nav, bell, onAvatar, dept, counts, onTile, expe
     jsx("section", { className: "surface xovh", "aria-label": "Payroll Details", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] }), jsx("button", { type: "button", className: "xshow", "aria-pressed": payShow, onClick: () => setPayShow(!payShow), children: payShow ? "Hide" : "Show" })] }) }),
     jsxs("section", { className: "updates surface xtl xpay xpayTop", "aria-label": "Payroll Totals", children: [
       jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week", pay && pay.ok && pay.run && (pay.run.filed || String(pay.run.paymentDate).slice(0, 10) !== payToday) ? jsx("span", { className: "xph" + (pay.run.filed ? " filed" : ""), children: pay.run.filed ? "Week Filed" : "New Week Posted" }) : null] }),
-      pay && pay.ok && pay.run ? jsx("div", { className: "xptl", children: [["Gross", pay.totals ? payMoney(pay.totals.gross) : "\u2014"], ["PAYG", pay.totals ? payMoney(pay.totals.tax) : "\u2014"], ["Super", pay.totals ? payMoney(pay.totals.super) : "\u2014"], ["Net Pay", payMoney(pay.total)], ["Payment Date", String(pay.run.paymentDate).slice(0, 10) === payToday ? "Today" : dmyOf(pay.run.paymentDate)]].map(([l, v]) => jsxs("div", { children: [jsx("small", { children: l }), jsx("b", { className: v === "Today" ? "xtoday" : void 0, children: v })] }, l)) }) : null,
+      pay && pay.ok && pay.run ? jsx("div", { className: "ptiles", children: [["Gross", pay.totals ? payMoney(pay.totals.gross) : "\u2014"], ["PAYG", pay.totals ? payMoney(pay.totals.tax) : "\u2014"], ["Super", pay.totals ? payMoney(pay.totals.super) : "\u2014"], ["Net Pay", payMoney(pay.total)], ["Payment Date", String(pay.run.paymentDate).slice(0, 10) === payToday ? "Today" : dmyOf(pay.run.paymentDate)]].map(([l, v]) => jsxs("div", { children: [jsx("small", { children: l }), jsx("b", { className: v === "Today" ? "xtoday" : void 0, children: v })] }, l)) }) : null,
     ] }),
     jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Payroll Payments", children: [
       xh(I_Banknote, "Payroll Payments"),

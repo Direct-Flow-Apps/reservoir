@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.16-v1
+// sinajee-Core-2026.12.16-v2
+// log sinajee-Core-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-Core-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
 // log sinajee-Core-2026.12.15-v8: Dashboard Template transition fix, Support and Operations blue 4692E3
 // log sinajee-Core-2026.12.15-v7: Little Black Dress style file, Dashboard Template, Support blue 0E86FF from Business Support section, Personal tab cards
@@ -9639,7 +9640,6 @@ function ReservoirTeam({ auth }) {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
     const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts" || id === "teamcontracts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
-    if (id === "financeeom" && ACCESS.developer) { setScreen("financeeom"); return; }
     if (id === "expenses" && ACCESS.developer && screen === "payfin") { setScreen("expenses"); return; }
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
@@ -9902,8 +9902,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), people: staff.map((x) => x.name) }) });
   } else if (screen === "culture" && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { dept: "culture", counts: payfinCounts, profilesApi: { staff }, onTile: (id) => { setHomeScreen("culture"); onMenuTile(id); }, onBack: goHome, nav: supportNavItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
-  } else if (screen === "financeeom" && ACCESS.developer) {
-    view = jsx(PF.EomScreen, { onBack: goHome });
   } else if (screen === "financereceipts" && ACCESS.developer) {
     view = jsx(PF.FinanceReceipts, { requests, setRequests, onBack: goHome });
   } else if (screen === "teambank" && ACCESS.developer) {

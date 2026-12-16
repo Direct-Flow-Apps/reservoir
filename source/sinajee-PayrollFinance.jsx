@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.16-v1
+// sinajee-PayrollFinance-2026.12.16-v2
+// log sinajee-PayrollFinance-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-PayrollFinance-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
 // log sinajee-PayrollFinance-2026.12.15-v6: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
 // log sinajee-PayrollFinance-2026.12.15-v5: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
@@ -1315,8 +1316,8 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
   const field = (label, child) => jsxs("label", { className: "xfield", children: [jsx("span", { children: label }), child] });
   const shownAmt = amtFocus ? amtRaw : amtRaw !== "" && !isNaN(Number(amtRaw)) ? fmtMoney(Number(amtRaw)) : amtRaw;
   const actions = jsxs("div", { className: "xactions", children: [
-        jsx("button", { type: "button", className: "xbtn", onClick: onCancel, children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn go", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
+        jsx("button", { type: "button", className: "xbtn cancel", onClick: onCancel, children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
       ] });
   return jsxs("div", { className: "xform" + (isNew ? "" : " xinline"), children: [
     jsxs("section", { className: "surface xhead", children: [
@@ -1449,7 +1450,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   const dlg = (title, text, kids, icon) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": title, children: [icon ? jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: title })] }) : jsx("h2", { children: title }), jsx("p", { children: text }), jsx("div", { className: "xtiles", children: kids })] }) });
   return jsxs("div", { className: "dates xf xovw xovt xexpc", children: [
     ...(form && !form.isNew ? [formEl] : [headCard, weeksCard]),
-    closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn go", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
+    closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn cancel", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn main-action", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
     delAsk ? dlg("Archive Expense", "This expense stops after this one. This one and all past records stay.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Archive", onClick: () => { onArchive(delAsk.id, delAsk.date); setDelAsk(null); setOpenRow(null); }, children: jsx(SxArchive, { strokeWidth: 1.2 }) })]) : null
   ] });
 }
@@ -1533,10 +1534,10 @@ function SxReceipts({ requests, setRequests, canAct }) {
       ] }),
       open ? jsx("div", { className: "xrmid", children: [mid, errs[r.id] ? jsx("div", { className: "xerr", key: "e", children: errs[r.id] }) : null] }) : null,
       open ? jsxs("div", { className: "xrbtns", children: [
-        ...rcItems(r).map((it, i, arr) => tile("", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
-        canAct ? tile("bad", `Decline reimbursement for ${name}`, SxX, () => { if (busy) return; setDnote(""); setDecl(decl === r.id ? "" : r.id); }, busy || sending) : null,
-        canAct ? tile("bad", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
-        canAct ? (declining ? jsx("button", { type: "button", className: "xbtn go", disabled: busy, onClick: () => !busy && doDecline(r), children: "Decline" }) : jsx("button", { type: "button", className: "xbtn go", disabled: busy || sending, onClick: () => confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck), children: "Processed" })) : null
+        ...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
+        canAct ? tile("decline", `Decline reimbursement for ${name}`, SxX, () => { if (busy) return; setDnote(""); setDecl(decl === r.id ? "" : r.id); }, busy || sending) : null,
+        canAct ? tile("delete", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
+        canAct ? (declining ? jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: () => !busy && doDecline(r), children: "Decline" }) : jsx("button", { type: "button", className: "xbtn main-action", disabled: busy || sending, onClick: () => confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck), children: "Processed" })) : null
       ] }) : null
     ] }, r.id);
   };
@@ -1556,9 +1557,9 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const t = String(r.fileName || "").split("|")[0].replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(/(\d{2})(\d{2})$/, "$1:$2").match(/\d{1,2}:\d{2}/);
     return jsxs("div", { className: "xrw", children: [
       jsxs("div", { className: "xrow", children: [
-        jsxs("div", { className: "xdtile", children: [jsx("b", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3).toUpperCase() })] }),
+        jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3).toUpperCase() })] }),
         jsxs("span", { className: "xname", style: { flex: 1 }, children: [jsx("span", { className: "xt", children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
-        jsxs("span", { className: "xicons", children: [...rcItems(r).map((it, i, arr) => tile("", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
+        jsxs("span", { className: "xicons", children: [...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
       ] }),
       r.xero === "missing" ? jsx("div", { className: "xerr", children: "Not seen in Xero. Press send to try again." }) : null,
       errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null

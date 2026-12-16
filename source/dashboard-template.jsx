@@ -116,15 +116,15 @@ function DashboardTemplate({ nav, bell, onAvatar, people }) {
     ] })] }),
     jsxs("div", { className: "xrow", children: [
       isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
-      jsx("button", { type: "button", className: "xbtn", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "submit", className: "xbtn go", disabled: !nt.title.trim(), children: "Confirm Changes" })
+      jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "submit", className: "xbtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
       jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "xbtn", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn go", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "xbtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
       ] })
     ] }) }) : null
   ] });

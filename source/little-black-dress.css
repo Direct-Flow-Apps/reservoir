@@ -32,6 +32,9 @@
   --lbd-row-detail-font: var(--lbd-text-base);
   /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
   --lbd-dollar-font: var(--lbd-text-body);
+  /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
+  --lbd-pt-label-font: var(--lbd-text-tiny);
+  --lbd-pt-amount-font: var(--lbd-text-base);
   /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
   --lbd-brand-font: 28px;
   /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */
@@ -418,16 +421,16 @@
 
 /* ------------------------------------------------------------------------------------------------
    ACTION BUTTONS (core: one definition each, sizes come from the --lbd-btn variables above)
-   Confirm (.xbtn.go): the big coloured text button, accent colour, width --lbd-btn-confirm-w.
-   Cancel (.xbtn): the outlined text button, width --lbd-btn-cancel-w.
+   Main action (.xbtn.main-action): the big coloured text button, accent colour, width --lbd-btn-confirm-w.
+   Cancel (.xbtn.cancel): the outlined text button, width --lbd-btn-cancel-w.
    Delete text button (.xbtn.xdel): a Cancel style button squared up to --lbd-btn-h for a delete icon.
-   Icon button (.xtile.sm): the small square button for archive, delete, decline, edit and view, --lbd-icon-btn.
-     Add .bad for a Critical Red glyph (archive, delete, decline); a view or edit button keeps the accent glyph.
+   Icon buttons (.xtile.sm), one name each: View (.view, the eye), Decline (.decline, the cross), Delete (.delete, the bin). Decline and Delete have a Critical Red glyph; View keeps the accent glyph. Size --lbd-icon-btn.
+     Other small square buttons (edit, archive) are still unnamed; archive uses .bad for the red glyph.
    Dialog icon tile (.xtile): the large square button in a popup, --lbd-icon-btn-lg. Add .go for the filled confirm tile.
    What a button does stays in Reservoir's core functions; this is only how it looks.
    ------------------------------------------------------------------------------------------------ */
 .sx.sx:where(.dt) .xbtn{width:var(--lbd-btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:var(--lbd-btn-h);padding:0;border-radius:var(--r-tile);border:1px solid var(--lbd-grey-d14);background:transparent;color:var(--ink);font-size:var(--lbd-btn-font)}
-.sx.sx:where(.dt) .xbtn.go{width:var(--lbd-btn-confirm-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+.sx.sx:where(.dt) .xbtn.main-action{width:var(--lbd-btn-confirm-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 .sx.sx:where(.dt) .xbtn:disabled{opacity:.5}
 .sx.sx:where(.dt) .xbtn.xdel{width:var(--lbd-btn-h);display:inline-flex;align-items:center;justify-content:center}
 .sx.sx:where(.dt) .xbtn.xdel .sx-icon{width:18px;height:18px}
@@ -435,6 +438,7 @@
 .sx.sx:where(.dt) .xtile svg{width:var(--lbd-icon-btn-lg-glyph);height:var(--lbd-icon-btn-lg-glyph);color:var(--accent)}
 .sx.sx:where(.dt) .xtile.go{background:var(--accent);border-color:var(--accent)}
 .sx.sx:where(.dt) .xtile.go svg{color:var(--lbd-espresso)}
+.sx.sx:where(.dt) .xtile.decline svg,.sx.sx:where(.dt) .xtile.delete svg,
 .sx.sx:where(.dt) .xtile.bad svg{color:var(--lbd-critical-red)}
 .sx.sx:where(.dt) .xtile.sm{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);border-radius:var(--r-tile)}
 .sx.sx:where(.dt) .xtile.sm svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph)}
@@ -527,7 +531,7 @@
 .sx.sx:where(.dt) .xedt .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx.sx:where(.dt) .xph.filed{color:var(--accent)}
-.sx.sx:where(.dt) .xpay .xptl b.xtoday{color:var(--accent)}
+.sx.sx:where(.dt) .xpay .ptiles b.xtoday{color:var(--accent)}
 .sx.sx:where(.dt) .xhb{display:flex;align-items:center;gap:8px}
 .sx.sx:where(.dt) .xkinds{display:flex;gap:8px;margin:0 0 10px}
 .sx.sx:where(.dt) .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);font-size:var(--lbd-text-small)}
@@ -649,11 +653,10 @@
 .sx.sx:where(.dt) .xpr.done strong,.sx.sx:where(.dt) .xpr.done b.xpa{text-decoration:line-through;color:var(--lbd-grey-l4)}
 .sx.sx:where(.dt) .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
 .sx.sx:where(.dt) .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
-.sx.sx:where(.dt) .xpay .xptl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
-.sx.sx:where(.dt) .xpay .xptl>div{background:#41424778;border-radius:var(--r-tile);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0;min-height:60px}
-.sx.sx:where(.dt) .xpay .xptl small{font-size:var(--lbd-text-tiny);color:var(--muted);white-space:nowrap}
-.sx.sx:where(.dt) .xpay .xptl b{font-size:var(--lbd-dollar-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.sx.sx:where(.dt) .xpay .xptl>div:last-child b{text-align:center}
+.sx.sx:where(.dt) .xpay .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
+.sx.sx:where(.dt) .xpay .ptiles>div{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
+.sx.sx:where(.dt) .xpay .ptiles small{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
+.sx.sx:where(.dt) .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
 .sx.sx:where(.dt) .xpay.xpayTop{flex:none}
 .sx.sx:where(.dt) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
 .sx.sx:where(.dt) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:#fff;font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
@@ -716,9 +719,6 @@
 .sx.sx:where(.dt) .xrc .xrstep small{display:block;font-size:var(--lbd-text-small);color:var(--muted);margin-top:2px}
 .sx.sx:where(.dt) .xrc .xrstl{font-size:var(--lbd-text-body);color:var(--accent)}
 .sx.sx:where(.dt) .xrc .xrstl.bad,.sx.sx:where(.dt) .xrc .xrbad{color:var(--lbd-critical-red)}
-.sx.sx:where(.dt) .xrc .xdtile{width:40px;height:40px;flex:none;border-radius:var(--r-tile);background:var(--lbd-grey-d11);display:grid;place-content:center;text-align:center;line-height:1}
-.sx.sx:where(.dt) .xrc .xdtile b{font-size:18px;font-weight:400}
-.sx.sx:where(.dt) .xrc .xdtile small{font-size:9px;letter-spacing:.06em;color:var(--muted);margin-top:2px}
 .sx.sx:where(.dt) .xrc{overflow:hidden;contain:size;min-height:0}
 .sx.sx:where(.dt) .xrc>section{flex:none}
 .sx.sx:where(.dt) .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -799,7 +799,7 @@
 .sx.sx:where(.dt).xediting *{pointer-events:none}
 .sx.sx:where(.dt).xediting .xinline,.sx.sx:where(.dt).xediting .xinline *{pointer-events:auto}
 .sx.sx:where(.dt) .xinline>.xhead,.sx.sx:where(.dt) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
-.sx.sx:where(.dt) .xinline .xbtn.go{background:#fff;border-color:#fff;color:var(--lbd-grey-d2)}
+.sx.sx:where(.dt) .xinline .xbtn.main-action{background:#fff;border-color:#fff;color:var(--lbd-grey-d2)}
 .sx.sx:where(.dt) .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx.sx:where(.dt) .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx.sx:where(.dt) .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
@@ -934,4 +934,14 @@
 :root {
   /* Accent colour: DFP orange, taken from the core */
   --wc-accent: var(--lbd-dfp-orange);
+}
+
+
+/* ##################################################################################################
+   # SECTION: FINANCE (the Finance dashboard reads its accent from this section)                      #
+   ################################################################################################## */
+
+:root {
+  /* Accent colour: chartreuse, taken from the core */
+  --fin-accent: var(--lbd-chartreuse);
 }
