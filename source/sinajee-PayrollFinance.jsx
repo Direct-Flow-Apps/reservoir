@@ -1,4 +1,5 @@
-// sinajee-PayrollFinance-2026.12.16-v2
+// sinajee-PayrollFinance-2026.12.16-v3
+// log sinajee-PayrollFinance-2026.12.16-v3: Receipts column points at style file, Finance chartreuse points at Finance accent
 // log sinajee-PayrollFinance-2026.12.16-v2: Little Black Dress: payroll tiles, named action buttons, date tile on receipts, Finance accent, End Of Month tile empty
 // log sinajee-PayrollFinance-2026.12.16-v1: Global style: icon library, action buttons, colour names, Payroll SHOW and HIDE, task functions
 // log sinajee-PayrollFinance-2026.12.15-v6: Payslip History restored, Team Profiles on Workplace Culture dashboard, leave hours in staff pay details
@@ -1557,8 +1558,8 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const t = String(r.fileName || "").split("|")[0].replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(/(\d{2})(\d{2})$/, "$1:$2").match(/\d{1,2}:\d{2}/);
     return jsxs("div", { className: "xrw", children: [
       jsxs("div", { className: "xrow", children: [
-        jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3).toUpperCase() })] }),
-        jsxs("span", { className: "xname", style: { flex: 1 }, children: [jsx("span", { className: "xt", children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
+        jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
+        jsxs("span", { className: "xname", children: [jsx("span", { className: "xt", children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
         jsxs("span", { className: "xicons", children: [...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
       ] }),
       r.xero === "missing" ? jsx("div", { className: "xerr", children: "Not seen in Xero. Press send to try again." }) : null,
@@ -1576,7 +1577,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
       jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "xwb", children: g.rows.map(histRow) }) }) })
     ] }, g.key);
   };
-  const headCard = jsx("section", { className: "surface xovh xrhead", "aria-label": "Reimbursement Receipts", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) });
+  const headCard = jsx("section", { className: "rc-head surface", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
   const inCard = jsxs("section", { className: "updates surface xrin", "aria-label": "Pending Requests", children: [
     jsxs("h3", { className: "xh3", children: [ico(SxReceipt), "Pending Requests"] }),
     waiting.length ? jsx("div", { className: "xrlist", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" })
