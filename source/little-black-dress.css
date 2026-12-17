@@ -1320,7 +1320,7 @@
 .sx.sx:where(.cul) .xcl span.none{color:var(--muted)}
 .sx.sx:where(.cul) .xpsubtop{margin:var(--lbd-sub-top,12px) 0 var(--lbd-sub-under,10px)}
 .sx.sx:where(.cul) .xpsub{margin:12px 0 4px;border-top:1px solid #ffffff1a;padding-top:14px}
-.sx.sx:where(.cul) .xpflip{margin:0 0 16px;background:#41424778;border-radius:var(--r-tile);padding:12px 14px 10px}
+.sx.sx:where(.cul) .xprw.xpflip{display:block}
 .sx.sx:where(.cul) .xpflip>div{border:0 !important;padding:0 !important;margin:0 !important;height:auto !important;min-height:0 !important}
 .sx.sx:where(.cul) .xpflip>div>span:first-child{color:var(--muted) !important;font-size:var(--lbd-text-tiny) !important;font-weight:400 !important}
 .sx.sx:where(.cul) .xpflip .dfp-flip+div{color:var(--muted) !important;opacity:1 !important}

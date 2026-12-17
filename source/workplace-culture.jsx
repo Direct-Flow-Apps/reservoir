@@ -96,9 +96,10 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const pcard = (k, I, t, lines) => jsxs("div", { className: "xpcard", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t] }), ...lines] }, k);
   const S = profSeed || {};
   const cE = (l, iso) => iso ? pline("c" + l, [pcell(l, pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : null;
+  const cDriver = (no, iso) => no && iso ? pline("cDriver", [pcell("Driver Licence Number", no, 0, 0, 1), pcell("Driver Licence Expiry", pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : null;
   const cV = (l, v) => v ? pline("c" + l, [pcell(l, v, 0, 0, 1)]) : null;
   const credSecs = [
-    ["Licences", I_ClipboardCheck, [cV("Plumbing Registration Number", S.plumbRegNo), cE("Plumbing Registration Expiry", S.plumbRegExpiry), cV("Driver Licence Number", S.driverNo), cE("Driver Licence Expiry", S.driverExpiry), cV("Truck Licence Class", S.truckClass), cV("Truck Licence Number", S.truckNo), cE("Truck Licence Expiry", S.truckExpiry), cV("Forklift Licence Number", S.forkliftNo), cE("Forklift Expiry", S.forkliftExpiry), cV("Excavator Licence Number", S.excavatorNo), cE("Excavator Expiry", S.excavatorExpiry)].filter(Boolean)],
+    ["Licences", I_ClipboardCheck, [cV("Plumbing Registration Number", S.plumbRegNo), cE("Plumbing Registration Expiry", S.plumbRegExpiry), S.driverNo && S.driverExpiry ? cDriver(S.driverNo, S.driverExpiry) : cV("Driver Licence Number", S.driverNo), S.driverNo && S.driverExpiry ? null : cE("Driver Licence Expiry", S.driverExpiry), cV("Truck Licence Class", S.truckClass), cV("Truck Licence Number", S.truckNo), cE("Truck Licence Expiry", S.truckExpiry), cV("Forklift Licence Number", S.forkliftNo), cE("Forklift Expiry", S.forkliftExpiry), cV("Excavator Licence Number", S.excavatorNo), cE("Excavator Expiry", S.excavatorExpiry)].filter(Boolean)],
     ["Compliance", I_FileSignature, [cV("White Card", S.whiteCard && S.whiteCard !== true ? String(S.whiteCard) : S.whiteCard ? "On file" : ""), cV("Working With Children Number", S.wwccNo), cE("Working With Children Expiry", S.wwccExpiry)].filter(Boolean)],
     ["Training", I_BookOpen, [cV("Unique Student Identifier", S.usi), cE("First Aid Expiry", S.firstAidExpiry), cE("CPR Expiry", S.cprExpiry), ...(S.training || []).filter((t) => t.name).flatMap((t) => [cV("Additional Training", t.name), cV("Date Completed", t.completed ? pdmy(t.completed) : ""), cE("Expiry", t.expiry)].filter(Boolean))].filter(Boolean)]
   ];
@@ -129,7 +130,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
         pline("jt", [pcell("Job Title", W.title, 0, 0, 1), pcell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pl("Classification / Award", pp && pp.classification),
         pline("dc", [pcell("Date Commenced", pdmy(W.commenced), 0, 0, 1), pcell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1)]),
-        W.commenced ? jsx("div", { className: "xpflip", children: jsx(TenureTiles, { iso: W.commenced }) }, "tenure") : null
+        W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced }) }, "tenure") : null
       ]),
       pcard("entitlements", I_CalendarDays, "Leave Entitlements", [
         pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)])
