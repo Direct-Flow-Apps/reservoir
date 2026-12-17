@@ -546,7 +546,7 @@
 .sx.sx:where(.dt) button,.sx.sx:where(.dt) input,.sx.sx:where(.dt) select{font:inherit;color:inherit}
 .sx.sx:where(.dt) button{cursor:pointer;border:0;background:transparent;margin:0}
 .sx.sx:where(.dt) button:disabled{cursor:default}
-.sx.sx:where(.dt) button:focus-visible,.sx.sx:where(.dt) input:focus-visible,.sx.sx:where(.dt) select:focus-visible{outline:2px solid var(--lbd-dfp-orange);outline-offset:2px}
+.sx:where(.dt) button:focus-visible,.sx:where(.dt) input:focus-visible,.sx:where(.dt) select:focus-visible{outline:2px solid var(--lbd-dfp-orange);outline-offset:2px}
 .sx.sx:where(.dt) h1,.sx.sx:where(.dt) h2,.sx.sx:where(.dt) p{margin:0}
 .sx.sx:where(.dt) .sxi *{vector-effect:non-scaling-stroke}
 .sx.sx:where(.dt) .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
@@ -899,7 +899,7 @@
 
 /* Dashboard template: the template draws no styles of its own, everything comes from this file. */
 .sx.sx:where(.dt){--accent:var(--dt-accent)}
-.sx.sx:where(.dt) button:focus-visible,.sx.sx:where(.dt) input:focus-visible{outline-color:var(--dt-accent)}
+.sx:where(.dt) button:focus-visible,.sx:where(.dt) input:focus-visible{outline-color:var(--dt-accent)}
 
 
 
@@ -1125,7 +1125,7 @@
 .sx.sx:where(.cul) button,.sx.sx:where(.cul) input,.sx.sx:where(.cul) select{font:inherit;color:inherit}
 .sx.sx:where(.cul) button{cursor:pointer;border:0;background:transparent;margin:0}
 .sx.sx:where(.cul) button:disabled{cursor:default}
-.sx.sx:where(.cul) button:focus-visible,.sx.sx:where(.cul) input:focus-visible,.sx.sx:where(.cul) select:focus-visible{outline:2px solid var(--lbd-dfp-orange);outline-offset:2px}
+.sx:where(.cul) button:focus-visible,.sx:where(.cul) input:focus-visible,.sx:where(.cul) select:focus-visible{outline:2px solid var(--lbd-dfp-orange);outline-offset:2px}
 .sx.sx:where(.cul) h1,.sx.sx:where(.cul) h2,.sx.sx:where(.cul) p{margin:0}
 .sx.sx:where(.cul) .sxi *{vector-effect:non-scaling-stroke}
 .sx.sx:where(.cul) .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
@@ -1484,7 +1484,7 @@
 
 /* Workplace Culture: the dashboard draws no styles of its own, everything comes from this file. */
 .sx.sx:where(.cul){--accent:var(--cul-accent)}
-.sx.sx:where(.cul) button:focus-visible,.sx.sx:where(.cul) input:focus-visible{outline-color:var(--cul-accent)}
+.sx:where(.cul) button:focus-visible,.sx:where(.cul) input:focus-visible{outline-color:var(--cul-accent)}
 
 
 
