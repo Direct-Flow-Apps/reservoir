@@ -104,10 +104,10 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const pcard = (k, I, t, lines) => jsxs("div", { className: "xpcard", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t] }), ...lines] }, k);
   const S = profSeed || {};
   const cE = (l, iso) => iso ? pline("c" + l, [pcell(l, pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : null;
-  const cDriver = (no, iso) => no && iso ? pline("cDriver", [pcell("Driver Licence Number", no, 0, 0, 1), pcell("Driver Licence Expiry", pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : null;
+  const cPair = (noL, no, exL, iso) => no && iso ? pline("c" + noL, [pcell(noL, no, 0, 0, 1), pcell(exL, pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : [cV(noL, no), cE(exL, iso)];
   const cV = (l, v) => v ? pline("c" + l, [pcell(l, v, 0, 0, 1)]) : null;
   const credSecs = [
-    ["Licences", I_ClipboardCheck, [cV("Plumbing Registration Number", S.plumbRegNo), cE("Plumbing Registration Expiry", S.plumbRegExpiry), S.driverNo && S.driverExpiry ? cDriver(S.driverNo, S.driverExpiry) : cV("Driver Licence Number", S.driverNo), S.driverNo && S.driverExpiry ? null : cE("Driver Licence Expiry", S.driverExpiry), cV("Truck Licence Class", S.truckClass), cV("Truck Licence Number", S.truckNo), cE("Truck Licence Expiry", S.truckExpiry), cV("Forklift Licence Number", S.forkliftNo), cE("Forklift Expiry", S.forkliftExpiry), cV("Excavator Licence Number", S.excavatorNo), cE("Excavator Expiry", S.excavatorExpiry)].filter(Boolean)],
+    ["Licences", I_ClipboardCheck, [cPair("Plumbing Registration Number", S.plumbRegNo, "Plumbing Registration Expiry", S.plumbRegExpiry), cPair("Driver Licence Number", S.driverNo, "Driver Licence Expiry", S.driverExpiry), cV("Truck Licence Class", S.truckClass), cPair("Truck Licence Number", S.truckNo, "Truck Licence Expiry", S.truckExpiry), cPair("Forklift Licence Number", S.forkliftNo, "Forklift Expiry", S.forkliftExpiry), cPair("Excavator Licence Number", S.excavatorNo, "Excavator Expiry", S.excavatorExpiry)].flat().filter(Boolean)],
     ["Compliance", I_FileSignature, [cV("White Card", S.whiteCard && S.whiteCard !== true ? String(S.whiteCard) : S.whiteCard ? "On file" : ""), cV("Working With Children Number", S.wwccNo), cE("Working With Children Expiry", S.wwccExpiry)].filter(Boolean)],
     ["Training", I_BookOpen, [cV("Unique Student Identifier", S.usi), cE("First Aid Expiry", S.firstAidExpiry), cE("CPR Expiry", S.cprExpiry), ...(S.training || []).filter((t) => t.name).flatMap((t) => [cV("Additional Training", t.name), cV("Date Completed", t.completed ? pdmy(t.completed) : ""), cE("Expiry", t.expiry)].filter(Boolean))].filter(Boolean)]
   ];
@@ -148,21 +148,26 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     ["Employment", [
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [pcell("Job Title", W.title, 0, 0, 1), pcell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
-        pline("cl", [pcell("Classification / Award", pp && pp.classification, 0, 0, 1, 1)]),
+        pline("cl", [pcell("Classification / Award", W.classification, 0, 0, 1, 1)]),
         pline("dc", [pcell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? pcell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "var(--lbd-dfp-orange)", 1) : pcell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
         W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "", color: W.terminationDate ? "var(--lbd-dfp-orange)" : void 0 }) }, "tenure") : null
       ]),
-      pcard("entitlements", I_CalendarDays, "Leave Entitlements", [
-        pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
-      ])]],
+    ]],
     ["Credentials", credSecs.map(([ttl, Ic, rows]) => pcard("c" + ttl, Ic, ttl, rows.length ? rows : [pl("Nothing Recorded", "")]))],
     ["Financial", [
       pcard("bank", I_Landmark, "Bank Details", [pl("Account Name", W.accountName), pline("bb", [pcell("BSB", W.bsb, 0, 0, 1), pcell("Account Number", W.accountNumber, 0, 0, 1)])]),
       isPlumbingAward(pp && pp.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine]) : null,
       pcard("super", I_Landmark, "Superannuation", profPay == null ? [pl("Fund Name", "Loading")] : [pl("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [pcell("Member Number", psup && psup.memberNumber, 0, 0, 1), pcell("USI", psup && psup.usi, 0, 0, 1)])])]],
-    ["Pay and Leave", [
+    ["Salary", [
       pcard("pay", I_Banknote, "Pay Rates", profPay == null ? [pl("Pay", "Loading")] : !pp ? [pl("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => ["Annual Salary", "Weekly Gross", "Hourly Rate", "Ordinary", "Overtime < 2 Hours", "Overtime > 2 Hours", "Annual Leave Loading", "Superannuation - Statutory Rate", "Superannuation - Salary Sacrifice"].includes(x[0]) ? prate(x[0], x[1]) : pl(x[0], x[1]))),
-      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [pcell(l + " Hours", phrs(h), 0, 0, 1), pcell(l + " Days", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [pcell("Annual Leave", "No Leave", 0, 0, 1), pcell("Personal Leave", "No Leave", 0, 0, 1)])]) : null]]];
+    ]],
+    ["Leave", [
+      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [pcell(l + " Hours", phrs(h), 0, 0, 1), pcell(l + " Days", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [pcell("Annual Leave", "No Leave", 0, 0, 1), pcell("Personal Leave", "No Leave", 0, 0, 1)])]) : null,
+      pcard("entitlements", I_CalendarDays, "Leave Entitlements", [
+        pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
+      ])
+    ]],
+    ["Offboarding", [pcard("offboarding", iconLibrary("UserMinus"), "Offboarding Checklist", [])]]];
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });

@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.17-v5
+// sinajee-PersonalHome-2026.12.17-v6
+// log sinajee-PersonalHome-2026.12.17-v6: Team Profiles tabs, Leave Entitlements to Leave tab, classification column, licence number and expiry on one line
 // log sinajee-PersonalHome-2026.12.17-v5: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
 // log sinajee-PersonalHome-2026.12.17-v4: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
 // log sinajee-PersonalHome-2026.12.17-v3: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
@@ -1456,6 +1457,19 @@ var UPLOAD_SECTIONS = {
   plumbReg: ["registrations", "Registrations"]
 };
 
+// Edit form fields flagged pair sit two to a line (licence number and expiry always share one line); every other field keeps its own line.
+function pairFields(specs, fields) {
+  if (!specs.some((f) => f.pair)) return fields;
+  const out = [];
+  for (let i = 0; i < fields.length; i++) {
+    if (specs[i].pair && specs[i + 1] && specs[i + 1].pair) {
+      out.push(jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }, children: [fields[i], fields[i + 1]] }, `pair${i}`));
+      i++;
+    } else out.push(fields[i]);
+  }
+  return out;
+}
+
 function fileSections(d, onUpload, onView, onEditCard, rx) {
   const RowC = rx ? RxDFRow : InfoRow;
   const SplitC = rx ? RxDFSplit : SplitRow;
@@ -1539,24 +1553,24 @@ function fileSections(d, onUpload, onView, onEditCard, rx) {
       { keys: ["superFund"], render: (f) => info("Fund Name", d.superFund, f) },
       { keys: ["superMember", "superUsi"], render: (f) => jsx(SplitC, { first: f, cells: [{ label: "Member Number", value: d.superMember }, { label: "USI", value: d.superUsi }] }, "superids") }
     ] },
-    { id: "plumbReg", heading: "Registrations", cardEdit: true, title: "Plumbing Registration", edit: [{ key: "plumbRegNo", label: "Plumbing Registration Number" }, { key: "plumbRegExpiry", label: "Plumbing Registration Expiry", date: true }, { key: "plumbRegCopy", label: "Plumbing Registration Photo", photo: true, slot: "plumbReg", noun: "Card" }], rows: [
+    { id: "plumbReg", heading: "Registrations", cardEdit: true, title: "Plumbing Registration", edit: [{ key: "plumbRegNo", pair: true, label: "Plumbing Registration Number" }, { key: "plumbRegExpiry", pair: true, label: "Plumbing Registration Expiry", date: true }, { key: "plumbRegCopy", label: "Plumbing Registration Photo", photo: true, slot: "plumbReg", noun: "Card" }], rows: [
       { keys: ["plumbRegNo"], render: (f) => idRow("Plumbing Registration Number", d.plumbRegNo, f, "plumbReg", "plumbReg") },
       { keys: ["plumbRegExpiry"], render: (f) => expiry("Plumbing Registration Expiry", d.plumbRegExpiry, f) }
     ] },
-    { id: "driver", heading: "Licences", cardEdit: true, title: "Driver Licence", edit: [{ key: "driverNo", label: "Driver Licence Number" }, { key: "driverExpiry", label: "Driver Licence Expiry", date: true }, { key: "driverCopy", label: "Driver Licence Photo", photo: true, slot: "driver", noun: "Licence" }], rows: [
+    { id: "driver", heading: "Licences", cardEdit: true, title: "Driver Licence", edit: [{ key: "driverNo", pair: true, label: "Driver Licence Number" }, { key: "driverExpiry", pair: true, label: "Driver Licence Expiry", date: true }, { key: "driverCopy", label: "Driver Licence Photo", photo: true, slot: "driver", noun: "Licence" }], rows: [
       { keys: ["driverNo"], render: (f) => idRow("Driver Licence Number", d.driverNo, f, "driver", "driver") },
       { keys: ["driverExpiry"], render: (f) => expiry("Driver Licence Expiry", d.driverExpiry, f) }
     ] },
-    { id: "truck", cardEdit: true, title: "Truck Licence", edit: [{ key: "truckClass", label: "Truck Licence Class" }, { key: "truckNo", label: "Truck Licence Number" }, { key: "truckExpiry", label: "Truck Licence Expiry", date: true }, { key: "truckCopy", label: "Truck Licence Photo", photo: true, slot: "truck", noun: "Licence" }], rows: [
+    { id: "truck", cardEdit: true, title: "Truck Licence", edit: [{ key: "truckClass", label: "Truck Licence Class" }, { key: "truckNo", pair: true, label: "Truck Licence Number" }, { key: "truckExpiry", pair: true, label: "Truck Licence Expiry", date: true }, { key: "truckCopy", label: "Truck Licence Photo", photo: true, slot: "truck", noun: "Licence" }], rows: [
       { keys: ["truckClass"], render: (f) => info("Truck Licence Class", d.truckClass, f) },
       { keys: ["truckNo"], render: (f) => idRow("Truck Licence Number", d.truckNo, f, "truck", "truck") },
       { keys: ["truckExpiry"], render: (f) => expiry("Truck Licence Expiry", d.truckExpiry, f) }
     ] },
-    { id: "forklift", cardEdit: true, title: "Forklift Licence", edit: [{ key: "forkliftNo", label: "Forklift Licence Number" }, { key: "forkliftExpiry", label: "Forklift Expiry", date: true }, { key: "forkliftCopy", label: "Forklift Licence Photo", photo: true, slot: "forklift", noun: "Licence" }], rows: [
+    { id: "forklift", cardEdit: true, title: "Forklift Licence", edit: [{ key: "forkliftNo", pair: true, label: "Forklift Licence Number" }, { key: "forkliftExpiry", pair: true, label: "Forklift Expiry", date: true }, { key: "forkliftCopy", label: "Forklift Licence Photo", photo: true, slot: "forklift", noun: "Licence" }], rows: [
       { keys: ["forkliftNo"], render: (f) => idRow("Forklift Licence Number", d.forkliftNo, f, "forklift", "forklift") },
       { keys: ["forkliftExpiry"], render: (f) => expiry("Forklift Expiry", d.forkliftExpiry, f) }
     ] },
-    { id: "excavator", cardEdit: true, title: "Excavator Licence", edit: [{ key: "excavatorNo", label: "Excavator Licence Number" }, { key: "excavatorExpiry", label: "Excavator Expiry", date: true }, { key: "excavatorCopy", label: "Excavator Licence Photo", photo: true, slot: "excavator", noun: "Licence" }], rows: [
+    { id: "excavator", cardEdit: true, title: "Excavator Licence", edit: [{ key: "excavatorNo", pair: true, label: "Excavator Licence Number" }, { key: "excavatorExpiry", pair: true, label: "Excavator Expiry", date: true }, { key: "excavatorCopy", label: "Excavator Licence Photo", photo: true, slot: "excavator", noun: "Licence" }], rows: [
       { keys: ["excavatorNo"], render: (f) => idRow("Excavator Licence Number", d.excavatorNo, f, "excavator", "excavator") },
       { keys: ["excavatorExpiry"], render: (f) => expiry("Excavator Expiry", d.excavatorExpiry, f) }
     ] },
@@ -1712,7 +1726,7 @@ function FileScreen({ details, requests, onSubmit, onSaveDirect, onSaveCard, onS
         });
         return boxes.map((b) => jsx("div", { style: box, children: b.rows.map((r, i) => (isEditing && r.alt ? r.alt : r.render)(i === 0)) }, b.g));
       })(),
-      isEditing && (half ? jsx("div", { style: joinedCard, children: jsx("div", { style: fieldRow(0), children: jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }, children: editFields }) }) }) : formCard(editFields)),
+      isEditing && (half ? jsx("div", { style: joinedCard, children: jsx("div", { style: fieldRow(0), children: jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }, children: editFields }) }) }) : formCard(pairFields(sec.edit, editFields))),
       isEditing && jsx(ActionRow, { buttons: [
         { label: "Cancel", aria: `Cancel ${sec.title} change`, onClick: () => setEditing(null) },
         { label: sec.build ? "Submit Training" : sec.cardEdit && onSaveCard ? "Save" : "Submit Change Request", onClick: () => submit(sec), disabled: !ready(sec) || saveNote === "Saving" }
@@ -1736,7 +1750,7 @@ function FileScreen({ details, requests, onSubmit, onSaveDirect, onSaveCard, onS
           !pending && !isEditing && doneShown[sec.id] && DONE_BANNER[sec.id] && jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 12, color: RXD.orange, lineHeight: 1.3 }, children: DONE_BANNER[sec.id] }, "done"),
           ...(() => { const pn = isEditing && sec.id === "personal" && sec.edit[0] && sec.edit[0].key === "preferredName"; const vis = visible.map((r, i) => (isEditing && r.alt ? r.alt : r.render)(i === 0)); return pn ? [vis[0], editFields[0], ...vis.slice(1)] : vis; })(),
           ...(isEditing ? (sec.id === "training" ? (details.training || []).map((t, i) => [`train${i}`, `${t.name} Copy`]) : sec.uploads || []).map(([k, lab]) => jsxs("div", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.pale, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, cursor: "pointer" }, onClick: () => upload(k, lab), children: [jsx("span", { children: details[`${k}Copy`] ? `Replace ${lab}` : `Add ${lab}` }), jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue })] }, `up${k}`)) : []),
-          isEditing && jsx("div", { style: half ? { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: RXD_GAP } : { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: isEditing && sec.id === "personal" && sec.edit[0] && sec.edit[0].key === "preferredName" ? editFields.slice(1) : editFields }, "fields")
+          isEditing && jsx("div", { style: half ? { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: RXD_GAP } : { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: isEditing && sec.id === "personal" && sec.edit[0] && sec.edit[0].key === "preferredName" ? editFields.slice(1) : pairFields(sec.edit, editFields) }, "fields")
         ] })
       ] })
     ] }, sec.id);
