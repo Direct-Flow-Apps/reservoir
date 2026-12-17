@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.17-v4
+// sinajee-PersonalHome-2026.12.17-v5
+// log sinajee-PersonalHome-2026.12.17-v5: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
 // log sinajee-PersonalHome-2026.12.17-v4: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
 // log sinajee-PersonalHome-2026.12.17-v3: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
 // log sinajee-PersonalHome-2026.12.17-v2: Component IDs, HR rename, voice guide cleanup, hamburger drop down
@@ -628,7 +629,7 @@ section("Pay Rates", [
           pay && pay.annualSalary > 0 ? jsx(SalaryRow, { annual: pay.annualSalary, weekHours: pay.weekHours, text, first: true }) : row("Ordinary", perHour(rates && rates.ordinary), true),
           overtime && row("Overtime < 2 Hours", perHour(rates && rates.ot15)),
           overtime && row("Overtime > 2 Hours", perHour(rates && rates.ot2)),
-          pay && pay.superPct > 0 && row("Superannuation", `${Math.round(pay.superPct * 10) / 10}%`),
+          pay && pay.superPct > 0 && row("Superannuation - Statutory Rate", `${Math.round(pay.superPct * 10) / 10}%`),
           pay && pay.superSacrifice > 0 && row("Superannuation - Salary Sacrifice", fmtMoney(pay.superSacrifice)),
           pay && pay.leaveLoading === true && row("Annual Leave Loading", leaveLoadingText(pay.leaveLoadingRate))
         ] }, "rates")
@@ -973,7 +974,7 @@ function ContractScreen({ onBack, details, pay, hasLeave = true }) {
     { label: "Ordinary", value: perHour(rates && rates.ordinary) },
     ...overtime ? [{ label: "Overtime < 2 Hours", value: perHour(rates && rates.ot15) }, { label: "Overtime > 2 Hours", value: perHour(rates && rates.ot2) }] : []
   ];
-  if (pay && pay.superPct > 0) rateCells.push({ label: "Superannuation", value: `${Math.round(pay.superPct * 10) / 10}%` });
+  if (pay && pay.superPct > 0) rateCells.push({ label: "Superannuation - Statutory Rate", value: `${Math.round(pay.superPct * 10) / 10}%` });
   if (pay && pay.superSacrifice > 0) rateCells.push({ label: "Superannuation - Salary Sacrifice", value: fmtMoney(pay.superSacrifice) });
   if (pay && pay.leaveLoading === true) rateCells.push({ label: "Annual Leave Loading", value: leaveLoadingText(pay.leaveLoadingRate) });
   const col = { display: "flex", flexDirection: "column", gap: RXD_GAP };

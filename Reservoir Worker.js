@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w5";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w6";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1044,7 +1044,7 @@ function dfpPersonOut(r) {
   const saved = !!r.em_saved_at;
   return {
     id: r.xero_employee_id || "", status: r.status || "ACTIVE", name: r.name || "", address: r.address || "", dob: r.dob || "", mobile: r.mobile || "", email: r.email || "",
-    accountName: r.bank_account_name || "", bsb: r.bsb || "", accountNumber: r.account_number || "", commenced: r.start_date || "", title: String(r.job_title || "").trim(), preferredName: String(r.preferred_name || "").trim(), birthTime: /^\d{2}:\d{2}$/.test(String(r.birth_time || "")) ? r.birth_time : "", fullName: fullNameOf(r.name, r.middle_names),
+    accountName: r.bank_account_name || "", bsb: r.bsb || "", accountNumber: r.account_number || "", commenced: r.start_date || "", terminationDate: r.termination_date || "", title: String(r.job_title || "").trim(), preferredName: String(r.preferred_name || "").trim(), birthTime: /^\d{2}:\d{2}$/.test(String(r.birth_time || "")) ? r.birth_time : "", fullName: fullNameOf(r.name, r.middle_names),
     emName: saved ? r.em_name || "" : "", emRelationship: saved ? r.em_relationship || "" : "", emMobile: saved ? r.em_mobile || "" : "", emEmail: saved ? r.em_email || "" : ""
   };
 }
@@ -2804,7 +2804,7 @@ async function dfpTables(env) {
   if (dfpTablesMade) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_xero (email TEXT PRIMARY KEY, xero_employee_id TEXT, name TEXT, address TEXT, dob TEXT, mobile TEXT, start_date TEXT, job_title TEXT, bank_account_name TEXT, bsb TEXT, account_number TEXT, status TEXT NOT NULL DEFAULT 'ACTIVE', source TEXT, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')), updated_by TEXT)").run();
   // A dfp_xero made by an earlier build has no bank columns. Add them if they are missing.
-  for (const col of ["bank_account_name TEXT", "bsb TEXT", "account_number TEXT", "middle_names TEXT"]) { try { await env.DB.prepare(`ALTER TABLE dfp_xero ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["bank_account_name TEXT", "bsb TEXT", "account_number TEXT", "middle_names TEXT", "termination_date TEXT"]) { try { await env.DB.prepare(`ALTER TABLE dfp_xero ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS dfp_xero_employee ON dfp_xero (xero_employee_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_payroll (employee_id TEXT PRIMARY KEY, email TEXT, name TEXT, status TEXT, classification TEXT, employment_basis TEXT, rate_ordinary REAL, rate_ot15 REAL, rate_ot2 REAL, has_overtime INTEGER NOT NULL DEFAULT 0, rates_note TEXT, leave_loading INTEGER, super_fund_name TEXT, super_member_number TEXT, super_usi TEXT, leave_balances TEXT, allowances TEXT, super_amount_period REAL, last_pay_run_id TEXT, synced_at TEXT, source TEXT)").run();
   // A table made by the first w31 has no allowances or super amount columns. Add them if they are missing.
@@ -10662,12 +10662,34 @@ async function xeroPullOnce(env, key, label, fn) {
   else await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(key).run();
 }
 async function tsPullFn(env) { const r = await timesheetSync(env); return r && r.ok ? { ok: true, note: `pulled ${r.saved || 0} timesheets, ${r.people || 0} people, ${JSON.stringify(r.byStatus || {})}` } : { ok: false, error: r && r.error }; }
+// Termination date: read from each person's Xero employee record (blank while they are still working) and kept on their dfp_xero row next to the start date. Only this one column is written, nothing else about the person changes.
+async function terminationSync(env) {
+  await dfpTables(env);
+  const rows = ((await env.DB.prepare("SELECT email, xero_employee_id FROM dfp_xero WHERE xero_employee_id IS NOT NULL AND xero_employee_id <> ''").all()).results) || [];
+  let changed = 0, failed = 0;
+  await xeroEach(rows, async (r) => {
+    try {
+      const res = await xeroFetch(env, `payroll.xro/1.0/Employees/${r.xero_employee_id}`);
+      if (!res.ok) { failed++; return; }
+      const e = ((await res.json()).Employees || [])[0];
+      if (!e) { failed++; return; }
+      const t = xeroDate(e.TerminationDate);
+      const up = await env.DB.prepare("UPDATE dfp_xero SET termination_date = ? WHERE email = ? AND COALESCE(termination_date, '') <> ?").bind(t, r.email, t).run();
+      if (up.meta && up.meta.changes) changed++;
+    } catch (e) { failed++; }
+  });
+  if (failed && failed === rows.length) return { ok: false, error: "Xero could not be read" };
+  return { ok: true, note: `${rows.length} people, ${changed} changed, ${failed} not read` };
+}
+async function terminationPullFn(env) { return terminationSync(env); }
 async function contactsPullFn(env) { const r = await xeroContactsSync(env); return r.ok ? { ok: true, note: `${r.saved} contacts` } : { ok: false, error: r.error }; }
 // Timesheets: Monday from 4:00pm Melbourne, and once as a one off after w158. Contacts: every weekday from 6:00pm Melbourne, and once as a one off after w163.
 async function tsXeroPullSchedule(env) {
   const now = tsMelbourne(new Date());
   if (now.date >= "2026-10-26") await xeroPullOnce(env, "oneoff.ts_pull_20261026", "One off timesheet pull", tsPullFn);
   if (now.dow === 1 && now.mins >= 16 * 60 && now.mins < 17 * 60) await xeroPullOnce(env, `sweep.ts_pull.${now.date}`, "Monday timesheet pull", tsPullFn);
+  if (now.date >= "2026-12-17") await xeroPullOnce(env, "oneoff.termination_pull_20261217", "One off termination date pull", terminationPullFn);
+  if (now.dow >= 1 && now.dow <= 5 && now.mins >= 6 * 60 && now.mins < 7 * 60) await xeroPullOnce(env, `sweep.termination_pull.${now.date}`, "Weekday termination date pull", terminationPullFn);
   if (now.date >= "2026-10-26") await xeroPullOnce(env, "oneoff.contacts_pull_20261026", "One off contacts pull", contactsPullFn);
   if (now.dow >= 1 && now.dow <= 5 && now.mins >= 18 * 60 && now.mins < 19 * 60) await xeroPullOnce(env, `sweep.contacts_pull.${now.date}`, "Weekday contacts pull", contactsPullFn);
 }

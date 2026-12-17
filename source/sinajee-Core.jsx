@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v7
+// sinajee-Core-2026.12.17-v8
+// log sinajee-Core-2026.12.17-v8: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
 // log sinajee-Core-2026.12.17-v7: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
 // log sinajee-Core-2026.12.17-v6: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
 // log sinajee-Core-2026.12.17-v5: Team Profiles moved from HR to Workplace Culture
@@ -8639,7 +8640,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
 // Who sees which menu item: the master list FOOTER_ITEMS tags each item (developer, senior, business, mail); this picks the dashboard menu items and drops the ones the person does not have the tag for. main is the row of icons, more is the rest (used by each dashboard's own More panel).
 function lbdMenuItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
-  return { onPick, main: pick([CID.home, CID.operations, CID.support, CID.business, CID.quality, CID.hr, CID.culture, CID.finance]), more: [...pick([CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
+  return { onPick, main: pick([CID.home, CID.operations, CID.support, CID.business, CID.quality, CID.culture, CID.finance]), more: [...pick([CID.hr, CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
 }
 
 // THE LINE RULE. A dashboard's menu icon gets a line under it whenever any function tile in that dashboard has a badge above zero, on every screen, until the badges clear. This is the only place the badge counts are worked out. The tiles read the same numbers, so a tile badge and the line can never disagree.
