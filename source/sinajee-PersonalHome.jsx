@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.17-v6
+// sinajee-PersonalHome-2026.12.17-v7
+// log sinajee-PersonalHome-2026.12.17-v7: Hide Show shared in the core: Team Profiles cards and Finance Overview mask sensitive values, cards named label and value, Employment documents on Team Profiles, Team Contracts screen removed, checkbox 16
 // log sinajee-PersonalHome-2026.12.17-v6: Team Profiles tabs, Leave Entitlements to Leave tab, classification column, licence number and expiry on one line
 // log sinajee-PersonalHome-2026.12.17-v5: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
 // log sinajee-PersonalHome-2026.12.17-v4: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
@@ -757,168 +758,16 @@ async function openStaffDoc(id, title) {
   await viewDocument(title || "Document", await res.blob());
 }
 
-// The Employment Documents row (the Employment Contract is the only one). The row shows the date the contract was signed, with a view button on what is on file. Filing a contract is done by the drop box on Team Contracts.
-function employmentDocRows(docs, onDelete) {
+// The Employment Documents row (the Employment Contract is the only one). The row shows the date the contract was signed, with a view button on what is on file. Filing a contract is done on the Employment tab of Team Profiles in Workplace Culture.
+function employmentDocRows(docs) {
   const rows = [];
   EMPLOYMENT_DOCUMENTS.forEach((label) => {
     const slot = EMPLOYMENT_DOC_SLOTS[label];
     const d = (docs || []).filter((x) => x.slot === slot)[0];
     const value = d ? isoShown(d.docDate) || "On File" : NOT_RECORDED;
-    rows.push(jsx(InfoRow, { compact: true, boldLabel: true, first: rows.length === 0, label, value, ...d ? { kind: "view", onOpen: () => openStaffDoc(d.id, label).catch(() => {}), ...onDelete ? { onDelete: () => onDelete(d) } : {} } : {} }, label));
+    rows.push(jsx(InfoRow, { compact: true, boldLabel: true, first: rows.length === 0, label, value, ...d ? { kind: "view", onOpen: () => openStaffDoc(d.id, label).catch(() => {}) } : {} }, label));
   });
   return rows;
-}
-
-var EXTRA_DOC_TYPES = [["cv", "CV"], ["details", "Employee Details"], ["tfn", "Tax File Number Declaration"], ["super", "Superannuation Form"], ["template", "Contract Template"], ["other", "Other"]];
-
-var STAFF_DOC_ACCEPT = ".pdf,.doc,.docx,image/*,application/pdf";
-
-// A drag and drop box. Dropping a file, or tapping the box to pick one, hands the file to onFile.
-function DropBox({ label, hint, aria, onFile, busy }) {
-  const [over, setOver] = useState(false);
-  const take = (f) => { if (f && !busy) onFile(f); };
-  return jsx("div", {
-    onDragOver: (e) => { e.preventDefault(); setOver(true); },
-    onDragLeave: () => setOver(false),
-    onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); },
-    style: { ...joinedCard, padding: "12px 18px" },
-    children: jsxs("div", {
-      onClick: () => !busy && pickFile(take, STAFF_DOC_ACCEPT), role: "button", tabIndex: 0, "aria-label": aria || label,
-      onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); !busy && pickFile(take, STAFF_DOC_ACCEPT); } },
-      style: { minHeight: 48, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "0 14px", border: `1px dashed ${over ? C.orange : C.field}`, borderRadius: CARD_RADIUS, background: over ? "#fff4ec" : "#ffffff", fontFamily: FONT, cursor: busy ? "default" : "pointer" },
-      children: [
-        jsxs("div", { style: { display: "flex", flexDirection: "column", minWidth: 0 }, children: [
-          jsx("span", { style: { fontSize: TYPE.body, fontWeight: 700, lineHeight: 1.2, color: C.text }, children: label }),
-          (busy || hint) && jsx("span", { style: { fontSize: TYPE.small, lineHeight: 1.2, color: C.mid }, children: busy || hint })
-        ] }),
-        jsx(Upload, { strokeWidth: ICON.stroke, size: ICON.size - 2, color: ICON.accent, style: { flexShrink: 0 } })
-      ]
-    })
-  });
-}
-
-function extraDocRows(docs, onDelete) {
-  return (docs || []).filter((x) => x.slot !== "contract").sort((a, b) => String(a.label || "").localeCompare(String(b.label || ""), "en-AU", { sensitivity: "base" }) || String(b.docDate || "").localeCompare(String(a.docDate || ""))).map((d, i) => jsx(InfoRow, { compact: true, boldLabel: true, first: i === 0, label: d.label || "Document", value: isoShown(d.docDate) || "No date", kind: "view", onOpen: () => openStaffDoc(d.id, d.label || "Document").catch(() => {}), ...onDelete ? { onDelete: () => onDelete(d) } : {} }, d.id));
-}
-
-// Team Contracts (director only). Pick a person, then drop their signed Employment Contract (read for their name and dates) or any additional document. The files go to the Employment Documents folder in that person's SharePoint staff folder.
-function TeamContractsScreen({ onBack }) {
-  const { rows, error } = useXeroStaff();
-  const [email, setEmail] = useState("");
-  const [docs, setDocs] = useState([]);
-  const [busy, setBusy] = useState("");
-  const [problem, setProblem] = useState("");
-  const [sheet, setSheet] = useState(null);
-  const [del, setDel] = useState(null);
-  const people = (rows || []).filter((h) => (h.status === "ACTIVE" || !h.status) && h.email);
-  const person = people.find((h) => h.email === email);
-  const first = person ? String(person.name || "").trim().split(/\s+/)[0] : "";
-  useEffect(() => {
-    setDocs([]);
-    setProblem("");
-    setSheet(null);
-    if (!email || PREVIEW_BYPASS_AUTH) return void 0;
-    let alive = true;
-    polFetch(`/api/staffdocs?email=${encodeURIComponent(email)}`).then((r) => r.json()).then((d) => {
-      if (alive) setDocs(d.docs || []);
-    }).catch((e) => {
-      if (alive) setProblem(`Could not read the documents on file. ${String(e && e.message || e).slice(0, 200)}`);
-    });
-    return () => { alive = false; };
-  }, [email]);
-  const dropContract = async (file) => {
-    setProblem("");
-    setSheet({ kind: "contract", file, scanning: true, readable: null, nameFound: null, commenced: "", signed: "" });
-    let r = { readable: false, nameFound: false, commenced: "", signed: "" };
-    try {
-      if (PREVIEW_BYPASS_AUTH) r = { readable: true, nameFound: true, commenced: "2026-10-19", signed: "" };
-      else if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") r = await (await polFetch(`/api/staffdocs/scan?email=${encodeURIComponent(email)}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file })).json();
-    } catch (e) {
-    }
-    setSheet((s) => s && s.file === file ? { ...s, scanning: false, readable: !!r.readable, nameFound: !!r.nameFound, commenced: r.commenced || "", signed: r.signed || "" } : s);
-  };
-  const dropExtra = (file) => { setProblem(""); setSheet({ kind: "extra", file, type: "", label: "", docDate: "" }); };
-  const fileIt = async (s, query, slot, docDate, label) => {
-    setBusy("Filing the document");
-    try {
-      let doc;
-      if (PREVIEW_BYPASS_AUTH) doc = { id: `p${Date.now()}`, slot, name: s.file.name, uploadedAt: todayISO(), docDate: docDate || "", label: label || "" };
-      else doc = (await (await polFetch(`/api/staffdocs?email=${encodeURIComponent(email)}&slot=${slot}&name=${encodeURIComponent(s.file.name)}${query}`, { method: "POST", headers: { "Content-Type": s.file.type || "application/octet-stream" }, body: s.file })).json()).doc;
-      setDocs((l) => [doc, ...slot === "contract" ? l.filter((x) => x.slot !== slot) : l]);
-    } catch (e) {
-      setProblem(`Could not file that document. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy("");
-  };
-  const save = () => {
-    const s = sheet;
-    setSheet(null);
-    if (!s) return;
-    if (s.kind === "contract") fileIt(s, `${s.signed ? `&signed=${s.signed}` : ""}${s.commenced ? `&commenced=${s.commenced}` : ""}`, "contract", s.signed);
-    else {
-      const name = s.type === "other" ? s.label.trim() : (EXTRA_DOC_TYPES.find((t) => t[0] === s.type) || [])[1];
-      fileIt(s, `&kind=${s.type}${s.type === "other" ? `&label=${encodeURIComponent(s.label.trim())}` : ""}${s.docDate ? `&docDate=${s.docDate}` : ""}`, "additional", s.docDate, name);
-    }
-  };
-  const remove = async () => {
-    const d = del;
-    setDel(null);
-    if (!d) return;
-    setBusy("Deleting the document");
-    setProblem("");
-    try {
-      if (!PREVIEW_BYPASS_AUTH) {
-        const j = await (await polFetch(`/api/staffdocs/${encodeURIComponent(d.id)}`, { method: "DELETE" })).json();
-        if (j && j.fileRemoved === false) setProblem("The document is removed from Reservoir, but its file is still in the SharePoint folder.");
-      }
-      setDocs((l) => l.filter((x) => x.id !== d.id));
-    } catch (e) {
-      setProblem(`Could not delete that document. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy("");
-  };
-  const set = (p) => setSheet((s) => s && { ...s, ...p });
-  const sheetView = !sheet ? null : sheet.kind === "contract" ? jsxs(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setSheet(null) }, { label: "Save", disabled: sheet.scanning, onClick: sheet.scanning ? () => {} : save }], children: [
-    jsx("span", { style: { fontSize: TYPE.body, fontWeight: 700, lineHeight: 1.3 }, children: `Confirm this is the contract for ${first}` }, "t"),
-    jsx("span", { style: { fontSize: TYPE.small, lineHeight: 1.3, overflowWrap: "anywhere" }, children: sheet.file.name }, "f"),
-    jsx("span", { style: { fontSize: TYPE.small, lineHeight: 1.3, fontWeight: sheet.scanning || sheet.nameFound ? CARD_TEXT.weight : 700, color: sheet.scanning || sheet.nameFound ? C.text : C.orange }, children: sheet.scanning ? "Reading the contract" : sheet.readable ? sheet.nameFound ? `The name ${first} was found in the contract.` : `The name ${first} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand." }, "s"),
-    jsx(EditField, { label: "Commencement Date", type: "date", value: sheet.commenced, onChange: (v) => set({ commenced: v }) }, "c"),
-    jsx(EditField, { label: "Contract Signed Date", type: "date", value: sheet.signed, onChange: (v) => set({ signed: v }) }, "g")
-  ] }) : jsxs(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setSheet(null) }, { label: "Save", disabled: !sheet.type || sheet.type === "other" && !sheet.label.trim(), onClick: !sheet.type || sheet.type === "other" && !sheet.label.trim() ? () => {} : save }], children: [
-    jsx("span", { style: { fontSize: TYPE.body, fontWeight: 700, lineHeight: 1.3 }, children: `Additional document for ${first}` }, "t"),
-    jsx("span", { style: { fontSize: TYPE.small, lineHeight: 1.3, overflowWrap: "anywhere" }, children: sheet.file.name }, "f"),
-    jsx(Field, { label: "Document Type", children: jsxs(SelectInput, { "aria-label": "Document Type", value: sheet.type, onChange: (e) => set({ type: e.target.value }), children: [
-      jsx("option", { value: "", children: "Select Document Type" }),
-      ...EXTRA_DOC_TYPES.map((t) => jsx("option", { value: t[0], children: t[1] }, t[0]))
-    ] }) }, "y"),
-    sheet.type === "other" && jsx(EditField, { label: "Document Name", value: sheet.label, onChange: (v) => set({ label: v }) }, "n"),
-    jsx(EditField, { label: "Document Date", type: "date", value: sheet.docDate, onChange: (v) => set({ docDate: v }) }, "d")
-  ] });
-  const extras = docs.filter((x) => x.slot !== "contract");
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Team Contracts", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      rows === null && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Team", value: "Reading team" }) }),
-      error && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Team", value: error }) }),
-      rows && jsx(Field, { label: "Employee", children: jsxs(SelectInput, { "aria-label": "Employee", value: email, onChange: (e) => setEmail(e.target.value), children: [
-        jsx("option", { value: "", children: "Select an Employee" }),
-        ...people.map((h) => jsx("option", { value: h.email, children: h.name }, h.email))
-      ] }) }),
-      problem && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Problem", value: problem }) }),
-      person && jsxs("div", { style: COL_12, children: [
-        jsx(SectionDivider, { label: "Employment Contract" }),
-        jsx("div", { style: joinedCard, children: employmentDocRows(docs, (d) => setDel(d)) }),
-        jsx(DropBox, { label: "Drag and drop a file here", aria: "Upload the original employment contract", onFile: dropContract, busy })
-      ] }),
-      person && jsxs("div", { style: COL_12, children: [
-        jsx(SectionDivider, { label: "Additional Documents" }),
-        extras.length > 0 && jsx("div", { style: joinedCard, children: extraDocRows(docs, (d) => setDel(d)) }),
-        jsx(DropBox, { label: "Additional Documents", hint: "Drag and drop a file here", aria: "Upload an additional document", onFile: dropExtra, busy })
-      ] })
-    ] }),
-    sheetView,
-    del && jsx(ServiceConfirm, { lines: [`Delete ${del.slot === "contract" ? "the Employment Contract" : del.label || "this document"}${del.docDate ? ` dated ${isoShown(del.docDate)}` : ""}?`, del.name ? del.name : ""].filter(Boolean), confirmLabel: "Delete", onConfirm: remove, onCancel: () => setDel(null) })
-  ] });
 }
 
 function MyDocumentsScreen({ onBack, embedded }) {
@@ -944,7 +793,7 @@ function MyDocumentsScreen({ onBack, embedded }) {
     embedded ? null : jsx(TopBar, { title: "Documents", onBack }),
     jsxs("div", { style: embedded ? { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap } : PAGE_BODY_SCROLL, children: [
       section("Employment Contract", [
-        jsx("div", { style: cardSurface, children: employmentDocRows(docs, null) }, "employment")
+        jsx("div", { style: cardSurface, children: employmentDocRows(docs) }, "employment")
       ]),
       MY_DOCUMENTS.notices.length > 0 ? section("Formal Notices", listCard(MY_DOCUMENTS.notices)) : null
     ] })
@@ -2527,4 +2376,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, TeamContractsScreen, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });

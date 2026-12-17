@@ -457,11 +457,13 @@
 .sx .inp:disabled{opacity:.6}
 .sx .inp::placeholder{color:var(--lbd-grey-l5)}
 .sx .xchk.lock{opacity:.45}
-.sx .xchk{width:20px;height:20px;flex:none;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid var(--lbd-grey-d14);background:var(--lbd-grey-d6);color:var(--lbd-espresso)}
+.sx .xchk{width:16px;height:16px;flex:none;display:grid;place-items:center;padding:0;border-radius:5px;border:1px solid var(--lbd-grey-d14);background:var(--lbd-grey-d6);color:var(--lbd-espresso)}
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
 .sx .xchk.lock{cursor:default}
 .sx .xchk.xsp{visibility:hidden;border:0;background:none}
-.sx .xchk svg{width:14px;height:14px;stroke-width:2}
+.sx .xchk svg{width:11px;height:11px;stroke-width:2}
+/* HIDE SHOW: the one Hide / Show toggle, in the accent colour of whichever component it sits in. Sits at the right end of its card heading. */
+.sx.sx .xhs{margin-left:auto;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;text-transform:uppercase;color:var(--accent);letter-spacing:0;line-height:1}
 
 /* TEXT COLOUR: headers and function tile text are snowball; all other text reads muted gray through the ink colour. */
 .sx.sx.sx :is(h1,h2,h3):not(.light *,.xempty),.sx.sx.sx .tile:not(.light *){color:var(--lbd-snowball)}
@@ -701,7 +703,6 @@
 .sx.sx:where(.dt) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
 .sx.sx:where(.dt) .xovh{padding:14px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt) .xovh .card-heading{margin:0}
-.sx.sx:where(.dt) .xovh .card-heading .xshow{margin-left:auto;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;text-transform:uppercase;color:var(--accent);letter-spacing:0;line-height:1}
 .sx.sx:where(.dt) .desktop-main:not(.xopen)>.xovw.xovt{grid-area:1/3/4/4;min-height:0;max-height:none}
 .sx.sx:where(.dt) .xacc{flex:none;height:154px}
 .sx.sx:where(.dt) .xaccg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:24px}
@@ -1281,7 +1282,6 @@
 .sx.sx:where(.cul) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
 .sx.sx:where(.cul) .xovh{padding:14px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.cul) .xovh .card-heading{margin:0}
-.sx.sx:where(.cul) .xovh .card-heading .xshow{margin-left:auto;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;text-transform:uppercase;color:var(--accent);letter-spacing:0;line-height:1}
 .sx.sx:where(.cul) .desktop-main:not(.xopen)>.xovw.xovt{grid-area:1/3/4/4;min-height:0;max-height:none}
 .sx.sx:where(.cul) .xacc{flex:none;height:154px}
 .sx.sx:where(.cul) .xaccg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:24px}
@@ -1319,7 +1319,7 @@
 .sx.sx:where(.cul) .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 .sx.sx:where(.cul) .xprofbody{padding-top:14px;padding-bottom:14px}
 .sx.sx:where(.cul) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
-.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:11px 0;min-height:56px;box-sizing:border-box;align-items:center}
+.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:10px 0;min-height:54px;box-sizing:border-box;align-items:center}
 .sx.sx:where(.cul) .xprw:first-child{border-top:0}
 .sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
@@ -1457,6 +1457,14 @@
 .sx.sx:where(.cul) .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.cul) .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
 .sx.sx:where(.cul) .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
+/* Document Drop Box: the drag and drop file box on the Workplace Culture Employment tab. */
+.sx.sx:where(.cul) .xdrop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;box-sizing:border-box;margin:6px 0 10px;padding:0 14px;border:1px dashed var(--lbd-grey-d11);border-radius:var(--r-tile);color:var(--muted);cursor:pointer}
+.sx.sx:where(.cul) .xdrop.over{border-color:var(--accent);background:#ffffff14}
+.sx.sx:where(.cul) .xdrop>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sx.sx:where(.cul) .xdrop span{font-size:var(--lbd-text-body);color:var(--muted)}
+.sx.sx:where(.cul) .xdrop small{font-size:var(--lbd-text-tiny);color:var(--muted)}
+.sx.sx:where(.cul) .xdrop svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.sx.sx:where(.cul) .xdlgbox .xfield .xin{height:32px;min-height:32px;font-size:var(--lbd-text-small)}
 @media (max-width:700px){
 .sx.sx:where(.cul) .xtl{contain:none}
 .sx.sx:where(.cul) .desktop-main>.xpane{grid-area:auto !important;position:static;overflow:visible;order:2}
@@ -1843,5 +1851,4 @@
 .sx:where(.fin) .modal{padding:16px}
 }
 
-.sx.sx:where(.fin) .xovh .card-heading .xshow{margin-left:auto;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;text-transform:uppercase;color:var(--accent);letter-spacing:0;line-height:1}
 .sx.sx.sx:where(.fin) .xrc .rc-head.surface{align-self:stretch;flex:none}

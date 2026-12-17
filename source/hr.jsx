@@ -9,7 +9,7 @@ import { CID, RSV, LbdMenuBar, LbdTopBar, iconLibrary, jsx, jsxs } from "./sinaj
 var COMPONENT_VERSION = "Workplace Culture 2026.12.16 v1";
 
 // Icons come from the icon library (source/icons), by name.
-const I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Tasks = iconLibrary("Tasks"), I_UserPlus = iconLibrary("UserPlus"), I_Users = iconLibrary("Users");
+const I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Tasks = iconLibrary("Tasks"), I_Users = iconLibrary("Users");
 
 const SX_RIBBON = `
 <symbol id="sx-corner-ribbon" viewBox="0 0 532 442" preserveAspectRatio="none"><defs>
@@ -36,7 +36,7 @@ function HRDashboard({ nav, bell, onAvatar, counts, onTile }) {
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.hr });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
-  const CULT_TILES = [["home", "Dashboard", I_Dash, false, true], ["staff", "Team Profiles", I_Users, true], [null], ["teamcontracts", "Onboarding", I_UserPlus], [null], ["policyadmin", "Policies", I_FileText]];
+  const CULT_TILES = [["home", "Dashboard", I_Dash, false, true], ["staff", "Team Profiles", I_Users, true], [null], [null], [null], ["policyadmin", "Policies", I_FileText]];
   const cultTile = ([v, label, Icon, off], bi) => { if (!v) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const n = counts && counts[v] || 0; const isOn = v === "home"; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", disabled: !!off, "aria-current": isOn ? "page" : void 0, onClick: off ? void 0 : v === "home" ? void 0 : () => onTile && onTile(v), "aria-label": n > 0 ? `${label}, ${n} waiting` : label, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, v); };
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: "Workplace Culture" }) })] });

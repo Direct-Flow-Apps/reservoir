@@ -1,11 +1,11 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary, polFetch, viewDocument, pickFile, LbdHideShow, useHideShow, HIDE_MASK } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload");
 
 // The name this dashboard keeps its tasks under (the component column of the task table).
 const COMPONENT = "culture";
@@ -61,8 +61,23 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, en
   ] });
 }
 
+// The document drop box on the Employment tab: drop a file on it or click it to pick one. It hands the file to onFile. This is its own component, with its own section (Document Drop Box) in little-black-dress.css.
+const DOC_ACCEPT = ".pdf,.doc,.docx,image/*,application/pdf";
+const EXTRA_DOC_TYPES = [["cv", "CV"], ["details", "Employee Details"], ["tfn", "Tax File Number Declaration"], ["super", "Superannuation Form"], ["template", "Contract Template"], ["other", "Other"]];
+function DocDrop({ label, hint, aria, onFile, busy }) {
+  const [over, setOver] = useState(false);
+  const take = (f) => { if (f && !busy) onFile(f); };
+  const pick = () => { if (!busy) pickFile(take, DOC_ACCEPT); };
+  return jsxs("div", { className: over ? "xdrop over" : "xdrop", role: "button", tabIndex: 0, "aria-label": aria || label, onClick: pick, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }, onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); }, children: [
+    jsxs("div", { children: [jsx("span", { children: label }), busy || hint ? jsx("small", { children: busy || hint }) : null] }),
+    jsx(I_Upload, { strokeWidth: 1.2, absoluteStrokeWidth: true })
+  ] });
+}
+
 // The Workplace Culture dashboard.
 function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
+  // Each card with sensitive values has its own shared Hide Show; sensitive values show as asterisks until Show is pressed.
+  const hsMap = { "personal-details": useHideShow(), "emergency-contact": useHideShow(), "bank-details": useHideShow(), "leaveplus": useHideShow(), "superannuation": useHideShow(), "pay-rates": useHideShow(), "leave-balances": useHideShow() };
   const title = "Workplace Culture";
   const tl = useLbdTaskLists(COMPONENT);
   const [profOn, setProfOn] = useState(false);
@@ -76,6 +91,11 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const [lpBusy, setLpBusy] = useState(false);
   const [lpErr, setLpErr] = useState("");
   const [lpSaved, setLpSaved] = useState({});
+  const [docs, setDocs] = useState([]);
+  const [docBusy, setDocBusy] = useState("");
+  const [docProb, setDocProb] = useState("");
+  const [docSheet, setDocSheet] = useState(null);
+  const [docDel, setDocDel] = useState(null);
   useEffect(() => {
     if (!profOn || profPeople) return void 0;
     let live = true;
@@ -97,12 +117,105 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const profWho = profList.find((x) => (x.id || x.name) === profSel) || null;
   const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
+  // Employment documents: the same filing steps the old Team Contracts screen used (the signed contract is read for its dates, other documents are typed and dated), now on the Employment tab for whoever is picked.
+  const docEmail = profWho && profWho.email || "";
+  const docFirst = profWho ? String(profWho.name || "").trim().split(/\s+/)[0] : "";
+  const isoShown = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? pdmy(v) : "";
+  useEffect(() => {
+    setDocs([]);
+    setDocProb("");
+    setDocSheet(null);
+    if (!docEmail) return void 0;
+    let alive = true;
+    polFetch(`/api/staffdocs?email=${encodeURIComponent(docEmail)}`).then((r) => r.json()).then((d) => { if (alive) setDocs(d.docs || []); }).catch((e) => { if (alive) setDocProb(`Could not read the documents on file. ${String(e && e.message || e).slice(0, 200)}`); });
+    return () => { alive = false; };
+  }, [docEmail]);
+  const openDoc = async (d, title) => {
+    try { const res = await polFetch(`/api/staffdocs/${encodeURIComponent(d.id)}/file`); await viewDocument(title || "Document", await res.blob()); } catch (e) { setDocProb(`Could not open that document. ${String(e && e.message || e).slice(0, 200)}`); }
+  };
+  const dropContract = async (file) => {
+    setDocProb("");
+    setDocSheet({ kind: "contract", file, scanning: true, readable: null, nameFound: null, commenced: "", signed: "" });
+    let r = { readable: false, nameFound: false, commenced: "", signed: "" };
+    try {
+      if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") r = await (await polFetch(`/api/staffdocs/scan?email=${encodeURIComponent(docEmail)}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: file })).json();
+    } catch (e) {
+    }
+    setDocSheet((s) => s && s.file === file ? { ...s, scanning: false, readable: !!r.readable, nameFound: !!r.nameFound, commenced: r.commenced || "", signed: r.signed || "" } : s);
+  };
+  const dropExtra = (file) => { setDocProb(""); setDocSheet({ kind: "extra", file, type: "", label: "", docDate: "" }); };
+  const fileIt = async (s, query, slot) => {
+    setDocBusy("Filing the document");
+    try {
+      const doc = (await (await polFetch(`/api/staffdocs?email=${encodeURIComponent(docEmail)}&slot=${slot}&name=${encodeURIComponent(s.file.name)}${query}`, { method: "POST", headers: { "Content-Type": s.file.type || "application/octet-stream" }, body: s.file })).json()).doc;
+      setDocs((l) => [doc, ...slot === "contract" ? l.filter((x) => x.slot !== slot) : l]);
+    } catch (e) {
+      setDocProb(`Could not file that document. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    setDocBusy("");
+  };
+  const docSave = () => {
+    const s = docSheet;
+    setDocSheet(null);
+    if (!s) return;
+    if (s.kind === "contract") fileIt(s, `${s.signed ? `&signed=${s.signed}` : ""}${s.commenced ? `&commenced=${s.commenced}` : ""}`, "contract");
+    else {
+      fileIt(s, `&kind=${s.type}${s.type === "other" ? `&label=${encodeURIComponent(s.label.trim())}` : ""}${s.docDate ? `&docDate=${s.docDate}` : ""}`, "additional");
+    }
+  };
+  const docRemove = async () => {
+    const d = docDel;
+    setDocDel(null);
+    if (!d) return;
+    setDocBusy("Deleting the document");
+    setDocProb("");
+    try {
+      const j = await (await polFetch(`/api/staffdocs/${encodeURIComponent(d.id)}`, { method: "DELETE" })).json();
+      if (j && j.fileRemoved === false) setDocProb("The document is removed from Reservoir, but its file is still in the SharePoint folder.");
+      setDocs((l) => l.filter((x) => x.id !== d.id));
+    } catch (e) {
+      setDocProb(`Could not delete that document. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    setDocBusy("");
+  };
+  const setSheet = (p) => setDocSheet((s) => s && { ...s, ...p });
   const pAct = (kind, v) => !v ? null : jsx("a", { className: kind === "map" ? "xpact xmap" : "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
   const pcell = (l, v, over, kind, grow, blank, color, tintLabel) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), style: color ? { color } : void 0, children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
-  const prate = (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { children: l }), jsx("span", { children: v || "Not Recorded" })] }, "r" + l);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
-  const pcard = (k, I, t, lines) => jsxs("div", { className: "xpcard", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t] }), ...lines] }, k);
+  // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value). Where the card has a Hide Show, cell() is a sensitive value and shows asterisks (with no call, map or mail link) until Show; open() is never masked.
+  const mk = (name, h) => {
+    const hidden = !!h && !h.shown;
+    const mkCell = (masked) => (l, v, over, kind, grow, blank, color, tintLabel) => {
+      const m = masked && hidden;
+      return jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { className: name + "-label", style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (!m && !v ? " none" : ""), style: color ? { color } : void 0, children: m ? HIDE_MASK : v || (blank ? "\u00a0" : "Not Recorded") })] }), kind && !m ? pAct(kind, v) : null] }, l);
+    };
+    const cell = mkCell(true), open = mkCell(false);
+    return {
+      cell, open,
+      one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
+      oneOpen: (l, v) => pline("l" + l, [open(l, v, 0, 0, 1)]),
+      rate: (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { className: name + "-label", children: l }), jsx("span", { className: name + "-value", children: h ? h.mask(v || "Not Recorded") : v || "Not Recorded" })] }, "r" + l),
+      toggle: h ? jsx(LbdHideShow, { hs: h }) : null
+    };
+  };
+  const PD = mk("personal-details", hsMap["personal-details"]), EC = mk("emergency-contact", hsMap["emergency-contact"]), EM = mk("employment", null), BK = mk("bank-details", hsMap["bank-details"]), LP = mk("leaveplus", hsMap["leaveplus"]), SU = mk("superannuation", hsMap["superannuation"]), PR = mk("pay-rates", hsMap["pay-rates"]), LB = mk("leave-balances", hsMap["leave-balances"]), LE = mk("leave-entitlements", null);
+  const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t, extra || null] }), ...lines] }, k);
+  const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
+  const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+    jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || "Not Recorded" })] }),
+    d ? jsxs("span", { className: "xhb", children: [docBtn(I_Eye, "View", () => openDoc(d, label)), docBtn(I_Trash, "Delete", () => setDocDel(d))] }) : null] }) }, k);
+  const contractDoc = docs.filter((x) => x.slot === "contract")[0];
+  const extraDocs = docs.filter((x) => x.slot !== "contract").sort((a, b) => String(a.label || "").localeCompare(String(b.label || ""), "en-AU", { sensitivity: "base" }) || String(b.docDate || "").localeCompare(String(a.docDate || "")));
+  const docCards = [
+    pcard("contract", I_FileSignature, "Employment Contract", [
+      docRow("cr", "Employment Contract", contractDoc ? isoShown(contractDoc.docDate) || "On File" : "", contractDoc),
+      docProb ? jsx("div", { className: "xprw", children: jsx("div", { className: "xerr", children: docProb }) }, "cp") : null,
+      jsx(DocDrop, { label: "Drag and drop a file here", aria: "Upload the original employment contract", onFile: dropContract, busy: docBusy }, "cd")].filter(Boolean)),
+    pcard("extras", I_FileText, "Additional Documents", [
+      ...extraDocs.map((d) => docRow(d.id, d.label || "Document", isoShown(d.docDate) || "No date", d)),
+      jsx(DocDrop, { label: "Additional Documents", hint: "Drag and drop a file here", aria: "Upload an additional document", onFile: dropExtra, busy: docBusy }, "ed")])
+  ];
   const S = profSeed || {};
   const cE = (l, iso) => iso ? pline("c" + l, [pcell(l, pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : null;
   const cPair = (noL, no, exL, iso) => no && iso ? pline("c" + noL, [pcell(noL, no, 0, 0, 1), pcell(exL, pdmy(iso) + (iso < tdy ? ", expired" : ""), iso < tdy, 0, 1)]) : [cV(noL, no), cE(exL, iso)];
@@ -130,43 +243,42 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
-  const lpLine = lpCur ? pl("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
-    jsxs("div", { children: [jsx("small", { children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "none", children: "Not Recorded" }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
+  const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+    jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: "Not Recorded" }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
-      jsxs("div", { className: "xpcard", children: [
-        jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I_UserRound), "Personal Details"] }, "ph"),
-        pline("n", [pcell("Name", W.name, 0, 0, 1), pcell("Preferred Name", W.preferredName, 0, 0, 1, 1)]),
-        pline("m", [jsxs("div", { className: "xgrp", children: [pcell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), pcell("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), pcell("Mobile", W.mobile, 0, "call", 1)]),
-        pline("a", [pcell("Address", W.address, 0, "map", 1)]),
-        pline("pe", [pcell("Personal Email", W.personalEmail, 0, "mail", 1)]),
-        pline("we", [pcell("Work Email", W.email, 0, "mail", 1)])
-      ] }, "pcard"),
-      jsxs("div", { className: "xpcard", children: [
-        jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I_Phone), "Emergency Contact"] }, "es"),
-        pline("e1", [pcell("Name", W.emName, 0, 0, 1), pcell("Contact Number", W.emMobile, 0, "call", 1)]),
-        pline("e2", [pcell("Relationship", W.emRelationship, 0, 0, 1), pcell("Email", W.emEmail, 0, "mail", 1)])
-      ] }, "ecard")]],
+      pcard("personal-details", I_UserRound, "Personal Details", [
+        pline("n", [PD.open("Name", W.name, 0, 0, 1), PD.open("Preferred Name", W.preferredName, 0, 0, 1, 1)]),
+        pline("m", [jsxs("div", { className: "xgrp", children: [PD.cell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), PD.open("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), PD.cell("Mobile", W.mobile, 0, "call", 1)]),
+        pline("a", [PD.cell("Address", W.address, 0, "map", 1)]),
+        pline("pe", [PD.cell("Personal Email", W.personalEmail, 0, "mail", 1)]),
+        pline("we", [PD.open("Work Email", W.email, 0, "mail", 1)])
+      ], PD.toggle),
+      pcard("emergency-contact", I_Phone, "Emergency Contact", [
+        pline("e1", [EC.cell("Name", W.emName, 0, 0, 1), EC.cell("Contact Number", W.emMobile, 0, "call", 1)]),
+        pline("e2", [EC.cell("Relationship", W.emRelationship, 0, 0, 1), EC.cell("Email", W.emEmail, 0, "mail", 1)])
+      ], EC.toggle)]],
     ["Employment", [
       pcard("employment", I_FileSignature, "Employment", [
-        pline("jt", [pcell("Job Title", W.title, 0, 0, 1), pcell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
-        pline("cl", [pcell("Classification / Award", W.classification, 0, 0, 1, 1)]),
-        pline("dc", [pcell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? pcell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "var(--lbd-dfp-orange)", 1) : pcell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
+        pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
+        pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
+        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "var(--lbd-dfp-orange)", 1) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
         W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "", color: W.terminationDate ? "var(--lbd-dfp-orange)" : void 0 }) }, "tenure") : null
       ]),
+      ...docCards
     ]],
     ["Credentials", credSecs.map(([ttl, Ic, rows]) => pcard("c" + ttl, Ic, ttl, rows.length ? rows : [pl("Nothing Recorded", "")]))],
     ["Financial", [
-      pcard("bank", I_Landmark, "Bank Details", [pl("Account Name", W.accountName), pline("bb", [pcell("BSB", W.bsb, 0, 0, 1), pcell("Account Number", W.accountNumber, 0, 0, 1)])]),
-      isPlumbingAward(W.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine]) : null,
-      pcard("super", I_Landmark, "Superannuation", profPay == null ? [pl("Fund Name", "Loading")] : [pl("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [pcell("Member Number", psup && psup.memberNumber, 0, 0, 1), pcell("USI", psup && psup.usi, 0, 0, 1)])])]],
+      pcard("bank-details", I_Landmark, "Bank Details", [BK.one("Account Name", W.accountName), pline("bb", [BK.cell("BSB", W.bsb, 0, 0, 1), BK.cell("Account Number", W.accountNumber, 0, 0, 1)])], BK.toggle),
+      isPlumbingAward(W.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine], LP.toggle) : null,
+      pcard("superannuation", I_Landmark, "Superannuation", profPay == null ? [SU.oneOpen("Fund Name", "Loading")] : [SU.one("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [SU.cell("Member Number", psup && psup.memberNumber, 0, 0, 1), SU.cell("USI", psup && psup.usi, 0, 0, 1)])], SU.toggle)]],
     ["Salary", [
-      pcard("pay", I_Banknote, "Pay Rates", profPay == null ? [pl("Pay", "Loading")] : !pp ? [pl("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => ["Annual Salary", "Weekly Gross", "Hourly Rate", "Ordinary", "Overtime < 2 Hours", "Overtime > 2 Hours", "Annual Leave Loading", "Superannuation - Statutory Rate", "Superannuation - Salary Sacrifice"].includes(x[0]) ? prate(x[0], x[1]) : pl(x[0], x[1]))),
+      pcard("pay-rates", I_Banknote, "Pay Rates", profPay == null ? [PR.oneOpen("Pay", "Loading")] : !pp ? [PR.oneOpen("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => PR.rate(x[0], x[1])), PR.toggle),
     ]],
     ["Leave", [
-      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [pcell(l + " Hours", phrs(h), 0, 0, 1), pcell(l + " Days", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [pcell("Annual Leave", "No Leave", 0, 0, 1), pcell("Personal Leave", "No Leave", 0, 0, 1)])]) : null,
-      pcard("entitlements", I_CalendarDays, "Leave Entitlements", [
-        pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
+      pp && pp.leave ? pcard("leave-balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [LB.cell(l + " Hours", phrs(h), 0, 0, 1), LB.cell(l + " Days", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [LB.cell("Annual Leave", "No Leave", 0, 0, 1), LB.cell("Personal Leave", "No Leave", 0, 0, 1)])], LB.toggle) : null,
+      pcard("leave-entitlements", I_CalendarDays, "Leave Entitlements", [
+        pline("le", [LE.cell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [LE.cell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
       ])
     ]],
     ["Offboarding", [pcard("offboarding", iconLibrary("UserMinus"), "Offboarding Checklist", [])]]];
@@ -202,6 +314,21 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     jsx("p", { children: "Find answers, submit a request or contact support." }),
     jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
   ] });
+  const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
+  const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: jsx(I_X, { strokeWidth: 1.2 }) }, "no"), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: okOff, onClick: onOk, children: jsx(I_Check, { strokeWidth: 1.2 }) }, "ok")];
+  const dfield = (label, node) => jsxs("label", { className: "xfield", children: [label, node] }, label);
+  const docDialog = docDel ? dlgBox("Delete Document", I_Trash, [jsxs("p", { children: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name ? jsx("br", {}) : null, docDel.name || ""] })], dlgTiles(docRemove, false))
+    : !docSheet ? null
+    : docSheet.kind === "contract" ? dlgBox("Confirm Contract", I_FileSignature, [
+      jsxs("p", { children: [`Confirm this is the contract for ${docFirst}.`, jsx("br", {}), docSheet.file.name] }),
+      jsx("p", { children: docSheet.scanning ? "Reading the contract" : docSheet.readable ? docSheet.nameFound ? `The name ${docFirst} was found in the contract.` : `The name ${docFirst} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand." }),
+      dfield("Commencement Date", jsx("input", { type: "date", className: "xin", value: docSheet.commenced, onChange: (e) => setSheet({ commenced: e.target.value }) })),
+      dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))], dlgTiles(docSheet.scanning ? () => {} : docSave, docSheet.scanning))
+    : dlgBox("Additional Document", I_FileText, [
+      jsxs("p", { children: [`Additional document for ${docFirst}.`, jsx("br", {}), docSheet.file.name] }),
+      dfield("Document Type", jsxs("select", { className: "xin", "aria-label": "Document Type", value: docSheet.type, onChange: (e) => setSheet({ type: e.target.value }), children: [jsx("option", { value: "", children: "Select Document Type" }), ...EXTRA_DOC_TYPES.map((t) => jsx("option", { value: t[0], children: t[1] }, t[0]))] })),
+      docSheet.type === "other" ? dfield("Document Name", jsx("input", { className: "xin", value: docSheet.label, onChange: (e) => setSheet({ label: e.target.value }) })) : null,
+      dfield("Document Date", jsx("input", { type: "date", className: "xin", value: docSheet.docDate, onChange: (e) => setSheet({ docDate: e.target.value }) }))].filter(Boolean), dlgTiles(!docSheet.type || docSheet.type === "other" && !docSheet.label.trim() ? () => {} : docSave, !docSheet.type || docSheet.type === "other" && !docSheet.label.trim()));
   return jsxs("div", { className: "sx cul", children: [
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
@@ -211,7 +338,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       profOn ? profHead : rightHead,
       profOn ? profBody : rightBody,
       profOn ? null : help
-    ] }) })] })
+    ] }) })] }),
+    docDialog
   ] });
 }
 
