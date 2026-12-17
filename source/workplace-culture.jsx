@@ -74,6 +74,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const [lpEdit, setLpEdit] = useState(false);
   const [lpVal, setLpVal] = useState("");
   const [lpBusy, setLpBusy] = useState(false);
+  const [lpErr, setLpErr] = useState("");
   const [lpSaved, setLpSaved] = useState({});
   useEffect(() => {
     if (!profOn || profPeople) return void 0;
@@ -124,12 +125,13 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const lpSave = () => {
     const v = lpVal.trim();
     if (!v || lpBusy || !profWho) return;
+    setLpErr("");
     setLpBusy(true);
-    profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profSeed ? profSeed.name : profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); } }).catch(() => {}).finally(() => setLpBusy(false));
+    profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profSeed ? profSeed.name : profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const lpLine = lpCur ? pl("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
-    jsxs("div", { children: [jsx("small", { children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "none", children: "Not Recorded" })] }),
+    jsxs("div", { children: [jsx("small", { children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "none", children: "Not Recorded" }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
       jsxs("div", { className: "xpcard", children: [
