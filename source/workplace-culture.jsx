@@ -1,11 +1,11 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, leaveLoadingText, C, CARD_TEXT, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RXD, RXD_GAP, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_Handshake = iconLibrary("Handshake"), I_UserPlus = iconLibrary("UserPlus"), I_UserMinus = iconLibrary("UserMinus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_Handshake = iconLibrary("Handshake"), I_UserPlus = iconLibrary("UserPlus"), I_UserMinus = iconLibrary("UserMinus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X");
 
 // The name this dashboard keeps its tasks under (the component column of the task table).
 const COMPONENT = "culture";
@@ -52,9 +52,9 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30 }) 
     return () => clearInterval(id);
   }, [iso, startH, startM]);
   const tiles = p ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
-  return jsxs("div", { style: { ...rowOf(false, "single"), height: "auto", flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: 8, padding: `${RXD_GAP}px 0 0`, minHeight: 0, borderTop: `1px solid ${RXD.pale}`, borderBottom: 0, boxShadow: "none", background: "none" }, children: [
-    jsx("span", { style: ROW_LABEL, children: label }),
-    p ? jsx("div", { style: { display: "flex", gap: 4, justifyContent: "center" }, children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l, w: 45 }, l)) }) : jsx("span", { style: { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight }, children: NOT_RECORDED })
+  return jsxs("div", { className: "xten", children: [
+    jsx("small", { children: label }),
+    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l, w: 45 }, l)) }) : jsx("span", { children: NOT_RECORDED })
   ] });
 }
 
@@ -65,8 +65,13 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const [profOn, setProfOn] = useState(false);
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
+  const [pickOpen, setPickOpen] = useState(false);
   const [profTab, setProfTab] = useState(0);
   const [profPay, setProfPay] = useState(null);
+  const [lpEdit, setLpEdit] = useState(false);
+  const [lpVal, setLpVal] = useState("");
+  const [lpBusy, setLpBusy] = useState(false);
+  const [lpSaved, setLpSaved] = useState({});
   useEffect(() => {
     if (!profOn || profPeople) return void 0;
     let live = true;
@@ -88,8 +93,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const profWho = profList.find((x) => (x.id || x.name) === profSel) || null;
   const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
-  const pAct = (kind, v) => !v ? null : jsx("a", { className: "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
-  const pcell = (l, v, over, kind, grow) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || "Not Recorded" })] }), kind ? pAct(kind, v) : null] }, l);
+  const pAct = (kind, v) => !v ? null : jsx("a", { className: kind === "map" ? "xpact xmap" : "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
+  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
   const prate = (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { children: l }), jsx("span", { children: v || "Not Recorded" })] }, "r" + l);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
@@ -111,10 +116,22 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const psup = pp && pp.superMemberships && pp.superMemberships[0];
   const perHr = (v) => v === null || v === void 0 ? "" : `${fmtMoney(v)} per hour`;
   const payCells = !pp ? [] : (pp.annualSalary > 0 ? [["Annual Salary", fmtMoney(pp.annualSalary).replace(/\.00$/, "")], ["Weekly Gross", fmtMoney(pp.annualSalary / 52)], ...(pp.weekHours > 0 ? [["Hourly Rate", perHr(pp.annualSalary / 52 / pp.weekHours)]] : [])] : [["Ordinary", perHr(pp.rates && pp.rates.ordinary)], ...(pp.hasOvertime ? [["Overtime < 2 Hours", perHr(pp.rates && pp.rates.ot15)], ["Overtime > 2 Hours", perHr(pp.rates && pp.rates.ot2)]] : [])]).concat(pp.superPct > 0 ? [["Superannuation", `${Math.round(pp.superPct * 10) / 10}%`]] : [], pp.superSacrifice > 0 ? [["Superannuation - Salary Sacrifice", fmtMoney(pp.superSacrifice)]] : [], pp.leaveLoading === true ? [["Annual Leave Loading", leaveLoadingText(pp.leaveLoadingRate)]] : []);
+  const lpKey = profWho ? profWho.id || profWho.name : "";
+  const lpCur = lpKey in lpSaved ? lpSaved[lpKey] : profSeed && profSeed.leavePlus || "";
+  const lpSave = () => {
+    const v = lpVal.trim();
+    if (!v || lpBusy || !profWho) return;
+    setLpBusy(true);
+    profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profSeed ? profSeed.name : profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); } }).catch(() => {}).finally(() => setLpBusy(false));
+  };
+  const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
+  const lpLine = lpCur ? pl("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+    jsxs("div", { children: [jsx("small", { children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "none", children: "Not Recorded" })] }),
+    lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
       jsxs("div", { className: "xpcard", children: [
         jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I_UserRound), "Personal Details"] }, "ph"),
-        pline("n", [pcell("Name", W.name, 0, 0, 1), pcell("Preferred Name", W.preferredName, 0, 0, 1)]),
+        pline("n", [pcell("Name", W.name, 0, 0, 1), pcell("Preferred Name", W.preferredName, 0, 0, 1, 1)]),
         pline("m", [jsxs("div", { className: "xgrp", children: [pcell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), pcell("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), pcell("Mobile", W.mobile, 0, "call", 1)]),
         pline("a", [pcell("Address", W.address, 0, "map", 1)]),
         pline("pe", [pcell("Personal Email", W.personalEmail, 0, "mail", 1)]),
@@ -128,21 +145,21 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     ["Employment", [
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [pcell("Job Title", W.title, 0, 0, 1), pcell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
-        pl("Classification / Award", pp && pp.classification),
+        pline("cl", [pcell("Classification / Award", pp && pp.classification, 0, 0, 1, 1)]),
         pline("dc", [pcell("Date Commenced", pdmy(W.commenced), 0, 0, 1), pcell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1)]),
         W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced }) }, "tenure") : null
       ]),
       pcard("entitlements", I_CalendarDays, "Leave Entitlements", [
-        pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)])
+        pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
       ])]],
     ["Credentials", credSecs.map(([ttl, Ic, rows]) => pcard("c" + ttl, Ic, ttl, rows.length ? rows : [pl("Nothing Recorded", "")]))],
     ["Financial", [
       pcard("bank", I_Landmark, "Bank Details", [pl("Account Name", W.accountName), pline("bb", [pcell("BSB", W.bsb, 0, 0, 1), pcell("Account Number", W.accountNumber, 0, 0, 1)])]),
-      pcard("leaveplus", I_Coins, "LeavePlus", [pl("LeavePlus", profSeed && profSeed.leavePlus)]),
+      isPlumbingAward(pp && pp.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine]) : null,
       pcard("super", I_Landmark, "Superannuation", profPay == null ? [pl("Fund Name", "Loading")] : [pl("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [pcell("Member Number", psup && psup.memberNumber, 0, 0, 1), pcell("USI", psup && psup.usi, 0, 0, 1)])])]],
     ["Pay and Leave", [
       pcard("pay", I_Banknote, "Pay Rates", profPay == null ? [pl("Pay", "Loading")] : !pp ? [pl("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => ["Annual Salary", "Weekly Gross", "Hourly Rate", "Ordinary", "Overtime < 2 Hours", "Overtime > 2 Hours", "Annual Leave Loading", "Superannuation", "Superannuation - Salary Sacrifice"].includes(x[0]) ? prate(x[0], x[1]) : pl(x[0], x[1]))),
-      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].map(([l, h]) => pline("lb" + l, h == null ? [pcell(l, "", 0, 0, 1)] : [pcell(l, phrs(h), 0, 0, 1), pcell("\u00a0", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [pcell("Annual Leave", "No Leave", 0, 0, 1), pcell("Personal Leave", "No Leave", 0, 0, 1)])]) : null]]];
+      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [pcell(l, phrs(h), 0, 0, 1), pcell("\u00a0", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [pcell("Annual Leave", "No Leave", 0, 0, 1), pcell("Personal Leave", "No Leave", 0, 0, 1)])]) : null]]];
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });
@@ -158,8 +175,11 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     jsx("div", { className: "card-rows", children: SX_RES.map(([l]) => jsxs("button", { type: "button", className: "quick-row", children: [jsx("strong", { children: l }), sxIcon("external")] }, l)) })
   ] });
   const profHead = jsx("section", { className: "rc-head surface", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
-    jsxs("label", { className: "xpick", children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow"),
-      jsxs("select", { "aria-label": "Select team member", value: profSel, onChange: (e) => setProfSel(e.target.value), children: [jsx("option", { value: "", children: "Select Team Member" }), ...profList.map((x) => jsx("option", { value: x.id || x.name, children: preferredFull(x.name) }, x.id || x.name))] })] })
+    jsxs("div", { className: "xpick", children: [
+      jsxs("button", { type: "button", className: "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select team member", onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow")] }),
+      pickOpen ? jsx("div", { className: "xpickshield", onClick: () => setPickOpen(false) }) : null,
+      pickOpen ? jsx("div", { className: "xpickmenu", role: "listbox", children: [{ id: "", name: "Select Team Member" }, ...profList].map((x) => { const v = x.id === "" ? "" : x.id || x.name; return jsx("button", { type: "button", role: "option", "aria-selected": profSel === v, className: profSel === v ? "on" : void 0, onClick: () => { setProfSel(v); setPickOpen(false); setLpEdit(false); }, children: x.id === "" ? x.name : preferredFull(x.name) }, v || "none"); }) }) : null
+    ] })
   ] }) });
   const profBody = jsxs("section", { className: "rc-body surface xprofcard", "aria-label": "Team Member", children: [
     jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),

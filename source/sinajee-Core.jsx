@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v6
+// sinajee-Core-2026.12.17-v7
+// log sinajee-Core-2026.12.17-v7: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
 // log sinajee-Core-2026.12.17-v6: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
 // log sinajee-Core-2026.12.17-v5: Team Profiles moved from HR to Workplace Culture
 // log sinajee-Core-2026.12.17-v4: HR dashboard renamed HRDashboard; new Workplace Culture component, T1 only
@@ -4308,6 +4309,8 @@ export function todayISO() {
 }
 
 // The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
+// The Plumbing and Fire Sprinklers Award (MA000036). LeavePlus only applies to people on it.
+export function isPlumbingAward(classification) { return /plumbing|MA000036/i.test(String(classification || "")); }
 export function leaveLoadingText(rate) { return rate > 0 ? `${Math.round(rate * 10) / 10}%` : "Yes"; }
 export var ANNUAL_LEAVE_DAYS_PER_YEAR = 20;
 export var PERSONAL_LEAVE_DAYS_PER_YEAR = 10;
@@ -10435,7 +10438,7 @@ function ReservoirTeam({ auth }) {
       setXeroReported(true);
     }, onBack: goHome });
   } else if (screen === "myfile") {
-    view = jsx(FileScreen, { title: "Profile", ids: ["personal", "bank", "leaveplus", "super", "emergency", "work", "uniform"], details: (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })(), requests, onSubmit: submitDetails, onSaveDirect: async (vals) => {
+    view = jsx(FileScreen, { title: "Profile", ids: ["personal", "bank", "leaveplus", "super", "emergency", "work", "uniform"], details: (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })(), requests, onSubmit: submitDetails, onSaveDirect: async (vals) => {
       if (vals.birthTime !== void 0) {
         const v = vals.birthTime;
         if (!PREVIEW_BYPASS_AUTH) await polFetch("/api/xero/staff/birthtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: fileDetails.email, birthTime: v }) });
