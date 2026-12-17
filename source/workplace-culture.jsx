@@ -4,7 +4,7 @@ import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_Handshake = iconLibrary("Handshake"), I_UserPlus = iconLibrary("UserPlus"), I_UserMinus = iconLibrary("UserMinus"), I_FileText = iconLibrary("FileText");
 
 // The name this dashboard keeps its tasks under (the component column of the task table).
 const COMPONENT = "culture";
@@ -16,7 +16,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Links", "link"]];
-const TILES = [["Dashboard", I_Dash, true], ["Tile One", I_Tile], ["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
+const TILES = [["Dashboard", I_Dash, true], ["Team Profiles", I_Users], ["Performance", I_Handshake], ["Onboarding", I_UserPlus], ["Offboarding", I_UserMinus], ["Policies", I_FileText]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 function CultureDashboard({ nav, bell, onAvatar }) {
