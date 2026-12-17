@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v10
+// sinajee-Core-2026.12.17-v11
+// log sinajee-Core-2026.12.17-v11: Payroll tiles and payroll payments named, Payment Date masked, Policies and Handbook tiles on Workplace Culture, old policy admin screens removed, checkbox tick centred
 // log sinajee-Core-2026.12.17-v10: Hide Show shared in the core: Team Profiles cards and Finance Overview mask sensitive values, cards named label and value, Employment documents on Team Profiles, Team Contracts screen removed, checkbox 16
 // log sinajee-Core-2026.12.17-v9: Final Day, probation date colours, Time with DFP stops at final day, probation layout clash fixed
 // log sinajee-Core-2026.12.17-v8: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
@@ -1884,6 +1885,63 @@ export function loadPdfJs() {
     pdfJsLoaded.catch(() => { pdfJsLoaded = null; });
   }
   return pdfJsLoaded;
+}
+
+// Policy and Handbook file helpers: the accepted file types, the file type to send, a title read from a file name, and the PDF text the Worker needs to read the policy dates. Shared by the Policies screen (Workplace Culture) and the Handbook admin screen.
+export var POLICY_ACCEPT = ".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+var POLICY_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export var policyType = (f) => f.type || (/\.docx$/i.test(f.name) ? POLICY_DOCX : "application/pdf");
+
+// A policy name out of a file name: no folder, extension, trailing version tag or "(1)", underscores as spaces. The Worker does the same when a title is left blank.
+export function titleFromFile(name) {
+  let t = String(name || "").split(/[\\/]/).pop().replace(/\.(pdf|docx|doc)$/i, "").replace(/_/g, " ");
+  t = t.replace(/\s*\(\d+\)\s*$/, "").replace(/[\s\-]+v\s?\d+(?:\.\d+)*\s*$/i, "").replace(/[\s\-]+(?:version|ver)\s?\d+(?:\.\d+)*\s*$/i, "");
+  return t.replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+// The text of a PDF, line by line, so the Worker can read the policy dates out of it (the Worker cannot read PDF text itself).
+async function pdfText(data) {
+  const pdfjs = await loadPdfJs();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) }).promise;
+  let out = "";
+  try {
+    for (let n = 1; n <= Math.min(doc.numPages, 80); n++) {
+      const page = await doc.getPage(n);
+      const tc = await page.getTextContent();
+      let px = null, py = null;
+      for (const it of tc.items) {
+        if (typeof it.str !== "string") continue;
+        if (it.str) {
+          const x = it.transform[4], y = it.transform[5];
+          if (px !== null) {
+            if (Math.abs(y - py) > 3) out += "\n";
+            else if (x - px > (it.height || 10) * 0.2) out += " ";
+          }
+          out += it.str;
+          px = x + (it.width || 0);
+          py = y;
+        }
+        if (it.hasEOL) out += "\n";
+      }
+      out += "\n";
+    }
+  } finally {
+    try { await doc.destroy(); } catch (e) { }
+  }
+  return out.trim();
+}
+
+// Sends the text of an uploaded PDF to the Worker so it can read the dates. Best effort: a PDF with no readable text just keeps the upload date.
+export async function postPolicyText(id, file) {
+  try {
+    const text = await pdfText(await file.arrayBuffer());
+    if (!text) return null;
+    return (await (await polFetch(`/api/policies/${encodeURIComponent(id)}/text`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })).json()).policy;
+  } catch (e) {
+    return null;
+  }
 }
 
 // Every document opens on this one in-app viewer layer, the same slide up screen the Policies use, so no browser tab or Reservoir address ever shows.
@@ -5937,8 +5995,6 @@ export var DEVELOPMENT_ROW_TILES = [
 ];
 
 export var PEOPLE_CULTURE_TILES = [
-  { id: "policyadmin", label: "Policies", Icon: BsFileText },
-  { id: "handbookadmin", label: "Handbook", Icon: BsJournals },
   { id: "incentives", label: "Incentives", Icon: BsTrophy },
   { id: "accessadmin", label: "Access", Icon: BsShieldFillCheck },
   { id: "bizhours", label: "Hours", Icon: BsClockHistory },
@@ -8831,7 +8887,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, DashboardTemplate, HRDashboard, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
+  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, DashboardTemplate, HRDashboard, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -8843,7 +8899,7 @@ function ReservoirTeam({ auth }) {
   const [liveTick, setLiveTick] = useState(0);
   const [policies, setPolicies] = useState(PREVIEW_BYPASS_AUTH ? POLICIES : null);
   useEffect(() => {
-    const loadsPolicies = screen === "all" || screen === "policyadmin" || screen === "handbook" || screen === "handbookadmin";
+    const loadsPolicies = screen === "all" || screen === "handbook";
     if (PREVIEW_BYPASS_AUTH || !loadsPolicies) return void 0;
     let alive = true;
     polFetch("/api/policies").then((r) => r.json()).then((d) => {
@@ -8857,7 +8913,7 @@ function ReservoirTeam({ auth }) {
     return () => {
       alive = false;
     };
-  }, [screen, screen === "all" || screen === "policyadmin" || screen === "handbook" || screen === "handbookadmin" ? liveTick : 0]);
+  }, [screen, screen === "all" || screen === "handbook" ? liveTick : 0]);
   const [, bumpSettings] = useState(0);
   const [openPolicy, setOpenPolicy] = useState("safety");
   const [policyPdf, setPolicyPdf] = useState(null);
@@ -9855,7 +9911,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "policyadmin" && ACCESS.business || id === "handbookadmin" && ACCESS.business || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -9901,8 +9957,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "teambank" && ACCESS.developer) setScreen("teambank");
     else if (id === "teamsuper" && ACCESS.developer) setScreen("teamsuper");
     else if (id === "teamprofile" && ACCESS.developer) setScreen("teamprofile");
-    else if (id === "policyadmin" && ACCESS.business) setScreen("policyadmin");
-    else if (id === "handbookadmin" && ACCESS.business) setScreen("handbookadmin");
     else if (id === "policies") setScreen("all");
     else if (id === "company") setScreen("company");
     else if (id === "number1300") setScreen("number1300");
@@ -9928,7 +9982,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && (screen === CID.hr || ["teambank", "teamsuper", "teamprofile", "bizhours", "accessadmin", "incentives"].includes(screen) || (screen === "policyadmin" || screen === "handbookadmin") && homeScreen === CID.hr) ? CID.hr : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business || screen === "teamtimesheets" || screen === "leaverequests" ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
+  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && (screen === CID.hr || ["teambank", "teamsuper", "teamprofile", "bizhours", "accessadmin", "incentives"].includes(screen) || screen === "handbookadmin" && homeScreen === CID.hr) ? CID.hr : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business || screen === "teamtimesheets" || screen === "leaverequests" ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -10563,10 +10617,6 @@ function ReservoirTeam({ auth }) {
       by: SIGNED_IN_AS,
       date: todayISO()
     }, ...list]) });
-  } else if (screen === "policyadmin" && ACCESS.business) {
-    view = jsx(PolicyAdminScreen, { onBack: goHome, policies, setPolicies });
-  } else if (screen === "handbookadmin" && ACCESS.business) {
-    view = jsx(PolicyAdminScreen, { onBack: goHome, policies, setPolicies, kind: "handbook" });
   } else if (screen === "period" && periods[activeKey]) {
     view = jsx(
       PeriodDetail,

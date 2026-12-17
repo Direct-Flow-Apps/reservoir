@@ -1,4 +1,5 @@
-// sinajee-WorkplaceCulture-2026.12.15-v1
+// sinajee-WorkplaceCulture-2026.12.17-v1
+// log sinajee-WorkplaceCulture-2026.12.17-v1: Payroll tiles and payroll payments named, Payment Date masked, Policies and Handbook tiles on Workplace Culture, old policy admin screens removed, checkbox tick centred
 // log sinajee-WorkplaceCulture-2026.12.15-v1: Workplace Culture dashboard, shared dashboard template, Business Support blue, add task no longer shifts the dashboard, payslips team screen removed, Incentives to Business
 // log sinajee-WorkplaceCulture-2026.12.14-v1: Leave shows on the office timesheet and leave history says Processed, Bills To Pay leaves out expenses
 // log sinajee-WorkplaceCulture-2026.12.11-v2: Send Notice tile moved from Workplace Culture to Business Home
@@ -14,18 +15,12 @@
 // Workplace Culture: policies admin, team requests, team changes, incentives, games
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
-import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ACCESS, ALLER_FONT, ActionRow, BsEye, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, DANGER_RED, DFP_LOGO_SRC, DIALOG, DOW, DialogFrame, Download, FONT, GamesIcon, ICON, ICON_BG_STYLE, IconButton, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PAGE_BODY, PDF_FLOAT, PEOPLE_CHANGES_TILES, PEOPLE_CULTURE_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RepairsCard, ReportDetail, ReportRow, RxDAccentCtx, RxDBtnRow, RxDCard, RxDFField, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqArea, RxDRqSelect, RxDSend, RxDTpBar, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, SentNote, ServiceConfirm, SmallButton, SubmittedPopup, TYPE, TopBar, Upload, X, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, cardStyle, fleetLabel, fmtDMY, fmtPhone, jsx, jsxs, launchStatus, leaveLabel, loadPdfJs, openCardPhoto, openReceipt, parseISO, polFetch, policyDotDate, policyPdfUrl, ppeSim, preferredFull, profileApi, properCase, rcEyes, rcItems, receiptSendXeroAll, receiptStatusSave, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rowOf, rxdRqField, savePayslipPdf, todayISO, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay } from "./sinajee-Core.jsx";
+import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
+import { ACCESS, ALLER_FONT, ActionRow, BsEye, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, DANGER_RED, DFP_LOGO_SRC, DIALOG, DOW, DialogFrame, Download, FONT, GamesIcon, ICON, ICON_BG_STYLE, IconButton, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PAGE_BODY, PDF_FLOAT, PEOPLE_CHANGES_TILES, PEOPLE_CULTURE_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RXD_GAP, RXD_SHADOW, RepairsCard, ReportDetail, ReportRow, RxDAccentCtx, RxDCard, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqArea, RxDRqSelect, RxDSend, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, SentNote, ServiceConfirm, SmallButton, SubmittedPopup, TYPE, TopBar, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, cardStyle, fleetLabel, fmtDMY, fmtPhone, jsx, jsxs, launchStatus, leaveLabel, loadPdfJs, openCardPhoto, openReceipt, parseISO, polFetch, policyPdfUrl, ppeSim, preferredFull, profileApi, rcEyes, rcItems, receiptSendXeroAll, receiptStatusSave, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rowOf, rxdRqField, savePayslipPdf, todayISO, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
 
 
-
-var POLICY_ACCEPT = ".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-var POLICY_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-var policyType = (f) => f.type || (/\.docx$/i.test(f.name) ? POLICY_DOCX : "application/pdf");
 
 // Reads the policy file into memory. Live it comes from the Worker with the person's sign in, in the preview it is the placeholder PDF.
 async function fetchPolicyPdf(policy) {
@@ -34,56 +29,6 @@ async function fetchPolicyPdf(policy) {
     return await (await polFetch(`/api/policies/${encodeURIComponent(policy.id)}/file`)).arrayBuffer();
   } catch (e) {
     throw new Error("Could not open that policy. Try again.");
-  }
-}
-
-// A policy name out of a file name: no folder, extension, trailing version tag or "(1)", underscores as spaces. The Worker does the same when a title is left blank.
-function titleFromFile(name) {
-  let t = String(name || "").split(/[\\/]/).pop().replace(/\.(pdf|docx|doc)$/i, "").replace(/_/g, " ");
-  t = t.replace(/\s*\(\d+\)\s*$/, "").replace(/[\s\-]+v\s?\d+(?:\.\d+)*\s*$/i, "").replace(/[\s\-]+(?:version|ver)\s?\d+(?:\.\d+)*\s*$/i, "");
-  return t.replace(/\s+/g, " ").trim().slice(0, 120);
-}
-
-// The text of a PDF, line by line, so the Worker can read the policy dates out of it (the Worker cannot read PDF text itself).
-async function pdfText(data) {
-  const pdfjs = await loadPdfJs();
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) }).promise;
-  let out = "";
-  try {
-    for (let n = 1; n <= Math.min(doc.numPages, 80); n++) {
-      const page = await doc.getPage(n);
-      const tc = await page.getTextContent();
-      let px = null, py = null;
-      for (const it of tc.items) {
-        if (typeof it.str !== "string") continue;
-        if (it.str) {
-          const x = it.transform[4], y = it.transform[5];
-          if (px !== null) {
-            if (Math.abs(y - py) > 3) out += "\n";
-            else if (x - px > (it.height || 10) * 0.2) out += " ";
-          }
-          out += it.str;
-          px = x + (it.width || 0);
-          py = y;
-        }
-        if (it.hasEOL) out += "\n";
-      }
-      out += "\n";
-    }
-  } finally {
-    try { await doc.destroy(); } catch (e) { }
-  }
-  return out.trim();
-}
-
-// Sends the text of an uploaded PDF to the Worker so it can read the dates. Best effort: a PDF with no readable text just keeps the upload date.
-async function postPolicyText(id, file) {
-  try {
-    const text = await pdfText(await file.arrayBuffer());
-    if (!text) return null;
-    return (await (await polFetch(`/api/policies/${encodeURIComponent(id)}/text`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })).json()).policy;
-  } catch (e) {
-    return null;
   }
 }
 
@@ -186,204 +131,6 @@ function PdfViewerScreen({ title, data, onBack, what = "Policy", onRead }) {
     ] }),
     onRead && atEnd ? jsx("div", { style: { flexShrink: 0, padding: `0 ${width > 700 ? "10%" : "5%"} calc(env(safe-area-inset-bottom) + 96px)`, position: "relative", zIndex: 2 }, children: jsx(RxDCard, { headline: "Ready to *Acknowledge*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: () => onRead(), aria: `Acknowledge ${what}` }) }) }) : null,
 
-  ] });
-}
-
-// Policies and the Handbook are one screen. Only the wording differs.
-var DOC_LIBS = {
-  policy: { noun: "Policy", page: "Policies", header: "DFP Company Policies", empty: "No Policies Yet", staff: "team Policies" },
-  handbook: { noun: "Document", page: "Handbook", header: "DFP Company Handbook", empty: "No Documents Yet", staff: "the team Handbook" }
-};
-
-function PolicyAdminScreen({ onBack, policies, setPolicies, kind = "policy" }) {
-  const lib = DOC_LIBS[kind] || DOC_LIBS.policy;
-  const isHb = kind === "handbook";
-  const noun = lib.noun;
-  const [view, setView] = useState("list");
-  const [editId, setEditId] = useState(null);
-  const [title, setTitle] = useState("");
-  const [pdf, setPdf] = useState(null);
-  const [where, setWhere] = useState(null);
-  const [autoTitle, setAutoTitle] = useState("");
-  const [file, setFile] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [confirming, setConfirming] = useState(false);
-  const [over, setOver] = useState(false);
-  const fileRef = useRef(null);
-  const list = [...policies || []].filter((p) => (p.kind === "handbook") === isHb).sort((a, b) => a.title.localeCompare(b.title));
-  const current = list.find((p) => p.id === editId);
-  const toList = () => setView("list");
-  // The chosen or dropped file. A drop skips the picker's type filter, so the type is checked here.
-  const takeFile = (f) => {
-    if (!f) return;
-    if (!/\.(pdf|docx)$/i.test(f.name || "")) {
-      setMsg(`Only a Word (.docx) or PDF file can be used for a ${noun.toLowerCase()}.`);
-      return;
-    }
-    setMsg("");
-    setFile(f);
-    // The name comes from the file name, unless a name has been typed in. A name filled in from an earlier file is replaced by the new file's name.
-    const fromFile = titleFromFile(f.name);
-    if (fromFile && (!title.trim() || title === autoTitle)) {
-      setTitle(fromFile);
-      setAutoTitle(fromFile);
-    }
-  };
-  const openEdit = (p) => {
-    setEditId(p ? p.id : null);
-    setTitle(p ? p.title : "");
-    setWhere(null);
-    setAutoTitle("");
-    setFile(null);
-    setMsg("");
-    setConfirming(false);
-    setView("edit");
-  };
-  const merge = (saved) => setPolicies((l) => {
-    const rest = (l || []).filter((x) => x.id !== saved.id);
-    return [...rest, saved].sort((a, b) => a.title.localeCompare(b.title));
-  });
-  const save = async () => {
-    const t = title.trim();
-    if (!t) {
-      setMsg(`A ${noun.toLowerCase()} needs a title.`);
-      return;
-    }
-    // A card only ever stands for a saved file, so nothing new is added without one.
-    if (!current && !file) {
-      setMsg("Choose a file.");
-      return;
-    }
-    setBusy(true);
-    setMsg("");
-    try {
-      if (PREVIEW_BYPASS_AUTH) {
-        merge({ id: current ? current.id : `pv${Date.now()}`, title: t, kind, needsAck: true, hasFile: true, fileName: file ? file.name : current.fileName || "", version: (current ? current.version || 1 : 0) + (file ? 1 : 0) || 1, updated: new Date().toISOString() });
-      } else {
-        let saved;
-        if (!current) saved = (await (await polFetch(`/api/policies?title=${encodeURIComponent(t)}${isHb ? "&kind=handbook" : ""}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
-        else {
-          saved = (await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: t }) })).json()).policy;
-          if (file) saved = (await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}/file?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
-        }
-        // A PDF is read here for its dates, since the Worker cannot read PDF text. A Word file is read on the Worker.
-        if (file && /\.pdf$/i.test(file.name || "")) saved = await postPolicyText(saved.id, file) || saved;
-        // The Worker has already found the file in SharePoint. The list is read back from it once more, and the card only appears if it holds this document with its file.
-        const fresh = (await (await polFetch("/api/policies")).json()).policies || [];
-        const held = fresh.find((x) => x.id === saved.id);
-        if (!held || held.hasFile === false) throw new Error("The server does not show the file as saved, so nothing was added.");
-        setPolicies(fresh);
-      }
-      toList();
-    } catch (e) {
-      setMsg(`Could not save the ${noun.toLowerCase()}. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy(false);
-  };
-  // Where SharePoint says the current file is. Asked again every time the edit screen opens, so a card whose file has gone says so.
-  useEffect(() => {
-    if (view !== "edit" || !current || PREVIEW_BYPASS_AUTH) return void 0;
-    let alive = true;
-    polFetch(`/api/policies/${encodeURIComponent(current.id)}/location`).then((r) => r.json()).then((d) => {
-      if (alive) setWhere(d);
-    }, () => {
-      if (alive) setWhere({ found: false });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [view, editId]);
-  const openPdf = async () => {
-    setBusy(true);
-    setMsg("");
-    try {
-      setPdf({ title: current.title, data: await fetchPolicyPdf(current) });
-      setView("pdf");
-    } catch (e) {
-      setMsg(String(e && e.message || e));
-    }
-    setBusy(false);
-  };
-  const remove = async () => {
-    setBusy(true);
-    setMsg("");
-    try {
-      if (!PREVIEW_BYPASS_AUTH) await polFetch(`/api/policies/${encodeURIComponent(editId)}`, { method: "DELETE" });
-      setPolicies((l) => (l || []).filter((x) => x.id !== editId));
-      toList();
-    } catch (e) {
-      setMsg(`Could not remove the ${noun.toLowerCase()}. ${String(e && e.message || e).slice(0, 160)}`);
-    }
-    setConfirming(false);
-    setBusy(false);
-  };
-  const shell = (headline, back, children) => jsx(RxDPage, { onBack: back, headline, children });
-  if (view === "pdf" && pdf) return jsx(PdfViewerScreen, { title: pdf.title, data: pdf.data, onBack: () => setView("edit") });
-  if (view === "list") return shell(`${lib.page === "Policies" ? "Policy" : "Handbook"}\n*Admin*`, onBack, [
-    jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-      jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-      jsxs("div", { style: { position: "relative" }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: "Admin" }),
-        jsx(RxDHead, { text: `Company *${lib.page}*`, accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } })
-      ] })
-    ] }, "hero"),
-    msg && jsx(RxDTpNote, { red: true, children: msg }, "um"),
-    policies !== null && list.length === 0 && jsx(RxDTpNote, { children: lib.empty }, "none"),
-    jsx(RxDCard, { label: "Library", headline: `All *${lib.page}*`, children: jsxs("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [
-      ...list.map((p, i) => jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, padding: i === 0 ? 0 : `${RXD_GAP}px 0 0`, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsxs("div", { style: { flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-          jsx("div", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.25, overflowWrap: "anywhere" }, children: properCase(p.title) }),
-          jsx("div", { style: { fontSize: 11, color: RXD.grey, lineHeight: 1.2 }, children: `${p.hasFile === false ? "No PDF" : `v${p.version || 1}`}, updated ${policyDotDate(p.updated)}` })
-        ] }),
-        jsx(RxDTpTile, { Icon: L_Pencil, bg: RXD.ink, onClick: () => openEdit(p), aria: `Edit ${p.title}` })
-      ] }, p.id)),
-      jsx("div", { style: { display: "flex", marginTop: list.length ? 0 : -4 }, children: jsx(RxDTpBar, { label: `Add ${noun}`, aria: `Add ${noun}`, onClick: () => openEdit(null) }) })
-    ] }) }, "lib")
-  ]);
-  const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
-  return jsxs(Fragment, { children: [
-    shell(`${editId ? "Edit" : "Add"}\n*${noun}*`, toList, [
-      msg && jsx(RxDTpNote, { red: true, children: msg }, "m"),
-      jsx(RxDCard, { label: noun, headline: `${noun} *Title*`, children: jsx(RxDFField, { label: "Title", aria: `${noun} Title`, value: title, onChange: setTitle }) }, "title"),
-      jsx(RxDCard, { label: noun, headline: `${noun} *File*`, children: jsxs("div", { "data-testid": "policy-drop", onDragOver: (ev) => {
-        ev.preventDefault();
-        if (!over) setOver(true);
-      }, onDragLeave: () => setOver(false), onDrop: (ev) => {
-        ev.preventDefault();
-        setOver(false);
-        const fl = Array.from(ev.dataTransfer.files || []);
-        if (fl.length) takeFile(fl[0]);
-      }, style: { display: "flex", flexDirection: "column", gap: RXD_GAP, padding: 14, borderRadius: 7, border: `1px dashed ${over ? RXD.orange : RXD.grey}`, backgroundColor: over ? RXD.tint : "transparent", boxSizing: "border-box", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
-          jsxs("div", { style: { flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-            jsx("div", { style: { fontSize: 11, color: RXD.grey, lineHeight: 1.2 }, children: "Drag and drop a Word or PDF file here" }),
-            jsx("div", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.25, overflowWrap: "anywhere" }, children: fileName }),
-            !file && current && where && !where.found ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, lineHeight: 1.3 }, children: "This file was not found in SharePoint" }) : null
-          ] }),
-          jsxs("div", { style: { display: "flex", gap: 8, flexShrink: 0 }, children: [
-            file ? jsx(RxDTpTile, { Icon: X, bg: RXD.ink, onClick: () => setFile(null), aria: `Remove selected ${noun.toLowerCase()} file` }) : current && current.hasFile !== false ? jsx(RxDTpTile, { Icon: BsEye, bg: RXD.ink, onClick: openPdf, disabled: busy, aria: `View ${noun.toLowerCase()} PDF` }) : null,
-            jsx(RxDTpTile, { Icon: Upload, bg: RXD.orange, onClick: () => fileRef.current && fileRef.current.click(), disabled: busy, aria: file || current && current.hasFile !== false ? `Replace ${noun.toLowerCase()} file` : `Choose ${noun.toLowerCase()} file` })
-          ] })
-        ] })
-      ] }) }, "file"),
-      jsx("input", { ref: fileRef, type: "file", accept: POLICY_ACCEPT, style: { display: "none" }, onChange: (e) => {
-        const f = e.target.files && e.target.files[0];
-        e.target.value = "";
-        takeFile(f);
-      } }, "in"),
-      jsx(RxDBtnRow, { buttons: [
-        ...editId ? [{ label: "Remove", onClick: () => setConfirming(true), disabled: busy }] : [],
-        { label: busy ? "Saving" : "Save", onClick: save, disabled: busy }
-      ] }, "act")
-    ]),
-    confirming && jsx(DialogFrame, { buttons: [
-      { label: "Cancel", onClick: () => setConfirming(false), disabled: busy },
-      { label: busy ? "Removing" : "Remove", onClick: remove, disabled: busy }
-    ], children: [
-      jsx("div", { style: DIALOG.title, children: `Remove ${noun}` }),
-      jsx("div", { style: DIALOG.text, children: `Remove ${title || `this ${noun.toLowerCase()}`} from ${lib.staff}? The files stay in SharePoint.` })
-    ] })
   ] });
 }
 
@@ -1305,4 +1052,4 @@ function GamesScreen({ onBack }) {
   ] });
 }
 
-Object.assign(RSV, { fetchPolicyPdf, PdfViewerScreen, PolicyAdminScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });
+Object.assign(RSV, { fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });

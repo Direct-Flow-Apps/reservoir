@@ -1,11 +1,11 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
-import { useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary, polFetch, viewDocument, pickFile, LbdHideShow, useHideShow, HIDE_MASK } from "./sinajee-Core.jsx";
+import { Fragment, useEffect, useState } from "react";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, LbdHideShow, useHideShow, HIDE_MASK } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen");
 
 // The name this dashboard keeps its tasks under (the component column of the task table).
 const COMPONENT = "culture";
@@ -17,7 +17,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Links", "link"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], [null], ["Onboarding", I_UserPlus], [null], ["Policies", I_FileText]];
+const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], [null], ["Onboarding", I_UserPlus], ["Handbook", I_BookOpen, "handbook"], ["Policies", I_FileText, "policies"]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
@@ -75,12 +75,134 @@ function DocDrop({ label, hint, aria, onFile, busy }) {
 }
 
 // The Workplace Culture dashboard.
+// Policies: the company policy library, moved here from the old HR dashboard. It returns the two right hand cards (header and body) and the remove popup, so the dashboard grid places them like the Team Profiles cards. The list is read from the Worker each time the screen opens; a policy is only ever shown with its file, and the file lives in SharePoint through the Worker.
+function PolicyLibrary({ kind }) {
+  const isHb = kind === "handbook";
+  const noun = isHb ? "Document" : "Policy";
+  const lower = noun.toLowerCase();
+  const [all, setAll] = useState(null);
+  const [view, setView] = useState("list");
+  const [editId, setEditId] = useState(null);
+  const [title, setTitle] = useState("");
+  const [autoTitle, setAutoTitle] = useState("");
+  const [file, setFile] = useState(null);
+  const [where, setWhere] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [over, setOver] = useState(false);
+  const list = (all || []).filter((p) => (p.kind === "handbook") === isHb).sort((a, b) => a.title.localeCompare(b.title));
+  const current = list.find((p) => p.id === editId);
+  const toList = () => setView("list");
+  useEffect(() => {
+    let alive = true;
+    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setAll(d.policies || []); }).catch((e) => { if (alive) { setAll([]); setMsg(`Could not read the ${isHb ? "documents" : "policies"}. ${String(e && e.message || e).slice(0, 200)}`); } });
+    return () => { alive = false; };
+  }, []);
+  // A drop skips the picker's type filter, so the type is checked here. The name comes from the file name unless a name has been typed in.
+  const takeFile = (f) => {
+    if (!f) return;
+    if (!/\.(pdf|docx)$/i.test(f.name || "")) { setMsg(`Only a Word (.docx) or PDF file can be used for a ${lower}.`); return; }
+    setMsg("");
+    setFile(f);
+    const fromFile = titleFromFile(f.name);
+    if (fromFile && (!title.trim() || title === autoTitle)) { setTitle(fromFile); setAutoTitle(fromFile); }
+  };
+  const openEdit = (p) => {
+    setEditId(p ? p.id : null);
+    setTitle(p ? p.title : "");
+    setWhere(null);
+    setAutoTitle("");
+    setFile(null);
+    setMsg("");
+    setConfirming(false);
+    setView("edit");
+  };
+  const save = async () => {
+    const t = title.trim();
+    if (!t) { setMsg(`A ${lower} needs a title.`); return; }
+    if (!current && !file) { setMsg("Choose a file."); return; }
+    setBusy(true);
+    setMsg("");
+    try {
+      let saved;
+      if (!current) saved = (await (await polFetch(`/api/policies?title=${encodeURIComponent(t)}${isHb ? "&kind=handbook" : ""}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
+      else {
+        saved = (await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: t }) })).json()).policy;
+        if (file) saved = (await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}/file?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
+      }
+      // A PDF is read here for its dates, since the Worker cannot read PDF text. A Word file is read on the Worker.
+      if (file && /\.pdf$/i.test(file.name || "")) saved = await postPolicyText(saved.id, file) || saved;
+      // The list is read back once more, and the policy only appears if the server holds it with its file.
+      const fresh = (await (await polFetch("/api/policies")).json()).policies || [];
+      const held = fresh.find((x) => x.id === saved.id);
+      if (!held || held.hasFile === false) throw new Error("The server does not show the file as saved, so nothing was added.");
+      setAll(fresh);
+      toList();
+    } catch (e) { setMsg(`Could not save the ${lower}. ${String(e && e.message || e).slice(0, 200)}`); }
+    setBusy(false);
+  };
+  // Where SharePoint says the current file is. Asked again each time the edit screen opens, so a policy whose file has gone says so.
+  useEffect(() => {
+    if (view !== "edit" || !current) return void 0;
+    let alive = true;
+    polFetch(`/api/policies/${encodeURIComponent(current.id)}/location`).then((r) => r.json()).then((d) => { if (alive) setWhere(d); }, () => { if (alive) setWhere({ found: false }); });
+    return () => { alive = false; };
+  }, [view, editId]);
+  const openFile = async () => {
+    setBusy(true);
+    setMsg("");
+    try { await viewDocument(current.title, await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}/file`)).blob()); } catch (e) { setMsg(`Could not open that ${lower}. Try again.`); }
+    setBusy(false);
+  };
+  const remove = async () => {
+    setBusy(true);
+    setMsg("");
+    try {
+      await polFetch(`/api/policies/${encodeURIComponent(editId)}`, { method: "DELETE" });
+      setAll((l) => (l || []).filter((x) => x.id !== editId));
+      toList();
+    } catch (e) { setMsg(`Could not remove the ${lower}. ${String(e && e.message || e).slice(0, 160)}`); }
+    setConfirming(false);
+    setBusy(false);
+  };
+  const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
+  const sub = (k, I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop " + k, children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
+  const isList = view === "list";
+  const head = jsx("section", { className: "rc-head surface", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const note = msg ? jsx("p", { className: "xover xpolmsg", children: msg }) : null;
+  const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
+  const listCard = jsxs("div", { className: "xpcard policy-library-card", children: [sub("policy-library-sub", I_FileText, isHb ? "Handbook Library" : "Policy Library", tool(I_Plus, `Add ${noun}`, () => openEdit(null))),
+    ...(all === null ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { className: "none", children: "Loading" }) }) }) }, "ld")]
+      : list.length === 0 ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { className: "none", children: isHb ? "No documents yet" : "No policies yet" }) }) }) }, "none")]
+      : list.map((p) => jsx("div", { className: "xprw policy-row", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+        jsxs("div", { children: [jsx("span", { className: "policy-name", children: properCase(p.title) }), jsx("small", { className: "policy-detail", children: `${p.hasFile === false ? "No PDF" : `v${p.version || 1}`}, updated ${policyDotDate(p.updated)}` })] }),
+        tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] }) }, p.id)))] });
+  const editCards = [
+    jsxs("div", { className: "xpcard policy-title-card", children: [sub("policy-title-sub", I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
+    jsxs("div", { className: "xpcard policy-file-card", children: [sub("policy-file-sub", I_Upload, `${noun} File`), jsx("div", { className: "xprw xpolfile" + (over ? " over" : ""), "data-testid": "policy-drop", onDragOver: (ev) => { ev.preventDefault(); if (!over) setOver(true); }, onDragLeave: () => setOver(false), onDrop: (ev) => { ev.preventDefault(); setOver(false); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+      jsxs("div", { children: [jsx("small", { children: "Drag and drop a Word or PDF file here" }), jsx("span", { children: fileName }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }),
+      jsxs("span", { className: "xhb", children: [file ? tool(I_X, `Remove selected ${lower} file`, () => setFile(null)) : current && current.hasFile !== false ? tool(I_Eye, `View ${lower} file`, openFile) : null, tool(I_Upload, file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, () => pickFile(takeFile, POLICY_ACCEPT))] })] }) })] }, "f"),
+    jsxs("div", { className: "xrow", children: [
+      editId ? jsx("button", { type: "button", className: "xbtn xdel", "aria-label": `Remove ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
+      jsx("button", { type: "button", className: "xbtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
+      jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Changes" })] }, "a")];
+  const body = jsx("section", { className: "rc-body surface xprofcard", "aria-label": isHb ? "Handbook" : "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...(isList ? [listCard] : editCards)] }) });
+  const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": `Remove ${noun}`, children: [
+    jsxs("div", { className: "heading-label", children: [jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Remove ${noun}` })] }),
+    jsx("p", { children: `Remove ${title || `this ${lower}`} from ${isHb ? "the team Handbook" : "team Policies"}? The files stay in SharePoint.` }),
+    jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", disabled: busy, onClick: () => setConfirming(false), children: jsx(I_X, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: busy, onClick: remove, children: jsx(I_Check, { strokeWidth: 1.2 }) })] })] }) }) : null;
+  return jsxs(Fragment, { children: [head, body, dlg] });
+}
+
 function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   // Each card with sensitive values has its own shared Hide Show; sensitive values show as asterisks until Show is pressed.
   const hsMap = { "personal-details": useHideShow(), "emergency-contact": useHideShow(), "bank-details": useHideShow(), "leaveplus": useHideShow(), "superannuation": useHideShow(), "pay-rates": useHideShow(), "leave-balances": useHideShow() };
   const title = "Workplace Culture";
   const tl = useLbdTaskLists(COMPONENT);
   const [profOn, setProfOn] = useState(false);
+  const [libKind, setLibKind] = useState("");
+  const polOn = libKind !== "";
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
   const [pickOpen, setPickOpen] = useState(false);
@@ -285,7 +407,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn : go === "profiles" ? profOn : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => setProfOn(false) : go === "profiles" ? () => setProfOn(true) : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn : go === "profiles" ? profOn : go === "policies" ? libKind === "policy" : go === "handbook" ? libKind === "handbook" : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
@@ -335,9 +457,10 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       jsxs("div", { className: "column", children: [welcome, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [tasks, updates] }),
       resources,
-      profOn ? profHead : rightHead,
-      profOn ? profBody : rightBody,
-      profOn ? null : help
+      polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind }) : null,
+      polOn ? null : profOn ? profHead : rightHead,
+      polOn ? null : profOn ? profBody : rightBody,
+      profOn || polOn ? null : help
     ] }) })] }),
     docDialog
   ] });

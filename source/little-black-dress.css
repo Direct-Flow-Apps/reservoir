@@ -461,7 +461,7 @@
 .sx .xchk.on{background:var(--accent);border-color:var(--accent)}
 .sx .xchk.lock{cursor:default}
 .sx .xchk.xsp{visibility:hidden;border:0;background:none}
-.sx .xchk svg{width:11px;height:11px;stroke-width:2}
+.sx .xchk svg{width:11px;height:11px;stroke-width:2;transform:translate(-.5px,-.28px)}
 /* HIDE SHOW: the one Hide / Show toggle, in the accent colour of whichever component it sits in. Sits at the right end of its card heading. */
 .sx.sx .xhs{margin-left:auto;background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;text-transform:uppercase;color:var(--accent);letter-spacing:0;line-height:1}
 
@@ -597,7 +597,6 @@
 .sx.sx:where(.dt) .xedt .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx.sx:where(.dt) .xph.filed{color:var(--accent)}
-.sx.sx:where(.dt) .xpay .ptiles b.xtoday{color:var(--accent)}
 .sx.sx:where(.dt) .xhb{display:flex;align-items:center;gap:8px}
 .sx.sx:where(.dt) .xkinds{display:flex;gap:8px;margin:0 0 10px}
 .sx.sx:where(.dt) .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);font-size:var(--lbd-text-small)}
@@ -713,34 +712,15 @@
 .sx.sx:where(.dt) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx.sx:where(.dt) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.dt) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
-.sx.sx:where(.dt) .xtasklist .xpr strong{font-size:var(--lbd-text-body);font-weight:400}
-.sx.sx:where(.dt) .xpr b.xpa{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
-.sx.sx:where(.dt) .xpr.done strong,.sx.sx:where(.dt) .xpr.done b.xpa{color:var(--muted)}
-.sx.sx:where(.dt) .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
-.sx.sx:where(.dt) .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
-.sx.sx:where(.dt) .xpay .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
-.sx.sx:where(.dt) .xpay .ptiles>div{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
-.sx.sx:where(.dt) .xpay .ptiles small{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
-.sx.sx:where(.dt) .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
-.sx.sx:where(.dt) .xpay.xpayTop{flex:none}
-.sx.sx:where(.dt) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
 .sx.sx:where(.dt) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
 .sx.sx:where(.dt) .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .sx.sx:where(.dt) .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
 .sx.sx:where(.dt) .xpick span.sel{color:var(--accent)}
 .sx.sx:where(.dt) .xpick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:var(--lbd-text-large)}
-.sx.sx:where(.dt) .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px clamp(12px,1.65vw,23px) 0}
-.sx.sx:where(.dt) .xproftabs{flex:none;display:flex;justify-content:space-between;gap:2px;padding:0 clamp(12px,1.65vw,23px);border-bottom:1px solid #ffffff1a}
-.sx.sx:where(.dt) .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--muted);cursor:pointer}
-.sx.sx:where(.dt) .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
-.sx.sx:where(.dt) .xprofbody{padding-top:14px;padding-bottom:14px}
 .sx.sx:where(.dt) .xpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 .sx.sx:where(.dt) .xpt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#41424778;border-radius:var(--r-tile);padding:11px 14px;min-width:0;min-height:56px}
 .sx.sx:where(.dt) .xpt{grid-column:span 2}
 .sx.sx:where(.dt) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
-.sx.sx:where(.dt) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:11px 0;min-height:56px;box-sizing:border-box;align-items:center}
-.sx.sx:where(.dt) .xprw:first-child{border-top:0}
-.sx.sx:where(.dt) .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
 .sx.sx:where(.dt) .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx.sx:where(.dt) .xcl small{font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx:where(.dt) .xcl span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
@@ -1164,6 +1144,9 @@
 .sx.sx:where(.cul) .xtasklist{margin-top:0}
 .sx.sx:where(.cul) .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
 .sx.sx:where(.cul) .xplus svg{width:14px;height:14px}
+.sx.sx:where(.cul) .xh3>.xplus{margin-left:auto}
+.sx.sx:where(.cul) .xpolfile.over{outline:1px dashed var(--accent);outline-offset:-1px}
+.sx.sx:where(.cul) .xpolmsg{margin:0 0 12px;font-size:var(--lbd-text-small)}
 .sx.sx:where(.cul) .xdnm{display:flex;align-items:center}
 .sx.sx:where(.cul) .xdby{flex:none;margin:0 5px 0 0 !important;color:var(--muted);white-space:nowrap}
 .sx.sx:where(.cul) .xover{color:var(--lbd-critical-red) !important}
@@ -1176,7 +1159,6 @@
 .sx.sx:where(.cul) .xedt .sx-icon{width:18px;height:18px}
 .sx.sx:where(.cul) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx.sx:where(.cul) .xph.filed{color:var(--accent)}
-.sx.sx:where(.cul) .xpay .ptiles b.xtoday{color:var(--accent)}
 .sx.sx:where(.cul) .xhb{display:flex;align-items:center;gap:8px}
 .sx.sx:where(.cul) .xkinds{display:flex;gap:8px;margin:0 0 10px}
 .sx.sx:where(.cul) .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);font-size:var(--lbd-text-small)}
@@ -1292,17 +1274,6 @@
 .sx.sx:where(.cul) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx.sx:where(.cul) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.cul) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
-.sx.sx:where(.cul) .xtasklist .xpr strong{font-size:var(--lbd-text-body);font-weight:400}
-.sx.sx:where(.cul) .xpr b.xpa{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
-.sx.sx:where(.cul) .xpr.done strong,.sx.sx:where(.cul) .xpr.done b.xpa{color:var(--muted)}
-.sx.sx:where(.cul) .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
-.sx.sx:where(.cul) .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
-.sx.sx:where(.cul) .xpay .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
-.sx.sx:where(.cul) .xpay .ptiles>div{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
-.sx.sx:where(.cul) .xpay .ptiles small{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
-.sx.sx:where(.cul) .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
-.sx.sx:where(.cul) .xpay.xpayTop{flex:none}
-.sx.sx:where(.cul) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
 .sx.sx:where(.cul) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
 .sx.sx:where(.cul) .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .sx.sx:where(.cul) .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
@@ -1313,28 +1284,14 @@
 .sx.sx:where(.cul) .xpickmenu>button{background:none;border:0;text-align:left;font:inherit;font-size:var(--lbd-text-body);color:var(--muted);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .sx.sx:where(.cul) .xpickmenu>button:hover{background:#ffffff14}
 .sx.sx:where(.cul) .xpickmenu>button.on{color:var(--accent)}
-.sx.sx:where(.cul) .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px clamp(12px,1.65vw,23px) 0}
-.sx.sx:where(.cul) .xproftabs{flex:none;display:flex;justify-content:space-between;gap:2px;padding:0 clamp(12px,1.65vw,23px);border-bottom:1px solid #ffffff1a}
-.sx.sx:where(.cul) .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;color:var(--muted);cursor:pointer}
-.sx.sx:where(.cul) .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
-.sx.sx:where(.cul) .xprofbody{padding-top:14px;padding-bottom:14px}
 .sx.sx:where(.cul) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
-.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:10px 0;min-height:54px;box-sizing:border-box;align-items:center}
-.sx.sx:where(.cul) .xprw:first-child{border-top:0}
-.sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
-.sx.sx:where(.cul) .xprw.xprate>span{font-size:var(--lbd-text-body);line-height:1.2;color:var(--ink)}
-.sx.sx:where(.cul) .xprw.xprate>span:last-child{text-align:right}
-.sx.sx:where(.cul) .xprw.xpair>.xgrp{display:flex;gap:14px;min-width:0}
 .sx.sx:where(.cul) .xgrp>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
-.sx.sx:where(.cul) .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
 .sx.sx:where(.cul) .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx.sx:where(.cul) .xcl small{font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx:where(.cul) .xcl span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
 .sx.sx:where(.cul) .xcl span.none{color:var(--muted)}
 .sx.sx:where(.cul) .xpsubtop{margin:var(--lbd-sub-top,12px) 0 var(--lbd-sub-under,10px)}
 .sx.sx:where(.cul) .xpsub{margin:12px 0 4px;border-top:1px solid #ffffff1a;padding-top:14px}
-.sx.sx:where(.cul) .xprw.xpflip{display:block}
 .sx.sx:where(.cul) .xten{display:flex;flex-direction:column;gap:8px;width:100%}
 .sx.sx:where(.cul) .xten>small{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.2}
 .sx.sx:where(.cul) .xten>span{font-size:var(--lbd-text-body);color:var(--muted)}
@@ -1634,7 +1591,7 @@
 .sx:where(.fin) .xedt .sx-icon{width:18px;height:18px}
 .sx:where(.fin) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx:where(.fin) .xph.filed{color:var(--accent)}
-.sx:where(.fin) .xpay .ptiles b.xtoday{color:var(--accent)}
+.sx:where(.fin) .payroll-tile-value.xtoday{color:var(--accent)}
 .sx:where(.fin) .xhb{display:flex;align-items:center;gap:8px}
 .sx:where(.fin) .xkinds{display:flex;gap:8px;margin:0 0 10px}
 .sx:where(.fin) .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);font-size:var(--lbd-text-small)}
@@ -1702,16 +1659,16 @@
 .sx:where(.fin) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx:where(.fin) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
-.sx:where(.fin) .xtasklist .xpr strong{font-size:var(--lbd-text-body);font-weight:400}
-.sx:where(.fin) .xpr b.xpa{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
-.sx:where(.fin) .xpr.done strong,.sx:where(.fin) .xpr.done b.xpa{color:var(--muted)}
-.sx:where(.fin) .xtasklist .xpr.next strong{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
-.sx:where(.fin) .xpr.next b.xpa{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
-.sx:where(.fin) .xpay .ptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
-.sx:where(.fin) .xpay .ptiles>div{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
-.sx:where(.fin) .xpay .ptiles small{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
-.sx:where(.fin) .xpay .ptiles b{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
-.sx:where(.fin) .xpay.xpayTop{flex:none}
+.sx:where(.fin) .payroll-payment-team-member{font-size:var(--lbd-text-body);font-weight:400}
+.sx:where(.fin) .payroll-payment-value{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
+.sx:where(.fin) .payroll-payment-line.done .payroll-payment-team-member,.sx:where(.fin) .payroll-payment-line.done .payroll-payment-value{color:var(--muted)}
+.sx:where(.fin) .payroll-payment-line.next .payroll-payment-team-member{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
+.sx:where(.fin) .payroll-payment-line.next .payroll-payment-value{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
+.sx:where(.fin) .payroll-tile-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
+.sx:where(.fin) .payroll-tile{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
+.sx:where(.fin) .payroll-tile-label{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
+.sx:where(.fin) .payroll-tile-value{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
+.sx:where(.fin) .payroll-tiles{flex:none}
 .sx:where(.fin) .xovw>.xform{flex:1;min-height:0}
 .sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
