@@ -121,13 +121,13 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const perHr = (v) => v === null || v === void 0 ? "" : `${fmtMoney(v)} per hour`;
   const payCells = !pp ? [] : (pp.annualSalary > 0 ? [["Annual Salary", fmtMoney(pp.annualSalary).replace(/\.00$/, "")], ["Weekly Gross", fmtMoney(pp.annualSalary / 52)], ...(pp.weekHours > 0 ? [["Hourly Rate", perHr(pp.annualSalary / 52 / pp.weekHours)]] : [])] : [["Ordinary", perHr(pp.rates && pp.rates.ordinary)], ...(pp.hasOvertime ? [["Overtime < 2 Hours", perHr(pp.rates && pp.rates.ot15)], ["Overtime > 2 Hours", perHr(pp.rates && pp.rates.ot2)]] : [])]).concat(pp.superPct > 0 ? [["Superannuation - Statutory Rate", `${Math.round(pp.superPct * 10) / 10}%`]] : [], pp.superSacrifice > 0 ? [["Superannuation - Salary Sacrifice", fmtMoney(pp.superSacrifice)]] : [], pp.leaveLoading === true ? [["Annual Leave Loading", leaveLoadingText(pp.leaveLoadingRate)]] : []);
   const lpKey = profWho ? profWho.id || profWho.name : "";
-  const lpCur = lpKey in lpSaved ? lpSaved[lpKey] : profSeed && profSeed.leavePlus || "";
+  const lpCur = lpKey in lpSaved ? lpSaved[lpKey] : profWho && profWho.leavePlus || "";
   const lpSave = () => {
     const v = lpVal.trim();
     if (!v || lpBusy || !profWho) return;
     setLpErr("");
     setLpBusy(true);
-    profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profSeed ? profSeed.name : profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
+    profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const lpLine = lpCur ? pl("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
@@ -158,7 +158,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     ["Credentials", credSecs.map(([ttl, Ic, rows]) => pcard("c" + ttl, Ic, ttl, rows.length ? rows : [pl("Nothing Recorded", "")]))],
     ["Financial", [
       pcard("bank", I_Landmark, "Bank Details", [pl("Account Name", W.accountName), pline("bb", [pcell("BSB", W.bsb, 0, 0, 1), pcell("Account Number", W.accountNumber, 0, 0, 1)])]),
-      isPlumbingAward(pp && pp.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine]) : null,
+      isPlumbingAward(W.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine]) : null,
       pcard("super", I_Landmark, "Superannuation", profPay == null ? [pl("Fund Name", "Loading")] : [pl("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [pcell("Member Number", psup && psup.memberNumber, 0, 0, 1), pcell("USI", psup && psup.usi, 0, 0, 1)])])]],
     ["Salary", [
       pcard("pay", I_Banknote, "Pay Rates", profPay == null ? [pl("Pay", "Loading")] : !pp ? [pl("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => ["Annual Salary", "Weekly Gross", "Hourly Rate", "Ordinary", "Overtime < 2 Hours", "Overtime > 2 Hours", "Annual Leave Loading", "Superannuation - Statutory Rate", "Superannuation - Salary Sacrifice"].includes(x[0]) ? prate(x[0], x[1]) : pl(x[0], x[1]))),

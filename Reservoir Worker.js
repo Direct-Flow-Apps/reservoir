@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w8";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w9";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12580,7 +12580,16 @@ export default {
         const people = ((await env.DB.prepare(`${PERSON_SQL} WHERE x.name IS NOT NULL AND x.name <> ''`).all()).results) || [];
         const pes = ((await env.DB.prepare("SELECT email, personal_email FROM dfp_reservoir WHERE email IS NOT NULL AND personal_email IS NOT NULL AND personal_email <> ''").all()).results) || [];
         const peBy = new Map(pes.map((x) => [String(x.email).toLowerCase(), x.personal_email]));
-        const rows = people.map((r) => { const o = dfpPersonOut(r); const pe = peBy.get(String(r.email || "").toLowerCase()); if (pe) o.personalEmail = pe; return o; });
+        // LeavePlus is found by the person's name, the same way the Team Profiles save files it: the key of the name Xero holds. Numbers saved earlier under a preferred name (Mitch Saba) are still found through the preferred name plus surname.
+        const lps = ((await env.DB.prepare("SELECT person_key, leave_plus FROM dfp_reservoir WHERE leave_plus IS NOT NULL AND leave_plus <> ''").all()).results) || [];
+        const lpByKey = new Map(lps.map((x) => [x.person_key, x.leave_plus]));
+        const rows = people.map((r) => {
+          const o = dfpPersonOut(r);
+          const pe = peBy.get(String(r.email || "").toLowerCase()); if (pe) o.personalEmail = pe;
+          const last = String(r.name || "").trim().split(/\s+/).pop();
+          o.leavePlus = lpByKey.get(profileKey(r.name)) || (r.preferred_name ? lpByKey.get(profileKey(`${r.preferred_name} ${last}`)) : "") || "";
+          return o;
+        });
         rows.sort((a, b) => (a.status === "ACTIVE" ? 0 : 1) - (b.status === "ACTIVE" ? 0 : 1) || a.name.localeCompare(b.name));
         return reply(env, 200, { employees: rows });
       } catch (e) {
