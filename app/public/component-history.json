@@ -1,0 +1,22 @@
+{
+ "finance": [
+  {
+   "v": "2026.12.18 v1",
+   "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
+  },
+  {
+   "v": "2026.12.17 v6",
+   "line": ""
+  }
+ ],
+ "culture": [
+  {
+   "v": "2026.12.18 v3",
+   "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
+  },
+  {
+   "v": "2026.12.18 v2",
+   "line": ""
+  }
+ ]
+}

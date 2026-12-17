@@ -3,7 +3,7 @@
 // It holds the dashboard itself, the Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Finance";
@@ -12,7 +12,7 @@ var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONE
 const I_Banknote = iconLibrary("CircleDollarSign"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
-const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Links", "link"]];
+const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Updates", "updates"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const PAYROLL_TILE = ["payroll", "Payroll", I_Banknote, "This Week"];
 const PAYFIN_TILES = [["expenses", "Expenses", I_Wallet, "Weekly"], ["financereceipts", "Receipts", I_Receipt, "To Check"], ["financeeom", "End Of Month", I_CalendarCheck, "Month End"]];
@@ -568,6 +568,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     return () => { live = false; clearInterval(t); };
   }, []);
   const [payOn, setPayOn] = useState(false);
+  const [updOn, setUpdOn] = useState(false);
   const [rcpOn, setRcpOn] = useState(false);
   const [pay, setPay] = useState(null);
   useEffect(() => {
@@ -589,15 +590,15 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
-  const tileOn = (v) => v === "payroll" ? payOn : v === "expenses" && expensesApi ? expOn : v === "financereceipts" && receiptsApi ? rcpOn : v === "home" ? !payOn && !expOn && !rcpOn : false;
-  const tileGo = (v) => v === "payroll" ? (setExpOn(false), setRcpOn(false), setPayOn(true)) : v === "expenses" && expensesApi ? (setPayOn(false), setRcpOn(false), setExpOn(true)) : v === "financereceipts" && receiptsApi ? (setPayOn(false), setExpOn(false), setRcpOn(true)) : (setPayOn(false), setExpOn(false), setRcpOn(false));
+  const tileOn = (v) => updOn ? false : v === "payroll" ? payOn : v === "expenses" && expensesApi ? expOn : v === "financereceipts" && receiptsApi ? rcpOn : v === "home" ? !payOn && !expOn && !rcpOn && !updOn : updOn ? false : false;
+  const tileGo = (v) => (setUpdOn(false), v === "payroll" ? (setExpOn(false), setRcpOn(false), setPayOn(true)) : v === "expenses" && expensesApi ? (setPayOn(false), setRcpOn(false), setExpOn(true)) : v === "financereceipts" && receiptsApi ? (setPayOn(false), setExpOn(false), setRcpOn(true)) : (setPayOn(false), setExpOn(false), setRcpOn(false)));
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: tileOn(v) ? "tile on" : "tile", onClick: v === "financeeom" ? void 0 : () => tileGo(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": tileOn(v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label);
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: "Finance" }) })] });
   const tasks = jsx(LbdTodaysFocus, { tl });
   const updates = jsx(LbdComponentTasks, { tl });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
+    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
   const resources = jsxs("section", { className: "resources surface xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
@@ -676,7 +677,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
         jsxs("div", { className: "column", children: [welcome, jsx("section", { className: "shortcuts", "aria-label": "Finance", children: [["home", "Dashboard", I_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), PAYROLL_TILE, null, ...PAYFIN_TILES.slice(2)].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) }), quick] }),
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
         resources,
-        payOn ? payCard : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : finStats
+        updOn ? jsx(LbdUpdates, { name: "Finance", version: COMPONENT_VERSION, mkey: "finance" }) : payOn ? payCard : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : finStats
       ] })
     ] })] })
   ] });

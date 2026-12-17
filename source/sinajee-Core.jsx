@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v12
+// sinajee-Core-2026.12.18-v1
+// log sinajee-Core-2026.12.18-v1: Updates quick tile, Updates panel with Version Status and Version History on every dashboard
 // log sinajee-Core-2026.12.17-v12: Hide Show and all masking removed, every field always shows
 // log sinajee-Core-2026.12.17-v11: Payroll tiles and payroll payments named, Payment Date masked, Policies and Handbook tiles on Workplace Culture, old policy admin screens removed, checkbox tick centred
 // log sinajee-Core-2026.12.17-v10: Hide Show shared in the core: Team Profiles cards and Finance Overview mask sensitive values, cards named label and value, Employment documents on Team Profiles, Team Contracts screen removed, checkbox 16
@@ -8739,6 +8740,44 @@ function lbdSheetName(prop) {
 // The icon name for a menu item: its component's menu icon line, or the menu bar section's line for the items with no component.
 function lbdMenuIconName(id) {
   return lbdSheetName(MENU_COMPONENT[id] ? `--${MENU_COMPONENT[id]}-menu-icon` : `--lbd-menu-icon-${id}`) || "grid";
+}
+
+// SECTION 3, COMPONENT UPDATES: the right hand column a dashboard opens from its Updates quick link. A header card named after the component, then two cards: Version Status (the version name and a status tile, up to date or update waiting with the Update Now button) and Version History (every version of the component, newest first, with the one line note of what changed). Built once here; each dashboard only says what its component is called, which version it is running and its key in the component list (a component inside the core has no key and is always current).
+export function LbdUpdates({ name, version, mkey }) {
+  const [waiting, setWaiting] = useState(false);
+  const [hist, setHist] = useState([]);
+  const mm = /(\d{4})\.(\d{2})\.(\d{2}) v(\d+)$/.exec(String(version || ""));
+  useEffect(() => {
+    if (!mkey || !mm) return void 0;
+    let live = true;
+    fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((m) => { if (live && m && m[mkey]) setWaiting(!String(m[mkey]).endsWith(`-${mm[1]}.${mm[2]}.${mm[3]}-v${mm[4]}.js`)); }).catch(() => {});
+    fetch("/component-history.json", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((m) => { if (live && m && Array.isArray(m[mkey])) setHist(m[mkey]); }).catch(() => {});
+    return () => { live = false; };
+  }, [mkey, version]);
+  const sxIcon = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
+  const fmtV = (v) => { const x = /^(\d{4})\.(\d{2})\.(\d{2}) (v\d+)$/.exec(v); return x ? `${x[3]}.${x[2]}.${x[1]} ${x[4]}` : v; };
+  const shown = mm ? `${mm[3]}.${mm[2]}.${mm[1]} v${mm[4]}` : String(version || "");
+  const go = () => { if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`); };
+  return jsxs("div", { className: "dates xf xovw xovt lbd-updw", children: [
+    jsx("section", { className: "rc-head surface", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
+    jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version Status", children: [
+      jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status"] }),
+      jsx("div", { className: "rc-rows", children: jsxs("div", { className: "rc-row lbd-upd-row", children: [
+        jsx("span", { children: jsx("strong", { children: shown }) }),
+        jsx("span", { className: "lbd-upd-text", role: "status", children: waiting ? "Update Now" : "Up to date" }),
+        waiting
+          ? jsx("button", { type: "button", className: "xtile sm update", "aria-label": "Update Now", onClick: go, children: sxIcon("updates") })
+          : jsx("span", { className: "xtile sm ok", role: "img", "aria-label": "Up to date", children: sxIcon("Check") })
+      ] }) })
+    ] }, "ub"),
+    jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version History", children: [
+      jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version History"] }),
+      jsx("div", { className: "rc-rows", children: (hist.length ? hist : [{ v: mm ? `${mm[1]}.${mm[2]}.${mm[3]} v${mm[4]}` : String(version || ""), line: "" }]).map((h) => jsxs("div", { className: "rc-row lbd-upd-row", children: [
+        jsx("span", { children: fmtV(h.v) }),
+        jsx("span", { className: "lbd-upd-text", children: h.line || "" })
+      ] }, h.v)) })
+    ] }, "uhist")
+  ] });
 }
 
 // The menu bar. nav is what lbdMenuItems hands the dashboard, self is the dashboard's own menu name (that item shows selected), onSelf is what pressing the selected item does (nothing when left out), narrow draws the shorter bar used on a sub screen. The bar under each icon lights up in that component's accent when it has something waiting.

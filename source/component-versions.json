@@ -1,10 +1,30 @@
 {
  "finance": {
-  "hash": "c59698f923d08630334173b7e46047611f0f46aaa5bc9ffb2a9fb4b5da9ae7d3",
-  "file": "Finance-2026.12.17-v6.js"
+  "hash": "263a45a7cb79b2f4b503dea7d79003675ee944f08c624f8b395b1e390b24e9e1",
+  "file": "Finance-2026.12.18-v1.js",
+  "history": [
+   {
+    "v": "2026.12.18 v1",
+    "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
+   },
+   {
+    "v": "2026.12.17 v6",
+    "line": ""
+   }
+  ]
  },
  "culture": {
-  "hash": "994bcf84d0edf6e37c8703e201ff142765e383c4305c52f94e03d76ed05bbb76",
-  "file": "WorkplaceCulture-2026.12.18-v2.js"
+  "hash": "7aee05d8f5faa0b7f99ae6bf65c0ac51967dfcc542163e0b9ecafea602e6dd15",
+  "file": "WorkplaceCulture-2026.12.18-v3.js",
+  "history": [
+   {
+    "v": "2026.12.18 v3",
+    "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
+   },
+   {
+    "v": "2026.12.18 v2",
+    "line": ""
+   }
+  ]
  }
 }

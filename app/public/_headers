@@ -28,3 +28,6 @@
 
 /Finance-Test.js
   Cache-Control: no-cache
+
+/component-history.json
+  Cache-Control: no-store

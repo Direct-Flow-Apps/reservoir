@@ -87,7 +87,7 @@ async function buildComponents() {
     let file, version;
     if (mode === "live") {
       let s = seen[c.key] || {};
-      if (s.hash !== h || !s.file) { const m = /-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/.exec(s.file || ""); s = { hash: h, file: `${c.name}-${today}-v${m && m[1] === today ? Number(m[2]) + 1 : 1}.js` }; seen[c.key] = s; console.log("component up: " + s.file); }
+      if (s.hash !== h || !s.file) { const m = /-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/.exec(s.file || ""); s = { hash: h, file: `${c.name}-${today}-v${m && m[1] === today ? Number(m[2]) + 1 : 1}.js`, history: s.history || [] }; s.history.unshift({ v: s.file.replace(/^.*?-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/, "$1 v$2"), line: note || "" }); seen[c.key] = s; console.log("component up: " + s.file); }
       file = s.file; version = `${c.label} ${file.replace(/^.*?-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/, "$1 v$2")}`;
     } else { file = `${c.name}-Test.js`; version = `${c.label} test`; }
     fs.writeFileSync(path.join(out, file), code.split("@@V@@").join(version));
@@ -100,7 +100,12 @@ async function buildComponents() {
     }
   }
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1) + "\n");
-  if (mode === "live") fs.writeFileSync(cvf, JSON.stringify(seen, null, 1) + "\n");
+  if (mode === "live") {
+    fs.writeFileSync(cvf, JSON.stringify(seen, null, 1) + "\n");
+    // Version history for the Updates column: newest first, one line per version, served beside the component list.
+    const hist = {}; for (const c of SEPARATE) hist[c.key] = ((seen[c.key] || {}).history || []);
+    fs.writeFileSync(path.join(out, "component-history.json"), JSON.stringify(hist, null, 1) + "\n");
+  }
 }
 fs.mkdirSync(out, { recursive: true });
 esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false", __COMPONENTS_MANIFEST__: JSON.stringify(mode === "live" ? "/components.json" : "/components-test.json") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })

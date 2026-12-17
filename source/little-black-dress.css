@@ -530,6 +530,18 @@
 
 
 /* ##################################################################################################
+   # SECTION: COMPONENT UPDATES (the Updates card in the right hand column; the code that builds it   #
+   # is LbdUpdates in the core, and this is its only style)                                           #
+   ################################################################################################## */
+.sx.sx.sx .lbd-updw{padding-top:0;padding-bottom:0}
+.sx.sx.sx .lbd-updw>.rc-head.surface{align-self:stretch;flex:none}
+.sx.sx.sx .lbd-updw>.lbd-upd:last-child{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.sx.sx.sx .lbd-updw>.lbd-upd:last-child .rc-rows{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx .lbd-upd-text{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
+.sx .lbd-upd .xtile.ok svg{color:var(--lbd-chartreuse)}
+.sx .lbd-upd .xtile.update svg{color:var(--lbd-dfp-orange)}
+
+/* ##################################################################################################
    # SECTION: DASHBOARD TEMPLATE (only the Dashboard Template component reads from this section)      #
    ################################################################################################## */
 
