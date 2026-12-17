@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w2";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w3";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1047,6 +1047,20 @@ function dfpPersonOut(r) {
     accountName: r.bank_account_name || "", bsb: r.bsb || "", accountNumber: r.account_number || "", commenced: r.start_date || "", title: String(r.job_title || "").trim(), preferredName: String(r.preferred_name || "").trim(), birthTime: /^\d{2}:\d{2}$/.test(String(r.birth_time || "")) ? r.birth_time : "", fullName: fullNameOf(r.name, r.middle_names),
     emName: saved ? r.em_name || "" : "", emRelationship: saved ? r.em_relationship || "" : "", emMobile: saved ? r.em_mobile || "" : "", emEmail: saved ? r.em_email || "" : ""
   };
+}
+// The salary sacrifice super amount from a person's latest posted payslip. Saved on their xero_payroll row (0 when there is none) and read again from Xero once it is a day old, so it never waits for the seeding run.
+async function salarySacrificeFor(env, row) {
+  if (!row || !row.employee_id) return row;
+  const fresh = row.super_sacrifice_at && Date.now() - Date.parse(String(row.super_sacrifice_at).replace(" ", "T") + "Z") < 86400000;
+  if (fresh) return row;
+  try {
+    const got = await xeroSuperPcts(env, [row.employee_id]);
+    if (got.why) return row;
+    const hit = got.found.get(row.employee_id);
+    const amount = hit && hit.sacrifice > 0 ? hit.sacrifice : 0;
+    await env.DB.prepare("UPDATE xero_payroll SET super_sacrifice = ?, super_sacrifice_at = datetime('now') WHERE employee_id = ?").bind(amount, row.employee_id).run();
+    return { ...row, super_sacrifice: amount };
+  } catch (e) { console.log("salary sacrifice read failed", String(e && e.message || e)); return row; }
 }
 // One xero_payroll row as the pay details payload the Details screen reads.
 function dfpPayOut(r) {
@@ -2794,7 +2808,7 @@ async function dfpTables(env) {
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS dfp_xero_employee ON dfp_xero (xero_employee_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_payroll (employee_id TEXT PRIMARY KEY, email TEXT, name TEXT, status TEXT, classification TEXT, employment_basis TEXT, rate_ordinary REAL, rate_ot15 REAL, rate_ot2 REAL, has_overtime INTEGER NOT NULL DEFAULT 0, rates_note TEXT, leave_loading INTEGER, super_fund_name TEXT, super_member_number TEXT, super_usi TEXT, leave_balances TEXT, allowances TEXT, super_amount_period REAL, last_pay_run_id TEXT, synced_at TEXT, source TEXT)").run();
   // A table made by the first w31 has no allowances or super amount columns. Add them if they are missing.
-  for (const col of ["allowances TEXT", "super_amount_period REAL", "annual_salary REAL", "week_hours REAL", "super_pct REAL", "super_run_date TEXT", "super_sacrifice REAL"]) { try { await env.DB.prepare(`ALTER TABLE xero_payroll ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["allowances TEXT", "super_amount_period REAL", "annual_salary REAL", "week_hours REAL", "super_pct REAL", "super_run_date TEXT", "super_sacrifice REAL", "super_sacrifice_at TEXT"]) { try { await env.DB.prepare(`ALTER TABLE xero_payroll ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_payroll_email ON xero_payroll (email)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_payroll_log (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id TEXT, name TEXT, field TEXT, old_value TEXT, new_value TEXT, changed_at TEXT DEFAULT (datetime('now')), trigger_name TEXT)").run();
   dfpTablesMade = true;
@@ -12481,8 +12495,9 @@ export default {
         const email = String(user.email || "").trim().toLowerCase();
         if (!email) return reply(env, 200, { found: false, reason: "No email on your sign in" });
         await dfpTables(env);
-        const row = await env.DB.prepare("SELECT * FROM xero_payroll WHERE email = ?").bind(email).first();
-        if (!row) return reply(env, 200, { found: false, reason: NOT_IN_RESERVOIR });
+        const row0 = await env.DB.prepare("SELECT * FROM xero_payroll WHERE email = ?").bind(email).first();
+        if (!row0) return reply(env, 200, { found: false, reason: NOT_IN_RESERVOIR });
+        const row = await salarySacrificeFor(env, row0);
         const dm = await leaveDayMap(env);
         return reply(env, 200, { ...dfpPayOut(row), leaveLoadingRate: await annualLeaveLoadingRate(env), dayHours: leaveDayFrom(dm, email, row.name || user.name) });
       } catch (e) {
@@ -12497,8 +12512,9 @@ export default {
       if (!/^[0-9a-fA-F-]{20,40}$/.test(id)) return reply(env, 400, { error: "bad employee id" });
       try {
         await dfpTables(env);
-        const row = await env.DB.prepare("SELECT * FROM xero_payroll WHERE employee_id = ?").bind(id).first();
-        if (!row) return reply(env, 200, { found: false, reason: "No pay details saved for that person yet" });
+        const row0 = await env.DB.prepare("SELECT * FROM xero_payroll WHERE employee_id = ?").bind(id).first();
+        if (!row0) return reply(env, 200, { found: false, reason: "No pay details saved for that person yet" });
+        const row = await salarySacrificeFor(env, row0);
         const out = dfpPayOut(row);
         out.leaveLoadingRate = await annualLeaveLoadingRate(env);
         let lb = [];
