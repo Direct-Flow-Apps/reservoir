@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v8
+// sinajee-Core-2026.12.17-v9
+// log sinajee-Core-2026.12.17-v9: Final Day, probation date colours, Time with DFP stops at final day, probation layout clash fixed
 // log sinajee-Core-2026.12.17-v8: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
 // log sinajee-Core-2026.12.17-v7: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
 // log sinajee-Core-2026.12.17-v6: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
@@ -3175,11 +3176,11 @@ export var STAFF_SEED = [
 ];
 
 // Time since a start date, counted from 7:30am on the day they commenced: years, months, days, hours and minutes.
-export function tenureParts(iso, startH = 7, startM = 30) {
+export function tenureParts(iso, startH = 7, startM = 30, endAt = null) {
   const a0 = parseISO(iso);
   if (!a0 || isNaN(a0.getTime())) return null;
   const a = new Date(a0.getFullYear(), a0.getMonth(), a0.getDate(), startH, startM);
-  const t = new Date();
+  const t = endAt && endAt < new Date() ? endAt : new Date();
   if (t < a) return null;
   let y = t.getFullYear() - a.getFullYear();
   let m = t.getMonth() - a.getMonth();

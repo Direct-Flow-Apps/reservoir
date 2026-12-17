@@ -1342,7 +1342,6 @@
 .sx.sx:where(.cul) .xpsplit{grid-column:span 2;display:grid;grid-template-columns:65fr 35fr;gap:10px;min-width:0}
 .sx.sx:where(.cul) .xcl .xin{height:32px;min-height:32px;margin-top:4px;font-size:var(--lbd-text-body)}
 .sx.sx:where(.cul) .xcl>.xplus,.sx.sx:where(.cul) .xcl>.xhb{margin-left:auto;align-self:center}
-.sx.sx:where(.cul) .xcl span.xacc{color:var(--accent)}
 .sx.sx:where(.cul) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
 .sx.sx:where(.cul) .xpact:hover{background:#ffffff14}
 .sx.sx:where(.cul) .xovw>.xform{flex:1;min-height:0}

@@ -21,7 +21,7 @@ const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profil
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
-function FlipTile({ value, label, digit, w = 45 }) {
+function FlipTile({ value, label, digit, w = 45, color }) {
   const text = digit ? String(value) : String(value).padStart(2, "0");
   const [shown, setShown] = useState(text);
   const [prev, setPrev] = useState(null);
@@ -32,7 +32,7 @@ function FlipTile({ value, label, digit, w = 45 }) {
     const id = setTimeout(() => setPrev(null), 650);
     return () => clearTimeout(id);
   }, [text]);
-  const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
+  const face = (v) => jsx("span", { className: "dfp-flip-num", style: color ? { color } : void 0, children: v });
   return jsxs("div", { style: { flex: `0 0 ${w}px`, width: w, textAlign: "center" }, children: [
     jsxs("div", { className: "dfp-flip", style: w < 45 ? { width: w, fontSize: Math.max(11, Math.floor(w * 0.5)) } : void 0, role: "img", "aria-label": `${Number(text)} ${label}`, children: [
       jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
@@ -44,17 +44,20 @@ function FlipTile({ value, label, digit, w = 45 }) {
   ] });
 }
 
-function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30 }) {
-  const [p, setP] = useState(() => tenureParts(iso, startH, startM));
+// Close of business on a day: 3:30pm from the start of summer hours (07.12.2026), otherwise 4:00pm.
+const closeOfBusiness = (iso) => (iso >= "2026-12-07" ? [15, 30] : [16, 0]);
+function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, endIso = "", color }) {
+  const endAt = () => { const e = endIso ? parseISO(endIso) : null; if (!e || isNaN(e.getTime())) return null; const [h, n] = closeOfBusiness(endIso); return new Date(e.getFullYear(), e.getMonth(), e.getDate(), h, n); };
+  const [p, setP] = useState(() => tenureParts(iso, startH, startM, endAt()));
   useEffect(() => {
-    setP(tenureParts(iso, startH, startM));
-    const id = setInterval(() => setP(tenureParts(iso, startH, startM)), 500);
+    setP(tenureParts(iso, startH, startM, endAt()));
+    const id = setInterval(() => setP(tenureParts(iso, startH, startM, endAt())), 500);
     return () => clearInterval(id);
-  }, [iso, startH, startM]);
+  }, [iso, startH, startM, endIso]);
   const tiles = p ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
   return jsxs("div", { className: "xten", children: [
     jsx("small", { children: label }),
-    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l, w: 45 }, l)) }) : jsx("span", { children: NOT_RECORDED })
+    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l, w: 45, color }, l)) }) : jsx("span", { children: NOT_RECORDED })
   ] });
 }
 
@@ -94,7 +97,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
   const pAct = (kind, v) => !v ? null : jsx("a", { className: kind === "map" ? "xpact xmap" : "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
-  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over === 2 ? "xacc" : over ? "xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
+  const pcell = (l, v, over, kind, grow, blank, color, tintLabel) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), style: color ? { color } : void 0, children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
   const prate = (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { children: l }), jsx("span", { children: v || "Not Recorded" })] }, "r" + l);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
@@ -146,8 +149,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [pcell("Job Title", W.title, 0, 0, 1), pcell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [pcell("Classification / Award", pp && pp.classification, 0, 0, 1, 1)]),
-        pline("dc", [pcell("Date Commenced", pdmy(W.commenced), 0, 0, 1), pcell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", pEnd && tdy <= pEnd ? 2 : 0, 0, 1)]),
-        W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced }) }, "tenure") : null
+        pline("dc", [pcell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? pcell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "var(--lbd-dfp-orange)", 1) : pcell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
+        W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "", color: W.terminationDate ? "var(--lbd-dfp-orange)" : void 0 }) }, "tenure") : null
       ]),
       pcard("entitlements", I_CalendarDays, "Leave Entitlements", [
         pline("le", [pcell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [pcell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
