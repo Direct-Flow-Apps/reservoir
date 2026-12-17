@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w3";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w4";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12517,6 +12517,7 @@ export default {
         const row = await salarySacrificeFor(env, row0);
         const out = dfpPayOut(row);
         out.leaveLoadingRate = await annualLeaveLoadingRate(env);
+        out.dayHours = leaveDayFrom(await leaveDayMap(env), row.email, row.name);
         let lb = [];
         try { lb = JSON.parse(row.leave_balances || "[]"); } catch (e) { lb = []; }
         out.leave = { hasLeave: Array.isArray(lb) && lb.length > 0, annualHours: null, personalHours: null };

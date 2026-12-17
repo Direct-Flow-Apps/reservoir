@@ -104,6 +104,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   ];
   const phrs = (n) => n == null ? "" : `${Math.round(Number(n) * 100) / 100} hours`;
   const pp = profPay && profPay.found ? profPay : null;
+  const pDay = pp && pp.dayHours > 0 ? Math.round(pp.dayHours * 100) / 100 : 8;
   const W = profWho || {};
   const pEnd = W.commenced ? probationEnd(W.commenced) : "";
   const psup = pp && pp.superMemberships && pp.superMemberships[0];
@@ -140,7 +141,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       pcard("super", I_Landmark, "Superannuation", profPay == null ? [pl("Fund Name", "Loading")] : [pl("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [pcell("Member Number", psup && psup.memberNumber, 0, 0, 1), pcell("USI", psup && psup.usi, 0, 0, 1)])])]],
     ["Pay and Leave", [
       pcard("pay", I_Banknote, "Pay Rates", profPay == null ? [pl("Pay", "Loading")] : !pp ? [pl("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => ["Annual Salary", "Weekly Gross", "Hourly Rate", "Ordinary", "Overtime < 2 Hours", "Overtime > 2 Hours", "Annual Leave Loading", "Superannuation", "Superannuation - Salary Sacrifice"].includes(x[0]) ? prate(x[0], x[1]) : pl(x[0], x[1]))),
-      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", [pline("lb", [pcell("Annual Leave", pp.leave.hasLeave ? phrs(pp.leave.annualHours) : "No Leave", 0, 0, 1), pcell("Personal Leave", pp.leave.hasLeave ? phrs(pp.leave.personalHours) : "No Leave", 0, 0, 1)])]) : null]]];
+      pp && pp.leave ? pcard("balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].map(([l, h]) => pline("lb" + l, h == null ? [pcell(l, "", 0, 0, 1)] : [pcell(l, phrs(h), 0, 0, 1), pcell("\u00a0", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [pcell("Annual Leave", "No Leave", 0, 0, 1), pcell("Personal Leave", "No Leave", 0, 0, 1)])]) : null]]];
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });
