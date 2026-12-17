@@ -1,4 +1,5 @@
-// sinajee-Weir-2026.12.14-v4
+// sinajee-Weir-2026.12.17-v1
+// log sinajee-Weir-2026.12.17-v1: Weir shows own mailbox tile inside Reservoir
 // log sinajee-Weir-2026.12.14-v4: Fiskil Test button in Need Help card, Copy Log and Save As Text File on the Microsoft Log
 // log sinajee-Weir-2026.12.14-v3: Weir mailbox tiles always show; Microsoft refusals recorded with a Microsoft Log; Recycled Water swoosh blue
 // log sinajee-Weir-2026.12.14-v2: Weir copy email address works, tax office left out of due today and end of week
@@ -1211,7 +1212,7 @@ function MxSettingsPanel({ onClose, onChange }) {
   const [apv, setApv] = useState(false);
   const [bxs, setBxs] = useState([]);
   const [lg, setLg] = useState(null);
-  useEffect(() => { let live = true; mailApi.boxes().then((r) => { if (live && r && r.boxes) setBxs(r.boxes.filter((b) => (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal))); }).catch(() => {}); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; mailApi.boxes().then((r) => { if (live && r && r.boxes) setBxs(r.boxes.filter((b) => (rsvStart() === "mail" ? !b.reservoirOnly : true))); }).catch(() => {}); return () => { live = false; }; }, []);
   // Notification time: the same three choices as Reservoir. The picked one is kept on this device's registration. Only the senior levels can change it.
   const [hrs, setHrs] = useState(PREVIEW_BYPASS_AUTH ? "24" : "");
   useEffect(() => {
@@ -2798,7 +2799,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const [id, setId] = useState(initial || "");
   const [catMap, setCatMap] = useState({});
   const [catMgr, setCatMgr] = useState(false);
-  const boxFilter = (b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : !b.personal);
+  const boxFilter = (b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : true);
   const firstBoxId = (list) => (list.find((b) => b.personal) || list.find((b) => b.unread > 0) || list[0] || {}).id || "";
   const [boxes, setBoxes] = useState(() => mxBoxesLoad().filter(boxFilter));
   const boxesRef = useRef([]);
