@@ -1304,12 +1304,15 @@
 .sx.sx:where(.cul) .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--muted);cursor:pointer}
 .sx.sx:where(.cul) .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 .sx.sx:where(.cul) .xprofbody{padding-top:14px;padding-bottom:14px}
-.sx.sx:where(.cul) .xpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.sx.sx:where(.cul) .xpt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#41424778;border-radius:var(--r-tile);padding:11px 14px;min-width:0;min-height:56px}
-.sx.sx:where(.cul) .xpt{grid-column:span 2}
 .sx.sx:where(.cul) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
 .sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:11px 0;min-height:56px;box-sizing:border-box;align-items:center}
 .sx.sx:where(.cul) .xprw:first-child{border-top:0}
+.sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
+.sx.sx:where(.cul) .xprw.xprate>span{font-size:var(--lbd-text-body);line-height:1.2;color:var(--ink)}
+.sx.sx:where(.cul) .xprw.xprate>span:last-child{text-align:right}
+.sx.sx:where(.cul) .xprw.xpair>.xgrp{display:flex;gap:14px;min-width:0}
+.sx.sx:where(.cul) .xgrp>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
 .sx.sx:where(.cul) .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
 .sx.sx:where(.cul) .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx.sx:where(.cul) .xcl small{font-size:var(--lbd-text-tiny);color:var(--muted)}
@@ -1322,13 +1325,6 @@
 .sx.sx:where(.cul) .xpflip>div>span:first-child{color:var(--muted) !important;font-size:var(--lbd-text-tiny) !important;font-weight:400 !important}
 .sx.sx:where(.cul) .xpflip .dfp-flip+div{color:var(--muted) !important;opacity:1 !important}
 .sx.sx:where(.cul) .xpsplit{grid-column:span 2;display:grid;grid-template-columns:65fr 35fr;gap:10px;min-width:0}
-.sx.sx:where(.cul) .xpsplit .xpt{grid-column:auto}
-.sx.sx:where(.cul) .xpt.wide{grid-column:1/-1}
-.sx.sx:where(.cul) .xpt>div{display:flex;flex-direction:column;gap:5px;min-width:0}
-.sx.sx:where(.cul) .xpt small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.cul) .xpt span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
-.sx.sx:where(.cul) .xpt span.none{color:var(--muted)}
-.sx.sx:where(.cul) .xpt span.xover{color:var(--lbd-critical-red) !important}
 .sx.sx:where(.cul) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
 .sx.sx:where(.cul) .xpact:hover{background:#ffffff14}
 .sx.sx:where(.cul) .xovw>.xform{flex:1;min-height:0}

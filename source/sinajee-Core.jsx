@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v5
+// sinajee-Core-2026.12.17-v6
+// log sinajee-Core-2026.12.17-v6: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
 // log sinajee-Core-2026.12.17-v5: Team Profiles moved from HR to Workplace Culture
 // log sinajee-Core-2026.12.17-v4: HR dashboard renamed HRDashboard; new Workplace Culture component, T1 only
 // log sinajee-Core-2026.12.17-v3: Component IDs, HR rename, voice guide cleanup, hamburger drop down
@@ -4306,8 +4307,8 @@ export function todayISO() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-// The leave loading rate and the leave days a year. Shared by every screen that shows pay or leave.
-export var ANNUAL_LEAVE_LOADING = 0.175;
+// The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
+export function leaveLoadingText(rate) { return rate > 0 ? `${Math.round(rate * 10) / 10}%` : "Yes"; }
 export var ANNUAL_LEAVE_DAYS_PER_YEAR = 20;
 export var PERSONAL_LEAVE_DAYS_PER_YEAR = 10;
 
@@ -8973,7 +8974,7 @@ function ReservoirTeam({ auth }) {
         const data = await res.json();
         if (!alive) return;
         if (data.found) {
-          setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", leaveLoading: data.leaveLoading === true, superMemberships: data.superMemberships || [] });
+          setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", leaveLoading: data.leaveLoading === true, leaveLoadingRate: data.leaveLoadingRate > 0 ? data.leaveLoadingRate : null, superSacrifice: data.superSacrifice > 0 ? data.superSacrifice : null, superMemberships: data.superMemberships || [] });
           setPayStatus("ok");
         } else {
           setPayWhy(data.reason || "No matching record");

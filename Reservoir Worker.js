@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w2";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1052,7 +1052,7 @@ function dfpPersonOut(r) {
 function dfpPayOut(r) {
   const ml = r.leave_loading === null || r.leave_loading === undefined ? null : Number(r.leave_loading) === 1;
   const hasFund = !!(r.super_fund_name || r.super_member_number || r.super_usi);
-  return { found: true, rates: { ordinary: r.rate_ordinary === undefined ? null : r.rate_ordinary, ot15: r.rate_ot15 === undefined ? null : r.rate_ot15, ot2: r.rate_ot2 === undefined ? null : r.rate_ot2 }, hasOvertime: Number(r.has_overtime) === 1, classification: r.classification || "", employmentType: r.employment_basis || "", leaveLoading: ml, superMemberships: hasFund ? [{ fundName: r.super_fund_name || "", memberNumber: r.super_member_number || "", usi: r.super_usi || "" }] : [], superWhy: hasFund ? "" : "No super fund on record", missing: r.rates_note ? String(r.rates_note).split("; ").filter(Boolean) : [], used: [], templateLines: [], syncedAt: r.synced_at || "", annualSalary: r.annual_salary === null || r.annual_salary === undefined ? null : Number(r.annual_salary), weekHours: r.week_hours === null || r.week_hours === undefined ? null : Number(r.week_hours), superPct: r.super_pct === null || r.super_pct === undefined ? null : Number(r.super_pct), noAward: !String(r.classification || "").trim() };
+  return { found: true, rates: { ordinary: r.rate_ordinary === undefined ? null : r.rate_ordinary, ot15: r.rate_ot15 === undefined ? null : r.rate_ot15, ot2: r.rate_ot2 === undefined ? null : r.rate_ot2 }, hasOvertime: Number(r.has_overtime) === 1, classification: r.classification || "", employmentType: r.employment_basis || "", leaveLoading: ml, superMemberships: hasFund ? [{ fundName: r.super_fund_name || "", memberNumber: r.super_member_number || "", usi: r.super_usi || "" }] : [], superWhy: hasFund ? "" : "No super fund on record", missing: r.rates_note ? String(r.rates_note).split("; ").filter(Boolean) : [], used: [], templateLines: [], syncedAt: r.synced_at || "", annualSalary: r.annual_salary === null || r.annual_salary === undefined ? null : Number(r.annual_salary), weekHours: r.week_hours === null || r.week_hours === undefined ? null : Number(r.week_hours), superPct: r.super_pct === null || r.super_pct === undefined ? null : Number(r.super_pct), superSacrifice: r.super_sacrifice > 0 ? Number(r.super_sacrifice) : null, noAward: !String(r.classification || "").trim() };
 }
 // Finds a person's row by work email, then by name. With create, makes one if there is none. When the email is given and the row has none (or a different one), the row keeps it.
 async function reservoirRowFor(env, email, name, create) {
@@ -1709,6 +1709,13 @@ async function xeroItems(env) {
     if (pi.ok) { const items = (await pi.json()).PayItems || {}; xeroItemsKept = { at: Date.now(), items }; return items; }
   } catch (e) { /* lines fall back to generic names */ }
   return {};
+}
+// The annual leave loading percentage, read from the Annual Leave leave type in Xero (its LeaveLoadingRate). Null when Xero gives none.
+async function annualLeaveLoadingRate(env) {
+  const types = (await xeroItems(env)).LeaveTypes;
+  const t = (Array.isArray(types) ? types : []).find((x) => leaveKind(x.Name) === "annual");
+  const n = t ? Number(t.LeaveLoadingRate) : NaN;
+  return n > 0 ? n : null;
 }
 // ---- Filing pay slip PDFs into each person's staff folder in SharePoint ----
 // Reservoir > Workplace Culture > Employee Records > Current Employees > <person> > Payslips
@@ -2787,7 +2794,7 @@ async function dfpTables(env) {
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS dfp_xero_employee ON dfp_xero (xero_employee_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_payroll (employee_id TEXT PRIMARY KEY, email TEXT, name TEXT, status TEXT, classification TEXT, employment_basis TEXT, rate_ordinary REAL, rate_ot15 REAL, rate_ot2 REAL, has_overtime INTEGER NOT NULL DEFAULT 0, rates_note TEXT, leave_loading INTEGER, super_fund_name TEXT, super_member_number TEXT, super_usi TEXT, leave_balances TEXT, allowances TEXT, super_amount_period REAL, last_pay_run_id TEXT, synced_at TEXT, source TEXT)").run();
   // A table made by the first w31 has no allowances or super amount columns. Add them if they are missing.
-  for (const col of ["allowances TEXT", "super_amount_period REAL", "annual_salary REAL", "week_hours REAL", "super_pct REAL", "super_run_date TEXT"]) { try { await env.DB.prepare(`ALTER TABLE xero_payroll ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["allowances TEXT", "super_amount_period REAL", "annual_salary REAL", "week_hours REAL", "super_pct REAL", "super_run_date TEXT", "super_sacrifice REAL"]) { try { await env.DB.prepare(`ALTER TABLE xero_payroll ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_payroll_email ON xero_payroll (email)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_payroll_log (id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id TEXT, name TEXT, field TEXT, old_value TEXT, new_value TEXT, changed_at TEXT DEFAULT (datetime('now')), trigger_name TEXT)").run();
   dfpTablesMade = true;
@@ -2834,7 +2841,8 @@ async function xeroSuperPcts(env, ids) {
           }
           const sgcLines = (slip.SuperannuationLines || []).filter((l) => String(l.ContributionType || "").replace(/[\s_-]/g, "").toUpperCase() === "SGC");
           const sup = sgcLines.length ? sgcLines.reduce((a, l) => a + xnum(l.Amount), 0) : xnum(slip.Super) || xnum(sm.Super);
-          if (base > 0 && sup > 0) found.set(sm.EmployeeID, { pct: Math.round((sup / base) * 1000) / 10, date: xeroDate(run.PaymentDate) });
+          const sacrifice = (slip.SuperannuationLines || []).filter((l) => String(l.ContributionType || "").replace(/[\s_-]/g, "").toUpperCase() === "SALARYSACRIFICE").reduce((a, l) => a + xnum(l.Amount), 0);
+          if (base > 0 && sup > 0) found.set(sm.EmployeeID, { pct: Math.round((sup / base) * 1000) / 10, date: xeroDate(run.PaymentDate), sacrifice });
         } catch (e) { /* this person is tried again on the next older run */ }
       }));
     }
@@ -2898,7 +2906,7 @@ async function dfpReadFromXero(env) {
     const sp = await xeroSuperPcts(env, people.map((x) => x.payroll.employeeId).filter(Boolean));
     calls += sp.calls;
     superWhy = sp.why || "";
-    for (const x of people) { const hit = sp.found.get(x.payroll.employeeId); if (hit) { x.payroll.superPct = hit.pct; x.payroll.superRunDate = hit.date; } }
+    for (const x of people) { const hit = sp.found.get(x.payroll.employeeId); if (hit) { x.payroll.superPct = hit.pct; x.payroll.superRunDate = hit.date; x.payroll.superSacrifice = hit.sacrifice; } }
   } catch (e) { superWhy = String(e && e.message || e).slice(0, 160); }
   return { people, calls, superWhy };
 }
@@ -12476,7 +12484,7 @@ export default {
         const row = await env.DB.prepare("SELECT * FROM xero_payroll WHERE email = ?").bind(email).first();
         if (!row) return reply(env, 200, { found: false, reason: NOT_IN_RESERVOIR });
         const dm = await leaveDayMap(env);
-        return reply(env, 200, { ...dfpPayOut(row), dayHours: leaveDayFrom(dm, email, row.name || user.name) });
+        return reply(env, 200, { ...dfpPayOut(row), leaveLoadingRate: await annualLeaveLoadingRate(env), dayHours: leaveDayFrom(dm, email, row.name || user.name) });
       } catch (e) {
         console.log("pay error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
@@ -12492,6 +12500,7 @@ export default {
         const row = await env.DB.prepare("SELECT * FROM xero_payroll WHERE employee_id = ?").bind(id).first();
         if (!row) return reply(env, 200, { found: false, reason: "No pay details saved for that person yet" });
         const out = dfpPayOut(row);
+        out.leaveLoadingRate = await annualLeaveLoadingRate(env);
         let lb = [];
         try { lb = JSON.parse(row.leave_balances || "[]"); } catch (e) { lb = []; }
         out.leave = { hasLeave: Array.isArray(lb) && lb.length > 0, annualHours: null, personalHours: null };
@@ -13024,14 +13033,15 @@ export default {
               }
             } else { entry.dfpXero = "not saved, no work email in Xero"; }
             let superPct = y.superPct === undefined ? null : y.superPct, superRun = y.superRunDate || null;
+            let superSac = y.superSacrifice > 0 ? y.superSacrifice : null;
             if (superPct === null) {
-              const before = await env.DB.prepare("SELECT super_pct, super_run_date FROM xero_payroll WHERE employee_id = ?").bind(y.employeeId).first();
-              if (before && before.super_pct !== null && before.super_pct !== undefined) { superPct = before.super_pct; superRun = before.super_run_date || null; }
+              const before = await env.DB.prepare("SELECT super_pct, super_run_date, super_sacrifice FROM xero_payroll WHERE employee_id = ?").bind(y.employeeId).first();
+              if (before && before.super_pct !== null && before.super_pct !== undefined) { superPct = before.super_pct; superRun = before.super_run_date || null; superSac = before.super_sacrifice > 0 ? before.super_sacrifice : null; }
             }
             const had = await reservoirRowFor(env, i.email, i.name, false);
             if (had) { out.dfpReservoirAlreadyThere++; entry.dfpReservoir = "already there"; }
             else { await reservoirRowFor(env, i.email, i.name, true); out.dfpReservoirAdded++; entry.dfpReservoir = "added"; }
-            await env.DB.prepare("INSERT OR REPLACE INTO xero_payroll (employee_id, email, name, status, classification, employment_basis, rate_ordinary, rate_ot15, rate_ot2, has_overtime, rates_note, leave_loading, super_fund_name, super_member_number, super_usi, leave_balances, allowances, super_amount_period, last_pay_run_id, synced_at, source, annual_salary, week_hours, super_pct, super_run_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, datetime('now'), 'xero one time population', ?, ?, ?, ?)").bind(y.employeeId, y.email, y.name, y.status, y.classification, y.basis, y.ordinary, y.ot15, y.ot2, y.hasOvertime, y.ratesNote, y.leaveLoading, y.fundName, y.memberNumber, y.usi, y.balances, y.allowances, y.annual === null || y.annual === undefined ? null : y.annual, y.weekHours === null || y.weekHours === undefined ? null : y.weekHours, superPct, superRun).run();
+            await env.DB.prepare("INSERT OR REPLACE INTO xero_payroll (employee_id, email, name, status, classification, employment_basis, rate_ordinary, rate_ot15, rate_ot2, has_overtime, rates_note, leave_loading, super_fund_name, super_member_number, super_usi, leave_balances, allowances, super_amount_period, last_pay_run_id, synced_at, source, annual_salary, week_hours, super_pct, super_run_date, super_sacrifice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, datetime('now'), 'xero one time population', ?, ?, ?, ?, ?)").bind(y.employeeId, y.email, y.name, y.status, y.classification, y.basis, y.ordinary, y.ot15, y.ot2, y.hasOvertime, y.ratesNote, y.leaveLoading, y.fundName, y.memberNumber, y.usi, y.balances, y.allowances, y.annual === null || y.annual === undefined ? null : y.annual, y.weekHours === null || y.weekHours === undefined ? null : y.weekHours, superPct, superRun, superSac).run();
             out.xeroPayrollSaved++;
           }
           if (!i.email) out.noWorkEmail.push(i.name);
