@@ -1,7 +1,7 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, LbdHideShow, useHideShow, HIDE_MASK } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
@@ -196,8 +196,6 @@ function PolicyLibrary({ kind }) {
 }
 
 function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
-  // Each card with sensitive values has its own shared Hide Show; sensitive values show as asterisks until Show is pressed.
-  const hsMap = { "personal-details": useHideShow(), "emergency-contact": useHideShow(), "bank-details": useHideShow(), "leaveplus": useHideShow(), "superannuation": useHideShow(), "pay-rates": useHideShow(), "leave-balances": useHideShow() };
   const title = "Workplace Culture";
   const tl = useLbdTaskLists(COMPONENT);
   const [profOn, setProfOn] = useState(false);
@@ -305,23 +303,16 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const pcell = (l, v, over, kind, grow, blank, color, tintLabel) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), style: color ? { color } : void 0, children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
-  // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value). Where the card has a Hide Show, cell() is a sensitive value and shows asterisks (with no call, map or mail link) until Show; open() is never masked.
-  const mk = (name, h) => {
-    const hidden = !!h && !h.shown;
-    const mkCell = (masked) => (l, v, over, kind, grow, blank, color, tintLabel) => {
-      const m = masked && hidden;
-      return jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { className: name + "-label", style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (!m && !v ? " none" : ""), style: color ? { color } : void 0, children: m ? HIDE_MASK : v || (blank ? "\u00a0" : "Not Recorded") })] }), kind && !m ? pAct(kind, v) : null] }, l);
-    };
-    const cell = mkCell(true), open = mkCell(false);
+  // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value).
+  const mk = (name) => {
+    const cell = (l, v, over, kind, grow, blank, color, tintLabel) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { className: name + "-label", style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none"), style: color ? { color } : void 0, children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
     return {
-      cell, open,
+      cell,
       one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
-      oneOpen: (l, v) => pline("l" + l, [open(l, v, 0, 0, 1)]),
-      rate: (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { className: name + "-label", children: l }), jsx("span", { className: name + "-value", children: h ? h.mask(v || "Not Recorded") : v || "Not Recorded" })] }, "r" + l),
-      toggle: h ? jsx(LbdHideShow, { hs: h }) : null
+      rate: (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { className: name + "-label", children: l }), jsx("span", { className: name + "-value", children: v || "Not Recorded" })] }, "r" + l)
     };
   };
-  const PD = mk("personal-details", hsMap["personal-details"]), EC = mk("emergency-contact", hsMap["emergency-contact"]), EM = mk("employment", null), BK = mk("bank-details", hsMap["bank-details"]), LP = mk("leaveplus", hsMap["leaveplus"]), SU = mk("superannuation", hsMap["superannuation"]), PR = mk("pay-rates", hsMap["pay-rates"]), LB = mk("leave-balances", hsMap["leave-balances"]), LE = mk("leave-entitlements", null);
+  const PD = mk("personal-details"), EC = mk("emergency-contact"), EM = mk("employment"), BK = mk("bank-details"), LP = mk("leaveplus"), SU = mk("superannuation"), PR = mk("pay-rates"), LB = mk("leave-balances"), LE = mk("leave-entitlements");
   const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t, extra || null] }), ...lines] }, k);
   const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
@@ -370,16 +361,16 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
       pcard("personal-details", I_UserRound, "Personal Details", [
-        pline("n", [PD.open("Name", W.name, 0, 0, 1), PD.open("Preferred Name", W.preferredName, 0, 0, 1, 1)]),
-        pline("m", [jsxs("div", { className: "xgrp", children: [PD.cell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), PD.open("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), PD.cell("Mobile", W.mobile, 0, "call", 1)]),
+        pline("n", [PD.cell("Name", W.name, 0, 0, 1), PD.cell("Preferred Name", W.preferredName, 0, 0, 1, 1)]),
+        pline("m", [jsxs("div", { className: "xgrp", children: [PD.cell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), PD.cell("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), PD.cell("Mobile", W.mobile, 0, "call", 1)]),
         pline("a", [PD.cell("Address", W.address, 0, "map", 1)]),
         pline("pe", [PD.cell("Personal Email", W.personalEmail, 0, "mail", 1)]),
-        pline("we", [PD.open("Work Email", W.email, 0, "mail", 1)])
-      ], PD.toggle),
+        pline("we", [PD.cell("Work Email", W.email, 0, "mail", 1)])
+      ]),
       pcard("emergency-contact", I_Phone, "Emergency Contact", [
         pline("e1", [EC.cell("Name", W.emName, 0, 0, 1), EC.cell("Contact Number", W.emMobile, 0, "call", 1)]),
         pline("e2", [EC.cell("Relationship", W.emRelationship, 0, 0, 1), EC.cell("Email", W.emEmail, 0, "mail", 1)])
-      ], EC.toggle)]],
+      ])]],
     ["Employment", [
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
@@ -391,14 +382,14 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     ]],
     ["Credentials", credSecs.map(([ttl, Ic, rows]) => pcard("c" + ttl, Ic, ttl, rows.length ? rows : [pl("Nothing Recorded", "")]))],
     ["Financial", [
-      pcard("bank-details", I_Landmark, "Bank Details", [BK.one("Account Name", W.accountName), pline("bb", [BK.cell("BSB", W.bsb, 0, 0, 1), BK.cell("Account Number", W.accountNumber, 0, 0, 1)])], BK.toggle),
-      isPlumbingAward(W.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine], LP.toggle) : null,
-      pcard("superannuation", I_Landmark, "Superannuation", profPay == null ? [SU.oneOpen("Fund Name", "Loading")] : [SU.one("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [SU.cell("Member Number", psup && psup.memberNumber, 0, 0, 1), SU.cell("USI", psup && psup.usi, 0, 0, 1)])], SU.toggle)]],
+      pcard("bank-details", I_Landmark, "Bank Details", [BK.one("Account Name", W.accountName), pline("bb", [BK.cell("BSB", W.bsb, 0, 0, 1), BK.cell("Account Number", W.accountNumber, 0, 0, 1)])]),
+      isPlumbingAward(W.classification) ? pcard("leaveplus", I_Coins, "LeavePlus", [lpLine]) : null,
+      pcard("superannuation", I_Landmark, "Superannuation", profPay == null ? [SU.one("Fund Name", "Loading")] : [SU.one("Fund Name", psup && psup.fundName ? shortFundName(psup.fundName) : ""), pline("mu", [SU.cell("Member Number", psup && psup.memberNumber, 0, 0, 1), SU.cell("USI", psup && psup.usi, 0, 0, 1)])])]],
     ["Salary", [
-      pcard("pay-rates", I_Banknote, "Pay Rates", profPay == null ? [PR.oneOpen("Pay", "Loading")] : !pp ? [PR.oneOpen("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => PR.rate(x[0], x[1])), PR.toggle),
+      pcard("pay-rates", I_Banknote, "Pay Rates", profPay == null ? [PR.one("Pay", "Loading")] : !pp ? [PR.one("Pay", "No Pay Details Saved Yet")] : [...payCells.filter((x) => !/^Superannuation/.test(x[0])), ...payCells.filter((x) => /^Superannuation/.test(x[0]))].map((x) => PR.rate(x[0], x[1]))),
     ]],
     ["Leave", [
-      pp && pp.leave ? pcard("leave-balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [LB.cell(l + " Hours", phrs(h), 0, 0, 1), LB.cell(l + " Days", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [LB.cell("Annual Leave", "No Leave", 0, 0, 1), LB.cell("Personal Leave", "No Leave", 0, 0, 1)])], LB.toggle) : null,
+      pp && pp.leave ? pcard("leave-balances", I_CalendarDays, "Leave Balances", pp.leave.hasLeave ? [["Annual Leave", pp.leave.annualHours], ["Personal Leave", pp.leave.personalHours]].filter(([, h]) => h != null).map(([l, h]) => pline("lb" + l, [LB.cell(l + " Hours", phrs(h), 0, 0, 1), LB.cell(l + " Days", `${Math.round(h / pDay * 10) / 10} days at ${pDay} hours a day`, 0, 0, 1)])) : [pline("lb", [LB.cell("Annual Leave", "No Leave", 0, 0, 1), LB.cell("Personal Leave", "No Leave", 0, 0, 1)])]) : null,
       pcard("leave-entitlements", I_CalendarDays, "Leave Entitlements", [
         pline("le", [LE.cell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [LE.cell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
       ])

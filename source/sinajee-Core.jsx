@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v11
+// sinajee-Core-2026.12.17-v12
+// log sinajee-Core-2026.12.17-v12: Hide Show and all masking removed, every field always shows
 // log sinajee-Core-2026.12.17-v11: Payroll tiles and payroll payments named, Payment Date masked, Policies and Handbook tiles on Workplace Culture, old policy admin screens removed, checkbox tick centred
 // log sinajee-Core-2026.12.17-v10: Hide Show shared in the core: Team Profiles cards and Finance Overview mask sensitive values, cards named label and value, Employment documents on Team Profiles, Team Contracts screen removed, checkbox 16
 // log sinajee-Core-2026.12.17-v9: Final Day, probation date colours, Time with DFP stops at final day, probation layout clash fixed
@@ -7714,16 +7715,6 @@ export function useCheckHold() {
   return { held, hold, isHeld: (id) => held.includes(id) };
 }
 export const checkHoldThen = (fn) => setTimeout(fn, CHECK_HOLD_MS);
-
-// HIDE SHOW: the one Hide / Show toggle for every Little Black Dress screen. A screen calls useHideShow(), puts <LbdHideShow hs={hs} /> where the toggle belongs, and wraps each sensitive figure (amount or percentage rate) in hs.mask(text). Hidden figures show as asterisks; Show keeps them shown until the screen is left. The toggle takes the accent colour of the component it sits in, from the style sheet (core section HIDE SHOW), so no screen styles it.
-export const HIDE_MASK = "*****";
-export function useHideShow() {
-  const [shown, setShown] = useState(false);
-  return { shown, toggle: () => setShown((v) => !v), mask: (text) => shown ? text : HIDE_MASK };
-}
-export function LbdHideShow({ hs }) {
-  return jsx("button", { type: "button", className: "xhs", "aria-pressed": hs.shown, onClick: hs.toggle, children: hs.shown ? "Hide" : "Show" });
-}
 
 // COMPONENT TASKS: the one set of task functions every dashboard uses (Today's Focus and Due Today). A dashboard calls this with its own component name (for example "Dashboard Template"). Every task it saves carries that name in the component column of reservoir_task_lists, and it only ever reads back the rows with that name. A new dashboard needs nothing added here or in the Worker.
 export function useComponentTasks(component) {

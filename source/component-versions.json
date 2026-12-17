@@ -1,10 +1,10 @@
 {
  "finance": {
-  "hash": "937553ca19cdbc047abf1eb9dbeabada15bc067db1541669dd14bcc6176bd24f",
-  "file": "Finance-2026.12.17-v5.js"
+  "hash": "c59698f923d08630334173b7e46047611f0f46aaa5bc9ffb2a9fb4b5da9ae7d3",
+  "file": "Finance-2026.12.17-v6.js"
  },
  "culture": {
-  "hash": "be8b1368b28ab05483a31efd28a2a509edad440e695472ba9a47f56d00bd190c",
-  "file": "WorkplaceCulture-2026.12.17-v16.js"
+  "hash": "a3daf6f293fac9faff508c829e78ae561ecdeff15c35ef5c57a07c638be50ad0",
+  "file": "WorkplaceCulture-2026.12.17-v17.js"
  }
 }
