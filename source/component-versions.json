@@ -2,5 +2,9 @@
  "finance": {
   "hash": "f24c653b89d6cff98ad67e83bd00a2b1fd6c27d94e4a92eb1e3679bdad0dac5f",
   "file": "Finance-2026.12.17-v3.js"
+ },
+ "culture": {
+  "hash": "b0e6a92553db293d80ceb4d3729d690d4e8e31b346b79978f153e1b3ccb45996",
+  "file": "WorkplaceCulture-2026.12.17-v1.js"
  }
 }

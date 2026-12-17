@@ -67,7 +67,7 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30 }) 
 }
 
 // The Workplace Culture dashboard.
-function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profilesApi }) {
+function HRDashboard({ nav, bell, onAvatar, counts, onTile, profilesApi }) {
   const [profOn, setProfOn] = useState(false);
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
@@ -214,4 +214,4 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
   ] });
 }
 
-Object.assign(RSV, { WorkplaceCultureDashboard });
+Object.assign(RSV, { HRDashboard });

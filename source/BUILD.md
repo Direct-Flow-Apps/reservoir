@@ -39,7 +39,7 @@ Finance fetches its own data. finance.jsx loads and saves its own tasks (/api/de
 
 ## Finance is its own JS file (first separate component)
 
-finance.jsx is no longer inside the Reservoir bundle. build.js builds it on its own (buildComponents in build.js) into Finance-YYYY.MM.DD-vN.js, written next to the bundle in app/public.
+finance.jsx and workplace-culture.jsx are no longer inside the Reservoir bundle. build.js builds each on its own (buildComponents in build.js) into Finance-YYYY.MM.DD-vN.js and WorkplaceCulture-YYYY.MM.DD-vN.js, written next to the bundle in app/public.
 - The file reads the core and React from the page (window.__rsvHost, set by the bundle) and registers FinanceDashboard in RSV. It imports nothing else.
 - The version goes up only when the built Finance code changed since the last live build (hash kept in source/component-versions.json, which is committed). N restarts at v1 each new date. The date and version are written into the file and shown when hovering the word Finance in the dashboard header.
 - app/public/components.json names the current file per component, for example {"finance": "Finance-2026.12.16-v1.js"}. Every live build rewrites it. It is never cached (_headers).

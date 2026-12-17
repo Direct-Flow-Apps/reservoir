@@ -1,4 +1,4 @@
-// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the three dashboard files (dashboard-template.jsx, finance.jsx, hr.jsx), which are not versioned.
+// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the dashboard files (dashboard-template.jsx, hr.jsx, which are not versioned, and finance.jsx and workplace-culture.jsx, which build to their own versioned files).
 // usage: node build.js <out dir> live|preview <bundle name, e.g. Reservoir-2026.12.02-v1> ["one line note of what changed"]
 // test builds the Sandbox bundle, always named Sinajee-Test.js: no version numbers, no version bumps, nothing in versions.json changes, and the live Reservoir bundle names are never used.
 // live sets PREVIEW_BYPASS_AUTH to false. preview leaves it true. The bundle name is written into APP_VERSION.
@@ -67,7 +67,7 @@ const plugin = { name: "sinajee", setup(b) {
 
 // Separately loaded component files. Each is built on its own from its one jsx file, reads the core and React from the page (window.__rsvHost) and registers itself in RSV. The core loads it when its menu item is first opened, by reading the manifest (components.json, never cached) that names the current file.
 // Live: Finance-YYYY.MM.DD-vN.js. The version goes up only when that component's built code changed since the last live build, and the manifest line changes only then. Preview and test: Finance-Test.js and components-test.json, no version numbers.
-const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }];
+const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }, { key: "culture", file: "workplace-culture.jsx", label: "Workplace Culture", name: "WorkplaceCulture" }];
 const hostShim = { name: "host-shim", setup(b) {
   b.onResolve({ filter: /^react$/ }, () => ({ path: "react", namespace: "host" }));
   b.onResolve({ filter: /sinajee-Core\.jsx$/ }, () => ({ path: "core", namespace: "host" }));
