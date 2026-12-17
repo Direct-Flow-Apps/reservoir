@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.17-v4
+// sinajee-Core-2026.12.17-v5
+// log sinajee-Core-2026.12.17-v5: Team Profiles moved from HR to Workplace Culture
 // log sinajee-Core-2026.12.17-v4: HR dashboard renamed HRDashboard; new Workplace Culture component, T1 only
 // log sinajee-Core-2026.12.17-v3: Component IDs, HR rename, voice guide cleanup, hamburger drop down
 // log sinajee-Core-2026.12.17-v2: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
@@ -10030,11 +10031,11 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     } });
   } else if (screen === CID.culture && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { profilesApi: { staff }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(DashboardTemplate, { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === CID.hr && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(HRDashboard, { counts: LBD_TILE_BADGES[CID.hr], profilesApi: { staff }, onTile: (id) => { setHomeScreen(CID.hr); onMenuTile(id); }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(HRDashboard, { counts: LBD_TILE_BADGES[CID.hr], onTile: (id) => { setHomeScreen(CID.hr); onMenuTile(id); }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "teambank" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamsuper" && ACCESS.developer) {
