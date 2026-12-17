@@ -901,7 +901,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.17-w9";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.18-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -4566,7 +4566,8 @@ async function genericCreditParse(bytes) {
   };
   const numRe = /(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{5,}/;
   const numLabel = /(?:tax\s+)?(?:credit|adjustment|adj|return|refund|rebate|cr)\s*(?:note|memo|advice|invoice|document|claim)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)?|(?:credit|adjustment|adj|return|refund|rebate)\s*(?:no\.?|nbr|number|num|#|ref(?:erence)?|id)|document\s*(?:no\.?|number)|invoice\s*(?:no\.?|number)/;
-  const number = labelVal(numLabel, numRe);
+  // A supplier that prints only "Credit:" before the number (Samios) is read last, so a fuller label such as Credit Note No always wins when the PDF has one.
+  const number = labelVal(numLabel, numRe) || labelVal(/credit/, numRe);
   // A date is either numbers (10/12/2026) or has the month spelt out (10 Dec 2026, 10 December 2026).
   const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const dateRe = /\d{1,2}(?:[\/.-]\d{1,2}[\/.-]|(?:st|nd|rd|th)?[\s-]+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,.-]+)\d{2,4}/i;
