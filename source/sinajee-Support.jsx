@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.17-v2
+// sinajee-Support-2026.12.17-v3
+// log sinajee-Support-2026.12.17-v3: Component IDs, HR rename, voice guide cleanup, hamburger drop down
 // log sinajee-Support-2026.12.17-v2: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
 // log sinajee-Support-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
 // log sinajee-Support-2026.12.16-v12: Finance on shared task cards, checkbox hold and task lists in the core, Finance as its own file, Active staff names for task assign list
@@ -47,7 +48,7 @@
 // log sinajee-Support-2026.12.08-v2: Recycled Water is one card per address, chevron to its own screen with BPC, consent, house connect and the three stages (task number, status, inspection)
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
-import { ALLER_FONT, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
+import { CID, ALLER_FONT, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
 import { RSV, useCheckHold } from "./sinajee-Core.jsx";
 // Icons come from the icon library (source/icons), by name.
 const I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_FolderPlus = iconLibrary("FolderPlus"), I_Droplets = iconLibrary("Droplets"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_ChevronLeft = iconLibrary("ChevronLeft"), I_FileText = iconLibrary("FileText"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive");
@@ -619,13 +620,13 @@ function SupportScreen({ nav, bell, onAvatar }) {
   const count = (key) => placed.filter((x) => x.p.key === key).length;
   const open = list.length - count("done");
   const goHome = () => { setView(null); setNpOpen(false); setOpenId(null); };
-  const selfId = "support";
-  const goSupport = (v, id) => { if (v === "tasks") { nav.onPick("todo"); return; }
+  const selfId = CID.support;
+  const goSupport = (v, id) => { if (v === "tasks") { nav.onPick(CID.tasks); return; }
     setModal(null); setNpOpen(false); setOpenId(id || null); setView(v); };
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
 
 
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: "support", onHome: goHome, extraSearch: (q, close) => { const hits = []; const go = (f) => () => { close(); f(); }; [["New Projects", "newprojects"], ["Recycled Water", "recycled"], ["Compliance Certificates", "certs"]].filter(([n]) => n.toLowerCase().includes(q)).forEach(([n, v]) => hits.push([`Support, ${n}`, go(() => goSupport(v))])); if (`${NP_SAMPLE.builder} ${NP_SAMPLE.address}`.toLowerCase().includes(q)) hits.push([`New Projects, ${NP_SAMPLE.address}`, go(() => { goSupport("newprojects"); setNpOpen(true); })]); list.filter((j) => `${j.address} ${j.client || ""}`.toLowerCase().includes(q)).slice(0, 12).forEach((j) => hits.push([`Recycled Water, ${j.address}`, go(() => goSupport("recycled", j.id))])); return hits; } });
+  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.support, onHome: goHome, extraSearch: (q, close) => { const hits = []; const go = (f) => () => { close(); f(); }; [["New Projects", "newprojects"], ["Recycled Water", "recycled"], ["Compliance Certificates", "certs"]].filter(([n]) => n.toLowerCase().includes(q)).forEach(([n, v]) => hits.push([`Support, ${n}`, go(() => goSupport(v))])); if (`${NP_SAMPLE.builder} ${NP_SAMPLE.address}`.toLowerCase().includes(q)) hits.push([`New Projects, ${NP_SAMPLE.address}`, go(() => { goSupport("newprojects"); setNpOpen(true); })]); list.filter((j) => `${j.address} ${j.client || ""}`.toLowerCase().includes(q)).slice(0, 12).forEach((j) => hits.push([`Recycled Water, ${j.address}`, go(() => goSupport("recycled", j.id))])); return hits; } });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const errEl = err ? jsx("p", { className: "note red", style: { margin: "0 4px 12px" }, children: err }, "err") : null;
   const pageHead = (title, onBackClick) => jsxs("div", { className: "pagehead", children: [jsxs("button", { type: "button", className: "backbtn", onClick: onBackClick, children: [jsx(I_ChevronLeft, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: onBackClick === goHome ? "Support" : "Back" })] }), jsx("h1", { children: title })] });

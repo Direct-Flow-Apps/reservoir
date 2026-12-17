@@ -1,6 +1,6 @@
 // dashboard-template
 // Dashboard template: a flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
-import { jsx, jsxs, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Dashboard Template 2026.12.16 v1";
@@ -23,8 +23,8 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   const title = COMPONENT;
   const tl = useLbdTaskLists(COMPONENT);
 
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: "dashtemplate" });
-  const navBar = jsx(LbdMenuBar, { nav, self: "dashtemplate" });
+  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.dt });
+  const navBar = jsx(LbdMenuBar, { nav, self: CID.dt });
   const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [

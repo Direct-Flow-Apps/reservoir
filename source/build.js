@@ -1,4 +1,4 @@
-// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the three dashboard files (dashboard-template.jsx, finance.jsx, workplace-culture.jsx), which are not versioned.
+// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the three dashboard files (dashboard-template.jsx, finance.jsx, hr.jsx), which are not versioned.
 // usage: node build.js <out dir> live|preview <bundle name, e.g. Reservoir-2026.12.02-v1> ["one line note of what changed"]
 // test builds the Sandbox bundle, always named Sinajee-Test.js: no version numbers, no version bumps, nothing in versions.json changes, and the live Reservoir bundle names are never used.
 // live sets PREVIEW_BYPASS_AUTH to false. preview leaves it true. The bundle name is written into APP_VERSION.
@@ -40,7 +40,7 @@ import { createRoot } from "react-dom/client";
 import Reservoir, * as CoreNS from "./sinajee-Core.jsx";
 ${COMPONENTS.map((c) => `import "./sinajee-${c}.jsx";`).join("\n")}
 import "./dashboard-template.jsx";
-import "./workplace-culture.jsx";
+import "./hr.jsx";
 window.__rxPortal = (t, e, n) => createPortal(t, e, n);
 // What the separately loaded component files (Finance and the others to come) read from: the core and React, as already loaded.
 window.__rsvHost = { core: CoreNS, react: React };

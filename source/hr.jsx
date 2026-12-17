@@ -1,9 +1,9 @@
-// workplace-culture
+// hr
 // Workplace Culture dashboard: its own file. It reads only two things: the core (Core, through the import below and the RSV registry it is mounted from) and the Workplace Culture section of little-black-dress.css. It holds no styles of its own and reads no other dashboard, so a change here or to another dashboard cannot reach across.
 // It holds the dashboard and the Team Profiles pane that opens in its right hand column. The tiles that open the older Workplace Culture screens go back to the core.
 
 import { useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, ANNUAL_LEAVE_LOADING, C, CARD_TEXT, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RSV, RXD, RXD_GAP, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, LbdMenuBar, LbdTopBar, iconLibrary, jsx, jsxs, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO } from "./sinajee-Core.jsx";
+import { CID, ANNUAL_LEAVE_DAYS_PER_YEAR, ANNUAL_LEAVE_LOADING, C, CARD_TEXT, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ROW_LABEL, RSV, RXD, RXD_GAP, TILE, TYPE, WEIGHT, ageFrom, fmtDMY, fmtMoney, LbdMenuBar, LbdTopBar, iconLibrary, jsx, jsxs, normName, parseISO, preferredFull, probationEnd, profileApi, rowOf, shortFundName, tenureParts, todayISO } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Workplace Culture 2026.12.16 v1";
@@ -90,7 +90,7 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
   const [focus, setFocus] = useState("today");
   const [modal, setModal] = useState(null);
   const sample = (label) => setModal({ title: label, body: jsx("p", { className: "note", children: "Module preview. Connect your intranet data to populate this view." }) });
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: "culture" });
+  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.hr });
   const modalEl = modal ? jsx("div", { className: "modalback", onClick: () => setModal(null), children: jsxs("div", { className: "modal", role: "dialog", "aria-label": modal.title, onClick: (e) => e.stopPropagation(), children: [jsx("button", { type: "button", className: "modalclose", "aria-label": "Close", onClick: () => setModal(null), children: "×" }), jsx("h2", { children: modal.title }), modal.body] }) }) : null;
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
   const CULT_TILES = [["home", "Dashboard", I_Dash, false, true], ["staff", "Team Profiles", I_Users], ["performance", "Performance", I_Handshake, true], ["teamcontracts", "Onboarding", I_UserPlus], ["offboarding", "Offboarding", I_UserMinus, true], ["policyadmin", "Policies", I_FileText]];
@@ -197,11 +197,11 @@ function WorkplaceCultureDashboard({ nav, bell, onAvatar, counts, onTile, profil
       jsx("div", { className: "xprofbody xprofgap", children: profWho ? profTabs[profTab][1] : null })
     ] })
   ] });
-  return jsxs("div", { className: "sx wc", style: { "--accent": "var(--wc-accent)" }, children: [
-    jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "var(--wc-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }),
+  return jsxs("div", { className: "sx hr", style: { "--accent": "var(--hr-accent)" }, children: [
+    jsx("svg", { "aria-hidden": "true", width: 0, height: 0, style: { position: "absolute", overflow: "hidden", color: "var(--hr-accent)" }, dangerouslySetInnerHTML: { __html: `<defs>${SX_RIBBON}</defs>` } }),
     jsxs("div", { className: "sx-shell", children: [header, jsxs("main", { children: [
       jsxs("div", { className: "desktop-main", children: [
-        jsx(LbdMenuBar, { nav, self: "culture" }),
+        jsx(LbdMenuBar, { nav, self: CID.hr }),
         jsxs("div", { className: "column", children: [welcome, jsx("section", { className: "shortcuts", "aria-label": "Workplace Culture", children: CULT_TILES.map(cultTile) })] }),
         quick,
         jsxs("div", { className: "column xf", children: [tasks, updates] }),
