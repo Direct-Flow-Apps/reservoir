@@ -90,7 +90,6 @@ function PolicyLibrary({ kind }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const [over, setOver] = useState(false);
   const list = (all || []).filter((p) => (p.kind === "handbook") === isHb).sort((a, b) => a.title.localeCompare(b.title));
   const current = list.find((p) => p.id === editId);
   const toList = () => setView("list");
@@ -167,20 +166,19 @@ function PolicyLibrary({ kind }) {
     setBusy(false);
   };
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
-  const sub = (k, I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop " + k, children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
+  const sub = (I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
   const head = jsx("section", { className: "rc-head surface", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
-  const note = msg ? jsx("p", { className: "xover xpolmsg", children: msg }) : null;
+  const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
-  const listCard = jsxs("div", { className: "xpcard policy-library-card", children: [sub("policy-library-sub", I_FileText, isHb ? "Handbook Library" : "Policy Library", tool(I_Plus, `Add ${noun}`, () => openEdit(null))),
-    ...(all === null ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { className: "none", children: "Loading" }) }) }) }, "ld")]
-      : list.length === 0 ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { className: "none", children: isHb ? "No documents yet" : "No policies yet" }) }) }) }, "none")]
-      : list.map((p) => jsx("div", { className: "xprw policy-row", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
-        jsxs("div", { children: [jsx("span", { className: "policy-name", children: properCase(p.title) }), jsx("small", { className: "policy-detail", children: `${p.hasFile === false ? "No PDF" : `v${p.version || 1}`}, updated ${policyDotDate(p.updated)}` })] }),
-        tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] }) }, p.id)))] });
+  const listCard = jsxs("div", { className: "xpcard", children: [sub(I_FileText, isHb ? "Handbook Library" : "Policy Library", jsx("span", { className: "xph", children: tool(I_Plus, `Add ${noun}`, () => openEdit(null)) })),
+    ...(all === null ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { children: "Loading" }) }) }) }, "ld")] : list.length === 0 ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { className: "none", children: isHb ? "No documents yet" : "No policies yet" }) }) }) }, "none")] : list.map((p) => jsxs("div", { className: "xprw", children: [
+      jsx("div", { className: "xcl", style: { flexGrow: 2 }, children: jsxs("div", { children: [jsx("small", { children: noun }), jsx("span", { children: properCase(p.title) })] }) }),
+      jsx("div", { className: "xcl", style: { flexGrow: 0.7 }, children: jsxs("div", { children: [jsx("small", { children: "Version" }), jsx("span", { className: p.hasFile === false ? "none" : "", children: p.hasFile === false ? "No PDF" : `v${p.version || 1}` })] }) }),
+      jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [jsxs("div", { children: [jsx("small", { children: "Updated" }), jsx("span", { children: policyDotDate(p.updated) })] }), tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)))] });
   const editCards = [
-    jsxs("div", { className: "xpcard policy-title-card", children: [sub("policy-title-sub", I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
-    jsxs("div", { className: "xpcard policy-file-card", children: [sub("policy-file-sub", I_Upload, `${noun} File`), jsx("div", { className: "xprw xpolfile" + (over ? " over" : ""), "data-testid": "policy-drop", onDragOver: (ev) => { ev.preventDefault(); if (!over) setOver(true); }, onDragLeave: () => setOver(false), onDrop: (ev) => { ev.preventDefault(); setOver(false); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+    jsxs("div", { className: "xpcard", children: [sub(I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
+    jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
       jsxs("div", { children: [jsx("small", { children: "Drag and drop a Word or PDF file here" }), jsx("span", { children: fileName }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }),
       jsxs("span", { className: "xhb", children: [file ? tool(I_X, `Remove selected ${lower} file`, () => setFile(null)) : current && current.hasFile !== false ? tool(I_Eye, `View ${lower} file`, openFile) : null, tool(I_Upload, file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, () => pickFile(takeFile, POLICY_ACCEPT))] })] }) })] }, "f"),
     jsxs("div", { className: "xrow", children: [

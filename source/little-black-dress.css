@@ -1142,9 +1142,6 @@
 .sx.sx:where(.cul) .xtasklist{margin-top:0}
 .sx.sx:where(.cul) .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
 .sx.sx:where(.cul) .xplus svg{width:14px;height:14px}
-.sx.sx:where(.cul) .xh3>.xplus{margin-left:auto}
-.sx.sx:where(.cul) .xpolfile.over{outline:1px dashed var(--accent);outline-offset:-1px}
-.sx.sx:where(.cul) .xpolmsg{margin:0 0 12px;font-size:var(--lbd-text-small)}
 .sx.sx:where(.cul) .xdnm{display:flex;align-items:center}
 .sx.sx:where(.cul) .xdby{flex:none;margin:0 5px 0 0 !important;color:var(--muted);white-space:nowrap}
 .sx.sx:where(.cul) .xover{color:var(--lbd-critical-red) !important}
@@ -1272,6 +1269,7 @@
 .sx.sx:where(.cul) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx.sx:where(.cul) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.cul) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
+.sx.sx:where(.cul) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
 .sx.sx:where(.cul) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
 .sx.sx:where(.cul) .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .sx.sx:where(.cul) .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
@@ -1282,14 +1280,28 @@
 .sx.sx:where(.cul) .xpickmenu>button{background:none;border:0;text-align:left;font:inherit;font-size:var(--lbd-text-body);color:var(--muted);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .sx.sx:where(.cul) .xpickmenu>button:hover{background:#ffffff14}
 .sx.sx:where(.cul) .xpickmenu>button.on{color:var(--accent)}
+.sx.sx:where(.cul) .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:6px clamp(12px,1.65vw,23px) 0}
+.sx.sx:where(.cul) .xproftabs{flex:none;display:flex;justify-content:space-between;gap:2px;padding:0 clamp(12px,1.65vw,23px);border-bottom:1px solid #ffffff1a}
+.sx.sx:where(.cul) .xproftabs button{flex:1 1 auto;white-space:nowrap;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:14px 4px 12px;font:inherit;font-size:var(--lbd-text-tiny);font-weight:400;color:var(--muted);cursor:pointer}
+.sx.sx:where(.cul) .xproftabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+.sx.sx:where(.cul) .xprofbody{padding-top:14px;padding-bottom:14px}
 .sx.sx:where(.cul) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
+.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:10px 0;min-height:54px;box-sizing:border-box;align-items:center}
+.sx.sx:where(.cul) .xprw:first-child{border-top:0}
+.sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
+.sx.sx:where(.cul) .xprw.xprate>span{font-size:var(--lbd-text-body);line-height:1.2;color:var(--ink)}
+.sx.sx:where(.cul) .xprw.xprate>span:last-child{text-align:right}
+.sx.sx:where(.cul) .xprw.xpair>.xgrp{display:flex;gap:14px;min-width:0}
 .sx.sx:where(.cul) .xgrp>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
+.sx.sx:where(.cul) .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-basis:0;flex-shrink:1}
 .sx.sx:where(.cul) .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
 .sx.sx:where(.cul) .xcl small{font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx:where(.cul) .xcl span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
 .sx.sx:where(.cul) .xcl span.none{color:var(--muted)}
 .sx.sx:where(.cul) .xpsubtop{margin:var(--lbd-sub-top,12px) 0 var(--lbd-sub-under,10px)}
 .sx.sx:where(.cul) .xpsub{margin:12px 0 4px;border-top:1px solid #ffffff1a;padding-top:14px}
+.sx.sx:where(.cul) .xprw.xpflip{display:block}
 .sx.sx:where(.cul) .xten{display:flex;flex-direction:column;gap:8px;width:100%}
 .sx.sx:where(.cul) .xten>small{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.2}
 .sx.sx:where(.cul) .xten>span{font-size:var(--lbd-text-body);color:var(--muted)}
