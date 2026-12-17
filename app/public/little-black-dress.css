@@ -190,6 +190,7 @@
    Left component 2: FUNCTION TILES (the six tiles under the dashboard header: three across, two rows)
    Every dashboard has the same six tile grid, the same size. Only the accent colour (icon, selected
    tile border and tint) comes from the component's own section.
+   Rule: every dashboard always draws exactly six function tiles. A tile with nothing on it is a blank tile, never removed, so the grid never shifts.
    Gap between tiles is --lbd-tile-gap. Selected tile is the one with the class "on".
    ------------------------------------------------------------------------------------------------ */
 :root {
