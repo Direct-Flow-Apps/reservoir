@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.18-v10
+// sinajee-Core-2026.12.18-v11
+// log sinajee-Core-2026.12.18-v11: Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style
 // log sinajee-Core-2026.12.18-v10: Dashboard Template is its own file with its own version, removed from the core
 // log sinajee-Core-2026.12.18-v9: one global right column header, one global row style, Policies and Handbook column titles
 // log sinajee-Core-2026.12.18-v8: test only
@@ -8816,16 +8817,16 @@ export function LbdUpdates({ name, version, mkey }) {
     jsx("section", { className: "surface lbd-rhead", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
     jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version Status", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status", behind ? jsxs(Fragment, { children: [jsx("span", { className: "lbd-upd-now", role: "status", children: "Update Now" }), jsx("button", { type: "button", className: "xplus", "aria-label": "Update Now", onClick: go, children: sxIcon("download") })] }) : null] }),
-      jsxs("div", { className: "rc-rows", children: [
-        jsxs("div", { className: "rc-row lbd-upd-row", children: [
+      jsxs("div", { className: "lbd-rows", children: [
+        jsxs("div", { className: "lbd-row", children: [
           jsx("span", { className: waiting ? "xdt wait" : "xdt ok", "aria-hidden": "true" }),
-          jsx("span", { children: fileShown }),
+          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: fileShown }) }),
           jsx("span", { className: waiting ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: waiting ? "Update Available" : "Up To Date" }),
           waiting ? null : jsx("span", { className: "xplus ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
         ] }),
-        jsxs("div", { className: "rc-row lbd-upd-row", children: [
+        jsxs("div", { className: "lbd-row", children: [
           jsx("span", { className: upd.core ? "xdt wait" : "xdt ok", "aria-hidden": "true" }),
-          jsx("span", { children: coreShown }),
+          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: coreShown }) }),
           jsx("span", { className: upd.core ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: upd.core ? "Update Available" : "Up To Date" }),
           upd.core ? null : jsx("span", { className: "xplus ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
         ] })
@@ -8833,9 +8834,8 @@ export function LbdUpdates({ name, version, mkey }) {
     ] }, "ub"),
     jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version History", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version History"] }),
-      jsx("div", { className: "rc-rows", children: (hist.length ? hist : [{ v: mm ? `${mm[1]}.${mm[2]}.${mm[3]} v${mm[4]}` : String(version || ""), line: "" }]).map((h) => jsxs("div", { className: "rc-row lbd-upd-row", children: [
-        jsx("span", { children: fmtV(h.v) }),
-        jsx("span", { className: "lbd-upd-text", children: h.line || "" })
+      jsx("div", { className: "lbd-rows", children: (hist.length ? hist : [{ v: mm ? `${mm[1]}.${mm[2]}.${mm[3]} v${mm[4]}` : String(version || ""), line: "" }]).map((h) => jsxs("div", { className: "lbd-row", children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: fmtV(h.v) }), h.line ? jsx("span", { children: h.line }) : null] })
       ] }, h.v)) })
     ] }, "uhist")
   ] });

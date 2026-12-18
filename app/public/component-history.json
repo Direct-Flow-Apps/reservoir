@@ -31,6 +31,10 @@
  ],
  "culture": [
   {
+   "v": "2026.12.18 v9",
+   "line": "Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style"
+  },
+  {
    "v": "2026.12.18 v8",
    "line": "one global right column header, one global row style, Policies and Handbook column titles"
   },

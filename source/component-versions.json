@@ -34,9 +34,13 @@
   ]
  },
  "culture": {
-  "hash": "784c5925f78f22f0548c3a4f330eeff541d1e7ae4803c8ad9bfe3914f7a2864d",
-  "file": "WorkplaceCulture-2026.12.18-v8.js",
+  "hash": "c388b3f0a7d4481cd5c60a7c55ea9f5a6eb89cfa364dd52e28a66e6087073d9a",
+  "file": "WorkplaceCulture-2026.12.18-v9.js",
   "history": [
+   {
+    "v": "2026.12.18 v9",
+    "line": "Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style"
+   },
    {
     "v": "2026.12.18 v8",
     "line": "one global right column header, one global row style, Policies and Handbook column titles"
