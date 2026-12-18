@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v2
+// sinajee-Core-2026.12.19-v3
+// log sinajee-Core-2026.12.19-v3: Version History rows with deployed time and changes list
 // log sinajee-Core-2026.12.19-v2: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
 // log sinajee-Core-2026.12.19-v1: Dashboard Template sheet wired in, HR removed, screen background full height
 // log sinajee-Core-2026.12.18-v12: Menu bar icons all named once in the core menu bar code, none in any style sheet
@@ -8744,7 +8745,7 @@ function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
 
-// SECTION 3, COMPONENT UPDATES: the right hand column a dashboard opens from its Updates quick link. A header card named after the component, then two cards: Version Status (the version name and a status tile, up to date or update waiting with the Update Now button) and Version History (every version of the component, newest first, with the one line note of what changed). Built once here; each dashboard only says what its component is called, which version it is running and its key in the component list (a component inside the core has no key and is always current).
+// SECTION 3, COMPONENT UPDATES: the right hand column a dashboard opens from its Updates quick link. A header card named after the component, then two cards: Version Status (the version name and a status tile, up to date or update waiting with the Update Now button) and Version History (every version of the component, newest first, one line each: the file name and version on the left, when it was deployed on the right with a chevron; the chevron opens that version at the top with a dot point list of what changed under it). Built once here; each dashboard only says what its component is called, which version it is running and its key in the component list (a component inside the core has no key and is always current).
 // The one check that a component update is waiting, read by the badge on every dashboard's Updates quick link and by the Version Status card. It asks only for the small component list, every 30 seconds while the window is in front and as soon as it comes back to the front. An update is waiting when the list names a different file for this component than the one running, or when a core change is live whose develop note named this component as affected (the list carries "core", the bundle name, and "affects", the component keys). A component inside the core has no key and is always current. It never reloads anything.
 export function useLbdUpdateWaiting(mkey, version) {
   const st = useLbdUpdateState(mkey, version);
@@ -8795,6 +8796,12 @@ export function LbdUpdates({ name, version, mkey }) {
     return () => { live = false; };
   }, [mkey, version]);
   const sxIcon = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
+  const [openV, setOpenV] = useState(null);
+  const fileName = (() => { const x = /^(.*?)-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(String(mkey && loadedComponentFiles[mkey] || "")); return x ? x[1].replace(/([a-z])([A-Z])/g, "$1 $2") : String(name || ""); })();
+  // When a version was deployed, short: 19.12 09:17am (Melbourne time, 12 hour clock, am or pm in lowercase straight after the time). A version with no stored time shows only its date.
+  const fmtAt = (h) => { const t = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(h.at || "")); if (t) { const hr = Number(t[4]); return `${t[3]}.${t[2]} ${String(hr % 12 || 12).padStart(2, "0")}:${t[5]}${hr < 12 ? "am" : "pm"}`; } const d = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(String(h.v || "")); return d ? `${d[3]}.${d[2]}` : ""; };
+  // The note of what changed, as a dot point list: the build keeps it as one line, so it is cut at the commas and semicolons.
+  const bullets = (line) => String(line || "").split(/;\s+|,\s+(?=[A-Za-z])/).map((b) => b.trim()).filter(Boolean).map((b) => b.charAt(0).toUpperCase() + b.slice(1));
   const fmtV = (v) => { const x = /^(\d{4})\.(\d{2})\.(\d{2}) (v\d+)$/.exec(v); return x ? `${x[3]}.${x[2]}.${x[1]} ${x[4]}` : v; };
   const shown = mm ? `${mm[3]}.${mm[2]}.${mm[1]} v${mm[4]}` : String(version || "");
   const lfm = /^(.*?)-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(String(mkey && loadedComponentFiles[mkey] || ""));
@@ -8823,9 +8830,21 @@ export function LbdUpdates({ name, version, mkey }) {
     ] }, "ub"),
     jsxs("section", { className: "rc-body surface lbd-blank-card lbd-upd", "aria-label": "Version History", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version History"] }),
-      jsx("div", { className: "lbd-rows", children: (hist.length ? hist : [{ v: mm ? `${mm[1]}.${mm[2]}.${mm[3]} v${mm[4]}` : String(version || ""), line: "" }]).map((h) => jsxs("div", { className: "lbd-row", children: [
-        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: fmtV(h.v) }), h.line ? jsx("span", { children: h.line }) : null] })
-      ] }, h.v)) })
+      (() => {
+        const rows = hist.length ? hist : [{ v: mm ? `${mm[1]}.${mm[2]}.${mm[3]} v${mm[4]}` : String(version || ""), line: "" }];
+        const sel = rows.find((h) => h.v === openV);
+        const row = (h, open) => jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${fileName} ${fmtV(h.v)}`, onClick: () => setOpenV(open ? null : h.v), children: [
+          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `${fileName} ${fmtV(h.v)}` }) }),
+          jsx("span", { className: "lbd-row-note", children: fmtAt(h) }),
+          jsx(tlIcon("ChevronDown"), { className: "lbd-row-chev", strokeWidth: 1.4 })
+        ] }, h.v);
+        return sel
+          ? jsxs(Fragment, { children: [
+            jsx("div", { className: "lbd-rows lbd-hist-top", children: row(sel, true) }),
+            jsx("ul", { className: "lbd-hist-detail", children: bullets(sel.line).map((b, i) => jsx("li", { children: b }, i)) })
+          ] })
+          : jsx("div", { className: "lbd-rows", children: rows.map((h) => row(h, false)) });
+      })()
     ] }, "uhist")
   ] });
 }

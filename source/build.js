@@ -9,6 +9,8 @@ const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
 if (!out || !["live", "preview", "test"].includes(mode) || !(mode === "test" ? name === "Sinajee-Test" : /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || ""))) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN, or node build.js <out dir> test Sinajee-Test"); process.exit(1); }
 const crypto = require("crypto");
 const ALL = ["Core", "Weir", "Quality", "Support", "Operations", "WorkplaceCulture", "PersonalHome", "TaskList", "Business", "PayrollFinance", "TBC"];
+// The Melbourne date and time as YYYY-MM-DDTHH:MM, stored with each version so the Version History can show when it was deployed.
+const nowMelb = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ".");
 const splitHead = (text) => { const lines = text.split("\n"); let i = 1; while (i < lines.length && lines[i].startsWith("// log ")) i++; return { stamp: lines[0], log: lines.slice(1, i), body: lines.slice(i).join("\n") }; };
 const hashOf = (body) => crypto.createHash("sha256").update(body).digest("hex");
@@ -85,7 +87,7 @@ async function buildComponents() {
     let file, version;
     if (mode === "live") {
       let s = seen[c.key] || {};
-      if (s.hash !== h || !s.file) { const m = /-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/.exec(s.file || ""); s = { hash: h, file: `${c.name}-${today}-v${m && m[1] === today ? Number(m[2]) + 1 : 1}.js`, history: s.history || [] }; s.history.unshift({ v: s.file.replace(/^.*?-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/, "$1 v$2"), line: note || "" }); seen[c.key] = s; console.log("component up: " + s.file); }
+      if (s.hash !== h || !s.file) { const m = /-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/.exec(s.file || ""); s = { hash: h, file: `${c.name}-${today}-v${m && m[1] === today ? Number(m[2]) + 1 : 1}.js`, history: s.history || [] }; s.history.unshift({ v: s.file.replace(/^.*?-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/, "$1 v$2"), at: nowMelb(), line: note || "" }); seen[c.key] = s; console.log("component up: " + s.file); }
       file = s.file; version = `${c.label} ${file.replace(/^.*?-(\d{4}\.\d{2}\.\d{2})-v(\d+)\.js$/, "$1 v$2")}`;
     } else { file = `${c.name}-Test.js`; version = `${c.label} test`; }
     fs.writeFileSync(path.join(out, file), code.split("@@V@@").join(version));
