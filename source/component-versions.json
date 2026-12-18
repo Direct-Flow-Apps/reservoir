@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "da73f65e2c2ef3772d19084615e483a7a83d6b6f1e9be83afa9065333c0be3f5",
-  "file": "Finance-2026.12.18-v3.js",
+  "hash": "c9767ad933f46f18c527dbdf9973d9b0a976ab028742d7f4ca454de7367728bc",
+  "file": "Finance-2026.12.18-v4.js",
   "history": [
+   {
+    "v": "2026.12.18 v4",
+    "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
+   },
    {
     "v": "2026.12.18 v3",
     "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
@@ -22,9 +26,13 @@
   ]
  },
  "culture": {
-  "hash": "948d47c82b89a4f727645edfd7d4133cdff8740fd990cc90e8ea7a3948f8d495",
-  "file": "WorkplaceCulture-2026.12.18-v4.js",
+  "hash": "6c16c62fb8770cfaea345364a70292d1d56b6de008306eee2671e820cd25bf1c",
+  "file": "WorkplaceCulture-2026.12.18-v5.js",
   "history": [
+   {
+    "v": "2026.12.18 v5",
+    "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
+   },
    {
     "v": "2026.12.18 v4",
     "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"

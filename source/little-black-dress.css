@@ -245,6 +245,11 @@
 .sx.sx .quick-grid{display:grid;grid-template-columns:repeat(var(--lbd-ql-columns),minmax(0,1fr));gap:var(--lbd-ql-gap);align-content:start}
 .sx.sx .quick-grid .tile{aspect-ratio:var(--lbd-ql-tile-ratio);min-height:0;font-size:var(--lbd-ql-font);container-type:inline-size}
 .sx.sx .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio)}
+/* Quick link tile badge: the function tile badge scaled by the tile's own width (20px on a 142.7px function tile = 14%), so it stays in proportion whatever size the quick link tile is */
+.sx.sx .quick-grid .tile .count{right:5.6cqw;top:4.9cqw;min-width:14cqw;height:14cqw;padding:0 2.5cqw;border-radius:7cqw;font-size:8.4cqw;line-height:14cqw}
+/* The Updates badge on a quick link tile: DFP orange and blinking, on every dashboard */
+.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sx.sx .quick-grid .tile .count.upd{animation:none}}
 
 /* ##################################################################################################
    # SECTION: MIDDLE COMPONENTS (the middle column of a dashboard, global styles read by every        #
@@ -529,8 +534,15 @@
 .sx.sx.sx .lbd-updw>.lbd-upd:last-child{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .sx.sx.sx .lbd-updw>.lbd-upd:last-child .rc-rows{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .lbd-upd-text{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
-.sx .lbd-upd .xtile.ok svg{color:var(--lbd-chartreuse)}
-.sx .lbd-upd .xtile.update svg{color:var(--lbd-dfp-orange)}
+.sx .lbd-upd-text.ok{color:var(--lbd-chartreuse)}
+.sx .lbd-upd-text.wait{color:var(--lbd-dfp-orange)}
+.sx .lbd-upd-now{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
+.sx .lbd-upd .xh3 .xplus{margin-block:-4px}
+.sx .lbd-upd .xplus.ok{color:var(--lbd-chartreuse)}
+.sx .lbd-upd .xdt.ok{--rc:var(--lbd-chartreuse)}
+.sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
+@keyframes lbd-upd-blink{0%,100%{opacity:1}50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.sx .lbd-upd .xdt.wait{animation:none}}
 
 /* ##################################################################################################
    # SECTION: DASHBOARD TEMPLATE (only the Dashboard Template component reads from this section)      #
@@ -1255,7 +1267,7 @@
 .sx.sx:where(.dt,.cul) .xbr b,.sx:where(.fin) .xbr b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc)}
 .sx.sx:where(.dt,.cul) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xrt,.sx:where(.fin) .xrt{display:flex;align-items:center;gap:var(--mg)}
-.sx.sx:where(.dt,.cul) .xrt .xdt,.sx:where(.fin) .xrt .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
+.sx.sx:where(.dt,.cul) .xrt .xdt,.sx:where(.fin) .xrt .xdt,.sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
 .sx.sx:where(.dt,.cul) .xrt small,.sx:where(.fin) .xrt small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xrt b,.sx:where(.fin) .xrt b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc,var(--muted))}
 .sx.sx:where(.dt,.cul) .xag .xrt,.sx:where(.fin) .xag .xrt{flex:1}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, iconLibrary } from "./sinajee-Core.jsx";
 
-// Shown when hovering the dashboard header word. Changes only when this file is deployed.
+// Shown on the Updates panel. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Dashboard Template 2026.12.16 v1";
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
@@ -27,7 +27,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.dt });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.dt });
-  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { title: COMPONENT_VERSION, children: title }) })] });
+  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on && !updOn ? "tile on" : "tile", "aria-current": on && !updOn ? "page" : void 0, "aria-label": label, onClick: on ? () => setUpdOn(false) : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),

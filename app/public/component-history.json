@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.18 v4",
+   "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
+  },
+  {
    "v": "2026.12.18 v3",
    "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
   },
@@ -18,6 +22,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.18 v5",
+   "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
+  },
   {
    "v": "2026.12.18 v4",
    "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"

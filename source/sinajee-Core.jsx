@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.18-v4
+// sinajee-Core-2026.12.18-v5
+// log sinajee-Core-2026.12.18-v5: Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon
 // log sinajee-Core-2026.12.18-v4: Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed
 // log sinajee-Core-2026.12.18-v3: Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet
 // log sinajee-Core-2026.12.18-v2: Style sheet clean up: shared dashboard styles stored once, Finance and Workplace Culture phone styles removed, Finance accent from the style sheet
@@ -3756,12 +3757,15 @@ function IconLibraryScreen({ onBack }) {
 
 // A component built to its own JS file (Finance, and the others to come). It is fetched the first time its menu item is opened: the manifest (never cached) names the current file, the file registers its screen in RSV, and this draws it. The core holds no copy of the component.
 var componentLoads = {};
+// The file name each component was actually loaded from (set when its script is added), shown on the Updates panel so it is the real deployed file and not a guess.
+var loadedComponentFiles = {};
 function loadComponentFile(key) {
   if (!componentLoads[key]) {
     componentLoads[key] = fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("component list " + r.status); return r.json(); }).then((m) => new Promise((resolve, reject) => {
       if (!m[key]) return reject(new Error("no file named for " + key));
       const s = document.createElement("script");
       s.src = "/" + m[key];
+      loadedComponentFiles[key] = m[key];
       s.onload = resolve;
       s.onerror = () => reject(new Error("component file " + m[key] + " did not load"));
       document.body.appendChild(s);
@@ -8748,18 +8752,24 @@ function lbdMenuIconName(id) {
 // SECTION 3, COMPONENT UPDATES: the right hand column a dashboard opens from its Updates quick link. A header card named after the component, then two cards: Version Status (the version name and a status tile, up to date or update waiting with the Update Now button) and Version History (every version of the component, newest first, with the one line note of what changed). Built once here; each dashboard only says what its component is called, which version it is running and its key in the component list (a component inside the core has no key and is always current).
 // The one check that a component update is waiting, read by the badge on every dashboard's Updates quick link and by the Version Status card. It asks only for the small component list, every 30 seconds while the window is in front and as soon as it comes back to the front. An update is waiting when the list names a different file for this component than the one running, or when a core change is live whose develop note named this component as affected (the list carries "core", the bundle name, and "affects", the component keys). A component inside the core has no key and is always current. It never reloads anything.
 export function useLbdUpdateWaiting(mkey, version) {
-  const [waiting, setWaiting] = useState(false);
+  const st = useLbdUpdateState(mkey, version);
+  return st.file || (st.core && st.affected);
+}
+// The same check, split into its parts: file is a newer file for this component, core is a newer core bundle, affected is the list naming this component as needing that core. The Version Status card shows file and core on their own lines.
+function useLbdUpdateState(mkey, version) {
+  const [st, setSt] = useState({ file: false, core: false, affected: false });
   const mm = /(\d{4})\.(\d{2})\.(\d{2}) v(\d+)$/.exec(String(version || ""));
   useEffect(() => {
-    if (!mkey || !mm) return void 0;
     let live = true;
     const look = () => {
       if (document.visibilityState !== "visible") return;
       fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((m) => {
         if (!live || !m) return;
-        const newFile = !!m[mkey] && !String(m[mkey]).endsWith(`-${mm[1]}.${mm[2]}.${mm[3]}-v${mm[4]}.js`);
-        const newCore = !!m.core && m.core !== APP_VERSION && Array.isArray(m.affects) && m.affects.includes(mkey);
-        setWaiting(newFile || newCore);
+        setSt({
+          file: !!mkey && !!mm && !!m[mkey] && !String(m[mkey]).endsWith(`-${mm[1]}.${mm[2]}.${mm[3]}-v${mm[4]}.js`),
+          core: !!m.core && m.core !== APP_VERSION,
+          affected: !!mkey && Array.isArray(m.affects) && m.affects.includes(mkey)
+        });
       }).catch(() => {});
     };
     look();
@@ -8767,10 +8777,12 @@ export function useLbdUpdateWaiting(mkey, version) {
     document.addEventListener("visibilitychange", look);
     return () => { live = false; clearInterval(timer); document.removeEventListener("visibilitychange", look); };
   }, [mkey, version]);
-  return waiting;
+  return st;
 }
 export function LbdUpdates({ name, version, mkey }) {
-  const waiting = useLbdUpdateWaiting(mkey, version);
+  const upd = useLbdUpdateState(mkey, version);
+  const waiting = upd.file || (upd.core && upd.affected);
+  const behind = waiting || upd.core;
   const [hist, setHist] = useState([]);
   const mm = /(\d{4})\.(\d{2})\.(\d{2}) v(\d+)$/.exec(String(version || ""));
   useEffect(() => {
@@ -8782,18 +8794,29 @@ export function LbdUpdates({ name, version, mkey }) {
   const sxIcon = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
   const fmtV = (v) => { const x = /^(\d{4})\.(\d{2})\.(\d{2}) (v\d+)$/.exec(v); return x ? `${x[3]}.${x[2]}.${x[1]} ${x[4]}` : v; };
   const shown = mm ? `${mm[3]}.${mm[2]}.${mm[1]} v${mm[4]}` : String(version || "");
+  const lfm = /^(.*?)-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(String(mkey && loadedComponentFiles[mkey] || ""));
+  const fileShown = lfm ? `${lfm[1]} ${lfm[4]}.${lfm[3]}.${lfm[2]} v${lfm[5]}` : shown;
+  const cm = /^(.*?)-?(\d{4})\.(\d{2})\.(\d{2})-v(\d+)$/.exec(String(APP_VERSION || ""));
+  const coreShown = cm ? `Reservoir ${cm[4]}.${cm[3]}.${cm[2]} v${cm[5]}` : String(APP_VERSION || "");
   const go = () => { if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`); };
   return jsxs("div", { className: "dates xf xovw xovt lbd-updw", children: [
     jsx("section", { className: "rc-head surface", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
     jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version Status", children: [
-      jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status"] }),
-      jsx("div", { className: "rc-rows", children: jsxs("div", { className: "rc-row lbd-upd-row", children: [
-        jsx("span", { children: jsx("strong", { children: shown }) }),
-        jsx("span", { className: "lbd-upd-text", role: "status", children: waiting ? "Update Now" : "Up to date" }),
-        waiting
-          ? jsx("button", { type: "button", className: "xtile sm update", "aria-label": "Update Now", onClick: go, children: sxIcon("updates") })
-          : jsx("span", { className: "xtile sm ok", role: "img", "aria-label": "Up to date", children: sxIcon("Check") })
-      ] }) })
+      jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status", behind ? jsxs(Fragment, { children: [jsx("span", { className: "lbd-upd-now", role: "status", children: "Update Now" }), jsx("button", { type: "button", className: "xplus", "aria-label": "Update Now", onClick: go, children: sxIcon("download") })] }) : null] }),
+      jsxs("div", { className: "rc-rows", children: [
+        jsxs("div", { className: "rc-row lbd-upd-row", children: [
+          jsx("span", { className: waiting ? "xdt wait" : "xdt ok", "aria-hidden": "true" }),
+          jsx("span", { children: fileShown }),
+          jsx("span", { className: waiting ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: waiting ? "Update Available" : "Up To Date" }),
+          waiting ? null : jsx("span", { className: "xplus ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
+        ] }),
+        jsxs("div", { className: "rc-row lbd-upd-row", children: [
+          jsx("span", { className: upd.core ? "xdt wait" : "xdt ok", "aria-hidden": "true" }),
+          jsx("span", { children: coreShown }),
+          jsx("span", { className: upd.core ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: upd.core ? "Update Available" : "Up To Date" }),
+          upd.core ? null : jsx("span", { className: "xplus ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
+        ] })
+      ] })
     ] }, "ub"),
     jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version History", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version History"] }),
