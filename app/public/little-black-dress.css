@@ -137,6 +137,9 @@
   --lbd-bluebird: #4692E3;  /* Bluebird: the one blue, Business Support accent */
 }
 
+/* SCREEN BACKGROUND: the dark glow behind every dashboard screen (greys d9, d5, d1). A component puts the class lbd-screen-background on its outer wrapper and holds nothing else about the background. */
+.sx.lbd-screen-background{background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%)}
+
 /* ##################################################################################################
    # SECTION: MAP PIN (the one look for the map pin icon on every Little Black Dress screen)        #
    ################################################################################################## */

@@ -445,7 +445,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       dfield("Document Type", jsxs("select", { className: "xin", "aria-label": "Document Type", value: docSheet.type, onChange: (e) => setSheet({ type: e.target.value }), children: [jsx("option", { value: "", children: "Select Document Type" }), ...EXTRA_DOC_TYPES.map((t) => jsx("option", { value: t[0], children: t[1] }, t[0]))] })),
       docSheet.type === "other" ? dfield("Document Name", jsx("input", { className: "xin", value: docSheet.label, onChange: (e) => setSheet({ label: e.target.value }) })) : null,
       dfield("Document Date", jsx("input", { type: "date", className: "xin", value: docSheet.docDate, onChange: (e) => setSheet({ docDate: e.target.value }) }))].filter(Boolean), dlgTiles(!docSheet.type || docSheet.type === "other" && !docSheet.label.trim() ? () => {} : docSave, !docSheet.type || docSheet.type === "other" && !docSheet.label.trim()));
-  return jsxs("div", { className: "sx cul", children: [
+  return jsxs("div", { className: "sx cul lbd-screen-background", children: [
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [welcome, tiles, quick] }),

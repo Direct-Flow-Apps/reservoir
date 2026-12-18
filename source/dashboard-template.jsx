@@ -47,7 +47,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
     jsx("p", { children: "Find answers, submit a request or contact support." }),
     jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
   ] });
-  return jsxs("div", { className: "sx dt", children: [
+  return jsxs("div", { className: "sx dt lbd-screen-background", children: [
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [welcome, tiles, quick] }),

@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "d27ad0613f5b826ee3546c110c35e04feb8ada9bbfae683758d81d559be9701a",
-  "file": "Finance-2026.12.18-v6.js",
+  "hash": "e623fd5b959459da7a69c03d65fa5fee6ad0f07f32365cd41eefe9cc4ca906b7",
+  "file": "Finance-2026.12.18-v7.js",
   "history": [
+   {
+    "v": "2026.12.18 v7",
+    "line": "Screen background is one style, the three dashboards point to it"
+   },
    {
     "v": "2026.12.18 v6",
     "line": "one global right column header, one global row style, Policies and Handbook column titles"
@@ -34,9 +38,13 @@
   ]
  },
  "culture": {
-  "hash": "c388b3f0a7d4481cd5c60a7c55ea9f5a6eb89cfa364dd52e28a66e6087073d9a",
-  "file": "WorkplaceCulture-2026.12.18-v9.js",
+  "hash": "04ea884a0d565b4e14962d5ebe55639098400f6230ce917574c8c7b4844ffd15",
+  "file": "WorkplaceCulture-2026.12.18-v10.js",
   "history": [
+   {
+    "v": "2026.12.18 v10",
+    "line": "Screen background is one style, the three dashboards point to it"
+   },
    {
     "v": "2026.12.18 v9",
     "line": "Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style"
@@ -72,9 +80,13 @@
   ]
  },
  "template": {
-  "hash": "3b2e2d0409bb6e00c88a0725e6af7bf07142621f50fc79345f34df1d314ef95a",
-  "file": "DashboardTemplate-2026.12.18-v1.js",
+  "hash": "987bf8fb4714854d038ed3f3bb12087d21e997cf16cc11c645e1dabe0f6aa861",
+  "file": "DashboardTemplate-2026.12.18-v2.js",
   "history": [
+   {
+    "v": "2026.12.18 v2",
+    "line": "Screen background is one style, the three dashboards point to it"
+   },
    {
     "v": "2026.12.18 v1",
     "line": "Dashboard Template is its own file with its own version, removed from the core"

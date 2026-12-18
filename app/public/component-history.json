@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.18 v7",
+   "line": "Screen background is one style, the three dashboards point to it"
+  },
+  {
    "v": "2026.12.18 v6",
    "line": "one global right column header, one global row style, Policies and Handbook column titles"
   },
@@ -30,6 +34,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.18 v10",
+   "line": "Screen background is one style, the three dashboards point to it"
+  },
   {
    "v": "2026.12.18 v9",
    "line": "Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style"
@@ -64,6 +72,10 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.18 v2",
+   "line": "Screen background is one style, the three dashboards point to it"
+  },
   {
    "v": "2026.12.18 v1",
    "line": "Dashboard Template is its own file with its own version, removed from the core"

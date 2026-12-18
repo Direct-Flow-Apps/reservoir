@@ -668,7 +668,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     accCard,
     jsxs("div", { className: "xovg", children: [expCard, supCard, recCard, billCard] })
   ] });
-  return jsxs("div", { className: "sx fin", children: [
+  return jsxs("div", { className: "sx fin lbd-screen-background", children: [
     jsxs("div", { className: "sx-shell", children: [header, jsxs("main", { children: [
       jsxs("div", { className: "desktop-main", children: [
         jsx(LbdMenuBar, { nav, self: CID.finance }),
