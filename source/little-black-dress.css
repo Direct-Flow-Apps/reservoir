@@ -415,11 +415,15 @@
   --lbd-menu-icon-operations: cogs;
   --lbd-menu-icon-business: briefcase;
   --lbd-menu-icon-quality: checklist;
+  /* Menu bar look, held here so it never depends on a dashboard */
+  --lbd-menu-line: var(--lbd-grey-d10);
+  --lbd-menu-curve: 15px;
+  --lbd-menu-shadow: 0 7px 15px #0005;
 }
 
 .sx .lbd-menubar{position:relative;margin:0 0 19px;align-self:start}
 .sx .lbd-menubar.narrow{width:calc((100% - 30px)*.4);margin-bottom:34px}
-.sx.sx .lbd-menubar-card{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:55px;padding:7px 10px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
+.sx.sx .lbd-menubar-card{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:55px;padding:7px 10px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));color:var(--lbd-eggshell);border:1px solid var(--lbd-menu-line);border-radius:var(--lbd-menu-curve);box-shadow:var(--lbd-menu-shadow)}
 .sx.sx .lbd-menubar-card button{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;border-radius:12px;padding:8px 0}
 .sx.sx .lbd-menubar-card .sx-icon{width:26px;height:26px}
 .sx.sx .lbd-menubar-card button:not(.selected):hover{background:var(--lbd-grey-d8)}
