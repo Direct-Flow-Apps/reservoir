@@ -54,6 +54,9 @@
 
   /* Spacing between cards and between tiles */
   --lbd-card-gap: 15px;
+  /* Card: left and right padding on every card, and the bottom gap. The top is only ever the main header top gap or the subheader's own top gap. */
+  --lbd-card-x: clamp(12px,1.65vw,23px);
+  --lbd-card-bottom: var(--lbd-main-bottom);
   --lbd-tile-gap: 8px;
 
   /* Checkbox: the 500 ms done pause is a script setting (CHECK_HOLD_MS), not a style. */
@@ -335,8 +338,8 @@
    Padding, header and gaps come from the core rules above; these classes only add the sides and the rows.
    What goes in the rows, and what a row does when pressed, belongs to the component, not to this file.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx .rc-head,.sx.sx .rc-body,.sx.sx .rc-help{padding-left:clamp(12px,1.65vw,23px);padding-right:clamp(12px,1.65vw,23px);min-width:0}
-.sx.sx.sx .rc-head.surface{display:flex;align-items:center;align-self:start;height:auto;min-height:56px;padding-top:14px;padding-bottom:14px}
+.sx.sx .rc-head,.sx.sx .rc-body,.sx.sx .rc-help{min-width:0}
+.sx.sx.sx .rc-head.surface{display:flex;align-items:center;align-self:start;height:auto;min-height:56px}
 .sx.sx .rc-head>.card-heading{width:100%;margin:0}
 .sx.sx .rc-link{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
 .sx.sx .rc-link .sx-icon{width:13px;height:13px}
@@ -433,7 +436,6 @@
    Values: --lbd-main-font, --lbd-main-icon, --lbd-main-top, --lbd-main-under, --lbd-main-bottom
    ------------------------------------------------------------------------------------------------ */
 .sx h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
-.sx .tasks,.sx .dates,.sx .updates,.sx .quick-links,.sx .resources,.sx .supportpanel{padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
 .sx .card-heading,.sx .heading-label{display:flex;align-items:center;gap:9px}
 .sx .card-heading{justify-content:space-between;margin-bottom:var(--lbd-main-under)}
 .sx .heading-label>.sx-icon{color:var(--accent);width:var(--lbd-main-icon);height:var(--lbd-main-icon)}
@@ -453,8 +455,8 @@
    --lbd-main-bottom (15). A main header card also gets --lbd-main-top (15) at the top. A subheader
    card gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
-.sx .surface:has(>.card-heading){padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
-.sx .surface:has(>.xh3:first-child){padding-bottom:var(--lbd-main-bottom)}
+.sx .surface:where(:not(.welcome,.xdlgbox,.xhead,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
+.sx .surface:where(:not(.welcome,.xdlgbox,.xhead,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
 
 /* =====================================================================================
    FORM PARTS (core: text field, date picker, tick box, lock switch; one definition each, read by every dashboard)
@@ -572,7 +574,6 @@
 /* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
 .sx.sx:where(.dt) .desktop-main>.surface,.sx.sx:where(.dt) .desktop-main>.column>.surface{height:100%}
 .sx.sx:where(.dt) .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
-.sx.sx:where(.dt) .tasks,.sx.sx:where(.dt) .dates,.sx.sx:where(.dt) .updates,.sx.sx:where(.dt) .quick-links,.sx.sx:where(.dt) .resources,.sx.sx:where(.dt) .supportpanel{padding-left:clamp(12px,1.65vw,23px);padding-right:clamp(12px,1.65vw,23px);min-width:0}
 .sx.sx:where(.dt) .light .heading-label>.sx-icon{color:var(--dark-text)}
 .sx.sx:where(.dt) .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
 .sx.sx:where(.dt) .light .text-action{color:var(--accent)}
@@ -672,8 +673,6 @@
 .sx.sx:where(.dt) .xrfile{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--lbd-row-divider);font-size:var(--lbd-text-body)}
 .sx.sx:where(.dt) .xrfile .xt{flex:1;min-width:0}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
-.sx.sx:where(.dt) .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px var(--lbd-sub-bottom)}
-.sx.sx:where(.dt) .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
 .sx.sx:where(.dt) .xtb small,.sx.sx:where(.dt) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
 .sx.sx:where(.dt){--mg:8px}
 .sx.sx:where(.dt) .xrow.done .xt,.sx.sx:where(.dt) .xrow.done .xname small,.sx.sx:where(.dt) .xrow.done .xamt{color:var(--muted)}
@@ -707,11 +706,8 @@
 .sx.sx:where(.dt) .task-item+.task-item{border-top:var(--lbd-tf-row-line)}
 .sx.sx:where(.dt) .task-item .sx-icon{margin-left:auto;width:var(--lbd-tf-chevron);height:var(--lbd-tf-chevron)}
 .sx.sx:where(.dt) .task-num{min-width:var(--lbd-tf-number-width);text-align:center;color:var(--muted);flex:none}
-.sx.sx:where(.dt) .tasks,.sx.sx:where(.dt) .dates,.sx.sx:where(.dt) .updates,.sx.sx:where(.dt) .quick-links,.sx.sx:where(.dt) .resources,.sx.sx:where(.dt) .supportpanel{padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
 .sx.sx:where(.dt) .card-heading,.sx.sx:where(.dt) .heading-label{display:flex;align-items:center;gap:9px}
 .sx.sx:where(.dt) .xh3{margin:var(--lbd-sub-top) 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:var(--lbd-snowball)}
-.sx.sx:where(.dt) .surface:has(>.card-heading){padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
-.sx.sx:where(.dt) .surface:has(>.xh3:first-child){padding-bottom:var(--lbd-main-bottom)}
 /* Ring progress for the template: no tasks, so the ring is empty. Sits after the mirror so the mirror does not override it. */
 .sx.sx:where(.dt) .task-ring{background:conic-gradient(var(--accent) 0 0%,var(--lbd-grey-d13) 0)}
 
@@ -890,8 +886,8 @@
 /* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
 .sx.sx:where(.cul) .desktop-main>.surface,.sx.sx:where(.cul) .desktop-main>.column>.surface{height:100%}
 .sx.sx:where(.cul) .desktop-main>.rc-body.xprofcard{grid-area:2/3/4/4;display:flex;flex-direction:column;padding:0;min-height:0;max-height:none;overflow:hidden;contain:size}
+.sx.sx:where(.cul) .desktop-main>.rc-body.xplist{grid-area:2/3/4/4;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:thin;contain:size}
 .sx.sx:where(.cul) .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
-.sx.sx:where(.cul) .tasks,.sx.sx:where(.cul) .dates,.sx.sx:where(.cul) .updates,.sx.sx:where(.cul) .quick-links,.sx.sx:where(.cul) .resources,.sx.sx:where(.cul) .supportpanel{padding-left:clamp(12px,1.65vw,23px);padding-right:clamp(12px,1.65vw,23px);min-width:0}
 .sx.sx:where(.cul) .light .heading-label>.sx-icon{color:var(--dark-text)}
 .sx.sx:where(.cul) .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
 .sx.sx:where(.cul) .light .text-action{color:var(--accent)}
@@ -1005,8 +1001,6 @@
 .sx.sx:where(.cul) .xrfile{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--lbd-row-divider);font-size:var(--lbd-text-body)}
 .sx.sx:where(.cul) .xrfile .xt{flex:1;min-width:0}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
-.sx.sx:where(.cul) .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:var(--lbd-sub-top) 14px var(--lbd-sub-bottom)}
-.sx.sx:where(.cul) .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
 .sx.sx:where(.cul) .xtb small,.sx.sx:where(.cul) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
 .sx.sx:where(.cul){--mg:8px}
 .sx.sx:where(.cul) .xrow.done .xt,.sx.sx:where(.cul) .xrow.done .xname small,.sx.sx:where(.cul) .xrow.done .xamt{color:var(--muted)}
@@ -1048,11 +1042,8 @@
 .sx.sx:where(.cul) .task-item+.task-item{border-top:var(--lbd-tf-row-line)}
 .sx.sx:where(.cul) .task-item .sx-icon{margin-left:auto;width:var(--lbd-tf-chevron);height:var(--lbd-tf-chevron)}
 .sx.sx:where(.cul) .task-num{min-width:var(--lbd-tf-number-width);text-align:center;color:var(--muted);flex:none}
-.sx.sx:where(.cul) .tasks,.sx.sx:where(.cul) .dates,.sx.sx:where(.cul) .updates,.sx.sx:where(.cul) .quick-links,.sx.sx:where(.cul) .resources,.sx.sx:where(.cul) .supportpanel{padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
 .sx.sx:where(.cul) .card-heading,.sx.sx:where(.cul) .heading-label{display:flex;align-items:center;gap:9px}
 .sx.sx:where(.cul) .xh3{margin:var(--lbd-sub-top) 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:var(--lbd-snowball)}
-.sx.sx:where(.cul) .surface:has(>.card-heading){padding-top:var(--lbd-main-top);padding-bottom:var(--lbd-main-bottom)}
-.sx.sx:where(.cul) .surface:has(>.xh3:first-child){padding-bottom:var(--lbd-main-bottom)}
 /* Ring progress for Workplace Culture: no tasks yet, so the ring is empty. Sits after the mirror so the mirror does not override it. */
 .sx.sx:where(.cul) .task-ring{background:conic-gradient(var(--accent) 0 0%,var(--lbd-grey-d13) 0)}
 
@@ -1081,8 +1072,6 @@
 @media (min-width:701px){
 .sx:where(.fin) .shortcuts .tile{min-height:0;overflow:hidden}
 }
-.sx:where(.fin) .tasks,.sx:where(.fin) .dates,.sx:where(.fin) .updates{padding:14px clamp(12px,1.65vw,23px);min-width:0}
-.sx:where(.fin) .quick-links,.sx:where(.fin) .resources{padding-left:clamp(12px,1.65vw,23px);padding-right:clamp(12px,1.65vw,23px);min-width:0}
 .sx:where(.fin) .card-heading,.sx:where(.fin) .heading-label{display:flex;align-items:center;gap:9px}
 .sx:where(.fin) .payroll-tile-value.xtoday{color:var(--accent)}
 .sx:where(.fin) .xtedit .xin,.sx:where(.fin) .xtedit input,.sx:where(.fin) .xtedit textarea,.sx:where(.fin) .xtedit select{font-size:var(--lbd-text-small) !important;height:32px;min-height:32px;padding:0 10px}
@@ -1105,8 +1094,7 @@
 .sx:where(.fin) .payroll-tile-value{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
 .sx:where(.fin) .payroll-tiles{flex:none}
 .sx:where(.fin) .xrc .xrstl.bad,.sx:where(.fin) .xrc .xrbad{color:var(--lbd-critical-red)}
-.sx:where(.fin) .xoc{display:flex;flex-direction:column;min-width:0;min-height:0;padding:0 14px var(--lbd-sub-bottom)}
-.sx:where(.fin) .xpay{padding-top:var(--lbd-sub-top);padding-bottom:var(--lbd-sub-bottom)}
+.sx:where(.fin) .xoc{display:flex;flex-direction:column;min-width:0;min-height:0}
 .sx:where(.fin) .xtb small,.sx:where(.fin) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
 .sx:where(.fin){--mg:8px}
 .sx:where(.fin) .xagb i.xnone{background:#ffffff1f}
@@ -1201,7 +1189,6 @@
 .sx.sx:where(.dt,.cul) .xempty,.sx:where(.fin) .xempty{flex:1;display:grid;place-items:center;text-align:center;padding:14px 16px;color:var(--accent);font-size:var(--lbd-esm-font);font-weight:400}
 .sx.sx:where(.dt,.cul) .xrw,.sx:where(.fin) .xrw{border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt,.cul) .xovw,.sx:where(.fin) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
-.sx.sx:where(.dt,.cul) .xovh,.sx:where(.fin) .xovh{padding:14px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt,.cul) .xovh .card-heading,.sx:where(.fin) .xovh .card-heading{margin:0}
 .sx.sx:where(.dt,.cul) .desktop-main:not(.xopen)>.xovw.xovt,.sx:where(.fin) .desktop-main:not(.xopen)>.xovw.xovt{grid-area:1/3/4/4;min-height:0;max-height:none}
 .sx.sx:where(.dt,.cul) .xacc,.sx:where(.fin) .xacc{flex:none;height:154px}
