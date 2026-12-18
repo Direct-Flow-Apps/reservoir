@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.18-v3
+// sinajee-Core-2026.12.18-v4
+// log sinajee-Core-2026.12.18-v4: Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed
 // log sinajee-Core-2026.12.18-v3: Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet
 // log sinajee-Core-2026.12.18-v2: Style sheet clean up: shared dashboard styles stored once, Finance and Workplace Culture phone styles removed, Finance accent from the style sheet
 // log sinajee-Core-2026.12.18-v1: Updates quick tile, Updates panel with Version Status and Version History on every dashboard
@@ -8745,14 +8746,36 @@ function lbdMenuIconName(id) {
 }
 
 // SECTION 3, COMPONENT UPDATES: the right hand column a dashboard opens from its Updates quick link. A header card named after the component, then two cards: Version Status (the version name and a status tile, up to date or update waiting with the Update Now button) and Version History (every version of the component, newest first, with the one line note of what changed). Built once here; each dashboard only says what its component is called, which version it is running and its key in the component list (a component inside the core has no key and is always current).
-export function LbdUpdates({ name, version, mkey }) {
+// The one check that a component update is waiting, read by the badge on every dashboard's Updates quick link and by the Version Status card. It asks only for the small component list, every 30 seconds while the window is in front and as soon as it comes back to the front. An update is waiting when the list names a different file for this component than the one running, or when a core change is live whose develop note named this component as affected (the list carries "core", the bundle name, and "affects", the component keys). A component inside the core has no key and is always current. It never reloads anything.
+export function useLbdUpdateWaiting(mkey, version) {
   const [waiting, setWaiting] = useState(false);
+  const mm = /(\d{4})\.(\d{2})\.(\d{2}) v(\d+)$/.exec(String(version || ""));
+  useEffect(() => {
+    if (!mkey || !mm) return void 0;
+    let live = true;
+    const look = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((m) => {
+        if (!live || !m) return;
+        const newFile = !!m[mkey] && !String(m[mkey]).endsWith(`-${mm[1]}.${mm[2]}.${mm[3]}-v${mm[4]}.js`);
+        const newCore = !!m.core && m.core !== APP_VERSION && Array.isArray(m.affects) && m.affects.includes(mkey);
+        setWaiting(newFile || newCore);
+      }).catch(() => {});
+    };
+    look();
+    const timer = setInterval(look, 30000);
+    document.addEventListener("visibilitychange", look);
+    return () => { live = false; clearInterval(timer); document.removeEventListener("visibilitychange", look); };
+  }, [mkey, version]);
+  return waiting;
+}
+export function LbdUpdates({ name, version, mkey }) {
+  const waiting = useLbdUpdateWaiting(mkey, version);
   const [hist, setHist] = useState([]);
   const mm = /(\d{4})\.(\d{2})\.(\d{2}) v(\d+)$/.exec(String(version || ""));
   useEffect(() => {
     if (!mkey || !mm) return void 0;
     let live = true;
-    fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((m) => { if (live && m && m[mkey]) setWaiting(!String(m[mkey]).endsWith(`-${mm[1]}.${mm[2]}.${mm[3]}-v${mm[4]}.js`)); }).catch(() => {});
     fetch("/component-history.json", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((m) => { if (live && m && Array.isArray(m[mkey])) setHist(m[mkey]); }).catch(() => {});
     return () => { live = false; };
   }, [mkey, version]);
@@ -8923,7 +8946,6 @@ function ReservoirTeam({ auth }) {
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
-  useEffect(() => { reportScreen(screen); }, [screen]);
   const appOnly = rsvStart();
   const appRoot = appOnly === "mail" ? "emailbox" : "";
   useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
@@ -9499,11 +9521,10 @@ function ReservoirTeam({ auth }) {
   const goHomeRef = useRef(goHome);
   goHomeRef.current = goHome;
   useEffect(() => {
-    // After a tap on the sleep screen the app returns to the Team Home Screen and looks for a newer version, which then loads from there.
+    // After a tap on the sleep screen the app returns to the Team Home Screen.
     const h = () => {
       // Weir Mail and the Task List stay where they are after waking. Only Reservoir goes back to its home screen.
       if (!appRoot) goHomeRef.current();
-      setTimeout(() => { if (UPDATE_STATE.check) UPDATE_STATE.check(); }, 600);
     };
     window.addEventListener("reservoir-unlocked", h);
     return () => window.removeEventListener("reservoir-unlocked", h);
@@ -11082,7 +11103,7 @@ function AccessMessage({ title, text, onSignOut }) {
 // A window only checks the server while it is in front (visible and focused), and catches up the moment it comes back to the front.
 export var rsvFront = () => typeof document === "undefined" || (document.visibilityState === "visible" && (typeof document.hasFocus !== "function" || document.hasFocus()));
 
-export var UPDATE_STATE = { screen: "signin", pending: false, mailBusy: false };
+export var UPDATE_STATE = { reload: null };
 
 // Weir stays exactly where the person is through an update: the mailbox and folder are noted as they change, and put back after a reload made for a new version.
 function mailKept() {
@@ -11138,14 +11159,6 @@ function resumeScreen() {
   return w ? w.sc : "menu";
 }
 
-var UPDATE_HOME = { menu: 1, personal: 1, [CID.operations]: 1, [CID.business]: 1, [CID.hr]: 1, [CID.finance]: 1, [CID.culture]: 1, [CID.dt]: 1, [CID.development]: 1, signin: 1 };
-
-function reportScreen(sc) {
-  UPDATE_STATE.screen = sc;
-  if (!UPDATE_HOME[sc] || rsvStart() === "mail") return;
-  if (UPDATE_STATE.pending && UPDATE_STATE.reload) UPDATE_STATE.reload();
-  else if (UPDATE_STATE.check) UPDATE_STATE.check();
-}
 
 // An update reload used to flash: the old screen dropped away to the dark start page and the new one came up bare. Now a cover in the app's own colour fades over the screen first, the next page starts in the same colour, and the new screen fades in from it.
 function rsvSoftGo(go) {
@@ -11160,6 +11173,7 @@ function rsvSoftGo(go) {
   } catch (e) { go(); }
 }
 
+// Updating is manual or overnight. The only things that reload a window are the Update Now button in an Updates column (it calls UPDATE_STATE.reload) and the midnight reload below. Nothing reloads because a new version exists, because someone landed on a home screen, or because of who is signed in.
 function useAutoUpdate() {
   const reload = () => {
     let last = 0;
@@ -11176,40 +11190,10 @@ function useAutoUpdate() {
     const go = () => rsvSoftGo(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
     try { fetch(window.location.pathname, { cache: "reload" }).then(go, go); } catch (e) { go(); }
   };
-  const atHome = (sc) => !!UPDATE_HOME[sc];
   UPDATE_STATE.reload = reload;
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || typeof window === "undefined" || !window.fetch) return;
-    let stopped = false;
-    const check = async () => {
-      if (stopped) return;
-      try {
-        const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
-        let firstToday = false;
-        try { firstToday = localStorage.getItem("weirUpdChecked") !== today; } catch (e) { firstToday = false; }
-        const res = await fetch(`${window.location.pathname}?chk=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        try { localStorage.setItem("weirUpdChecked", today); } catch (e) {}
-        const html = await res.text();
-        const m = html.match(/src="\/?(Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
-        if (m) m[0] = m[1];
-        if (!m || m[0] === APP_VERSION) return;
-        UPDATE_STATE.pending = true;
-        try { const pr = await fetch(`${FLEET_API_URL}/api/app/push`, { cache: "no-store" }); const pj = pr.ok ? await pr.json() : null; if (pj && pj.force && pj.force === m[0] && !document.querySelector('[contenteditable="true"]')) { reload(); return; } } catch (e) {}
-        if (/tayler\s+reid/i.test(`${(MAIL_ME.ent && MAIL_ME.ent.first) || ""} ${(MAIL_ME.ent && MAIL_ME.ent.last) || ""} ${MAIL_ME.fullName || ""} ${MAIL_ME.name || ""}`) && !document.querySelector('[contenteditable="true"]')) { reload(); return; }
-        if (rsvStart() === "mail") {
-          // Weir is updated once a day: the first check after midnight that finds a newer version reloads it, so the morning starts on the new version. An open email being written is never interrupted.
-          if (firstToday && !document.querySelector('[contenteditable="true"]')) reload();
-        } else if (atHome(UPDATE_STATE.screen)) reload();
-      } catch (e) {
-      }
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") { midnightForce(); check(); }
-    };
-    UPDATE_STATE.check = check;
-    check();
-    // One minute past midnight Melbourne time every open window (Reservoir and Weir, in front or in the background) reloads itself, new version or not, and lands on its default page. Once a day: the day is marked before the reload so it can never loop. Anything being written is left alone and caught by the next check.
+    if (PREVIEW_BYPASS_AUTH || typeof window === "undefined") return;
+    // One minute past midnight Melbourne time every open window (Reservoir and Weir, in front or in the background) reloads itself, new version or not, and lands on its default page. Once a day: the day is marked before the reload so it can never loop. Anything being written is left alone and caught the next time the window comes to the front.
     const midnightForce = () => {
       try {
         const p0 = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
@@ -11230,19 +11214,14 @@ function useAutoUpdate() {
       const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date());
       const g = (k) => Number((p.find((x) => x.type === k) || {}).value || 0) % 24;
       const secs = 86400 - (g("hour") * 3600 + g("minute") * 60 + g("second")) + 60;
-      mid = setTimeout(() => { midnightForce(); check(); armMidnight(); }, Math.max(60, secs) * 1000);
+      mid = setTimeout(() => { midnightForce(); armMidnight(); }, Math.max(60, secs) * 1000);
     };
     armMidnight();
-    const timer = setInterval(() => { if (rsvFront()) check(); }, 120000);
+    const onVisible = () => { if (document.visibilityState === "visible") midnightForce(); };
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", check);
     return () => {
-      stopped = true;
-      UPDATE_STATE.check = null;
-      clearInterval(timer);
       clearTimeout(mid);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", check);
     };
   }, []);
 }

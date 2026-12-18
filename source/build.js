@@ -99,6 +99,8 @@ async function buildComponents() {
       all.sort((a, b) => rank(b) - rank(a)).slice(1).forEach((f) => { fs.unlinkSync(path.join(out, f)); console.log("removed old component", f); });
     }
   }
+  // The bundle name and the components a core change affects (AFFECTS="finance,culture" in the build command, none by default) ride in the list so each affected dashboard can badge its Updates tile for a core change.
+  if (mode === "live") { manifest.core = name; manifest.affects = (process.env.AFFECTS || "").split(",").map((x) => x.trim()).filter(Boolean); }
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1) + "\n");
   if (mode === "live") {
     fs.writeFileSync(cvf, JSON.stringify(seen, null, 1) + "\n");

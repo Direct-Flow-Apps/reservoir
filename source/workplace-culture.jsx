@@ -1,7 +1,7 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, useLbdUpdateWaiting, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
@@ -199,6 +199,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const [profOn, setProfOn] = useState(false);
   const [libKind, setLibKind] = useState("");
   const [updOn, setUpdOn] = useState(false);
+  const updWaiting = useLbdUpdateWaiting("culture", COMPONENT_VERSION);
   const polOn = libKind !== "";
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
@@ -400,7 +401,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !updOn : go === "profiles" ? profOn && !updOn : go === "policies" ? libKind === "policy" && !updOn : go === "handbook" ? libKind === "handbook" && !updOn : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setUpdOn(false); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setUpdOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setUpdOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); setUpdOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
+    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
   const tasks = jsx(LbdTodaysFocus, { tl });
   const updates = jsx(LbdComponentTasks, { tl });

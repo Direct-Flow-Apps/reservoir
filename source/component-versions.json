@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "c42b9df0e076d43ec74a89f6cff993216fe78ff9f0450f39463cae997beb95f5",
-  "file": "Finance-2026.12.18-v2.js",
+  "hash": "da73f65e2c2ef3772d19084615e483a7a83d6b6f1e9be83afa9065333c0be3f5",
+  "file": "Finance-2026.12.18-v3.js",
   "history": [
+   {
+    "v": "2026.12.18 v3",
+    "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
+   },
    {
     "v": "2026.12.18 v2",
     "line": "Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet"
@@ -18,9 +22,13 @@
   ]
  },
  "culture": {
-  "hash": "7aee05d8f5faa0b7f99ae6bf65c0ac51967dfcc542163e0b9ecafea602e6dd15",
-  "file": "WorkplaceCulture-2026.12.18-v3.js",
+  "hash": "948d47c82b89a4f727645edfd7d4133cdff8740fd990cc90e8ea7a3948f8d495",
+  "file": "WorkplaceCulture-2026.12.18-v4.js",
   "history": [
+   {
+    "v": "2026.12.18 v4",
+    "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
+   },
    {
     "v": "2026.12.18 v3",
     "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"

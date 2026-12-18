@@ -3,7 +3,7 @@
 // It holds the dashboard itself, the Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, useLbdUpdateWaiting, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Shown when hovering the dashboard header word. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Finance";
@@ -569,6 +569,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   }, []);
   const [payOn, setPayOn] = useState(false);
   const [updOn, setUpdOn] = useState(false);
+  const updWaiting = useLbdUpdateWaiting("finance", COMPONENT_VERSION);
   const [rcpOn, setRcpOn] = useState(false);
   const [pay, setPay] = useState(null);
   useEffect(() => {
@@ -598,7 +599,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const updates = jsx(LbdComponentTasks, { tl });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
+    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
   const resources = jsxs("section", { className: "resources surface xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),

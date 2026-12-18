@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.18 v3",
+   "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
+  },
+  {
    "v": "2026.12.18 v2",
    "line": "Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet"
   },
@@ -14,6 +18,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.18 v4",
+   "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
+  },
   {
    "v": "2026.12.18 v3",
    "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
