@@ -1,10 +1,10 @@
 // dashboard-template
-// Dashboard template: a flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
+// Dashboard template: its own file, built to its own JS file (DashboardTemplate-date-vN.js) that the core loads when the Dashboard Template menu item is opened, the same as Finance and Workplace Culture. A flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
 import { useState } from "react";
-import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, iconLibrary } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, iconLibrary } from "./sinajee-Core.jsx";
 
-// Shown on the Updates panel. Changes only when this file is deployed.
-var COMPONENT_VERSION = "Dashboard Template 2026.12.16 v1";
+// Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
+var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Dashboard Template";
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
 // The name this dashboard keeps its tasks under (the component column of the task table). Change it here, in the one place, when this template is copied for a new dashboard.
@@ -24,6 +24,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   const title = COMPONENT;
   const tl = useLbdTaskLists(COMPONENT);
   const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
+  const updWaiting = useLbdUpdateWaiting("template", COMPONENT_VERSION);
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.dt });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.dt });
@@ -31,7 +32,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on && !updOn ? "tile on" : "tile", "aria-current": on && !updOn ? "page" : void 0, "aria-label": label, onClick: on ? () => setUpdOn(false) : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
   const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [sxIcon(g), jsx("span", { children: l })] }, l)) })
+    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
   const tasks = jsx(LbdTodaysFocus, { tl });
   const updates = jsx(LbdComponentTasks, { tl });
@@ -52,7 +53,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
       jsxs("div", { className: "column", children: [welcome, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [tasks, updates] }),
       resources,
-      updOn ? jsx(LbdUpdates, { name: "Dashboard Template", version: COMPONENT_VERSION }) : rightHead,
+      updOn ? jsx(LbdUpdates, { name: "Dashboard Template", version: COMPONENT_VERSION, mkey: "template" }) : rightHead,
       updOn ? null : rightBody,
       updOn ? null : help
     ] }) })] })

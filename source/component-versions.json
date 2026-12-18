@@ -66,5 +66,15 @@
     "line": ""
    }
   ]
+ },
+ "template": {
+  "hash": "3b2e2d0409bb6e00c88a0725e6af7bf07142621f50fc79345f34df1d314ef95a",
+  "file": "DashboardTemplate-2026.12.18-v1.js",
+  "history": [
+   {
+    "v": "2026.12.18 v1",
+    "line": "Dashboard Template is its own file with its own version, removed from the core"
+   }
+  ]
  }
 }

@@ -1,4 +1,4 @@
-// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the dashboard files (dashboard-template.jsx, hr.jsx, which are not versioned, and finance.jsx and workplace-culture.jsx, which build to their own versioned files).
+// sinajee build: combines the JSX files into one js file: the eleven numbered sinajee files, and the dashboard files (hr.jsx, which is not versioned, and finance.jsx, workplace-culture.jsx and dashboard-template.jsx, which build to their own versioned files).
 // usage: node build.js <out dir> live|preview <bundle name, e.g. Reservoir-2026.12.02-v1> ["one line note of what changed"]
 // test builds the Sandbox bundle, always named Sinajee-Test.js: no version numbers, no version bumps, nothing in versions.json changes, and the live Reservoir bundle names are never used.
 // live sets PREVIEW_BYPASS_AUTH to false. preview leaves it true. The bundle name is written into APP_VERSION.
@@ -39,7 +39,6 @@ import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Reservoir, * as CoreNS from "./sinajee-Core.jsx";
 ${COMPONENTS.map((c) => `import "./sinajee-${c}.jsx";`).join("\n")}
-import "./dashboard-template.jsx";
 import "./hr.jsx";
 window.__rxPortal = (t, e, n) => createPortal(t, e, n);
 // What the separately loaded component files (Finance and the others to come) read from: the core and React, as already loaded.
@@ -67,7 +66,7 @@ const plugin = { name: "sinajee", setup(b) {
 
 // Separately loaded component files. Each is built on its own from its one jsx file, reads the core and React from the page (window.__rsvHost) and registers itself in RSV. The core loads it when its menu item is first opened, by reading the manifest (components.json, never cached) that names the current file.
 // Live: Finance-YYYY.MM.DD-vN.js. The version goes up only when that component's built code changed since the last live build, and the manifest line changes only then. Preview and test: Finance-Test.js and components-test.json, no version numbers.
-const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }, { key: "culture", file: "workplace-culture.jsx", label: "Workplace Culture", name: "WorkplaceCulture" }];
+const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }, { key: "culture", file: "workplace-culture.jsx", label: "Workplace Culture", name: "WorkplaceCulture" }, { key: "template", file: "dashboard-template.jsx", label: "Dashboard Template", name: "DashboardTemplate" }];
 const hostShim = { name: "host-shim", setup(b) {
   b.onResolve({ filter: /^react$/ }, () => ({ path: "react", namespace: "host" }));
   b.onResolve({ filter: /sinajee-Core\.jsx$/ }, () => ({ path: "core", namespace: "host" }));
@@ -110,11 +109,11 @@ async function buildComponents() {
   }
 }
 fs.mkdirSync(out, { recursive: true });
-// The core bundle only gets a new name when the core itself changed (any core jsx body, the two dashboards inside it, the icons or the entry). When only a component (Finance, Workplace Culture) or the style sheet changed, the core bundle and its name stay as they are, the component files and the manifest are rebuilt, and the entry pages are left alone. The hash of the core's inputs is kept in core-version.json next to the name it was built as.
+// The core bundle only gets a new name when the core itself changed (any core jsx body, the hr dashboard inside it, the icons or the entry). When only a component (Finance, Workplace Culture, Dashboard Template) or the style sheet changed, the core bundle and its name stay as they are, the component files and the manifest are rebuilt, and the entry pages are left alone. The hash of the core's inputs is kept in core-version.json next to the name it was built as.
 const coreHash = () => {
   const h = crypto.createHash("sha256");
   for (const f of fs.readdirSync(src).filter((x) => /^sinajee-\w+\.jsx$/.test(x)).sort()) h.update(f + splitHead(fs.readFileSync(path.join(src, f), "utf8")).body);
-  for (const f of ["dashboard-template.jsx", "hr.jsx"]) h.update(f + fs.readFileSync(path.join(src, f), "utf8"));
+  for (const f of ["hr.jsx"]) h.update(f + fs.readFileSync(path.join(src, f), "utf8"));
   const dir = path.join(src, "icons"); for (const f of fs.readdirSync(dir).sort()) h.update(f + fs.readFileSync(path.join(dir, f), "utf8"));
   h.update(entry);
   return h.digest("hex");

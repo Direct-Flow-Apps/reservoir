@@ -58,5 +58,11 @@
    "v": "2026.12.18 v2",
    "line": ""
   }
+ ],
+ "template": [
+  {
+   "v": "2026.12.18 v1",
+   "line": "Dashboard Template is its own file with its own version, removed from the core"
+  }
  ]
 }
