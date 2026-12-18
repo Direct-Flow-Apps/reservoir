@@ -5,8 +5,6 @@
 :root {
   /* Accent colour: the yellow (bumblebee) the Dashboard Template uses for its accents */
   --dt-accent: var(--lbd-bumblebee);
-  /* Menu icon: the name of the icon this component has in the menu bar (source/icons). This is the only place it is chosen. */
-  --dt-menu-icon: LayoutDashboard;
 }
 
 .sx.sx:where(.dt){--accent:var(--dt-accent);--ink:var(--lbd-eggshell);--muted:var(--lbd-eggshell);--line:var(--lbd-grey-d10);--dark-text:var(--lbd-grey-d1);--curve:15px;--r-card:var(--curve);--r-tile:12px;--r-field:8px;--btn-w:var(--lbd-btn-confirm-w);--btn-cancel-w:var(--lbd-btn-cancel-w);--shadow:0 7px 15px #0005;font-family:var(--lbd-font-family);font-weight:400;color:var(--ink);color-scheme:dark;height:100%;overflow-y:auto;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%);box-sizing:border-box}

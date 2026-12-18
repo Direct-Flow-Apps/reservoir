@@ -5,8 +5,6 @@
 :root {
   /* Accent colour: chartreuse, taken from the core */
   --fin-accent: var(--lbd-chartreuse);
-  /* Menu icon: the name of the icon this component has in the menu bar (source/icons). This is the only place it is chosen. */
-  --fin-menu-icon: finance;
 }
 
 /* Finance: only its accent colour. Everything else is in the global style and the shared block below. */

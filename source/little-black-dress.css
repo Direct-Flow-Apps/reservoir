@@ -410,11 +410,6 @@
    ################################################################################################## */
 
 :root {
-  /* Menu icons for the menu items that are not a component with its own section below (a component keeps its own menu icon line next to its accent) */
-  --lbd-menu-icon-home: home;
-  --lbd-menu-icon-operations: cogs;
-  --lbd-menu-icon-business: briefcase;
-  --lbd-menu-icon-quality: checklist;
   /* Menu bar look, held here so it never depends on a dashboard */
   --lbd-menu-line: var(--lbd-grey-d10);
   --lbd-menu-curve: 15px;
@@ -580,8 +575,6 @@ button.lbd-row{cursor:pointer}
 :root {
   /* Accent colour: the blue the Support dashboard uses for its accents */
   --bs-accent: var(--lbd-bluebird);
-  /* Menu icon: the name of the icon this component has in the menu bar (source/icons). This is the only place it is chosen. */
-  --bs-menu-icon: headset;
 }
 
 
@@ -592,8 +585,6 @@ button.lbd-row{cursor:pointer}
 :root {
   /* Accent colour: DFP orange, taken from the core */
   --hr-accent: var(--lbd-dfp-orange);
-  /* Menu icon: the name of the icon this component has in the menu bar (source/icons). This is the only place it is chosen. */
-  --hr-menu-icon: people;
 }
 
 /* The HR dashboard's own rules. Every selector begins .sx:where(.hr), so they reach only the HR dashboard and add nothing to the weight of a rule. */

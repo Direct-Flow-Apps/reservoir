@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.18-v11
+// sinajee-Core-2026.12.18-v12
+// log sinajee-Core-2026.12.18-v12: Menu bar icons all named once in the core menu bar code, none in any style sheet
 // log sinajee-Core-2026.12.18-v11: Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style
 // log sinajee-Core-2026.12.18-v10: Dashboard Template is its own file with its own version, removed from the core
 // log sinajee-Core-2026.12.18-v9: one global right column header, one global row style, Policies and Handbook column titles
@@ -8745,14 +8746,10 @@ function lbdBadgeTotal(group) {
   return Object.keys(group || {}).reduce((t, k) => t + (group[k] > 0 ? group[k] : 0), 0);
 }
 
-// A name from the style sheet: reads one custom property off the page (for example --fin-menu-icon) and hands back its text.
-function lbdSheetName(prop) {
-  try { return String(getComputedStyle(document.documentElement).getPropertyValue(prop) || "").replace(/["']/g, "").trim(); } catch (e) { return ""; }
-}
-
-// The icon name for a menu item: its component's menu icon line, or the menu bar section's line for the items with no component.
+// The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
+var MENU_ICON = { [CID.home]: "home", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.quality]: "checklist", [CID.support]: "headset", [CID.hr]: "people", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
 function lbdMenuIconName(id) {
-  return lbdSheetName(MENU_COMPONENT[id] ? `--${MENU_COMPONENT[id]}-menu-icon` : `--lbd-menu-icon-${id}`) || "grid";
+  return MENU_ICON[id] || "grid";
 }
 
 // SECTION 3, COMPONENT UPDATES: the right hand column a dashboard opens from its Updates quick link. A header card named after the component, then two cards: Version Status (the version name and a status tile, up to date or update waiting with the Update Now button) and Version History (every version of the component, newest first, with the one line note of what changed). Built once here; each dashboard only says what its component is called, which version it is running and its key in the component list (a component inside the core has no key and is always current).
