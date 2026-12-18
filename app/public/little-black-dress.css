@@ -478,6 +478,7 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-row-note{flex:none;margin-left:auto;font-size:var(--lbd-row-detail-font);color:var(--muted);white-space:nowrap}
 .sx .xtiles{display:flex;gap:8px}
 .sx .lbd-row-tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.sx .lbd-row>.sx-icon:last-child{width:16px;height:16px;flex:none;margin-left:auto}
 .sx .lbd-row-chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
 .sx .lbd-row[aria-expanded="true"] .lbd-row-chev{transform:rotate(180deg)}
 .sx .lbd-row-sub{display:flex;align-items:center;gap:10px;padding:0 0 var(--lbd-row-pad) 26px}
