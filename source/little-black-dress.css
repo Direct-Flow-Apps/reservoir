@@ -26,9 +26,11 @@
      12 from inside top of card to top of icon, 10 under the row. The bottom gap of every card is 15, whichever header it opens with. */
   --lbd-sub-font: var(--lbd-text-body);
 
-  /* Row title (the event name on a Key Dates row, the task name on an update row): font 14.
-     Row detail (the line under it, such as the time): font 13. */
-  --lbd-row-title-font: var(--lbd-text-body);
+  /* Row main (the event name on a Key Dates row, the task name on an update row): font 14.
+     Row detail (the line under it, such as the time, and every line after it): font 13.
+     Row padding: 10 above and 10 below the largest thing in the row (text, tile or checkbox); the row has no set height. */
+  --lbd-row-pad: 10px;
+  --lbd-row-main-font: var(--lbd-text-body);
   --lbd-row-detail-font: var(--lbd-text-base);
   /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
   --lbd-dollar-font: var(--lbd-text-body);
@@ -332,17 +334,20 @@
 
 /* ------------------------------------------------------------------------------------------------
    Every right hand side is three cards, top to bottom:
-   1. HEADER CARD (rc-head): a main header only, same as the Finance Overview. An optional text action sits at the right.
+   1. HEADER CARD (lbd-rhead, built once just below): a main header only. An optional text action sits at the right.
    2. BODY CARD (rc-body): whatever the component puts under that header, as rows. It never draws its own header.
    3. HELP CARD (rc-help): main header, one line of text and one accent action button.
    Padding, header and gaps come from the core rules above; these classes only add the sides and the rows.
    What goes in the rows, and what a row does when pressed, belongs to the component, not to this file.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx .rc-head,.sx.sx .rc-body,.sx.sx .rc-help{min-width:0}
-.sx.sx.sx .rc-head.surface{display:flex;align-items:center;align-self:start;height:auto;min-height:56px}
-.sx.sx .rc-head>.card-heading{width:100%;margin:0}
-.sx.sx .rc-link{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
-.sx.sx .rc-link .sx-icon{width:13px;height:13px}
+.sx.sx .rc-body,.sx.sx .rc-help{min-width:0}
+/* RIGHT HAND COLUMN HEADER (the one header card at the top of every right column screen on the dashboards and every function tile screen).
+   Full width of the column, icon and header font from the main header style, icon colour from the component accent, text from the screen.
+   A screen only writes: <section class="surface lbd-rhead"><div class="card-heading">icon and heading, optional action</div></section>. Nothing else styles it. */
+.sx.sx .lbd-rhead.surface{display:flex;align-items:center;align-self:stretch;flex:none;height:auto;min-height:56px;min-width:0}
+.sx.sx .lbd-rhead>.card-heading{width:100%;margin:0}
+.sx.sx .lbd-rhead-link{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
+.sx.sx .lbd-rhead-link .sx-icon{width:13px;height:13px}
 .sx.sx .rc-body{min-height:0;overflow:hidden}
 .sx.sx .rc-rows{margin-top:0}
 .sx.sx .rc-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:var(--lbd-text-body);min-height:56px}
@@ -455,8 +460,37 @@
    --lbd-main-bottom (15). A main header card also gets --lbd-main-top (15) at the top. A subheader
    card gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
-.sx .surface:where(:not(.welcome,.xdlgbox,.xhead,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
-.sx .surface:where(:not(.welcome,.xdlgbox,.xhead,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
+.sx .surface:where(:not(.welcome,.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
+.sx .surface:where(:not(.welcome,.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
+/* ROW (every row in every card): one style. Its height is whatever is inside it plus --lbd-row-pad above and below the largest item,
+   so a one line row, a two line row and a row with a tile or checkbox all follow the same rule. First line is row main, every line after it is row detail.
+   Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
+.sx .lbd-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:var(--lbd-row-pad) 0;text-align:left;font-size:var(--lbd-row-main-font);color:var(--ink);background:none;border:0}
+button.lbd-row{cursor:pointer}
+.sx .lbd-rows>:is(.lbd-row,.lbd-item):not(:first-child){border-top:1px solid var(--lbd-row-divider)}
+.sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
+.sx .lbd-row-body{padding:0 0 0 8px}
+.sx .lbd-row-text{display:grid;flex:1;min-width:0}
+.sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx .lbd-row-text>:first-child{font-size:var(--lbd-row-main-font);color:var(--ink)}
+.sx .lbd-row-hit{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;text-align:left;background:none;border:0;color:inherit;cursor:pointer}
+.sx .lbd-row-value{flex:none;margin-left:auto;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.sx .lbd-row-note{flex:none;margin-left:auto;font-size:var(--lbd-row-detail-font);color:var(--muted);white-space:nowrap}
+.sx .xtiles{display:flex;gap:8px}
+.sx .lbd-row-tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.sx .lbd-row-chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
+.sx .lbd-row[aria-expanded="true"] .lbd-row-chev{transform:rotate(180deg)}
+.sx .lbd-row-sub{display:flex;align-items:center;gap:10px;padding:0 0 var(--lbd-row-pad) 26px}
+.sx .lbd-row-sub .lbd-row-text>:first-child{font-size:var(--lbd-row-detail-font);color:var(--muted)}
+.sx .lbd-row .acc,.sx .lbd-row-text>.acc,.sx .lbd-row.next .lbd-row-text>*,.sx .lbd-row.next .lbd-row-value{color:var(--accent)}
+.sx .lbd-row .late,.sx .lbd-row-text>.late{color:var(--lbd-critical-red)}
+.sx :is(.lbd-row.done,.lbd-item.muted) :is(.lbd-row-text>*,.lbd-row-value,.lbd-row-note){color:var(--muted)}
+.sx .lbd-row-heads{display:flex;gap:10px;font-size:var(--lbd-row-detail-font);color:var(--muted)}
+.sx .lbd-row-col{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sx .lbd-row-col.wide{flex-grow:2}
+.sx .lbd-row-col.narrow{flex-grow:.7}
+.sx .lbd-row-col>span{font-size:var(--lbd-row-main-font);color:var(--muted)}
+.sx .lbd-row-col:first-child>span{color:var(--ink)}
 
 /* =====================================================================================
    FORM PARTS (core: text field, date picker, tick box, lock switch; one definition each, read by every dashboard)
@@ -498,19 +532,7 @@
 .sx .xslide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1)}
 .sx .xslide.open{grid-template-rows:1fr}
 .sx .xslide>div{overflow:hidden;min-height:0}
-.sx .xexpc .xbhd{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.sx .xexpc .xwr2{border-top:1px solid var(--lbd-row-divider)}
-.sx .xexpc .xwr2:first-child{border-top:0}
-.sx .xexpc .xwh{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 0;text-align:left;border:0;background:none;color:inherit;cursor:pointer}
-.sx .xexpc .xwn{display:grid;flex:1;min-width:0;font-size:var(--lbd-row-title-font)}
-.sx .xexpc .xwn small{font-size:var(--lbd-row-detail-font);color:var(--muted)}
-.sx .xexpc .xwm{font-size:var(--lbd-row-detail-font);color:var(--muted);white-space:nowrap}
-.sx .xexpc .xwm.acc{color:var(--accent)}
-.sx .xexpc .xt.xcur{color:var(--accent)}
 .sx .xexpc .xclh{margin-top:var(--lbd-sub-top)}
-.sx .xexpc .xchev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
-.sx .xexpc .xwr2.open .xchev{transform:rotate(180deg)}
-.sx .xexpc .xwb{padding:0 0 4px 8px}
 .sx .xexpc .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ------------------------------------------------------------------------------------------------
@@ -532,7 +554,6 @@
    # is LbdUpdates in the core, and this is its only style)                                           #
    ################################################################################################## */
 .sx.sx.sx .lbd-updw{padding-top:0;padding-bottom:0}
-.sx.sx.sx .lbd-updw>.rc-head.surface{align-self:stretch;flex:none}
 .sx.sx.sx .lbd-updw>.lbd-upd:last-child{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .sx.sx.sx .lbd-updw>.lbd-upd:last-child .rc-rows{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .lbd-upd-text{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
@@ -585,7 +606,7 @@
 .sx.sx:where(.dt) .date-row+.date-row,.sx.sx:where(.dt) .update-row+.update-row,.sx.sx:where(.dt) .menu-row+.menu-row{border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt) .date-row{min-height:56px}
 .sx.sx:where(.dt) .date-row>.sx-icon:last-child,.sx.sx:where(.dt) .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
-.sx.sx:where(.dt) .date-row,.sx.sx:where(.dt) .update-row{font-size:var(--lbd-row-title-font)}
+.sx.sx:where(.dt) .date-row,.sx.sx:where(.dt) .update-row{font-size:var(--lbd-row-main-font)}
 .sx.sx:where(.dt) .date-row small,.sx.sx:where(.dt) .update-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx.sx:where(.dt) .light .date-row small,.sx.sx:where(.dt) .light .update-row small{color:var(--lbd-grey-d8)}
 .sx.sx:where(.dt) .update-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--lbd-grey-l2)}
@@ -633,8 +654,6 @@
 .sx.sx:where(.dt) .desktop-main>.xpane{grid-area:1/2/4/4;position:relative;overflow:hidden;min-height:0;padding:0;background:none;border:0;box-shadow:none}
 .sx.sx:where(.dt) .xscroll{position:absolute;inset:0;overflow-y:auto;padding:0 2px 2px 0;scrollbar-width:thin}
 .sx.sx:where(.dt) .xexp,.sx.sx:where(.dt) .xform{display:grid;gap:12px;align-content:start}
-.sx.sx:where(.dt) .xexp>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
-.sx.sx:where(.dt) .xclosed span,.sx.sx:where(.dt) .xclosed small,.sx.sx:where(.dt) .xclosed .xt,.sx.sx:where(.dt) .xclosed .xamt{color:var(--muted)}
 .sx.sx:where(.dt) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
 .sx.sx:where(.dt) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
 .sx.sx:where(.dt) .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
@@ -670,15 +689,11 @@
 .sx.sx:where(.dt) .xdrop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 10px 0 12px;border:1px dashed var(--lbd-grey-d14);border-radius:var(--r-field);font-size:var(--lbd-text-base);color:var(--muted)}
 .sx.sx:where(.dt) .xdrop.over{border-color:var(--accent)}
 .sx.sx:where(.dt) .xdrop.bad{border-color:var(--lbd-critical-red);color:var(--lbd-critical-red)}
-.sx.sx:where(.dt) .xrfile{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--lbd-row-divider);font-size:var(--lbd-text-body)}
-.sx.sx:where(.dt) .xrfile .xt{flex:1;min-width:0}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
 .sx.sx:where(.dt) .xtb small,.sx.sx:where(.dt) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
 .sx.sx:where(.dt){--mg:8px}
-.sx.sx:where(.dt) .xrow.done .xt,.sx.sx:where(.dt) .xrow.done .xname small,.sx.sx:where(.dt) .xrow.done .xamt{color:var(--muted)}
-.sx.sx:where(.dt) .xicons,.sx.sx:where(.dt) .xtiles{display:flex;gap:8px}
 .sx.sx:where(.dt).xediting .xinline,.sx.sx:where(.dt).xediting .xinline *{pointer-events:auto}
-.sx.sx:where(.dt) .xinline>.xhead,.sx.sx:where(.dt) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
+.sx.sx:where(.dt) .xinline>.lbd-rhead,.sx.sx:where(.dt) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
 .sx.sx:where(.dt) .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt) .xsubmit small{display:block;font-size:var(--lbd-text-small);color:var(--muted);margin-top:2px}
 
@@ -808,7 +823,7 @@
 .sx:where(.hr) .date-row+.date-row,.sx:where(.hr) .menu-row+.menu-row{border-top:1px solid var(--lbd-row-divider)}
 .sx:where(.hr) .date-row{min-height:56px}
 .sx:where(.hr) .date-row>.sx-icon:last-child,.sx:where(.hr) .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
-.sx:where(.hr) .date-row{font-size:var(--lbd-row-title-font)}
+.sx:where(.hr) .date-row{font-size:var(--lbd-row-main-font)}
 .sx:where(.hr) .date-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx:where(.hr) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
 .sx:where(.hr) .date-tile strong{font-size:var(--lbd-date-tile-number-font);line-height:1}
@@ -899,7 +914,7 @@
 .sx.sx:where(.cul) .date-row+.date-row,.sx.sx:where(.cul) .update-row+.update-row,.sx.sx:where(.cul) .menu-row+.menu-row{border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.cul) .date-row{min-height:56px}
 .sx.sx:where(.cul) .date-row>.sx-icon:last-child,.sx.sx:where(.cul) .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
-.sx.sx:where(.cul) .date-row,.sx.sx:where(.cul) .update-row{font-size:var(--lbd-row-title-font)}
+.sx.sx:where(.cul) .date-row,.sx.sx:where(.cul) .update-row{font-size:var(--lbd-row-main-font)}
 .sx.sx:where(.cul) .date-row small,.sx.sx:where(.cul) .update-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx.sx:where(.cul) .light .date-row small,.sx.sx:where(.cul) .light .update-row small{color:var(--lbd-grey-d8)}
 .sx.sx:where(.cul) .update-dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--lbd-grey-l2)}
@@ -947,8 +962,6 @@
 .sx.sx:where(.cul) .desktop-main>.xpane{grid-area:1/2/4/4;position:relative;overflow:hidden;min-height:0;padding:0;background:none;border:0;box-shadow:none}
 .sx.sx:where(.cul) .xscroll{position:absolute;inset:0;overflow-y:auto;padding:0 2px 2px 0;scrollbar-width:thin}
 .sx.sx:where(.cul) .xexp,.sx.sx:where(.cul) .xform{display:grid;gap:12px;align-content:start}
-.sx.sx:where(.cul) .xexp>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
-.sx.sx:where(.cul) .xclosed span,.sx.sx:where(.cul) .xclosed small,.sx.sx:where(.cul) .xclosed .xt,.sx.sx:where(.cul) .xclosed .xamt{color:var(--muted)}
 .sx.sx:where(.cul) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
 .sx.sx:where(.cul) .xprofone{flex:1 1 0;min-height:0;padding:0;contain:none;overflow:hidden}
 .sx.sx:where(.cul) .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
@@ -968,7 +981,6 @@
 .sx.sx:where(.cul) .xprofbody{padding-top:14px;padding-bottom:14px}
 .sx.sx:where(.cul) .xpcard{background:#41424778;border-radius:var(--r-tile);padding:2px 14px 4px;margin-bottom:16px}
 .sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid #ffffff1a;padding:10px 0;min-height:54px;box-sizing:border-box;align-items:center}
-.sx.sx:where(.cul) .xprw:first-child{border-top:0}
 .sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
 .sx.sx:where(.cul) .xprw.xprate>span{font-size:var(--lbd-text-body);line-height:1.2;color:var(--ink)}
@@ -998,15 +1010,11 @@
 .sx.sx:where(.cul) .xdrop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 10px 0 12px;border:1px dashed var(--lbd-grey-d14);border-radius:var(--r-field);font-size:var(--lbd-text-base);color:var(--muted)}
 .sx.sx:where(.cul) .xdrop.over{border-color:var(--accent)}
 .sx.sx:where(.cul) .xdrop.bad{border-color:var(--lbd-critical-red);color:var(--lbd-critical-red)}
-.sx.sx:where(.cul) .xrfile{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--lbd-row-divider);font-size:var(--lbd-text-body)}
-.sx.sx:where(.cul) .xrfile .xt{flex:1;min-width:0}
 /* One padding on all four sides for the four Overview cards; nothing inside adds more at the bottom. */
 .sx.sx:where(.cul) .xtb small,.sx.sx:where(.cul) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
 .sx.sx:where(.cul){--mg:8px}
-.sx.sx:where(.cul) .xrow.done .xt,.sx.sx:where(.cul) .xrow.done .xname small,.sx.sx:where(.cul) .xrow.done .xamt{color:var(--muted)}
-.sx.sx:where(.cul) .xicons,.sx.sx:where(.cul) .xtiles{display:flex;gap:8px}
 .sx.sx:where(.cul).xediting .xinline,.sx.sx:where(.cul).xediting .xinline *{pointer-events:auto}
-.sx.sx:where(.cul) .xinline>.xhead,.sx.sx:where(.cul) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
+.sx.sx:where(.cul) .xinline>.lbd-rhead,.sx.sx:where(.cul) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
 .sx.sx:where(.cul) .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.cul) .xsubmit small{display:block;font-size:var(--lbd-text-small);color:var(--muted);margin-top:2px}
 /* Document Drop Box: the drag and drop file box on the Workplace Culture Employment tab. */
@@ -1078,31 +1086,25 @@
 .sx:where(.fin) .update-row,.sx:where(.fin) .quick-row,.sx:where(.fin) .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:var(--lbd-text-body);min-height:42px}
 .sx:where(.fin) .update-row+.update-row,.sx:where(.fin) .menu-row+.menu-row{border-top:1px solid var(--lbd-row-divider)}
 .sx:where(.fin) .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
-.sx:where(.fin) .update-row{font-size:var(--lbd-row-title-font)}
+.sx:where(.fin) .update-row{font-size:var(--lbd-row-main-font)}
 .sx:where(.fin) .update-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx:where(.fin) .xform{display:grid;gap:12px;align-content:start}
-.sx:where(.fin) .xclosed span,.sx:where(.fin) .xclosed small,.sx:where(.fin) .xclosed .xt,.sx:where(.fin) .xclosed .xamt{color:var(--muted)}
 .sx:where(.fin) .xpay{flex:1 1 0;min-height:0;overflow:hidden;contain:none}
-.sx:where(.fin) .payroll-payment-team-member{font-size:var(--lbd-text-body);font-weight:400}
-.sx:where(.fin) .payroll-payment-value{font-weight:400;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;margin-left:auto}
-.sx:where(.fin) .payroll-payment-line.done .payroll-payment-team-member,.sx:where(.fin) .payroll-payment-line.done .payroll-payment-value{color:var(--muted)}
-.sx:where(.fin) .payroll-payment-line.next .payroll-payment-team-member{font-size:calc(var(--lbd-text-body) + 1px);color:var(--accent)}
-.sx:where(.fin) .payroll-payment-line.next .payroll-payment-value{font-size:calc(var(--lbd-dollar-font) + 1px);color:var(--accent)}
 .sx:where(.fin) .payroll-tile-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--mg);margin-bottom:10px}
 .sx:where(.fin) .payroll-tile{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center;min-width:0;min-height:60px;text-align:center}
 .sx:where(.fin) .payroll-tile-label{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap}
 .sx:where(.fin) .payroll-tile-value{font-size:var(--lbd-pt-amount-font);font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center}
 .sx:where(.fin) .payroll-tiles{flex:none}
+.sx:where(.fin) .lbd-row.next .lbd-row-text>:first-child{font-size:calc(var(--lbd-row-main-font) + 1px)}
+.sx:where(.fin) .lbd-row.next .lbd-row-value{font-size:calc(var(--lbd-dollar-font) + 1px)}
 .sx:where(.fin) .xrc .xrstl.bad,.sx:where(.fin) .xrc .xrbad{color:var(--lbd-critical-red)}
 .sx:where(.fin) .xoc{display:flex;flex-direction:column;min-width:0;min-height:0}
 .sx:where(.fin) .xtb small,.sx:where(.fin) .xlv small{font-size:var(--lbd-text-micro);color:var(--muted);white-space:nowrap}
 .sx:where(.fin){--mg:8px}
 .sx:where(.fin) .xagb i.xnone{background:#ffffff1f}
-.sx:where(.fin) .xrow.done .xt,.sx:where(.fin) .xrow.done .xname small,.sx:where(.fin) .xrow.done .xamt{color:var(--muted)}
-.sx:where(.fin) .xicons,.sx:where(.fin) .xtiles{display:flex;gap:8px}
 .sx:where(.fin) .xtile.decline svg,.sx:where(.fin) .xtile.delete svg,.sx:where(.fin) .xtile.bad svg{color:var(--lbd-critical-red)}
 .sx:where(.fin).xediting .xinline,.sx:where(.fin).xediting .xinline *{pointer-events:auto}
-.sx:where(.fin) .xinline>.xhead,.sx:where(.fin) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
+.sx:where(.fin) .xinline>.lbd-rhead,.sx:where(.fin) .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -1184,12 +1186,8 @@
 .sx.sx:where(.dt,.cul) .modalclose,.sx:where(.fin) .modalclose{float:right;font-size:26px;width:38px;height:38px;border-radius:8px}
 .sx.sx:where(.dt,.cul) .modalclose:hover,.sx:where(.fin) .modalclose:hover{background:var(--lbd-grey-d8)}
 .sx.sx:where(.dt,.cul) .xf,.sx:where(.fin) .xf{transition:opacity .22s ease}
-.sx.sx:where(.dt,.cul) .xhead,.sx:where(.fin) .xhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
-.sx.sx:where(.dt,.cul) .xhead small,.sx:where(.fin) .xhead small{display:block;font-size:var(--lbd-text-micro);color:color-mix(in srgb,var(--accent) 45%,#fff)}
 .sx.sx:where(.dt,.cul) .xempty,.sx:where(.fin) .xempty{flex:1;display:grid;place-items:center;text-align:center;padding:14px 16px;color:var(--accent);font-size:var(--lbd-esm-font);font-weight:400}
-.sx.sx:where(.dt,.cul) .xrw,.sx:where(.fin) .xrw{border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt,.cul) .xovw,.sx:where(.fin) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
-.sx.sx:where(.dt,.cul) .xovh .card-heading,.sx:where(.fin) .xovh .card-heading{margin:0}
 .sx.sx:where(.dt,.cul) .desktop-main:not(.xopen)>.xovw.xovt,.sx:where(.fin) .desktop-main:not(.xopen)>.xovw.xovt{grid-area:1/3/4/4;min-height:0;max-height:none}
 .sx.sx:where(.dt,.cul) .xacc,.sx:where(.fin) .xacc{flex:none;height:154px}
 .sx.sx:where(.dt,.cul) .xaccg,.sx:where(.fin) .xaccg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:24px}
@@ -1201,14 +1199,8 @@
 .sx.sx:where(.dt,.cul) .xovg,.sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.dt,.cul) .xovw>.xform,.sx:where(.fin) .xovw>.xform{flex:1;min-height:0}
 .sx.sx:where(.dt,.cul) .xpay .xtasklist,.sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx:where(.dt,.cul) .xrc .rc-head.surface,.sx:where(.fin) .xrc .rc-head.surface{align-self:stretch;flex:none}
 .sx.sx:where(.dt,.cul) .xrc .xrin,.sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul) .xrc .xrlist,.sx:where(.fin) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
-.sx.sx:where(.dt,.cul) .xrc .xrsel,.sx:where(.fin) .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid var(--lbd-row-divider);color:var(--ink);font:inherit;font-size:var(--lbd-row-title-font);cursor:pointer;text-align:left}
-.sx.sx:where(.dt,.cul) .xrc .xrsel .xrr,.sx:where(.fin) .xrc .xrsel .xrr{display:flex;align-items:center;gap:8px}
-.sx.sx:where(.dt,.cul) .xrc .xrexp .xchev,.sx:where(.fin) .xrc .xrexp .xchev{transform:rotate(180deg)}
-.sx.sx:where(.dt,.cul) .xrc .xrsel .xrd,.sx:where(.fin) .xrc .xrsel .xrd{color:var(--muted);font-size:var(--lbd-row-detail-font)}
-.sx.sx:where(.dt,.cul) .xrc .xrexp .xrsel,.sx:where(.fin) .xrc .xrexp .xrsel{border-bottom:0}
 .sx.sx:where(.dt,.cul) .xrc .xrexp,.sx:where(.fin) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
 .sx.sx:where(.dt,.cul) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px 8px;display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt,.cul) .xrc .xrnt,.sx:where(.fin) .xrc .xrnt{font-size:var(--lbd-text-micro);gap:3px;flex:1;min-height:0;display:flex;flex-direction:column}
@@ -1219,13 +1211,11 @@
 .sx.sx:where(.dt,.cul) .xrc .xrbtns,.sx:where(.fin) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px;margin-top:auto}
 .sx.sx:where(.dt,.cul) .xrc .xrstep,.sx:where(.fin) .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt,.cul) .xrc .xrstep small,.sx:where(.fin) .xrc .xrstep small{display:block;font-size:var(--lbd-row-detail-font);color:var(--muted);margin-top:2px}
-.sx.sx:where(.dt,.cul) .xrc .xrstl,.sx:where(.fin) .xrc .xrstl{font-size:var(--lbd-row-title-font);color:var(--accent)}
+.sx.sx:where(.dt,.cul) .xrc .xrstl,.sx:where(.fin) .xrc .xrstl{font-size:var(--lbd-row-main-font);color:var(--accent)}
 .sx.sx:where(.dt,.cul) .xrc,.sx:where(.fin) .xrc{overflow:hidden;contain:size;min-height:0}
 .sx.sx:where(.dt,.cul) .xrc>section,.sx:where(.fin) .xrc>section{flex:none}
 .sx.sx:where(.dt,.cul) .xrc .xrch,.sx:where(.fin) .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul) .xrc .xrch .xelist,.sx:where(.fin) .xrc .xrch .xelist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx:where(.dt,.cul) .xrc .xamt,.sx:where(.fin) .xrc .xamt{margin-right:6px}
-.sx.sx:where(.dt,.cul) .xrc .xrow .xicons,.sx:where(.fin) .xrc .xrow .xicons{margin-left:6px}
 .sx.sx:where(.dt,.cul) .xerr,.sx:where(.fin) .xerr{font-size:var(--lbd-text-small);color:var(--lbd-critical-red);padding:0 0 8px 8px;line-height:1.3}
 .sx.sx:where(.dt,.cul) .xerr.ok,.sx:where(.fin) .xerr.ok{color:var(--accent)}
 .sx.sx:where(.dt,.cul) .xtm,.sx:where(.fin) .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:0;padding-bottom:0}
@@ -1266,27 +1256,15 @@
 .sx.sx:where(.dt,.cul) .xagk small,.sx:where(.fin) .xagk small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xagk b,.sx:where(.fin) .xagk b{font-weight:400;font-size:var(--lbd-text-body)}
 .sx.sx:where(.dt,.cul) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
-.sx.sx:where(.dt,.cul) .xmain,.sx:where(.fin) .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
-.sx.sx:where(.dt,.cul) .xname,.sx:where(.fin) .xname{display:grid;flex:1;min-width:0}
-.sx.sx:where(.dt,.cul) .xt,.sx:where(.fin) .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--lbd-row-title-font)}
-.sx.sx:where(.dt,.cul) .xname small,.sx:where(.fin) .xname small{font-size:var(--lbd-row-detail-font);color:var(--muted)}
-.sx.sx:where(.dt,.cul) .xname small.late,.sx:where(.fin) .xname small.late{color:var(--lbd-critical-red)}
-.sx.sx:where(.dt,.cul) .xamt,.sx:where(.fin) .xamt{font-size:var(--lbd-dollar-font);white-space:nowrap}
-.sx.sx:where(.dt,.cul) .xamt.miss,.sx:where(.fin) .xamt.miss{color:var(--accent)}
-.sx.sx:where(.dt,.cul) .xsub,.sx:where(.fin) .xsub{display:flex;align-items:center;gap:10px;padding:2px 0 10px 32px}
-.sx.sx:where(.dt,.cul) .xsubtxt,.sx:where(.fin) .xsubtxt{display:grid;flex:1;min-width:0;font-size:var(--lbd-text-base)}
-.sx.sx:where(.dt,.cul) .xsubtxt small,.sx:where(.fin) .xsubtxt small{font-size:var(--lbd-text-small);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xfields,.sx:where(.fin) .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt,.cul) .xfield,.sx:where(.fin) .xfield{display:grid;gap:5px;font-size:var(--lbd-text-small);color:var(--muted);min-width:0}
-.sx.sx:where(.dt,.cul) .xform>.xhead,.sx:where(.fin) .xform>.xhead{min-height:58px;height:58px;padding-top:0;padding-bottom:0}
 .sx.sx:where(.dt,.cul) .xinline,.sx:where(.fin) .xinline{display:flex;flex-direction:column;gap:15px;min-height:0}
-.sx.sx:where(.dt,.cul) .xinline>.xhead,.sx:where(.fin) .xinline>.xhead{flex:none;height:58px;min-height:58px;padding-top:0;padding-bottom:0}
 .sx.sx:where(.dt,.cul) .xinline>.xfields,.sx:where(.fin) .xinline>.xfields{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin}
 .sx.sx:where(.dt,.cul) .xinline>.xfields>.xfield:nth-child(-n+2),.sx:where(.fin) .xinline>.xfields>.xfield:nth-child(-n+2){grid-column:1/-1}
 .sx.sx:where(.dt,.cul) .xediting *,.sx:where(.fin) .xediting *{pointer-events:none}
 .sx.sx:where(.dt,.cul) .xinline .xbtn.main-action,.sx:where(.fin) .xinline .xbtn.main-action{background:#fff;border-color:var(--muted);color:var(--lbd-grey-d2)}
-.sx.sx:where(.dt,.cul) .xinline>.xhead h2,.sx:where(.fin) .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sx.sx:where(.dt,.cul) .xinline>.xhead .heading-label,.sx:where(.fin) .xinline>.xhead .heading-label{min-width:0;flex:1}
+.sx.sx:where(.dt,.cul) .xinline>.lbd-rhead h2,.sx:where(.fin) .xinline>.lbd-rhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx.sx:where(.dt,.cul) .xinline>.lbd-rhead .heading-label,.sx:where(.fin) .xinline>.lbd-rhead .heading-label{min-width:0;flex:1}
 .sx.sx:where(.dt,.cul) .xactions,.sx:where(.fin) .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
 .sx.sx:where(.dt,.cul) .xdlg,.sx:where(.fin) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
 .sx.sx:where(.dt,.cul) .xdlgbox,.sx:where(.fin) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}

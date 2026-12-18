@@ -1,4 +1,7 @@
-// sinajee-Support-2026.12.17-v3
+// sinajee-Support-2026.12.18-v3
+// log sinajee-Support-2026.12.18-v3: one global right column header, one global row style, Policies and Handbook column titles
+// log sinajee-Support-2026.12.18-v2: test only
+// log sinajee-Support-2026.12.18-v1: test only
 // log sinajee-Support-2026.12.17-v3: Component IDs, HR rename, voice guide cleanup, hamburger drop down
 // log sinajee-Support-2026.12.17-v2: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
 // log sinajee-Support-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
@@ -195,7 +198,7 @@ const SX_CSS = `
 .sx .date-row+.date-row,.sx .update-row+.update-row,.sx .menu-row+.menu-row{border-top:1px solid var(--lbd-row-divider)}
 .sx .date-row{min-height:56px}
 .sx .date-row>.sx-icon:last-child,.sx .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
-.sx .date-row,.sx .update-row{font-size:var(--lbd-row-title-font)}
+.sx .date-row,.sx .update-row{font-size:var(--lbd-row-main-font)}
 .sx .date-row small,.sx .update-row small{display:block;font-size:var(--lbd-row-detail-font);line-height:1.3;color:var(--muted);margin-top:2px}
 .sx .light .date-row small,.sx .light .update-row small{color:var(--lbd-grey-d8)}
 .sx .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
@@ -336,7 +339,7 @@ const SX_CSS = `
 .sx .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
 .sx .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
-.sx .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid var(--lbd-row-divider);color:var(--ink);font:inherit;font-size:var(--lbd-row-title-font);cursor:pointer;text-align:left}
+.sx .xrc .xrsel{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid var(--lbd-row-divider);color:var(--ink);font:inherit;font-size:var(--lbd-row-main-font);cursor:pointer;text-align:left}
 .sx .xrc .xrsel .xrr{display:flex;align-items:center;gap:8px}
 .sx .xrc .xrexp .xchev{transform:rotate(180deg)}
 .sx .xrc .xrsel .xrd{color:var(--muted);font-size:var(--lbd-row-detail-font)}
@@ -351,7 +354,7 @@ const SX_CSS = `
 .sx .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px;margin-top:auto}
 .sx .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid var(--lbd-row-divider)}
 .sx .xrc .xrstep small{display:block;font-size:var(--lbd-row-detail-font);color:var(--muted);margin-top:2px}
-.sx .xrc .xrstl{font-size:var(--lbd-row-title-font);color:var(--accent)}
+.sx .xrc .xrstl{font-size:var(--lbd-row-main-font);color:var(--accent)}
 .sx .xrc .xrstl.bad,.sx .xrc .xrbad{color:var(--lbd-critical-red)}
 .sx .xrc{overflow:hidden;contain:size;min-height:0}
 .sx .xrc>section{flex:none}
@@ -415,7 +418,7 @@ const SX_CSS = `
 .sx .xrow.done .xt,.sx .xrow.done .xname small,.sx .xrow.done .xamt{color:var(--muted)}
 .sx .xmain{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:6px 0}
 .sx .xname{display:grid;flex:1;min-width:0}
-.sx .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--lbd-row-title-font)}
+.sx .xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--lbd-row-main-font)}
 .sx .xname small{font-size:var(--lbd-row-detail-font);color:var(--muted)}
 .sx .xname small.late{color:var(--lbd-critical-red)}
 .sx .xamt{font-size:var(--lbd-dollar-font);white-space:nowrap}

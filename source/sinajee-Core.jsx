@@ -1,4 +1,7 @@
-// sinajee-Core-2026.12.18-v6
+// sinajee-Core-2026.12.18-v9
+// log sinajee-Core-2026.12.18-v9: one global right column header, one global row style, Policies and Handbook column titles
+// log sinajee-Core-2026.12.18-v8: test only
+// log sinajee-Core-2026.12.18-v7: test only
 // log sinajee-Core-2026.12.18-v6: Update Now keeps you on the Updates screen; core bundle only versions when the core changes
 // log sinajee-Core-2026.12.18-v5: Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon
 // log sinajee-Core-2026.12.18-v4: Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed
@@ -8809,7 +8812,7 @@ export function LbdUpdates({ name, version, mkey }) {
   const coreShown = cm ? `Reservoir ${cm[4]}.${cm[3]}.${cm[2]} v${cm[5]}` : String(APP_VERSION || "");
   const go = () => { try { sessionStorage.setItem("rsvUpdOpen", String(Date.now())); } catch (e) { } if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`); };
   return jsxs("div", { className: "dates xf xovw xovt lbd-updw", children: [
-    jsx("section", { className: "rc-head surface", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
+    jsx("section", { className: "surface lbd-rhead", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
     jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version Status", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status", behind ? jsxs(Fragment, { children: [jsx("span", { className: "lbd-upd-now", role: "status", children: "Update Now" }), jsx("button", { type: "button", className: "xplus", "aria-label": "Update Now", onClick: go, children: sxIcon("download") })] }) : null] }),
       jsxs("div", { className: "rc-rows", children: [

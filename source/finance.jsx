@@ -81,11 +81,7 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
         jsx("button", { type: "button", className: "xbtn main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
       ] });
   return jsxs("div", { className: "xform" + (isNew ? "" : " xinline"), children: [
-    jsxs("section", { className: "surface xhead", children: [
-      isNew
-        ? jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Add New Expense" })] })
-        : jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Edit ${expense.name || "Expense"}` })] })
-    ] }),
+    jsx("section", { className: "surface lbd-rhead", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: isNew ? "Add New Expense" : `Edit ${expense.name || "Expense"}` })] }) }) }),
     jsxs("section", { className: "surface xfields" + (isNew ? "" : " xeditcard"), children: [
       field("Expense Name", jsx("input", { className: "xin", "aria-label": "Expense name", value: e.name || "", onChange: (ev) => set({ name: ev.target.value }) })),
       field("Details", jsx("input", { className: "xin", "aria-label": "Expense details", value: e.details || "", onChange: (ev) => set({ details: ev.target.value }) })),
@@ -156,17 +152,17 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     const missing = amt == null || amt === "";
     const rowOpen = openRow === it.key;
     const freqLabel = (SX_FREQS.find((f) => f[0] === (it.e.freq || "monthly")) || ["", "Monthly"])[1];
-    return jsxs("div", { className: "xrw", children: [
-      jsxs("div", { className: "xrow" + (done ? " done" : ""), children: [
+    return jsxs("div", { className: "lbd-item", children: [
+      jsxs("div", { className: "lbd-row" + (done ? " done" : ""), children: [
         jsx("button", { type: "button", className: "xchk" + (done ? " on" : "") + (isHist(w) ? " lock" : ""), disabled: isHist(w), role: "checkbox", "aria-checked": done, "aria-label": `${done ? "Unmark" : "Mark"} ${it.e.name} paid`, onClick: () => tick(w, it), children: done ? jsx(SxCheck, {}) : null }),
-        jsxs("button", { type: "button", className: "xmain", "aria-expanded": rowOpen, "aria-label": `Show options for ${it.e.name}`, onClick: () => setOpenRow(rowOpen ? null : it.key), children: [
-          jsxs("span", { className: "xname", children: [jsx("span", { className: "xt", children: it.e.name }), jsx("small", { className: passed ? "late" : "", children: fmtDMY(d) })] }),
-          jsx("span", { className: "xamt" + (missing && it.e.fixed === false ? " miss" : ""), children: missing ? it.e.fixed === false ? "Add Amount" : NOT_RECORDED : fmtMoney(amt) })
+        jsxs("button", { type: "button", className: "lbd-row-hit", "aria-expanded": rowOpen, "aria-label": `Show options for ${it.e.name}`, onClick: () => setOpenRow(rowOpen ? null : it.key), children: [
+          jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: it.e.name }), jsx("small", { className: passed ? "late" : "", children: fmtDMY(d) })] }),
+          jsx("span", { className: "lbd-row-value" + (missing && it.e.fixed === false ? " acc" : ""), children: missing ? it.e.fixed === false ? "Add Amount" : NOT_RECORDED : fmtMoney(amt) })
         ] })
       ] }),
-      jsx("div", { className: "xslide" + (rowOpen ? " open" : ""), children: jsx("div", { children: jsxs("div", { className: "xsub", children: [
-        jsxs("div", { className: "xsubtxt", children: [it.e.details ? jsx("span", { children: it.e.details }) : null, jsx("small", { children: freqLabel })] }),
-        canEdit ? jsxs("span", { className: "xicons", children: [
+      jsx("div", { className: "xslide" + (rowOpen ? " open" : ""), children: jsx("div", { children: jsxs("div", { className: "lbd-row-sub", children: [
+        jsxs("div", { className: "lbd-row-text", children: [it.e.details ? jsx("span", { children: it.e.details }) : null, jsx("small", { children: freqLabel })] }),
+        canEdit ? jsxs("span", { className: "lbd-row-tools", children: [
           jsx("button", { type: "button", className: "xtile sm bad", "aria-label": `Archive ${it.e.name}`, onClick: () => setDelAsk({ id: it.e.id, date: it.date }), children: jsx(SxArchive, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
           jsx("button", { type: "button", className: "xtile sm", "aria-label": `Edit ${it.e.name}`, onClick: () => editOne(it), children: jsx(SxPencil, { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
         ] }) : null
@@ -187,22 +183,22 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     const k = w.start.getTime();
     const open = effOpen === k;
     const hist = isHist(w);
-    return jsxs("div", { className: "xwr2" + (open ? " open" : "") + (hist ? " xclosed" : ""), children: [
-      jsxs("button", { type: "button", className: "xwh", "aria-expanded": open, "aria-label": `Week ${fmtDMY(w.start)} to ${fmtDMY(w.end)}`, onClick: () => { setOpenWk(open ? null : k); setOpenRow(null); }, children: [
-        jsxs("span", { className: "xwn", children: [jsx("span", { className: "xt" + (!hist && isThis(w) ? " xcur" : ""), children: `${fmtDMY(w.start)} to ${fmtDMY(w.end)}` }), jsx("small", { children: `Total ${fmtMoney(w.total)}` })] }),
-        jsx("span", { className: "xwm" + (showRem(w) ? " acc" : ""), children: showRem(w) ? `Remaining ${fmtMoney(weekRemaining(w))}` : `${w.paidN} of ${w.items.length}` }),
-        jsx(SxChev, { className: "xchev", strokeWidth: 1.4 })
+    return jsxs("div", { className: "lbd-item" + (hist ? " muted" : ""), children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Week ${fmtDMY(w.start)} to ${fmtDMY(w.end)}`, onClick: () => { setOpenWk(open ? null : k); setOpenRow(null); }, children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: !hist && isThis(w) ? "acc" : "", children: `${fmtDMY(w.start)} to ${fmtDMY(w.end)}` }), jsx("small", { children: `Total ${fmtMoney(w.total)}` })] }),
+        jsx("span", { className: "lbd-row-note" + (showRem(w) ? " acc" : ""), children: showRem(w) ? `Remaining ${fmtMoney(weekRemaining(w))}` : `${w.paidN} of ${w.items.length}` }),
+        jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
-      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: w.items.length ? jsx("div", { className: "xwb", children: w.items.map((it) => rowFor(w, it)) }) : jsx("div", { className: "xempty", children: "Nothing due this week" }) }) })
+      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: w.items.length ? jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: w.items.map((it) => rowFor(w, it)) }) }) : jsx("div", { className: "xempty", children: "Nothing due this week" }) }) })
     ] }, k);
   };
-  const headCard = jsx("section", { className: "surface xovh", "aria-label": "Weekly Expenses", children: jsxs("div", { className: "card-heading xbhd", children: [
+  const headCard = jsx("section", { className: "surface lbd-rhead", "aria-label": "Weekly Expenses", children: jsxs("div", { className: "card-heading", children: [
     jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Weekly Expenses" }) })] }),
     canEdit ? jsx("button", { type: "button", className: "xplus", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) }) : null
   ] }) });
   const weeksCard = jsxs("section", { className: "updates surface xtl xpay", "aria-label": "Active Weeks", children: [
     subHead(SxCal, "Active Weeks"),
-    shownWeeks.length ? jsxs("div", { className: "xelist", children: [
+    shownWeeks.length ? jsxs("div", { className: "xelist lbd-rows", children: [
       ...shownWeeks.filter((w) => !isHist(w)).map(weekRow),
       lastDone.length ? jsxs("h3", { className: "xh3 xclh", key: "clh", children: [ico(SxCalCheck), "Closed Weeks"] }) : null,
       ...lastDone.map(weekRow)
@@ -279,7 +275,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const mid = fin === r.id ? jsx("div", { className: "xrmsg", children: "Reimbursement Complete" })
       : checking && r.xero === "missing" && canAct ? jsxs("div", { className: "xrstep", children: [
         jsxs("div", { children: [jsx("div", { className: "xrstl bad", children: "Xero Not Seen" }), jsx("small", { className: "xrbad", children: "The bill has not appeared in Xero. It stays here and is not processed. Send it again, or tick if you entered it by hand." })] }),
-        jsxs("span", { className: "xicons", children: [
+        jsxs("span", { className: "lbd-row-tools", children: [
           tile("", `Send receipt for ${name} to Xero again`, SxRefresh, () => !busy && doAgain(r), busy),
           tile("go", `Entered in Xero by hand for ${name}`, SxCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
         ] })
@@ -288,10 +284,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
       : declining ? jsxs("label", { className: "xfield xrnt", children: ["Decline Note", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: dnote, onChange: (e) => setDnote(e.target.value) })] })
       : String(r.text || "").trim() ? jsxs("label", { className: "xfield xrnt", children: ["Note", jsx("textarea", { className: "xin xtxt", readOnly: true, value: r.text })] })
       : null;
-    return jsxs("div", { className: "xrw" + (open ? " xrexp" : ""), children: [
-      jsxs("button", { type: "button", className: "xrsel", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
-        jsx("span", { className: "xt", children: name }),
-        jsxs("span", { className: "xrr", children: [jsx("span", { className: "xrd", children: fmtDMY(parseISO(r.date)) }), jsx(SxChev, { className: "xchev", strokeWidth: 1.4 })] })
+    return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
+        jsx("span", { className: "lbd-row-note", children: fmtDMY(parseISO(r.date)) }),
+        jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
       open ? jsx("div", { className: "xrmid", children: [mid, errs[r.id] ? jsx("div", { className: "xerr", key: "e", children: errs[r.id] }) : null] }) : null,
       open ? jsxs("div", { className: "xrbtns", children: [
@@ -316,11 +313,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const histRow = (r) => {
     const d = parseISO(r.date);
     const t = String(r.fileName || "").split("|")[0].replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(/(\d{2})(\d{2})$/, "$1:$2").match(/\d{1,2}:\d{2}/);
-    return jsxs("div", { className: "xrw", children: [
-      jsxs("div", { className: "xrow", children: [
+    return jsxs("div", { className: "lbd-item", children: [
+      jsxs("div", { className: "lbd-row", children: [
         jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
-        jsxs("span", { className: "xname", children: [jsx("span", { className: "xt", children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
-        jsxs("span", { className: "xicons", children: [...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
+        jsxs("span", { className: "lbd-row-tools", children: [...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
       ] }),
       r.xero === "missing" ? jsx("div", { className: "xerr", children: "Not seen in Xero. Press send to try again." }) : null,
       errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
@@ -328,23 +325,23 @@ function SxReceipts({ requests, setRequests, canAct }) {
   };
   const monRow = (g) => {
     const open = effMon === g.key;
-    return jsxs("div", { className: "xwr2" + (open ? " open" : ""), children: [
-      jsxs("button", { type: "button", className: "xwh", "aria-expanded": open, "aria-label": g.label, onClick: () => setOpenMon(open ? "" : g.key), children: [
-        jsx("span", { className: "xwn", children: jsx("span", { className: "xt", children: g.label }) }),
-        jsx("span", { className: "xwm", children: `${g.rows.length} ${g.rows.length === 1 ? "Receipt" : "Receipts"}` }),
-        jsx(SxChev, { className: "xchev", strokeWidth: 1.4 })
+    return jsxs("div", { className: "lbd-item", children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": g.label, onClick: () => setOpenMon(open ? "" : g.key), children: [
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: g.label }) }),
+        jsx("span", { className: "lbd-row-note", children: `${g.rows.length} ${g.rows.length === 1 ? "Receipt" : "Receipts"}` }),
+        jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
-      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "xwb", children: g.rows.map(histRow) }) }) })
+      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: g.rows.map(histRow) }) }) }) })
     ] }, g.key);
   };
-  const headCard = jsx("section", { className: "rc-head surface", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
+  const headCard = jsx("section", { className: "surface lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
   const inCard = jsxs("section", { className: "updates surface xrin", "aria-label": "Pending Requests", children: [
     jsxs("h3", { className: "xh3", children: [ico(SxReceipt), "Pending Requests"] }),
-    waiting.length ? jsx("div", { className: "xrlist", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" })
+    waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" })
   ] });
   const histCard = jsxs("section", { className: "updates surface xtl xpay xrch", "aria-label": "Receipt History", children: [
     jsxs("h3", { className: "xh3", children: [ico(SxCalCheck), "History"] }),
-    groups.length ? jsx("div", { className: "xelist", children: groups.map(monRow) }) : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" })
+    groups.length ? jsx("div", { className: "xelist lbd-rows", children: groups.map(monRow) }) : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" })
   ] });
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": ask.title, children: [
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
@@ -654,20 +651,20 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   }, [waitKey]);
   const payShown = [...payRows.filter((r) => !payEff(r)), ...payRows.filter((r) => payEff(r))];
   const payCard = jsxs("div", { className: "dates xf xovw xovt", children: [
-    jsx("section", { className: "surface xovh", "aria-label": "Payroll Details", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] })] }) }),
+    jsx("section", { className: "surface lbd-rhead", "aria-label": "Payroll Details", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] })] }) }),
     jsxs("section", { className: "updates surface xtl xpay payroll-tiles", "aria-label": "Payroll Tiles", children: [
       jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week", pay && pay.ok && pay.run && (pay.run.filed || String(pay.run.paymentDate).slice(0, 10) !== payToday) ? jsx("span", { className: "xph" + (pay.run.filed ? " filed" : ""), children: pay.run.filed ? "Week Filed" : "New Week Posted" }) : null] }),
       pay && pay.ok && pay.run ? jsx("div", { className: "payroll-tile-row", children: [["Gross", pay.totals ? payMoney(pay.totals.gross) : "\u2014"], ["PAYG", pay.totals ? payMoney(pay.totals.tax) : "\u2014"], ["Super", pay.totals ? payMoney(pay.totals.super) : "\u2014"], ["Net Pay", payMoney(pay.total)], ["Payment Date", (String(pay.run.paymentDate).slice(0, 10) === payToday ? "Today" : dmyOf(pay.run.paymentDate))]].map(([l, v]) => jsxs("div", { className: "payroll-tile", children: [jsx("span", { className: "payroll-tile-label", children: l }), jsx("span", { className: "payroll-tile-value" + (v === "Today" ? " xtoday" : ""), children: v })] }, l)) }) : null,
     ] }),
     jsxs("section", { className: "updates surface xtl xpay payroll-payments", "aria-label": "Payroll Payments", children: [
       xh(I_Banknote, "Payroll Payments"),
-      pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll could not be read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No pay run stored yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
-        ...payShown.map((r) => jsxs("div", { className: "update-row xtask payroll-payment-line" + (r.done ? " done" : (!payLocked && r.id === payNextId ? " next" : "")), children: [payLocked ? null : (r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(I_Check, {}) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "row-copy", children: jsx("span", { className: "payroll-payment-team-member", children: r.name }) }), jsx("span", { className: "payroll-payment-value", children: payMoney(r.net) })] }, r.id))
+      pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll could not be read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No pay run stored yet" }) : jsxs("div", { className: "card-rows xtasklist lbd-rows", children: [
+        ...payShown.map((r) => jsxs("div", { className: "lbd-row" + (r.done ? " done" : (!payLocked && r.id === payNextId ? " next" : "")), children: [payLocked ? null : (r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(I_Check, {}) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "lbd-row-text", children: jsx("span", { children: r.name }) }), jsx("span", { className: "lbd-row-value", children: payMoney(r.net) })] }, r.id))
       ] }),
     ] })
   ] });
   const finStats = jsxs("div", { className: "dates xf xovw xovt", children: [
-    jsx("section", { className: "surface xovh", "aria-label": "Overview", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Finance Overview" }) })] })] }) }),
+    jsx("section", { className: "surface lbd-rhead", "aria-label": "Overview", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Finance Overview" }) })] })] }) }),
     accCard,
     jsxs("div", { className: "xovg", children: [expCard, supCard, recCard, billCard] })
   ] });

@@ -168,14 +168,17 @@ function PolicyLibrary({ kind }) {
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
-  const head = jsx("section", { className: "rc-head surface", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const head = jsx("section", { className: "surface lbd-rhead", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
   const listItems = [sub(I_FileText, isHb ? "Handbook Library" : "Policy Library", jsx("span", { className: "xph", children: tool(I_Plus, `Add ${noun}`, () => openEdit(null)) })),
-    ...(all === null ? [] : list.length === 0 ? [jsx("div", { className: "xprw", children: jsx("div", { className: "xcl", children: jsx("div", { children: jsx("span", { className: "none", children: isHb ? "No documents yet" : "No policies yet" }) }) }) }, "none")] : list.map((p) => jsxs("div", { className: "xprw", children: [
-      jsx("div", { className: "xcl", style: { flexGrow: 2 }, children: jsxs("div", { children: [jsx("small", { children: noun }), jsx("span", { children: properCase(p.title) })] }) }),
-      jsx("div", { className: "xcl", style: { flexGrow: 0.7 }, children: jsxs("div", { children: [jsx("small", { children: "Version" }), jsx("span", { className: p.hasFile === false ? "none" : "", children: p.hasFile === false ? "No PDF" : `v${p.version || 1}` })] }) }),
-      jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [jsxs("div", { children: [jsx("small", { children: "Updated" }), jsx("span", { children: policyDotDate(p.updated) })] }), tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)))];
+    ...(all === null ? [] : list.length === 0 ? [jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: isHb ? "No documents yet" : "No policies yet" }) }) }, "none")] : [jsxs("div", { className: "lbd-row-heads", children: [
+      jsx("div", { className: "lbd-row-col wide", children: noun }),
+      jsx("div", { className: "lbd-row-col narrow", children: "Version" }),
+      jsx("div", { className: "lbd-row-col", children: "Updated" })] }, "head"), jsx("div", { className: "lbd-rows", children: list.map((p) => jsxs("div", { className: "lbd-row", children: [
+      jsx("div", { className: "lbd-row-col wide", children: jsx("span", { children: properCase(p.title) }) }),
+      jsx("div", { className: "lbd-row-col narrow", children: jsx("span", { children: p.hasFile === false ? "No PDF" : `v${p.version || 1}` }) }),
+      jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
   const editCards = [
     jsxs("div", { className: "xpcard", children: [sub(I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
     jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
@@ -409,7 +412,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
     jsx("div", { className: "card-rows", children: SX_RES.map(([l]) => jsxs("button", { type: "button", className: "quick-row", children: [jsx("strong", { children: l }), sxIcon("external")] }, l)) })
   ] });
-  const profHead = jsx("section", { className: "rc-head surface", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
+  const profHead = jsx("section", { className: "surface lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
     jsxs("div", { className: "xpick", children: [
       jsxs("button", { type: "button", className: "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select team member", onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow")] }),
       pickOpen ? jsx("div", { className: "xpickshield", onClick: () => setPickOpen(false) }) : null,
@@ -420,7 +423,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
-  const rightHead = jsx("section", { className: "rc-head surface", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "rc-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
+  const rightHead = jsx("section", { className: "surface lbd-rhead", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "lbd-rhead-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
   const rightBody = jsx("section", { className: "rc-body surface", "aria-label": "Dates", children: jsx("div", { className: "rc-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "rc-row", children: [jsxs("span", { className: "date-tile", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { children: [jsx("strong", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) }) });
   const help = jsxs("section", { className: "rc-help surface xf", "aria-label": "Need Help?", children: [
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),

@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.18 v6",
+   "line": "one global right column header, one global row style, Policies and Handbook column titles"
+  },
+  {
    "v": "2026.12.18 v5",
    "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
   },
@@ -26,6 +30,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.18 v8",
+   "line": "one global right column header, one global row style, Policies and Handbook column titles"
+  },
   {
    "v": "2026.12.18 v7",
    "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"

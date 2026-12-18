@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "bcfc8112f5064bd58c92ae5a9801ae4b676a3ed8c5dc1b841ace3897e024b6fc",
-  "file": "Finance-2026.12.18-v5.js",
+  "hash": "d27ad0613f5b826ee3546c110c35e04feb8ada9bbfae683758d81d559be9701a",
+  "file": "Finance-2026.12.18-v6.js",
   "history": [
+   {
+    "v": "2026.12.18 v6",
+    "line": "one global right column header, one global row style, Policies and Handbook column titles"
+   },
    {
     "v": "2026.12.18 v5",
     "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
@@ -30,9 +34,13 @@
   ]
  },
  "culture": {
-  "hash": "c9f026e5a8bd0be8383500d82eda1f127f96951f537f8b27dee3ef11b030b2a2",
-  "file": "WorkplaceCulture-2026.12.18-v7.js",
+  "hash": "784c5925f78f22f0548c3a4f330eeff541d1e7ae4803c8ad9bfe3914f7a2864d",
+  "file": "WorkplaceCulture-2026.12.18-v8.js",
   "history": [
+   {
+    "v": "2026.12.18 v8",
+    "line": "one global right column header, one global row style, Policies and Handbook column titles"
+   },
    {
     "v": "2026.12.18 v7",
     "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
