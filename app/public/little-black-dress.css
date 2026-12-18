@@ -31,6 +31,8 @@
   --lbd-chartreuse: #A8CE38;
   /* Bluebird: the one blue, Business Support accent */
   --lbd-bluebird: #4692E3;
+  /* Amethyst: the one purple, the Updates accent */
+  --lbd-amethyst: #9B5DE5;
 
   /* UNNAMED COLOURS */
   /* Grey steps: dark surfaces (d) and light text and lines (l). One value each, named by step. */
@@ -85,10 +87,13 @@
   --lbd-accent-dashboard-template: var(--lbd-bumblebee);
   --lbd-accent-finance: var(--lbd-chartreuse);
   --lbd-accent-workplace-culture: var(--lbd-bumblebee);
+  --lbd-accent-updates: var(--lbd-amethyst);
 }
 .sx.sx:where(.dt){--accent:var(--lbd-accent-dashboard-template)}
 .sx.sx:where(.fin){--accent:var(--lbd-accent-finance)}
 .sx.sx:where(.cul){--accent:var(--lbd-accent-workplace-culture)}
+/* Updates: the Updates quick link tile and the whole Updates panel in the right hand column read the Updates accent, so their icons (and the selected tile) are the Updates colour on every dashboard */
+.sx.sx .quick-grid .tile.updates,.sx.sx .lbd-updw{--accent:var(--lbd-accent-updates)}
 
 /* ##################################################################################################
    # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #

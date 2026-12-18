@@ -32,7 +32,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on && !updOn ? "tile on" : "tile", "aria-current": on && !updOn ? "page" : void 0, "aria-label": label, onClick: on ? () => setUpdOn(false) : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
+    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" ? (updOn ? "tile on updates" : "tile updates") : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
   const tasks = jsx(LbdTodaysFocus, { tl });
   const updates = jsx(LbdComponentTasks, { tl });

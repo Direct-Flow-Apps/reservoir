@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v3",
+   "at": "2026-12-19T10:34",
+   "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"
+  },
+  {
    "v": "2026.12.19 v2",
    "at": "2026-12-19T08:46",
    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
@@ -52,6 +57,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.19 v3",
+   "at": "2026-12-19T10:34",
+   "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"
+  },
   {
    "v": "2026.12.19 v2",
    "at": "2026-12-19T08:46",
@@ -109,6 +119,11 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.19 v4",
+   "at": "2026-12-19T10:34",
+   "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"
+  },
   {
    "v": "2026.12.19 v3",
    "at": "2026-12-19T08:46",
