@@ -537,7 +537,7 @@
 .sx .lbd-upd-text.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd-text.wait{color:var(--lbd-dfp-orange)}
 .sx .lbd-upd-now{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
-.sx .lbd-upd .xh3 .xplus{margin-block:-4px}
+.sx .lbd-upd .xh3 .xplus{margin-block:-4px;color:var(--lbd-dfp-orange)}
 .sx .lbd-upd .xplus.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.ok{--rc:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
