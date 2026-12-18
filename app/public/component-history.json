@@ -73,6 +73,10 @@
  ],
  "template": [
   {
+   "v": "2026.12.19 v1",
+   "line": "Dashboard Template sheet wired in, HR removed, screen background full height"
+  },
+  {
    "v": "2026.12.18 v2",
    "line": "Screen background is one style, the three dashboards point to it"
   },

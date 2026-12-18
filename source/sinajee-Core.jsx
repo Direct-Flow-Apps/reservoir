@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.18-v12
+// sinajee-Core-2026.12.19-v1
+// log sinajee-Core-2026.12.19-v1: Dashboard Template sheet wired in, HR removed, screen background full height
 // log sinajee-Core-2026.12.18-v12: Menu bar icons all named once in the core menu bar code, none in any style sheet
 // log sinajee-Core-2026.12.18-v11: Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style
 // log sinajee-Core-2026.12.18-v10: Dashboard Template is its own file with its own version, removed from the core
@@ -19,7 +20,7 @@
 // log sinajee-Core-2026.12.17-v7: LeavePlus add and plumbing award only, preferred name blank, red map pin, dropdown, Time with DFP label
 // log sinajee-Core-2026.12.17-v6: Team Profiles tab cards and alignment, leave loading from Xero, salary sacrifice line
 // log sinajee-Core-2026.12.17-v5: Team Profiles moved from HR to Workplace Culture
-// log sinajee-Core-2026.12.17-v4: HR dashboard renamed HRDashboard; new Workplace Culture component, T1 only
+// log sinajee-Core-2026.12.17-v4: new Workplace Culture component, T1 only
 // log sinajee-Core-2026.12.17-v3: Component IDs, HR rename, voice guide cleanup, hamburger drop down
 // log sinajee-Core-2026.12.17-v2: Top Bar in the core, menu alert line from tile badges, swoosh in the style sheet, Finance Quick Links and Resources from the template
 // log sinajee-Core-2026.12.17-v1: One Little Black Dress menu bar in the core for every dashboard, menu icon name in each component section, one shared menu style, staff names for the assign list fetched once in the core
@@ -272,7 +273,6 @@ export var CID = {
   home: "home",
   operations: "operations",
   business: "business",
-  hr: "HR",
   finance: "finance",
   culture: "culture",
   dt: "DT",
@@ -287,7 +287,7 @@ export var CID = {
 };
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.support, CID.finance, CID.hr, CID.dt, CID.culture];
+var DARK_SCREENS = [CID.support, CID.finance, CID.dt, CID.culture];
 var DARK_GROUND = "#1b1c20";
 
 export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
@@ -5146,7 +5146,7 @@ export function DeptBar({ id, bottom = 3, inset = 8 }) {
 }
 
 // The menu names no accent colour. It names the component, and the colour is that component's accent in little-black-dress.css (--<component>-accent).
-var MENU_COMPONENT = { [CID.finance]: "fin", [CID.hr]: "hr", [CID.support]: "bs", [CID.dt]: "dt", [CID.culture]: "cul" };
+var MENU_COMPONENT = { [CID.finance]: "fin", [CID.support]: "bs", [CID.dt]: "dt", [CID.culture]: "cul" };
 export function navAccentColour(id) {
   return id === CID.development || id === CID.sandbox || id === CID.devlist ? DEV_GREEN : id === CID.operations ? RXD_OPS_ACCENT.main : id === CID.business ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(--${MENU_COMPONENT[id]}-accent)` : C.orange;
 }
@@ -5161,7 +5161,6 @@ var VOICE_TILES = {
 function voiceKeyFor(screen, homeScreen) {
   const k = VOICE_TILES[screen];
   if (!k) return null;
-  if (screen === "expenses" && homeScreen === CID.hr) return null;
   return k;
 }
 
@@ -8632,7 +8631,6 @@ var FOOTER_ITEMS = [
   { id: CID.home, label: "Home", Icon: BsHouseFill },
   { id: CID.operations, label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
   { id: CID.business, label: "Business", Icon: BsBuildingsFill, business: true, secret: true },
-  { id: CID.hr, label: "HR", Icon: BsPeopleFill, developer: true, secret: true },
   { id: CID.culture, label: "Workplace Culture", Icon: BsPeopleFill, developer: true, desktop: true },
   { id: CID.finance, label: "Finance", Icon: BsBank, developer: true, desktop: true },
   { id: CID.dt, label: "Dashboard Template", Icon: (p) => jsx(L_LayoutDash, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: "currentColor" }), developer: true, desktop: true },
@@ -8713,7 +8711,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
 // Who sees which menu item: the master list FOOTER_ITEMS tags each item (developer, senior, business, mail); this picks the dashboard menu items and drops the ones the person does not have the tag for. main is the row of icons, more is the rest (used by each dashboard's own More panel).
 function lbdMenuItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
-  return { onPick, main: pick([CID.home, CID.operations, CID.support, CID.business, CID.quality, CID.culture, CID.finance]), more: [...pick([CID.hr, CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
+  return { onPick, main: pick([CID.home, CID.operations, CID.support, CID.business, CID.quality, CID.culture, CID.finance]), more: [...pick([CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
 }
 
 // THE LINE RULE. A dashboard's menu icon gets a line under it whenever any function tile in that dashboard has a badge above zero, on every screen, until the badges clear. This is the only place the badge counts are worked out. The tiles read the same numbers, so a tile badge and the line can never disagree.
@@ -8725,16 +8723,9 @@ export function lbdPayDue(pay) {
   return !!(pay && pay.ok && pay.run && !locked && (pay.rows || []).some((r) => !r.done));
 }
 
-export function lbdTileBadges(requests, payDue, profileSections) {
+export function lbdTileBadges(requests, payDue) {
   const R = requests || [];
-  const sect = (name) => R.filter((r) => r.kind === "detailschange" && r.section === name && r.status === "new").length;
   return {
-    [CID.hr]: {
-      teambank: sect("bank"),
-      teamsuper: sect("super"),
-      teamprofile: R.filter((r) => r.kind === "detailschange" && profileSections.includes(r.section) && r.status === "new").length,
-      leaverequests: R.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length
-    },
     [CID.finance]: {
       financereceipts: R.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length,
       payroll: payDue ? 1 : 0
@@ -8747,7 +8738,7 @@ function lbdBadgeTotal(group) {
 }
 
 // The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
-var MENU_ICON = { [CID.home]: "home", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.quality]: "checklist", [CID.support]: "headset", [CID.hr]: "people", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
+var MENU_ICON = { [CID.home]: "home", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.quality]: "checklist", [CID.support]: "headset", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
@@ -8867,7 +8858,7 @@ function SideNav({ active, onPick, company, developer, senior, business, mail, o
   const navRule = (k) => jsx("div", { "aria-hidden": "true", style: { height: 1, background: C.line, margin: "6px 10px" } }, k);
   return jsxs("nav", { "aria-label": "Main menu", style: { flex: "0 0 210px", width: 210, boxSizing: "border-box", backgroundColor: C.white, borderRight: `1px solid ${C.dark}`, display: "flex", flexDirection: "column", padding: "20px 12px", gap: 6, overflowY: "auto" }, children: [
     jsx("div", { style: { height: 54, margin: "-20px -12px 8px", padding: "0 22px", display: "flex", alignItems: "center", boxSizing: "border-box", fontFamily: TOP_HEADER.fontFamily, letterSpacing: TOP_HEADER.letterSpacing, fontSize: TOP_HEADER.titleSize, fontWeight: TOP_HEADER.titleWeight, color: C.text, borderBottom: `1px solid ${C.line}` }, children: window.RSV_API ? "Sandbox" : "Reservoir" }),
-    ...navGroup([CID.home, CID.operations, CID.business, CID.hr, CID.finance]),
+    ...navGroup([CID.home, CID.operations, CID.business, CID.finance]),
     navRule("r1"),
     ...navGroup([CID.weir, CID.tasks]),
     navRule("r2"),
@@ -8975,7 +8966,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, HRDashboard, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
+  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -9624,7 +9615,7 @@ function ReservoirTeam({ auth }) {
       .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
-  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", CID.hr, CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
   const requestsLive = !!ACCESS.senior;
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
@@ -9960,7 +9951,7 @@ function ReservoirTeam({ auth }) {
       setHomeScreen(CID.sandbox);
       setScreen(CID.sandbox);
     }
-    else if ((id === CID.hr || id === CID.culture || id === CID.finance || id === CID.dt) && ACCESS.developer) {
+    else if ((id === CID.culture || id === CID.finance || id === CID.dt) && ACCESS.developer) {
       setHomeScreen(id);
       setScreen(id);
     }
@@ -10068,7 +10059,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && (screen === CID.hr || ["teambank", "teamsuper", "teamprofile", "bizhours", "accessadmin", "incentives"].includes(screen) || screen === "handbookadmin" && homeScreen === CID.hr) ? CID.hr : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business || screen === "teamtimesheets" || screen === "leaverequests" ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
+  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business || screen === "teamtimesheets" || screen === "leaverequests" ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -10150,8 +10141,8 @@ function ReservoirTeam({ auth }) {
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
-  LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay), PROFILE_CHANGE_SECTIONS) : {};
-  DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.hr]: lbdBadgeTotal(LBD_TILE_BADGES[CID.hr]), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]) } : {};
+  LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay)) : {};
+  DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]) } : {};
   let view = null;
   if (screen === "signin") {
     view = jsx(SignIn, { onSignIn: startSignIn });
@@ -10189,8 +10180,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { profilesApi: { staff }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "template", exportName: "DashboardTemplate", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.hr && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(HRDashboard, { counts: LBD_TILE_BADGES[CID.hr], onTile: (id) => { setHomeScreen(CID.hr); onMenuTile(id); }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === "teambank" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamsuper" && ACCESS.developer) {
@@ -10777,7 +10766,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== CID.support && screen !== CID.finance && screen !== CID.hr && screen !== CID.dt && screen !== CID.culture && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
+            desktop && showFooter && screen !== CID.support && screen !== CID.finance && screen !== CID.dt && screen !== CID.culture && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(

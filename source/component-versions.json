@@ -80,9 +80,13 @@
   ]
  },
  "template": {
-  "hash": "987bf8fb4714854d038ed3f3bb12087d21e997cf16cc11c645e1dabe0f6aa861",
-  "file": "DashboardTemplate-2026.12.18-v2.js",
+  "hash": "887774fd8eebc56dd3cea0fae59be84ad5076206cc7a8d1b05888df0ed356d29",
+  "file": "DashboardTemplate-2026.12.19-v1.js",
   "history": [
+   {
+    "v": "2026.12.19 v1",
+    "line": "Dashboard Template sheet wired in, HR removed, screen background full height"
+   },
    {
     "v": "2026.12.18 v2",
     "line": "Screen background is one style, the three dashboards point to it"
