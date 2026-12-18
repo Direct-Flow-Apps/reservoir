@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "263a45a7cb79b2f4b503dea7d79003675ee944f08c624f8b395b1e390b24e9e1",
-  "file": "Finance-2026.12.18-v1.js",
+  "hash": "c42b9df0e076d43ec74a89f6cff993216fe78ff9f0450f39463cae997beb95f5",
+  "file": "Finance-2026.12.18-v2.js",
   "history": [
+   {
+    "v": "2026.12.18 v2",
+    "line": "Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet"
+   },
    {
     "v": "2026.12.18 v1",
     "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"

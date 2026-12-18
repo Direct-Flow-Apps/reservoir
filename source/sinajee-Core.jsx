@@ -1,4 +1,6 @@
-// sinajee-Core-2026.12.18-v1
+// sinajee-Core-2026.12.18-v3
+// log sinajee-Core-2026.12.18-v3: Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet
+// log sinajee-Core-2026.12.18-v2: Style sheet clean up: shared dashboard styles stored once, Finance and Workplace Culture phone styles removed, Finance accent from the style sheet
 // log sinajee-Core-2026.12.18-v1: Updates quick tile, Updates panel with Version Status and Version History on every dashboard
 // log sinajee-Core-2026.12.17-v12: Hide Show and all masking removed, every field always shows
 // log sinajee-Core-2026.12.17-v11: Payroll tiles and payroll payments named, Payment Date masked, Policies and Handbook tiles on Workplace Culture, old policy admin screens removed, checkbox tick centred
@@ -8619,8 +8621,8 @@ var FOOTER_ITEMS = [
   { id: CID.operations, label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
   { id: CID.business, label: "Business", Icon: BsBuildingsFill, business: true, secret: true },
   { id: CID.hr, label: "HR", Icon: BsPeopleFill, developer: true, secret: true },
-  { id: CID.culture, label: "Workplace Culture", Icon: BsPeopleFill, developer: true, secret: true },
-  { id: CID.finance, label: "Finance", Icon: BsBank, developer: true, secret: true },
+  { id: CID.culture, label: "Workplace Culture", Icon: BsPeopleFill, developer: true, desktop: true },
+  { id: CID.finance, label: "Finance", Icon: BsBank, developer: true, desktop: true },
   { id: CID.dt, label: "Dashboard Template", Icon: (p) => jsx(L_LayoutDash, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: "currentColor" }), developer: true, desktop: true },
   { id: CID.weir, label: "Weir", Icon: WeirEnvelope, mail: true },
   { id: CID.tasks, label: "Tasks", Icon: BsListCheck },

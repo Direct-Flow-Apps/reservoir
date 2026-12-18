@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.18 v2",
+   "line": "Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet"
+  },
+  {
    "v": "2026.12.18 v1",
    "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
   },
