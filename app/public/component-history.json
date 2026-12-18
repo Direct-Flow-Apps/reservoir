@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.18 v5",
+   "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
+  },
+  {
    "v": "2026.12.18 v4",
    "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
   },
@@ -22,6 +26,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.18 v7",
+   "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
+  },
   {
    "v": "2026.12.18 v6",
    "line": "One global card style: same left and right, bottom 15, top from header; card style copies and borrowed padding removed"

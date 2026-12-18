@@ -1,7 +1,7 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, useLbdUpdateWaiting, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
 // Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
@@ -198,7 +198,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const tl = useLbdTaskLists(COMPONENT);
   const [profOn, setProfOn] = useState(false);
   const [libKind, setLibKind] = useState("");
-  const [updOn, setUpdOn] = useState(false);
+  const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
   const updWaiting = useLbdUpdateWaiting("culture", COMPONENT_VERSION);
   const polOn = libKind !== "";
   const [profPeople, setProfPeople] = useState(null);

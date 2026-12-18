@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "c9767ad933f46f18c527dbdf9973d9b0a976ab028742d7f4ca454de7367728bc",
-  "file": "Finance-2026.12.18-v4.js",
+  "hash": "bcfc8112f5064bd58c92ae5a9801ae4b676a3ed8c5dc1b841ace3897e024b6fc",
+  "file": "Finance-2026.12.18-v5.js",
   "history": [
+   {
+    "v": "2026.12.18 v5",
+    "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
+   },
    {
     "v": "2026.12.18 v4",
     "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
@@ -26,9 +30,13 @@
   ]
  },
  "culture": {
-  "hash": "3d042a81d75b52c61d5dc8475ed710deaac7d2dbf3662b397badc105a69b0911",
-  "file": "WorkplaceCulture-2026.12.18-v6.js",
+  "hash": "c9f026e5a8bd0be8383500d82eda1f127f96951f537f8b27dee3ef11b030b2a2",
+  "file": "WorkplaceCulture-2026.12.18-v7.js",
   "history": [
+   {
+    "v": "2026.12.18 v7",
+    "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
+   },
    {
     "v": "2026.12.18 v6",
     "line": "One global card style: same left and right, bottom 15, top from header; card style copies and borrowed padding removed"

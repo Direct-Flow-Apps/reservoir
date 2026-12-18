@@ -3,7 +3,7 @@
 // It holds the dashboard itself, the Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, useLbdUpdateWaiting, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Finance";
@@ -568,7 +568,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     return () => { live = false; clearInterval(t); };
   }, []);
   const [payOn, setPayOn] = useState(false);
-  const [updOn, setUpdOn] = useState(false);
+  const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
   const updWaiting = useLbdUpdateWaiting("finance", COMPONENT_VERSION);
   const [rcpOn, setRcpOn] = useState(false);
   const [pay, setPay] = useState(null);

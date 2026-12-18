@@ -100,7 +100,7 @@ async function buildComponents() {
     }
   }
   // The bundle name and the components a core change affects (AFFECTS="finance,culture" in the build command, none by default) ride in the list so each affected dashboard can badge its Updates tile for a core change.
-  if (mode === "live") { manifest.core = name; manifest.affects = (process.env.AFFECTS || "").split(",").map((x) => x.trim()).filter(Boolean); }
+  if (mode === "live") { manifest.core = coreName; manifest.affects = (process.env.AFFECTS || "").split(",").map((x) => x.trim()).filter(Boolean); }
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1) + "\n");
   if (mode === "live") {
     fs.writeFileSync(cvf, JSON.stringify(seen, null, 1) + "\n");
@@ -110,15 +110,32 @@ async function buildComponents() {
   }
 }
 fs.mkdirSync(out, { recursive: true });
-esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false", __COMPONENTS_MANIFEST__: JSON.stringify(mode === "live" ? "/components.json" : "/components-test.json") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") })
+// The core bundle only gets a new name when the core itself changed (any core jsx body, the two dashboards inside it, the icons or the entry). When only a component (Finance, Workplace Culture) or the style sheet changed, the core bundle and its name stay as they are, the component files and the manifest are rebuilt, and the entry pages are left alone. The hash of the core's inputs is kept in core-version.json next to the name it was built as.
+const coreHash = () => {
+  const h = crypto.createHash("sha256");
+  for (const f of fs.readdirSync(src).filter((x) => /^sinajee-\w+\.jsx$/.test(x)).sort()) h.update(f + splitHead(fs.readFileSync(path.join(src, f), "utf8")).body);
+  for (const f of ["dashboard-template.jsx", "hr.jsx"]) h.update(f + fs.readFileSync(path.join(src, f), "utf8"));
+  const dir = path.join(src, "icons"); for (const f of fs.readdirSync(dir).sort()) h.update(f + fs.readFileSync(path.join(dir, f), "utf8"));
+  h.update(entry);
+  return h.digest("hex");
+};
+const ccf = path.join(src, "core-version.json");
+let coreName = name, coreKept = false, coreNew = null;
+if (mode === "live") {
+  const cur = coreHash(), st = fs.existsSync(ccf) ? JSON.parse(fs.readFileSync(ccf, "utf8")) : {};
+  if (st.hash === cur && st.name && fs.existsSync(path.join(out, st.name + ".js"))) { coreName = st.name; coreKept = true; console.log("core unchanged, stays " + coreName); }
+  else coreNew = { hash: cur, name };
+}
+(coreKept ? Promise.resolve() : esbuild.build({ entryPoints: ["sinajee-entry"], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false", __COMPONENTS_MANIFEST__: JSON.stringify(mode === "live" ? "/components.json" : "/components-test.json") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: (process.env.NODE_PATH || "").split(":"), outfile: path.join(out, name + ".js") }))
   .then(async () => {
+    if (coreNew) fs.writeFileSync(ccf, JSON.stringify(coreNew, null, 1) + "\n");
     await buildComponents();
-    console.log(name + ".js", (fs.statSync(path.join(out, name + ".js")).size / 1e6).toFixed(2) + " MB");
+    console.log(coreName + ".js", (fs.statSync(path.join(out, coreName + ".js")).size / 1e6).toFixed(2) + " MB");
     // The Little Black Dress style sheet is its own served file, not part of the bundle: a style change never needs a new bundle or version number.
     fs.copyFileSync(path.join(src, "little-black-dress.css"), path.join(out, "little-black-dress.css"));
     // A live build keeps this bundle and the one before it in the served folder and removes every older one, so old versions are never left public.
     if (mode === "live") {
-      const all = fs.readdirSync(out).filter((f) => /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+\.js$/.test(f) && f !== name + ".js");
+      const all = fs.readdirSync(out).filter((f) => /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+\.js$/.test(f) && f !== coreName + ".js");
       const rank = (f) => { const m = f.match(/(\d{4})\.(\d{2})\.(\d{2})-v(\d+)/); return Number(m[1] + m[2] + m[3]) * 1000 + Number(m[4]); };
       all.sort((a, b) => rank(b) - rank(a)).slice(1).forEach((f) => { fs.unlinkSync(path.join(out, f)); console.log("removed old bundle", f); });
     }

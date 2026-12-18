@@ -1,7 +1,7 @@
 // dashboard-template
 // Dashboard template: a flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
 import { useState } from "react";
-import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, iconLibrary } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, iconLibrary } from "./sinajee-Core.jsx";
 
 // Shown on the Updates panel. Changes only when this file is deployed.
 var COMPONENT_VERSION = "Dashboard Template 2026.12.16 v1";
@@ -23,7 +23,7 @@ const heading = (label, icon) => jsxs("div", { className: "heading-label", child
 function DashboardTemplate({ nav, bell, onAvatar }) {
   const title = COMPONENT;
   const tl = useLbdTaskLists(COMPONENT);
-  const [updOn, setUpdOn] = useState(false);
+  const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.dt });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.dt });

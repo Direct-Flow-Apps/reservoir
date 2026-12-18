@@ -12,6 +12,7 @@ Steps for a bundle
 1. In source/ run `npm i esbuild react react-dom` once if node_modules is missing.
 2. Pick the name Reservoir-YYYY.MM.DD-vN (Melbourne date, N restarts at v1 each new date, check app/public for existing names).
 3. `node build.js ../app/public live Reservoir-YYYY.MM.DD-vN "one line of what changed"`. Live mode bumps the version stamp and log in each changed JSX file, updates versions.json, sets PREVIEW_BYPASS_AUTH false and writes the bundle name into APP_VERSION. APP_VERSION must match the bundle file name or the app reloads to the home screen on every return.
+3b. The core bundle only gets a new name when the core changed (core-version.json holds the hash of the core's inputs and the name it was built as, and is committed). If the build prints "core unchanged, stays <name>", the core bundle, index.html and the entry pages are left alone: commit only the new component files, components.json, component-history.json, component-versions.json, core-version.json and the style sheet. components.json always names the real current core.
 4. Point index.html at the new bundle (both the script src and the onerror retry path), then run `python3 make-entries.py ../app/public` to regenerate mail.html and weir.html.
 5. Test: serve app/public with `python3 -m http.server 8793` and run `python3 load-check.py` (needs playwright and chrome). All three pages must load with no errors. Report only failures, or say "100% ready".
 6. Worker changes: bump WORKER_BUILD (Reservoir-Worker-YYYY.MM.DD-wN) in Reservoir Worker.js.
