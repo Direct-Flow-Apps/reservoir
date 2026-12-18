@@ -202,6 +202,104 @@
 .sx .lbd-blank-card{background:var(--lbd-blank-card-bg);border:var(--lbd-blank-card-border);border-radius:var(--lbd-blank-card-curve);box-shadow:var(--lbd-blank-card-shadow)}
 
 /* ##################################################################################################
+   # SECTION: FUNCTION TILES (the whole look of a function tile, stored once)                           #
+   # Every dashboard draws six function tiles. Size and position of the tile in the grid are in Left     #
+   # component 2 below; the accent colour comes from the Accent Colors section.                         #
+   ################################################################################################## */
+/* Blank Tile: how a tile looks when nothing is set on it (no icon, no label, not selected) */
+:root {
+  --lbd-ft-bg: linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);
+  --lbd-ft-border: 1px solid var(--lbd-grey-d11);
+  --lbd-ft-radius: 12px;
+  --lbd-ft-shadow: 0 5px 10px var(--lbd-shadow-light);
+  --lbd-ft-blank-bg: linear-gradient(150deg,var(--lbd-grey-d8),var(--lbd-grey-d4) 80%);
+}
+.sx .tile{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow)}
+.sx .tile.blank{background:var(--lbd-ft-blank-bg)}
+/* Selected Tile: the shading changes to the accent colour and the border becomes the accent colour */
+:root {
+  --lbd-ft-on-border-width: 2px;              /* selected tile border (colour is the accent) */
+  --lbd-ft-on-tint: 24%;                      /* how much accent shows at the top left of a selected tile */
+  --lbd-ft-on-tint-end: 12%;                  /* and at the bottom right */
+  --lbd-ft-on-padding: 7px 2px;               /* one pixel less than the tile padding on each side, to make up for the thicker border */
+}
+.sx .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ft-on-border-width) solid var(--accent);padding:var(--lbd-ft-on-padding)}
+/* Icon: size, colour (the accent) and where it sits (icon above the label, both centred in the tile) */
+:root {
+  --lbd-ft-icon: 32px;                        /* icon, long side */
+  --lbd-ft-gap: 7px;                          /* gap between the icon and the label */
+  --lbd-ft-padding: 8px 3px;
+}
+.sx .tile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--lbd-ft-gap);padding:var(--lbd-ft-padding);text-align:center}
+.sx .tile svg{width:var(--lbd-ft-icon);height:var(--lbd-ft-icon);color:var(--accent)}
+/* Label: the tile name and the small line under it */
+:root {
+  --lbd-ft-font: var(--lbd-text-body);        /* function tile name */
+  --lbd-ft-small-font: var(--lbd-text-tiny);
+}
+.sx .tile{font-size:var(--lbd-ft-font)}
+.sx .tile small{font-size:var(--lbd-ft-small-font);color:var(--muted)}
+/* Badge: the number badge in the top right corner of the tile, in the accent colour */
+:root {
+  --lbd-ft-badge-right: 8px;
+  --lbd-ft-badge-top: 7px;
+  --lbd-ft-badge-size: 20px;                  /* height and minimum width */
+  --lbd-ft-badge-padding: 0 5px;
+  --lbd-ft-badge-radius: 10px;
+  --lbd-ft-badge-font: var(--lbd-text-small);
+}
+.sx .tile .count{position:absolute;right:var(--lbd-ft-badge-right);top:var(--lbd-ft-badge-top);min-width:var(--lbd-ft-badge-size);height:var(--lbd-ft-badge-size);padding:var(--lbd-ft-badge-padding);border-radius:var(--lbd-ft-badge-radius);background:var(--accent);color:var(--lbd-espresso);font-size:var(--lbd-ft-badge-font);line-height:var(--lbd-ft-badge-size)}
+
+/* ##################################################################################################
+   # SECTION: QUICK LINKS TILES (the whole look of a quick links tile, stored once)                     #
+   # Size and position of the tiles are in Left component 3 below; the accent colour comes from the     #
+   # Accent Colors section.                                                                             #
+   ################################################################################################## */
+/* Blank Tile: how a tile looks when nothing is set on it (no icon, no label, not selected) */
+:root {
+  --lbd-ql-bg: var(--lbd-ft-bg);
+  --lbd-ql-border: var(--lbd-ft-border);
+  --lbd-ql-radius: var(--lbd-ft-radius);
+  --lbd-ql-shadow: var(--lbd-ft-shadow);
+  --lbd-ql-blank-bg: var(--lbd-ft-blank-bg);
+}
+.sx .quick-grid .tile{background:var(--lbd-ql-bg);border:var(--lbd-ql-border);border-radius:var(--lbd-ql-radius);box-shadow:var(--lbd-ql-shadow)}
+.sx .quick-grid .tile.blank{background:var(--lbd-ql-blank-bg)}
+/* Selected Tile: the shading changes to the accent colour and the border becomes the accent colour */
+:root {
+  --lbd-ql-on-border-width: var(--lbd-ft-on-border-width);
+  --lbd-ql-on-tint: var(--lbd-ft-on-tint);
+  --lbd-ql-on-tint-end: var(--lbd-ft-on-tint-end);
+  --lbd-ql-on-padding: var(--lbd-ft-on-padding);
+}
+.sx .quick-grid .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ql-on-border-width) solid var(--accent);padding:var(--lbd-ql-on-padding)}
+/* Icon: size and colour (the accent); sized as a share of the tile width so it stays in proportion. The icon sits above the label, both centred, as on the function tiles. */
+:root {
+  --lbd-ql-icon-ratio: 24.7cqw;               /* icon long side, the same share of the tile width as on the function tiles (32 of 142.7, about 22.4%); cqw counts inside the tile padding */
+}
+.sx.sx .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio);color:var(--accent)}
+/* Label: the tile name and the small line under it */
+:root {
+  --lbd-ql-font: var(--lbd-text-base);        /* link tile name */
+  --lbd-ql-small-font: var(--lbd-ft-small-font);
+}
+.sx.sx .quick-grid .tile{font-size:var(--lbd-ql-font)}
+.sx .quick-grid .tile small{font-size:var(--lbd-ql-small-font);color:var(--muted)}
+/* Badge: the function tile badge scaled by the tile's own width (20px on a 142.7px function tile = 14%), so it stays in proportion whatever size the quick link tile is */
+:root {
+  --lbd-ql-badge-right: 5.6cqw;
+  --lbd-ql-badge-top: 4.9cqw;
+  --lbd-ql-badge-size: 14cqw;                 /* height and minimum width */
+  --lbd-ql-badge-padding: 0 2.5cqw;
+  --lbd-ql-badge-radius: 7cqw;
+  --lbd-ql-badge-font: 8.4cqw;
+}
+.sx.sx .quick-grid .tile .count{right:var(--lbd-ql-badge-right);top:var(--lbd-ql-badge-top);min-width:var(--lbd-ql-badge-size);height:var(--lbd-ql-badge-size);padding:var(--lbd-ql-badge-padding);border-radius:var(--lbd-ql-badge-radius);font-size:var(--lbd-ql-badge-font);line-height:var(--lbd-ql-badge-size)}
+/* The Updates badge on a quick link tile: DFP orange and blinking, on every dashboard */
+.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sx.sx .quick-grid .tile .count.upd{animation:none}}
+
+/* ##################################################################################################
    # SECTION: LEFT COMPONENTS (the left hand column of a dashboard, global styles read by every      #
    # dashboard component)                                                                            #
    ################################################################################################## */
@@ -256,30 +354,14 @@
   --lbd-ft-height: 114px;                     /* height of one tile (desktop) */
   --lbd-ft-columns-phone: 2;                  /* tiles across (phone) */
   --lbd-ft-height-phone: 92px;                /* height of one tile (phone) */
-  --lbd-ft-radius: 12px;
-  --lbd-ft-font: var(--lbd-text-body);                        /* function tile name */
-  --lbd-ft-icon: 32px;                        /* icon, long side */
-  --lbd-ft-gap: 7px;                          /* gap between the icon and the name */
-  --lbd-ft-padding: 8px 3px;
-  --lbd-ft-bg: linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);
-  --lbd-ft-border: 1px solid var(--lbd-grey-d11);
-  --lbd-ft-shadow: 0 5px 10px var(--lbd-shadow-light);
-  --lbd-ft-on-border-width: 2px;              /* selected tile border (colour is the accent) */
-  --lbd-ft-on-tint: 24%;                      /* how much accent shows at the top left of a selected tile */
-  --lbd-ft-on-tint-end: 12%;                  /* and at the bottom right */
 }
 .sx .shortcuts{display:grid;gap:var(--lbd-tile-gap);grid-template-columns:repeat(var(--lbd-ft-columns),minmax(0,1fr));grid-auto-rows:1fr}
 @media (min-width:701px){.sx .shortcuts{grid-template-rows:repeat(var(--lbd-ft-rows),var(--lbd-ft-height));height:calc(var(--lbd-ft-rows) * var(--lbd-ft-height) + (var(--lbd-ft-rows) - 1) * var(--lbd-tile-gap))}.sx .shortcuts .tile{min-height:0;overflow:hidden}}
 .sx button{cursor:pointer;border:0;background:transparent;margin:0}
 .sx button,.sx input,.sx select{font:inherit;color:inherit}
 .sx .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
-.sx .tile{position:relative;min-height:100px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--lbd-ft-gap);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow);padding:var(--lbd-ft-padding);font-size:var(--lbd-ft-font);text-align:center}
-.sx .tile svg{width:var(--lbd-ft-icon);height:var(--lbd-ft-icon);color:var(--accent)}
+.sx .tile{position:relative;min-height:100px}
 .sx .tile:not(:disabled):hover{filter:brightness(1.12)}
-.sx .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ft-on-border-width) solid var(--accent);padding:7px 2px}
-.sx .tile.blank{background:linear-gradient(150deg,var(--lbd-grey-d8),var(--lbd-grey-d4) 80%)}
-.sx .tile .count{position:absolute;right:8px;top:7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--lbd-espresso);font-size:var(--lbd-text-small);line-height:20px}
-.sx .tile small{font-size:var(--lbd-text-tiny);color:var(--muted)}
 /* Phone: two tiles across, shorter tiles, empty placeholder tiles hidden */
 @media (max-width:700px){
   .sx .shortcuts{grid-template-columns:repeat(var(--lbd-ft-columns-phone),minmax(0,1fr))}
@@ -295,18 +377,10 @@
   --lbd-ql-columns: 4;                        /* link tiles across */
   --lbd-ql-gap: 10px;                         /* gap between link tiles */
   --lbd-ql-tile-ratio: 1.25;                  /* link tile width divided by height, same as the function tiles (width 125% of height) */
-  --lbd-ql-font: var(--lbd-text-base);                        /* link tile name */
-  --lbd-ql-icon-ratio: 24.7cqw;               /* icon long side, sized so it is the same share of the tile width as on the function tiles (32 of 142.7, about 22.4%); cqw counts inside the tile padding */
 }
 .sx.sx .quick-links{display:flex;flex-direction:column}
 .sx.sx .quick-grid{display:grid;grid-template-columns:repeat(var(--lbd-ql-columns),minmax(0,1fr));gap:var(--lbd-ql-gap);align-content:start}
-.sx.sx .quick-grid .tile{aspect-ratio:var(--lbd-ql-tile-ratio);min-height:0;font-size:var(--lbd-ql-font);container-type:inline-size}
-.sx.sx .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio)}
-/* Quick link tile badge: the function tile badge scaled by the tile's own width (20px on a 142.7px function tile = 14%), so it stays in proportion whatever size the quick link tile is */
-.sx.sx .quick-grid .tile .count{right:5.6cqw;top:4.9cqw;min-width:14cqw;height:14cqw;padding:0 2.5cqw;border-radius:7cqw;font-size:8.4cqw;line-height:14cqw}
-/* The Updates badge on a quick link tile: DFP orange and blinking, on every dashboard */
-.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.sx.sx .quick-grid .tile .count.upd{animation:none}}
+.sx.sx .quick-grid .tile{aspect-ratio:var(--lbd-ql-tile-ratio);min-height:0;container-type:inline-size}
 
 /* ##################################################################################################
    # SECTION: MIDDLE COMPONENTS (the middle column of a dashboard, global styles read by every        #
@@ -487,6 +561,9 @@
 
 /* ------------------------------------------------------------------------------------------------
    MAIN HEADER (Quick Links, Today's Focus, Resources, etc.)
+   DEFAULT FOR EVERY CARD: a card opens with the main header and its partner icon size, the icon in the accent colour, unless
+   Tayler stipulates otherwise (a subheader opener, below). A JSX card only places the header (class card-heading, icon, name) and
+   never carries a header size, icon size, colour or gap of its own; everything about how it looks is this section.
    Font 20, icon 22 long side. 15 from the top of the card to the top of the header, 10 under it,
    15 from the last thing in the card to the bottom of the card. The icon takes the component's accent.
    Values: --lbd-main-font, --lbd-main-icon, --lbd-main-top, --lbd-main-under, --lbd-main-bottom
@@ -508,8 +585,8 @@
 /* ------------------------------------------------------------------------------------------------
    CARD BOTTOM GAP (core rule for every card, so no component sets its own)
    Whatever header a card opens with, the gap from the last thing in the card to the bottom edge is
-   --lbd-main-bottom (15). A main header card also gets --lbd-main-top (15) at the top. A subheader
-   card gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
+   --lbd-main-bottom (15). A card with a main header (the default) also gets --lbd-main-top (15) at the top. A card
+   stipulated to open with a subheader gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
 .sx .surface:where(:not(.dashboard-header-card,.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
 .sx .surface:where(:not(.dashboard-header-card,.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
