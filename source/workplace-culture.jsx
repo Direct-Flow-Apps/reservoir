@@ -1,7 +1,7 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, C, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, TILE, WEIGHT, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
 // Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
@@ -21,7 +21,7 @@ const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profil
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
-function FlipTile({ value, label, digit, w = 45, color }) {
+function FlipTile({ value, label, digit }) {
   const text = digit ? String(value) : String(value).padStart(2, "0");
   const [shown, setShown] = useState(text);
   const [prev, setPrev] = useState(null);
@@ -32,21 +32,21 @@ function FlipTile({ value, label, digit, w = 45, color }) {
     const id = setTimeout(() => setPrev(null), 650);
     return () => clearTimeout(id);
   }, [text]);
-  const face = (v) => jsx("span", { className: "dfp-flip-num", style: color ? { color } : void 0, children: v });
-  return jsxs("div", { style: { flex: `0 0 ${w}px`, width: w, textAlign: "center" }, children: [
-    jsxs("div", { className: "dfp-flip", style: w < 45 ? { width: w, fontSize: Math.max(11, Math.floor(w * 0.5)) } : void 0, role: "img", "aria-label": `${Number(text)} ${label}`, children: [
+  const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
+  return jsxs("div", { children: [
+    jsxs("div", { className: "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
       jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
       jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
       prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
       prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-back", children: face(shown) }, `b${shown}`)
     ] }),
-    label && jsx("div", { style: { marginTop: 4, whiteSpace: "nowrap", fontSize: TILE.labelSize, color: C.text, fontWeight: WEIGHT.bold, lineHeight: 1.1 }, children: label })
+    label && jsx("div", { children: label })
   ] });
 }
 
 // Close of business on a day: 3:30pm from the start of summer hours (07.12.2026), otherwise 4:00pm.
 const closeOfBusiness = (iso) => (iso >= "2026-12-07" ? [15, 30] : [16, 0]);
-function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, endIso = "", color }) {
+function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, endIso = "" }) {
   const endAt = () => { const e = endIso ? parseISO(endIso) : null; if (!e || isNaN(e.getTime())) return null; const [h, n] = closeOfBusiness(endIso); return new Date(e.getFullYear(), e.getMonth(), e.getDate(), h, n); };
   const [p, setP] = useState(() => tenureParts(iso, startH, startM, endAt()));
   useEffect(() => {
@@ -57,7 +57,7 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, en
   const tiles = p ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
   return jsxs("div", { className: "xten", children: [
     jsx("small", { children: label }),
-    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l, w: 45, color }, l)) }) : jsx("span", { children: NOT_RECORDED })
+    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l }, l)) }) : jsx("span", { children: NOT_RECORDED })
   ] });
 }
 
@@ -181,7 +181,7 @@ function PolicyLibrary({ kind }) {
       jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
   const editCards = [
     jsxs("div", { className: "xpcard", children: [sub(I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
-    jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+    jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", children: [
       jsxs("div", { children: [jsx("small", { children: "Drag and drop a Word or PDF file here" }), jsx("span", { children: fileName }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }),
       jsxs("span", { className: "xhb", children: [file ? tool(I_X, `Remove selected ${lower} file`, () => setFile(null)) : current && current.hasFile !== false ? tool(I_Eye, `View ${lower} file`, openFile) : null, tool(I_Upload, file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, () => pickFile(takeFile, POLICY_ACCEPT))] })] }) })] }, "f"),
     jsxs("div", { className: "xrow", children: [
@@ -303,12 +303,12 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   };
   const setSheet = (p) => setDocSheet((s) => s && { ...s, ...p });
   const pAct = (kind, v) => !v ? null : jsx("a", { className: kind === "map" ? "xpact xmap" : "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
-  const pcell = (l, v, over, kind, grow, blank, color, tintLabel) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), style: color ? { color } : void 0, children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
+  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
   // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value).
   const mk = (name) => {
-    const cell = (l, v, over, kind, grow, blank, color, tintLabel) => jsxs("div", { className: "xcl", style: { flexGrow: grow }, children: [jsxs("div", { children: [jsx("small", { className: name + "-label", style: color && tintLabel ? { color } : void 0, children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none"), style: color ? { color } : void 0, children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
+    const cell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
     return {
       cell,
       one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
@@ -318,7 +318,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const PD = mk("personal-details"), EC = mk("emergency-contact"), EM = mk("employment"), BK = mk("bank-details"), LP = mk("leaveplus"), SU = mk("superannuation"), PR = mk("pay-rates"), LB = mk("leave-balances"), LE = mk("leave-entitlements");
   const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t, extra || null] }), ...lines] }, k);
   const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
-  const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+  const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
     jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || "Not Recorded" })] }),
     d ? jsxs("span", { className: "xhb", children: [docBtn(I_Eye, "View", () => openDoc(d, label)), docBtn(I_Trash, "Delete", () => setDocDel(d))] }) : null] }) }, k);
   const contractDoc = docs.filter((x) => x.slot === "contract")[0];
@@ -359,7 +359,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
-  const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", style: { flexGrow: 1 }, children: [
+  const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
     jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: "Not Recorded" }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
@@ -379,7 +379,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
         pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "var(--lbd-dfp-orange)", 1) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
-        W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "", color: W.terminationDate ? "var(--lbd-dfp-orange)" : void 0 }) }, "tenure") : null
+        W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
       ]),
       ...docCards
     ]],

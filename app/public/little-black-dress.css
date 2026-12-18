@@ -75,10 +75,20 @@
   --lbd-near-black: #1c1c1c;
 }
 
-/* ACCENT COLOUR of each dashboard: the swoosh, selected tile, ticks, links and action buttons read var(--accent). */
-.sx.sx:where(.dt){--accent:var(--lbd-bumblebee)}
-.sx.sx:where(.cul){--accent:var(--lbd-bumblebee)}
-.sx.sx:where(.fin){--accent:var(--lbd-chartreuse)}
+/* ##################################################################################################
+   # SECTION: ACCENT COLORS (the accent colour of every dashboard, each read from a colour above)      #
+   # A dashboard's accent is stored here and nowhere else. The style sheet rules and the dashboard    #
+   # JSX read it from this list only: the swoosh, selected menu icon and tile, ticks, links and       #
+   # action buttons read var(--accent), and a JSX that needs the colour itself reads its own name.    #
+   ################################################################################################## */
+:root {
+  --lbd-accent-dashboard-template: var(--lbd-bumblebee);
+  --lbd-accent-finance: var(--lbd-chartreuse);
+  --lbd-accent-workplace-culture: var(--lbd-bumblebee);
+}
+.sx.sx:where(.dt){--accent:var(--lbd-accent-dashboard-template)}
+.sx.sx:where(.fin){--accent:var(--lbd-accent-finance)}
+.sx.sx:where(.cul){--accent:var(--lbd-accent-workplace-culture)}
 
 /* ##################################################################################################
    # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #
@@ -391,6 +401,9 @@
 .sx.sx .lbd-rhead-link{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
 .sx.sx .lbd-rhead-link .sx-icon{width:13px;height:13px}
 .sx.sx .rc-body{min-height:0;overflow:hidden}
+/* A body card that takes over the Need Help space (Policies, Handbook, Team Profiles): placed over rows 2 and 3 of the right column, size locked so its content scrolls inside it and no other card moves. */
+.sx.sx .desktop-main>.rc-body.xprofcard{grid-area:2/3/4/4;display:flex;flex-direction:column;padding:0;min-height:0;max-height:none;overflow:hidden;contain:size}
+.sx.sx .desktop-main>.rc-body.xplist{grid-area:2/3/4/4;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:thin;contain:size}
 .sx.sx .rc-help{position:relative;overflow:hidden;isolation:isolate}
 .sx.sx .rc-help p{font-size:var(--lbd-text-body);line-height:1.4;color:var(--muted);margin:10px 0;max-width:210px}
 .sx.sx .rc-btn{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-tile);min-height:40px;padding:0 16px;font-size:var(--lbd-text-base);background:var(--accent);color:var(--lbd-espresso)}
@@ -721,6 +734,8 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xar b,.sx:where(.fin) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xovg,.sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.dt,.cul) .xovw>.xform,.sx:where(.fin) .xovw>.xform{flex:1;min-height:0}
+/* Right column: the header card and the body cards under it always fill the column down to the bottom of the screen. */
+.sx.sx:where(.dt,.cul) .xovw>.xtl,.sx:where(.fin) .xovw>.xtl{flex:1 1 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xpay .xtasklist,.sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx.sx:where(.dt,.cul) .xrc .xrin,.sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul) .xrc .xrlist,.sx:where(.fin) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}

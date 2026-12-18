@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v2",
+   "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+  },
+  {
    "v": "2026.12.19 v1",
    "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
   },
@@ -38,6 +42,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.19 v2",
+   "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+  },
   {
    "v": "2026.12.19 v1",
    "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
@@ -80,6 +88,10 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.19 v3",
+   "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+  },
   {
    "v": "2026.12.19 v2",
    "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"

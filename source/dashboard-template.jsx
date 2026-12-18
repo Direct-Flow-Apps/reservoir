@@ -1,7 +1,6 @@
 // dashboard-template
 // Dashboard template: its own file, built to its own JS file (DashboardTemplate-date-vN.js) that the core loads when the Dashboard Template menu item is opened, the same as Finance and Workplace Culture. A flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
 import { useState } from "react";
-import DT_CSS from "./Dashboard Template.css";
 import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, iconLibrary } from "./sinajee-Core.jsx";
 
 // Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
@@ -49,7 +48,6 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
     jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
   ] });
   return jsxs("div", { className: "sx dt lbd-screen-background", children: [
-    jsx("style", { children: DT_CSS }),
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [dashboardHeaderCard, tiles, quick] }),

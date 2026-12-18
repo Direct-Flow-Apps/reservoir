@@ -13,8 +13,6 @@
 .sx.sx:where(.cul) .desktop-main:not(.xopen)>:nth-child(4),.sx.sx:where(.cul) .desktop-main:not(.xopen)>:nth-child(7),.sx.sx:where(.cul) .desktop-main:not(.xopen)>:nth-child(6):not(.xovw){min-height:0;max-height:none;overflow:visible}
 /* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
 .sx.sx:where(.cul) .desktop-main>.surface,.sx.sx:where(.cul) .desktop-main>.column>.surface{height:100%}
-.sx.sx:where(.cul) .desktop-main>.rc-body.xprofcard{grid-area:2/3/4/4;display:flex;flex-direction:column;padding:0;min-height:0;max-height:none;overflow:hidden;contain:size}
-.sx.sx:where(.cul) .desktop-main>.rc-body.xplist{grid-area:2/3/4/4;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:thin;contain:size}
 .sx.sx:where(.cul) .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
 .sx.sx:where(.cul) .light .heading-label>.sx-icon{color:var(--dark-text)}
 .sx.sx:where(.cul) .text-action{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}

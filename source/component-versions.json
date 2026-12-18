@@ -1,8 +1,12 @@
 {
  "finance": {
-  "hash": "9c75bf545de0eaf52959dca383a472d1569939c7937b4a904c31d9e90d681eeb",
-  "file": "Finance-2026.12.19-v1.js",
+  "hash": "c9c4b11666d1015cb2247da8ebdb5f862cd187a61f59ec33a896c13a691a5bb7",
+  "file": "Finance-2026.12.19-v2.js",
   "history": [
+   {
+    "v": "2026.12.19 v2",
+    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+   },
    {
     "v": "2026.12.19 v1",
     "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
@@ -42,9 +46,13 @@
   ]
  },
  "culture": {
-  "hash": "4141b113e5579c89a15cf5d2e1fec411a32a2946b03c66ad49f89d3eddbd377a",
-  "file": "WorkplaceCulture-2026.12.19-v1.js",
+  "hash": "914816a825d279a9a1f1ac2e490a85bde6fe3729e562a96f6893440d353f5cac",
+  "file": "WorkplaceCulture-2026.12.19-v2.js",
   "history": [
+   {
+    "v": "2026.12.19 v2",
+    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+   },
    {
     "v": "2026.12.19 v1",
     "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
@@ -88,9 +96,13 @@
   ]
  },
  "template": {
-  "hash": "82d1dd9b2f567ec655e651cdec826544169d09fed5671b69d9781335f1fa59f8",
-  "file": "DashboardTemplate-2026.12.19-v2.js",
+  "hash": "42bbcdbe4fbe7de2814ed552e60c79f75c87401ab02c4a93cf6f71bcb376c86c",
+  "file": "DashboardTemplate-2026.12.19-v3.js",
   "history": [
+   {
+    "v": "2026.12.19 v3",
+    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+   },
    {
     "v": "2026.12.19 v2",
     "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
