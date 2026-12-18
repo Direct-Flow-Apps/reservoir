@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v1
+// sinajee-Core-2026.12.19-v2
+// log sinajee-Core-2026.12.19-v2: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
 // log sinajee-Core-2026.12.19-v1: Dashboard Template sheet wired in, HR removed, screen background full height
 // log sinajee-Core-2026.12.18-v12: Menu bar icons all named once in the core menu bar code, none in any style sheet
 // log sinajee-Core-2026.12.18-v11: Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style
@@ -7906,7 +7907,7 @@ export function useLbdTaskLists(component, decorate) {
 export function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, fOpen, fOpenToday, fDoneToday } = tl;
   const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
-  return jsxs("section", { className: "tasks surface", "aria-label": "Today's Focus", children: [
+  return jsxs("section", { className: "tasks surface lbd-blank-card", "aria-label": "Today's Focus", children: [
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
         jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${fOpen.length ? Math.round(fOpenToday.length / fOpen.length * 100) : 0}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fOpenToday.length} due today`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
@@ -7943,7 +7944,7 @@ export function LbdComponentTasks({ tl }) {
       jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
       jsx("button", { type: "submit", className: "xbtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
     ] }),
-    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
+    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
       jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
@@ -7952,7 +7953,7 @@ export function LbdComponentTasks({ tl }) {
       ] })
     ] }) }) : null
   ] });
-  return jsxs("section", { className: "updates surface xtl", "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
+  return jsxs("section", { className: "updates surface lbd-blank-card xtl", "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
@@ -8802,8 +8803,8 @@ export function LbdUpdates({ name, version, mkey }) {
   const coreShown = cm ? `Reservoir ${cm[4]}.${cm[3]}.${cm[2]} v${cm[5]}` : String(APP_VERSION || "");
   const go = () => { try { sessionStorage.setItem("rsvUpdOpen", String(Date.now())); } catch (e) { } if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`); };
   return jsxs("div", { className: "dates xf xovw xovt lbd-updw", children: [
-    jsx("section", { className: "surface lbd-rhead", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
-    jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version Status", children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
+    jsxs("section", { className: "rc-body surface lbd-blank-card lbd-upd", "aria-label": "Version Status", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status", behind ? jsxs(Fragment, { children: [jsx("span", { className: "lbd-upd-now", role: "status", children: "Update Now" }), jsx("button", { type: "button", className: "xplus", "aria-label": "Update Now", onClick: go, children: sxIcon("download") })] }) : null] }),
       jsxs("div", { className: "lbd-rows", children: [
         jsxs("div", { className: "lbd-row", children: [
@@ -8820,7 +8821,7 @@ export function LbdUpdates({ name, version, mkey }) {
         ] })
       ] })
     ] }, "ub"),
-    jsxs("section", { className: "rc-body surface lbd-upd", "aria-label": "Version History", children: [
+    jsxs("section", { className: "rc-body surface lbd-blank-card lbd-upd", "aria-label": "Version History", children: [
       jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version History"] }),
       jsx("div", { className: "lbd-rows", children: (hist.length ? hist : [{ v: mm ? `${mm[1]}.${mm[2]}.${mm[3]} v${mm[4]}` : String(version || ""), line: "" }]).map((h) => jsxs("div", { className: "lbd-row", children: [
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: fmtV(h.v) }), h.line ? jsx("span", { children: h.line }) : null] })

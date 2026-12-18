@@ -168,7 +168,7 @@ function PolicyLibrary({ kind }) {
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
-  const head = jsx("section", { className: "surface lbd-rhead", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
   const listItems = [sub(I_FileText, isHb ? "Handbook Library" : "Policy Library", jsx("span", { className: "xph", children: tool(I_Plus, `Add ${noun}`, () => openEdit(null)) })),
@@ -188,8 +188,8 @@ function PolicyLibrary({ kind }) {
       editId ? jsx("button", { type: "button", className: "xbtn xdel", "aria-label": `Remove ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
       jsx("button", { type: "button", className: "xbtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
       jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Changes" })] }, "a")];
-  const body = isList ? jsxs("section", { className: "rc-body surface xplist", "aria-label": isHb ? "Handbook" : "Policies", children: [...listItems, note] }) : jsx("section", { className: "rc-body surface xprofcard", "aria-label": isHb ? "Handbook" : "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...editCards] }) });
-  const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": `Remove ${noun}`, children: [
+  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": isHb ? "Handbook" : "Policies", children: [...listItems, note] }) : jsx("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": isHb ? "Handbook" : "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...editCards] }) });
+  const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Remove ${noun}`, children: [
     jsxs("div", { className: "heading-label", children: [jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Remove ${noun}` })] }),
     jsx("p", { children: `Remove ${title || `this ${lower}`} from ${isHb ? "the team Handbook" : "team Policies"}? The files stay in SharePoint.` }),
     jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", disabled: busy, onClick: () => setConfirming(false), children: jsx(I_X, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: busy, onClick: remove, children: jsx(I_Check, { strokeWidth: 1.2 }) })] })] }) }) : null;
@@ -400,37 +400,37 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     ["Offboarding", [pcard("offboarding", iconLibrary("UserMinus"), "Offboarding Checklist", [])]]];
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
-  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
+  const dashboardHeaderCard = jsxs("section", { className: "dashboard-header-card surface lbd-blank-card", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !updOn : go === "profiles" ? profOn && !updOn : go === "policies" ? libKind === "policy" && !updOn : go === "handbook" ? libKind === "handbook" && !updOn : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setUpdOn(false); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setUpdOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setUpdOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); setUpdOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
-  const quick = jsxs("section", { className: "quick-links surface", "aria-label": "Quick Links", children: [
+  const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" && updOn ? "tile on" : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
   ] });
   const tasks = jsx(LbdTodaysFocus, { tl });
   const updates = jsx(LbdComponentTasks, { tl });
-  const resources = jsxs("section", { className: "resources surface xf", "aria-label": "Resources", children: [
+  const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
     jsx("div", { className: "card-rows", children: SX_RES.map(([l]) => jsxs("button", { type: "button", className: "quick-row", children: [jsx("strong", { children: l }), sxIcon("external")] }, l)) })
   ] });
-  const profHead = jsx("section", { className: "surface lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
+  const profHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
     jsxs("div", { className: "xpick", children: [
       jsxs("button", { type: "button", className: "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select team member", onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow")] }),
       pickOpen ? jsx("div", { className: "xpickshield", onClick: () => setPickOpen(false) }) : null,
       pickOpen ? jsx("div", { className: "xpickmenu", role: "listbox", children: [{ id: "", name: "Select Team Member" }, ...profList].map((x) => { const v = x.id === "" ? "" : x.id || x.name; return jsx("button", { type: "button", role: "option", "aria-selected": profSel === v, className: profSel === v ? "on" : void 0, onClick: () => { setProfSel(v); setPickOpen(false); setLpEdit(false); }, children: x.id === "" ? x.name : preferredFull(x.name) }, v || "none"); }) }) : null
     ] })
   ] }) });
-  const profBody = jsxs("section", { className: "rc-body surface xprofcard", "aria-label": "Team Member", children: [
+  const profBody = jsxs("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": "Team Member", children: [
     jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
-  const rightHead = jsx("section", { className: "surface lbd-rhead", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "lbd-rhead-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
-  const rightBody = jsx("section", { className: "rc-body surface", "aria-label": "Dates", children: jsx("div", { className: "lbd-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "lbd-row", children: [jsxs("span", { className: "date-tile", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) }) });
-  const help = jsxs("section", { className: "rc-help surface xf", "aria-label": "Need Help?", children: [
+  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "lbd-rhead-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
+  const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Dates", children: jsx("div", { className: "lbd-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "lbd-row", children: [jsxs("span", { className: "date-tile", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) }) });
+  const help = jsxs("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Need Help?", children: [
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
     jsx("p", { children: "Find answers, submit a request or contact support." }),
     jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
   ] });
-  const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
+  const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
   const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: jsx(I_X, { strokeWidth: 1.2 }) }, "no"), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: okOff, onClick: onOk, children: jsx(I_Check, { strokeWidth: 1.2 }) }, "ok")];
   const dfield = (label, node) => jsxs("label", { className: "xfield", children: [label, node] }, label);
   const docDialog = docDel ? dlgBox("Delete Document", I_Trash, [jsxs("p", { children: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name ? jsx("br", {}) : null, docDel.name || ""] })], dlgTiles(docRemove, false))
@@ -448,7 +448,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   return jsxs("div", { className: "sx cul lbd-screen-background", children: [
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
-      jsxs("div", { className: "column", children: [welcome, tiles, quick] }),
+      jsxs("div", { className: "column", children: [dashboardHeaderCard, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [tasks, updates] }),
       resources,
       updOn ? jsx(LbdUpdates, { name: "Workplace Culture", version: COMPONENT_VERSION, mkey: "culture" }) : polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind }) : null,

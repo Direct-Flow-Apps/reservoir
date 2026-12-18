@@ -1,6 +1,10 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v1",
+   "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
+  },
+  {
    "v": "2026.12.18 v7",
    "line": "Screen background is one style, the three dashboards point to it"
   },
@@ -34,6 +38,10 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.19 v1",
+   "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
+  },
   {
    "v": "2026.12.18 v10",
    "line": "Screen background is one style, the three dashboards point to it"
@@ -72,6 +80,10 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.19 v2",
+   "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
+  },
   {
    "v": "2026.12.19 v1",
    "line": "Dashboard Template sheet wired in, HR removed, screen background full height"

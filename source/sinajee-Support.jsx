@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.18-v3
+// sinajee-Support-2026.12.19-v1
+// log sinajee-Support-2026.12.19-v1: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
 // log sinajee-Support-2026.12.18-v3: one global right column header, one global row style, Policies and Handbook column titles
 // log sinajee-Support-2026.12.18-v2: test only
 // log sinajee-Support-2026.12.18-v1: test only
@@ -80,7 +81,7 @@ const SX_CSS = `
 .sx button:disabled{cursor:default}
 .sx button:focus-visible,.sx input:focus-visible,.sx select:focus-visible{outline:2px solid var(--lbd-dfp-orange);outline-offset:2px}
 .sx h1,.sx h2,.sx p{margin:0}
-.sx h1{font-size:var(--lbd-dash-font);letter-spacing:-.04em;line-height:1.12}
+.sx h1{font-size:var(--lbd-dashboard-header-font);letter-spacing:-.04em;line-height:1.12}
 .sx h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
 .sx .sxi *{vector-effect:non-scaling-stroke}
 .sx .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
@@ -102,21 +103,21 @@ const SX_CSS = `
 .sx .desktop-main:not(.xopen)>:nth-child(4),.sx .desktop-main:not(.xopen)>:nth-child(6){min-height:467px;max-height:467px;overflow:hidden}
 .sx .desktop-main>.column{grid-template-rows:auto 1fr}
 /* Left column on every dashboard: header and tiles sit at the bottom of their space so the gap above the tiles and the gap below them match. */
-.sx .desktop-main>.column:has(>.welcome){grid-template-rows:auto auto;align-content:end}
+.sx .desktop-main>.column:has(>.dashboard-header-card){grid-template-rows:auto auto;align-content:end}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:100%}
 .sx .shortcuts{grid-auto-rows:1fr}
 .sx .desktop-secondary{grid-template-columns:minmax(0,28.5fr) minmax(0,43.5fr) minmax(0,26fr);margin-top:15px;align-items:stretch}
 .sx .column{display:grid;gap:15px;min-width:0}
-.sx .welcome{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:98px;padding:17px 17px 17px 19px}
-.sx .welcome>div{padding-left:15px;border-left:6px solid var(--accent)}
-.sx .welcome p{color:var(--lbd-grey-d7);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
-.sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:var(--lbd-text-small);white-space:nowrap;padding-top:6px}
-.sx .welcome-date .sx-icon{width:17px;height:17px}
+.sx .dashboard-header-card{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:98px;padding:17px 17px 17px 19px}
+.sx .dashboard-header-card>div{padding-left:15px;border-left:6px solid var(--accent)}
+.sx .dashboard-header-card p{color:var(--lbd-grey-d7);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
+.sx .dashboard-header-card-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:var(--lbd-text-small);white-space:nowrap;padding-top:6px}
+.sx .dashboard-header-card-date .sx-icon{width:17px;height:17px}
 /* Finance header: dark card with the corner swoosh in its bottom right. */
-.sx .welcome.xfin{position:relative;overflow:hidden;isolation:isolate}
-.sx .welcome.xfin p{color:var(--muted)}
-.sx .welcome.xfin>div{border-left-color:transparent}
-.sx .welcome.xfin .corner-ribbon{left:auto;width:86%}
+.sx .dashboard-header-card.xfin{position:relative;overflow:hidden;isolation:isolate}
+.sx .dashboard-header-card.xfin p{color:var(--muted)}
+.sx .dashboard-header-card.xfin>div{border-left-color:transparent}
+.sx .dashboard-header-card.xfin .corner-ribbon{left:auto;width:86%}
 .sx .shortcuts{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
 /* One fixed tile size on every dashboard, so the left column never changes height from screen to screen. */
 @media (min-width:701px){.sx .shortcuts{grid-template-rows:repeat(2,114px);height:236px}.sx .shortcuts .tile{min-height:0;overflow:hidden}}
@@ -475,7 +476,7 @@ const SX_CSS = `
 .sx .desktop-main>:nth-child(4):not(.xovw),.sx .desktop-main>:nth-child(6):not(.xovw){min-height:0;max-height:none;overflow:visible}
 .sx .desktop-main>.surface,.sx .desktop-main>.column>.surface{height:auto}
 .sx .desktop-secondary{margin-top:12px}
-.sx .welcome{min-height:0;flex-wrap:wrap;padding:14px}
+.sx .dashboard-header-card{min-height:0;flex-wrap:wrap;padding:14px}
 .sx .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sx .tile{min-height:92px;padding:8px 6px;text-align:center}
 .sx .tile.blank:not(.keep){display:none}
@@ -743,7 +744,7 @@ function SupportScreen({ nav, bell, onAvatar }) {
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
   const rowBtn = (label, inner, cls) => jsx("button", { type: "button", className: cls, onClick: () => sample(label), children: inner }, label);
   const recDash = view === "recycled";
-  const welcome = jsxs("section", { className: "welcome surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsx("div", { children: jsx("h1", { children: recDash ? "Recycled Water" : "Business Support" }) })] });
+  const dashboardHeaderCard = jsxs("section", { className: "dashboard-header-card surface xfin", children: [jsx("svg", { className: "corner-ribbon", "aria-hidden": "true", focusable: "false", dangerouslySetInnerHTML: { __html: '<use href="#sx-corner-ribbon" width="100%" height="100%"/>' } }), jsx("div", { children: jsx("h1", { children: recDash ? "Recycled Water" : "Business Support" }) })] });
   const fApi = { none: true, people: [], tasks: [], group: "Support", onToggle() {}, onUntick() {}, onEdit() {}, onAdd() {}, onArchive() {}, onOrder() {} };
   const fTasks = fApi ? fApi.tasks : null;
   const tdy = todayISO();
@@ -894,7 +895,7 @@ function SupportScreen({ nav, bell, onAvatar }) {
   return shell(jsxs("main", { children: [
     jsxs("div", { className: "desktop-main", children: [
       jsx(LbdMenuBar, { nav, self: selfId, onSelf: goHome }),
-      jsxs("div", { className: "column", children: [welcome, jsx("section", { className: "shortcuts", "aria-label": "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, key); }) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
+      jsxs("div", { className: "column", children: [dashboardHeaderCard, jsx("section", { className: "shortcuts", "aria-label": "Support", children: recDash ? REC_TILES.map(([key, label, Icon, sub]) => { const n = list.filter(REC_TESTS[key]).length; return jsxs("button", { type: "button", className: "tile", onClick: () => { setFilter(key); setView("recyclist"); }, "aria-label": `${label}, ${n} ${sub}`, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, key); }) : [...tiles.slice(0, 4).map(tileEl), blankTile(1), tileEl(tiles[4])] })] }),
       quick,
       jsxs("div", { className: "column xf", children: [tasks, updates] }),
       resources,

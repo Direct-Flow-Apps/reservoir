@@ -4,77 +4,36 @@
    A section never reads from another component's section. */
 
 /* ##################################################################################################
-   # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #
+   # SECTION: COLORS (every colour in the app is defined once, here, and given a name.               #
+   # Nothing else in this style sheet, or in any component section, types a colour value: it points   #
+   # to a name below. The named colours come first, the unnamed ones (greys, shadows, tints) after.   #
    ################################################################################################## */
 
 :root {
-  /* Font family: one font for the whole app, Aller (the DFP font) */
-  --lbd-font-family: Aller, Carlito, Calibri, 'Segoe UI', sans-serif;
+  /* NAMED COLOURS */
+  /* DFP corporate colours: the three company colours */
+  --lbd-dfp-dark-gray: #434343;
+  --lbd-dfp-light-gray: #636363;
+  --lbd-dfp-orange: #F36C34;
+  /* Critical Red: the one red. Delete, overdue, errors, declined, anything that is red points here. */
+  --lbd-critical-red: #c0392b;
+  /* Bumblebee: the one yellow. */
+  --lbd-bumblebee: #FFC20E;
+  /* Muted gray: the muted grey colour, kept as its own named colour. */
+  --lbd-muted-gray: #b9b9bf;
+  /* Eggshell: the main text colour of the app (every label, row, figure and word unless a rule says otherwise). */
+  --lbd-eggshell: #ebebee;
+  /* Snowball: stark white, only for headers (dashboard header, main header, subheader) and function tile text. */
+  --lbd-snowball: #ffffff;
+  /* Espresso: the very dark warm brown used for text and icons on any accent fill (badges, pills, buttons). */
+  --lbd-espresso: #1A0D03;
+  /* Chartreuse: the one green, Finance accent */
+  --lbd-chartreuse: #A8CE38;
+  /* Bluebird: the one blue, Business Support accent */
+  --lbd-bluebird: #4692E3;
 
-  /* Dashboard header (the word Finance, Workplace Culture, etc.) */
-  --lbd-dash-font: 32px;
-
-  /* Main header (Quick Links, Today's Focus, Resources, etc.): font 20, icon 22 long side.
-     15 from top of card to top of header, 10 under it, 15 from last thing to bottom of card. */
-  --lbd-main-font: 20px;
-  --lbd-main-icon: 22px;
-  --lbd-main-top: 15px;
-  --lbd-main-under: 10px;
-  --lbd-main-bottom: 15px;
-
-  /* Subheader (DFP Accounts, Personal Details, Emergency Contact, etc.): font 14, icon 16 long side.
-     12 from inside top of card to top of icon, 10 under the row. The bottom gap of every card is 15, whichever header it opens with. */
-  --lbd-sub-font: var(--lbd-text-body);
-
-  /* Row main (the event name on a Key Dates row, the task name on an update row): font 14.
-     Row detail (the line under it, such as the time, and every line after it): font 13.
-     Row padding: 10 above and 10 below the largest thing in the row (text, tile or checkbox); the row has no set height. */
-  --lbd-row-pad: 10px;
-  --lbd-row-main-font: var(--lbd-text-body);
-  --lbd-row-detail-font: var(--lbd-text-base);
-  /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
-  --lbd-dollar-font: var(--lbd-text-body);
-  /* Row divider: the thin line between rows in every list. */
-  --lbd-row-divider: #85858d36;
-  /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
-  --lbd-pt-label-font: var(--lbd-text-tiny);
-  --lbd-pt-amount-font: var(--lbd-text-base);
-  /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
-  --lbd-brand-font: 28px;
-  /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */
-  /* Date tile (the small square with the day and month, every list): 34 wide, 34 high, day number 12, three letter month 11 in muted grey. One definition, every date tile points here. */
-  --lbd-date-tile-width: 34px;
-  --lbd-date-tile-height: 34px;
-  --lbd-date-tile-number-font: var(--lbd-text-small);
-  --lbd-date-tile-month-font: var(--lbd-text-tiny);
-  --lbd-drag-shadow: 0 4px 14px #0008;
-  --lbd-drag-radius: 8px;
-  --lbd-sub-icon: 16px;
-  --lbd-sub-top: 12px;
-  --lbd-sub-under: 10px;
-  --lbd-sub-bottom: var(--lbd-main-bottom);  /* the bottom gap is always the main header bottom gap, 15 */
-
-  /* Spacing between cards and between tiles */
-  --lbd-card-gap: 15px;
-  /* Card: left and right padding on every card, and the bottom gap. The top is only ever the main header top gap or the subheader's own top gap. */
-  --lbd-card-x: clamp(12px,1.65vw,23px);
-  --lbd-card-bottom: var(--lbd-main-bottom);
-  --lbd-tile-gap: 8px;
-
-  /* Checkbox: the 500 ms done pause is a script setting (CHECK_HOLD_MS), not a style. */
-
-  /* Gap between a marker (dot, coloured line, triangle) and its label */
-  --lbd-marker-gap: 8px;
-
-  /* DFP corporate colours: the three company colours. Ask for them by these labels. */
-  /* TEXT SIZES: the six sizes every dashboard uses. Rules point at these, never at a typed in pixel number. */
-  --lbd-text-micro: 10px;
-  --lbd-text-tiny: 11px;
-  --lbd-text-small: 12px;
-  --lbd-text-base: 13px;
-  --lbd-text-body: 14px;
-  --lbd-text-large: 15px;
-  /* GREY STEPS: dark surfaces (d) and light text and lines (l). Near duplicates merged. One value each, named by step. */
+  /* UNNAMED COLOURS */
+  /* Grey steps: dark surfaces (d) and light text and lines (l). One value each, named by step. */
   --lbd-grey-d1: #17181b;
   --lbd-grey-d2: #1b1c1f;
   --lbd-grey-d3: #1e1f23;
@@ -100,12 +59,96 @@
   --lbd-grey-l10: #ebebee;
   --lbd-grey-l11: #f4f4f6;
   --lbd-grey-l12: #f9f9f9;
-  --lbd-dfp-dark-gray: #434343;   /* DFP dark gray */
-  --lbd-dfp-light-gray: #636363;  /* DFP light gray */
-  --lbd-dfp-orange: #F36C34;      /* DFP orange */
+  /* Shadows and tints (black or white at a set strength) */
+  --lbd-shadow-soft: #0005;
+  --lbd-shadow-light: #0004;
+  --lbd-shadow-deep: #000a;
+  --lbd-shadow-heavy: #0008;
+  --lbd-backdrop: #0b0b0cbd;
+  --lbd-black-20: #00000033;
+  --lbd-black-50: #00000080;
+  --lbd-white-8: #ffffff14;
+  --lbd-white-10: #ffffff1a;
+  --lbd-charcoal-row: #41424778;
+  --lbd-row-divider: #85858d36;
+  --lbd-grey-menu: #2a2b30;
+  --lbd-near-black: #1c1c1c;
+}
 
-  /* Critical Red: the one red. Delete, overdue, errors, declined, anything that is red points here. */
-  --lbd-critical-red: #c0392b;
+/* ACCENT COLOUR of each dashboard: the swoosh, selected tile, ticks, links and action buttons read var(--accent). */
+.sx.sx:where(.dt){--accent:var(--lbd-bumblebee)}
+.sx.sx:where(.cul){--accent:var(--lbd-bumblebee)}
+.sx.sx:where(.fin){--accent:var(--lbd-chartreuse)}
+
+/* ##################################################################################################
+   # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #
+   ################################################################################################## */
+
+:root {
+  /* Font family: one font for the whole app, Aller (the DFP font) */
+  --lbd-font-family: Aller, Carlito, Calibri, 'Segoe UI', sans-serif;
+
+  /* Dashboard header (the word Finance, Workplace Culture, etc.) */
+  --lbd-dashboard-header-font: 32px;
+
+  /* Main header (Quick Links, Today's Focus, Resources, etc.): font 20, icon 22 long side.
+     15 from top of card to top of header, 10 under it, 15 from last thing to bottom of card. */
+  --lbd-main-font: 20px;
+  --lbd-main-icon: 22px;
+  --lbd-main-top: 15px;
+  --lbd-main-under: 10px;
+  --lbd-main-bottom: 15px;
+
+  /* Subheader (DFP Accounts, Personal Details, Emergency Contact, etc.): font 14, icon 16 long side.
+     12 from inside top of card to top of icon, 10 under the row. The bottom gap of every card is 15, whichever header it opens with. */
+  --lbd-sub-font: var(--lbd-text-body);
+
+  /* Row main (the event name on a Key Dates row, the task name on an update row): font 14.
+     Row detail (the line under it, such as the time, and every line after it): font 13.
+     Row padding: 10 above and 10 below the largest thing in the row (text, tile or checkbox); the row has no set height. */
+  --lbd-row-pad: 10px;
+  --lbd-row-main-font: var(--lbd-text-body);
+  --lbd-row-detail-font: var(--lbd-text-base);
+  /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
+  --lbd-dollar-font: var(--lbd-text-body);
+  /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
+  --lbd-pt-label-font: var(--lbd-text-tiny);
+  --lbd-pt-amount-font: var(--lbd-text-base);
+  /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
+  --lbd-brand-font: 28px;
+  /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */
+  /* Date tile (the small square with the day and month, every list): 34 wide, 34 high, day number 12, three letter month 11 in muted grey. One definition, every date tile points here. */
+  --lbd-date-tile-width: 34px;
+  --lbd-date-tile-height: 34px;
+  --lbd-date-tile-number-font: var(--lbd-text-small);
+  --lbd-date-tile-month-font: var(--lbd-text-tiny);
+  --lbd-drag-shadow: 0 4px 14px var(--lbd-shadow-heavy);
+  --lbd-drag-radius: 8px;
+  --lbd-sub-icon: 16px;
+  --lbd-sub-top: 12px;
+  --lbd-sub-under: 10px;
+  --lbd-sub-bottom: var(--lbd-main-bottom);  /* the bottom gap is always the main header bottom gap, 15 */
+
+  /* Spacing between cards and between tiles */
+  --lbd-card-gap: 15px;
+  /* Card: left and right padding on every card, and the bottom gap. The top is only ever the main header top gap or the subheader's own top gap. */
+  --lbd-card-x: clamp(12px,1.65vw,23px);
+  --lbd-card-bottom: var(--lbd-main-bottom);
+  --lbd-tile-gap: 8px;
+
+  /* Checkbox: the 500 ms done pause is a script setting (CHECK_HOLD_MS), not a style. */
+
+  /* Gap between a marker (dot, coloured line, triangle) and its label */
+  --lbd-marker-gap: 8px;
+
+  /* TEXT SIZES: the six sizes every dashboard uses. Rules point at these, never at a typed in pixel number. */
+  --lbd-text-micro: 10px;
+  --lbd-text-tiny: 11px;
+  --lbd-text-small: 12px;
+  --lbd-text-base: 13px;
+  --lbd-text-body: 14px;
+  --lbd-text-large: 15px;
+
   /* Action buttons: the one set of sizes for every dashboard (see ACTION BUTTONS below).
      Confirm = the big coloured text button, Cancel = the outlined text button, Icon button = the small square button for archive, delete, decline and view. */
   --lbd-btn-h: 40px;
@@ -117,25 +160,11 @@
   --lbd-icon-btn-lg: 44px;
   --lbd-icon-btn-lg-glyph: 22px;
 
-  /* Bumblebee: the one yellow. */
-  --lbd-bumblebee: #FFC20E;
-
-  /* Muted gray: the muted grey colour, kept as its own named colour. */
-  --lbd-muted-gray: #b9b9bf;
-
-  /* Eggshell: the main text colour of the app (labels, row detail, ticked rows, every figure). */
-  --lbd-eggshell: #ebebee;
-
-  /* Snowball: stark white, only for headers (dashboard header, main header, subheader) and function tile text. */
-  --lbd-snowball: #ffffff;
-
-  /* Espresso: the very dark warm brown used for text and icons on any accent fill (badges, pills, buttons). */
-  --lbd-espresso: #1A0D03;
-
-  /* Dashboard colours: anything business uses DFP orange (above), Finance chartreuse, Business Support bluebird */
-  --lbd-chartreuse: #A8CE38;  /* Chartreuse: the one green, Finance accent */
-  --lbd-bluebird: #4692E3;  /* Bluebird: the one blue, Business Support accent */
 }
+
+/* DEFAULT TEXT: every piece of text in the app is font family Aller in Eggshell, unless a rule gives something its own font or colour.
+   --ink and --muted are the names the rules read for text colour; both are Eggshell. */
+.sx{font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);--ink:var(--lbd-eggshell);--muted:var(--lbd-eggshell)}
 
 /* SCREEN BACKGROUND: the dark glow behind every dashboard screen (greys d9, d5, d1). It fills the whole viewable screen (full height, scrolls inside). A component puts the class lbd-screen-background on its outer wrapper and holds nothing else about the background. */
 .sx.lbd-screen-background{height:100%;overflow-y:auto;box-sizing:border-box;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%)}
@@ -146,7 +175,21 @@
 /* Critical red fill with a critical red outline, never the accent colour. Any map pin icon carries the class xmap. */
 .sx.sx.sx .xmap{color:var(--lbd-critical-red)}
 .sx.sx.sx .xmap svg{fill:currentColor;stroke:currentColor}
-.sx.sx.sx .xmap svg circle{fill:var(--card,#1c1c1c);stroke:none}
+.sx.sx.sx .xmap svg circle{fill:var(--card,var(--lbd-near-black));stroke:none}
+
+/* ##################################################################################################
+   # SECTION: BLANK CARD (how an empty card looks: gradient, border, corner curve, shadow, stored once) #
+   # Every card on a dashboard (the dashboard header card, quick links card, Today's Focus card, tasks  #
+   # card, resources card, and every right column card) carries the class lbd-blank-card. Nothing else  #
+   # in any style sheet sets how a card looks. Height and width stay with the column the card sits in.  #
+   ################################################################################################## */
+:root {
+  --lbd-blank-card-bg: linear-gradient(145deg,var(--lbd-grey-d6),var(--lbd-grey-d3) 83%);
+  --lbd-blank-card-border: 1px solid var(--lbd-grey-d10);
+  --lbd-blank-card-curve: 15px;
+  --lbd-blank-card-shadow: 0 7px 15px var(--lbd-shadow-soft);
+}
+.sx .lbd-blank-card{background:var(--lbd-blank-card-bg);border:var(--lbd-blank-card-border);border-radius:var(--lbd-blank-card-curve);box-shadow:var(--lbd-blank-card-shadow)}
 
 /* ##################################################################################################
    # SECTION: LEFT COMPONENTS (the left hand column of a dashboard, global styles read by every      #
@@ -154,15 +197,11 @@
    ################################################################################################## */
 
 /* ------------------------------------------------------------------------------------------------
-   Left component 1: DASHBOARD HEADER (the dark card with the dashboard name and the corner swoosh)
-   Its colour always comes from the component: the swoosh and any accent read var(--accent), which
-   each component sets in its own section. Nothing in here names a colour of its own for the accent.
+   Left component 1: DASHBOARD HEADER CARD (the dark card with the dashboard name and the corner swoosh)
+   How the card looks is the Blank Card (above). The swoosh and any accent read var(--accent), which is set
+   once for each dashboard in the Colors section. Nothing in here names a colour of its own.
    ------------------------------------------------------------------------------------------------ */
 :root {
-  --lbd-dh-radius: 15px;                      /* corner radius of the card */
-  --lbd-dh-bg: linear-gradient(145deg,var(--lbd-grey-d6),var(--lbd-grey-d3) 83%);  /* card gradient */
-  --lbd-dh-border: 1px solid var(--lbd-grey-d10);
-  --lbd-dh-shadow: 0 7px 15px #0005;
   --lbd-dh-min-height: 98px;
   --lbd-dh-padding: 17px 17px 17px 19px;     /* top right bottom left */
   --lbd-dh-gap: 9px;
@@ -171,7 +210,7 @@
   --lbd-dh-letter-spacing: -.04em;
   --lbd-dh-line-height: 1.12;
   /* Swoosh: anchored to the bottom right corner of the card (how far left = width, how far up = height).
-     Its colour is the component's accent (var(--accent), set by each component's own section). */
+     Its colour is the dashboard's accent (var(--accent), set once in the Colors section). */
   --lbd-dh-swoosh-width: 86%;                 /* how far left it reaches, as a share of the card width */
   --lbd-dh-swoosh-height: 100%;               /* how far up it reaches, as a share of the card height */
   --lbd-dh-swoosh-right: 0;                   /* gap from the right edge */
@@ -183,15 +222,15 @@
   --lbd-dh-min-height-phone: 0px;
   --lbd-dh-padding-phone: 14px;
 }
-.sx h1{font-size:var(--lbd-dash-font);letter-spacing:var(--lbd-dh-letter-spacing);line-height:var(--lbd-dh-line-height)}
-.sx .welcome.surface{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:var(--lbd-dh-gap);min-height:var(--lbd-dh-min-height);padding:var(--lbd-dh-padding);background:var(--lbd-dh-bg);border:var(--lbd-dh-border);border-radius:var(--lbd-dh-radius);box-shadow:var(--lbd-dh-shadow)}
-.sx .welcome>div{padding-left:var(--lbd-dh-text-inset);border-left:var(--lbd-dh-bar-width) solid transparent}
-.sx .welcome p{color:var(--muted);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
-.sx .welcome-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:var(--lbd-text-small);white-space:nowrap;padding-top:6px}
-.sx .welcome-date .sx-icon{width:17px;height:17px}
+.sx h1{font-size:var(--lbd-dashboard-header-font);letter-spacing:var(--lbd-dh-letter-spacing);line-height:var(--lbd-dh-line-height)}
+.sx .dashboard-header-card{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:var(--lbd-dh-gap);min-height:var(--lbd-dh-min-height);padding:var(--lbd-dh-padding)}
+.sx .dashboard-header-card>div{padding-left:var(--lbd-dh-text-inset);border-left:var(--lbd-dh-bar-width) solid transparent}
+.sx .dashboard-header-card p{color:var(--muted);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
+.sx .dashboard-header-card-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:var(--lbd-text-small);white-space:nowrap;padding-top:6px}
+.sx .dashboard-header-card-date .sx-icon{width:17px;height:17px}
 .sx .corner-ribbon{position:absolute;right:var(--lbd-dh-swoosh-right);bottom:var(--lbd-dh-swoosh-bottom);left:auto;width:var(--lbd-dh-swoosh-width);height:var(--lbd-dh-swoosh-height);z-index:-1;pointer-events:none}
 .sx .lbd-swoosh{position:absolute;right:var(--lbd-dh-swoosh-right);bottom:var(--lbd-dh-swoosh-bottom);left:auto;width:var(--lbd-dh-swoosh-width);height:var(--lbd-dh-swoosh-height);z-index:-1;pointer-events:none;background:var(--accent);-webkit-mask:var(--lbd-dh-swoosh-mask) 0 0/100% 100% no-repeat;mask:var(--lbd-dh-swoosh-mask) 0 0/100% 100% no-repeat}
-@media (max-width:700px){.sx .welcome.surface{min-height:var(--lbd-dh-min-height-phone);flex-wrap:wrap;padding:var(--lbd-dh-padding-phone)}}
+@media (max-width:700px){.sx .dashboard-header-card{min-height:var(--lbd-dh-min-height-phone);flex-wrap:wrap;padding:var(--lbd-dh-padding-phone)}}
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -214,7 +253,7 @@
   --lbd-ft-padding: 8px 3px;
   --lbd-ft-bg: linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);
   --lbd-ft-border: 1px solid var(--lbd-grey-d11);
-  --lbd-ft-shadow: 0 5px 10px #0004;
+  --lbd-ft-shadow: 0 5px 10px var(--lbd-shadow-light);
   --lbd-ft-on-border-width: 2px;              /* selected tile border (colour is the accent) */
   --lbd-ft-on-tint: 24%;                      /* how much accent shows at the top left of a selected tile */
   --lbd-ft-on-tint-end: 12%;                  /* and at the bottom right */
@@ -285,7 +324,7 @@
   --lbd-tf-chevron: 14px;                         /* chevron, long side */
   --lbd-tf-badge: 20px;                           /* count badge */
   --lbd-tf-badge-bg: var(--lbd-grey-l2);
-  --lbd-tf-badge-ink: #fff;
+  --lbd-tf-badge-ink: var(--lbd-snowball);
   --lbd-tf-badge-ink-on-accent: var(--lbd-espresso);
 }
 .sx .task-content{display:flex;justify-content:center;align-items:center;gap:var(--lbd-tf-content-gap);margin-top:0}
@@ -322,7 +361,7 @@
    (The selector is .sx.sx .resources so it wins over the shared row rules in every dashboard section.)
    ------------------------------------------------------------------------------------------------ */
 :root {
-  --lbd-rs-row-bg: #41424778;
+  --lbd-rs-row-bg: var(--lbd-charcoal-row);
   --lbd-rs-row-min-height: 32px;
   --lbd-rs-row-gap: 3px;                          /* gap above each row */
   --lbd-rs-row-padding: 5px 10px;
@@ -363,7 +402,7 @@
    # LbdTopBar in the core, and this is its only style)                                                #
    ################################################################################################## */
 
-:root{--lbd-top-line:var(--lbd-grey-d10);--lbd-top-curve:15px;--lbd-top-shadow:0 7px 15px #0005}
+:root{--lbd-top-line:var(--lbd-grey-d10);--lbd-top-curve:15px;--lbd-top-shadow:0 7px 15px var(--lbd-shadow-soft)}
 
 .sx.sx .lbd-topbar{position:relative;font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);display:flex;align-items:center;min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);border-radius:var(--lbd-top-curve);box-shadow:var(--lbd-top-shadow)}
 .sx.sx.sx .lbd-topbar button{cursor:pointer;border:0;background:transparent;margin:0;color:inherit;font:inherit}
@@ -385,7 +424,7 @@
 .sx.sx .lbd-top-rowicon{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px;cursor:pointer;border:0;background:transparent;color:inherit;flex:none}
 .sx.sx .lbd-top-rowicon:hover:not(:disabled){background:var(--lbd-grey-d8)}
 .sx.sx .lbd-top-rowicon:disabled{opacity:.7;cursor:default}
-.sx.sx .lbd-top-back{position:fixed;inset:0;z-index:50;background:#0b0b0cbd;display:grid;place-items:center}
+.sx.sx .lbd-top-back{position:fixed;inset:0;z-index:50;background:var(--lbd-backdrop);display:grid;place-items:center}
 .sx.sx .lbd-top-dialog{width:min(94%,470px);max-height:80vh;overflow:auto;background:var(--lbd-grey-d4);border:1px solid var(--lbd-grey-d13);border-radius:16px;padding:21px}
 .sx.sx .lbd-top-dialog h2{margin:0 0 12px}
 .sx.sx .lbd-top-close{float:right;font-size:26px;width:38px;height:38px;border-radius:8px;cursor:pointer;border:0;background:transparent;color:inherit}
@@ -413,7 +452,7 @@
   /* Menu bar look, held here so it never depends on a dashboard */
   --lbd-menu-line: var(--lbd-grey-d10);
   --lbd-menu-curve: 15px;
-  --lbd-menu-shadow: 0 7px 15px #0005;
+  --lbd-menu-shadow: 0 7px 15px var(--lbd-shadow-soft);
 }
 
 .sx .lbd-menubar{position:relative;margin:0 0 19px;align-self:start}
@@ -459,8 +498,8 @@
    --lbd-main-bottom (15). A main header card also gets --lbd-main-top (15) at the top. A subheader
    card gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
-.sx .surface:where(:not(.welcome,.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
-.sx .surface:where(:not(.welcome,.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
+.sx .surface:where(:not(.dashboard-header-card,.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
+.sx .surface:where(:not(.dashboard-header-card,.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
 /* ROW (every row in every card): one style. Its height is whatever is inside it plus --lbd-row-pad above and below the largest item,
    so a one line row, a two line row and a row with a tile or checkbox all follow the same rule. First line is row main, every line after it is row detail.
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
@@ -522,7 +561,7 @@ button.lbd-row{cursor:pointer}
 .sx .xdate .xdico{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted);pointer-events:none}
 .sx .xswitch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--lbd-text-body);color:var(--ink);align-self:end;min-height:42px}
 .sx .xsw{width:46px;height:26px;border-radius:13px;background:var(--lbd-grey-d13);position:relative;flex:none;transition:background .2s}
-.sx .xsw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sx .xsw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--lbd-snowball);transition:left .2s}
 .sx .xsw.on{background:var(--accent)}
 .sx .xsw.on i{left:23px}
 
@@ -588,6 +627,11 @@ button.lbd-row{cursor:pointer}
    SHARED DASHBOARD STYLES (core: every dashboard reads these once; nothing in this block is repeated in a dashboard section)
    Dialogs, forms, buttons, right column, list rows, date tile, icons and shell. Dashboards only add what is truly their own.
    ------------------------------------------------------------------------------------------------ */
+/* Border line colour read by the dashboard cards (one value for every dashboard). */
+.sx.sx:where(.dt,.cul,.fin){--line:var(--lbd-grey-d10)}
+/* Resources and Need Help rows (and date, update and menu rows): one global style, every dashboard reads it. */
+.sx.sx .date-row,.sx.sx .update-row,.sx.sx .quick-row,.sx.sx .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:var(--lbd-text-body);min-height:42px}
+.sx.sx .date-row>.sx-icon:last-child,.sx.sx .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
 .sx.sx:where(.dt,.cul) .xbtn:disabled,.sx:where(.fin) .xbtn:disabled{opacity:.5}
 .sx.sx:where(.dt,.cul) .xbtn.xdel .sx-icon,.sx:where(.fin) .xbtn.xdel .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt,.cul) .xtile.go,.sx:where(.fin) .xtile.go{background:var(--accent);border-color:var(--accent)}
@@ -597,7 +641,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) button:disabled,.sx:where(.fin) button:disabled{cursor:default}
 .sx.sx:where(.dt,.cul) .sx-sr,.sx:where(.fin) .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .sx.sx:where(.dt,.cul) .sx-shell,.sx:where(.fin) .sx-shell{width:min(100%,1550px);padding:17px 3.6% 32px;margin-inline:auto}
-.sx.sx:where(.dt,.cul) .surface,.sx:where(.fin) .surface{background:linear-gradient(145deg,var(--lbd-grey-d6),var(--lbd-grey-d3) 83%);border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
 .sx:where(.dt,.cul) button:focus-visible,.sx:where(.dt,.cul) input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sx:where(.dt,.cul) select:focus-visible,.sx:where(.fin) button:focus-visible,.sx:where(.fin) input:focus-visible,.sx:where(.fin) select:focus-visible{outline:2px solid var(--lbd-dfp-orange);outline-offset:2px}
 .sx.sx:where(.dt,.cul) h1,.sx.sx:where(.dt,.cul) h2,.sx.sx:where(.dt,.cul) p,.sx:where(.fin) h1,.sx:where(.fin) h2,.sx:where(.fin) p{margin:0}
@@ -607,7 +650,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .desktop-main>:nth-child(4),.sx:where(.fin) .desktop-main>:nth-child(4){grid-area:3/2}
 .sx.sx:where(.dt,.cul) .desktop-main:not(.xopen)>:nth-child(3),.sx:where(.fin) .desktop-main:not(.xopen)>:nth-child(3){min-height:467px;max-height:467px;overflow:hidden}
 .sx.sx:where(.dt,.cul) .desktop-main>.column,.sx:where(.fin) .desktop-main>.column{grid-template-rows:auto 1fr}
-.sx.sx:where(.dt,.cul) .desktop-main>.column:has(>.welcome),.sx:where(.fin) .desktop-main>.column:has(>.welcome){grid-template-rows:auto auto auto;align-content:end}
+.sx.sx:where(.dt,.cul) .desktop-main>.column:has(>.dashboard-header-card),.sx:where(.fin) .desktop-main>.column:has(>.dashboard-header-card){grid-template-rows:auto auto auto;align-content:end}
 .sx.sx:where(.dt,.cul) .desktop-main>.column>.quick-links,.sx:where(.fin) .desktop-main>.column>.quick-links{height:auto}
 .sx.sx:where(.dt,.cul) .column,.sx:where(.fin) .column{display:grid;gap:15px;min-width:0}
 .sx.sx:where(.dt,.cul) .xtasklist,.sx:where(.fin) .xtasklist{margin-top:0}
@@ -659,7 +702,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .missing,.sx:where(.fin) .missing{font-size:var(--lbd-text-small);color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
 .sx.sx:where(.dt,.cul) .field,.sx:where(.fin) .field{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:160px}
 .sx.sx:where(.dt,.cul) .field span,.sx:where(.fin) .field span{font-size:var(--lbd-text-small);color:var(--muted)}
-.sx.sx:where(.dt,.cul) .modalback,.sx:where(.fin) .modalback{position:fixed;inset:0;z-index:50;background:#0b0b0cbd;display:grid;place-items:center}
+.sx.sx:where(.dt,.cul) .modalback,.sx:where(.fin) .modalback{position:fixed;inset:0;z-index:50;background:var(--lbd-backdrop);display:grid;place-items:center}
 .sx.sx:where(.dt,.cul) .modal,.sx:where(.fin) .modal{width:min(94%,470px);max-height:80vh;overflow:auto;background:var(--lbd-grey-d4);border:1px solid var(--lbd-grey-d13);border-radius:16px;padding:21px}
 .sx.sx:where(.dt,.cul) .modal h2,.sx:where(.fin) .modal h2{margin:0 0 12px}
 .sx.sx:where(.dt,.cul) .modal .menu-row:hover,.sx:where(.fin) .modal .menu-row:hover{background:var(--lbd-grey-d8)}
@@ -700,7 +743,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xerr.ok,.sx:where(.fin) .xerr.ok{color:var(--accent)}
 .sx.sx:where(.dt,.cul) .xtm,.sx:where(.fin) .xtm{flex:1;display:flex;gap:4px;min-height:0;margin-top:0;padding-bottom:0}
 .sx.sx:where(.dt,.cul) .xtc,.sx:where(.fin) .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
-.sx.sx:where(.dt,.cul) .xtb,.sx:where(.fin) .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:#00000033;border:1px solid var(--line);min-width:0;overflow:hidden}
+.sx.sx:where(.dt,.cul) .xtb,.sx:where(.fin) .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:var(--lbd-black-20);border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx.sx:where(.dt,.cul) .xtc:first-child .xtb,.sx:where(.fin) .xtc:first-child .xtb{background:color-mix(in srgb, var(--accent) 9%, transparent)}
 .sx.sx:where(.dt,.cul) .xtb b,.sx:where(.fin) .xtb b{font-weight:400;font-size:var(--lbd-dollar-font);white-space:nowrap}
 .sx.sx:where(.dt,.cul) .xlv,.sx:where(.fin) .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
@@ -711,7 +754,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xmid,.sx:where(.fin) .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
 .sx.sx:where(.dt,.cul) .xer b,.sx:where(.fin) .xer b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--accent);line-height:1.1;text-align:right}
 .sx.sx:where(.dt,.cul) .xseg,.sx:where(.fin) .xseg{display:flex;gap:2px;height:16px}
-.sx.sx:where(.dt,.cul) .xseg i,.sx:where(.fin) .xseg i{flex:1;border-radius:2px;background:#ffffff14}
+.sx.sx:where(.dt,.cul) .xseg i,.sx:where(.fin) .xseg i{flex:1;border-radius:2px;background:var(--lbd-white-8)}
 .sx.sx:where(.dt,.cul) .xseg i.on,.sx:where(.fin) .xseg i.on{background:var(--accent)}
 .sx.sx:where(.dt,.cul) .xrws,.sx:where(.fin) .xrws{display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt,.cul) .xln,.sx:where(.fin) .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
@@ -742,11 +785,11 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xinline>.xfields,.sx:where(.fin) .xinline>.xfields{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin}
 .sx.sx:where(.dt,.cul) .xinline>.xfields>.xfield:nth-child(-n+2),.sx:where(.fin) .xinline>.xfields>.xfield:nth-child(-n+2){grid-column:1/-1}
 .sx.sx:where(.dt,.cul) .xediting *,.sx:where(.fin) .xediting *{pointer-events:none}
-.sx.sx:where(.dt,.cul) .xinline .xbtn.main-action,.sx:where(.fin) .xinline .xbtn.main-action{background:#fff;border-color:var(--muted);color:var(--lbd-grey-d2)}
+.sx.sx:where(.dt,.cul) .xinline .xbtn.main-action,.sx:where(.fin) .xinline .xbtn.main-action{background:var(--lbd-snowball);border-color:var(--muted);color:var(--lbd-grey-d2)}
 .sx.sx:where(.dt,.cul) .xinline>.lbd-rhead h2,.sx:where(.fin) .xinline>.lbd-rhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx.sx:where(.dt,.cul) .xinline>.lbd-rhead .heading-label,.sx:where(.fin) .xinline>.lbd-rhead .heading-label{min-width:0;flex:1}
 .sx.sx:where(.dt,.cul) .xactions,.sx:where(.fin) .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
-.sx.sx:where(.dt,.cul) .xdlg,.sx:where(.fin) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
+.sx.sx:where(.dt,.cul) .xdlg,.sx:where(.fin) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--lbd-shadow-deep);padding:16px}
 .sx.sx:where(.dt,.cul) .xdlgbox,.sx:where(.fin) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
 .sx.sx:where(.dt,.cul) .xdlgbox p,.sx:where(.fin) .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xdlgbox .xtiles,.sx:where(.fin) .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
@@ -754,7 +797,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xbtn,.sx:where(.fin) .xbtn{width:var(--lbd-btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:var(--lbd-btn-h);padding:0;border-radius:var(--r-tile);border:1px solid var(--lbd-grey-d14);background:transparent;color:var(--ink);font-size:var(--lbd-btn-font)}
 .sx.sx:where(.dt,.cul) .xbtn.main-action,.sx:where(.fin) .xbtn.main-action{width:var(--lbd-btn-confirm-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 .sx.sx:where(.dt,.cul) .xbtn.xdel,.sx:where(.fin) .xbtn.xdel{width:var(--lbd-btn-h);display:inline-flex;align-items:center;justify-content:center}
-.sx.sx:where(.dt,.cul) .xtile,.sx:where(.fin) .xtile{width:var(--lbd-icon-btn-lg);height:var(--lbd-icon-btn-lg);flex:none;display:grid;place-items:center;border-radius:var(--r-tile);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px #0004}
+.sx.sx:where(.dt,.cul) .xtile,.sx:where(.fin) .xtile{width:var(--lbd-icon-btn-lg);height:var(--lbd-icon-btn-lg);flex:none;display:grid;place-items:center;border-radius:var(--r-tile);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light)}
 .sx.sx:where(.dt,.cul) .xtile svg,.sx:where(.fin) .xtile svg{width:var(--lbd-icon-btn-lg-glyph);height:var(--lbd-icon-btn-lg-glyph);color:var(--accent)}
 .sx.sx:where(.dt,.cul) .xtile.sm,.sx:where(.fin) .xtile.sm{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);border-radius:var(--r-tile)}
 .sx.sx:where(.dt,.cul) .xtile.sm svg,.sx:where(.fin) .xtile.sm svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph)}

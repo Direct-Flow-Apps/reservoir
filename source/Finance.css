@@ -1,11 +1,5 @@
 /* ##################################################################################################
    # SECTION: FINANCE (only the Finance dashboard, finance.jsx, reads this)                           #
+   # Finance holds nothing of its own now: its accent colour is set in the Colors section of the      #
+   # Little Black Dress, and everything else is the global style.                                      #
    ################################################################################################## */
-
-:root {
-  /* Accent colour: chartreuse, taken from the core */
-  --fin-accent: var(--lbd-chartreuse);
-}
-
-/* Finance: only its accent colour. Everything else is in the global style and the shared block below. */
-.sx:where(.fin){--accent:var(--fin-accent)}
