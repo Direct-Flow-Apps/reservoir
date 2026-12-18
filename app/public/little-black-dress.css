@@ -360,7 +360,9 @@
    # LbdTopBar in the core, and this is its only style)                                                #
    ################################################################################################## */
 
-.sx.sx .lbd-topbar{position:relative;display:flex;align-items:center;min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--line);border-radius:var(--curve);box-shadow:var(--shadow)}
+:root{--lbd-top-line:var(--lbd-grey-d10);--lbd-top-curve:15px;--lbd-top-shadow:0 7px 15px #0005}
+
+.sx.sx .lbd-topbar{position:relative;font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);display:flex;align-items:center;min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);border-radius:var(--lbd-top-curve);box-shadow:var(--lbd-top-shadow)}
 .sx.sx.sx .lbd-topbar button{cursor:pointer;border:0;background:transparent;margin:0;color:inherit;font:inherit}
 .sx.sx .lbd-topbar .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .sx.sx .lbd-top-logo{display:grid;place-items:center;padding:5px 26px 5px 4px;border-right:1px solid var(--lbd-grey-d11)}
@@ -374,7 +376,7 @@
 .sx.sx .lbd-top-badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--lbd-espresso);font-size:var(--lbd-text-tiny);line-height:18px;text-align:center}
 .sx.sx .lbd-top-avatar{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
 .sx.sx .lbd-top-shield{position:fixed;inset:0;z-index:20}
-.sx.sx .lbd-top-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--line);box-shadow:var(--shadow)}
+.sx.sx .lbd-top-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);box-shadow:var(--lbd-top-shadow)}
 .sx.sx .lbd-top-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%;height:44px;padding:0 4px 0 10px;font-size:var(--lbd-text-large);text-align:right}
 .sx.sx .lbd-top-rowname{flex:1;text-align:right}
 .sx.sx .lbd-top-rowicon{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px;cursor:pointer;border:0;background:transparent;color:inherit;flex:none}
