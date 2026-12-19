@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.17-v7
+// sinajee-PersonalHome-2026.12.19-v1
+// log sinajee-PersonalHome-2026.12.19-v1: Overdue red lines under the menu icons at 24 and 48 hours with a launch popup, one global blink, accent alert line colour restored
 // log sinajee-PersonalHome-2026.12.17-v7: Hide Show shared in the core: Team Profiles cards and Finance Overview mask sensitive values, cards named label and value, Employment documents on Team Profiles, Team Contracts screen removed, checkbox 16
 // log sinajee-PersonalHome-2026.12.17-v6: Team Profiles tabs, Leave Entitlements to Leave tab, classification column, licence number and expiry on one line
 // log sinajee-PersonalHome-2026.12.17-v5: Leave Balances Hours and Days labels, Superannuation Statutory Rate label, HR in the top right menu, probation date in accent colour, termination date column (Worker w6)
@@ -2059,6 +2060,16 @@ function deptAlerts(requests, fleet) {
   };
 }
 
+// The date (yyyy-mm-dd) of the oldest item each department has waiting for the office, read by the alert lines under the menu icons to work out how long something has been left. It counts exactly the items deptAlerts counts.
+function deptOldest(requests, fleet) {
+  const R = requests || [];
+  const oldest = (dates) => dates.filter((d) => typeof d === "string" && d.length >= 10).map((d) => d.slice(0, 10)).sort()[0] || "";
+  return {
+    operations: oldest([...R.filter((r) => r.kind === "injury" && r.status === "new" || r.kind === "ppe" && r.status === "requested").map((r) => r.date), ...vehicleReportsPending(fleet).map((x) => x.r.date), ...vehicleOfficeUpdates(fleet).map((x) => x.r.date)]),
+    [CID.business]: oldest([...R.filter((r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert)).map((r) => r.date), ...requestOfficeUpdates(R).map((r) => r.date)])
+  };
+}
+
 // Bank and super changes go to their own tiles on the Workplace Culture and Payroll screen, so they are kept out of Team Requests.
 var PROFILE_CHANGE_SECTIONS = ["personal", "emergency"];
 
@@ -2376,4 +2387,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });

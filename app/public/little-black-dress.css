@@ -96,6 +96,15 @@
 .sx.sx .quick-grid .tile.updates,.sx.sx .lbd-updw{--accent:var(--lbd-accent-updates)}
 
 /* ##################################################################################################
+   # SECTION: BLINK (the one blink in the app: how fast and how far it fades. Anything that blinks     #
+   # (the Updates badge, the Version Status dot, the overdue red lines under the menu icons) reads    #
+   # animation:var(--lbd-blink). Change it here and every blink changes.)                              #
+   ################################################################################################## */
+:root{--lbd-blink:lbd-blink 1.4s ease-in-out infinite}
+@keyframes lbd-blink{0%,100%{opacity:1}50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){:root{--lbd-blink:none}}
+
+/* ##################################################################################################
    # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #
    ################################################################################################## */
 
@@ -301,8 +310,7 @@
 }
 .sx.sx .quick-grid .tile .count{right:var(--lbd-ql-badge-right);top:var(--lbd-ql-badge-top);min-width:var(--lbd-ql-badge-size);height:var(--lbd-ql-badge-size);padding:var(--lbd-ql-badge-padding);border-radius:var(--lbd-ql-badge-radius);font-size:var(--lbd-ql-badge-font);line-height:var(--lbd-ql-badge-size)}
 /* The Updates badge on a quick link tile: DFP orange and blinking, on every dashboard */
-.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.sx.sx .quick-grid .tile .count.upd{animation:none}}
+.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-dfp-orange);animation:var(--lbd-blink)}
 
 /* ##################################################################################################
    # SECTION: LEFT COMPONENTS (the left hand column of a dashboard, global styles read by every      #
@@ -555,8 +563,11 @@
 .sx.sx .lbd-menubar-card button:not(.selected):hover{background:var(--lbd-grey-d8)}
 .sx.sx .lbd-menubar-card .selected{background:var(--accent);color:var(--lbd-espresso)}
 .sx .lbd-menubar-alerts{position:absolute;left:0;right:0;top:100%;margin-top:6px;padding:0 10px;display:flex;gap:2px;pointer-events:none}
-.sx .lbd-menubar-alerts>div{flex:1 1 0;min-width:0;padding:0 12px}
+.sx .lbd-menubar-alerts>div{flex:1 1 0;min-width:0;padding:0 12px;display:flex;flex-direction:column;gap:6px}
 .sx .lbd-menubar-alerts span{display:block;height:4px;border-radius:2px}
+/* Overdue lines: Critical Red, stacked under the accent alert line (first at 24 hours waiting, second at 48), same size and weight and the same gap as the accent line has to the menu bar; both blink from 48 hours */
+.sx .lbd-menubar-alerts span.late{background:var(--lbd-critical-red)}
+.sx .lbd-menubar-alerts span.blink{animation:var(--lbd-blink)}
 /* Phone: the app footer does the navigation, so the bar is not drawn */
 @media (max-width:700px){.sx .lbd-menubar{display:none}}
 
@@ -701,9 +712,7 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-upd .xh3 .xplus{margin-block:-4px;color:var(--lbd-dfp-orange)}
 .sx .lbd-upd .xplus.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.ok{--rc:var(--lbd-chartreuse)}
-.sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:lbd-upd-blink 1.4s ease-in-out infinite}
-@keyframes lbd-upd-blink{0%,100%{opacity:1}50%{opacity:.2}}
-@media (prefers-reduced-motion:reduce){.sx .lbd-upd .xdt.wait{animation:none}}
+.sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:var(--lbd-blink)}
 
 
 /* ##################################################################################################

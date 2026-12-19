@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v3
+// sinajee-Core-2026.12.19-v4
+// log sinajee-Core-2026.12.19-v4: Overdue red lines under the menu icons at 24 and 48 hours with a launch popup, one global blink, accent alert line colour restored
 // log sinajee-Core-2026.12.19-v3: Version History rows with deployed time and changes list
 // log sinajee-Core-2026.12.19-v2: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
 // log sinajee-Core-2026.12.19-v1: Dashboard Template sheet wired in, HR removed, screen background full height
@@ -5143,14 +5144,26 @@ export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23"
 // How many items each department has waiting for the office, set on every render of the app. A flashing bar sits under the department's icon in every menu while it is above zero.
 export var DEPT_ALERT = {};
 
+// The date (yyyy-mm-dd) of the oldest item each department has waiting, set with DEPT_ALERT on every render. The alert lines under the menu icons turn red from it: one red line once the oldest item is at least 24 hours old, a second once it is at least 48 hours old (then both blink). The server keeps only the day an item was sent, so an item counts as waiting from the end of that day and a red line never shows early.
+export var DEPT_SINCE = {};
+
+export function lbdAlertLevel(since) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(since || ""));
+  if (!m) return 0;
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayISO());
+  if (!t) return 0;
+  const days = Math.round((Date.UTC(+t[1], +t[2] - 1, +t[3]) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
+  return days >= 3 ? 2 : days >= 2 ? 1 : 0;
+}
+
 export function DeptBar({ id, bottom = 3, inset = 8 }) {
   return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: navAccentColour(id), pointerEvents: "none" } }) : null;
 }
 
-// The menu names no accent colour. It names the component, and the colour is that component's accent in little-black-dress.css (--<component>-accent).
-var MENU_COMPONENT = { [CID.finance]: "fin", [CID.support]: "bs", [CID.dt]: "dt", [CID.culture]: "cul" };
+// The menu names no accent colour. It names the component, and the colour is that component's accent in the Accent Colors section of little-black-dress.css (--lbd-accent-<component>).
+var MENU_COMPONENT = { [CID.finance]: "--lbd-accent-finance", [CID.support]: "--bs-accent", [CID.dt]: "--lbd-accent-dashboard-template", [CID.culture]: "--lbd-accent-workplace-culture" };
 export function navAccentColour(id) {
-  return id === CID.development || id === CID.sandbox || id === CID.devlist ? DEV_GREEN : id === CID.operations ? RXD_OPS_ACCENT.main : id === CID.business ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(--${MENU_COMPONENT[id]}-accent)` : C.orange;
+  return id === CID.development || id === CID.sandbox || id === CID.devlist ? DEV_GREEN : id === CID.operations ? RXD_OPS_ACCENT.main : id === CID.business ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(${MENU_COMPONENT[id]})` : C.orange;
 }
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
@@ -8735,6 +8748,13 @@ export function lbdTileBadges(requests, payDue) {
   };
 }
 
+// The oldest date Finance has waiting: a reimbursement receipt not yet processed (the day it was sent), or the pay run once its payment date has come.
+function lbdFinanceOldest(requests, pay, payDue) {
+  const dates = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).map((r) => r.date);
+  if (payDue && pay && pay.run) dates.push(pay.run.paymentDate);
+  return dates.filter((d) => typeof d === "string" && d.length >= 10).map((d) => d.slice(0, 10)).sort()[0] || "";
+}
+
 function lbdBadgeTotal(group) {
   return Object.keys(group || {}).reduce((t, k) => t + (group[k] > 0 ? group[k] : 0), 0);
 }
@@ -8857,7 +8877,7 @@ export function LbdMenuBar({ nav, self, onSelf, narrow }) {
       const on = it.id === self;
       return jsx("button", { type: "button", className: on ? "selected" : "", "aria-label": it.label, "aria-current": on ? "page" : void 0, title: it.label, onClick: () => { if (!on) nav.onPick(it.id); else if (onSelf) onSelf(); }, children: jsx(iconLibrary(lbdMenuIconName(it.id)), { className: "sx-icon" }) }, it.id);
     }) }),
-    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => jsx("div", { children: DEPT_ALERT[it.id] > 0 ? jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }) : null }, it.id)) })
+    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => { const lvl = DEPT_ALERT[it.id] > 0 ? lbdAlertLevel(DEPT_SINCE[it.id]) : 0; return jsx("div", { children: DEPT_ALERT[it.id] > 0 ? [jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }, "a"), lvl >= 1 ? jsx("span", { className: lvl >= 2 ? "late blink" : "late" }, "r1") : null, lvl >= 2 ? jsx("span", { className: "late blink" }, "r2") : null] : null }, it.id); }) })
   ] });
 }
 
@@ -8986,7 +9006,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -9376,6 +9396,7 @@ function ReservoirTeam({ auth }) {
   };
   // Summer hours: everyone has to acknowledge the start date and hours before carrying on. They stay on the screen they were on.
   const summerNotice = notices.find((n) => n.kind === "summerhours" && !n.read);
+  const [critGone, setCritGone] = useState(false);
   const ackSummer = () => {
     if (!summerNotice) return;
     const id = summerNotice.id;
@@ -10163,6 +10184,8 @@ function ReservoirTeam({ auth }) {
   };
   LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay)) : {};
   DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]) } : {};
+  DEPT_SINCE = ACCESS.senior ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
+  const critDue = ACCESS.senior && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
   let view = null;
   if (screen === "signin") {
     view = jsx(SignIn, { onSignIn: startSignIn });
@@ -10966,7 +10989,7 @@ function ReservoirTeam({ auth }) {
   );
   const pdfOpen = screen === "policyview" || screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
   const tiltBlock = landscapeNow && !desktop && !pdfOpen;
-  return jsxs(Fragment, { children: [rootEl, summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }), leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) }), tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
+  return jsxs(Fragment, { children: [rootEl, critDue && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Critical Tasks", submit: { headline: "Understood *Notice*", onClick: () => setCritGone(true), aria: "Understood" }, children: jsx("div", { style: DIALOG.text, children: "Critical tasks have not been done. Please process them urgently." }) }) }), summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }), leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) }), tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
     jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs and email can be read in landscape mode." }),
     jsx("span", { style: { fontSize: 15 }, children: "Tilt your phone back to continue using the app." })
   ] })] });
