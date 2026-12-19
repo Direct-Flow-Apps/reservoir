@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "c15cf81f0ddea7248b0e3c47ae7d88234234504d7692aab2fe8fa86014bcc430",
-  "file": "Finance-2026.12.19-v5.js",
+  "hash": "09a9cf12684d3c7501b3dfa263e23e423c4a0605b34ddc31c99f040c58c26aa6",
+  "file": "Finance-2026.12.19-v6.js",
   "history": [
+   {
+    "v": "2026.12.19 v6",
+    "at": "2026-12-19T12:33",
+    "line": "DFP Accounts amounts on dollar font"
+   },
    {
     "v": "2026.12.19 v5",
     "at": "2026-12-19T12:17",

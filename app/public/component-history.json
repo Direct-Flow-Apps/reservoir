@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v6",
+   "at": "2026-12-19T12:33",
+   "line": "DFP Accounts amounts on dollar font"
+  },
+  {
    "v": "2026.12.19 v5",
    "at": "2026-12-19T12:17",
    "line": "DFP Accounts card on global styles"
