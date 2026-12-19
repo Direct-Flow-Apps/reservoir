@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v7",
+   "at": "2026-12-19T12:35",
+   "line": "rename DFP Accounts classes"
+  },
+  {
    "v": "2026.12.19 v6",
    "at": "2026-12-19T12:33",
    "line": "DFP Accounts amounts on dollar font"

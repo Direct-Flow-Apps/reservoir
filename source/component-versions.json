@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "09a9cf12684d3c7501b3dfa263e23e423c4a0605b34ddc31c99f040c58c26aa6",
-  "file": "Finance-2026.12.19-v6.js",
+  "hash": "5f5a96d21cff8853610e66700f82dae27460d14079ca606ee6688a3fd54a4f67",
+  "file": "Finance-2026.12.19-v7.js",
   "history": [
+   {
+    "v": "2026.12.19 v7",
+    "at": "2026-12-19T12:35",
+    "line": "rename DFP Accounts classes"
+   },
    {
     "v": "2026.12.19 v6",
     "at": "2026-12-19T12:33",
