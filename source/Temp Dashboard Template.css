@@ -18,7 +18,6 @@
 .sx.sx:where(.dt) .light .text-action{color:var(--accent)}
 .sx.sx:where(.dt) .text-action .sx-icon{width:13px;height:13px}
 /* Add or edit task: the middle card grows down into the Resources space. A hidden spacer holds the same locked height for the top two rows so nothing else on the dashboard moves or resizes. */
-.sx.sx:where(.dt) .xtedit .xin,.sx.sx:where(.dt) .xtedit input,.sx.sx:where(.dt) .xtedit textarea,.sx.sx:where(.dt) .xtedit select{font-size:var(--lbd-text-small) !important;height:32px;min-height:32px;padding:0 10px}
 .sx.sx:where(.dt) .xtasklist .xedit{padding:8px 0;border-top:1px solid var(--lbd-grey-d10)}
 .sx.sx:where(.dt) .date-row+.date-row,.sx.sx:where(.dt) .update-row+.update-row,.sx.sx:where(.dt) .menu-row+.menu-row{border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt) .date-row{min-height:56px}
@@ -120,14 +119,5 @@
 @media (min-width:701px){.sx.sx:where(.dt) .shortcuts{grid-template-rows:repeat(var(--lbd-ft-rows),var(--lbd-ft-height));height:calc(var(--lbd-ft-rows) * var(--lbd-ft-height) + (var(--lbd-ft-rows) - 1) * var(--lbd-tile-gap))}.sx.sx:where(.dt) .shortcuts .tile{min-height:0;overflow:hidden}}
 .sx.sx:where(.dt) .tile svg{width:var(--lbd-ft-icon);height:var(--lbd-ft-icon);color:var(--accent)}
 .sx.sx:where(.dt) .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ft-on-border-width) solid var(--accent);padding:7px 2px}
-.sx.sx:where(.dt) .task-content{display:flex;justify-content:center;align-items:center;gap:var(--lbd-tf-content-gap);margin-top:0}
-.sx.sx:where(.dt) .task-ring{width:var(--lbd-tf-ring-size);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--accent) 0 64%,var(--lbd-tf-ring-track) 64%)}
-.sx.sx:where(.dt) .task-ring>div{width:var(--lbd-tf-ring-hole-size);height:var(--lbd-tf-ring-hole-size);display:grid;align-content:center;justify-items:center;border-radius:50%;background:var(--lbd-tf-ring-hole)}
-.sx.sx:where(.dt) .task-ring strong{font-size:var(--lbd-tf-ring-number-font)}
-.sx.sx:where(.dt) .task-item+.task-item{border-top:var(--lbd-tf-row-line)}
-.sx.sx:where(.dt) .task-item .sx-icon{margin-left:auto;width:var(--lbd-tf-chevron);height:var(--lbd-tf-chevron)}
-.sx.sx:where(.dt) .task-num{min-width:var(--lbd-tf-number-width);text-align:center;color:var(--muted);flex:none}
 .sx.sx:where(.dt) .card-heading,.sx.sx:where(.dt) .heading-label{display:flex;align-items:center;gap:9px}
 .sx.sx:where(.dt) .xh3{margin:var(--lbd-sub-top) 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:var(--lbd-snowball)}
-/* Ring progress for the template: no tasks, so the ring is empty. Sits after the mirror so the mirror does not override it. */
-.sx.sx:where(.dt) .task-ring{background:conic-gradient(var(--accent) 0 0%,var(--lbd-grey-d13) 0)}

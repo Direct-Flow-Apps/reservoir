@@ -1,8 +1,18 @@
 {
  "finance": {
-  "hash": "60b92e3917c9c8dde76024a28668b703cbeeb20b262c81f3c3fbdf4e69459a45",
-  "file": "Finance-2026.12.19-v8.js",
+  "hash": "b738c25f78e39ece3ee274e17646ecaf40226a8f249cac620c0728977d395d04",
+  "file": "Finance-2026.12.19-v10.js",
   "history": [
+   {
+    "v": "2026.12.19 v10",
+    "at": "2026-12-19T12:51",
+    "line": "Receivables status bar, marker colours, Today's Focus and Tasks Card sections"
+   },
+   {
+    "v": "2026.12.19 v9",
+    "at": "2026-12-19T12:44",
+    "line": "DFP Accounts marker colours"
+   },
    {
     "v": "2026.12.19 v8",
     "at": "2026-12-19T12:38",

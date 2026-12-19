@@ -1,6 +1,16 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v10",
+   "at": "2026-12-19T12:51",
+   "line": "Receivables status bar, marker colours, Today's Focus and Tasks Card sections"
+  },
+  {
+   "v": "2026.12.19 v9",
+   "at": "2026-12-19T12:44",
+   "line": "DFP Accounts marker colours"
+  },
+  {
    "v": "2026.12.19 v8",
    "at": "2026-12-19T12:38",
    "line": "Finance Overview four cards on global label value row"

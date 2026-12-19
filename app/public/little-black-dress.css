@@ -71,6 +71,7 @@
   --lbd-black-50: #00000080;
   --lbd-white-8: #ffffff14;
   --lbd-white-10: #ffffff1a;
+  --lbd-white-12: #ffffff1f;
   --lbd-charcoal-row: #41424778;
   --lbd-row-divider: #85858d36;
   --lbd-grey-menu: #2a2b30;
@@ -402,7 +403,7 @@
    ################################################################################################## */
 
 /* ------------------------------------------------------------------------------------------------
-   Middle component 4: TODAY'S FOCUS (ring with the number, then the three rows with a chevron)
+   SECTION: TODAY'S FOCUS (ring with the number, then the three rows with a chevron)
    Every dashboard has the same card. The ring fill, the first count badge and the chevron row
    numbers take the component's accent. The numbers come from the component's own workspace tasks.
    ------------------------------------------------------------------------------------------------ */
@@ -439,7 +440,6 @@
 .sx .xfocus:nth-child(2) .task-num{color:var(--accent)}
 .sx .xfocus{padding-right:5px}
 .sx .xfocus .sx-icon{transform:rotate(90deg)}
-.sx .tasks .card-heading{justify-content:space-between}
 @media (max-width:700px){.sx .task-content{flex-wrap:wrap;gap:14px}.sx .task-ring{width:var(--lbd-tf-ring-size-phone)}}
 
 /* ------------------------------------------------------------------------------------------------
@@ -447,6 +447,7 @@
    Heading is the main header. With no tasks due, the empty message shows in the accent colour,
    centred in the card.
    ------------------------------------------------------------------------------------------------ */
+.sx .tasks .card-heading{justify-content:space-between}
 :root {
   --lbd-esm-font: clamp(15px,1.38vw,21px);   /* Empty State Message: the line saying why a card is empty, e.g. "No tasks due today" */
 }
@@ -787,6 +788,11 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xgrip .sx-icon,.sx:where(.fin) .xgrip .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt,.cul) .dragging,.sx:where(.fin) .dragging{position:relative;z-index:3;background:var(--lbd-grey-d7);box-shadow:var(--lbd-drag-shadow);border-radius:var(--lbd-drag-radius)}
 .sx.sx:where(.dt,.cul) .xtl .card-heading,.sx:where(.fin) .xtl .card-heading{margin-bottom:var(--lbd-main-under)}
+/* ------------------------------------------------------------------------------------------------
+   SECTION: THE TASKS CARD (Add Task and Edit Task): how the card takes over the right column, the
+   fields, the two column rows and the buttons row. The form itself is built once in the core.
+   ------------------------------------------------------------------------------------------------ */
+.sx.sx:where(.dt,.cul) .xtedit .xin,.sx.sx:where(.dt,.cul) .xtedit input,.sx.sx:where(.dt,.cul) .xtedit textarea,.sx.sx:where(.dt,.cul) .xtedit select,.sx:where(.fin) .xtedit .xin,.sx:where(.fin) .xtedit input,.sx:where(.fin) .xtedit textarea,.sx:where(.fin) .xtedit select{font-size:var(--lbd-text-small) !important;height:32px;min-height:32px;padding:0 10px}
 .sx.sx:where(.dt,.cul) .desktop-main:has(.xtedit)::before,.sx:where(.fin) .desktop-main:has(.xtedit)::before{content:"";grid-area:1/2/3/3;min-height:467px;pointer-events:none}
 .sx.sx:where(.dt,.cul) .desktop-main:has(.xtedit)>:nth-child(3),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(3){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden;contain:size}
 .sx.sx:where(.dt,.cul) .desktop-main:has(.xtedit)>:nth-child(4),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(4){visibility:hidden}
@@ -827,6 +833,16 @@ button.lbd-row{cursor:pointer}
 .sx .finance-overview-label{display:flex;align-items:center;gap:var(--lbd-marker-gap);font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx .finance-overview-label svg{width:var(--lbd-marker-size);height:var(--lbd-marker-size);flex:none}
 .sx .finance-overview-value{font-size:var(--lbd-dollar-font);margin-left:auto}
+.sx .marker-chartreuse{color:var(--lbd-chartreuse)}
+.sx .marker-dfp-orange{color:var(--lbd-dfp-orange)}
+.sx .marker-critical-red{color:var(--lbd-critical-red)}
+/* FINANCE OVERVIEW RECEIVABLES STATUS BAR: three segments, each sized by its amount (the size is a live value set by the Finance code), coloured here. */
+.sx .finance-overview-status-bar{display:flex;gap:3px;flex:1;align-items:center}
+.sx .finance-overview-status-bar i{border-radius:3px;min-width:10px;height:16px}
+.sx .finance-overview-status-bar .status-bar-current{background:var(--accent)}
+.sx .finance-overview-status-bar .status-bar-due{background:var(--lbd-dfp-orange)}
+.sx .finance-overview-status-bar .status-bar-late{background:var(--lbd-critical-red)}
+.sx .finance-overview-status-bar .status-bar-empty{background:var(--lbd-white-12)}
 .sx.sx:where(.dt,.cul) .xovg,.sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.dt,.cul) .xovw>.xform,.sx:where(.fin) .xovw>.xform{flex:1;min-height:0}
 /* Right column: the header card and the body cards under it always fill the column down to the bottom of the screen. */
@@ -865,8 +881,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xbp,.sx:where(.fin) .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx:where(.fin) .xdt,.sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
-.sx.sx:where(.dt,.cul) .xagb,.sx:where(.fin) .xagb{display:flex;gap:3px;flex:1;align-items:center}
-.sx.sx:where(.dt,.cul) .xagb i,.sx:where(.fin) .xagb i{border-radius:3px;min-width:10px;height:16px}
 .sx.sx:where(.dt,.cul) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
 .sx.sx:where(.dt,.cul) .xfields,.sx:where(.fin) .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt,.cul) .xfield,.sx:where(.fin) .xfield{display:grid;gap:5px;font-size:var(--lbd-text-small);color:var(--muted);min-width:0}
