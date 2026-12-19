@@ -1,8 +1,18 @@
 {
  "finance": {
-  "hash": "145be0a5823eca09b99c08f82d2a993597179b1fde60d1239156bcaf11e65f82",
-  "file": "Finance-2026.12.19-v13.js",
+  "hash": "d45488890b74fb745ffe3058bfe5c8216a46c8a28cb594471fafdfef39f0d0d2",
+  "file": "Finance-2026.12.19-v15.js",
   "history": [
+   {
+    "v": "2026.12.19 v15",
+    "at": "2026-12-19T13:34",
+    "line": "Dot Marker and Line Marker icons, Receivables and Bills To Pay markers, status bar row, marker and amount colours"
+   },
+   {
+    "v": "2026.12.19 v14",
+    "at": "2026-12-19T13:33",
+    "line": "Dot Marker and Line Marker icons, Receivables and Bills To Pay markers, status bar row, marker and amount colours"
+   },
    {
     "v": "2026.12.19 v13",
     "at": "2026-12-19T13:21",

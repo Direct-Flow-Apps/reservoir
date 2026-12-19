@@ -170,6 +170,7 @@
   --lbd-dash-row-resources: 171px;
   --lbd-marker-gap: 8px;
   --lbd-marker-size: 8px;
+  --lbd-marker-line-height: 12px;
 
   /* TEXT SIZES: the six sizes every dashboard uses. Rules point at these, never at a typed in pixel number. */
   --lbd-text-micro: 10px;
@@ -837,9 +838,14 @@ button.lbd-row{cursor:pointer}
 .sx .finance-overview-label{display:flex;align-items:center;gap:var(--lbd-marker-gap);font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx .finance-overview-label svg{width:var(--lbd-marker-size);height:var(--lbd-marker-size);flex:none}
 .sx .finance-overview-value{font-size:var(--lbd-dollar-font);margin-left:auto}
+.sx .finance-overview-label svg.marker-line{width:3px;height:var(--lbd-marker-line-height)}
+.sx .marker-eggshell{color:var(--lbd-eggshell)}
+.sx .marker-muted-gray{color:var(--lbd-muted-gray)}
 .sx .marker-chartreuse{color:var(--lbd-chartreuse)}
 .sx .marker-dfp-orange{color:var(--lbd-dfp-orange)}
 .sx .marker-critical-red{color:var(--lbd-critical-red)}
+.sx .finance-overview-value.value-dfp-orange{color:var(--lbd-dfp-orange)}
+.sx .finance-overview-value.value-critical-red{color:var(--lbd-critical-red)}
 /* FINANCE OVERVIEW RECEIVABLES STATUS BAR: three segments, each sized by its amount (the size is a live value set by the Finance code), coloured here. */
 .sx .finance-overview-status-bar{display:flex;gap:3px;flex:1;align-items:center}
 .sx .finance-overview-status-bar i{border-radius:3px;min-width:10px;height:16px}
@@ -884,7 +890,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xrws,.sx:where(.fin) .xrws{display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt,.cul) .xbp,.sx:where(.fin) .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
-.sx:where(.fin) .xdt,.sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
+.sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
 .sx.sx:where(.dt,.cul) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
 .sx.sx:where(.dt,.cul) .xfields,.sx:where(.fin) .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt,.cul) .xfield,.sx:where(.fin) .xfield{display:grid;gap:5px;font-size:var(--lbd-text-small);color:var(--muted);min-width:0}
