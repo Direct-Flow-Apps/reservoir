@@ -855,39 +855,18 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xtc,.sx:where(.fin) .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sx.sx:where(.dt,.cul) .xtb,.sx:where(.fin) .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--r-tile);background:var(--lbd-black-20);border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx.sx:where(.dt,.cul) .xtc:first-child .xtb,.sx:where(.fin) .xtc:first-child .xtb{background:color-mix(in srgb, var(--accent) 9%, transparent)}
-.sx.sx:where(.dt,.cul) .xtb b,.sx:where(.fin) .xtb b{font-weight:400;font-size:var(--lbd-dollar-font);white-space:nowrap}
 .sx.sx:where(.dt,.cul) .xlv,.sx:where(.fin) .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xlt,.sx:where(.fin) .xlt{display:flex;flex-direction:column;gap:6px}
-.sx.sx:where(.dt,.cul) .xer,.sx:where(.fin) .xer{display:flex;justify-content:space-between;align-items:center}
-.sx.sx:where(.dt,.cul) .xer small,.sx:where(.fin) .xer small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt,.cul) .xer span,.sx:where(.fin) .xer span{font-size:var(--lbd-dollar-font);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xmid,.sx:where(.fin) .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
-.sx.sx:where(.dt,.cul) .xer b,.sx:where(.fin) .xer b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--accent);line-height:1.1;text-align:right}
 .sx.sx:where(.dt,.cul) .xseg,.sx:where(.fin) .xseg{display:flex;gap:2px;height:16px}
 .sx.sx:where(.dt,.cul) .xseg i,.sx:where(.fin) .xseg i{flex:1;border-radius:2px;background:var(--lbd-white-8)}
 .sx.sx:where(.dt,.cul) .xseg i.on,.sx:where(.fin) .xseg i.on{background:var(--accent)}
 .sx.sx:where(.dt,.cul) .xrws,.sx:where(.fin) .xrws{display:flex;flex-direction:column;gap:6px}
-.sx.sx:where(.dt,.cul) .xln,.sx:where(.fin) .xln{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:6px}
-.sx.sx:where(.dt,.cul) .xln span,.sx:where(.fin) .xln span{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .xbp,.sx:where(.fin) .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
-.sx.sx:where(.dt,.cul) .xbr,.sx:where(.fin) .xbr{flex:1;display:flex;justify-content:space-between;align-items:center;position:relative;padding-left:calc(3px + var(--mg));min-height:0}
-.sx.sx:where(.dt,.cul) .xbr + .xbr,.sx:where(.fin) .xbr + .xbr{border-top:1px solid var(--line)}
-.sx.sx:where(.dt,.cul) .xbr::before,.sx:where(.fin) .xbr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--rc)}
-.sx.sx:where(.dt,.cul) .xbr small,.sx:where(.fin) .xbr small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt,.cul) .xbr b,.sx:where(.fin) .xbr b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc)}
 .sx.sx:where(.dt,.cul) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
-.sx.sx:where(.dt,.cul) .xrt,.sx:where(.fin) .xrt{display:flex;align-items:center;gap:var(--mg)}
-.sx.sx:where(.dt,.cul) .xrt .xdt,.sx:where(.fin) .xrt .xdt,.sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
-.sx.sx:where(.dt,.cul) .xrt small,.sx:where(.fin) .xrt small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt,.cul) .xrt b,.sx:where(.fin) .xrt b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--rc,var(--muted))}
-.sx.sx:where(.dt,.cul) .xag .xrt,.sx:where(.fin) .xag .xrt{flex:1}
+.sx:where(.fin) .xdt,.sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
 .sx.sx:where(.dt,.cul) .xagb,.sx:where(.fin) .xagb{display:flex;gap:3px;flex:1;align-items:center}
 .sx.sx:where(.dt,.cul) .xagb i,.sx:where(.fin) .xagb i{border-radius:3px;min-width:10px;height:16px}
-.sx.sx:where(.dt,.cul) .xagk,.sx:where(.fin) .xagk{display:contents}
-.sx.sx:where(.dt,.cul) .xagk div,.sx:where(.fin) .xagk div{flex:1;display:flex;align-items:center;gap:var(--mg);border-top:1px solid var(--line)}
-.sx.sx:where(.dt,.cul) .xagk .xdt,.sx:where(.fin) .xagk .xdt{width:8px;height:8px;border-radius:50%;flex:none}
-.sx.sx:where(.dt,.cul) .xagk small,.sx:where(.fin) .xagk small{flex:1;font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.dt,.cul) .xagk b,.sx:where(.fin) .xagk b{font-weight:400;font-size:var(--lbd-text-body)}
 .sx.sx:where(.dt,.cul) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
 .sx.sx:where(.dt,.cul) .xfields,.sx:where(.fin) .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
 .sx.sx:where(.dt,.cul) .xfield,.sx:where(.fin) .xfield{display:grid;gap:5px;font-size:var(--lbd-text-small);color:var(--muted);min-width:0}

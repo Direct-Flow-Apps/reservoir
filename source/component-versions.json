@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "5f5a96d21cff8853610e66700f82dae27460d14079ca606ee6688a3fd54a4f67",
-  "file": "Finance-2026.12.19-v7.js",
+  "hash": "60b92e3917c9c8dde76024a28668b703cbeeb20b262c81f3c3fbdf4e69459a45",
+  "file": "Finance-2026.12.19-v8.js",
   "history": [
+   {
+    "v": "2026.12.19 v8",
+    "at": "2026-12-19T12:38",
+    "line": "Finance Overview four cards on global label value row"
+   },
    {
     "v": "2026.12.19 v7",
     "at": "2026-12-19T12:35",
