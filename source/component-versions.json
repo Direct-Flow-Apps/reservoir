@@ -1,8 +1,23 @@
 {
  "finance": {
-  "hash": "b738c25f78e39ece3ee274e17646ecaf40226a8f249cac620c0728977d395d04",
-  "file": "Finance-2026.12.19-v10.js",
+  "hash": "145be0a5823eca09b99c08f82d2a993597179b1fde60d1239156bcaf11e65f82",
+  "file": "Finance-2026.12.19-v13.js",
   "history": [
+   {
+    "v": "2026.12.19 v13",
+    "at": "2026-12-19T13:21",
+    "line": "Compact row on the Finance Overview cards, header lock"
+   },
+   {
+    "v": "2026.12.19 v12",
+    "at": "2026-12-19T13:20",
+    "line": "Compact row, header lock"
+   },
+   {
+    "v": "2026.12.19 v11",
+    "at": "2026-12-19T13:20",
+    "line": "Compact row, header lock"
+   },
    {
     "v": "2026.12.19 v10",
     "at": "2026-12-19T12:51",

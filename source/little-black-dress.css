@@ -912,3 +912,7 @@ button.lbd-row{cursor:pointer}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
 .sx:where(.dt,.cul,.fin) .desktop-main .lbd-blank-card:not(.xdlgbox){min-height:0;overflow-y:auto;scrollbar-width:thin}
+/* CARD HEADER LOCK: on a dashboard card the header (main header or subheader) never moves. Only the contents under it scroll, inside the card padding, so the locked 15 bottom gap always shows. */
+.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.dashboard-header-card,.lbd-rhead,.xdlgbox,.xtl,.xtedit),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources{display:flex;flex-direction:column;overflow:hidden}
+.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.dashboard-header-card,.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:is(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources>:is(.xh3,.card-heading){flex:none}
+.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.dashboard-header-card,.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:not(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources>:not(.xh3,.card-heading){min-height:0;overflow-y:auto;scrollbar-width:thin}
