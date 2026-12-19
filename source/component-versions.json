@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "ca6bdb7371b835e4f7e2e79c4ceb91409d6ce07c1279fa8a2a317f36422b6b61",
-  "file": "Finance-2026.12.19-v4.js",
+  "hash": "c15cf81f0ddea7248b0e3c47ae7d88234234504d7692aab2fe8fa86014bcc430",
+  "file": "Finance-2026.12.19-v5.js",
   "history": [
+   {
+    "v": "2026.12.19 v5",
+    "at": "2026-12-19T12:17",
+    "line": "DFP Accounts card on global styles"
+   },
    {
     "v": "2026.12.19 v4",
     "at": "2026-12-19T11:42",

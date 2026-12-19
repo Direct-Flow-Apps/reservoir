@@ -164,6 +164,7 @@
 
   /* Gap between a marker (dot, coloured line, triangle) and its label */
   --lbd-marker-gap: 8px;
+  --lbd-marker-size: 8px;
 
   /* TEXT SIZES: the six sizes every dashboard uses. Rules point at these, never at a typed in pixel number. */
   --lbd-text-micro: 10px;
@@ -821,12 +822,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xovw,.sx:where(.fin) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
 .sx.sx:where(.dt,.cul) .desktop-main:not(.xopen)>.xovw.xovt,.sx:where(.fin) .desktop-main:not(.xopen)>.xovw.xovt{grid-area:1/3/4/4;min-height:0;max-height:none}
 .sx.sx:where(.dt,.cul) .xacc,.sx:where(.fin) .xacc{flex:none;height:154px}
-.sx.sx:where(.dt,.cul) .xaccg,.sx:where(.fin) .xaccg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:24px}
-.sx.sx:where(.dt,.cul) .xar,.sx:where(.fin) .xar{display:flex;justify-content:space-between;align-items:center;min-height:0}
-.sx.sx:where(.dt,.cul) .xar:not(:nth-child(3n)),.sx:where(.fin) .xar:not(:nth-child(3n)){border-bottom:1px solid var(--line)}
-.sx.sx:where(.dt,.cul) .xar small,.sx:where(.fin) .xar small{font-size:var(--lbd-text-tiny);color:var(--muted);display:flex;align-items:center;gap:var(--mg)}
-.sx.sx:where(.dt,.cul) .xar .xac,.sx:where(.fin) .xar .xac{width:8px;height:8px;flex:none}
-.sx.sx:where(.dt,.cul) .xar b,.sx:where(.fin) .xar b{font-weight:400;font-size:var(--lbd-dollar-font);color:var(--muted)}
+/* DFP ACCOUNTS card contents. Two columns of three global rows. The marker is the icon library TriangleMarker, the label is tiny text, the amount is the global row value (dollar font). */
+.sx .dfp-accounts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.sx .dfp-accounts-label{display:flex;align-items:center;gap:var(--lbd-marker-gap);font-size:var(--lbd-text-tiny);color:var(--muted)}
+.sx .dfp-accounts-label svg{width:var(--lbd-marker-size);height:var(--lbd-marker-size);flex:none}
 .sx.sx:where(.dt,.cul) .xovg,.sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 .sx.sx:where(.dt,.cul) .xovw>.xform,.sx:where(.fin) .xovw>.xform{flex:1;min-height:0}
 /* Right column: the header card and the body cards under it always fill the column down to the bottom of the screen. */

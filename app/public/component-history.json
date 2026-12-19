@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v5",
+   "at": "2026-12-19T12:17",
+   "line": "DFP Accounts card on global styles"
+  },
+  {
    "v": "2026.12.19 v4",
    "at": "2026-12-19T11:42",
    "line": "Processing timestamps now full date and time"
