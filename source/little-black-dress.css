@@ -164,6 +164,10 @@
   /* Checkbox: the 500 ms done pause is a script setting (CHECK_HOLD_MS), not a style. */
 
   /* Gap between a marker (dot, coloured line, triangle) and its label */
+  /* Dashboard grid: the three columns sit on fixed row heights, so no column can move or resize another. Content that does not fit scrolls inside its own card. */
+  --lbd-dash-row-menu: 58px;
+  --lbd-dash-row-main: 478px;
+  --lbd-dash-row-resources: 171px;
   --lbd-marker-gap: 8px;
   --lbd-marker-size: 8px;
 
@@ -904,4 +908,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xtile svg,.sx:where(.fin) .xtile svg{width:var(--lbd-icon-btn-lg-glyph);height:var(--lbd-icon-btn-lg-glyph);color:var(--accent)}
 .sx.sx:where(.dt,.cul) .xtile.sm,.sx:where(.fin) .xtile.sm{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);border-radius:var(--r-tile)}
 .sx.sx:where(.dt,.cul) .xtile.sm svg,.sx:where(.fin) .xtile.sm svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph)}
-.sx.sx:where(.dt,.cul) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:58px minmax(0,1fr) auto}
+.sx.sx:where(.dt,.cul) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
+/* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
+.sx.sx:where(.dt,.cul,.fin) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
+.sx:where(.dt,.cul,.fin) .desktop-main .lbd-blank-card:not(.xdlgbox){min-height:0;overflow-y:auto;scrollbar-width:thin}
