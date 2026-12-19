@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v16",
+   "at": "2026-12-19T14:15",
+   "line": "Input Field and Input Field Label sections, old input styles and focus rings removed, Cancel and Confirm read the Little Black Dress"
+  },
+  {
    "v": "2026.12.19 v15",
    "at": "2026-12-19T13:34",
    "line": "Dot Marker and Line Marker icons, Receivables and Bills To Pay markers, status bar row, marker and amount colours"
@@ -117,6 +122,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.19 v4",
+   "at": "2026-12-19T14:15",
+   "line": "Input Field and Input Field Label sections, old input styles and focus rings removed, Cancel and Confirm read the Little Black Dress"
+  },
   {
    "v": "2026.12.19 v3",
    "at": "2026-12-19T10:34",

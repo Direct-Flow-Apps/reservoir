@@ -75,7 +75,7 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
   const amtRaw = variableOcc ? thisAmt : amt;
   const setAmtRaw = (v) => { if (variableOcc) setThisAmt(v); else { setAmt(v); set({ amount: v === "" || isNaN(Number(v)) ? null : Number(v) }); } };
   const ready = isNew ? !!String(e.name || "").trim() && !!e.freq && !!e.due && amt !== "" : !!String(e.name || "").trim() && !!e.freq;
-  const field = (label, child) => jsxs("label", { className: "xfield", children: [jsx("span", { children: label }), child] });
+  const field = (label, child) => jsxs("label", { className: "input-field-label", children: [jsx("span", { children: label }), child] });
   const shownAmt = amtFocus ? amtRaw : amtRaw !== "" && !isNaN(Number(amtRaw)) ? fmtMoney(Number(amtRaw)) : amtRaw;
   const actions = jsxs("div", { className: "xactions", children: [
         jsx("button", { type: "button", className: "xbtn cancel", onClick: onCancel, children: "Cancel" }),
@@ -282,8 +282,8 @@ function SxReceipts({ requests, setRequests, canAct }) {
         ] })
       ] })
       : sending ? jsx("div", { className: "xrmsg", children: "Sending to Xero" })
-      : declining ? jsxs("label", { className: "xfield xrnt", children: ["Decline Note", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: dnote, onChange: (e) => setDnote(e.target.value) })] })
-      : String(r.text || "").trim() ? jsxs("label", { className: "xfield xrnt", children: ["Note", jsx("textarea", { className: "xin xtxt", readOnly: true, value: r.text })] })
+      : declining ? jsxs("label", { className: "input-field-label xrnt", children: ["Decline Note", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: dnote, onChange: (e) => setDnote(e.target.value) })] })
+      : String(r.text || "").trim() ? jsxs("label", { className: "input-field-label xrnt", children: ["Note", jsx("textarea", { className: "xin xtxt", readOnly: true, value: r.text })] })
       : null;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
       jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setDnote(""); setSel(open ? "" : r.id); }, children: [

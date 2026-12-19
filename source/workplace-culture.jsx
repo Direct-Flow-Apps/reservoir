@@ -432,7 +432,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   ] });
   const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
   const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: jsx(I_X, { strokeWidth: 1.2 }) }, "no"), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: okOff, onClick: onOk, children: jsx(I_Check, { strokeWidth: 1.2 }) }, "ok")];
-  const dfield = (label, node) => jsxs("label", { className: "xfield", children: [label, node] }, label);
+  const dfield = (label, node) => jsxs("label", { className: "input-field-label", children: [label, node] }, label);
   const docDialog = docDel ? dlgBox("Delete Document", I_Trash, [jsxs("p", { children: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name ? jsx("br", {}) : null, docDel.name || ""] })], dlgTiles(docRemove, false))
     : !docSheet ? null
     : docSheet.kind === "contract" ? dlgBox("Confirm Contract", I_FileSignature, [

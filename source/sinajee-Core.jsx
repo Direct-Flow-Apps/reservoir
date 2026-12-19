@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v6
+// sinajee-Core-2026.12.19-v7
+// log sinajee-Core-2026.12.19-v7: Input Field and Input Field Label sections, old input styles and focus rings removed, Cancel and Confirm read the Little Black Dress
 // log sinajee-Core-2026.12.19-v6: Red lines count 24 and 48 hours from the full timestamp
 // log sinajee-Core-2026.12.19-v5: Processing timestamps now full date and time
 // log sinajee-Core-2026.12.19-v4: Overdue red lines under the menu icons at 24 and 48 hours with a launch popup, one global blink, accent alert line colour restored
@@ -7965,19 +7966,19 @@ export function LbdComponentTasks({ tl }) {
   const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_CalendarDays = tlIcon("CalendarDays"), I_Archive = tlIcon("Archive"), I_Filter = tlIcon("Funnel"), I_SquarePen = tlIcon("SquarePen"), I_Tasks = tlIcon("Tasks"), I_Grip = tlIcon("Grip");
   const editForm = (isNew) => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? I_Plus : I_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Task" : "Edit Task" }) })] }) }),
-    jsxs("label", { className: "xfield", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
-    jsxs("label", { className: "xfield", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
+    jsxs("label", { className: "input-field-label", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
+    jsxs("label", { className: "input-field-label", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
     jsxs("div", { className: "xtwo", children: [
-      jsxs("div", { className: "xfield", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "xdate", children: [
+      jsxs("div", { className: "input-field-label", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "xdate", children: [
         jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
         jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
         jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
       ] })] }),
-      jsxs("label", { className: "xfield", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
+      jsxs("label", { className: "input-field-label", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
         jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })
       ] })] })
     ] }),
-    jsxs("label", { className: "xfield", children: ["Assigned To", jsxs("select", { className: "xin", value: nt.who || "", onChange: (e) => setNt({ ...nt, who: e.target.value }), children: [
+    jsxs("label", { className: "input-field-label", children: ["Assigned To", jsxs("select", { className: "xin", value: nt.who || "", onChange: (e) => setNt({ ...nt, who: e.target.value }), children: [
       jsx("option", { value: "", children: "Not Assigned" }),
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
     ] })] }),
@@ -10876,10 +10877,6 @@ function ReservoirTeam({ auth }) {
           .dfp-flip::before, .dfp-flip::after { content: ""; position: absolute; top: 50%; width: 4px; height: 8px; margin-top: -4px; background: #8a8a8a; z-index: 5; border-radius: 2px; }
           .dfp-flip::before { left: -1px; }
           .dfp-flip::after { right: -1px; }
-          input, textarea, select { font-size: 16px !important; }
-          input[type="date"] { text-align: left; min-width: 0; }
-          input[type="date"]::-webkit-date-and-time-value { text-align: left; }
-          input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; }
           @media (prefers-reduced-motion: reduce) {
             .dfp-screen { animation: none !important; }
             .dfp-screen-out { animation: none !important; display: none; }
