@@ -522,6 +522,14 @@ async function receiptRecordsTable(env) {
   receiptRecordsReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS receipt_records (id TEXT PRIMARY KEY, by_name TEXT, by_email TEXT, type TEXT, amount TEXT, note TEXT, item_id TEXT, file_name TEXT, status TEXT, view TEXT, sent_date TEXT, done_date TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
   for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT", "decline_note TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  // One time (19.12.2026): each receipt already stored gets its sent time back from the moment it was saved, so sent_date holds the date and time like every new one. A done_date saved before this has no time recorded and stays as it is.
+  try {
+    if (!(await migDone(env, "receipt_sent_stamp_v1"))) {
+      const old = ((await env.DB.prepare("SELECT id, created_at FROM receipt_records WHERE length(COALESCE(sent_date, '')) = 10 AND created_at IS NOT NULL").all()).results) || [];
+      for (const r of old) { const ms = Date.parse(String(r.created_at).replace(" ", "T") + "Z"); if (!Number.isNaN(ms)) await env.DB.prepare("UPDATE receipt_records SET sent_date = ? WHERE id = ?").bind(melbStamp(ms), r.id).run(); }
+      await migMark(env, "receipt_sent_stamp_v1", `${old.length} receipts`);
+    }
+  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -687,7 +695,7 @@ async function paygBill(env, runId, status, replace) {
 // Xero never replies to the bills inbox email, so Reservoir looks in Xero for the bill it made from each file sent. A reimbursement is only processed once its bill has appeared in Xero. Until then it stays waiting. If nothing has appeared after 10 minutes it is marked missing and the office is pinged.
 let xeroVerifyAt = 0;
 async function receiptSettle(env, id, status, doneOn, who, note) {
-  await env.DB.prepare("UPDATE receipt_records SET status = ?, done_date = ? WHERE id = ?").bind(status, doneOn, id).run();
+  await env.DB.prepare("UPDATE receipt_records SET status = ?, done_date = ? WHERE id = ?").bind(status, melbStamp(), id).run();
   if (status === "declined" && note) await env.DB.prepare("UPDATE receipt_records SET decline_note = ? WHERE id = ?").bind(note, id).run();
   if (/^inc-[A-Za-z0-9_-]{8,64}$/.test(id)) {
     const incId = id.slice(4);
@@ -776,6 +784,13 @@ async function xeroVerify(env) {
     if (state === "missing" && r.xero_state !== "missing") await notify(env, { to: "tayler@directflow.com.au", kind: "receipt", title: "Not seen in Xero", body: `${String(r.by_name || "A")} ${r.type === "reimbursement" ? "reimbursement" : "receipt"}${r.amount ? ` $${r.amount}` : ""} was sent to Xero but no bill has appeared. ${r.type === "reimbursement" ? "It has not been processed. " : ""}Open Receipts.`, link: "receipts", by: "Reservoir" });
   }
 }
+// The time something was processed is stored as a full Melbourne date and time with its offset, like 2026-12-19T11:31:05+11:00. The first ten characters are always the Melbourne date.
+const melbStamp = (ms) => {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZoneName: "longOffset" }).formatToParts(new Date(ms === undefined ? Date.now() : ms));
+  const g = (t) => (p.find((x) => x.type === t) || {}).value || "";
+  const off = g("timeZoneName").replace("GMT", "") || "+00:00";
+  return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}:${g("second")}${off.length === 3 ? off + ":00" : off}`;
+};
 const receiptRecordOut = (r) => ({ id: r.id, kind: "receipt", receiptType: r.type, amount: r.amount || "", text: r.note || "", itemId: r.item_id || "", fileName: r.file_name || "", status: r.status, by: r.by_name || "", date: r.sent_date || String(r.created_at || "").slice(0, 10), doneDate: r.done_date || "", photos: r.view ? [{ name: r.file_name || "", view: r.view }] : [], xero: r.xero_state || "", declineNote: r.decline_note || "", server: true });
 
 // ---- Sandbox lock. Switched on only when the Worker has SANDBOX = "1" (the Sandbox Worker). On the live Worker sandboxEnv stays null and every call goes straight through. ----
@@ -899,7 +914,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.18-w2";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.19-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8470,6 +8485,7 @@ async function appRequestsRoutes(request, env, user, url) {
     if (!existing) {
       const first = String(user.name || "").split(" ")[0];
       rec.by = first || rec.by;
+      rec.date = melbStamp();
       await env.DB.prepare("INSERT INTO app_requests (id, by_email, by_name, type, status, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(rec.id, email, user.name || "", String(rec.type || ""), String(rec.status || "pending"), JSON.stringify(rec), now, now).run();
       return reply(env, 200, { ok: true, created: true });
     }
@@ -8478,6 +8494,8 @@ async function appRequestsRoutes(request, env, user, url) {
     const newStatus = String(rec.status || oldStatus);
     if (newStatus !== oldStatus && (newStatus === "approved" || newStatus === "declined") && !isApprover(user)) return reply(env, 403, { error: "Only Tayler can approve or decline requests for now" });
     rec.by = (() => { try { return JSON.parse(existing.data).by || rec.by; } catch (e) { return rec.by; } })();
+    // Dates of things that were processed (sent, done, confirmed, received) are stamped by the server clock with the date and time, never taken from the phone.
+    { let was = {}; try { was = JSON.parse(existing.data) || {}; } catch (e) { was = {}; } rec.date = String(was.date || "").length > 10 ? was.date : (Number.isNaN(Date.parse(existing.created_at)) ? (was.date || rec.date) : melbStamp(Date.parse(existing.created_at))); for (const k of ["doneDate", "confirmedDate", "deletedDate", "receivedDate"]) { if (rec[k]) rec[k] = rec[k] !== was[k] ? melbStamp() : was[k]; } }
     await env.DB.prepare("UPDATE app_requests SET status = ?, type = ?, data = ?, updated_at = ? WHERE id = ?").bind(newStatus, String(rec.type || existing.type || ""), JSON.stringify(rec), now, rec.id).run();
     if (newStatus !== oldStatus && (newStatus === "approved" || newStatus === "declined")) {
       await notify(env, { to: existing.by_email, kind: "request", title: `Your request for ${String(rec.type || "request").toLowerCase().slice(0, 60)} has been ${newStatus}`, body: "Check your request screen for more details.", link: "makerequest", by: user.name || email });
@@ -8559,8 +8577,16 @@ async function todosTable(env) {
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN done_on TEXT").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN archived INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
   // Columns the dashboards need (Finance already has them in dept_tasks): when a task was ticked, the due date it was ticked against, and which component it belongs to (Finance, Dashboard Template, and so on).
-  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN done_at TEXT").run(); } catch (e) {}
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN done_due TEXT").run(); } catch (e) {}
+  // One time (19.12.2026): done_on now holds the date and time a task was ticked, so the separate done_at column is folded into it and removed.
+  try {
+    const cols = ((await env.DB.prepare("PRAGMA table_info(reservoir_task_lists)").all()).results) || [];
+    if (cols.some((c) => c.name === "done_at")) {
+      const old = ((await env.DB.prepare("SELECT id, done_at FROM reservoir_task_lists WHERE done_at IS NOT NULL AND done_at <> ''").all()).results) || [];
+      for (const r of old) { const ms = Date.parse(r.done_at); if (!Number.isNaN(ms)) await env.DB.prepare("UPDATE reservoir_task_lists SET done_on = ? WHERE id = ?").bind(melbStamp(ms), r.id).run(); }
+      await env.DB.prepare("ALTER TABLE reservoir_task_lists DROP COLUMN done_at").run();
+    }
+  } catch (e) { /* tried again on the next start */ }
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN component TEXT").run(); } catch (e) {}
 }
 async function todosRoutes(request, env, user, url) {
@@ -8642,7 +8668,7 @@ async function todosRoutes(request, env, user, url) {
         await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
         return reply(env, 200, { ok: true });
       }
-      if (mineItem || senior) { await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : null, now, id).run(); return reply(env, 200, { ok: true }); }
+      if (mineItem || senior) { await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, now, id).run(); return reply(env, 200, { ok: true }); }
       return reply(env, 403, { error: "forbidden" });
     }
     const title = String(b.title || "").trim().slice(0, 60);
@@ -8681,8 +8707,8 @@ async function deptTasksRoutes(request, env, user, url) {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   if (request.method === "GET" && !m[1]) {
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = ? AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(comp, new Date(Date.now() - 92 * 86400000).toISOString()).run();
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on, done_at, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
-    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneAt: r.done ? (r.done_at || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, repeat, done, ord, by_name, created, done_by, done_on, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
     return reply(env, 200, { items, worker: WORKER_BUILD });
   }
   if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
@@ -8703,7 +8729,7 @@ async function deptTasksRoutes(request, env, user, url) {
       await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), rp, ord, now, id).run();
       return reply(env, 200, { ok: true });
     }
-    await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_at = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? today : null, b.done ? now : null, b.done ? (cur.due || null) : null, now, id).run();
+    await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, b.done ? (cur.due || null) : null, now, id).run();
     return reply(env, 200, { ok: true });
   }
   const title = String(b.title || "").trim().slice(0, 60);
@@ -13508,7 +13534,7 @@ export default {
         }
         // Already sent to Xero before the record existed: it waits for the bill to appear there before it counts as processed.
         const viaXero = body.xeroSent === true && (type === "company" ? (user.tier === "T1" || user.tier === "T2") : user.tier === "T1");
-        if (type === "reimbursement" && (body.status === "paid" || body.status === "checking") && user.tier === "T1") { if (viaXero) rowStatus = "checking"; else { rowStatus = "paid"; doneOn = date; } }
+        if (type === "reimbursement" && (body.status === "paid" || body.status === "checking") && user.tier === "T1") { if (viaXero) rowStatus = "checking"; else { rowStatus = "paid"; doneOn = melbStamp(); } }
         // A reimbursement with several receipts is split, so each receipt reaches the office as its own request to approve. The first keeps the id it was sent with. The amount is left blank on each because it covered all of them.
         const itemIds = String(body.itemId || "").split(",").filter(Boolean);
         const fileNames = String(body.fileName || "").split("|");
@@ -13521,7 +13547,7 @@ export default {
           return reply(env, 200, { ok: true, split: itemIds.length });
         }
         await env.DB.prepare("INSERT OR IGNORE INTO receipt_records (id, by_name, by_email, type, amount, note, item_id, file_name, status, view, sent_date, done_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(id, byName, byMail, type, type === "reimbursement" ? txt(body.amount, 12) : "", txt(body.text, 500), txt(body.itemId, 600), txt(body.fileName, 600), rowStatus, view, date, doneOn).run();
+          .bind(id, byName, byMail, type, type === "reimbursement" ? txt(body.amount, 12) : "", txt(body.text, 500), txt(body.itemId, 600), txt(body.fileName, 600), rowStatus, view, melbStamp(), doneOn).run();
         if (viaXero) await env.DB.prepare("UPDATE receipt_records SET xero_name = ?, xero_at = ?, xero_state = 'waiting' WHERE id = ?").bind(String(txt(body.itemId, 600)).split(",").filter(Boolean).join("|") || id, new Date(Date.now() - 60000).toISOString(), id).run();
         if (type === "reimbursement" && rowStatus === "paid") await notify(env, { to: byMail, kind: "receipt", title: "Reimbursement request processed", body: "Your reimbursement has been paid. Open Receipts to see it.", link: "receipts", by: user.name || mail });
         return reply(env, 200, { ok: true });

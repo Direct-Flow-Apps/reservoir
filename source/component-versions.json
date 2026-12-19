@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "14c2a32dcd7cad6573aae72d4655ae3d8e4f3612f6e46167f503131f32fb0600",
-  "file": "Finance-2026.12.19-v3.js",
+  "hash": "ca6bdb7371b835e4f7e2e79c4ceb91409d6ce07c1279fa8a2a317f36422b6b61",
+  "file": "Finance-2026.12.19-v4.js",
   "history": [
+   {
+    "v": "2026.12.19 v4",
+    "at": "2026-12-19T11:42",
+    "line": "Processing timestamps now full date and time"
+   },
    {
     "v": "2026.12.19 v3",
     "at": "2026-12-19T10:34",

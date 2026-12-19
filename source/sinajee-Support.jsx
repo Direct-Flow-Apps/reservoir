@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.19-v1
+// sinajee-Support-2026.12.19-v2
+// log sinajee-Support-2026.12.19-v2: Processing timestamps now full date and time
 // log sinajee-Support-2026.12.19-v1: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
 // log sinajee-Support-2026.12.18-v3: one global right column header, one global row style, Policies and Handbook column titles
 // log sinajee-Support-2026.12.18-v2: test only
@@ -759,7 +760,7 @@ function SupportScreen({ nav, bell, onAvatar }) {
   const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
   const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
-  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.doneOn === tdy));
+  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || String(t.doneOn || "").slice(0, 10) === tdy));
   const doneToday = fDoneToday.length > 0;
   const startEdit = (t) => { setTaskAdd(false); setEditId(t.id); setEditOrig(t.repeat || null); setNt({ title: t.title, due: t.due || "", note: t.note || "", rep: t.repeat && t.repeat.type ? t.repeat.type : "", who: t.assignedTo || "" }); };
   const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); };

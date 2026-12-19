@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.19 v4",
+   "at": "2026-12-19T11:42",
+   "line": "Processing timestamps now full date and time"
+  },
+  {
    "v": "2026.12.19 v3",
    "at": "2026-12-19T10:34",
    "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"

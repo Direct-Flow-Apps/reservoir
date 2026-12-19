@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v4
+// sinajee-Core-2026.12.19-v5
+// log sinajee-Core-2026.12.19-v5: Processing timestamps now full date and time
 // log sinajee-Core-2026.12.19-v4: Overdue red lines under the menu icons at 24 and 48 hours with a launch popup, one global blink, accent alert line colour restored
 // log sinajee-Core-2026.12.19-v3: Version History rows with deployed time and changes list
 // log sinajee-Core-2026.12.19-v2: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
@@ -2831,7 +2832,7 @@ export var EDIT_ACCESS = [];
 export var DRIVER_NONE = "__unassigned";
 
 export function parseISO(iso) {
-  const [y, m, d] = String(iso || "").split("-").map(Number);
+  const [y, m, d] = String(iso || "").slice(0, 10).split("-").map(Number);
   return new Date(y || 1970, (m || 1) - 1, d || 1);
 }
 
@@ -4383,6 +4384,14 @@ export function fullDriverName(name, staff) {
   return same.length === 1 ? same[0].name : n;
 }
 
+// The date and time something was processed, like 2026-12-19T11:31:05+11:00. The first ten characters are the date.
+export function nowStamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  const off = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${off < 0 ? "-" : "+"}${p(Math.floor(Math.abs(off) / 60))}:${p(Math.abs(off) % 60)}`;
+}
+
 export function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -4754,7 +4763,7 @@ var REPAIR_KINDS = {
 };
 
 export function repairNorm(r) {
-  const notes = Array.isArray(r.notes) ? r.notes : r.note ? [{ id: `${r.id}-n0`, role: "office", by: "Office", text: r.note, date: r.doneDate || r.date, time: "" }] : [];
+  const notes = Array.isArray(r.notes) ? r.notes : r.note ? [{ id: `${r.id}-n0`, role: "office", by: "Office", text: r.note, date: r.doneDate || r.date }] : [];
   const status = r.status === "actioned" ? "approved" : r.status === "done" ? "completed" : r.status;
   return { ...r, status, kind: r.kind || "organise", notes, confirmed: r.confirmed === void 0 ? true : !!r.confirmed, officeAlert: !!r.officeAlert, driverAlert: !!r.driverAlert };
 }
@@ -4777,13 +4786,14 @@ function repairStatusText(r0) {
   return "Completed";
 }
 
-export function repairNow() {
-  const n = new Date();
-  return fmtTime(n.getHours() * 60 + n.getMinutes());
+// The clock time inside a stamp like 2026-12-19T11:31:05+11:00, shown the way times are shown elsewhere (11:31 AM). A date without a time gives nothing.
+export function stampClock(stamp) {
+  const m = /T(\d{2}):(\d{2})/.exec(String(stamp || ""));
+  return m ? fmtTime(Number(m[1]) * 60 + Number(m[2])) : "";
 }
 
 function repairAddNote(r, role, by, text) {
-  return { ...r, notes: [...r.notes, { id: `n${Date.now()}`, role, by, text, date: todayISO(), time: repairNow() }], ...role === "office" ? { driverAlert: true } : { officeAlert: true } };
+  return { ...r, notes: [...r.notes, { id: `n${Date.now()}`, role, by, text, date: nowStamp() }], ...role === "office" ? { driverAlert: true } : { officeAlert: true } };
 }
 
 export function repairIsDriver(f, r, staff) {
@@ -4967,7 +4977,7 @@ export function ReportDetail({ r: r0, canEdit, isDriver, simple, onApprove, onDe
     ] }),
     !editing && jsxs(RxDCard, { label: `Status: ${repairStatusText(r)}`, headline: subjectAccent, strip: stripColor, children: [
       jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.3 }, children: `Requested by ${preferredFull(r.by)} on ${when}${r.time ? ` at ${r.time}` : ""}` }),
+        jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.3 }, children: `Requested by ${preferredFull(r.by)} on ${when}${r.time || stampClock(r.date) ? ` at ${r.time || stampClock(r.date)}` : ""}` }),
         jsx("div", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.4, whiteSpace: "pre-wrap" }, children: r.text }),
         r.status === "completed" && r.doneDate && jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: `Completed on ${fmtDMY(parseISO(r.doneDate))}` }),
         r.status === "completed" && r.kind === "receipt" && r.confirmed && r.confirmedDate && jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: `Reimbursement confirmed on ${fmtDMY(parseISO(r.confirmedDate))}` }),
@@ -4984,7 +4994,7 @@ export function ReportDetail({ r: r0, canEdit, isDriver, simple, onApprove, onDe
       jsx(RxDCheck, { on: r.status === "completed", onToggle: () => onDone(r.status !== "completed"), label: "We have done this" })
     ] }) }),
     r.notes.length > 0 && jsx(RxDCard, { label: "Notes", headline: "Request *Notes*", children: jsx("div", { style: { display: "flex", flexDirection: "column", fontFamily: ALLER_FONT, fontWeight: 400 }, children: r.notes.map((n, i) => jsxs("div", { style: { padding: `${RXD_GAP}px 0`, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}`, paddingTop: i === 0 ? 0 : RXD_GAP, display: "flex", flexDirection: "column", gap: 4 }, children: [
-      jsx("div", { style: { fontSize: 12, color: n.role === "office" ? RXD.orange : RXD.grey }, children: `${n.role === "office" ? "Office" : preferredFull(n.by)}, ${fmtDMY(parseISO(n.date))}${n.time ? ` at ${n.time}` : ""}` }),
+      jsx("div", { style: { fontSize: 12, color: n.role === "office" ? RXD.orange : RXD.grey }, children: `${n.role === "office" ? "Office" : preferredFull(n.by)}, ${fmtDMY(parseISO(n.date))}${n.time || stampClock(n.date) ? ` at ${n.time || stampClock(n.date)}` : ""}` }),
       jsx("div", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.4, whiteSpace: "pre-wrap" }, children: n.text })
     ] }, n.id)) }) }),
     canEdit && onEdit && !simple && r.status === "pending" && mode === "approve" && jsx(RxDCard, { label: "Subject", headline: "Confirm the *Subject*", children: jsx(RxDRqSubject, { value: aSubject === null ? r.subject || "" : aSubject, onChange: setASubject, subjects }) }),
@@ -5018,22 +5028,22 @@ export function repairActions(r, patch, drop, f, staff, canEdit, dup) {
     subjects,
     onEdit: (fields) => patch(r.id, (x) => ({ ...x, ...fields })),
     onSetPhotos: (list) => patch(r.id, (x) => ({ ...x, photos: list.map(repairPhotoNorm) })),
-    onDone: (on) => patch(r.id, (x) => on ? { ...x, status: "completed", kind: x.kind && x.kind !== "organise" ? x.kind : "simple", doneDate: todayISO(), driverAlert: true } : { ...x, status: "approved", doneDate: "", driverAlert: true }),
+    onDone: (on) => patch(r.id, (x) => on ? { ...x, status: "completed", kind: x.kind && x.kind !== "organise" ? x.kind : "simple", doneDate: nowStamp(), driverAlert: true } : { ...x, status: "approved", doneDate: "", driverAlert: true }),
     onDuplicate: dup ? () => dup(r.id) : null,
     onApprove: (kind, note) => patch(r.id, (x) => {
       const y = { ...x, status: "approved", driverAlert: true, ...kind ? { kind, confirmed: kind !== "receipt" } : {} };
       return note ? repairAddNote(y, "office", "Office", note) : y;
     }),
-    onDecline: (note) => patch(r.id, (x) => repairAddNote({ ...x, status: "declined", doneDate: todayISO() }, "office", "Office", note)),
+    onDecline: (note) => patch(r.id, (x) => repairAddNote({ ...x, status: "declined", doneDate: nowStamp() }, "office", "Office", note)),
     onComplete: (note) => patch(r.id, (x) => {
-      const y = { ...x, status: "completed", doneDate: todayISO(), driverAlert: true };
+      const y = { ...x, status: "completed", doneDate: nowStamp(), driverAlert: true };
       return note ? repairAddNote(y, "office", "Office", note) : y;
     }),
     onNote: (role, text, photos) => patch(r.id, (x) => {
       const y = repairAddNote(x, role, role === "office" ? "Office" : SIGNED_IN_AS, text);
       return photos && photos.length ? { ...y, photos: [...(y.photos || []), ...photos.map(repairPhotoNorm)] } : y;
     }),
-    onConfirm: () => patch(r.id, (x) => ({ ...x, confirmed: true, confirmedDate: todayISO(), officeAlert: false })),
+    onConfirm: () => patch(r.id, (x) => ({ ...x, confirmed: true, confirmedDate: nowStamp(), officeAlert: false })),
     onSeen: (who) => patch(r.id, (x) => ({ ...x, ...who === "driver" ? { driverAlert: false } : { officeAlert: false } })),
     onRemove: () => drop(r.id)
   };
@@ -5148,7 +5158,7 @@ export var DEPT_ALERT = {};
 export var DEPT_SINCE = {};
 
 export function lbdAlertLevel(since) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(since || ""));
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(since || ""));
   if (!m) return 0;
   const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayISO());
   if (!t) return 0;
@@ -5693,8 +5703,8 @@ export async function buildReceiptRecord(files, kind, opts = {}) {
     status: kind === "company" ? "sent" : opts.paid ? (opts.xero !== false ? "checking" : "paid") : "submitted",
     ...kind === "company" || (opts.paid && opts.xero !== false) ? { xeroSent: true } : {},
     by: byFirst,
-    date: todayISO(),
-    ...opts.paid ? { doneDate: todayISO() } : {},
+    date: nowStamp(),
+    ...opts.paid ? { doneDate: nowStamp() } : {},
     ...person ? { forEmail: person.email } : {}
   };
   // The receipt is already uploaded and sent by now. If keeping the history fails it still shows on this phone until the app is closed.
@@ -7793,7 +7803,7 @@ export function useComponentTasks(component) {
       const nd = nextDue(old.repeat, old.due);
       if (!ref.current.some((x) => !x.done && x.id !== id && x.title === old.title && x.assignedTo === old.assignedTo && x.due === nd)) next = { ...old, id: newId(), due: nd, done: false, by: SIGNED_IN_AS, created: todayISO() };
     }
-    setTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : todayISO() } : x); return next ? [next, ...l] : l; });
+    setTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : nowStamp() } : x); return next ? [next, ...l] : l; });
     if (next) put(next.id, bodyOf(next));
     if (old) put(id, { done: !old.done });
   };
@@ -7864,7 +7874,7 @@ export function useLbdTaskLists(component, decorate) {
   const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
   const untickTask = (t) => { setTickedIds((l) => l.filter((x) => x !== t.id)); fApi.onUntick(t.id); };
-  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || t.doneOn === tdy));
+  const fDoneToday = (fTasks || []).filter((t) => t.done && (tickedIds.includes(t.id) || String(t.doneOn || "").slice(0, 10) === tdy));
   const doneToday = fDoneToday.length > 0;
   const startEdit = (t) => { setTaskAdd(false); setEditId(t.id); setEditOrig(t.repeat || null); setNt({ title: t.title, due: t.due || "", note: t.note || "", rep: t.repeat && t.repeat.type ? t.repeat.type : "", who: t.assignedTo || "" }); };
   const closeForm = () => { setTaskAdd(false); setEditId(null); setEditOrig(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); };
@@ -9600,7 +9610,7 @@ function ReservoirTeam({ auth }) {
     if (!Object.keys(picked).length) return;
     setStaff((list) => list.map((x) => normName(x.name) === normName(who) ? { ...x, ...picked } : x));
   };
-  const markProcessed = (r) => setRequests((list) => list.map((x) => x.id === r.id ? { ...x, status: "processed", doneDate: todayISO(), seen: false } : x));
+  const markProcessed = (r) => setRequests((list) => list.map((x) => x.id === r.id ? { ...x, status: "processed", doneDate: nowStamp(), seen: false } : x));
   const processDetails = (r) => {
     const showHere = () => {
       const mine = PREVIEW_BYPASS_AUTH ? r.by === SIGNED_IN_AS : r.byName && normName(r.byName) === normName(SEED_USER_NAME);
@@ -10178,7 +10188,7 @@ function ReservoirTeam({ auth }) {
       const nd = todoNextDue(old.repeat, old.due);
       if (!todoList.some((x) => !x.done && x.id !== id && x.title === old.title && x.assignedTo === old.assignedTo && x.group === old.group && x.due === nd)) next = { ...old, id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, due: nd, done: false, by: SIGNED_IN_AS, created: todayISO() };
     }
-    setTodoList((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : todayISO() } : x); return next ? [next, ...l] : l; });
+    setTodoList((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : nowStamp() } : x); return next ? [next, ...l] : l; });
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
@@ -10441,7 +10451,7 @@ function ReservoirTeam({ auth }) {
         onSubmit: (fid, subject, text, photos) => {
           setFleet(
             (list) => list.map(
-              (x) => x.id === fid ? { ...x, repairs: [{ id: `r${Date.now()}`, subject, text, photos: (photos || []).map((p) => ({ name: p.file.name, thumb: p.thumb, view: p.view })), status: "pending", kind: "", notes: [], confirmed: false, officeAlert: false, driverAlert: false, by: SIGNED_IN_AS, date: todayISO(), time: repairNow(), doneDate: "" }, ...x.repairs || []] } : x
+              (x) => x.id === fid ? { ...x, repairs: [{ id: `r${Date.now()}`, subject, text, photos: (photos || []).map((p) => ({ name: p.file.name, thumb: p.thumb, view: p.view })), status: "pending", kind: "", notes: [], confirmed: false, officeAlert: false, driverAlert: false, by: SIGNED_IN_AS, date: nowStamp(), doneDate: "" }, ...x.repairs || []] } : x
             )
           );
           setReportJustSubmitted(true);
@@ -10614,7 +10624,7 @@ function ReservoirTeam({ auth }) {
         text: `Profile could not be loaded. ${xeroWhy || "No reason given"}`,
         status: "new",
         by: SIGNED_IN_AS,
-        date: todayISO()
+        date: nowStamp()
       }, ...list]);
       setXeroReported(true);
     }, onBack: goHome });
@@ -10662,7 +10672,7 @@ function ReservoirTeam({ auth }) {
         text: `Pay details could not be loaded. ${payWhy || "No reason given"}`,
         status: "new",
         by: SIGNED_IN_AS,
-        date: todayISO()
+        date: nowStamp()
       }, ...list]);
       setPayReported(true);
     }, onBack: goHome });
@@ -10733,7 +10743,7 @@ function ReservoirTeam({ auth }) {
       text,
       status: "new",
       by: SIGNED_IN_AS,
-      date: todayISO()
+      date: nowStamp()
     }, ...list]) });
   } else if (screen === "period" && periods[activeKey]) {
     view = jsx(
