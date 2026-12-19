@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v5
+// sinajee-Core-2026.12.19-v6
+// log sinajee-Core-2026.12.19-v6: Red lines count 24 and 48 hours from the full timestamp
 // log sinajee-Core-2026.12.19-v5: Processing timestamps now full date and time
 // log sinajee-Core-2026.12.19-v4: Overdue red lines under the menu icons at 24 and 48 hours with a launch popup, one global blink, accent alert line colour restored
 // log sinajee-Core-2026.12.19-v3: Version History rows with deployed time and changes list
@@ -5154,16 +5155,33 @@ export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23"
 // How many items each department has waiting for the office, set on every render of the app. A flashing bar sits under the department's icon in every menu while it is above zero.
 export var DEPT_ALERT = {};
 
-// The date (yyyy-mm-dd) of the oldest item each department has waiting, set with DEPT_ALERT on every render. The alert lines under the menu icons turn red from it: one red line once the oldest item is at least 24 hours old, a second once it is at least 48 hours old (then both blink). The server keeps only the day an item was sent, so an item counts as waiting from the end of that day and a red line never shows early.
+// The full timestamp of the oldest item each department has waiting, set with DEPT_ALERT on every render. The alert lines under the menu icons turn red from it: one red line once the oldest item is at least 24 hours old, a second once it is at least 48 hours old (then both blink).
 export var DEPT_SINCE = {};
 
 export function lbdAlertLevel(since) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(since || ""));
-  if (!m) return 0;
-  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(todayISO());
-  if (!t) return 0;
-  const days = Math.round((Date.UTC(+t[1], +t[2] - 1, +t[3]) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
-  return days >= 3 ? 2 : days >= 2 ? 1 : 0;
+  const ms = lbdStampMs(since);
+  if (ms === null) return 0;
+  const hours = (Date.now() - ms) / 3600000;
+  return hours >= 48 ? 2 : hours >= 24 ? 1 : 0;
+}
+
+// The moment a full timestamp (date and time) records, in milliseconds, or null for anything without a time.
+export function lbdStampMs(stamp) {
+  const text = String(stamp || "");
+  if (text.length <= 10) return null;
+  const ms = Date.parse(text);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+// The earliest full timestamp in a list (the item that has waited longest), or "" when none carries a time.
+export function lbdEarliestStamp(stamps) {
+  let best = "";
+  let bestMs = null;
+  for (const stamp of stamps) {
+    const ms = lbdStampMs(stamp);
+    if (ms !== null && (bestMs === null || ms < bestMs)) { best = stamp; bestMs = ms; }
+  }
+  return best;
 }
 
 export function DeptBar({ id, bottom = 3, inset = 8 }) {
@@ -8760,9 +8778,9 @@ export function lbdTileBadges(requests, payDue) {
 
 // The oldest date Finance has waiting: a reimbursement receipt not yet processed (the day it was sent), or the pay run once its payment date has come.
 function lbdFinanceOldest(requests, pay, payDue) {
-  const dates = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).map((r) => r.date);
-  if (payDue && pay && pay.run) dates.push(pay.run.paymentDate);
-  return dates.filter((d) => typeof d === "string" && d.length >= 10).map((d) => d.slice(0, 10)).sort()[0] || "";
+  const stamps = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).map((r) => r.date);
+  if (payDue && pay && pay.run) stamps.push(pay.run.paymentDate);
+  return lbdEarliestStamp(stamps);
 }
 
 function lbdBadgeTotal(group) {
