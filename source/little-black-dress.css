@@ -166,7 +166,7 @@
   /* Gap between a marker (dot, coloured line, triangle) and its label */
   /* Dashboard grid: the three columns sit on fixed row heights, so no column can move or resize another. Content that does not fit scrolls inside its own card. */
   --lbd-dash-row-menu: 58px;
-  --lbd-dash-row-main: 478px;
+  --lbd-dash-row-main: 394px;
   --lbd-dash-row-resources: 171px;
   --lbd-marker-gap: 8px;
   --lbd-marker-size: 8px;
