@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v27",
+   "at": "2026-12-20T20:06",
+   "line": "Supplier Invoices: each of the top four suppliers shows its percentage of the whole Materials and Supplies spend in Bluebird, two digits in a fixed width slot, replacing the rank numbers"
+  },
+  {
    "v": "2026.12.20 v26",
    "at": "2026-12-20T19:54",
    "line": "Finance quick links: the Xero tile opens the Xero home page and the NAB tile opens the NAB home page, not the login screens"
