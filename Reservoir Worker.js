@@ -10071,16 +10071,28 @@ async function supportRoutes(request, env, user, url) {
       const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
       const expenseNames = new Set(((budgetState && budgetState.expenses) || []).map((x) => norm(x && x.name)).filter(Boolean));
       const bills = (await pull('Type=="ACCPAY" AND Status=="AUTHORISED"')).filter((i) => !expenseNames.has(norm((i.Contact || {}).Name)));
-      // Supplier Invoices: what is still owed to each supplier for this month only. Bills awaiting payment dated this month (amount still owing, no drafts, awaiting approval or paid), less this month's unused credit notes.
-      const month = await pull(`Type=="ACCPAY" AND Status=="AUTHORISED" AND Date>=DateTime(${ty}, ${tm}, 1)`);
-      const credits = [];
-      for (let page = 1; page <= 5; page++) {
-        const cr = await xeroFetch(env, `api.xro/2.0/CreditNotes?where=${encodeURIComponent(`Type=="ACCPAYCREDIT" AND Status=="AUTHORISED" AND Date>=DateTime(${ty}, ${tm}, 1)`)}&page=${page}`);
-        if (!cr.ok) throw new Error("Xero said " + cr.status);
-        const cl = (await cr.json()).CreditNotes || [];
-        credits.push(...cl);
-        if (cl.length < 100) break;
+      // Supplier Invoices: the top 5 suppliers by what is still owed this month. Bills awaiting payment dated this month, only the lines coded to the Materials and Supplies account, counted at the share of the bill still owing.
+      const accR = await xeroFetch(env, "api.xro/2.0/Accounts");
+      if (!accR.ok) throw new Error("Xero said " + accR.status);
+      const matAcc = (((await accR.json()).Accounts) || []).find((a) => /materials\s*(and|&)\s*supplies/i.test(String(a.Name || "")) && a.Status !== "ARCHIVED");
+      const owedBy = {};
+      if (matAcc) {
+        const monthWhere = `Type=="ACCPAY" AND Status=="AUTHORISED" AND Date>=DateTime(${ty}, ${tm}, 1) AND Date<=DateTime(${ty}, ${tm}, ${Number(monthEnd.slice(8))})`;
+        for (let page = 1; page <= 10; page++) {
+          const r = await xeroFetch(env, `api.xro/2.0/Invoices?where=${encodeURIComponent(monthWhere)}&page=${page}`);
+          if (!r.ok) throw new Error("Xero said " + r.status);
+          const list = ((await r.json()).Invoices) || [];
+          list.forEach((i) => {
+            const share = (i.LineItems || []).filter((l) => l.AccountCode === matAcc.Code).reduce((t, l) => t + (Number(l.LineAmount) || 0) + (Number(l.TaxAmount) || 0), 0);
+            const total = Number(i.Total) || 0;
+            if (!share || total <= 0) return;
+            const name = String((i.Contact || {}).Name || "").trim();
+            owedBy[name] = (owedBy[name] || 0) + share * (Number(i.AmountDue) || 0) / total;
+          });
+          if (list.length < 100) break;
+        }
       }
+      const topSuppliers = Object.entries(owedBy).map(([name, v]) => ({ name, v: Math.round(v * 100) / 100 })).filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 5);
       const recv = await pull('Type=="ACCREC" AND Status=="AUTHORISED"');
       const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
       const due = (i) => xeroDate(i.DueDate);
@@ -10088,7 +10100,6 @@ async function supportRoutes(request, env, user, url) {
       // The Australian Tax Office is left out of Due Today and End Of Week only.
       const notAto = (i) => !/australian tax/i.test(String((i.Contact || {}).Name || ""));
       const owed = (i) => i.AmountDue;
-      const sup = (re) => Math.round((sum(month.filter((i) => re.test(String((i.Contact || {}).Name || ""))), (i) => i.AmountDue).v - sum(credits.filter((c) => re.test(String((c.Contact || {}).Name || ""))), (c) => c.RemainingCredit).v) * 100) / 100;
       const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
       const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && dueOf(i));
       const nab = await redbarkBalances(env);
@@ -10117,7 +10128,7 @@ async function supportRoutes(request, env, user, url) {
         ok: true,
         asOf: todayS,
         accounts: accounts || nab ? { ...(accounts || {}), ...(nab || {}) } : null,
-        suppliers: { galvins: sup(/galvin/i), samios: sup(/samios/i), burnetts: sup(/burnett/i) },
+        topSuppliers,
         bills: {
           total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
           overdue: sum(open.filter((i) => due(i) < todayS), owed),

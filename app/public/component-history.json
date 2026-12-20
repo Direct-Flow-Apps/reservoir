@@ -1,6 +1,21 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v5",
+   "at": "2026-12-20T12:16",
+   "line": "Supplier Invoices: top five suppliers still owed this month on the Materials and Supplies account, shown by short name; Week Remaining: amount in the accent colour"
+  },
+  {
+   "v": "2026.12.20 v4",
+   "at": "2026-12-20T12:14",
+   "line": "Supplier Invoices card: blank card with five rows, top five suppliers still owed this month on the Materials and Supplies account"
+  },
+  {
+   "v": "2026.12.20 v3",
+   "at": "2026-12-20T12:07",
+   "line": "Week Remaining amount in the accent colour"
+  },
+  {
    "v": "2026.12.20 v2",
    "at": "2026-12-20T12:04",
    "line": "Expenses card on compact rows, bar shows remaining; chartreuse amounts"
