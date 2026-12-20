@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v20
+// sinajee-Core-2026.12.20-v21
+// log sinajee-Core-2026.12.20-v21: Business home: Payslips tile removed
 // log sinajee-Core-2026.12.20-v20: End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core
 // log sinajee-Core-2026.12.20-v19: Payslip history code moved to Business with its tile
 // log sinajee-Core-2026.12.20-v18: Timesheet approvals code moved to Business with its tile; Muted points at Muted Gray
@@ -6113,7 +6114,6 @@ export var PEOPLE_FINANCE_TILES = [
 
 export var BUSINESS_TIME_TILES = [
   { id: "teamtimesheets", label: "Timesheets", Icon: BsClockHistory },
-  { id: "payslips", label: "Payslips", Icon: BsFileText },
   { id: "leaverequests", label: "Leave", Icon: (p) => jsx(LeaveDuo, { ...p, accentColor: p.color }) }
 ];
 

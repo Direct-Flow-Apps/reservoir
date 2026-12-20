@@ -71,11 +71,10 @@ function DocDrop({ label, hint, aria, onFile, busy }) {
 
 // The Workplace Culture dashboard.
 // Policies: the company policy library, moved here from the old HR dashboard. It returns the two right hand cards (header and body) and the remove popup, so the dashboard grid places them like the Team Profiles cards. The list is read from the Worker each time the screen opens; a policy is only ever shown with its file, and the file lives in SharePoint through the Worker.
-function PolicyLibrary({ kind }) {
+function PolicyLibrary({ kind, all, setAll, loadErr }) {
   const isHb = kind === "handbook";
   const noun = isHb ? "Document" : "Policy";
   const lower = noun.toLowerCase();
-  const [all, setAll] = useState(null);
   const [view, setView] = useState("list");
   const [editId, setEditId] = useState(null);
   const [title, setTitle] = useState("");
@@ -88,11 +87,7 @@ function PolicyLibrary({ kind }) {
   const list = (all || []).filter((p) => (p.kind === "handbook") === isHb).sort((a, b) => a.title.localeCompare(b.title));
   const current = list.find((p) => p.id === editId);
   const toList = () => setView("list");
-  useEffect(() => {
-    let alive = true;
-    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setAll(d.policies || []); }).catch((e) => { if (alive) { setAll([]); setMsg(`Could not read the ${isHb ? "documents" : "policies"}. ${String(e && e.message || e).slice(0, 200)}`); } });
-    return () => { alive = false; };
-  }, []);
+  useEffect(() => { if (loadErr) setMsg(`Could not read the ${isHb ? "documents" : "policies"}. ${loadErr}`); }, [loadErr]);
   // A drop skips the picker's type filter, so the type is checked here. The name comes from the file name unless a name has been typed in.
   const takeFile = (f) => {
     if (!f) return;
@@ -196,6 +191,14 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const [profOn, setProfOn] = useState(false);
   const [libKind, setLibKind] = useState("");
   const polOn = libKind !== "";
+  // The policy and handbook list is read as soon as the dashboard opens, so it is already here when Handbook or Policies is tapped.
+  const [polAll, setPolAll] = useState(null);
+  const [polErr, setPolErr] = useState("");
+  useEffect(() => {
+    let alive = true;
+    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setPolAll(d.policies || []); }).catch((e) => { if (alive) { setPolAll([]); setPolErr(String(e && e.message || e).slice(0, 200)); } });
+    return () => { alive = false; };
+  }, []);
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
   const [pickOpen, setPickOpen] = useState(false);
@@ -442,7 +445,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       resources,
       jsx(LbdUpdatesSlot, { children: [
-        polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind }) : null,
+        polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind, all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
         polOn ? null : profOn ? profHead : rightHead,
         polOn ? null : profOn ? profBody : rightBody,
         profOn || polOn ? null : help

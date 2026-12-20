@@ -276,9 +276,14 @@
   ]
  },
  "culture": {
-  "hash": "dbaed3fd7f2c897542ae8c3161c9ca77cb5b9a2c765f38e7d994a82d27e5dfa6",
-  "file": "WorkplaceCulture-2026.12.20-v4.js",
+  "hash": "c5f1d7994957f8fe2afa118a6c584c7fc3e49b557d37cd384c9224de015718df",
+  "file": "WorkplaceCulture-2026.12.20-v5.js",
   "history": [
+   {
+    "v": "2026.12.20 v5",
+    "at": "2026-12-20T22:49",
+    "line": "Workplace Culture: Handbook and Policies list is read when the dashboard opens"
+   },
    {
     "v": "2026.12.20 v4",
     "at": "2026-12-20T20:48",

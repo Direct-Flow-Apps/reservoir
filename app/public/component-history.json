@@ -273,6 +273,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.20 v5",
+   "at": "2026-12-20T22:49",
+   "line": "Workplace Culture: Handbook and Policies list is read when the dashboard opens"
+  },
+  {
    "v": "2026.12.20 v4",
    "at": "2026-12-20T20:48",
    "line": "Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray"
