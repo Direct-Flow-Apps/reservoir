@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v15
+// sinajee-Core-2026.12.20-v16
+// log sinajee-Core-2026.12.20-v16: Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray
 // log sinajee-Core-2026.12.20-v15: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Core-2026.12.20-v14: Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core
 // log sinajee-Core-2026.12.20-v13: Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates
@@ -1503,8 +1504,11 @@ function periodXeroDays(period) {
 
 var ANNUAL_LEAVE_BALANCE_HOURS = 106.4;
 
-export function fmtMoney(n) {
-  return "$" + n.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// The one money format. fmtMoney(2041) is $2,041.00; fmtMoney(2041, true) is $2,041 (whole dollars); an empty figure is a dash; a minus sits before the dollar sign.
+export function fmtMoney(n, whole) {
+  if (n == null) return "\u2014";
+  const v = whole ? Math.round(Math.abs(n)) : Math.abs(n);
+  return (n < 0 ? "-" : "") + "$" + v.toLocaleString("en-AU", whole ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 var CHIP = { width: 100, height: 24 };
@@ -3822,21 +3826,6 @@ function LoadedComponent({ name, exportName, props }) {
 }
 
 var SECTIONS = {
-  expenseSettings: {
-    get: (st) => ({ transfer: String(st.transfer) }),
-    apply: (st, d) => ({ ...st, transfer: Number(d.transfer) || 0 }),
-    valid: (d) => d.transfer !== "" && !Number.isNaN(Number(d.transfer)) && Number(d.transfer) >= 0
-  },
-  expenseItem: {
-    get: (e) => ({ name: e.name, amount: e.amount == null ? "" : String(e.amount), dueDay: String(e.dueDay) }),
-    apply: (e, d) => ({
-      ...e,
-      name: d.name.trim(),
-      amount: d.amount === "" ? null : Number(d.amount),
-      dueDay: Math.min(31, Math.max(1, Math.round(Number(d.dueDay))))
-    }),
-    valid: (d) => d.name.trim() !== "" && (d.amount === "" || !Number.isNaN(Number(d.amount)) && Number(d.amount) >= 0) && d.dueDay !== "" && !Number.isNaN(Number(d.dueDay)) && Number(d.dueDay) >= 1 && Number(d.dueDay) <= 31
-  },
   partnerAccount: {
     get: (p) => ({ name: p.name, website: p.website, email: p.email, phone: p.phone, address: p.address || "", account: p.account, username: p.username, password: p.password, notes: p.notes }),
     apply: (p, d) => ({ ...p, ...d, name: String(d.name || "").trim() }),
@@ -6179,7 +6168,7 @@ function XeroStaffScreen({ onBack }) {
       line("Account Name", x.accountName, app && app.accountName),
       line("BSB", x.bsb, app && app.bsb),
       line("Account Number", x.accountNumber, app && app.accountNumber),
-      jsx(InfoRow, { compact: true, first: nextFirst(), label: "Emergency Contact", value: x.emName ? [x.emName, x.emRelationship, fmtPhone(x.emMobile), x.emEmail].filter(Boolean).join(", ") : "Not recorded", note: `App: ${NOT_RECORDED}` }, "em"),
+      jsx(InfoRow, { compact: true, first: nextFirst(), label: "Emergency Contact", value: x.emName ? [x.emName, x.emRelationship, fmtPhone(x.emMobile), x.emEmail].filter(Boolean).join(", ") : NOT_RECORDED, note: `App: ${NOT_RECORDED}` }, "em"),
       line("Date Commenced", x.commenced, app && app.commenced, dmy)
     ];
     return jsxs(Fragment, { children: [

@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "aa77625dd3eb04d5d493924e8521243483c6b6881c8d211d491f522443c84e2c",
-  "file": "Finance-2026.12.20-v27.js",
+  "hash": "0e717c5f5571f4547802e978de163174430c07fc12e8e78ea5eca95957025f1a",
+  "file": "Finance-2026.12.20-v28.js",
   "history": [
+   {
+    "v": "2026.12.20 v28",
+    "at": "2026-12-20T20:48",
+    "line": "Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray"
+   },
    {
     "v": "2026.12.20 v27",
     "at": "2026-12-20T20:06",
@@ -261,9 +266,14 @@
   ]
  },
  "culture": {
-  "hash": "907bc46de4688bccddbdea9448fb809c8cf591759e3f84de03079661be2ae65e",
-  "file": "WorkplaceCulture-2026.12.20-v3.js",
+  "hash": "dbaed3fd7f2c897542ae8c3161c9ca77cb5b9a2c765f38e7d994a82d27e5dfa6",
+  "file": "WorkplaceCulture-2026.12.20-v4.js",
   "history": [
+   {
+    "v": "2026.12.20 v4",
+    "at": "2026-12-20T20:48",
+    "line": "Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray"
+   },
    {
     "v": "2026.12.20 v3",
     "at": "2026-12-20T19:25",

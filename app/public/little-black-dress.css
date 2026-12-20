@@ -129,11 +129,12 @@
   --lbd-sub-font: var(--lbd-text-body);
 
   /* Row main (the event name on a Key Dates row, the task name on an update row): font 14.
-     Row detail (the line under it, such as the time, and every line after it): font 13.
+     Row detail (the line under it, such as the time, and every line after it): font 12, colour Muted Gray.
      Row padding: 10 above and 10 below the largest thing in the row (text, tile or checkbox); the row has no set height. */
   --lbd-row-pad: 10px;
   --lbd-row-main-font: var(--lbd-text-body);
-  --lbd-row-detail-font: var(--lbd-text-base);
+  --lbd-row-detail-font: var(--lbd-text-small);
+  --lbd-row-detail-color: var(--lbd-muted-gray);
   /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
   --lbd-dollar-font: 13px;
   /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
@@ -626,22 +627,22 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body{padding:0 0 0 8px}
 .sx .lbd-row-text{display:grid;flex:1;min-width:0}
-.sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sx .lbd-row-text>:first-child{font-size:var(--lbd-row-main-font);color:var(--ink)}
 .sx .lbd-row-hit{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;text-align:left;background:none;border:0;color:inherit;cursor:pointer}
 .sx .lbd-row-value{flex:none;margin-left:auto;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
-.sx .lbd-row-note{flex:none;margin-left:auto;font-size:var(--lbd-row-detail-font);color:var(--muted);white-space:nowrap}
+.sx .lbd-row-note{flex:none;margin-left:auto;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap}
 .sx .xtiles{display:flex;gap:8px}
 .sx .lbd-row-tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
 .sx .lbd-row>.sx-icon:last-child{width:16px;height:16px;flex:none;margin-left:auto}
 .sx .lbd-row-chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
 .sx .lbd-row[aria-expanded="true"] .lbd-row-chev{transform:rotate(180deg)}
 .sx .lbd-row-sub{display:flex;align-items:center;gap:10px;padding:0 0 var(--lbd-row-pad) 26px}
-.sx .lbd-row-sub .lbd-row-text>:first-child{font-size:var(--lbd-row-detail-font);color:var(--muted)}
+.sx .lbd-row-sub .lbd-row-text>:first-child{font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 .sx .lbd-row .acc,.sx .lbd-row-text>.acc,.sx .lbd-row.next .lbd-row-text>*,.sx .lbd-row.next .lbd-row-value{color:var(--accent)}
 .sx .lbd-row .late,.sx .lbd-row-text>.late{color:var(--lbd-critical-red)}
 .sx :is(.lbd-row.done,.lbd-item.muted) :is(.lbd-row-text>*,.lbd-row-value,.lbd-row-note){color:var(--muted)}
-.sx .lbd-row-heads{display:flex;gap:10px;font-size:var(--lbd-row-detail-font);color:var(--muted)}
+.sx .lbd-row-heads{display:flex;gap:10px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 .sx .lbd-row-col{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .sx .lbd-row-col.wide{flex-grow:2}
 .sx .lbd-row-col.narrow{flex-grow:.7}
@@ -729,7 +730,7 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-hist-detail{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0;padding:var(--lbd-row-pad) 0 0 calc(var(--lbd-row-pad) + 14px);list-style:disc outside}
 .sx .lbd-hist-detail li{padding:5px 0}
 .sx .lbd-hist-head{display:block;font-size:var(--lbd-row-main-font)}
-.sx .lbd-hist-body{display:block;margin-top:2px;font-size:var(--lbd-row-detail-font);color:var(--muted)}
+.sx .lbd-hist-body{display:block;margin-top:2px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 .sx .lbd-upd-text{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
 .sx .lbd-upd-text.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd-text.wait{color:var(--lbd-dfp-orange)}

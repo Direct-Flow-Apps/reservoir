@@ -295,23 +295,23 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   };
   const setSheet = (p) => setDocSheet((s) => s && { ...s, ...p });
   const pAct = (kind, v) => !v ? null : jsx("a", { className: kind === "map" ? "xpact xmap" : "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
-  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
+  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
   // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value).
   const mk = (name) => {
-    const cell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : "Not Recorded") })] }), kind ? pAct(kind, v) : null] }, l);
+    const cell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
     return {
       cell,
       one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
-      rate: (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { className: name + "-label", children: l }), jsx("span", { className: name + "-value", children: v || "Not Recorded" })] }, "r" + l)
+      rate: (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { className: name + "-label", children: l }), jsx("span", { className: name + "-value", children: v || NOT_RECORDED })] }, "r" + l)
     };
   };
   const PD = mk("personal-details"), EC = mk("emergency-contact"), EM = mk("employment"), BK = mk("bank-details"), LP = mk("leaveplus"), SU = mk("superannuation"), PR = mk("pay-rates"), LB = mk("leave-balances"), LE = mk("leave-entitlements");
   const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t, extra || null] }), ...lines] }, k);
   const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
-    jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || "Not Recorded" })] }),
+    jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || NOT_RECORDED })] }),
     d ? jsxs("span", { className: "xhb", children: [docBtn(I_Eye, "View", () => openDoc(d, label)), docBtn(I_Trash, "Delete", () => setDocDel(d))] }) : null] }) }, k);
   const contractDoc = docs.filter((x) => x.slot === "contract")[0];
   const extraDocs = docs.filter((x) => x.slot !== "contract").sort((a, b) => String(a.label || "").localeCompare(String(b.label || ""), "en-AU", { sensitivity: "base" }) || String(b.docDate || "").localeCompare(String(a.docDate || "")));
@@ -352,7 +352,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
-    jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: "Not Recorded" }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
+    jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: NOT_RECORDED }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
       pcard("personal-details", I_UserRound, "Personal Details", [

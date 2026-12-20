@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v28",
+   "at": "2026-12-20T20:48",
+   "line": "Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray"
+  },
+  {
    "v": "2026.12.20 v27",
    "at": "2026-12-20T20:06",
    "line": "Supplier Invoices: each of the top four suppliers shows its percentage of the whole Materials and Supplies spend in Bluebird, two digits in a fixed width slot, replacing the rank numbers"
@@ -257,6 +262,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.20 v4",
+   "at": "2026-12-20T20:48",
+   "line": "Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray"
+  },
   {
    "v": "2026.12.20 v3",
    "at": "2026-12-20T19:25",
