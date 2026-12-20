@@ -699,7 +699,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     const sum = (from, to) => days.slice(from, to).reduce((t, d) => ({ ord: t.ord + d.ord, a: t.a + d.a, b: t.b + d.b }), { ord: 0, a: 0, b: 0 });
     const hasOt = days.some((d) => d.a > 0 || d.b > 0);
     const band = (x, key, title) => jsx("div", { className: "lbd-item xtot", children: jsxs("div", { className: "lbd-row", children: [
-      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: "xstat", children: title }), jsx("small", { className: "xtotfig", children: (hasOt ? [`Ordinary ${xeroHours(x.ord)}`, `< 2 Hours ${xeroHours(x.a)}`, `> 2 Hours ${xeroHours(x.b)}`] : [`Ordinary ${xeroHours(x.ord)}`]).flatMap((t, i) => i ? [jsx("i", { className: "xdot", "aria-hidden": "true" }, "d" + i), jsx("span", { key: "t" + i, children: t })] : [jsx("span", { key: "t" + i, children: t })]) })] })
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: "xstat", children: title }), jsx("small", { className: "xtotfig", children: (hasOt ? [["Ordinary", x.ord], ["< 2 Hours", x.a], ["> 2 Hours", x.b]] : [["Ordinary", x.ord]]).flatMap(([l, v], i) => [i ? jsx("i", { className: "xdot", "aria-hidden": "true" }, "d" + i) : null, jsxs("span", { children: [l + " ", jsx("span", { className: "xfig", children: xeroHours(v) })] }, "t" + i)]) })] })
     ] }) }, key);
     const detail = (d) => d.leave ? `${d.leave.typeName} approved` : d.h <= 0 ? "No time yet" : d.entries.length ? d.entries.map((e) => String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}`).join(", ") + (d.brk > 0 ? `, ${d.brk} min break` : "") : "";
     const rows = [];
@@ -710,10 +710,8 @@ function SxTimesheets({ data, busy, error, onApprove }) {
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: DOW_FULL[d.date.getDay()] }), jsx("small", { children: detail(d) })] }),
         jsx("span", { className: "lbd-row-note", children: `${xeroHours(d.h)} hrs` })
       ] }) }, d.i));
-      if (d.i === 4) rows.push(band(sum(0, 5), "tot-wk", "Weekday Totals"));
-      if (d.i === 5 && d.h > 0) rows.push(band(sum(5, 6), "tot-sat", "Saturday Totals"));
-      if (d.i === 6) rows.push(band(sum(6, 7), "tot-sun", "Sunday Totals"));
     });
+    rows.push(band(sum(0, 7), "tot-week", "Week Totals"));
     const total = Number(c.total) ? Number(c.total) + (Number(c.leaveHours) || 0) : days.reduce((t, d) => t + d.h, 0);
     const stamp = c.at ? new Date(c.at) : null;
     const stampText = stamp ? `${DOW_FULL[stamp.getDay()]}, ${fmtDMY(stamp)} at ${to12(stamp.getHours()).h12}:${String(stamp.getMinutes()).padStart(2, "0")} ${to12(stamp.getHours()).ampm.toUpperCase()}` : "";
@@ -723,7 +721,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
         jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(w.week)] }),
         jsx("div", { className: "xelist lbd-rows", children: [
           jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-            jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: "xstat", children: statusLabel(TS_STATE[c.state]) }), c.auto ? jsx("small", { children: c.auto }) : null, stampText ? jsx("small", { children: stampText }) : null] }),
+            jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: "xsubline", children: [statusLabel(TS_STATE[c.state]), stampText].filter(Boolean).join(" ") }), c.auto ? jsx("small", { children: c.auto }) : null] }),
             jsxs("span", { className: "lbd-row-note", children: [jsx("span", { className: "xfig", children: xeroHours(total) }), " hrs"] })
           ] }) }, "state"),
           ...rows,
@@ -750,17 +748,18 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     data.status === "failed" ? jsx("section", { className: "updates surface lbd-blank-card xrin", children: jsx("div", { className: "xempty", children: `Could not read the team timesheets. ${data.why || ""}` }) }) : null,
     error ? jsx("div", { className: "xerr", children: error }) : null,
     ...(() => {
-      const cards = [];
-      data.active.forEach((w) => {
+      const cards = data.active.map((w) => {
         const sorted = w.cards.slice().sort((a, b) => (TS_RANK[a.state] ?? 4) - (TS_RANK[b.state] ?? 4) || byShown(a, b));
-        const waiting = sorted.filter((c) => c.state !== "approved"), approved = sorted.filter((c) => c.state === "approved");
-        if (waiting.length || !approved.length) cards.push({ key: w.week, label: `Week ${rangeOf(w.week)}`, icon: I_CalendarDays, title: rangeOf(w.week), rows: waiting.map((c) => row(c, w)) });
-        if (approved.length) cards.push({ key: w.week + "-approved", label: `Approved timesheets ${rangeOf(w.week)}`, icon: I_CircleCheck, title: "Approved Timesheets", rows: approved.map((c) => row(c, w)) });
+        return { w, waiting: sorted.filter((c) => c.state !== "approved"), approved: sorted.filter((c) => c.state === "approved") };
       });
-      return cards.map((k, i) => jsxs("section", { className: "updates surface lbd-blank-card xtl xpay" + (i === cards.length - 1 ? " xrch" : ""), "aria-label": k.label, children: [
-        jsxs("h3", { className: "xh3", children: [ico(k.icon), k.title] }),
-        jsx("div", { className: "xelist lbd-rows", children: k.rows })
-      ] }, k.key));
+      return cards.map((k, i) => jsxs("section", { className: "updates surface lbd-blank-card xtl xpay" + (i === cards.length - 1 ? " xrch" : ""), "aria-label": `Week ${rangeOf(k.w.week)}`, children: [
+        jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(k.w.week)] }),
+        jsxs("div", { className: "xelist", children: [
+          k.waiting.length ? jsx("div", { className: "lbd-rows", children: k.waiting.map((c) => row(c, k.w)) }) : null,
+          k.approved.length ? jsxs("h3", { className: "xh3 xsub", children: [ico(I_CircleCheck), "Approved Timesheets"] }) : null,
+          k.approved.length ? jsx("div", { className: "lbd-rows", children: k.approved.map((c) => row(c, k.w)) }) : null
+        ] })
+      ] }, k.w.week));
     })()
   ] });
 }

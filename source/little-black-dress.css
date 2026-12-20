@@ -524,10 +524,10 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 
 :root{--lbd-top-line:var(--lbd-grey-d10);--lbd-top-curve:15px;--lbd-top-shadow:0 7px 15px var(--lbd-shadow-soft)}
 
-.sx.sx .lbd-topbar{position:relative;font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);display:flex;align-items:center;min-height:60px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);border-radius:var(--lbd-top-curve);box-shadow:var(--lbd-top-shadow)}
+.sx.sx .lbd-topbar{position:relative;font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);display:flex;align-items:center;min-height:58px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);border-radius:var(--lbd-top-curve);box-shadow:var(--lbd-top-shadow)}
 .sx.sx.sx .lbd-topbar button{cursor:pointer;border:0;background:transparent;margin:0;color:inherit;font:inherit}
 .sx.sx .lbd-topbar .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-.sx.sx .lbd-top-logo{display:grid;place-items:center;padding:5px 26px 5px 4px;border-right:1px solid var(--lbd-grey-d11)}
+.sx.sx .lbd-top-logo{display:grid;place-items:center;padding:3px 26px 3px 4px;border-right:1px solid var(--lbd-grey-d11)}
 .sx.sx .lbd-top-logo img{width:34px;height:34px;border-radius:0;display:block}
 .sx.sx .lbd-top-brand{margin:0 auto 0 0;font-size:var(--lbd-brand-font);white-space:nowrap;letter-spacing:-.035em}
 .sx.sx .lbd-top-search{display:flex;align-items:center;gap:9px;border:1px solid var(--lbd-grey-d12);border-radius:24px;padding:0 12px;background:var(--lbd-grey-d5);width:32%}
@@ -914,6 +914,8 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist~.xrbtns,.sx:where(.fin) .xrc .xrch .xelist~.xrbtns{margin-top:0}
 /* The status word on the last line of a timesheet is in the accent colour of the component */
 .sx.sx:where(.dt,.cul,.biz) .xrc .xstat,.sx:where(.fin) .xrc .xstat{color:var(--accent)}
+/* The status line of a timesheet: the status word and the time it was sent as one line in the row detail style (Muted Gray, small) */
+.sx.sx:where(.dt,.cul,.biz) .xrc .xsubline,.sx:where(.fin) .xrc .xsubline{font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 /* The total hours figure on the status line (the figure only, not the word hrs): Dollar font, in the accent colour */
 .sx.sx:where(.dt,.cul,.biz) .xrc .xfig,.sx:where(.fin) .xrc .xfig{font-size:var(--lbd-dollar-font);color:var(--accent);font-variant-numeric:tabular-nums}
 /* Weekday Totals band: half as tall again, the title then a line space then the figures centred on the line with a chartreuse circle between them, 8px either side */

@@ -1,6 +1,21 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v14",
+   "at": "2026-12-21T09:23",
+   "line": "Week Totals band under Saturday, figures in Dollar font and the accent colour"
+  },
+  {
+   "v": "2026.12.21 v13",
+   "at": "2026-12-21T09:19",
+   "line": "Top bar as tall as the menu bar, timesheet status line in one row detail line"
+  },
+  {
+   "v": "2026.12.21 v12",
+   "at": "2026-12-21T09:15",
+   "line": "Approved Timesheets subheader inside the week card"
+  },
+  {
    "v": "2026.12.21 v11",
    "at": "2026-12-21T09:08",
    "line": "Approved timesheets in their own card with a subheader"

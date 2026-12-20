@@ -1,8 +1,23 @@
 {
  "finance": {
-  "hash": "6c401099f616ebce5ad3f228b78e139b34c57c43fdd4eff3ab48e6a39796d983",
-  "file": "Finance-2026.12.21-v11.js",
+  "hash": "918e38b283221ff7b0e734b69626c2fc48bf7a8b0c5173dbdb1822e7e2b4f434",
+  "file": "Finance-2026.12.21-v14.js",
   "history": [
+   {
+    "v": "2026.12.21 v14",
+    "at": "2026-12-21T09:23",
+    "line": "Week Totals band under Saturday, figures in Dollar font and the accent colour"
+   },
+   {
+    "v": "2026.12.21 v13",
+    "at": "2026-12-21T09:19",
+    "line": "Top bar as tall as the menu bar, timesheet status line in one row detail line"
+   },
+   {
+    "v": "2026.12.21 v12",
+    "at": "2026-12-21T09:15",
+    "line": "Approved Timesheets subheader inside the week card"
+   },
    {
     "v": "2026.12.21 v11",
     "at": "2026-12-21T09:08",
