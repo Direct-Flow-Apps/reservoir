@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v11
+// sinajee-Core-2026.12.20-v12
+// log sinajee-Core-2026.12.20-v12: Link Test: six more links; L ATO Government Easy Pay, M JJs Waste, N Leave Plus, O VicRoads, P WEX Motor Pass, Q WorkSafe Victoria
 // log sinajee-Core-2026.12.20-v11: Link Test: five more links; G Xero home page, H Xero Central, I Wikipedia, J NAB home page, K Xero sign in from another place
 // log sinajee-Core-2026.12.20-v10: Link Test: four more link styles to find one that opens only the default browser
 // log sinajee-Core-2026.12.20-v9: Link Test: Sandbox screen with two Xero link styles to find which opens the default browser
@@ -6910,6 +6911,15 @@ function LinkTest({ onBack }) {
         jsx("a", { href: "https://central.xero.com", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link H, Xero Central", children: "Link H, Xero Central" }),
         jsx("a", { href: "https://en.wikipedia.org", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link I, Wikipedia, no sign in at all", children: "Link I, Wikipedia, no sign in at all" }),
         jsx("a", { href: "https://www.nab.com.au", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link J, NAB home page", children: "Link J, NAB home page" })
+      ] }),
+      jsx(SectionDivider, { label: "Other sites" }),
+      jsxs(ViewCard, { children: [
+        jsx("a", { href: "https://www.ato.gov.au/single-page-applications/government-easy-pay", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link L, ATO Government Easy Pay", children: "Link L, ATO Government Easy Pay" }),
+        jsx("a", { href: "https://myaccount.jjswaste.com.au", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link M, JJs Waste account", children: "Link M, JJs Waste account" }),
+        jsx("a", { href: "https://login.leaveplus.com.au/u/login?state=hKFo2SBYZlZ3NXBnemk1TlNNaW9oY2UyWHY3Tjlfcmk4VTAzZKFur3VuaXZlcnNhbC1sb2dpbqN0aWTZIF83Q0JxemxTT1Nic0hsUHZiM0J3ZU1WeFhzOGM1cEdLo2NpZNkgSmVUZlozM3Z1RXIxVXg3TjhKYVAzUmpiWFRXS3lRdzc", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link N, Leave Plus login", children: "Link N, Leave Plus login" }),
+        jsx("a", { href: "https://www.vicroads.vic.gov.au/online-services/login", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link O, VicRoads login", children: "Link O, VicRoads login" }),
+        jsx("a", { href: "https://osc.motorpass.com.au/Security/Login?ReturnUrl=%2FAccount%2FOverview", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link P, WEX Motor Pass login", children: "Link P, WEX Motor Pass login" }),
+        jsx("a", { href: "https://www4.worksafe.vic.gov.au/iam/login.do?url=https%3A%2F%2Fwww4.worksafe.vic.gov.au%2Foes%2Fmain.htm", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link Q, WorkSafe Victoria login", children: "Link Q, WorkSafe Victoria login" })
       ] }),
       jsx(SectionDivider, { label: "Xero sign in from another place" }),
       jsx(ViewCard, { children: jsx("a", { href: XERO, target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link K, plain new tab link in a different place", children: "Link K, plain new tab link in a different place" }) })
