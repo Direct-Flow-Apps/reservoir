@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v26",
+   "at": "2026-12-20T19:54",
+   "line": "Finance quick links: the Xero tile opens the Xero home page and the NAB tile opens the NAB home page, not the login screens"
+  },
+  {
    "v": "2026.12.20 v25",
    "at": "2026-12-20T19:50",
    "line": "ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance"

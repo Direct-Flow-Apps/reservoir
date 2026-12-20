@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "b4738b3b7456619772676bb26908154b30b0ea04d365518a80ffdba079140723",
-  "file": "Finance-2026.12.20-v25.js",
+  "hash": "c7273ea4adb8ca7db1944aca5064f49a15188483f9808ccc08f502d47298dc88",
+  "file": "Finance-2026.12.20-v26.js",
   "history": [
+   {
+    "v": "2026.12.20 v26",
+    "at": "2026-12-20T19:54",
+    "line": "Finance quick links: the Xero tile opens the Xero home page and the NAB tile opens the NAB home page, not the login screens"
+   },
    {
     "v": "2026.12.20 v25",
     "at": "2026-12-20T19:50",
