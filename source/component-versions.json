@@ -1,8 +1,18 @@
 {
  "finance": {
-  "hash": "26bb31ba83d3c440e7642bf414692a0c0e2426ac6298896f762732b75fc507b8",
-  "file": "Finance-2026.12.20-v30.js",
+  "hash": "d4861ab201bf120bb9fd76d86c1f0bbce1ba5a93f20881b62581bebb31d7437a",
+  "file": "Finance-2026.12.20-v32.js",
   "history": [
+   {
+    "v": "2026.12.20 v32",
+    "at": "2026-12-20T23:57",
+    "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+   },
+   {
+    "v": "2026.12.20 v31",
+    "at": "2026-12-20T23:54",
+    "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+   },
    {
     "v": "2026.12.20 v30",
     "at": "2026-12-20T22:24",
@@ -276,9 +286,19 @@
   ]
  },
  "culture": {
-  "hash": "4c020c96b296c31ae834e40c973d12f35b3545897bf6de97d34bdbd94524090a",
-  "file": "WorkplaceCulture-2026.12.20-v6.js",
+  "hash": "f74cf07e61a67cf5510d34a4fe12ff87849c8078c08e3968734cb645f64c16fe",
+  "file": "WorkplaceCulture-2026.12.20-v8.js",
   "history": [
+   {
+    "v": "2026.12.20 v8",
+    "at": "2026-12-20T23:59",
+    "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+   },
+   {
+    "v": "2026.12.20 v7",
+    "at": "2026-12-20T23:54",
+    "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+   },
    {
     "v": "2026.12.20 v6",
     "at": "2026-12-20T22:59",

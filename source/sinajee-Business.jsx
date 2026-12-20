@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.20-v4
+// sinajee-Business-2026.12.20-v5
+// log sinajee-Business-2026.12.20-v5: Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink
 // log sinajee-Business-2026.12.20-v4: End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core
 // log sinajee-Business-2026.12.20-v3: Payslip history code moved to Business with its tile
 // log sinajee-Business-2026.12.20-v2: Timesheet approvals code moved to Business with its tile; Muted points at Muted Gray
@@ -19,7 +20,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ACCESS, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BUSINESS_TIME_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop, nowStamp, CARD_SPACE, CHROME, DOW, Download, GamesIcon, ICON_BG_STYLE, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PEOPLE_CHANGES_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpLine, RxDTpNote, RxDTpRow, RxDTpTile, ServiceConfirm, SubmittedPopup, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, fleetLabel, launchStatus, leaveLabel, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, DOW_FULL, RXD_TP_DAYS, RXD_TS_PILL, RxDTpHero, RxDTpShell, RxDTpTotals, RxDTsNote, RxDTsPill, addDays, to12, xeroHours, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
+import { ACCESS, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop, nowStamp, CARD_SPACE, CHROME, DOW, Download, GamesIcon, ICON_BG_STYLE, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PEOPLE_CHANGES_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpNote, RxDTpTile, ServiceConfirm, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, fleetLabel, launchStatus, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
 
 
 
@@ -965,7 +966,7 @@ function AssessScreen({ onBack }) {
   ] });
 }
 
-function BusinessHome({ onPick, onBack, attention, counts = {} }) {
+function BusinessHome({ onPick, onBack, attention }) {
   const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(ACCESS.business ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
   const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "bizhours" || t.id === "sendnotice" || t.id === "incentives").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
@@ -973,8 +974,7 @@ function BusinessHome({ onPick, onBack, attention, counts = {} }) {
     jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [
       jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { label: "Company", headline: "The *Business*", align: "left", pad: padC, children: jsx(RxDGrid, { cols: 2, quiet: true, children: bizEls }) }) }),
       jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "Team", headline: "Team *Requests*", align: "right", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 2, quiet: true, children: reqEls }) }) })
-    ] }),
-    ...(ACCESS.developer ? [jsx(RxDCard, { label: "Payroll", headline: "Timesheets and *Leave*", pad: padC, children: jsx(RxDGrid, { cols: 4, quiet: true, children: BUSINESS_TIME_TILES.map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label, badge: counts[t.id] || 0, badgeAria: `${counts[t.id] || 0} waiting` }, t.id)) }) }, "time")] : [])
+    ] })
   ] }) });
 }
 
@@ -1172,95 +1172,7 @@ function InboxRow({ title, sub, first, children }) {
   ] });
 }
 
-function RxDLvPill({ status, kind }) {
-  const map = { approved: [RXD.spareGreen, "Approved"], processed: [RXD.orange, "Processed"], declined: [DANGER_RED, "Declined"], cancelled: [RXD.grey, "Cancelled"], actioned: [RXD.grey, "Cancelled"] };
-  const [bg, text] = kind === "leavecancel" && status === "declined" ? [RXD.spareGreen, "Kept"] : map[status] || [RXD.grey, "Saved"];
-  return jsx("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, width: 80, boxSizing: "border-box", height: 24, padding: "0 6px", borderRadius: 7, backgroundColor: bg, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap" }, children: text });
-}
-
-function lvMonthCards(list, rangeOf, label = "History") {
-  const day = (r) => r.from || r.date || todayISO();
-  const sorted = [...list].sort((a, b) => String(day(b)).localeCompare(String(day(a))));
-  const groups = [];
-  sorted.forEach((r) => {
-    const d = parseISO(day(r));
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    let g = groups.find((x) => x.key === key);
-    if (!g) { g = { key, month: MON_FULL[d.getMonth()], year: d.getFullYear(), rows: [] }; groups.push(g); }
-    g.rows.push(r);
-  });
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
-  if (!groups.length) return [jsx(RxDCard, { label: "History", headline: "No *Leave* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: "Nothing has been decided yet" }) }, "none")];
-  return groups.map((g) => jsx(RxDCard, { label, headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(day(r)), name: r.kind === "leavecancel" ? `${leaveLabel(r)} Cancellation` : leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}${r.kind === "leave" && r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.kind === "leave" && r.status === "approved" ? "processed" : r.status, kind: r.kind }, "pill")] }, r.id)) }) }, g.key));
-}
-
-// Approved leave not yet paid: one card, soonest leave date first, no month split.
-function lvFutureCard(list, rangeOf) {
-  const sorted = [...list].sort((a, b) => String(a.from || "").localeCompare(String(b.from || "")));
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
-  return jsx(RxDCard, { headline: "Future *Leave*", children: jsx("div", { style: body, children: sorted.map((r, i) => jsx(RxDTpRow, { first: i === 0, date: parseISO(r.from || todayISO()), name: leaveLabel(r), sub: `${preferredFull(r.by)}, ${rangeOf(r)}`, hideHours: true, actions: [jsx(RxDLvPill, { status: r.status, kind: r.kind }, "pill")] }, r.id)) }) }, "future");
-}
-
-function RxDLvPending({ r, kind, canEdit, rangeOf, onGo, onAsk }) {
-  const [busy, setBusy] = useState(false);
-  const [choice, setChoice] = useState("");
-  const [why, setWhy] = useState("");
-  const hrsText = (n) => `${Math.round((Number(n) || 0) * 100) / 100} hrs`;
-  const name = preferredFull(r.byName || r.by);
-  const parts = name.split(" ");
-  const range = rangeOf(r);
-  const head = parts.length > 1 ? `${parts.slice(0, -1).join(" ")} *${parts[parts.length - 1]}*` : `*${name}*`;
-  const label = kind === "cancel" ? "Leave Cancellation" : kind === "edit" ? "Leave Change" : leaveLabel(r);
-  // The days asked for: one range when they run together over working days, otherwise each day with commas between.
-  const planDays = (r.plan || []).map((x) => x.date).filter(Boolean).sort();
-  const together = planDays.length > 1 && planDays.every((d, i) => {
-    if (i === 0) return true;
-    const gap = Math.round((parseISO(d) - parseISO(planDays[i - 1])) / 86400000);
-    return gap === 1 || (gap > 1 && gap <= 3 && [0, 6].includes(parseISO(planDays[i - 1]).getDay() === 5 ? 6 : parseISO(planDays[i - 1]).getDay()));
-  });
-  const daysText = planDays.length > 1 && !together ? planDays.map((d) => fmtDMY(parseISO(d))).join(", ") : range;
-  const balHrs = (n) => `${(Math.round((Number(n) || 0) * 100) / 100).toFixed(2)} hrs`;
-  const balLine = r.balance && r.leaveType === "annual" ? `Annual leave balance ${balHrs(r.balance.annualHours)}` : r.balance && r.leaveType === "personal" ? `Personal leave balance ${balHrs(r.balance.personalHours)}` : "";
-  const lines = kind === "cancel"
-    ? [`${leaveLabel(r)}, ${range}`, "Wants this leave cancelled."]
-    : kind === "edit"
-      ? [`${leaveLabel(r)}, ${range}`, `Wants ${leaveLabel({ type: r.newType, typeName: r.typeName })}, ${rangeOf({ from: r.newFrom || r.from, to: r.newTo || r.to })}`]
-      : [
-        { left: `${planDays.length > 1 && !together ? "Dates" : "Date"} requested ${daysText}`, right: r.hours ? `Total ${hrsText(r.hours)}` : "" },
-        r.unpaidPart && r.splitOf ? "The unpaid part of their leave." : balLine,
-        r.reason ? `Reason given: ${r.reason}` : "",
-        r.date ? `Submitted ${fmtDMY(parseISO(r.date))}` : ""
-      ].filter(Boolean);
-  const go = (action, note) => { onAsk(null); if (busy) return; setBusy(true); Promise.resolve(onGo(action, note)).then(() => setBusy(false), () => setBusy(false)); };
-  const noWord = kind === "new" ? "Decline" : "Keep Leave";
-  const yesAction = kind === "new" ? "approve" : kind === "cancel" ? "cancel" : "apply";
-  const noAction = kind === "new" ? "decline" : "keep";
-  const yesHead = kind === "new" ? "Approve" : kind === "cancel" ? "Mark Cancelled" : "Apply Change";
-  const sendHead = kind === "new" ? "Leave *Approved*" : kind === "cancel" ? "Leave *Cancelled*" : "Change *Applied*";
-  const askYes = () => !busy && onAsk({ red: false, headline: `Confirm to *${yesHead}*`, text: `${name}, ${range}`, title: label, onConfirm: () => go(yesAction) });
-  const askNo = () => !busy && onAsk({ red: true, headline: `Confirm to *${noWord}*`, text: `${name}, ${range}`, title: label, onConfirm: () => go(noAction) });
-  const askChoice = () => {
-    if (busy || !choice || (choice === "decline" && !why.trim())) return;
-    const note = choice === "decline" ? why.trim() : "";
-    onAsk({ red: choice === "decline", headline: `Confirm to *${choice === "decline" ? "Decline" : "Approve"}*`, text: `${name}, ${range}`, title: label, onConfirm: () => go(choice, note) });
-  };
-  const chip = (id, text) => jsx("button", { type: "button", onClick: () => setChoice(id), disabled: busy, "aria-pressed": choice === id, "aria-label": `${text} ${label} for ${name}`, style: { flex: "1 1 0", minWidth: 0, height: 52, borderRadius: 7, border: choice === id ? 0 : `1px solid ${RXD.pale}`, padding: 0, margin: 0, boxSizing: "border-box", backgroundColor: choice === id ? (id === "decline" ? DANGER_RED : RXD.blue) : "#ececea", color: choice === id ? RXD.white : RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, cursor: busy ? "default" : "pointer" }, children: text }, id);
-  const tileRow = kind !== "new" && canEdit ? jsxs("div", { style: { position: "absolute", top: RXD_GAP, right: 18, zIndex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8 }, children: [
-    jsx("button", { type: "button", onClick: askNo, disabled: busy, "aria-label": `${noWord} ${label} for ${name}`, style: { width: 34, height: 34, flexShrink: 0, boxSizing: "border-box", padding: 0, margin: 0, borderRadius: 7, border: `1px solid ${DANGER_RED}`, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", cursor: busy ? "default" : "pointer", opacity: busy ? 0.45 : 1 }, children: jsx(L_X, { size: 18, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-  ] }) : null;
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
-  return jsxs(Fragment, { children: [
-    jsx(RxDCard, { label, headline: head, ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, children: jsxs("div", { style: body, children: [
-      jsx("div", { style: { padding: `${RXD_GAP}px 0`, fontFamily: ALLER_FONT, fontWeight: 400, display: "flex", flexDirection: "column", gap: 3 }, children: lines.map((t, i) => typeof t === "string" ? jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.25, overflowWrap: "anywhere" }, children: t }, i) : jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12, color: RXD.grey, lineHeight: 1.25 }, children: [jsx("span", { style: { overflowWrap: "anywhere" }, children: t.left }), jsx("span", { style: { flexShrink: 0 }, children: t.right })] }, i)) }),
-      tileRow
-    ] }) }),
-    canEdit && kind === "new" ? jsx(RxDCard, { label: "Ready to decide", headline: choice === "decline" ? "Leave *Declined*" : choice === "approve" ? "Leave *Approved*" : "Leave *Decision*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, corner: jsx(RxDSend, { onClick: askChoice, disabled: busy || !choice || (choice === "decline" && !why.trim()), aria: `Send decision on ${label} for ${name}` }), children: jsx("div", { style: { display: "flex", gap: 8, marginTop: 6 }, children: [chip("approve", "Approved"), chip("decline", "Declined")] }) }) : null,
-    canEdit && kind === "new" && choice === "decline" ? jsx(RxDCard, { label: "Reason For Declining", headline: "Why It Was *Declined*", ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, children: jsx(RxDRqArea, { aria: "Reason for declining (required). This goes to their leave screen.", value: why, onChange: setWhy, placeholder: "Reason for declining (required)", rows: 3 }) }) : null,
-    canEdit && kind !== "new" ? jsx(RxDCard, { label: "Ready to decide", headline: sendHead, ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, corner: jsx(RxDSend, { onClick: askYes, disabled: busy, aria: `${yesHead} ${label} for ${name}` }) }) : null
-  ] });
-}
-
-function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDecide, onProcessDetails, onProcessPpe, canEdit, onBack, onOpenRequest, onSeen, leaveOnly, ppeOnly }) {
+function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onProcessDetails, onProcessPpe, canEdit, onBack, onOpenRequest, onSeen, ppeOnly }) {
   const [procNote, setProcNote] = useState("");
   const [launch, setLaunch] = useState(null);
   useEffect(() => {
@@ -1311,20 +1223,9 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
   }));
   const [openReqId, setOpenReqId] = useState(null);
   useEffect(() => { if (openReqId && onSeen) onSeen(); }, [openReqId]);
-  const [lvAsk, setLvAsk] = useState(null);
   const [openVeh, setOpenVeh] = useState(null);
   const injuries = requests.filter((r) => r.kind === "injury");
   const changes = requests.filter((r) => r.kind === "detailschange" && !OWN_INBOX_SECTIONS.includes(r.section));
-  const leaves = requests.filter((r) => r.kind === "leave");
-  const newLeaves = leaves.filter((r) => r.status === "new");
-  const cancels = requests.filter((r) => r.kind === "leavecancel");
-  const newCancels = cancels.filter((r) => r.status === "new");
-  const leaveGo = (r, action, note) => {
-    setProcNote("");
-    Promise.resolve(onLeaveDecide(r, action, note)).then((res) => { if (res && res.note) setProcNote(res.note); }).catch((e) => setProcNote(`Could not do that. ${String(e && e.message || e).slice(0, 220)}`));
-  };
-  const newEdits = requests.filter((r) => r.kind === "leaveedit" && r.status === "new");
-  const leaveRange = (r) => r.from === r.to ? fmtDMY(parseISO(r.from)) : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}`;
   const newChanges = changes.filter((r) => r.status === "new");
   const ppeOrders = requests.filter((r) => r.kind === "ppe");
   const newPpe = ppeOrders.filter((r) => r.status === "requested");
@@ -1344,13 +1245,6 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
   const reqApproved = reqs.filter((r) => r.status === "approved");
   const reqHistory = reqs.filter((r) => r.status === "completed" || r.status === "declined").sort((x, y) => String(y.doneDate || y.date || "").localeCompare(String(x.doneDate || x.date || "")));
   const newInjuries = injuries.filter((r) => r.status === "new");
-  const closed = [
-    ...injuries.filter((r) => r.status === "reviewed"),
-    ...changes.filter((r) => r.status === "processed"),
-    ...leaves.filter((r) => r.status === "approved" || r.status === "declined" || r.status === "cancelled"),
-    ...cancels.filter((r) => r.status === "actioned" || r.status === "declined"),
-    ...ppeOrders.filter((r) => r.status === "received" || r.status === "declined")
-  ];
   const reqLive = reqApproved.filter((r) => !r.officeAlert);
   const attention = newReqs.length + reqLive.length + newInjuries.length + newChanges.length + vehicles.length + vehicleOfficeUpdates(fleet).length + reqUpdates.length + newPpe.length;
   const nothing = !attention && !ppeOpen.length && !reqApproved.length && !reqHistory.length;
@@ -1366,29 +1260,6 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
         ] }) }, r.id)) }),
         ppeOpen.length > 0 && jsx(RepairsCard, { title: "PPE In Progress", cards: true, children: ppeOpen.map((r, i) => jsx(InboxRow, { first: i === 0, title: ppeTitle(r), sub: ppeOpenSub(r), children: canEdit && r.status === "approved" && jsx(SmallButton, { onClick: () => ppeStep(r, "provided"), ariaLabel: `Mark ${ppeTitle(r)} provided`, children: "Provided" }) }, r.id)) })
       ] })
-    ] });
-  }
-  if (leaveOnly) {
-    const leaveClosed = leaves.filter((r) => r.status === "approved" || r.status === "declined" || r.status === "cancelled").concat(cancels.filter((r) => r.status === "actioned" || r.status === "declined"));
-    const waitingN = newLeaves.length + newCancels.length + newEdits.length;
-    // Approved leave whose pay day has not come yet sits in its own Upcoming card above History.
-    const nowDay = new Date();
-    const leaveUpcoming = leaveClosed.filter((r) => r.kind === "leave" && r.status === "approved" && r.to && payDay(mondayOf(parseISO(r.to))) > nowDay);
-    const leaveHistory = leaveClosed.filter((r) => !leaveUpcoming.includes(r));
-    return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
-      jsx(RxDAccentCtx.Provider, { value: RXD_FIN_ACCENT, children: jsxs(RxDPage, { onBack, headline: "Leave\n*Requests*", children: [
-        jsx(RxDCard, { dark: true, strip: RXD.spareGreen, noRule: true, label: "Leave", headline: waitingN ? `${waitingN} *Waiting*` : "All *Clear*", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400, marginTop: 6, fontSize: 12, letterSpacing: "-0.01em", color: RXD.pale }, children: waitingN ? "Approve or decline each request" : "No leave is waiting for a decision" }) }, "top"),
-        ...newLeaves.map((r) => jsx(RxDLvPending, { r, kind: "new", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a, n) => leaveGo(r, a, n) }, r.id)),
-        ...newCancels.map((r) => jsx(RxDLvPending, { r, kind: "cancel", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
-        ...newEdits.map((r) => jsx(RxDLvPending, { r, kind: "edit", canEdit, rangeOf: leaveRange, onAsk: setLvAsk, onGo: (a) => leaveGo(r, a) }, r.id)),
-        ...(leaveUpcoming.length ? [lvFutureCard(leaveUpcoming, leaveRange)] : []),
-        ...(leaveHistory.length || !leaveUpcoming.length ? lvMonthCards(leaveHistory, leaveRange) : [])
-      ] }) }),
-      lvAsk && jsx(DialogFrame, { stripe: lvAsk.red ? DANGER_RED : RXD.orange, onDismiss: () => setLvAsk(null), buttons: [], submit: { headline: lvAsk.headline, aria: lvAsk.headline.replace(/\*/g, ""), onClick: lvAsk.onConfirm }, children: [
-        jsx("div", { style: DIALOG.title, children: lvAsk.title }, "t"),
-        jsx("span", { style: DIALOG.text, children: lvAsk.text }, "x")
-      ] }),
-      procNote && jsx(SubmittedPopup, { onClose: () => setProcNote(""), title: "Leave Requests", message: procNote })
     ] });
   }
   const openReq = reqs.find((r) => r.id === openReqId);
@@ -1429,7 +1300,7 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onLeaveDe
         )),
         vehicles.map(({ f, r }) => jsx("div", { style: { ...cardStyle, padding: 0, overflow: "hidden", flexDirection: "column", alignItems: "stretch" }, children: jsx(ReportRow, { first: true, r, onOpen: () => setOpenVeh({ fid: f.id, rid: r.id }) }) }, r.id)),
         vehicleOfficeUpdates(fleet).map(({ f, r }, i) => jsx(InboxRow, { first: false, title: `${f.rego || fleetLabel(f)}: ${r.subject || "Request"}`, sub: `${preferredFull(r.by)} has replied. Open it to read and answer.`, children: jsx(SmallButton, { onClick: () => onOpenRequest && onOpenRequest(f.id, r.id), ariaLabel: `Open ${f.rego || fleetLabel(f)} request`, children: "Open" }) }, r.id)),
-        newPpe.map((r, i) => jsx(InboxRow, { first: i === 0 && !newReqs.length && !newInjuries.length && !newChanges.length && !vehicles.length && !newLeaves.length && !newCancels.length && !newEdits.length, title: ppeTitle(r), sub: ppeSub(r), children: canEdit && jsxs(Fragment, { children: [
+        newPpe.map((r, i) => jsx(InboxRow, { first: i === 0 && !newReqs.length && !newInjuries.length && !newChanges.length && !vehicles.length, title: ppeTitle(r), sub: ppeSub(r), children: canEdit && jsxs(Fragment, { children: [
           jsx(SmallButton, { onClick: () => ppeStep(r, "approved"), ariaLabel: `Approve ${ppeTitle(r)}`, children: "Approve" }),
           jsx(SmallButton, { onClick: () => ppeStep(r, "declined"), ariaLabel: `Decline ${ppeTitle(r)}`, children: "Decline" })
         ] }) }, r.id))
@@ -1984,97 +1855,6 @@ function GamesScreen({ onBack }) {
 
 
 
-// Timesheet approvals: the Business home Timesheets tile opens this screen. The director's timesheets for the whole team, in the DFP block style: one card per week for the people to be paid, each name opens that person's submitted timesheet exactly as they see it, with the time and a half and double time figures.
-var TS_CARD_STATUS = { notsubmitted: "notstarted", pending: "submitted", approved: "approved", xerodraft: "draft" };
-
-var TS_CARD_RANK = { pending: 0, xerodraft: 1, notsubmitted: 2, approved: 3 };
-
-function tsInitials(name) {
-  const w = String(preferredFull(name) || name || "").trim().split(/\s+/).filter(Boolean);
-  return ((w[0] || "")[0] || "").toUpperCase() + ((w.length > 1 ? w[w.length - 1][0] : "") || "").toUpperCase();
-}
-
-function TeamSheetScreen({ card: c, week, busy, error, onApprove, onBack }) {
-  const wide = useDesktop();
-  const monday = parseISO(week);
-  const status = TS_CARD_STATUS[c.state] || "notstarted";
-  const tint = RXD_TS_PILL[status] || RXD.grey;
-  const range = `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))}`;
-  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-    const d = (c.days || [])[i] || {};
-    const lv = d.leave && (Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) === 0 ? d.leave : null;
-    const ord = lv ? Number(lv.hours) || 0 : Number(d.ord) || 0, a = Number(d.ot15) || 0, b = Number(d.ot2) || 0;
-    return { i, date: addDays(monday, i), ord, a, b, h: ord + a + b, leave: lv, entries: Array.isArray(d.entries) ? d.entries : [], brk: Number(d.breakMins) || 0 };
-  });
-  const clock = (m) => `${String(to12(Math.floor(m / 60) % 24).h12).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} ${to12(Math.floor(m / 60) % 24).ampm.toUpperCase()}`;
-  const sum = (from, to) => days.slice(from, to).reduce((t, d) => ({ ord: t.ord + d.ord, a: t.a + d.a, b: t.b + d.b }), { ord: 0, a: 0, b: 0 });
-  const hasOt = days.some((d) => d.a > 0 || d.b > 0);
-  const band = (x, key, title) => jsx(RxDTpTotals, { title, cols: (hasOt ? [["Ordinary", xeroHours(x.ord)], ["< 2 Hours", xeroHours(x.a)], ["> 2 Hours", xeroHours(x.b)]] : [["Ordinary", xeroHours(x.ord)]]) }, key);
-  const total = Number(c.total) ? Number(c.total) + (Number(c.leaveHours) || 0) : days.reduce((t, d) => t + d.h, 0);
-  const items = [];
-  days.forEach((d) => {
-    if (d.i === 6 && d.h <= 0) return;
-    const details = d.leave ? [jsx(RxDTpLine, { left: d.leave.typeName, right: `${xeroHours(d.h)} hrs` }, "lv")] : d.h > 0 ? (d.entries.length ? [
-      ...d.entries.map((e, k) => jsx(RxDTpLine, { left: "Work Day", right: String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}` }, "w" + k)),
-      ...(d.brk > 0 ? [jsx(RxDTpLine, { left: "Unpaid Break", right: `${d.brk} min` }, "brk")] : [])
-    ] : [jsx(RxDTpLine, { left: "Work Day", right: `${xeroHours(d.h)} hrs` }, "w")]) : [];
-    items.push(jsx(RxDTpRow, { first: items.length === 0, date: d.date, name: DOW_FULL[d.date.getDay()], sub: d.leave ? `${d.leave.typeName} approved` : d.h > 0 ? "" : "No time yet", hours: xeroHours(d.h), on: d.h > 0, details }, d.i));
-    if (d.i === 4) items.push(band(sum(0, 5), "tot-wk", "Weekday Totals"));
-    if (d.i === 5 && d.h > 0) items.push(band(sum(5, 6), "tot-sat", "Saturday Totals"));
-    if (d.i === 6) items.push(band(sum(6, 7), "tot-sun", "Sunday Totals"));
-  });
-  const stamp = c.at ? new Date(c.at) : null;
-  const doneTitle = c.state === "pending" ? "Timesheet Submitted" : c.state === "approved" ? "Timesheet Approved" : c.state === "xerodraft" ? "Timesheet Submitted" : "Not Submitted";
-  const subLine = (t, k) => jsx("div", { style: { fontSize: 13, color: RXD.grey, marginTop: 6, lineHeight: 1.35 }, children: t }, k);
-  return jsx(RxDTpShell, {
-    onBack,
-    headline: "Current\n*Timesheet*",
-    wide,
-    hero: jsx(RxDTpHero, { label: preferredFull(c.name), range, total: xeroHours(total), status, chips: days.map((d) => ({ d: RXD_TP_DAYS[d.i], h: xeroHours(d.h), on: d.h > 0 })) }),
-    children: jsxs(Fragment, { children: [
-      jsx(RxDCard, { label: "Day by day", headline: "Daily *Hours*", accentColor: tint, ruleColor: tint, children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -4, marginBottom: -6 }, children: items }) }),
-      c.error ? jsx(RxDTpNote, { red: true, children: c.error }) : null,
-      error ? jsx(RxDTpNote, { red: true, children: error }) : null,
-      c.state === "pending" ? jsx(RxDCard, { headline: "Ready to *Approve*", accentColor: tint, ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: () => onApprove(c.id), disabled: !!busy, aria: "Approve timesheet" }) }) : null,
-      jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: "12px 18px", backgroundColor: RXD.white, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, fontWeight: 400, color: RXD.ink, boxSizing: "border-box" }, children: [
-        jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD_TS_PILL[status] || RXD.grey } }),
-        jsx("div", { style: { fontSize: 18, letterSpacing: "-0.03em", lineHeight: 1.2 }, children: doneTitle }),
-        c.auto && subLine(c.auto, "a"),
-        stamp && subLine(`${DOW_FULL[stamp.getDay()]}, ${fmtDMY(stamp)} at ${to12(stamp.getHours()).h12}:${String(stamp.getMinutes()).padStart(2, "0")} ${to12(stamp.getHours()).ampm.toUpperCase()}`, "t")
-      ] })
-    ] })
-  });
-}
-
-function TeamTimesheets({ data, onBack, busy, error, onApprove }) {
-  const [pick, setPick] = useState(null);
-  const found = pick ? (() => { const w = data.active.find((x) => x.week === pick.week); const c = w && w.cards.find((x) => (x.email || x.name) === pick.key); return c ? { w, c } : null; })() : null;
-  if (found) return jsx(TeamSheetScreen, { card: found.c, week: found.w.week, busy, error, onApprove, onBack: () => setPick(null) });
-  const loading = data.status === "loading";
-  const row = (c, w, first) => {
-    const status = TS_CARD_STATUS[c.state] || "notstarted";
-    return jsxs("button", { type: "button", onClick: () => setPick({ week: w.week, key: c.email || c.name }), "aria-label": `Open ${preferredFull(c.name)} timesheet`, style: { display: "flex", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box", border: 0, borderTop: first ? 0 : `1px solid ${RXD.pale}`, padding: `${RXD_GAP}px 0`, margin: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-      jsx("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: RXD.grey, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white, fontSize: 15, letterSpacing: "0.02em" }, children: tsInitials(c.name) }),
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-        jsx("div", { style: { fontSize: 14, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: preferredFull(c.name) }),
-        jsx("div", { style: { fontSize: 13, color: RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: c.state === "notsubmitted" && !c.leaveHours ? "Not submitted yet" : `${xeroHours((Number(c.total) || 0) + (Number(c.leaveHours) || 0))} hrs` })
-      ] }),
-      jsx(RxDTsPill, { status }),
-      jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey, style: { flexShrink: 0, marginLeft: -2 } })
-    ] }, c.email || c.name);
-  };
-  return jsxs(RxDPage, { onBack, headline: "Team\n*Timesheets*", children: [
-    loading && jsx(RxDTsNote, { children: "Reading the team timesheets" }),
-    data.status === "failed" && jsx(RxDTsNote, { children: `Could not read the team timesheets. ${data.why || ""}` }),
-    error && jsx(RxDTpNote, { red: true, children: error }),
-    ...data.active.map((w) => {
-      const sorted = w.cards.slice().sort((a, b) => (TS_CARD_RANK[a.state] ?? 4) - (TS_CARD_RANK[b.state] ?? 4) || byShown(a, b));
-      return jsx(RxDCard, { label: "Week", headline: `${fmtDMY(parseISO(w.week))} to ${fmtDMY(addDays(parseISO(w.week), 6))}`, children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: sorted.map((c, k) => row(c, w, k === 0)) }) }, w.week);
-    })
-  ] });
-}
-
-
 // Payslip history: the Payslips tile on the Business home opens this screen. Moved from the old PayrollFinance file with its tile.
 function paySlipHistory() {
   const now = new Date();
@@ -2623,4 +2403,4 @@ function PayslipScreen({ id, onBack, jobTitle }) {
 }
 
 
-Object.assign(RSV, { PayslipList, TeamTimesheets, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, AssessScreen, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });
+Object.assign(RSV, { PayslipList, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, AssessScreen, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });

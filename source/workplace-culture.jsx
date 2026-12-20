@@ -1,9 +1,9 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -12,7 +12,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["Links", "book"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], [null], ["Onboarding", I_UserPlus], ["Handbook", I_BookOpen, "handbook"], ["Policies", I_FileText, "policies"]];
+const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["Handbook", I_BookOpen, "handbook"], ["Policies", I_FileText, "policies"]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
@@ -186,9 +186,164 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
   return jsxs(Fragment, { children: [head, body, dlg] });
 }
 
-function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
+// Leave: the director's leave requests. Waiting requests (new leave, a cancellation, a change) are decided here, approved leave not yet paid sits in Future Leave, and everything decided is kept by month in History. The office list is read from the Worker and read again when the screen comes back to the front.
+function useCultureLeave(on, onChanged) {
+  const [items, setItems] = useState(null);
+  const load = () => leaveApi.office().then((d) => setItems(RSV.leaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")), (e) => { console.error("Leave load failed", e); setItems((c) => c || []); });
+  useEffect(() => {
+    if (!on || !ACCESS.developer) return void 0;
+    load();
+    const bump = () => { if (rsvFront()) load(); };
+    const timer = setInterval(bump, 60000);
+    document.addEventListener("visibilitychange", bump);
+    window.addEventListener("focus", bump);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
+  }, [on]);
+  const decide = (r, action, note) => leaveApi.decide(r, action, note).then(async (res) => { await load(); if (onChanged) onChanged(); return res; });
+  return ACCESS.developer ? { items: items || [], loaded: items !== null, decide, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } : void 0;
+}
+
+function SxLeave({ items, loaded, decide, canEdit }) {
+  const [sel, setSel] = useState("");
+  const [ask, setAsk] = useState(null);
+  const [busyId, setBusyId] = useState("");
+  const [errs, setErrs] = useState({});
+  const [decl, setDecl] = useState("");
+  const [why, setWhy] = useState("");
+  const [openMon, setOpenMon] = useState(null);
+  const [done, setDone] = useState("");
+  const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
+  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "xtile sm" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
+  const rangeOf = (r) => r.from === r.to ? fmtDMY(parseISO(r.from)) : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}`;
+  const nameOf = (r) => preferredFull(r.byName || r.by);
+  const waiting = items.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit"));
+  const closed = items.filter((r) => r.kind === "leave" && (r.status === "approved" || r.status === "declined" || r.status === "cancelled"));
+  const nowDay = new Date();
+  const upcoming = closed.filter((r) => r.status === "approved" && r.to && payDay(mondayOf(parseISO(r.to))) > nowDay).sort((a, b) => String(a.from || "").localeCompare(String(b.from || "")));
+  const history = closed.filter((r) => !upcoming.includes(r));
+  const groups = [];
+  [...history].sort((a, b) => String(b.from || b.date).localeCompare(String(a.from || a.date))).forEach((r) => {
+    const d = parseISO(r.from || r.date);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    let g = groups.find((x) => x.key === key);
+    if (!g) { g = { key, label: `${MON_FULL[d.getMonth()]} ${d.getFullYear()}`, rows: [] }; groups.push(g); }
+    g.rows.push(r);
+  });
+  const effMon = openMon === null && groups.length ? groups[0].key : openMon;
+  const kindOf = (r) => r.kind === "leavecancel" ? "cancel" : r.kind === "leaveedit" ? "edit" : "new";
+  const labelOf = (r) => kindOf(r) === "cancel" ? "Leave Cancellation" : kindOf(r) === "edit" ? "Leave Change" : leaveLabel(r);
+  const hrsText = (n) => `${Math.round((Number(n) || 0) * 100) / 100} hrs`;
+  const balHrs = (n) => `${(Math.round((Number(n) || 0) * 100) / 100).toFixed(2)} hrs`;
+  // The days asked for: one range when they run together over working days, otherwise each day with commas between.
+  const detailLines = (r) => {
+    const kind = kindOf(r);
+    const range = rangeOf(r);
+    if (kind === "cancel") return [`${leaveLabel(r)}, ${range}`, "Wants this leave cancelled."];
+    if (kind === "edit") return [`${leaveLabel(r)}, ${range}`, `Wants ${leaveLabel({ type: r.newType, typeName: r.typeName })}, ${rangeOf({ from: r.newFrom || r.from, to: r.newTo || r.to })}`];
+    const planDays = (r.plan || []).map((x) => x.date).filter(Boolean).sort();
+    const together = planDays.length > 1 && planDays.every((d, i) => {
+      if (i === 0) return true;
+      const gap = Math.round((parseISO(d) - parseISO(planDays[i - 1])) / 86400000);
+      return gap === 1 || (gap > 1 && gap <= 3 && [0, 6].includes(parseISO(planDays[i - 1]).getDay() === 5 ? 6 : parseISO(planDays[i - 1]).getDay()));
+    });
+    const daysText = planDays.length > 1 && !together ? planDays.map((d) => fmtDMY(parseISO(d))).join(", ") : range;
+    const balLine = r.balance && r.leaveType === "annual" ? `Annual leave balance ${balHrs(r.balance.annualHours)}` : r.balance && r.leaveType === "personal" ? `Personal leave balance ${balHrs(r.balance.personalHours)}` : "";
+    return [
+      `${planDays.length > 1 && !together ? "Dates" : "Date"} requested ${daysText}${r.hours ? `, Total ${hrsText(r.hours)}` : ""}`,
+      r.unpaidPart && r.splitOf ? "The unpaid part of their leave." : balLine,
+      r.reason ? `Reason given: ${r.reason}` : "",
+      r.date ? `Submitted ${fmtDMY(parseISO(r.date))}` : ""
+    ].filter(Boolean);
+  };
+  const run = async (r, action, note) => {
+    setBusyId(r.id);
+    setErrs((e) => ({ ...e, [r.id]: "" }));
+    try {
+      const res = await decide(r, action, note);
+      if (res && res.note) setDone(res.note);
+      setSel("");
+      setDecl("");
+      setWhy("");
+    } catch (e) { setErrs((m) => ({ ...m, [r.id]: String(e && e.message || e).slice(0, 220) || "That did not go through. Try again." })); }
+    setBusyId("");
+  };
+  const confirm = (title, r, go, icon) => setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, go: () => { setAsk(null); go(); } });
+  const waitRow = (r) => {
+    const kind = kindOf(r);
+    const open = sel === r.id;
+    const busy = busyId === r.id;
+    const declining = decl === r.id;
+    const yesWord = kind === "new" ? "Approve" : kind === "cancel" ? "Mark Cancelled" : "Apply Change";
+    const yesAction = kind === "new" ? "approve" : kind === "cancel" ? "cancel" : "apply";
+    const noWord = kind === "new" ? "Decline" : "Keep Leave";
+    const noAction = kind === "new" ? "decline" : "keep";
+    return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => { setDecl(""); setWhy(""); setSel(open ? "" : r.id); }, children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsx("small", { children: labelOf(r) })] }),
+        jsx("span", { className: "lbd-row-note", children: rangeOf(r) }),
+        jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
+      ] }),
+      open ? jsxs("div", { className: "xrmid", children: [
+        declining ? null : jsx("div", { className: "xrnt", children: detailLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
+        declining ? jsxs("label", { className: "input-field-label xrnt", children: ["Reason For Declining", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: why, onChange: (e) => setWhy(e.target.value) })] }) : null,
+        errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
+      ] }) : null,
+      open && canEdit ? jsxs("div", { className: "xrbtns", children: [
+        kind === "new" ? tile("decline", `Decline leave for ${nameOf(r)}`, I_X, () => { if (busy) return; setWhy(""); setDecl(declining ? "" : r.id); }, busy) : tile("decline", `${noWord} for ${nameOf(r)}`, I_X, () => !busy && confirm(noWord, r, () => run(r, noAction), I_X), busy),
+        declining ? jsx("button", { type: "button", className: "xbtn main-action", disabled: busy || !why.trim(), onClick: () => !busy && why.trim() && confirm("Decline", r, () => run(r, "decline", why.trim()), I_X), children: "Decline" }) : jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: () => !busy && confirm(yesWord, r, () => run(r, yesAction), I_Check), children: yesWord })
+      ] }) : null
+    ] }, r.id);
+  };
+  const dayTile = (iso) => { const d = parseISO(iso); return jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
+  const pastRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+    dayTile(r.from || r.date),
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${nameOf(r)}, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}` })] }),
+    jsx("span", { className: "lbd-row-note", children: r.status === "approved" ? "Processed" : r.status === "declined" ? "Declined" : "Cancelled" })
+  ] }) }, r.id);
+  const monRow = (g) => {
+    const open = effMon === g.key;
+    return jsxs("div", { className: "lbd-item", children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": g.label, onClick: () => setOpenMon(open ? "" : g.key), children: [
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: g.label }) }),
+        jsx("span", { className: "lbd-row-note", children: `${g.rows.length} ${g.rows.length === 1 ? "Request" : "Requests"}` }),
+        jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
+      ] }),
+      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: g.rows.map(pastRow) }) }) }) })
+    ] }, g.key);
+  };
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }) }) });
+  const selRec = waiting.find((r) => r.id === sel);
+  const shown = selRec ? [selRec] : waiting;
+  const inCard = jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": "Pending Requests", children: [
+    jsxs("h3", { className: "xh3", children: [ico(I_Leave), "Pending Requests"] }),
+    done ? jsx("div", { className: "xerr", children: done }) : null,
+    waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: loaded ? "No pending requests" : "Loading" })
+  ] });
+  const futureCard = upcoming.length ? jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": "Future Leave", children: [
+    jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), "Future Leave"] }),
+    jsx("div", { className: "xrlist lbd-rows", children: upcoming.map((r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}` })] }), jsx("span", { className: "lbd-row-note", children: "Approved" })] }) }, r.id)) })
+  ] }) : null;
+  const histCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Leave History", children: [
+    jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), "History"] }),
+    groups.length ? jsx("div", { className: "xelist lbd-rows", children: groups.map(monRow) }) : jsx("div", { className: "xempty", children: "Nothing has been decided yet" })
+  ] });
+  const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": ask.title, children: [
+    jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
+    jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
+    jsxs("div", { className: "xtiles", children: [
+      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => setAsk(null), children: jsx(I_X, { strokeWidth: 1.2 }) }),
+      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", onClick: ask.go, children: jsx(I_Check, { strokeWidth: 1.2 }) })
+    ] })
+  ] }) }) : null;
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, futureCard, histCard, dlg] });
+}
+
+
+function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged }) {
   const title = "Workplace Culture";
   const [profOn, setProfOn] = useState(false);
+  const [lvOn, setLvOn] = useState(false);
+  const lvApi = useCultureLeave(lvOn, onChanged);
   const [libKind, setLibKind] = useState("");
   const polOn = libKind !== "";
   // The policy and handbook list is read as soon as the dashboard opens, so it is already here when Handbook or Policies is tapped.
@@ -396,7 +551,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn : go === "profiles" ? profOn : go === "policies" ? libKind === "policy" : go === "handbook" ? libKind === "handbook" : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label || go === "leave" && !lvApi) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !lvOn : go === "leave" ? lvOn : go === "profiles" ? profOn : go === "policies" ? libKind === "policy" : go === "handbook" ? libKind === "handbook" : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setLvOn(false); } : go === "leave" ? () => { setLvOn(true); setProfOn(false); setLibKind(""); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setLvOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setLvOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); setLvOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), jsx(LbdUpdatesTile, {}, "Updates")] })
@@ -446,9 +601,10 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
       resources,
       jsx(LbdUpdatesSlot, { children: [
         polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind, all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
-        polOn ? null : profOn ? profHead : rightHead,
-        polOn ? null : profOn ? profBody : rightBody,
-        profOn || polOn ? null : help
+        lvOn && lvApi ? jsx(SxLeave, { ...lvApi }) : null,
+        polOn || lvOn ? null : profOn ? profHead : rightHead,
+        polOn || lvOn ? null : profOn ? profBody : rightBody,
+        profOn || polOn || lvOn ? null : help
       ] })
     ] }) })] }),
     docDialog

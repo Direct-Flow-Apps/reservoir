@@ -1,18 +1,19 @@
 // finance
 // Finance dashboard: its own file, built to its own JS file (Finance-date-vN.js) that the core loads when the Finance menu item is opened. It reads only two things: the core (Core, through the import below and the RSV registry it is mounted from) and the Finance section of little-black-dress.css. It holds no styles of its own and reads no other dashboard, so a change here or to another dashboard cannot reach across.
-// It holds the dashboard itself, the Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
+// It holds the dashboard itself, the Timesheets, Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
-const I_Banknote = iconLibrary("CircleDollarSign"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
+const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const SX_QUICK = [["Xero", "Xero", "https://www.xero.com/au/"], ["NAB", "NAB", "https://www.nab.com.au"], ["Links", "book"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
 const PAYROLL_TILE = ["payroll", "Payroll", I_Banknote, "This Week"];
+const TIMESHEETS_TILE = ["timesheets", "Timesheets", I_Clock, "To Approve"];
 const PAYFIN_TILES = [["expenses", "Expenses", I_Wallet, "Weekly"], ["financereceipts", "Receipts", I_Receipt, "To Check"], ["financeeom", "End Of Month", I_CalendarCheck, "Month End"]];
 
 // Expense weeks and dates. Weeks run Tuesday to the following Monday, because the transfer is made on a Monday morning.
@@ -648,6 +649,116 @@ function useFinanceReceipts() {
 }
 
 
+// Timesheets: the director's weekly view of everyone's timesheets. One card per week for the people to be paid, each name opens that person's submitted timesheet as they see it, with the time and a half and double time figures. A submitted timesheet is approved from here.
+const TS_STATE = { notsubmitted: "Not Started", pending: "Submitted", approved: "Approved", xerodraft: "Draft" };
+const TS_RANK = { pending: 0, xerodraft: 1, notsubmitted: 2, approved: 3 };
+
+function useFinanceTimesheets(on) {
+  const [data, setData] = useState({ status: "loading", active: [], why: "" });
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const load = () => timesheetApi.office().then(
+    (d) => setData({ status: "ok", active: Array.isArray(d && d.active) ? d.active : [], why: "" }),
+    (e) => setData((c) => ({ ...c, status: c.active.length ? "ok" : "failed", why: String(e && e.message || e).slice(0, 160) }))
+  );
+  useEffect(() => {
+    if (!on || !ACCESS.developer) return void 0;
+    load();
+    const bump = () => { if (rsvFront()) load(); };
+    const timer = setInterval(bump, 60000);
+    document.addEventListener("visibilitychange", bump);
+    window.addEventListener("focus", bump);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
+  }, [on]);
+  const approve = async (id) => {
+    setBusy(id);
+    setError("");
+    try { await timesheetApi.approve(id); } catch (e) { setError(String(e && e.message || e)); }
+    await load();
+    setBusy("");
+  };
+  return ACCESS.developer ? { data, busy, error, onApprove: approve } : void 0;
+}
+
+function SxTimesheets({ data, busy, error, onApprove }) {
+  const [pick, setPick] = useState(null);
+  const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
+  const headCard = (label) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": label, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_Clock, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: label }) })] }) }) });
+  const rangeOf = (week) => { const m = parseISO(week); return `${fmtDMY(m)} to ${fmtDMY(addDays(m, 6))}`; };
+  const found = pick ? (() => { const w = data.active.find((x) => x.week === pick.week); const c = w && w.cards.find((x) => (x.email || x.name) === pick.key); return c ? { w, c } : null; })() : null;
+  if (found) {
+    const { w, c } = found;
+    const monday = parseISO(w.week);
+    const clock = (m) => `${String(to12(Math.floor(m / 60) % 24).h12).padStart(2, "0")}:${String(m % 60).padStart(2, "0")} ${to12(Math.floor(m / 60) % 24).ampm.toUpperCase()}`;
+    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const d = (c.days || [])[i] || {};
+      const lv = d.leave && (Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) === 0 ? d.leave : null;
+      const ord = lv ? Number(lv.hours) || 0 : Number(d.ord) || 0, a = Number(d.ot15) || 0, b = Number(d.ot2) || 0;
+      return { i, date: addDays(monday, i), ord, a, b, h: ord + a + b, leave: lv, entries: Array.isArray(d.entries) ? d.entries : [], brk: Number(d.breakMins) || 0 };
+    });
+    const sum = (from, to) => days.slice(from, to).reduce((t, d) => ({ ord: t.ord + d.ord, a: t.a + d.a, b: t.b + d.b }), { ord: 0, a: 0, b: 0 });
+    const hasOt = days.some((d) => d.a > 0 || d.b > 0);
+    const band = (x, key, title) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: title }), jsx("small", { children: hasOt ? `Ordinary ${xeroHours(x.ord)}, < 2 Hours ${xeroHours(x.a)}, > 2 Hours ${xeroHours(x.b)}` : `Ordinary ${xeroHours(x.ord)}` })] })
+    ] }) }, key);
+    const detail = (d) => d.leave ? `${d.leave.typeName} approved` : d.h <= 0 ? "No time yet" : d.entries.length ? d.entries.map((e) => String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}`).join(", ") + (d.brk > 0 ? `, ${d.brk} min break` : "") : "";
+    const rows = [];
+    days.forEach((d) => {
+      if (d.i === 6 && d.h <= 0) return;
+      rows.push(jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+        jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.date.getDate() }), jsx("small", { children: MON_FULL[d.date.getMonth()].slice(0, 3) })] }),
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: DOW_FULL[d.date.getDay()] }), jsx("small", { children: detail(d) })] }),
+        jsx("span", { className: "lbd-row-note", children: `${xeroHours(d.h)} hrs` })
+      ] }) }, d.i));
+      if (d.i === 4) rows.push(band(sum(0, 5), "tot-wk", "Weekday Totals"));
+      if (d.i === 5 && d.h > 0) rows.push(band(sum(5, 6), "tot-sat", "Saturday Totals"));
+      if (d.i === 6) rows.push(band(sum(6, 7), "tot-sun", "Sunday Totals"));
+    });
+    const total = Number(c.total) ? Number(c.total) + (Number(c.leaveHours) || 0) : days.reduce((t, d) => t + d.h, 0);
+    const stamp = c.at ? new Date(c.at) : null;
+    const stampText = stamp ? `${DOW_FULL[stamp.getDay()]}, ${fmtDMY(stamp)} at ${to12(stamp.getHours()).h12}:${String(stamp.getMinutes()).padStart(2, "0")} ${to12(stamp.getHours()).ampm.toUpperCase()}` : "";
+    return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [
+      headCard(preferredFull(c.name)),
+      jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Daily Hours", children: [
+        jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(w.week)] }),
+        jsx("div", { className: "xelist lbd-rows", children: [
+          ...rows,
+          jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+            jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: TS_STATE[c.state] || "Not Started" }), c.auto ? jsx("small", { children: c.auto }) : null, stampText ? jsx("small", { children: stampText }) : null] }),
+            jsx("span", { className: "lbd-row-note", children: `${xeroHours(total)} hrs` })
+          ] }) }, "state")
+        ] }),
+        c.error ? jsx("div", { className: "xerr", children: c.error }) : null,
+        error ? jsx("div", { className: "xerr", children: error }) : null
+      ] }),
+      jsx("section", { className: "updates surface lbd-blank-card", "aria-label": "Timesheet Actions", children: jsxs("div", { className: "xrbtns", children: [
+        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setPick(null), children: "Back" }),
+        c.state === "pending" ? jsx("button", { type: "button", className: "xbtn main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null
+      ] }) })
+    ] });
+  }
+  const loading = data.status === "loading";
+  const row = (c, w) => jsx("div", { className: "lbd-item", children: jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${preferredFull(c.name)} timesheet`, onClick: () => setPick({ week: w.week, key: c.email || c.name }), children: [
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: preferredFull(c.name) }), jsx("small", { children: TS_STATE[c.state] || "Not Started" })] }),
+    jsx("span", { className: "lbd-row-note", children: c.state === "notsubmitted" && !c.leaveHours ? "Not submitted yet" : `${xeroHours((Number(c.total) || 0) + (Number(c.leaveHours) || 0))} hrs` }),
+    jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
+  ] }) }, c.email || c.name);
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [
+    headCard("Team Timesheets"),
+    loading ? jsx("section", { className: "updates surface lbd-blank-card xrin", children: jsx("div", { className: "xempty", children: "Reading the team timesheets" }) }) : null,
+    data.status === "failed" ? jsx("section", { className: "updates surface lbd-blank-card xrin", children: jsx("div", { className: "xempty", children: `Could not read the team timesheets. ${data.why || ""}` }) }) : null,
+    error ? jsx("div", { className: "xerr", children: error }) : null,
+    ...data.active.map((w) => {
+      const sorted = w.cards.slice().sort((a, b) => (TS_RANK[a.state] ?? 4) - (TS_RANK[b.state] ?? 4) || byShown(a, b));
+      return jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": `Week ${rangeOf(w.week)}`, children: [
+        jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(w.week)] }),
+        jsx("div", { className: "xrlist lbd-rows", children: sorted.map((c) => row(c, w)) })
+      ] }, w.week);
+    })
+  ] });
+}
+
+
 function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   useFinanceTaskFigure();
   const [expOn, setExpOn] = useState(false);
@@ -663,6 +774,8 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   }, []);
   const [payOn, setPayOn] = useState(false);
   const [rcpOn, setRcpOn] = useState(false);
+  const [tsOn, setTsOn] = useState(false);
+  const timesheetsApi = useFinanceTimesheets(tsOn);
   const [eomOn, setEomOn] = useState(false);
   const [pay, setPay] = useState(null);
   useEffect(() => {
@@ -682,9 +795,8 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.finance });
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
-  const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
-  const tileOn = (v) => v === "payroll" ? payOn : v === "expenses" && expensesApi ? expOn : v === "financereceipts" && receiptsApi ? rcpOn : v === "financeeom" ? eomOn : v === "home" ? !payOn && !expOn && !rcpOn && !eomOn : false;
-  const tileGo = (v) => { setPayOn(v === "payroll"); setExpOn(v === "expenses" && !!expensesApi); setRcpOn(v === "financereceipts" && !!receiptsApi); setEomOn(v === "financeeom"); };
+  const tileOn = (v) => v === "payroll" ? payOn : v === "timesheets" && timesheetsApi ? tsOn : v === "expenses" && expensesApi ? expOn : v === "financereceipts" && receiptsApi ? rcpOn : v === "financeeom" ? eomOn : v === "home" ? !payOn && !expOn && !rcpOn && !eomOn && !tsOn : false;
+  const tileGo = (v) => { setPayOn(v === "payroll"); setExpOn(v === "expenses" && !!expensesApi); setRcpOn(v === "financereceipts" && !!receiptsApi); setEomOn(v === "financeeom"); setTsOn(v === "timesheets" && !!timesheetsApi); };
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: tileOn(v) ? "tile on" : "tile", onClick: () => tileGo(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": tileOn(v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label);
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: "Finance" }) })] });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
@@ -764,10 +876,10 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     jsxs("div", { className: "sx-shell", children: [header, jsxs("main", { children: [
       jsxs("div", { className: "desktop-main", children: [
         jsx(LbdMenuBar, { nav, self: CID.finance }),
-        jsxs("div", { className: "column", children: [dashboardHeaderBar, jsx("section", { className: "shortcuts", "aria-label": "Finance", children: [["home", "Dashboard", I_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), PAYROLL_TILE, null, ...PAYFIN_TILES.slice(2)].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) }), quick] }),
+        jsxs("div", { className: "column", children: [dashboardHeaderBar, jsx("section", { className: "shortcuts", "aria-label": "Finance", children: [["home", "Dashboard", I_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), TIMESHEETS_TILE, PAYROLL_TILE, ...PAYFIN_TILES.slice(2)].map((t) => tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]])) }), quick] }),
         jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
         resources,
-        jsx(LbdUpdatesSlot, { children: payOn ? payCard : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : eomOn ? jsx(SxEom, {}) : finStats })
+        jsx(LbdUpdatesSlot, { children: payOn ? payCard : tsOn && timesheetsApi ? jsx(SxTimesheets, { ...timesheetsApi }) : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : eomOn ? jsx(SxEom, {}) : finStats })
       ] })
     ] })] })
   ] });

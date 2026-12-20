@@ -96,7 +96,8 @@
   --lbd-accent-business: var(--lbd-dfp-og-light-blue);
 }
 .sx.sx:where(.dt){--accent:var(--lbd-accent-dashboard-template)}
-.sx.sx:where(.biz){--accent:var(--lbd-accent-business)}
+/* Business exception: text and icons on the accent fill use DFP OG Navy instead of Espresso. */
+.sx.sx:where(.biz){--accent:var(--lbd-accent-business);--lbd-espresso:var(--lbd-dfp-og-navy);--lbd-tf-badge-ink-on-accent:var(--lbd-dfp-og-navy)}
 .sx.sx:where(.fin){--accent:var(--lbd-accent-finance)}
 .sx.sx:where(.cul){--accent:var(--lbd-accent-workplace-culture)}
 /* Updates: the Updates quick link tile and the whole Updates panel in the right hand column read the Updates accent, so their icons (and the selected tile) are the Updates colour on every dashboard */

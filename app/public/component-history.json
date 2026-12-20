@@ -1,6 +1,16 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v32",
+   "at": "2026-12-20T23:57",
+   "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+  },
+  {
+   "v": "2026.12.20 v31",
+   "at": "2026-12-20T23:54",
+   "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+  },
+  {
    "v": "2026.12.20 v30",
    "at": "2026-12-20T22:24",
    "line": "End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core"
@@ -272,6 +282,16 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.20 v8",
+   "at": "2026-12-20T23:59",
+   "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+  },
+  {
+   "v": "2026.12.20 v7",
+   "at": "2026-12-20T23:54",
+   "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
+  },
   {
    "v": "2026.12.20 v6",
    "at": "2026-12-20T22:59",

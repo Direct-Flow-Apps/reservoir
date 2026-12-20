@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v22
+// sinajee-Core-2026.12.20-v23
+// log sinajee-Core-2026.12.20-v23: Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink
 // log sinajee-Core-2026.12.20-v22: Business dashboard for the Little Black Dress menu, DFP OG Light Blue accent
 // log sinajee-Core-2026.12.20-v21: Business home: Payslips tile removed
 // log sinajee-Core-2026.12.20-v20: End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core
@@ -5237,7 +5238,6 @@ export function navAccentColour(id) {
 
 // ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
 var VOICE_TILES = {
-  teamtimesheets: ["Business", "Timesheets"], leaverequests: ["Business", "Leave"],
   expenses: ["Finance", "Expenses"], financereceipts: ["Finance", "Receipts"], invoices: ["Finance", "Invoices"], credits: ["Finance", "Credits"],
   incentives: ["Business", "Incentives"], sendnotice: ["Business", "Send Notice"]
 };
@@ -6112,11 +6112,6 @@ export var PEOPLE_FINANCE_TILES = [
   { id: "expenses", label: "Expenses", Icon: BsCoin },
   { id: "financereceipts", label: "Receipts", Icon: Receipt },
   { id: "budget", label: "Budget" }
-];
-
-export var BUSINESS_TIME_TILES = [
-  { id: "teamtimesheets", label: "Timesheets", Icon: BsClockHistory },
-  { id: "leaverequests", label: "Leave", Icon: (p) => jsx(LeaveDuo, { ...p, accentColor: p.color }) }
 ];
 
 var XERO_SAMPLE_STAFF = [
@@ -7536,7 +7531,7 @@ function accessTileGroups() {
     ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "firesafety", label: "Fire Safety" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
     ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
-    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...BUSINESS_TIME_TILES, ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
+    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
     ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
   ];
   return groups.filter((g) => g[1].length);
@@ -9218,7 +9213,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, TeamTimesheets, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -9526,25 +9521,6 @@ function ReservoirTeam({ auth }) {
   // Timesheet notifications and approvals. Read again every 15 seconds and whenever the app comes back to the front.
   const [, setInbox] = useState({ notices: [], mine: [] });
   const [submitState, setSubmitState] = useState({ busy: false, error: "" });
-  const [office, setOffice] = useState({ status: "loading", active: [], history: [], why: "" });
-  const [officeBusy, setOfficeBusy] = useState("");
-  const [officeError, setOfficeError] = useState("");
-  const loadOffice = () => timesheetApi.office().then(
-    (d) => setOffice({ status: "ok", active: Array.isArray(d && d.active) ? d.active : [], history: Array.isArray(d && d.history) ? d.history : [], why: "" }),
-    (e) => setOffice((c) => ({ ...c, status: c.active.length || c.history.length ? "ok" : "failed", why: String(e && e.message || e).slice(0, 160) }))
-  );
-  useEffect(() => {
-    if (!auth.signedIn || !ACCESS.developer || screen !== "teamtimesheets") return void 0;
-    loadOffice();
-    return void 0;
-  }, [auth.signedIn, screen === "teamtimesheets", screen === "teamtimesheets" ? liveTick : 0]);
-  const officeApprove = async (id) => {
-    setOfficeBusy(id);
-    setOfficeError("");
-    try { await timesheetApi.approve(id); } catch (e) { setOfficeError(String(e && e.message || e)); }
-    await loadOffice();
-    setOfficeBusy("");
-  };
   const loadInbox = () => timesheetApi.inbox().then((d) => {
     if (!d) return;
     setInbox({ notices: Array.isArray(d.notices) ? d.notices : [], mine: Array.isArray(d.mine) ? d.mine : [] });
@@ -9856,7 +9832,7 @@ function ReservoirTeam({ auth }) {
       .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
-  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "leaverequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
   const requestsLive = !!ACCESS.senior;
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
@@ -9942,7 +9918,7 @@ function ReservoirTeam({ auth }) {
   }, [requests, auth.signedIn]);
   // The office sees every PPE order. Others see only their own, on the PPE screen.
   useEffect(() => {
-    if (!auth.signedIn || !ACCESS.canEdit || profileScreen !== "teamrequests" && profileScreen !== "leaverequests" && profileScreen !== "ppeorders") return void 0;
+    if (!auth.signedIn || !ACCESS.canEdit || profileScreen !== "teamrequests" && profileScreen !== "ppeorders") return void 0;
     let alive = true;
     (async () => {
       try {
@@ -9951,9 +9927,9 @@ function ReservoirTeam({ auth }) {
       } catch (e) { console.error("PPE orders load failed", e); }
     })();
     return () => { alive = false; };
-  }, [auth.signedIn, profileScreen, profileScreen === "teamrequests" || profileScreen === "leaverequests" || profileScreen === "ppeorders" ? liveTick : 0]);
+  }, [auth.signedIn, profileScreen, profileScreen === "teamrequests" || profileScreen === "ppeorders" ? liveTick : 0]);
   // The office sees leave waiting on them. Read from the database whenever one of the screens that shows it opens.
-  const officeLeaveScreen = ["menu", "business", "operations", "teamrequests", "leaverequests"].includes(screen) ? screen : "";
+  const officeLeaveScreen = ["menu", "business", "operations", "teamrequests", CID.culture].includes(screen) ? screen : "";
   const loadOfficeLeave = () => leaveApi.office().then((d) => {
     setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
   }, (e) => console.error("Leave load failed", e));
@@ -10233,7 +10209,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || id === "teamtimesheets" && ACCESS.developer || id === "leaverequests" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10276,8 +10252,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "teamtoolsedit" && ACCESS.senior) setScreen("teamtoolsedit");
     else if (id === "ppeedit" && ACCESS.senior) setScreen("ppeedit");
     else if (id === "xerostaff" && ACCESS.developer) setScreen("xerostaff");
-    else if (id === "teamtimesheets" && ACCESS.developer) setScreen("teamtimesheets");
-    else if (id === "leaverequests" && ACCESS.developer) setScreen("leaverequests");
     else if (id === "teambank" && ACCESS.developer) setScreen("teambank");
     else if (id === "teamsuper" && ACCESS.developer) setScreen("teamsuper");
     else if (id === "teamprofile" && ACCESS.developer) setScreen("teamprofile");
@@ -10306,7 +10280,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business || screen === "teamtimesheets" || screen === "leaverequests" ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
+  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -10413,7 +10387,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     }, attention: requestsAttention(requests, fleet), ppeWaiting: requests.filter((r) => r.kind === "ppe" && r.status === "requested").length, business: ACCESS.business, tileIds: ACCESS.tiles });
   } else if (screen === CID.business && ACCESS.business) {
-    view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, attention: requestsAttention(requests, fleet), counts: { leaverequests: requests.filter((r) => (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit") && r.status === "new").length }, onPick: (id) => {
+    view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, attention: requestsAttention(requests, fleet), onPick: (id) => {
       setHomeScreen(CID.business);
       onMenuTile(id);
     } });
@@ -10428,7 +10402,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     } });
   } else if (screen === CID.culture && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { profilesApi: { staff }, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.biz && ACCESS.business) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "business", exportName: "BusinessDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && ACCESS.developer) {
@@ -10439,8 +10413,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(ChangesInbox, { sections: ["super"], title: "Superannuation", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamprofile" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: PROFILE_CHANGE_SECTIONS, title: "Profile", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "teamtimesheets" && ACCESS.developer) {
-    view = jsx(TeamTimesheets, { data: office, busy: officeBusy, error: officeError, onBack: goHome, onApprove: (id) => officeApprove(id) });
   } else if (screen === "xerostaff" && ACCESS.developer) {
     view = jsx(XeroStaffScreen, { onBack: () => setScreen(CID.development) });
   } else if (screen === "number1300") {
@@ -10595,11 +10567,10 @@ function ReservoirTeam({ auth }) {
     );
   } else if (screen === "injuries") {
     view = jsx(IncidentOff, { onBack: goHome });
-  } else if (screen === "teamrequests" || screen === "leaverequests" || screen === "ppeorders") {
+  } else if (screen === "teamrequests" || screen === "ppeorders") {
     view = jsx(
       TeamRequests,
       {
-        leaveOnly: screen === "leaverequests",
         ppeOnly: screen === "ppeorders",
         onSeen: () => seenLink("teamrequests"),
         requests,
@@ -10607,7 +10578,6 @@ function ReservoirTeam({ auth }) {
         fleet,
         setFleet,
         staff,
-        onLeaveDecide: (r, action, note) => leaveApi.decide(r, action, note).then((res) => { loadOfficeLeave(); loadNotices(); return res; }),
         onProcessDetails: processDetails,
         onProcessPpe: processPpe,
         canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
