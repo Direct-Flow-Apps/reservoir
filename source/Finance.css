@@ -9,3 +9,7 @@
 .sx .payroll-tile-label{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap;text-align:left}
 .sx .payroll-tile-value{font-size:var(--lbd-dollar-font);white-space:nowrap;text-align:right}
 .sx .payroll-tile-value.xtoday{color:var(--accent)}
+/* FINANCE ONLY: a Quick Links tile that holds only a logo (Xero, NAB). The logo fills the tile height inside the 15px top and bottom gap, no set height, and keeps its own colours. */
+:root{--finance-logo-tile-gap:14px}
+.sx.sx .quick-grid .tile.finance-logo-tile{padding:var(--finance-logo-tile-gap) 3px}
+.sx.sx .quick-grid .tile.finance-logo-tile svg{flex:1 1 0;min-height:0;width:100%;height:auto}
