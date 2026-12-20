@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v23
+// sinajee-Core-2026.12.21-v1
+// log sinajee-Core-2026.12.21-v1: Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles
 // log sinajee-Core-2026.12.20-v23: Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink
 // log sinajee-Core-2026.12.20-v22: Business dashboard for the Little Black Dress menu, DFP OG Light Blue accent
 // log sinajee-Core-2026.12.20-v21: Business home: Payslips tile removed
@@ -8854,6 +8855,9 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
   const [more, setMore] = useState(false);
   const [found, setFound] = useState(null);
+  const dashKey = useContext(LbdDashCtx);
+  const updOpen = useLbdUpdatesOpen();
+  const updWaiting = useLbdUpdateWaiting(dashKey, lbdDashVersion(dashKey));
   const unread = bell && bell.unreadCount || 0;
   const icon = (name) => jsx(iconLibrary(name), { className: "sx-icon" });
   const pick = (id) => { setMore(false); setFound(null); if (id === self) { if (onHome) onHome(); } else nav.onPick(id); };
@@ -8872,6 +8876,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
     jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
     jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
+      LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates", onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: [icon("updates"), updWaiting ? jsx("span", { className: "lbd-top-badge upd", role: "status", "aria-label": "Update waiting" }) : null] }) : null,
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
       jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
       ACCESS.developer ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
@@ -8971,7 +8976,7 @@ export function lbdUpdReopen() {
     return t > 0 && Date.now() - t < 60000;
   } catch (e) { return false; }
 }
-// CLICK IN FEATURE: UPDATES. Everything behind the Updates quick link tile lives here and nowhere else: whether the Updates screen is open, the tile and its badge, the click, the screen that takes over the right column, and the name, version and key of the dashboard it is in (read from the dashboard the core loaded). A dashboard holds two empty slots and nothing else: the tile slot in its quick link row (LbdUpdatesTile) and the right column slot (LbdUpdatesSlot). Unplug either and the dashboard simply has no Updates.
+// CLICK IN FEATURE: UPDATES. Everything behind the Updates icon in the top bar lives here and nowhere else: whether the Updates screen is open, the icon and its flashing dot (LbdTopBar reads them from here), the click, the screen that takes over the right column, and the name, version and key of the dashboard it is in (read from the dashboard the core loaded). A dashboard holds one empty slot and nothing else: the right column slot (LbdUpdatesSlot). The top bar shows the icon on its own.
 var lbdUpdOpen = false;
 var lbdUpdSubs = new Set();
 function lbdUpdSet(v) {
@@ -8991,19 +8996,14 @@ function lbdDashVersion(key) {
   const m = /-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(loadedComponentFiles[key] || "");
   return m ? `${d.name} ${m[1]}.${m[2]}.${m[3]} v${m[4]}` : d.name;
 }
-// The tile slot: the label, the icon, the Updates accent, the waiting badge and the click, all from here.
-export function LbdUpdatesTile() {
-  const key = useContext(LbdDashCtx);
-  const open = useLbdUpdatesOpen();
-  const waiting = useLbdUpdateWaiting(key, lbdDashVersion(key));
-  return jsxs("button", { type: "button", className: open ? "tile on updates" : "tile updates", onClick: () => lbdUpdSet(true), children: [waiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, jsx(iconLibrary("updates"), { className: "sx-icon" }), jsx("span", { children: "Updates" })] });
-}
+// The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
+export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
 // The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).
 export function LbdUpdatesSlot({ children }) {
   const key = useContext(LbdDashCtx);
   const open = useLbdUpdatesOpen();
   useEffect(() => {
-    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t && !t.classList.contains("updates")) lbdUpdSet(false); };
+    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t) lbdUpdSet(false); };
     document.addEventListener("click", away, true);
     return () => { document.removeEventListener("click", away, true); lbdUpdSet(false); };
   }, []);

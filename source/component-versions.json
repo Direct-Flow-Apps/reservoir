@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "d4861ab201bf120bb9fd76d86c1f0bbce1ba5a93f20881b62581bebb31d7437a",
-  "file": "Finance-2026.12.20-v32.js",
+  "hash": "45e713e30b7cc03997a3fe7146551ca426e50571e83ad04d1ee1e5620c4b05da",
+  "file": "Finance-2026.12.21-v1.js",
   "history": [
+   {
+    "v": "2026.12.21 v1",
+    "at": "2026-12-21T08:05",
+    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+   },
    {
     "v": "2026.12.20 v32",
     "at": "2026-12-20T23:57",
@@ -286,9 +291,14 @@
   ]
  },
  "culture": {
-  "hash": "f74cf07e61a67cf5510d34a4fe12ff87849c8078c08e3968734cb645f64c16fe",
-  "file": "WorkplaceCulture-2026.12.20-v8.js",
+  "hash": "048749a84d15baeb2041326c94377fb4f5beda565b1fd4cc7d986af5383dde80",
+  "file": "WorkplaceCulture-2026.12.21-v1.js",
   "history": [
+   {
+    "v": "2026.12.21 v1",
+    "at": "2026-12-21T08:05",
+    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+   },
    {
     "v": "2026.12.20 v8",
     "at": "2026-12-20T23:59",
@@ -397,9 +407,14 @@
   ]
  },
  "template": {
-  "hash": "9143f7a2e311888cb33412440cbdcf48a532738c48a10693a4cffbfb49711849",
-  "file": "DashboardTemplate-2026.12.20-v4.js",
+  "hash": "6d1a031379540c6d300644d81f9d151cf8bde0f0dd44c4aa101006ac46f18450",
+  "file": "DashboardTemplate-2026.12.21-v1.js",
   "history": [
+   {
+    "v": "2026.12.21 v1",
+    "at": "2026-12-21T08:05",
+    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+   },
    {
     "v": "2026.12.20 v4",
     "at": "2026-12-20T22:59",
@@ -453,9 +468,14 @@
   ]
  },
  "business": {
-  "hash": "9c2ba18fb54b4de20318f3699e6e10c3adba368b913461597068c155618fd51f",
-  "file": "Business-2026.12.20-v1.js",
+  "hash": "40745fc6ca4446cf0d7d9ad24de9ae9d967cca3bb9d4e4ee8e3269aa37b92053",
+  "file": "Business-2026.12.21-v1.js",
   "history": [
+   {
+    "v": "2026.12.21 v1",
+    "at": "2026-12-21T08:05",
+    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+   },
    {
     "v": "2026.12.20 v1",
     "at": "2026-12-20T23:25",

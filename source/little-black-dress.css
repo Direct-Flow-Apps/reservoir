@@ -100,8 +100,8 @@
 .sx.sx:where(.biz){--accent:var(--lbd-accent-business);--lbd-espresso:var(--lbd-dfp-og-navy);--lbd-tf-badge-ink-on-accent:var(--lbd-dfp-og-navy)}
 .sx.sx:where(.fin){--accent:var(--lbd-accent-finance)}
 .sx.sx:where(.cul){--accent:var(--lbd-accent-workplace-culture)}
-/* Updates: the Updates quick link tile and the whole Updates panel in the right hand column read the Updates accent, so their icons (and the selected tile) are the Updates colour on every dashboard */
-.sx.sx .quick-grid .tile.updates,.sx.sx .lbd-updw{--accent:var(--lbd-accent-updates)}
+/* Updates: the whole Updates panel in the right hand column reads the Updates accent, so its icons are the Updates colour on every dashboard */
+.sx.sx .lbd-updw{--accent:var(--lbd-accent-updates)}
 
 /* ##################################################################################################
    # SECTION: BLINK (the one blink in the app: how fast and how far it fades. Anything that blinks     #
@@ -330,8 +330,6 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-ql-badge-font: 8.4cqw;
 }
 .sx.sx .quick-grid .tile .count{right:var(--lbd-ql-badge-right);top:var(--lbd-ql-badge-top);min-width:var(--lbd-ql-badge-size);height:var(--lbd-ql-badge-size);padding:var(--lbd-ql-badge-padding);border-radius:var(--lbd-ql-badge-radius);font-size:var(--lbd-ql-badge-font);line-height:var(--lbd-ql-badge-size)}
-/* The Updates badge on a quick link tile: the Updates accent and blinking, on every dashboard */
-.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-accent-updates);animation:var(--lbd-blink)}
 
 /* ##################################################################################################
    # SECTION: LEFT COMPONENTS (the left hand column of a dashboard, global styles read by every      #
@@ -486,6 +484,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-rs-row-radius: 12px;
 }
 .sx.sx .resources .quick-row{background:var(--lbd-rs-row-bg);min-height:var(--lbd-rs-row-min-height);margin-top:var(--lbd-rs-row-gap);padding:var(--lbd-rs-row-padding);border-radius:var(--lbd-rs-row-radius)}
+.sx.sx .resources .quick-row>.sx-icon:first-child:not(:last-child){width:16px;height:16px}
 .sx.sx .resources{display:flex;flex-direction:column}
 
 /* ##################################################################################################
@@ -535,6 +534,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-top-actions{display:flex;align-items:center;gap:14px;flex:none}
 .sx.sx .lbd-top-btn{position:relative;padding:6px;display:grid;place-items:center}
 .sx.sx .lbd-top-badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--lbd-espresso);font-size:var(--lbd-text-tiny);line-height:18px;text-align:center}
+.sx.sx .lbd-top-badge.upd{right:4px;top:4px;min-width:0;width:9px;height:9px;padding:0;border-radius:50%;background:var(--lbd-accent-updates);animation:var(--lbd-blink)}
 .sx.sx .lbd-top-avatar{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
 .sx.sx .lbd-top-shield{position:fixed;inset:0;z-index:20}
 .sx.sx .lbd-top-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);box-shadow:var(--lbd-top-shadow)}

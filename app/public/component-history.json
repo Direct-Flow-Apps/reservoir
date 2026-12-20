@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v1",
+   "at": "2026-12-21T08:05",
+   "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+  },
+  {
    "v": "2026.12.20 v32",
    "at": "2026-12-20T23:57",
    "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
@@ -283,6 +288,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.21 v1",
+   "at": "2026-12-21T08:05",
+   "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+  },
+  {
    "v": "2026.12.20 v8",
    "at": "2026-12-20T23:59",
    "line": "Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink"
@@ -390,6 +400,11 @@
  ],
  "template": [
   {
+   "v": "2026.12.21 v1",
+   "at": "2026-12-21T08:05",
+   "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+  },
+  {
    "v": "2026.12.20 v4",
    "at": "2026-12-20T22:59",
    "line": "Workplace Culture, Dashboard Template: Quick Links tile next to Updates is now Links"
@@ -441,6 +456,11 @@
   }
  ],
  "business": [
+  {
+   "v": "2026.12.21 v1",
+   "at": "2026-12-21T08:05",
+   "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
+  },
   {
    "v": "2026.12.20 v1",
    "at": "2026-12-20T23:25",
