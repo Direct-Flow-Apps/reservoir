@@ -138,7 +138,6 @@
   --lbd-dollar-font: 13px;
   /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
   --lbd-pt-label-font: var(--lbd-text-tiny);
-  --lbd-pt-amount-font: var(--lbd-text-base);
   /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
   --lbd-brand-font: 28px;
   /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */

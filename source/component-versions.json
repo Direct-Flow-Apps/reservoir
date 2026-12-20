@@ -1,8 +1,28 @@
 {
  "finance": {
-  "hash": "1fa9033850344cae5db30411c804e234202f6ae2f6b3ba804108a3b1883d0853",
-  "file": "Finance-2026.12.20-v8.js",
+  "hash": "2e897c063317c68ec0daa39f6fe59c70b2391504b4fda64aad3bb6a92be8d848",
+  "file": "Finance-2026.12.20-v12.js",
   "history": [
+   {
+    "v": "2026.12.20 v12",
+    "at": "2026-12-20T13:53",
+    "line": "Payroll Details: tile labels aligned left and dollar font amounts aligned right"
+   },
+   {
+    "v": "2026.12.20 v11",
+    "at": "2026-12-20T13:52",
+    "line": "Payroll Details: tile labels aligned left and dollar font amounts aligned right"
+   },
+   {
+    "v": "2026.12.20 v10",
+    "at": "2026-12-20T13:46",
+    "line": "Payroll Details: five tiles in the Quick Links look, label on top and dollar font amount below, 15px gap under the tiles, Payroll Payments moves up"
+   },
+   {
+    "v": "2026.12.20 v9",
+    "at": "2026-12-20T13:42",
+    "line": "Supplier Invoices: top row reads Total plus the month name; Bills To Pay: every bill counted except automatic expenses suppliers, December is the whole month"
+   },
    {
     "v": "2026.12.20 v8",
     "at": "2026-12-20T12:44",

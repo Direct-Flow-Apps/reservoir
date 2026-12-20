@@ -1,6 +1,26 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v12",
+   "at": "2026-12-20T13:53",
+   "line": "Payroll Details: tile labels aligned left and dollar font amounts aligned right"
+  },
+  {
+   "v": "2026.12.20 v11",
+   "at": "2026-12-20T13:52",
+   "line": "Payroll Details: tile labels aligned left and dollar font amounts aligned right"
+  },
+  {
+   "v": "2026.12.20 v10",
+   "at": "2026-12-20T13:46",
+   "line": "Payroll Details: five tiles in the Quick Links look, label on top and dollar font amount below, 15px gap under the tiles, Payroll Payments moves up"
+  },
+  {
+   "v": "2026.12.20 v9",
+   "at": "2026-12-20T13:42",
+   "line": "Supplier Invoices: top row reads Total plus the month name; Bills To Pay: every bill counted except automatic expenses suppliers, December is the whole month"
+  },
+  {
    "v": "2026.12.20 v8",
    "at": "2026-12-20T12:44",
    "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"

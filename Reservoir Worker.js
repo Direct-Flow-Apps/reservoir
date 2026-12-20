@@ -10063,7 +10063,7 @@ async function supportRoutes(request, env, user, url) {
         }
         return out;
       };
-      // Bills To Pay is only what is paid by hand. A bill whose supplier is on the expenses list (the whole monthly list, not just this week) is paid automatically and is left out of every figure.
+      // Bills To Pay is only what is paid by hand. A bill whose supplier is on the expenses list (the whole monthly list, not just this week) is paid automatically and is left out of every figure. Every other bill counts, the tax office included. Each row is its own filter on due date, so the rows overlap.
       await settingsTable(env);
       const budgetRow = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'budget.state'").first();
       let budgetState = null;
@@ -10098,8 +10098,7 @@ async function supportRoutes(request, env, user, url) {
       const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
       const due = (i) => xeroDate(i.DueDate);
       const open = bills.filter((i) => Number(i.AmountDue) > 0 && due(i));
-      // The Australian Tax Office is left out of Due Today and End Of Week only.
-      const notAto = (i) => !/australian tax/i.test(String((i.Contact || {}).Name || ""));
+      const monthStart = iso(new Date(Date.UTC(ty, tm - 1, 1)));
       const owed = (i) => i.AmountDue;
       const dueOf = (i) => xeroDate(i.DueDate) || xeroDate(i.Date);
       const rOpen = recv.filter((i) => Number(i.AmountDue) > 0 && dueOf(i));
@@ -10134,9 +10133,9 @@ async function supportRoutes(request, env, user, url) {
         bills: {
           total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
           overdue: sum(open.filter((i) => due(i) < todayS), owed),
-          today: sum(open.filter((i) => due(i) === todayS && notAto(i)), owed),
-          week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd && notAto(i)), owed),
-          month: sum(open.filter((i) => due(i) > weekEnd && due(i) <= monthEnd), owed)
+          today: sum(open.filter((i) => due(i) === todayS), owed),
+          week: sum(open.filter((i) => due(i) > todayS && due(i) <= weekEnd), owed),
+          month: sum(open.filter((i) => due(i) >= monthStart && due(i) <= monthEnd), owed)
         },
         aged: { a: sum(rOpen.filter((i) => dueOf(i) > ag28), owed), b: sum(rOpen.filter((i) => dueOf(i) <= ag28 && dueOf(i) > ag45), owed), c: sum(rOpen.filter((i) => dueOf(i) <= ag45), owed) }
       });
