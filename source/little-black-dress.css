@@ -962,3 +962,28 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit),.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.resources{display:flex;flex-direction:column;overflow:hidden}
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:is(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.resources>:is(.xh3,.card-heading){flex:none}
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:not(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.resources>:not(.xh3,.card-heading){min-height:0;overflow-y:auto;scrollbar-width:thin}
+
+/* ==========================================================================
+   DFP CALENDAR (Workplace Culture, the body card on the right of the dashboard)
+   A month grid that only shows: public holidays and approved leave on their days. Chevron left goes back a month, chevron right forward.
+   ========================================================================== */
+.sx.sx .xcal{display:flex;flex-direction:column;gap:8px;padding:12px;min-height:0;overflow:hidden}
+.sx.sx .xcal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.sx.sx .xcal-title{margin:0;padding:4px 10px;border:0;background:none;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--accent);cursor:pointer;border-radius:8px}
+.sx.sx .xcal-title:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
+.sx.sx .xcal-nav{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:none;color:var(--accent);cursor:pointer;border-radius:8px}
+.sx.sx .xcal-nav svg{width:18px;height:18px}
+.sx.sx .xcal-nav:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
+.sx.sx .xcal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:none;font-size:var(--lbd-text-small);color:var(--muted);text-align:center}
+.sx.sx .xcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:1 1 0;min-height:0}
+.sx.sx .xcal-day{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px;border:1px solid var(--lbd-row-divider);border-radius:8px;font-size:var(--lbd-text-small)}
+.sx.sx .xcal-day.off{border-color:transparent}
+.sx.sx .xcal-day.wk{color:var(--muted)}
+.sx.sx .xcal-day.today,.sx.sx .xcal-mon.today{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border-color:var(--accent)}
+.sx.sx .xcal-n{flex:none;line-height:1.1}
+.sx.sx .xcal-hol{color:var(--accent);line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sx.sx .xcal-away{color:var(--muted);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx.sx .xcal-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 0;min-height:0}
+.sx.sx .xcal-mon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px;border:1px solid var(--lbd-row-divider);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-base);color:inherit;cursor:pointer}
+.sx.sx .xcal-mon small{font-size:var(--lbd-text-small);color:var(--muted)}
+.sx.sx .xcal-mon:hover{border-color:var(--accent)}

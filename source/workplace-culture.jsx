@@ -3,13 +3,12 @@
 import { Fragment, useEffect, useState } from "react";
 import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar"), I_ChevL = iconLibrary("ChevronLeft"), I_ChevR = iconLibrary("ChevronRight");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
 
 
-const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Links", "book", true], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
 const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["Handbook", I_BookOpen, "handbook"], ["Policies", I_FileText, "policies"]];
@@ -187,18 +186,18 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
 }
 
 // Leave: the director's leave requests. Waiting requests (new leave, a cancellation, a change) are decided here, approved leave not yet paid sits in Future Leave, and everything decided is kept by month in History. The office list is read from the Worker and read again when the screen comes back to the front.
-function useCultureLeave(on, onChanged) {
+function useCultureLeave(onChanged) {
   const [items, setItems] = useState(null);
   const load = () => leaveApi.office().then((d) => setItems(RSV.leaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")), (e) => { console.error("Leave load failed", e); setItems((c) => c || []); });
   useEffect(() => {
-    if (!on || !ACCESS.developer) return void 0;
+    if (!ACCESS.developer) return void 0;
     load();
     const bump = () => { if (rsvFront()) load(); };
     const timer = setInterval(bump, 60000);
     document.addEventListener("visibilitychange", bump);
     window.addEventListener("focus", bump);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
-  }, [on]);
+  }, []);
   const decide = (r, action, note) => leaveApi.decide(r, action, note).then(async (res) => { await load(); if (onChanged) onChanged(); return res; });
   return ACCESS.developer ? { items: items || [], loaded: items !== null, decide, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } : void 0;
 }
@@ -350,9 +349,10 @@ function SxHolidays({ onChanged }) {
   const load = () => profileApi("/api/holidays/list").then((j) => { setRows(j && Array.isArray(j.holidays) ? j.holidays : []); setErr(""); }).catch((e) => { setRows([]); setErr(String(e && e.message || e).slice(0, 200) || "Could not read the holidays."); });
   useEffect(() => { load(); }, []);
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
-  const thisYear = Number(todayISO().slice(0, 4));
+  const today = todayISO();
   const years = [];
-  (rows || []).filter((h) => Number(h.date.slice(0, 4)) >= thisYear).forEach((h) => {
+  // Only today and the days to come are shown. A holiday drops off the list the day after it.
+  (rows || []).filter((h) => h.date >= today).forEach((h) => {
     const y = h.date.slice(0, 4);
     let g = years.find((x) => x.year === y);
     if (!g) { g = { year: y, rows: [] }; years.push(g); }
@@ -399,12 +399,63 @@ function SxHolidays({ onChanged }) {
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, listCard, dlg] });
 }
 
+// The DFP calendar: a month grid that only shows. Public holidays and approved leave are marked on their days.
+function SxCalendar({ leave }) {
+  const now = parseISO(todayISO());
+  const [first, setFirst] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
+  const [years, setYears] = useState(false);
+  const [hol, setHol] = useState({});
+  useEffect(() => {
+    let live = true;
+    profileApi("/api/holidays").then((j) => { if (live && j && j.days) setHol(j.days); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const weeks = Math.ceil((lead + days) / 7);
+  const away = (iso) => (leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.from <= iso && iso <= r.to).map((r) => String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0]).filter(Boolean);
+  // The chevrons go a month at a time. In the twelve month view they go twelve months at a time.
+  const move = (n) => setFirst(new Date(first.getFullYear(), first.getMonth() + (years ? n * 12 : n), 1));
+  const MON_SHORT = (m) => MON_FULL[m.getMonth()].slice(0, 3);
+  const monthTiles = Array.from({ length: 12 }, (_, i) => {
+    const m = new Date(first.getFullYear(), first.getMonth() + i, 1);
+    const cur = m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
+    return jsxs("button", { type: "button", className: "xcal-mon" + (cur ? " today" : ""), "aria-label": `${MON_FULL[m.getMonth()]} ${m.getFullYear()}`, onClick: () => { setFirst(m); setYears(false); }, children: [jsx("span", { children: MON_FULL[m.getMonth()] }), jsx("small", { children: m.getFullYear() })] }, i);
+  });
+  const last = new Date(first.getFullYear(), first.getMonth() + 11, 1);
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => {
+    const n = i - lead + 1;
+    if (n < 1 || n > days) return jsx("div", { className: "xcal-day off" }, i);
+    const d = new Date(first.getFullYear(), first.getMonth(), n);
+    const iso = key(d);
+    const wk = d.getDay() === 0 || d.getDay() === 6;
+    const who = wk || hol[iso] ? [] : away(iso);
+    return jsxs("div", { className: "xcal-day" + (wk ? " wk" : "") + (iso === todayISO() ? " today" : ""), children: [
+      jsx("span", { className: "xcal-n", children: n }),
+      hol[iso] ? jsx("span", { className: "xcal-hol", children: hol[iso] }) : null,
+      ...who.slice(0, 3).map((w, k) => jsx("span", { className: "xcal-away", children: w }, k)),
+      who.length > 3 ? jsx("span", { className: "xcal-away more", children: `+${who.length - 3}` }) : null
+    ] }, i);
+  });
+  return jsxs("section", { className: "rc-body surface lbd-blank-card xcal", "aria-label": "Calendar", children: [
+    jsxs("div", { className: "xcal-head", children: [
+      jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Previous twelve months" : "Previous month", onClick: () => move(-1), children: jsx(I_ChevL, { strokeWidth: 1.4 }) }),
+      jsx("button", { type: "button", className: "xcal-title", "aria-label": years ? "Back to the month" : "Choose a month", "aria-expanded": years, onClick: () => setYears(!years), children: years ? `${MON_SHORT(first)} ${first.getFullYear()} to ${MON_SHORT(last)} ${last.getFullYear()}` : `${MON_FULL[first.getMonth()]} ${first.getFullYear()}` }),
+      jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Next twelve months" : "Next month", onClick: () => move(1), children: jsx(I_ChevR, { strokeWidth: 1.4 }) })
+    ] }),
+    years ? jsx("div", { className: "xcal-months", children: monthTiles }) : jsx("div", { className: "xcal-dow", children: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => jsx("span", { children: w }, w)) }),
+    years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
+  ] });
+}
+
 function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolidays, counts }) {
   const title = "Workplace Culture";
   const [profOn, setProfOn] = useState(false);
   const [lvOn, setLvOn] = useState(false);
   const [holOn, setHolOn] = useState(false);
-  const lvApi = useCultureLeave(lvOn, onChanged);
+  const lvApi = useCultureLeave(onChanged);
   const [libKind, setLibKind] = useState("");
   const polOn = libKind !== "";
   // The policy and handbook list is read as soon as the dashboard opens, so it is already here when Handbook or Policies is tapped.
@@ -633,8 +684,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
-  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "lbd-rhead-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
-  const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Dates", children: jsx("div", { className: "lbd-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "lbd-row", children: [jsxs("span", { className: "date-tile", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) }) });
+  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsx("div", { className: "card-heading", children: heading("DFP Calendar", sxIcon("calendar")) }) });
+  const rightBody = jsx(SxCalendar, { leave: lvApi ? lvApi.items : [] });
   const help = jsxs("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Need Help?", children: [
     jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
     jsx("p", { children: "Find answers, submit a request or contact support." }),
