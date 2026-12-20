@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v12
+// sinajee-Core-2026.12.20-v13
+// log sinajee-Core-2026.12.20-v13: Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates
 // log sinajee-Core-2026.12.20-v12: Link Test: six more links; L ATO Government Easy Pay, M JJs Waste, N Leave Plus, O VicRoads, P WEX Motor Pass, Q WorkSafe Victoria
 // log sinajee-Core-2026.12.20-v11: Link Test: five more links; G Xero home page, H Xero Central, I Wikipedia, J NAB home page, K Xero sign in from another place
 // log sinajee-Core-2026.12.20-v10: Link Test: four more link styles to find one that opens only the default browser
@@ -8925,6 +8926,11 @@ export function lbdUpdReopen() {
     sessionStorage.removeItem("rsvUpdOpen");
     return t > 0 && Date.now() - t < 60000;
   } catch (e) { return false; }
+}
+// The Updates quick link tile, built once here and placed last in the quick link row of every dashboard: the label, the icon from the icon library, the Updates accent (set by the .tile.updates rule in the Little Black Dress), the badge when this component has an update waiting, and the click. A dashboard only places it and says whether its Updates screen is open (on) and what opening it does (onOpen).
+export function LbdUpdatesTile({ mkey, version, on, onOpen }) {
+  const waiting = useLbdUpdateWaiting(mkey, version);
+  return jsxs("button", { type: "button", className: on ? "tile on updates" : "tile updates", onClick: onOpen, children: [waiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, jsx(iconLibrary("updates"), { className: "sx-icon" }), jsx("span", { children: "Updates" })] });
 }
 export function LbdUpdates({ name, version, mkey }) {
   const upd = useLbdUpdateState(mkey, version);

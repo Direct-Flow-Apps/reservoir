@@ -1,8 +1,38 @@
 {
  "finance": {
-  "hash": "22f18c3e2c1a5fa2062d44c66c40063195ce6451219d9fdf4311d6411bc83eb6",
-  "file": "Finance-2026.12.20-v17.js",
+  "hash": "c592942803b269026abc018e19a81644a6953244531db532ab37fc305196be64",
+  "file": "Finance-2026.12.20-v23.js",
   "history": [
+   {
+    "v": "2026.12.20 v23",
+    "at": "2026-12-20T18:56",
+    "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
+   },
+   {
+    "v": "2026.12.20 v22",
+    "at": "2026-12-20T18:46",
+    "line": "Finance quick links: Xero circle and wordmark no longer clipped"
+   },
+   {
+    "v": "2026.12.20 v21",
+    "at": "2026-12-20T18:46",
+    "line": "Finance quick links: Xero circle no longer clipped"
+   },
+   {
+    "v": "2026.12.20 v20",
+    "at": "2026-12-20T18:43",
+    "line": "Finance quick links: Xero and NAB laid out like Links and Updates"
+   },
+   {
+    "v": "2026.12.20 v19",
+    "at": "2026-12-20T18:35",
+    "line": "Finance quick links: white Xero and NAB wordmarks under the logos"
+   },
+   {
+    "v": "2026.12.20 v18",
+    "at": "2026-12-20T18:30",
+    "line": "Finance quick links: Xero and NAB logos at half size"
+   },
    {
     "v": "2026.12.20 v17",
     "at": "2026-12-20T14:59",
@@ -211,9 +241,14 @@
   ]
  },
  "culture": {
-  "hash": "8418c10db612f41553f70ba44009904ff5163ce48a037b17665e5ae97ec90fc8",
-  "file": "WorkplaceCulture-2026.12.20-v1.js",
+  "hash": "8fc31d5a093760f71407c36307e9ec45aeffa9881d4a9983f08836ab4d962ca0",
+  "file": "WorkplaceCulture-2026.12.20-v2.js",
   "history": [
+   {
+    "v": "2026.12.20 v2",
+    "at": "2026-12-20T18:56",
+    "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
+   },
    {
     "v": "2026.12.20 v1",
     "at": "2026-12-20T12:44",
@@ -287,9 +322,14 @@
   ]
  },
  "template": {
-  "hash": "6b50a8183ba13b9801b55211cb45e26d714d28f8ad69c4ce9f07b89088ef66e6",
-  "file": "DashboardTemplate-2026.12.20-v1.js",
+  "hash": "1ef6b8c777e16af6633fe06ef6cbde98f7ee842a67b4ad904b4c7c6f6006abef",
+  "file": "DashboardTemplate-2026.12.20-v2.js",
   "history": [
+   {
+    "v": "2026.12.20 v2",
+    "at": "2026-12-20T18:56",
+    "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
+   },
    {
     "v": "2026.12.20 v1",
     "at": "2026-12-20T12:44",

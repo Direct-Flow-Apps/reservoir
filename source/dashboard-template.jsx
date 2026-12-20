@@ -1,7 +1,7 @@
 // dashboard-template
 // Dashboard template: its own file, built to its own JS file (DashboardTemplate-date-vN.js) that the core loads when the Dashboard Template menu item is opened, the same as Finance and Workplace Culture. A flat template dashboard with no sub screens and no functions. It copies nothing from another dashboard and draws no styles of its own: every style comes from little-black-dress.css. Only Core (jsx, logo, avatar, the menu) is shared.
 import { useState } from "react";
-import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, lbdUpdReopen, useLbdUpdateWaiting, iconLibrary } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, LbdUpdatesTile, lbdUpdReopen, iconLibrary } from "./sinajee-Core.jsx";
 
 // Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
 var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Dashboard Template";
@@ -16,7 +16,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Document Library", "policies"], ["Forms", "checklist"], ["Support", "help"]];
-const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"], ["Updates", "updates"]];
+const SX_QUICK = [["Templates", "policies"], ["Guides", "book"], ["SOPs", "resources"]];
 const TILES = [["Dashboard", I_Dash, true], ["Tile One", I_Tile], ["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
@@ -24,7 +24,6 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   const title = COMPONENT;
   const tl = useLbdTaskLists(COMPONENT);
   const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
-  const updWaiting = useLbdUpdateWaiting("template", COMPONENT_VERSION);
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.dt });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.dt });
@@ -32,7 +31,7 @@ function DashboardTemplate({ nav, bell, onAvatar }) {
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on && !updOn ? "tile on" : "tile", "aria-current": on && !updOn ? "page" : void 0, "aria-label": label, onClick: on ? () => setUpdOn(false) : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: l === "Updates" ? (updOn ? "tile on updates" : "tile updates") : "tile", onClick: l === "Updates" ? () => setUpdOn(true) : void 0, children: [l === "Updates" && updWaiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, sxIcon(g), jsx("span", { children: l })] }, l)) })
+    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), jsx(LbdUpdatesTile, { mkey: "template", version: COMPONENT_VERSION, on: updOn, onOpen: () => setUpdOn(true) }, "Updates")] })
   ] });
   const tasks = jsx(LbdTodaysFocus, { tl });
   const updates = jsx(LbdComponentTasks, { tl });

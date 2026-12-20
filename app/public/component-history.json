@@ -1,6 +1,36 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v23",
+   "at": "2026-12-20T18:56",
+   "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
+  },
+  {
+   "v": "2026.12.20 v22",
+   "at": "2026-12-20T18:46",
+   "line": "Finance quick links: Xero circle and wordmark no longer clipped"
+  },
+  {
+   "v": "2026.12.20 v21",
+   "at": "2026-12-20T18:46",
+   "line": "Finance quick links: Xero circle no longer clipped"
+  },
+  {
+   "v": "2026.12.20 v20",
+   "at": "2026-12-20T18:43",
+   "line": "Finance quick links: Xero and NAB laid out like Links and Updates"
+  },
+  {
+   "v": "2026.12.20 v19",
+   "at": "2026-12-20T18:35",
+   "line": "Finance quick links: white Xero and NAB wordmarks under the logos"
+  },
+  {
+   "v": "2026.12.20 v18",
+   "at": "2026-12-20T18:30",
+   "line": "Finance quick links: Xero and NAB logos at half size"
+  },
+  {
    "v": "2026.12.20 v17",
    "at": "2026-12-20T14:59",
    "line": "Quick Links: Xero and NAB logo tiles open their sign in pages in a new tab; Links: third tile with the book icon"
@@ -208,6 +238,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.20 v2",
+   "at": "2026-12-20T18:56",
+   "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
+  },
+  {
    "v": "2026.12.20 v1",
    "at": "2026-12-20T12:44",
    "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
@@ -279,6 +314,11 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.20 v2",
+   "at": "2026-12-20T18:56",
+   "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
+  },
   {
    "v": "2026.12.20 v1",
    "at": "2026-12-20T12:44",
