@@ -682,7 +682,8 @@ button.lbd-row{cursor:pointer}
 /* =====================================================================================
    INPUT FIELD LABEL (the label above every input field: micro text, gap to the field)
    ===================================================================================== */
-.sx .input-field-label{display:grid;gap:var(--lbd-field-label-gap);min-width:0;font-size:var(--lbd-text-micro);color:var(--muted)}
+.sx .input-field-label{display:grid;gap:var(--lbd-field-label-gap);min-width:0;font-size:var(--lbd-text-micro);color:var(--muted);text-indent:var(--lbd-field-pad)}
+.sx .input-field-label>*{text-indent:0}
 
 /* TEXT COLOUR: headers and function tile text are snowball; all other text reads muted gray through the ink colour. */
 .sx.sx.sx :is(h1,h2,h3):not(.light *,.xempty),.sx.sx.sx .tile:not(.light *){color:var(--lbd-snowball)}
@@ -816,6 +817,8 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .desktop-main:has(.xtedit)>:nth-child(4),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(4){visibility:hidden}
 .sx.sx:where(.dt,.cul) .xtedit .card-heading,.sx:where(.fin) .xtedit .card-heading{margin-bottom:4px}
 .sx.sx:where(.dt,.cul) .xtedit,.sx:where(.fin) .xtedit{display:flex;flex-direction:column;gap:8px;min-height:0;font-size:var(--lbd-text-small)}
+.sx.sx:where(.dt,.cul) .xtedit .input-field-label:has(>textarea),.sx:where(.fin) .xtedit .input-field-label:has(>textarea){flex:1 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+.sx.sx:where(.dt,.cul) .xtedit textarea.xin.xtxt,.sx:where(.fin) .xtedit textarea.xin.xtxt{height:100%;min-height:112px}
 .sx.sx:where(.dt,.cul) .xtedit .xtwo,.sx:where(.fin) .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sx.sx:where(.dt,.cul) .xtedit .xrow,.sx:where(.fin) .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
 .sx.sx:where(.dt,.cul) .xtasklist .update-row strong,.sx:where(.fin) .xtasklist .update-row strong{font-size:var(--lbd-text-small)}

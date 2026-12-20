@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.19-v7
+// sinajee-Core-2026.12.20-v1
+// log sinajee-Core-2026.12.20-v1: Add and Edit Task without form wrapper, buttons at bottom, Details fills card, label lined to field text
 // log sinajee-Core-2026.12.19-v7: Input Field and Input Field Label sections, old input styles and focus rings removed, Cancel and Confirm read the Little Black Dress
 // log sinajee-Core-2026.12.19-v6: Red lines count 24 and 48 hours from the full timestamp
 // log sinajee-Core-2026.12.19-v5: Processing timestamps now full date and time
@@ -7964,13 +7965,14 @@ export function LbdComponentTasks({ tl }) {
   const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, kindMenu, setKindMenu, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
   const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
   const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_CalendarDays = tlIcon("CalendarDays"), I_Archive = tlIcon("Archive"), I_Filter = tlIcon("Funnel"), I_SquarePen = tlIcon("SquarePen"), I_Tasks = tlIcon("Tasks"), I_Grip = tlIcon("Grip");
-  const editForm = (isNew) => jsxs("form", { className: "xtedit", onSubmit: (e) => { e.preventDefault(); addTask(); }, children: [
+  const enterConfirm = (e) => { if (e.key === "Enter" && nt.title.trim()) { e.preventDefault(); addTask(); } };
+  const editForm = (isNew) => jsxs(Fragment, { children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? I_Plus : I_SquarePen, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Task" : "Edit Task" }) })] }) }),
-    jsxs("label", { className: "input-field-label", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
+    jsxs("label", { className: "input-field-label", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
     jsxs("label", { className: "input-field-label", children: ["Details", jsx("textarea", { className: "xin xtxt", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
     jsxs("div", { className: "xtwo", children: [
       jsxs("div", { className: "input-field-label", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "xdate", children: [
-        jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
+        jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: nt.due, onKeyDown: enterConfirm, onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
         jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
         jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
       ] })] }),
@@ -7985,7 +7987,7 @@ export function LbdComponentTasks({ tl }) {
     jsxs("div", { className: "xrow", children: [
       isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
       jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "submit", className: "xbtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
+      jsx("button", { type: "button", className: "xbtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: "Confirm Changes" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
@@ -7996,7 +7998,7 @@ export function LbdComponentTasks({ tl }) {
       ] })
     ] }) }) : null
   ] });
-  return jsxs("section", { className: "updates surface lbd-blank-card xtl", "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
+  return jsxs("section", { className: "updates surface lbd-blank-card xtl" + (editId || taskAdd ? " xtedit" : ""), "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
