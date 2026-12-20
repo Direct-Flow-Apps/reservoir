@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v9
+// sinajee-Core-2026.12.20-v10
+// log sinajee-Core-2026.12.20-v10: Link Test: four more link styles to find one that opens only the default browser
 // log sinajee-Core-2026.12.20-v9: Link Test: Sandbox screen with two Xero link styles to find which opens the default browser
 // log sinajee-Core-2026.12.20-v8: AroFlo Bills tile: read only count of AroFlo bills by status on the Development screen; Finance Overview: Receivables and Bills To Pay on the second row, Expenses and Supplier Invoices at the bottom
 // log sinajee-Core-2026.12.20-v7: Filter button: dropdown of Daily Weekly Monthly, accent button clears
@@ -6886,7 +6887,7 @@ function AroFloTimesheets({ onBack }) {
 }
 
 // AroFlo Bills. Read only. Counts the bills AroFlo holds in each bill status (the In Progress, Pending Approval, Approved and Processed tabs) and asks AroFlo for a few likely Bill Imports routes, so what the API can and cannot see is known. Nothing is written to AroFlo.
-// Link Test. Sandbox only. Two ways of opening the Xero sign in page, to see which one opens the Mac default browser and not a second Reservoir window.
+// Link Test. Sandbox only. Six ways of opening the Xero sign in page, to see which one opens the Mac default browser and not a second Reservoir window.
 function LinkTest({ onBack }) {
   const XERO = "https://login.xero.com/identity/user/login";
   const rowStyle = { display: "block", padding: "10px 0", color: "inherit", textDecoration: "none" };
@@ -6896,7 +6897,11 @@ function LinkTest({ onBack }) {
       jsx(SectionDivider, { label: "Xero sign in" }),
       jsxs(ViewCard, { children: [
         jsx("a", { href: XERO, target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link A, plain new tab link", children: "Link A, plain new tab link" }),
-        jsx("a", { href: "/bounce.html", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link B, through the bounce page", children: "Link B, through the bounce page" })
+        jsx("a", { href: "/bounce.html", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link B, through the bounce page", children: "Link B, through the bounce page" }),
+        jsx("a", { href: XERO, onClick: (e) => { e.preventDefault(); window.open(XERO, "_blank", "noopener,noreferrer"); }, style: rowStyle, "aria-label": "Link C, click handler with no connection back", children: "Link C, click handler with no connection back" }),
+        jsx("a", { href: XERO, target: "_blank", rel: "external noopener noreferrer", referrerPolicy: "no-referrer", style: rowStyle, "aria-label": "Link D, plain link kept fully separate", children: "Link D, plain link kept fully separate" }),
+        jsx("a", { href: XERO, style: rowStyle, "aria-label": "Link E, plain link with no new tab", children: "Link E, plain link with no new tab" }),
+        jsx("a", { href: "x-safari-https://login.xero.com/identity/user/login", style: rowStyle, "aria-label": "Link F, Safari address", children: "Link F, Safari address" })
       ] })
     ] })
   ] });
