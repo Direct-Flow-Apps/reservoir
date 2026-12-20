@@ -7,7 +7,7 @@ import FIN_CSS from "./Finance.css";
 import { statusLabel, statusColour, nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LBD_BLANK_QUICK, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
-const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
+const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const SX_QUICK = [["Xero", "Xero", "https://www.xero.com/au/"], ["NAB", "NAB", "https://www.nab.com.au"]];
@@ -748,17 +748,21 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     data.status === "failed" ? jsx("section", { className: "updates surface lbd-blank-card xrin", children: jsx("div", { className: "xempty", children: `Could not read the team timesheets. ${data.why || ""}` }) }) : null,
     error ? jsx("div", { className: "xerr", children: error }) : null,
     ...(() => {
+      const GROUPS = [
+        { title: "Not Yet Submitted", icon: I_Circle, colour: statusColour("notstarted"), has: (c) => c.state !== "pending" && c.state !== "approved" },
+        { title: "Submitted", icon: I_Hg, colour: statusColour("submitted"), has: (c) => c.state === "pending" },
+        { title: "Approved Timesheets", icon: I_CircleCheck, colour: null, has: (c) => c.state === "approved" }
+      ];
       const cards = data.active.map((w) => {
         const sorted = w.cards.slice().sort((a, b) => (TS_RANK[a.state] ?? 4) - (TS_RANK[b.state] ?? 4) || byShown(a, b));
-        return { w, waiting: sorted.filter((c) => c.state !== "approved"), approved: sorted.filter((c) => c.state === "approved") };
+        return { w, groups: GROUPS.map((g) => ({ g, rows: sorted.filter(g.has) })).filter((x) => x.rows.length) };
       });
       return cards.map((k, i) => jsxs("section", { className: "updates surface lbd-blank-card xtl xpay" + (i === cards.length - 1 ? " xrch" : ""), "aria-label": `Week ${rangeOf(k.w.week)}`, children: [
         jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(k.w.week)] }),
-        jsxs("div", { className: "xelist", children: [
-          k.waiting.length ? jsx("div", { className: "lbd-rows", children: k.waiting.map((c) => row(c, k.w)) }) : null,
-          k.approved.length ? jsxs("h3", { className: "xh3 xsub", children: [ico(I_CircleCheck), "Approved Timesheets"] }) : null,
-          k.approved.length ? jsx("div", { className: "lbd-rows", children: k.approved.map((c) => row(c, k.w)) }) : null
-        ] })
+        jsx("div", { className: "xelist", children: k.groups.flatMap((x, j) => [
+          jsxs("h3", { className: "xh3 xsub", children: [jsx(x.g.icon, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: x.g.colour ? { color: x.g.colour } : void 0 }), x.g.title] }, "h" + j),
+          jsx("div", { className: "lbd-rows", children: x.rows.map((c) => row(c, k.w)) }, "r" + j)
+        ]) })
       ] }, k.w.week));
     })()
   ] });

@@ -533,11 +533,13 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-top-search{display:flex;align-items:center;gap:9px;border:1px solid var(--lbd-grey-d12);border-radius:24px;padding:0 12px;background:var(--lbd-grey-d5);width:32%}
 .sx.sx .lbd-top-actions{display:flex;align-items:center;gap:14px;flex:none}
 .sx.sx .lbd-top-btn{position:relative;padding:6px;display:grid;place-items:center}
+/* The top bar icons (Updates, bell, more) are the same size as the menu bar icons: 26 */
+.sx.sx .lbd-top-btn .sx-icon{width:26px;height:26px}
 .sx.sx .lbd-top-badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--lbd-espresso);font-size:var(--lbd-text-tiny);line-height:18px;text-align:center}
 .sx.sx .lbd-top-badge.upd{right:4px;top:4px;min-width:0;width:9px;height:9px;padding:0;border-radius:50%;background:var(--lbd-accent-updates);animation:var(--lbd-blink)}
 /* The alert lines under the top bar: a separate layer under the bar, the same as the menu bar alert lines (4px, rounded, 6px below the bar), so nothing inside the bar carries them and no height moves. One cell sits under each icon on the right of the bar. Updates waiting: Amethyst line blinking in step with the dot. Notifications waiting: the dashboard accent line. */
 .sx.sx .lbd-top-alerts{position:absolute;right:2.6%;top:100%;margin-top:6px;display:flex;gap:14px;pointer-events:none}
-.sx.sx .lbd-top-alerts>div{flex:none;width:35px;padding:0 6px;box-sizing:border-box}
+.sx.sx .lbd-top-alerts>div{flex:none;width:38px;padding:0 6px;box-sizing:border-box}
 .sx.sx .lbd-top-alerts>div.av{width:38px}
 .sx.sx .lbd-top-alerts span{display:block;height:4px;border-radius:2px}
 .sx.sx .lbd-top-alerts span.upd{background:var(--lbd-accent-updates)}

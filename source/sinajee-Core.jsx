@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v5
+// sinajee-Core-2026.12.21-v6
+// log sinajee-Core-2026.12.21-v6: Submitted status in bumblebee, three subheader groups on Team Timesheets
 // log sinajee-Core-2026.12.21-v5: Top bar alert lines under the bar, Today's Focus ring shows Completed Today
 // log sinajee-Core-2026.12.21-v4: Statuses list and colours in the core, Team Timesheets list
 // log sinajee-Core-2026.12.21-v3: Alert line under the Updates icon in the top bar
@@ -1532,7 +1533,7 @@ var CHIP = { width: 100, height: 24 };
 export var STATUS = {
   notstarted: { label: "Not Started", colour: "var(--lbd-muted-gray)" },
   draft: { label: "Draft", colour: "var(--lbd-bluebird)" },
-  submitted: { label: "Submitted", colour: "var(--lbd-chartreuse)" },
+  submitted: { label: "Submitted", colour: "var(--lbd-bumblebee)" },
   approved: { label: "Approved", colour: "var(--lbd-chartreuse)" },
   processed: { label: "Processed", colour: "var(--lbd-dfp-orange)" },
   rejected: { label: "Rejected", colour: "var(--lbd-critical-red)" }
