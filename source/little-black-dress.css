@@ -794,7 +794,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xnote,.sx:where(.fin) .xnote{margin:0;padding:8px 4px 4px 30px;font-size:var(--lbd-text-small);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 .sx.sx:where(.dt,.cul) .xnote p,.sx:where(.fin) .xnote p{margin:0;white-space:pre-wrap}
 .sx.sx:where(.dt,.cul) .xnote .xnh,.sx:where(.fin) .xnote .xnh{display:block;margin:0 0 2px !important;font-size:var(--lbd-text-small) !important;color:var(--accent) !important}
-.sx.sx:where(.dt,.cul) .xedt,.sx:where(.fin) .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:28px;padding:0;color:var(--accent);flex:none}
+.sx.sx:where(.dt,.cul) .xedt,.sx:where(.fin) .xedt{margin-left:auto;display:grid;place-items:center;width:24px;height:18px;padding:0;color:var(--accent);flex:none}
 .sx.sx:where(.dt,.cul) .xedt .sx-icon,.sx:where(.fin) .xedt .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt,.cul) .xph,.sx:where(.fin) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx.sx:where(.dt,.cul) .xph.filed,.sx:where(.fin) .xph.filed{color:var(--accent)}
@@ -804,7 +804,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xkinds button:hover,.sx:where(.fin) .xkinds button:hover{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 .sx.sx:where(.dt,.cul) .xplus.on,.sx:where(.fin) .xplus.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 .sx.sx:where(.dt,.cul) .xon,.sx:where(.fin) .xon{flex:none;font-size:var(--lbd-text-small);color:var(--accent);margin-right:8px}
-.sx.sx:where(.dt,.cul) .xgrip,.sx:where(.fin) .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:32px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sx.sx:where(.dt,.cul) .xgrip,.sx:where(.fin) .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:18px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sx.sx:where(.dt,.cul) .xgrip .sx-icon,.sx:where(.fin) .xgrip .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt,.cul) .dragging,.sx:where(.fin) .dragging{position:relative;z-index:3;background:var(--lbd-grey-d7);box-shadow:var(--lbd-drag-shadow);border-radius:var(--lbd-drag-radius)}
 .sx.sx:where(.dt,.cul) .xtl .card-heading,.sx:where(.fin) .xtl .card-heading{margin-bottom:var(--lbd-main-under)}
@@ -821,8 +821,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xtedit textarea.xin.xtxt,.sx:where(.fin) .xtedit textarea.xin.xtxt{height:100%;min-height:112px}
 .sx.sx:where(.dt,.cul) .xtedit .xtwo,.sx:where(.fin) .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .sx.sx:where(.dt,.cul) .xtedit .xrow,.sx:where(.fin) .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
-.sx.sx:where(.dt,.cul) .xtasklist .update-row strong,.sx:where(.fin) .xtasklist .update-row strong{font-size:var(--lbd-text-small)}
-.sx.sx:where(.dt,.cul) .xtasklist .update-row small,.sx:where(.fin) .xtasklist .update-row small{font-size:var(--lbd-text-micro)}
 .sx.sx:where(.dt,.cul) .xtasklist .note,.sx:where(.fin) .xtasklist .note{font-size:var(--lbd-text-base);color:var(--muted)}
 .sx.sx:where(.dt,.cul) .card-rows,.sx:where(.fin) .card-rows{margin-top:0}
 .sx.sx:where(.dt,.cul) .date-tile,.sx:where(.fin) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
