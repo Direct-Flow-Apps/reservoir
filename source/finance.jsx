@@ -729,12 +729,12 @@ function SxTimesheets({ data, busy, error, onApprove }) {
           ] }) }, "state")
         ] }),
         c.error ? jsx("div", { className: "xerr", children: c.error }) : null,
-        error ? jsx("div", { className: "xerr", children: error }) : null
-      ] }),
-      jsx("section", { className: "updates surface lbd-blank-card", "aria-label": "Timesheet Actions", children: jsxs("div", { className: "xrbtns", children: [
-        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setPick(null), children: "Back" }),
-        c.state === "pending" ? jsx("button", { type: "button", className: "xbtn main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null
-      ] }) })
+        error ? jsx("div", { className: "xerr", children: error }) : null,
+        jsxs("div", { className: "xrbtns", children: [
+          jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setPick(null), children: "Back" }),
+          c.state === "pending" ? jsx("button", { type: "button", className: "xbtn main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null
+        ] })
+      ] })
     ] });
   }
   const loading = data.status === "loading";

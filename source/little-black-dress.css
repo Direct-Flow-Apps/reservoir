@@ -535,8 +535,14 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-top-btn{position:relative;padding:6px;display:grid;place-items:center}
 .sx.sx .lbd-top-badge{position:absolute;right:-4px;top:-3px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--lbd-espresso);font-size:var(--lbd-text-tiny);line-height:18px;text-align:center}
 .sx.sx .lbd-top-badge.upd{right:4px;top:4px;min-width:0;width:9px;height:9px;padding:0;border-radius:50%;background:var(--lbd-accent-updates);animation:var(--lbd-blink)}
-/* The alert line under the Updates icon: the same line as the menu bar alert lines (4px, rounded), in the Updates accent, blinking in step with the dot. */
-.sx.sx .lbd-top-alert{position:absolute;left:6px;right:6px;top:calc(100% + 6px);height:4px;border-radius:2px;background:var(--lbd-accent-updates);animation:var(--lbd-blink);pointer-events:none}
+/* The alert lines under the top bar: a separate layer under the bar, the same as the menu bar alert lines (4px, rounded, 6px below the bar), so nothing inside the bar carries them and no height moves. One cell sits under each icon on the right of the bar. Updates waiting: Amethyst line blinking in step with the dot. Notifications waiting: the dashboard accent line. */
+.sx.sx .lbd-top-alerts{position:absolute;right:2.6%;top:100%;margin-top:6px;display:flex;gap:14px;pointer-events:none}
+.sx.sx .lbd-top-alerts>div{flex:none;width:35px;padding:0 6px;box-sizing:border-box}
+.sx.sx .lbd-top-alerts>div.av{width:38px}
+.sx.sx .lbd-top-alerts span{display:block;height:4px;border-radius:2px}
+.sx.sx .lbd-top-alerts span.upd{background:var(--lbd-accent-updates)}
+.sx.sx .lbd-top-alerts span.bell{background:var(--accent)}
+.sx.sx .lbd-top-alerts span.blink{animation:var(--lbd-blink)}
 .sx.sx .lbd-top-avatar{width:38px;height:38px;flex:none;border-radius:0;display:grid;place-items:center;padding:0}
 .sx.sx .lbd-top-shield{position:fixed;inset:0;z-index:20}
 .sx.sx .lbd-top-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;padding:6px;border-radius:12px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);box-shadow:var(--lbd-top-shadow)}
@@ -560,6 +566,9 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-top-brand{display:none}
 .sx.sx .lbd-top-search{flex:1 1 auto;width:auto;min-width:0}
 .sx.sx .lbd-top-avatar{width:34px;height:34px}
+.sx.sx .lbd-top-alerts{right:10px;gap:10px}
+.sx.sx .lbd-top-alerts>div.av{width:34px}
+.sx.sx .lbd-top-alerts>div.more{display:none}
 .sx.sx .lbd-top-more{display:none}
 .sx.sx .lbd-top-panel{max-width:calc(100vw - 24px)}
 }

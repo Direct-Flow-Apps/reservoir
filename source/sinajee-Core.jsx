@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v4
+// sinajee-Core-2026.12.21-v5
+// log sinajee-Core-2026.12.21-v5: Top bar alert lines under the bar, Today's Focus ring shows Completed Today
 // log sinajee-Core-2026.12.21-v4: Statuses list and colours in the core, Team Timesheets list
 // log sinajee-Core-2026.12.21-v3: Alert line under the Updates icon in the top bar
 // log sinajee-Core-2026.12.21-v2: Today's Focus counts hold still, ring is Completed Today out of Due Today
@@ -8116,7 +8117,7 @@ export function LbdTodaysFocus({ tl }) {
   return jsxs("section", { className: "tasks surface lbd-blank-card", "aria-label": "Today's Focus", children: [
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
-        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fDoneToday.length} of ${dueTotal} due today completed`, children: jsx("div", { children: jsx("strong", { children: dueTotal }) }) }),
+        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fDoneToday.length} of ${dueTotal} due today completed`, children: jsx("div", { children: jsx("strong", { children: fDoneToday.length }) }) }),
         jsx("div", { className: "task-list", children: [["all", wsTotal, "Workspace Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
       ] })
     ] });
@@ -8901,10 +8902,16 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
     jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
     jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
-      LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates", onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: [icon("updates"), updWaiting ? jsx("span", { className: "lbd-top-badge upd", role: "status", "aria-label": "Update waiting" }) : null, updWaiting ? jsx("span", { className: "lbd-top-alert", "aria-hidden": "true" }) : null] }) : null,
+      LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates", onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: [icon("updates"), updWaiting ? jsx("span", { className: "lbd-top-badge upd", role: "status", "aria-label": "Update waiting" }) : null] }) : null,
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
       jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
       ACCESS.developer ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
+    ] }),
+    jsxs("div", { className: "lbd-top-alerts", "aria-hidden": "true", children: [
+      LBD_DASH[dashKey] ? jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u") : null,
+      jsx("div", { className: "btn", children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b"),
+      jsx("div", { className: "av" }, "a"),
+      ACCESS.developer ? jsx("div", { className: "btn more" }, "m") : null
     ] }),
     more ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "lbd-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
   ] });

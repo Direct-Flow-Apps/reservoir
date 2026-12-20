@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v5",
+   "at": "2026-12-21T08:54",
+   "line": "Timesheet detail actions in the body card"
+  },
+  {
    "v": "2026.12.21 v4",
    "at": "2026-12-21T08:41",
    "line": "Statuses list and colours in the core"
