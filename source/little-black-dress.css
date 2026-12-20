@@ -644,7 +644,8 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
 .sx .lbd-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:var(--lbd-row-pad) 0;text-align:left;font-size:var(--lbd-row-main-font);color:var(--ink);background:none;border:0}
 button.lbd-row{cursor:pointer}
-.sx .lbd-rows>:is(.lbd-row,.lbd-item):not(:first-child){border-top:1px solid var(--lbd-row-divider)}
+/* Every row ends with a divider line, so each row has a line above it (the row before) and below it, except the first row of a list, which has no top line. */
+.sx .lbd-rows>:is(.lbd-row,.lbd-item){border-bottom:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body{padding:0 0 0 8px}
 .sx .lbd-row-text{display:grid;flex:1;min-width:0}

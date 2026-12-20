@@ -361,9 +361,19 @@
   ]
  },
  "culture": {
-  "hash": "048749a84d15baeb2041326c94377fb4f5beda565b1fd4cc7d986af5383dde80",
-  "file": "WorkplaceCulture-2026.12.21-v1.js",
+  "hash": "92448db7248f1b697948e270fc263adbccbbf305d25f6087d6f01cd3429d2996",
+  "file": "WorkplaceCulture-2026.12.21-v3.js",
   "history": [
+   {
+    "v": "2026.12.21 v3",
+    "at": "2026-12-21T09:50",
+    "line": "Leave: Decline Delete Approve buttons, Upcoming Leave and History in one card"
+   },
+   {
+    "v": "2026.12.21 v2",
+    "at": "2026-12-21T09:46",
+    "line": "Leave tile badge in Workplace Culture"
+   },
    {
     "v": "2026.12.21 v1",
     "at": "2026-12-21T08:05",

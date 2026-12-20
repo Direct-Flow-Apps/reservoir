@@ -9697,6 +9697,10 @@ async function leaveRoutes(request, env, user, url) {
         await notify(env, { to: row.email, kind: "leavedecline", title: "Leave Request Declined", body: why || "Open Reservoir to read why.", link: "leave", data: { leaveId: row.id }, by: user.name || "Reservoir" });
         return reply(env, 200, { ok: true });
       }
+      if (b.decision === "delete") {
+        await env.DB.prepare("DELETE FROM xero_leave WHERE id = ? OR (split_of = ? AND status = 'pending')").bind(row.id, row.id).run();
+        return reply(env, 200, { ok: true });
+      }
       if (b.decision !== "approve") return reply(env, 400, { error: "bad decision" });
       let live = row;
       const want = leaveTypeOf(b.type);

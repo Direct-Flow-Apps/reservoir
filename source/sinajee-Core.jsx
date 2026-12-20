@@ -1,4 +1,6 @@
-// sinajee-Core-2026.12.21-v6
+// sinajee-Core-2026.12.21-v8
+// log sinajee-Core-2026.12.21-v8: Leave: Decline Delete Approve buttons, Upcoming Leave and History in one card
+// log sinajee-Core-2026.12.21-v7: Leave tile badge in Workplace Culture
 // log sinajee-Core-2026.12.21-v6: Submitted status in bumblebee, three subheader groups on Team Timesheets
 // log sinajee-Core-2026.12.21-v5: Top bar alert lines under the bar, Today's Focus ring shows Completed Today
 // log sinajee-Core-2026.12.21-v4: Statuses list and colours in the core, Team Timesheets list
@@ -2239,6 +2241,7 @@ export var leaveApi = {
     const x = leaveSim.items.find((y) => y.id === leaveId);
     if (!x) return Promise.reject(new Error("not found"));
     if (path === "decide") {
+      if (action === "delete") { leaveSim.items = leaveSim.items.filter((y) => y.id !== leaveId); return Promise.resolve({ ok: true }); }
       x.status = action === "approve" ? "approved" : "declined";
       x.declineNote = action === "approve" ? "" : String(note || "");
       if (action !== "approve") RSV.noticeSim.list.unshift({ id: `ld${Date.now()}`, kind: "leavedecline", title: "Leave Request Declined", body: String(note || ""), createdAt: new Date().toISOString(), todo: false, read: false, link: "leave", data: { leaveId } });
@@ -8950,6 +8953,9 @@ export function lbdTileBadges(requests, payDue) {
     [CID.finance]: {
       financereceipts: R.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length,
       payroll: payDue ? 1 : 0
+    },
+    [CID.culture]: {
+      leave: R.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit")).length
     }
   };
 }
@@ -10396,7 +10402,7 @@ function ReservoirTeam({ auth }) {
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
   LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay)) : {};
-  DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]) } : {};
+  DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = ACCESS.senior ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
   DEPT_ALERT[CID.biz] = DEPT_ALERT[CID.business];
   DEPT_SINCE[CID.biz] = DEPT_SINCE[CID.business];
@@ -10435,7 +10441,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     } });
   } else if (screen === CID.culture && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.biz && ACCESS.business) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "business", exportName: "BusinessDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && ACCESS.developer) {

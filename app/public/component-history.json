@@ -358,6 +358,16 @@
  ],
  "culture": [
   {
+   "v": "2026.12.21 v3",
+   "at": "2026-12-21T09:50",
+   "line": "Leave: Decline Delete Approve buttons, Upcoming Leave and History in one card"
+  },
+  {
+   "v": "2026.12.21 v2",
+   "at": "2026-12-21T09:46",
+   "line": "Leave tile badge in Workplace Culture"
+  },
+  {
    "v": "2026.12.21 v1",
    "at": "2026-12-21T08:05",
    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
