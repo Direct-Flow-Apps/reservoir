@@ -273,6 +273,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.20 v6",
+   "at": "2026-12-20T22:59",
+   "line": "Workplace Culture, Dashboard Template: Quick Links tile next to Updates is now Links"
+  },
+  {
    "v": "2026.12.20 v5",
    "at": "2026-12-20T22:49",
    "line": "Workplace Culture: Handbook and Policies list is read when the dashboard opens"
@@ -364,6 +369,11 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.20 v4",
+   "at": "2026-12-20T22:59",
+   "line": "Workplace Culture, Dashboard Template: Quick Links tile next to Updates is now Links"
+  },
   {
    "v": "2026.12.20 v3",
    "at": "2026-12-20T19:25",

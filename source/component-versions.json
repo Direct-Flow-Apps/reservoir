@@ -276,9 +276,14 @@
   ]
  },
  "culture": {
-  "hash": "c5f1d7994957f8fe2afa118a6c584c7fc3e49b557d37cd384c9224de015718df",
-  "file": "WorkplaceCulture-2026.12.20-v5.js",
+  "hash": "4c020c96b296c31ae834e40c973d12f35b3545897bf6de97d34bdbd94524090a",
+  "file": "WorkplaceCulture-2026.12.20-v6.js",
   "history": [
+   {
+    "v": "2026.12.20 v6",
+    "at": "2026-12-20T22:59",
+    "line": "Workplace Culture, Dashboard Template: Quick Links tile next to Updates is now Links"
+   },
    {
     "v": "2026.12.20 v5",
     "at": "2026-12-20T22:49",
@@ -372,9 +377,14 @@
   ]
  },
  "template": {
-  "hash": "b7a80cbca6b4cd2a1d86109bdbb25c6af58ef2f055fcb3a01233cea53c3a4597",
-  "file": "DashboardTemplate-2026.12.20-v3.js",
+  "hash": "9143f7a2e311888cb33412440cbdcf48a532738c48a10693a4cffbfb49711849",
+  "file": "DashboardTemplate-2026.12.20-v4.js",
   "history": [
+   {
+    "v": "2026.12.20 v4",
+    "at": "2026-12-20T22:59",
+    "line": "Workplace Culture, Dashboard Template: Quick Links tile next to Updates is now Links"
+   },
    {
     "v": "2026.12.20 v3",
     "at": "2026-12-20T19:25",
