@@ -1,6 +1,21 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v4",
+   "at": "2026-12-21T08:41",
+   "line": "Statuses list and colours in the core"
+  },
+  {
+   "v": "2026.12.21 v3",
+   "at": "2026-12-21T08:34",
+   "line": "Team Timesheets subheader sits with the card, not inside the list; subheader rule written into the style sheet"
+  },
+  {
+   "v": "2026.12.21 v2",
+   "at": "2026-12-21T08:31",
+   "line": "Team Timesheets list fills the right column, one line per person"
+  },
+  {
    "v": "2026.12.21 v1",
    "at": "2026-12-21T08:05",
    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"

@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.20-v1
+// sinajee-PersonalHome-2026.12.21-v1
+// log sinajee-PersonalHome-2026.12.21-v1: Statuses list and colours in the core, Team Timesheets list
 // log sinajee-PersonalHome-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-PersonalHome-2026.12.19-v3: Red lines count 24 and 48 hours from the full timestamp
 // log sinajee-PersonalHome-2026.12.19-v2: Processing timestamps now full date and time

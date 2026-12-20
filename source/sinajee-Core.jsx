@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v3
+// sinajee-Core-2026.12.21-v4
+// log sinajee-Core-2026.12.21-v4: Statuses list and colours in the core, Team Timesheets list
 // log sinajee-Core-2026.12.21-v3: Alert line under the Updates icon in the top bar
 // log sinajee-Core-2026.12.21-v2: Today's Focus counts hold still, ring is Completed Today out of Due Today
 // log sinajee-Core-2026.12.21-v1: Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles
@@ -1523,6 +1524,24 @@ export function fmtMoney(n, whole) {
 }
 
 var CHIP = { width: 100, height: 24 };
+
+// STATUSES
+// The one list of statuses and the colour each one points to, used by the Little Black Dress dashboards.
+// The colours are the named colours in the Little Black Dress style sheet. Add a status here, and nowhere else.
+export var STATUS = {
+  notstarted: { label: "Not Started", colour: "var(--lbd-muted-gray)" },
+  draft: { label: "Draft", colour: "var(--lbd-bluebird)" },
+  submitted: { label: "Submitted", colour: "var(--lbd-chartreuse)" },
+  approved: { label: "Approved", colour: "var(--lbd-chartreuse)" },
+  processed: { label: "Processed", colour: "var(--lbd-dfp-orange)" },
+  rejected: { label: "Rejected", colour: "var(--lbd-critical-red)" }
+};
+export function statusLabel(key) {
+  return (STATUS[key] || STATUS.notstarted).label;
+}
+export function statusColour(key) {
+  return (STATUS[key] || STATUS.notstarted).colour;
+}
 
 var STATUS_CHIP = {
   notstarted: { label: "Not Started", border: C.muted, color: C.muted },

@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LBD_BLANK_QUICK, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { statusLabel, statusColour, nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LBD_BLANK_QUICK, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
 const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
@@ -650,7 +650,7 @@ function useFinanceReceipts() {
 
 
 // Timesheets: the director's weekly view of everyone's timesheets. One card per week for the people to be paid, each name opens that person's submitted timesheet as they see it, with the time and a half and double time figures. A submitted timesheet is approved from here.
-const TS_STATE = { notsubmitted: "Not Started", pending: "Submitted", approved: "Approved", xerodraft: "Draft" };
+const TS_STATE = { notsubmitted: "notstarted", pending: "submitted", approved: "approved", xerodraft: "draft" };
 const TS_RANK = { pending: 0, xerodraft: 1, notsubmitted: 2, approved: 3 };
 
 function useFinanceTimesheets(on) {
@@ -724,7 +724,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
         jsx("div", { className: "xelist lbd-rows", children: [
           ...rows,
           jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-            jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: TS_STATE[c.state] || "Not Started" }), c.auto ? jsx("small", { children: c.auto }) : null, stampText ? jsx("small", { children: stampText }) : null] }),
+            jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: statusLabel(TS_STATE[c.state]) }), c.auto ? jsx("small", { children: c.auto }) : null, stampText ? jsx("small", { children: stampText }) : null] }),
             jsx("span", { className: "lbd-row-note", children: `${xeroHours(total)} hrs` })
           ] }) }, "state")
         ] }),
@@ -739,8 +739,8 @@ function SxTimesheets({ data, busy, error, onApprove }) {
   }
   const loading = data.status === "loading";
   const row = (c, w) => jsx("div", { className: "lbd-item", children: jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${preferredFull(c.name)} timesheet`, onClick: () => setPick({ week: w.week, key: c.email || c.name }), children: [
-    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: preferredFull(c.name) }), jsx("small", { children: TS_STATE[c.state] || "Not Started" })] }),
-    jsx("span", { className: "lbd-row-note", children: c.state === "notsubmitted" && !c.leaveHours ? "Not submitted yet" : `${xeroHours((Number(c.total) || 0) + (Number(c.leaveHours) || 0))} hrs` }),
+    jsx("span", { className: "lbd-row-text", children: jsxs("span", { children: [preferredFull(c.name), c.state === "pending" || c.state === "approved" ? jsx("span", { className: "xthrs", children: `${xeroHours((Number(c.total) || 0) + (Number(c.leaveHours) || 0))} hrs` }) : null] }) }),
+    jsx("span", { className: "lbd-row-note", style: { color: statusColour(TS_STATE[c.state]) }, children: statusLabel(TS_STATE[c.state]) }),
     jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
   ] }) }, c.email || c.name);
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [
@@ -750,9 +750,9 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     error ? jsx("div", { className: "xerr", children: error }) : null,
     ...data.active.map((w) => {
       const sorted = w.cards.slice().sort((a, b) => (TS_RANK[a.state] ?? 4) - (TS_RANK[b.state] ?? 4) || byShown(a, b));
-      return jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": `Week ${rangeOf(w.week)}`, children: [
+      return jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": `Week ${rangeOf(w.week)}`, children: [
         jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(w.week)] }),
-        jsx("div", { className: "xrlist lbd-rows", children: sorted.map((c) => row(c, w)) })
+        jsx("div", { className: "xelist lbd-rows", children: sorted.map((c) => row(c, w)) })
       ] }, w.week);
     })
   ] });

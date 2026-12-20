@@ -1,8 +1,23 @@
 {
  "finance": {
-  "hash": "45e713e30b7cc03997a3fe7146551ca426e50571e83ad04d1ee1e5620c4b05da",
-  "file": "Finance-2026.12.21-v1.js",
+  "hash": "25ed9f3b021762f7aa8369fe2f13ccdf2bd7ff4790b96c87bcd54182efdd224f",
+  "file": "Finance-2026.12.21-v4.js",
   "history": [
+   {
+    "v": "2026.12.21 v4",
+    "at": "2026-12-21T08:41",
+    "line": "Statuses list and colours in the core"
+   },
+   {
+    "v": "2026.12.21 v3",
+    "at": "2026-12-21T08:34",
+    "line": "Team Timesheets subheader sits with the card, not inside the list; subheader rule written into the style sheet"
+   },
+   {
+    "v": "2026.12.21 v2",
+    "at": "2026-12-21T08:31",
+    "line": "Team Timesheets list fills the right column, one line per person"
+   },
    {
     "v": "2026.12.21 v1",
     "at": "2026-12-21T08:05",

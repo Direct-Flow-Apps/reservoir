@@ -615,6 +615,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
    Font 14, icon 16 long side. 12 from the inside top of the card to the top of the subheader,
    10 under it. The icon takes the component's accent.
    Values: --lbd-sub-font, --lbd-sub-icon, --lbd-sub-top, --lbd-sub-under.
+   Rule: the subheader belongs to the card, never to the information body. It is a direct child of the card, above the list, and is never placed inside a list (rows are divided by a line unless they are the first row of their list).
    ------------------------------------------------------------------------------------------------ */
 .sx .xh3{margin:var(--lbd-sub-top) 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:var(--lbd-snowball)}
 .sx .xhi{width:var(--lbd-sub-icon);height:var(--lbd-sub-icon);color:var(--accent)}
@@ -896,6 +897,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xrc>section,.sx:where(.fin) .xrc>section{flex:none}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrch,.sx:where(.fin) .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist,.sx:where(.fin) .xrc .xrch .xelist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xthrs,.sx:where(.fin) .xrc .xthrs{margin-left:10px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 .sx.sx:where(.dt,.cul,.biz) .xerr,.sx:where(.fin) .xerr{font-size:var(--lbd-text-small);color:var(--lbd-critical-red);padding:0 0 8px 8px;line-height:1.3}
 .sx.sx:where(.dt,.cul,.biz) .xerr.ok,.sx:where(.fin) .xerr.ok{color:var(--accent)}
 .sx.sx:where(.dt,.cul,.biz) .xseg,.sx:where(.fin) .xseg{display:flex;gap:2px;height:16px;flex:1}
