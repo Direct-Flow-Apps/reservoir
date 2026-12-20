@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v10
+// sinajee-Core-2026.12.20-v11
+// log sinajee-Core-2026.12.20-v11: Link Test: five more links; G Xero home page, H Xero Central, I Wikipedia, J NAB home page, K Xero sign in from another place
 // log sinajee-Core-2026.12.20-v10: Link Test: four more link styles to find one that opens only the default browser
 // log sinajee-Core-2026.12.20-v9: Link Test: Sandbox screen with two Xero link styles to find which opens the default browser
 // log sinajee-Core-2026.12.20-v8: AroFlo Bills tile: read only count of AroFlo bills by status on the Development screen; Finance Overview: Receivables and Bills To Pay on the second row, Expenses and Supplier Invoices at the bottom
@@ -6887,7 +6888,7 @@ function AroFloTimesheets({ onBack }) {
 }
 
 // AroFlo Bills. Read only. Counts the bills AroFlo holds in each bill status (the In Progress, Pending Approval, Approved and Processed tabs) and asks AroFlo for a few likely Bill Imports routes, so what the API can and cannot see is known. Nothing is written to AroFlo.
-// Link Test. Sandbox only. Six ways of opening the Xero sign in page, to see which one opens the Mac default browser and not a second Reservoir window.
+// Link Test. Sandbox only. Ways of opening links (Xero sign in, other pages, another place on the screen), to see which opens only the Mac default browser and not a second Reservoir window.
 function LinkTest({ onBack }) {
   const XERO = "https://login.xero.com/identity/user/login";
   const rowStyle = { display: "block", padding: "10px 0", color: "inherit", textDecoration: "none" };
@@ -6902,7 +6903,16 @@ function LinkTest({ onBack }) {
         jsx("a", { href: XERO, target: "_blank", rel: "external noopener noreferrer", referrerPolicy: "no-referrer", style: rowStyle, "aria-label": "Link D, plain link kept fully separate", children: "Link D, plain link kept fully separate" }),
         jsx("a", { href: XERO, style: rowStyle, "aria-label": "Link E, plain link with no new tab", children: "Link E, plain link with no new tab" }),
         jsx("a", { href: "x-safari-https://login.xero.com/identity/user/login", style: rowStyle, "aria-label": "Link F, Safari address", children: "Link F, Safari address" })
-      ] })
+      ] }),
+      jsx(SectionDivider, { label: "Pages that are not sign in" }),
+      jsxs(ViewCard, { children: [
+        jsx("a", { href: "https://www.xero.com", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link G, Xero home page", children: "Link G, Xero home page" }),
+        jsx("a", { href: "https://central.xero.com", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link H, Xero Central", children: "Link H, Xero Central" }),
+        jsx("a", { href: "https://en.wikipedia.org", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link I, Wikipedia, no sign in at all", children: "Link I, Wikipedia, no sign in at all" }),
+        jsx("a", { href: "https://www.nab.com.au", target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link J, NAB home page", children: "Link J, NAB home page" })
+      ] }),
+      jsx(SectionDivider, { label: "Xero sign in from another place" }),
+      jsx(ViewCard, { children: jsx("a", { href: XERO, target: "_blank", rel: "noopener noreferrer", style: rowStyle, "aria-label": "Link K, plain new tab link in a different place", children: "Link K, plain new tab link in a different place" }) })
     ] })
   ] });
 }
