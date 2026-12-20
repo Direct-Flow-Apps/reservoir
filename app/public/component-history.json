@@ -419,5 +419,12 @@
    "at": "2026-12-18T16:17",
    "line": "Dashboard Template own file: it comes out of the core and has its own version numbers and deployed file, like Finance and Workplace Culture"
   }
+ ],
+ "business": [
+  {
+   "v": "2026.12.20 v1",
+   "at": "2026-12-20T23:25",
+   "line": "Business dashboard for the Little Black Dress menu, DFP OG Light Blue accent"
+  }
  ]
 }
