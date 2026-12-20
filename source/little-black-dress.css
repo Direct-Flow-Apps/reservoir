@@ -33,6 +33,10 @@
   --lbd-bluebird: #4692E3;
   /* Amethyst: the one purple, the Updates accent */
   --lbd-amethyst: #9B5DE5;
+  /* DFP OG Navy: the navy of the original Direct Flow logo */
+  --lbd-dfp-og-navy: #1F1A50;
+  /* DFP OG Light Blue: the sky blue droplet of the original Direct Flow logo, the Business accent */
+  --lbd-dfp-og-light-blue: #6FCEE4;
 
   /* UNNAMED COLOURS */
   /* Grey steps: dark surfaces (d) and light text and lines (l). One value each, named by step. */
@@ -89,6 +93,7 @@
   --lbd-accent-finance: var(--lbd-chartreuse);
   --lbd-accent-workplace-culture: var(--lbd-bumblebee);
   --lbd-accent-updates: var(--lbd-amethyst);
+  --lbd-accent-business: var(--lbd-dfp-og-light-blue);
 }
 .sx.sx:where(.dt){--accent:var(--lbd-accent-dashboard-template)}
 .sx.sx:where(.fin){--accent:var(--lbd-accent-finance)}
