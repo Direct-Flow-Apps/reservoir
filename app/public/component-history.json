@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v30",
+   "at": "2026-12-20T22:24",
+   "line": "End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core"
+  },
+  {
    "v": "2026.12.20 v29",
    "at": "2026-12-20T21:59",
    "line": "Old Workplace Culture file merged into Business and deleted; Receipt status save moved into Finance; dead receipts card removed"

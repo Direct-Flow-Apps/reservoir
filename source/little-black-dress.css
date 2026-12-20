@@ -200,7 +200,7 @@
 
 /* DEFAULT TEXT: every piece of text in the app is font family Aller in Eggshell, unless a rule gives something its own font or colour.
    --ink and --muted are the names the rules read for text colour; both are Eggshell. */
-.sx{font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);--ink:var(--lbd-eggshell);--muted:var(--lbd-eggshell)}
+.sx{font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);--ink:var(--lbd-eggshell);--muted:var(--lbd-muted-gray)}
 
 /* SCREEN BACKGROUND: the dark glow behind every dashboard screen (greys d9, d5, d1). It fills the whole viewable screen (full height, scrolls inside). A component puts the class lbd-screen-background on its outer wrapper and holds nothing else about the background. */
 .sx.lbd-screen-background{height:100%;overflow-y:auto;box-sizing:border-box;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%)}

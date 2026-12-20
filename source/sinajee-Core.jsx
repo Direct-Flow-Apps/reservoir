@@ -1,4 +1,7 @@
-// sinajee-Core-2026.12.20-v17
+// sinajee-Core-2026.12.20-v20
+// log sinajee-Core-2026.12.20-v20: End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core
+// log sinajee-Core-2026.12.20-v19: Payslip history code moved to Business with its tile
+// log sinajee-Core-2026.12.20-v18: Timesheet approvals code moved to Business with its tile; Muted points at Muted Gray
 // log sinajee-Core-2026.12.20-v17: Old Workplace Culture file merged into Business and deleted; Receipt status save moved into Finance; dead receipts card removed
 // log sinajee-Core-2026.12.20-v16: Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray
 // log sinajee-Core-2026.12.20-v15: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
@@ -2776,6 +2779,31 @@ export function RxDFRow({ label, value, kind, href, tag, note, first, onOpen, on
       jsx("div", { style: { ...DIALOG.text, overflowWrap: "anywhere" }, children: value }, "x")
     ] })
   ] });
+}
+
+// Phone held sideways (short and wide). The core uses it to hide the footer and tilt the screens.
+export function useLandscape() {
+  const q = "(orientation: landscape) and (max-height: 600px)";
+  const get = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    if (!window.matchMedia) return void 0;
+    const m = window.matchMedia(q);
+    const h = () => setOn(m.matches);
+    if (m.addEventListener) m.addEventListener("change", h);
+    else m.addListener(h);
+    h();
+    return () => {
+      if (m.removeEventListener) m.removeEventListener("change", h);
+      else m.removeListener(h);
+    };
+  }, []);
+  return on;
+}
+
+// Empty page frame shown while Profile, Contract and Wage Details load.
+export function LoadFrame({ onBack, headline }) {
+  return jsx(RxDPage, { onBack, headline, children: [] });
 }
 
 export function RxDFSplit({ cells, cols, first, ruleCol }) {
@@ -6085,6 +6113,7 @@ export var PEOPLE_FINANCE_TILES = [
 
 export var BUSINESS_TIME_TILES = [
   { id: "teamtimesheets", label: "Timesheets", Icon: BsClockHistory },
+  { id: "payslips", label: "Payslips", Icon: BsFileText },
   { id: "leaverequests", label: "Leave", Icon: (p) => jsx(LeaveDuo, { ...p, accentColor: p.color }) }
 ];
 
@@ -9185,7 +9214,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, ProfileMessage, useLandscape, PF } = RSV;
+  const { deptAlerts, deptOldest, TeamTimesheets, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
@@ -9292,11 +9321,7 @@ function ReservoirTeam({ auth }) {
   const tagWide = useDesktop();
   useEffect(() => { if (!tagWide) return void 0; const tag = () => document.querySelectorAll("button[aria-label]:not([title])").forEach((b) => { if (!b.textContent.trim()) b.title = b.getAttribute("aria-label"); }); tag(); const mo = new MutationObserver(tag); mo.observe(document.body, { childList: true, subtree: true }); return () => mo.disconnect(); }, [tagWide]);
   const [xeroMe, setXeroMe] = useState("loading");
-  const [xeroWhy, setXeroWhy] = useState("");
-  const [xeroReported, setXeroReported] = useState(false);
   const [payStatus, setPayStatus] = useState("loading");
-  const [payWhy, setPayWhy] = useState("");
-  const [payReported, setPayReported] = useState(false);
   const [payRates, setPayRates] = useState(null);
   const [isSalaried, setIsSalaried] = useState(false);
   useEffect(() => {
@@ -9323,8 +9348,6 @@ function ReservoirTeam({ auth }) {
   useEffect(() => {
     if (screen !== "paydetails" && screen !== "handbook" && screen !== "wages" && screen !== "myfile") {
       setPayStatus("loading");
-      setPayWhy("");
-      setPayReported(false);
       return void 0;
     }
     let alive = true;
@@ -9345,12 +9368,10 @@ function ReservoirTeam({ auth }) {
           setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", leaveLoading: data.leaveLoading === true, leaveLoadingRate: data.leaveLoadingRate > 0 ? data.leaveLoadingRate : null, superSacrifice: data.superSacrifice > 0 ? data.superSacrifice : null, superMemberships: data.superMemberships || [] });
           setPayStatus("ok");
         } else {
-          setPayWhy(data.reason || "No matching record");
           setPayStatus("failed");
         }
       } catch (e) {
         if (alive) {
-          setPayWhy(String(e && e.message || e).slice(0, 200));
           setPayStatus("failed");
         }
       }
@@ -9362,8 +9383,6 @@ function ReservoirTeam({ auth }) {
   useEffect(() => {
     if (screen !== "myfile" && screen !== "wages" && screen !== "paydetails") {
       setXeroMe("loading");
-      setXeroWhy("");
-      setXeroReported(false);
       return void 0;
     }
     let alive = true;
@@ -9384,12 +9403,10 @@ function ReservoirTeam({ auth }) {
           apply(data.employee);
           setXeroMe("ok");
         } else {
-          setXeroWhy(data.reason || "No matching record");
           setXeroMe("failed");
         }
       } catch (e) {
         if (alive) {
-          setXeroWhy(String(e && e.message || e).slice(0, 200));
           setXeroMe("failed");
         }
       }
@@ -10411,7 +10428,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "teamprofile" && ACCESS.developer) {
     view = jsx(ChangesInbox, { sections: PROFILE_CHANGE_SECTIONS, title: "Profile", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamtimesheets" && ACCESS.developer) {
-    view = jsx(PF.TeamTimesheets, { data: office, busy: officeBusy, error: officeError, onBack: goHome, onApprove: (id) => officeApprove(id) });
+    view = jsx(TeamTimesheets, { data: office, busy: officeBusy, error: officeError, onBack: goHome, onApprove: (id) => officeApprove(id) });
   } else if (screen === "xerostaff" && ACCESS.developer) {
     view = jsx(XeroStaffScreen, { onBack: () => setScreen(CID.development) });
   } else if (screen === "number1300") {
@@ -10786,23 +10803,7 @@ function ReservoirTeam({ auth }) {
       if (!PREVIEW_BYPASS_AUTH) workerApi(`/api/todos/items/${encodeURIComponent(id)}${all ? "?series=1" : ""}`, { method: "DELETE" }).catch((e) => { console.error("Action item delete failed", e); loadTodos(); });
     }, onSaveTodo: saveTodo, onToggle: toggleTodo });
   } else if ((screen === "myfile" || screen === "paydetails") && xeroMe !== "ok") {
-    view = jsx(ProfileMessage, { headline: screen === "myfile" ? "Your\n*Profile*" : "Employment\n*Contract*", title: screen === "paydetails" ? "Employment Contract" : "Profile", what: screen === "paydetails" ? "contract details" : "profile", loading: xeroMe === "loading", reported: xeroReported, onReport: () => {
-      setRequests((list) => [{
-        id: `x${Date.now()}`,
-        kind: "detailschange",
-        type: "Details Change",
-        section: "xeroreport",
-        sectionTitle: "Profile",
-        report: true,
-        fields: [],
-        values: {},
-        text: `Profile could not be loaded. ${xeroWhy || "No reason given"}`,
-        status: "new",
-        by: SIGNED_IN_AS,
-        date: nowStamp()
-      }, ...list]);
-      setXeroReported(true);
-    }, onBack: goHome });
+    view = jsx(LoadFrame, { headline: screen === "myfile" ? "Your\n*Profile*" : "Employment\n*Contract*", onBack: goHome });
   } else if (screen === "myfile") {
     view = jsx(FileScreen, { title: "Profile", ids: ["personal", "bank", "leaveplus", "super", "emergency", "work", "uniform"], details: (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })(), requests, onSubmit: submitDetails, onSaveDirect: async (vals) => {
       if (vals.birthTime !== void 0) {
@@ -10834,23 +10835,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "mydocs") {
     view = jsx(MyDocumentsScreen, { onSubmit: (r) => setRequests((list) => [r, ...list]), onBack: goHome });
   } else if (screen === "wages" && payStatus !== "ok") {
-    view = jsx(ProfileMessage, { title: "Wage Details", what: "pay details", loading: payStatus === "loading", reported: payReported, onReport: () => {
-      setRequests((list) => [{
-        id: `x${Date.now()}`,
-        kind: "detailschange",
-        type: "Details Change",
-        section: "xeroreport",
-        sectionTitle: "Pay details",
-        report: true,
-        fields: [],
-        values: {},
-        text: `Pay details could not be loaded. ${payWhy || "No reason given"}`,
-        status: "new",
-        by: SIGNED_IN_AS,
-        date: nowStamp()
-      }, ...list]);
-      setPayReported(true);
-    }, onBack: goHome });
+    view = jsx(LoadFrame, { headline: "Wage\n*Details*", onBack: goHome });
   } else if (screen === "paydetails") {
     const contractDetails = { ...fileDetails, employmentBasis: payRates && payRates.employmentType ? EMPLOYMENT_BASIS[payRates.employmentType] || properCase(payRates.employmentType) : "", title: fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "" };
     view = jsx(ContractScreen, { onBack: goHome, details: contractDetails, pay: payRates, hasLeave: leaveAvailable });
@@ -10906,20 +10891,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(PayslipList, { onBack: goHome, jobTitle: fileDetails.title || "", onOpen: (id) => {
       setPayslipId(id);
       setScreen("payslip");
-    }, onReport: (text) => setRequests((list) => [{
-      id: `x${Date.now()}`,
-      kind: "detailschange",
-      type: "Details Change",
-      section: "xeroreport",
-      sectionTitle: "Payslips",
-      report: true,
-      fields: [],
-      values: {},
-      text,
-      status: "new",
-      by: SIGNED_IN_AS,
-      date: nowStamp()
-    }, ...list]) });
+    } });
   } else if (screen === "period" && periods[activeKey]) {
     view = jsx(
       PeriodDetail,

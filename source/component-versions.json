@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "705049fd1653cfe7e7cf9d1230911d3cf843578a5bc39fb501b206cd0606af1c",
-  "file": "Finance-2026.12.20-v29.js",
+  "hash": "26bb31ba83d3c440e7642bf414692a0c0e2426ac6298896f762732b75fc507b8",
+  "file": "Finance-2026.12.20-v30.js",
   "history": [
+   {
+    "v": "2026.12.20 v30",
+    "at": "2026-12-20T22:24",
+    "line": "End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core"
+   },
    {
     "v": "2026.12.20 v29",
     "at": "2026-12-20T21:59",

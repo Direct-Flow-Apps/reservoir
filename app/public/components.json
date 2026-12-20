@@ -1,9 +1,11 @@
 {
- "finance": "Finance-2026.12.20-v29.js",
+ "finance": "Finance-2026.12.20-v30.js",
  "culture": "WorkplaceCulture-2026.12.20-v4.js",
- "core": "Reservoir-2026.12.20-v19",
+ "core": "Reservoir-2026.12.20-v22",
  "affects": [
-  "finance"
+  "finance",
+  "business",
+  "staff"
  ],
  "template": "DashboardTemplate-2026.12.20-v3.js"
 }
