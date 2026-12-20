@@ -1,14 +1,9 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, LbdUpdatesTile, lbdUpdReopen, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-// Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
-var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Workplace Culture";
 const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen");
-
-// The name this dashboard keeps its tasks under (the component column of the task table).
-const COMPONENT = "culture";
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -198,10 +193,8 @@ function PolicyLibrary({ kind }) {
 
 function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const title = "Workplace Culture";
-  const tl = useLbdTaskLists(COMPONENT);
   const [profOn, setProfOn] = useState(false);
   const [libKind, setLibKind] = useState("");
-  const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
   const polOn = libKind !== "";
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
@@ -400,13 +393,11 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !updOn : go === "profiles" ? profOn && !updOn : go === "policies" ? libKind === "policy" && !updOn : go === "handbook" ? libKind === "handbook" && !updOn : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setUpdOn(false); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setUpdOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setUpdOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); setUpdOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn : go === "profiles" ? profOn : go === "policies" ? libKind === "policy" : go === "handbook" ? libKind === "handbook" : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), jsx(LbdUpdatesTile, { mkey: "culture", version: COMPONENT_VERSION, on: updOn, onOpen: () => setUpdOn(true) }, "Updates")] })
+    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), jsx(LbdUpdatesTile, {}, "Updates")] })
   ] });
-  const tasks = jsx(LbdTodaysFocus, { tl });
-  const updates = jsx(LbdComponentTasks, { tl });
   const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
     jsx("div", { className: "card-rows", children: SX_RES.map(([l]) => jsxs("button", { type: "button", className: "quick-row", children: [jsx("strong", { children: l }), sxIcon("external")] }, l)) })
@@ -448,12 +439,14 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
-      jsxs("div", { className: "column xf", children: [tasks, updates] }),
+      jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       resources,
-      updOn ? jsx(LbdUpdates, { name: "Workplace Culture", version: COMPONENT_VERSION, mkey: "culture" }) : polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind }) : null,
-      updOn || polOn ? null : profOn ? profHead : rightHead,
-      updOn || polOn ? null : profOn ? profBody : rightBody,
-      updOn || profOn || polOn ? null : help
+      jsx(LbdUpdatesSlot, { children: [
+        polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind }) : null,
+        polOn ? null : profOn ? profHead : rightHead,
+        polOn ? null : profOn ? profBody : rightBody,
+        profOn || polOn ? null : help
+      ] })
     ] }) })] }),
     docDialog
   ] });

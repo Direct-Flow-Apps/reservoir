@@ -249,6 +249,8 @@
   --lbd-ft-on-padding: 7px 2px;               /* one pixel less than the tile padding on each side, to make up for the thicker border */
 }
 .sx .tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ft-on-border-width) solid var(--accent);padding:var(--lbd-ft-on-padding)}
+/* While the Updates screen is open every function tile shows unselected (the core puts lbd-updates-open on the page) */
+body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);padding:var(--lbd-ft-padding)}
 /* Icon: size, colour (the accent) and where it sits (icon above the label, both centred in the tile) */
 :root {
   --lbd-ft-icon: 32px;                        /* icon, long side */

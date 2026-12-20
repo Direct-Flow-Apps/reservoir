@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "c592942803b269026abc018e19a81644a6953244531db532ab37fc305196be64",
-  "file": "Finance-2026.12.20-v23.js",
+  "hash": "fa129578f2ae99cb787af3f65d1ba0a826330a7b79c8b202f884bb62ed0bdf21",
+  "file": "Finance-2026.12.20-v24.js",
   "history": [
+   {
+    "v": "2026.12.20 v24",
+    "at": "2026-12-20T19:25",
+    "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"
+   },
    {
     "v": "2026.12.20 v23",
     "at": "2026-12-20T18:56",
@@ -241,9 +246,14 @@
   ]
  },
  "culture": {
-  "hash": "8fc31d5a093760f71407c36307e9ec45aeffa9881d4a9983f08836ab4d962ca0",
-  "file": "WorkplaceCulture-2026.12.20-v2.js",
+  "hash": "907bc46de4688bccddbdea9448fb809c8cf591759e3f84de03079661be2ae65e",
+  "file": "WorkplaceCulture-2026.12.20-v3.js",
   "history": [
+   {
+    "v": "2026.12.20 v3",
+    "at": "2026-12-20T19:25",
+    "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"
+   },
    {
     "v": "2026.12.20 v2",
     "at": "2026-12-20T18:56",
@@ -322,9 +332,14 @@
   ]
  },
  "template": {
-  "hash": "1ef6b8c777e16af6633fe06ef6cbde98f7ee842a67b4ad904b4c7c6f6006abef",
-  "file": "DashboardTemplate-2026.12.20-v2.js",
+  "hash": "b7a80cbca6b4cd2a1d86109bdbb25c6af58ef2f055fcb3a01233cea53c3a4597",
+  "file": "DashboardTemplate-2026.12.20-v3.js",
   "history": [
+   {
+    "v": "2026.12.20 v3",
+    "at": "2026-12-20T19:25",
+    "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"
+   },
    {
     "v": "2026.12.20 v2",
     "at": "2026-12-20T18:56",

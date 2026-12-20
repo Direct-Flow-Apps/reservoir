@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v13
+// sinajee-Core-2026.12.20-v14
+// log sinajee-Core-2026.12.20-v14: Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core
 // log sinajee-Core-2026.12.20-v13: Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates
 // log sinajee-Core-2026.12.20-v12: Link Test: six more links; L ATO Government Easy Pay, M JJs Waste, N Leave Plus, O VicRoads, P WEX Motor Pass, Q WorkSafe Victoria
 // log sinajee-Core-2026.12.20-v11: Link Test: five more links; G Xero home page, H Xero Central, I Wikipedia, J NAB home page, K Xero sign in from another place
@@ -3787,6 +3788,8 @@ function IconLibraryScreen({ onBack }) {
 
 // A component built to its own JS file (Finance, and the others to come). It is fetched the first time its menu item is opened: the manifest (never cached) names the current file, the file registers its screen in RSV, and this draws it. The core holds no copy of the component.
 var componentLoads = {};
+// The dashboard a click in feature (Updates, Tasks) is plugged into: the component key the core loaded it under (finance, culture, template). The core provides it, so a dashboard never says which one it is.
+var LbdDashCtx = createContext("");
 // The file name each component was actually loaded from (set when its script is added), shown on the Updates panel so it is the real deployed file and not a guess.
 var loadedComponentFiles = {};
 function loadComponentFile(key) {
@@ -3813,7 +3816,7 @@ function LoadedComponent({ name, exportName, props }) {
     return () => { live = false; };
   }, []);
   const C = RSV[exportName];
-  if (C) return jsx(C, props);
+  if (C) return jsx(LbdDashCtx.Provider, { value: name, children: jsx(C, props) });
   return failed ? jsx("div", { children: "This screen did not load. Close the app and open it again." }) : null;
 }
 
@@ -8041,6 +8044,86 @@ export function useLbdTaskLists(component, decorate) {
   return { focus, setFocus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fOpenToday, fDoneToday, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask };
 }
 
+export var expIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// Every date a line falls due between two days, both included.
+export function expenseDates(e, from, to) {
+  const a = parseISO(e.due);
+  if (!a || isNaN(a.getTime())) return [];
+  // An optional End Date stops a line appearing in any week after it. Everything already paid stays in the history.
+  const endD = e.end ? parseISO(e.end) : null;
+  if (endD && !isNaN(endD.getTime()) && endD < to) to = endD;
+  const out = [];
+  const f = e.freq || "monthly";
+  if (f === "once") return a >= from && a <= to ? [expIso(a)] : [];
+  if (f === "weekly" || f === "fortnightly") {
+    const step = f === "weekly" ? 7 : 14;
+    let d = new Date(a);
+    if (d < from) d = addDays(a, Math.ceil(Math.round((from - a) / 864e5) / step) * step);
+    for (; d <= to; d = addDays(d, step)) if (d >= a) out.push(expIso(d));
+    return out;
+  }
+  const stepM = f === "monthly" ? 1 : f === "quarterly" ? 3 : 12;
+  for (let k = 0; k < 400; k++) {
+    const y = a.getFullYear();
+    const m = a.getMonth() + k * stepM;
+    const last = new Date(y, m + 1, 0).getDate();
+    const d = new Date(y, m, Math.min(a.getDate(), last));
+    if (d > to) break;
+    if (d >= from) out.push(expIso(d));
+  }
+  return out;
+}
+
+// Older lines only knew a day of the month. They become monthly lines with a real date.
+export function expenseMigrate(e) {
+  let x = e;
+  if (!(x && x.due && x.freq)) {
+    const day = Math.min(Math.max(Number(x && x.dueDay) || 1, 1), 31);
+    x = { ...x, freq: "monthly", due: `2026-10-${String(day).padStart(2, "0")}` };
+  }
+  // A line with no amount has nothing to be fixed at, so it is a variable line and takes its amount from the Xero bill.
+  if (x.fixed !== false && (x.amount === null || x.amount === void 0 || x.amount === "")) x = { ...x, fixed: false };
+  if (x.details === void 0) {
+    const parts = String(x.name || "").split(" - ");
+    x = parts.length > 1 ? { ...x, name: parts[0].trim(), details: parts.slice(1).join(" - ").trim() } : { ...x, details: "" };
+  }
+  return x;
+}
+
+
+// CLICK IN FEATURE: TASKS. Everything behind the Today's Focus card and the tasks card lives in the core: which dashboard's tasks to load (read from the dashboard the core loaded), both cards, their lists, ticking, the add and edit form, archive and ordering. A dashboard holds one slot, LbdTasks, in its middle column and nothing else; unplugged, the two cards are simply not there.
+export function LbdTasks() {
+  const key = useContext(LbdDashCtx);
+  const label = useLbdFinanceTaskLabels(key === "finance");
+  const tl = useLbdTaskLists((LBD_DASH[key] || { tasks: key }).tasks, label);
+  return jsxs(Fragment, { children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
+}
+// TASKS, FINANCE ONLY (kept apart from the shared task code above): the Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), after its name. The expense lines are read here from the budget, read only, kept fresh every ten seconds and when the window is focused; nothing is saved from here. Returns nothing for any other dashboard.
+function useLbdFinanceTaskLabels(on) {
+  const [st, setSt] = useState(null);
+  useEffect(() => {
+    if (!on || PREVIEW_BYPASS_AUTH || !(ACCESS.tiles || []).includes("expenses")) return void 0;
+    let live = true;
+    const pull = () => {
+      if (!rsvFront()) return;
+      profileApi("/api/budget").then((r) => { const s = r && r.state; if (live && s && Array.isArray(s.expenses) && s.expenses.length) setSt({ expenses: s.expenses.map(expenseMigrate), amounts: s.amounts && typeof s.amounts === "object" ? s.amounts : {} }); }).catch(() => {});
+    };
+    pull();
+    const timer = setInterval(pull, 10000);
+    window.addEventListener("focus", pull);
+    return () => { live = false; clearInterval(timer); window.removeEventListener("focus", pull); };
+  }, [on]);
+  if (!on || !st) return void 0;
+  return (list) => list.map((t) => {
+    if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
+    const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
+    let tot = 0;
+    st.expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (st.amounts[key] != null ? st.amounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
+    return { ...t, label: `Expense Transfer $${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
+  });
+}
+
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
 export function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, fOpen, fOpenToday, fDoneToday } = tl;
@@ -8927,10 +9010,44 @@ export function lbdUpdReopen() {
     return t > 0 && Date.now() - t < 60000;
   } catch (e) { return false; }
 }
-// The Updates quick link tile, built once here and placed last in the quick link row of every dashboard: the label, the icon from the icon library, the Updates accent (set by the .tile.updates rule in the Little Black Dress), the badge when this component has an update waiting, and the click. A dashboard only places it and says whether its Updates screen is open (on) and what opening it does (onOpen).
-export function LbdUpdatesTile({ mkey, version, on, onOpen }) {
-  const waiting = useLbdUpdateWaiting(mkey, version);
-  return jsxs("button", { type: "button", className: on ? "tile on updates" : "tile updates", onClick: onOpen, children: [waiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, jsx(iconLibrary("updates"), { className: "sx-icon" }), jsx("span", { children: "Updates" })] });
+// CLICK IN FEATURE: UPDATES. Everything behind the Updates quick link tile lives here and nowhere else: whether the Updates screen is open, the tile and its badge, the click, the screen that takes over the right column, and the name, version and key of the dashboard it is in (read from the dashboard the core loaded). A dashboard holds two empty slots and nothing else: the tile slot in its quick link row (LbdUpdatesTile) and the right column slot (LbdUpdatesSlot). Unplug either and the dashboard simply has no Updates.
+var lbdUpdOpen = false;
+var lbdUpdSubs = new Set();
+function lbdUpdSet(v) {
+  if (lbdUpdOpen === v) return;
+  lbdUpdOpen = v;
+  lbdUpdSubs.forEach((f) => f(v));
+}
+function useLbdUpdatesOpen() {
+  const [o, setO] = useState(() => { if (lbdUpdReopen()) lbdUpdOpen = true; return lbdUpdOpen; });
+  useEffect(() => { lbdUpdSubs.add(setO); setO(lbdUpdOpen); return () => { lbdUpdSubs.delete(setO); }; }, []);
+  return o;
+}
+// What each dashboard is called on the Updates screen, and the name its tasks are kept under. The only dashboard specific lines in the click in features; the file version is read from the file the core loaded.
+var LBD_DASH = { finance: { name: "Finance", tasks: "finance" }, culture: { name: "Workplace Culture", tasks: "culture" }, template: { name: "Dashboard Template", tasks: "Dashboard Template" } };
+function lbdDashVersion(key) {
+  const d = LBD_DASH[key] || { name: String(key) };
+  const m = /-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(loadedComponentFiles[key] || "");
+  return m ? `${d.name} ${m[1]}.${m[2]}.${m[3]} v${m[4]}` : d.name;
+}
+// The tile slot: the label, the icon, the Updates accent, the waiting badge and the click, all from here.
+export function LbdUpdatesTile() {
+  const key = useContext(LbdDashCtx);
+  const open = useLbdUpdatesOpen();
+  const waiting = useLbdUpdateWaiting(key, lbdDashVersion(key));
+  return jsxs("button", { type: "button", className: open ? "tile on updates" : "tile updates", onClick: () => lbdUpdSet(true), children: [waiting ? jsx("span", { className: "count upd", role: "status", "aria-label": "Update waiting" }) : null, jsx(iconLibrary("updates"), { className: "sx-icon" }), jsx("span", { children: "Updates" })] });
+}
+// The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).
+export function LbdUpdatesSlot({ children }) {
+  const key = useContext(LbdDashCtx);
+  const open = useLbdUpdatesOpen();
+  useEffect(() => {
+    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t && !t.classList.contains("updates")) lbdUpdSet(false); };
+    document.addEventListener("click", away, true);
+    return () => { document.removeEventListener("click", away, true); lbdUpdSet(false); };
+  }, []);
+  useEffect(() => { document.body.classList.toggle("lbd-updates-open", open); return () => document.body.classList.remove("lbd-updates-open"); }, [open]);
+  return open ? jsx(LbdUpdates, { name: (LBD_DASH[key] || { name: String(key) }).name, version: lbdDashVersion(key), mkey: key }) : (Array.isArray(children) ? jsxs : jsx)(Fragment, { children });
 }
 export function LbdUpdates({ name, version, mkey }) {
   const upd = useLbdUpdateState(mkey, version);

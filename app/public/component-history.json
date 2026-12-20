@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v24",
+   "at": "2026-12-20T19:25",
+   "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"
+  },
+  {
    "v": "2026.12.20 v23",
    "at": "2026-12-20T18:56",
    "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
@@ -238,6 +243,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.20 v3",
+   "at": "2026-12-20T19:25",
+   "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"
+  },
+  {
    "v": "2026.12.20 v2",
    "at": "2026-12-20T18:56",
    "line": "Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates"
@@ -314,6 +324,11 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.20 v3",
+   "at": "2026-12-20T19:25",
+   "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"
+  },
   {
    "v": "2026.12.20 v2",
    "at": "2026-12-20T18:56",

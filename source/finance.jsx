@@ -4,10 +4,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, useLbdTaskLists, LbdTodaysFocus, LbdComponentTasks, LbdMenuBar, LbdTopBar, LbdUpdates, LbdUpdatesTile, lbdUpdReopen, lbdPayDue, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
-
-// Shown on the Updates panel. The build writes the file's date and version into it, so it changes only when this file is deployed.
-var COMPONENT_VERSION = typeof __COMPONENT_VERSION__ !== "undefined" ? __COMPONENT_VERSION__ : "Finance";
+import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, expIso, expenseDates, expenseMigrate, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
 const I_Banknote = iconLibrary("CircleDollarSign"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
@@ -20,37 +17,6 @@ const PAYFIN_TILES = [["expenses", "Expenses", I_Wallet, "Weekly"], ["financerec
 
 // Expense weeks and dates. Weeks run Tuesday to the following Monday, because the transfer is made on a Monday morning.
 var EXPENSE_WEEKS_FROM = "2026-10-20";
-
-var expIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-// Every date a line falls due between two days, both included.
-function expenseDates(e, from, to) {
-  const a = parseISO(e.due);
-  if (!a || isNaN(a.getTime())) return [];
-  // An optional End Date stops a line appearing in any week after it. Everything already paid stays in the history.
-  const endD = e.end ? parseISO(e.end) : null;
-  if (endD && !isNaN(endD.getTime()) && endD < to) to = endD;
-  const out = [];
-  const f = e.freq || "monthly";
-  if (f === "once") return a >= from && a <= to ? [expIso(a)] : [];
-  if (f === "weekly" || f === "fortnightly") {
-    const step = f === "weekly" ? 7 : 14;
-    let d = new Date(a);
-    if (d < from) d = addDays(a, Math.ceil(Math.round((from - a) / 864e5) / step) * step);
-    for (; d <= to; d = addDays(d, step)) if (d >= a) out.push(expIso(d));
-    return out;
-  }
-  const stepM = f === "monthly" ? 1 : f === "quarterly" ? 3 : 12;
-  for (let k = 0; k < 400; k++) {
-    const y = a.getFullYear();
-    const m = a.getMonth() + k * stepM;
-    const last = new Date(y, m + 1, 0).getDate();
-    const d = new Date(y, m, Math.min(a.getDate(), last));
-    if (d > to) break;
-    if (d >= from) out.push(expIso(d));
-  }
-  return out;
-}
 
 // Weeks run Tuesday to the following Monday, because the transfer is made on a Monday morning.
 function expenseWeeks(today) {
@@ -383,22 +349,6 @@ var EXPENSES_SEED = [
   { id: "x24", name: "Toyota Finance - Hilux 1XK2VN", amount: 730.55, dueDay: 28 }
 ];
 
-// Older lines only knew a day of the month. They become monthly lines with a real date.
-function expenseMigrate(e) {
-  let x = e;
-  if (!(x && x.due && x.freq)) {
-    const day = Math.min(Math.max(Number(x && x.dueDay) || 1, 1), 31);
-    x = { ...x, freq: "monthly", due: `2026-10-${String(day).padStart(2, "0")}` };
-  }
-  // A line with no amount has nothing to be fixed at, so it is a variable line and takes its amount from the Xero bill.
-  if (x.fixed !== false && (x.amount === null || x.amount === void 0 || x.amount === "")) x = { ...x, fixed: false };
-  if (x.details === void 0) {
-    const parts = String(x.name || "").split(" - ");
-    x = parts.length > 1 ? { ...x, name: parts[0].trim(), details: parts.slice(1).join(" - ").trim() } : { ...x, details: "" };
-  }
-  return x;
-}
-
 // Expenses (the DFP weekly budget): loaded, saved and kept in step with other devices here, not in the core.
 function useFinanceExpenses(active) {
   const [expenses, setExpenses] = useState(() => EXPENSES_SEED.map(expenseMigrate));
@@ -546,14 +496,6 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const [expOn, setExpOn] = useState(false);
   const expensesApi = useFinanceExpenses(expOn);
   const receiptsApi = useFinanceReceipts();
-  // The Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), after its name.
-  const labelTasks = (list) => list.map((t) => {
-    if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
-    const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
-    let tot = 0;
-    expensesApi.expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (expensesApi.amounts[key] != null ? expensesApi.amounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
-    return { ...t, label: `Expense Transfer $${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
-  });
   const [fin, setFin] = useState(null);
   useEffect(() => {
     let live = true;
@@ -563,7 +505,6 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     return () => { live = false; clearInterval(t); };
   }, []);
   const [payOn, setPayOn] = useState(false);
-  const [updOn, setUpdOn] = useState(() => lbdUpdReopen());
   const [rcpOn, setRcpOn] = useState(false);
   const [pay, setPay] = useState(null);
   useEffect(() => {
@@ -579,21 +520,18 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     setPay((p) => ({ ...p, rows: p.rows.map((x) => x.id === r.id ? { ...x, done } : x) }));
     profileApi("/api/support/payroll", { method: "POST", body: JSON.stringify({ run: pay.run.id, id: r.id, done }) }).catch(() => setPay((p) => ({ ...p, rows: p.rows.map((x) => x.id === r.id ? { ...x, done: !done } : x) })));
   };
-  const tl = useLbdTaskLists("finance", labelTasks);
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.finance });
   const heading = (label, icon2) => jsxs("div", { className: "heading-label", children: [icon2, jsx("h2", { children: label })] });
 
   const blankTile = (i) => jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${i}`);
-  const tileOn = (v) => updOn ? false : v === "payroll" ? payOn : v === "expenses" && expensesApi ? expOn : v === "financereceipts" && receiptsApi ? rcpOn : v === "home" ? !payOn && !expOn && !rcpOn && !updOn : updOn ? false : false;
-  const tileGo = (v) => (setUpdOn(false), v === "payroll" ? (setExpOn(false), setRcpOn(false), setPayOn(true)) : v === "expenses" && expensesApi ? (setPayOn(false), setRcpOn(false), setExpOn(true)) : v === "financereceipts" && receiptsApi ? (setPayOn(false), setExpOn(false), setRcpOn(true)) : (setPayOn(false), setExpOn(false), setRcpOn(false)));
+  const tileOn = (v) => v === "payroll" ? payOn : v === "expenses" && expensesApi ? expOn : v === "financereceipts" && receiptsApi ? rcpOn : v === "home" ? !payOn && !expOn && !rcpOn : false;
+  const tileGo = (v) => (v === "payroll" ? (setExpOn(false), setRcpOn(false), setPayOn(true)) : v === "expenses" && expensesApi ? (setPayOn(false), setRcpOn(false), setExpOn(true)) : v === "financereceipts" && receiptsApi ? (setPayOn(false), setExpOn(false), setRcpOn(true)) : (setPayOn(false), setExpOn(false), setRcpOn(false)));
   const tileEl = ([label, Icon, n, sub, v]) => jsxs("button", { type: "button", className: tileOn(v) ? "tile on" : "tile", onClick: v === "financeeom" ? void 0 : () => tileGo(v), "aria-label": v === "home" ? "Dashboard Home" : `${label}, ${n} ${sub}`, "aria-current": tileOn(v) ? "page" : void 0, children: [n > 0 ? jsx("span", { className: "count", children: n }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label);
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: "Finance" }) })] });
-  const tasks = jsx(LbdTodaysFocus, { tl });
-  const updates = jsx(LbdComponentTasks, { tl });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url]) => url ? jsxs("button", { type: "button", className: "tile", "aria-label": `${l}, opens in a new tab`, onClick: () => window.open(url, "_blank", "noopener,noreferrer"), children: [sxIcon(g, "sx-icon finance-logo"), jsx("span", { children: sxIcon(g + "Word", "finance-wordmark " + l.toLowerCase()) })] }, l) : jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), jsx(LbdUpdatesTile, { mkey: "finance", version: COMPONENT_VERSION, on: updOn, onOpen: () => setUpdOn(true) }, "Updates")] })
+    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url]) => url ? jsxs("button", { type: "button", className: "tile", "aria-label": `${l}, opens in a new tab`, onClick: () => window.open(url, "_blank", "noopener,noreferrer"), children: [sxIcon(g, "sx-icon finance-logo"), jsx("span", { children: sxIcon(g + "Word", "finance-wordmark " + l.toLowerCase()) })] }, l) : jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), jsx(LbdUpdatesTile, {}, "Updates")] })
   ] });
   const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
@@ -672,9 +610,9 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
       jsxs("div", { className: "desktop-main", children: [
         jsx(LbdMenuBar, { nav, self: CID.finance }),
         jsxs("div", { className: "column", children: [dashboardHeaderBar, jsx("section", { className: "shortcuts", "aria-label": "Finance", children: [["home", "Dashboard", I_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), PAYROLL_TILE, null, ...PAYFIN_TILES.slice(2)].map((t, i) => t ? tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]]) : blankTile(i)) }), quick] }),
-        jsxs("div", { className: "column xf", children: [tasks, updates] }),
+        jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
         resources,
-        updOn ? jsx(LbdUpdates, { name: "Finance", version: COMPONENT_VERSION, mkey: "finance" }) : payOn ? payCard : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : finStats
+        jsx(LbdUpdatesSlot, { children: payOn ? payCard : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : finStats })
       ] })
     ] })] })
   ] });
