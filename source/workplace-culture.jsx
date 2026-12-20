@@ -400,7 +400,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
     ["Offboarding", [pcard("offboarding", iconLibrary("UserMinus"), "Offboarding Checklist", [])]]];
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
-  const dashboardHeaderCard = jsxs("section", { className: "dashboard-header-card surface lbd-blank-card", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
+  const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !updOn : go === "profiles" ? profOn && !updOn : go === "policies" ? libKind === "policy" && !updOn : go === "handbook" ? libKind === "handbook" && !updOn : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setUpdOn(false); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setUpdOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setUpdOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); setUpdOn(false); } : void 0, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
@@ -448,7 +448,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi }) {
   return jsxs("div", { className: "sx cul lbd-screen-background", children: [
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
-      jsxs("div", { className: "column", children: [dashboardHeaderCard, tiles, quick] }),
+      jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [tasks, updates] }),
       resources,
       updOn ? jsx(LbdUpdates, { name: "Workplace Culture", version: COMPONENT_VERSION, mkey: "culture" }) : polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind }) : null,

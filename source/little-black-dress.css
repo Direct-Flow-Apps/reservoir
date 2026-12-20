@@ -335,7 +335,7 @@
    once for each dashboard in the Colors section. Nothing in here names a colour of its own.
    ------------------------------------------------------------------------------------------------ */
 :root {
-  --lbd-dh-min-height: 98px;
+  --lbd-dh-height: 100px;
   --lbd-dh-padding: 17px 17px 17px 19px;     /* top right bottom left */
   --lbd-dh-gap: 9px;
   --lbd-dh-text-inset: 15px;                  /* gap between the card edge area and the name */
@@ -356,14 +356,14 @@
   --lbd-dh-padding-phone: 14px;
 }
 .sx h1{font-size:var(--lbd-dashboard-header-font);letter-spacing:var(--lbd-dh-letter-spacing);line-height:var(--lbd-dh-line-height)}
-.sx .dashboard-header-card{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:var(--lbd-dh-gap);min-height:var(--lbd-dh-min-height);padding:var(--lbd-dh-padding)}
-.sx .dashboard-header-card>div{padding-left:var(--lbd-dh-text-inset);border-left:var(--lbd-dh-bar-width) solid transparent}
-.sx .dashboard-header-card p{color:var(--muted);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
-.sx .dashboard-header-card-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:var(--lbd-text-small);white-space:nowrap;padding-top:6px}
-.sx .dashboard-header-card-date .sx-icon{width:17px;height:17px}
+.sx .dashboard-header-bar{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:var(--lbd-dh-gap);height:var(--lbd-dh-height);padding:var(--lbd-dh-padding);background:var(--lbd-blank-card-bg);border:var(--lbd-blank-card-border);border-radius:var(--lbd-blank-card-curve);box-shadow:var(--lbd-blank-card-shadow)}
+.sx .dashboard-header-bar>div{padding-left:var(--lbd-dh-text-inset);border-left:var(--lbd-dh-bar-width) solid transparent}
+.sx .dashboard-header-bar p{color:var(--muted);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
+.sx .dashboard-header-bar-date{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:var(--lbd-text-small);white-space:nowrap;padding-top:6px}
+.sx .dashboard-header-bar-date .sx-icon{width:17px;height:17px}
 .sx .corner-ribbon{position:absolute;right:var(--lbd-dh-swoosh-right);bottom:var(--lbd-dh-swoosh-bottom);left:auto;width:var(--lbd-dh-swoosh-width);height:var(--lbd-dh-swoosh-height);z-index:-1;pointer-events:none}
 .sx .lbd-swoosh{position:absolute;right:var(--lbd-dh-swoosh-right);bottom:var(--lbd-dh-swoosh-bottom);left:auto;width:var(--lbd-dh-swoosh-width);height:var(--lbd-dh-swoosh-height);z-index:-1;pointer-events:none;background:var(--accent);-webkit-mask:var(--lbd-dh-swoosh-mask) 0 0/100% 100% no-repeat;mask:var(--lbd-dh-swoosh-mask) 0 0/100% 100% no-repeat}
-@media (max-width:700px){.sx .dashboard-header-card{min-height:var(--lbd-dh-min-height-phone);flex-wrap:wrap;padding:var(--lbd-dh-padding-phone)}}
+@media (max-width:700px){.sx .dashboard-header-bar{min-height:var(--lbd-dh-min-height-phone);flex-wrap:wrap;padding:var(--lbd-dh-padding-phone)}}
 
 
 /* ------------------------------------------------------------------------------------------------
@@ -614,8 +614,8 @@
    --lbd-main-bottom (15). A card with a main header (the default) also gets --lbd-main-top (15) at the top. A card
    stipulated to open with a subheader gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
-.sx .surface:where(:not(.dashboard-header-card,.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
-.sx .surface:where(:not(.dashboard-header-card,.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
+.sx .surface:where(:not(.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
+.sx .surface:where(:not(.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
 /* ROW (every row in every card): one style. Its height is whatever is inside it plus --lbd-row-pad above and below the largest item,
    so a one line row, a two line row and a row with a tile or checkbox all follow the same rule. First line is row main, every line after it is row detail.
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
@@ -782,7 +782,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .desktop-main>:nth-child(4),.sx:where(.fin) .desktop-main>:nth-child(4){grid-area:3/2}
 .sx.sx:where(.dt,.cul) .desktop-main:not(.xopen)>:nth-child(3),.sx:where(.fin) .desktop-main:not(.xopen)>:nth-child(3){min-height:467px;max-height:467px;overflow:hidden}
 .sx.sx:where(.dt,.cul) .desktop-main>.column,.sx:where(.fin) .desktop-main>.column{grid-template-rows:auto 1fr}
-.sx.sx:where(.dt,.cul) .desktop-main>.column:has(>.dashboard-header-card),.sx:where(.fin) .desktop-main>.column:has(>.dashboard-header-card){grid-template-rows:auto auto auto;align-content:end}
+.sx.sx:where(.dt,.cul) .desktop-main>.column:has(>.dashboard-header-bar),.sx:where(.fin) .desktop-main>.column:has(>.dashboard-header-bar){grid-template-rows:auto auto auto;align-content:end}
 .sx.sx:where(.dt,.cul) .desktop-main>.column>.quick-links,.sx:where(.fin) .desktop-main>.column>.quick-links{height:auto}
 .sx.sx:where(.dt,.cul) .column,.sx:where(.fin) .column{display:grid;gap:15px;min-width:0}
 .sx.sx:where(.dt,.cul) .xtasklist,.sx:where(.fin) .xtasklist{margin-top:0}
@@ -849,7 +849,7 @@ button.lbd-row{cursor:pointer}
 .sx .finance-overview-label svg{width:var(--lbd-marker-size);height:var(--lbd-marker-size);flex:none}
 .sx .finance-overview-value{font-size:var(--lbd-dollar-font);margin-left:auto}
 .sx .finance-overview-label svg.marker-line{width:3px;height:var(--lbd-marker-line-height)}
-.sx .marker-eggshell{color:var(--lbd-eggshell)}
+.sx .finance-overview-label .rank-number{color:var(--lbd-bluebird)}
 .sx .marker-muted-gray{color:var(--lbd-muted-gray)}
 .sx .marker-chartreuse{color:var(--lbd-chartreuse)}
 .sx .marker-dfp-orange{color:var(--lbd-dfp-orange)}
@@ -919,6 +919,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.fin) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
 .sx:where(.dt,.cul,.fin) .desktop-main .lbd-blank-card:not(.xdlgbox){min-height:0;overflow-y:auto;scrollbar-width:thin}
 /* CARD HEADER LOCK: on a dashboard card the header (main header or subheader) never moves. Only the contents under it scroll, inside the card padding, so the locked 15 bottom gap always shows. */
-.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.dashboard-header-card,.lbd-rhead,.xdlgbox,.xtl,.xtedit),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources{display:flex;flex-direction:column;overflow:hidden}
-.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.dashboard-header-card,.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:is(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources>:is(.xh3,.card-heading){flex:none}
-.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.dashboard-header-card,.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:not(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources>:not(.xh3,.card-heading){min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources{display:flex;flex-direction:column;overflow:hidden}
+.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:is(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources>:is(.xh3,.card-heading){flex:none}
+.sx.sx:where(.dt,.cul,.fin) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:not(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin) .desktop-main>.resources>:not(.xh3,.card-heading){min-height:0;overflow-y:auto;scrollbar-width:thin}

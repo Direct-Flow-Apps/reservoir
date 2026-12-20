@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v8",
+   "at": "2026-12-20T12:44",
+   "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
+  },
+  {
    "v": "2026.12.20 v7",
    "at": "2026-12-20T12:25",
    "line": "Supplier Invoices: Total Invoices row then the top four suppliers with their share of the total; Dollar Font: dollar figures reduced to 13px"
@@ -158,6 +163,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.20 v1",
+   "at": "2026-12-20T12:44",
+   "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
+  },
+  {
    "v": "2026.12.19 v4",
    "at": "2026-12-19T14:15",
    "line": "Input Field and Input Field Label sections: new global styles for every field, one grey border that turns the accent colour when clicked, 12px text, 32px high, 10px side padding, 8px corners, and a 10px label with a 3px gap above its field; Old input styles and focus rings removed: every earlier input style is deleted, and the focus rings, the extra border that appeared around a selected field, are gone; Cancel and Confirm: the buttons read the Little Black Dress style, with one corner value of 12px for every action button"
@@ -224,6 +234,11 @@
   }
  ],
  "template": [
+  {
+   "v": "2026.12.20 v1",
+   "at": "2026-12-20T12:44",
+   "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
+  },
   {
    "v": "2026.12.19 v4",
    "at": "2026-12-19T10:34",

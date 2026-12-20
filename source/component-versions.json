@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "5f0476979fcbbaf839bf233540cc145a53086bde23e96a5a27c399992497d5b9",
-  "file": "Finance-2026.12.20-v7.js",
+  "hash": "1fa9033850344cae5db30411c804e234202f6ae2f6b3ba804108a3b1883d0853",
+  "file": "Finance-2026.12.20-v8.js",
   "history": [
+   {
+    "v": "2026.12.20 v8",
+    "at": "2026-12-20T12:44",
+    "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
+   },
    {
     "v": "2026.12.20 v7",
     "at": "2026-12-20T12:25",
@@ -161,9 +166,14 @@
   ]
  },
  "culture": {
-  "hash": "91527ff54a25b82421d2e4e9fbe416c85201179dbacfe6bb2ea83bf9817b8c18",
-  "file": "WorkplaceCulture-2026.12.19-v4.js",
+  "hash": "8418c10db612f41553f70ba44009904ff5163ce48a037b17665e5ae97ec90fc8",
+  "file": "WorkplaceCulture-2026.12.20-v1.js",
   "history": [
+   {
+    "v": "2026.12.20 v1",
+    "at": "2026-12-20T12:44",
+    "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
+   },
    {
     "v": "2026.12.19 v4",
     "at": "2026-12-19T14:15",
@@ -232,9 +242,14 @@
   ]
  },
  "template": {
-  "hash": "a498707d228f35ac7882835a43bbbd6d8a9511dae7f906d4cdf9fb00f0a3d177",
-  "file": "DashboardTemplate-2026.12.19-v4.js",
+  "hash": "6b50a8183ba13b9801b55211cb45e26d714d28f8ad69c4ce9f07b89088ef66e6",
+  "file": "DashboardTemplate-2026.12.20-v1.js",
   "history": [
+   {
+    "v": "2026.12.20 v1",
+    "at": "2026-12-20T12:44",
+    "line": "Dashboard Header Bar: renamed, no longer a card, fixed 100px; Supplier Invoices: rank numbers 1 to 4 in Bluebird replace percentages; Totals: markers removed from Total Receivables and Total Bills"
+   },
    {
     "v": "2026.12.19 v4",
     "at": "2026-12-19T10:34",
