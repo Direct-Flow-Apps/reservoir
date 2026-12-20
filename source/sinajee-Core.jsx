@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v16
+// sinajee-Core-2026.12.20-v17
+// log sinajee-Core-2026.12.20-v17: Old Workplace Culture file merged into Business and deleted; Receipt status save moved into Finance; dead receipts card removed
 // log sinajee-Core-2026.12.20-v16: Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray
 // log sinajee-Core-2026.12.20-v15: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Core-2026.12.20-v14: Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core
@@ -3133,12 +3134,6 @@ async function receiptRecordSave(r) {
   if (PREVIEW_BYPASS_AUTH) return;
   await profileApi("/api/receipt-records", { method: "POST", body: JSON.stringify({ ...r.forEmail ? { forEmail: r.forEmail } : {}, ...r.xeroSent ? { xeroSent: true } : {}, id: r.id, receiptType: r.receiptType, amount: r.amount, text: r.text, itemId: r.itemId, fileName: r.fileName, status: r.status, date: r.date, view: r.photos[0] ? r.photos[0].view : "" }) });
 }
-
-export function receiptStatusSave(r, status, extra) {
-  if (PREVIEW_BYPASS_AUTH || !r.server) return Promise.resolve({});
-  return profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}/status`, { method: "POST", body: JSON.stringify({ status, date: todayISO(), ...(extra || {}) }) });
-}
-
 
 export async function docOpen(doc, download) {
   try {

@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
 const I_Banknote = iconLibrary("CircleDollarSign"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
@@ -247,6 +247,12 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn cancel", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn main-action", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
     delAsk ? dlg("Archive Expense", "This expense stops after this one. This one and all past records stay.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Archive", onClick: () => { onArchive(delAsk.id, delAsk.date); setDelAsk(null); setOpenRow(null); }, children: jsx(SxArchive, { strokeWidth: 1.2 }) })]) : null
   ] });
+}
+
+// Saves a receipt's status (paid or declined) on its record in the database. Called when a reimbursement is processed, declined, entered by hand, or when the Xero check finds the bill.
+function receiptStatusSave(r, status, extra) {
+  if (PREVIEW_BYPASS_AUTH || !r.server) return Promise.resolve({});
+  return profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}/status`, { method: "POST", body: JSON.stringify({ status, date: todayISO(), ...(extra || {}) }) });
 }
 
 // Removes a receipt for good: the SharePoint file, the saved record and the history row. T1 only.

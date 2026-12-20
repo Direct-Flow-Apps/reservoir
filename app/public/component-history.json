@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v29",
+   "at": "2026-12-20T21:59",
+   "line": "Old Workplace Culture file merged into Business and deleted; Receipt status save moved into Finance; dead receipts card removed"
+  },
+  {
    "v": "2026.12.20 v28",
    "at": "2026-12-20T20:48",
    "line": "Money format: one function in the core, Finance copies removed; Not Recorded: one text in the core, copies removed; Dead code: old Expenses settings and item edit sections deleted; Row detail: 12px in Muted Gray"

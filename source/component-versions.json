@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "0e717c5f5571f4547802e978de163174430c07fc12e8e78ea5eca95957025f1a",
-  "file": "Finance-2026.12.20-v28.js",
+  "hash": "705049fd1653cfe7e7cf9d1230911d3cf843578a5bc39fb501b206cd0606af1c",
+  "file": "Finance-2026.12.20-v29.js",
   "history": [
+   {
+    "v": "2026.12.20 v29",
+    "at": "2026-12-20T21:59",
+    "line": "Old Workplace Culture file merged into Business and deleted; Receipt status save moved into Finance; dead receipts card removed"
+   },
    {
     "v": "2026.12.20 v28",
     "at": "2026-12-20T20:48",
