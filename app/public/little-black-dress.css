@@ -906,6 +906,21 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xrc>section,.sx:where(.fin) .xrc>section{flex:none}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrch,.sx:where(.fin) .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist,.sx:where(.fin) .xrc .xrch .xelist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+/* Cards stacked in the right column: only the last one stretches to the bottom of the column, the ones above it are as tall as their rows */
+.sx.sx:where(.dt,.cul,.biz) .xrc>.xtl:not(.xrch),.sx:where(.fin) .xrc>.xtl:not(.xrch){flex:none;contain:none;overflow:visible}
+.sx.sx:where(.dt,.cul,.biz) .xrc>.xtl:not(.xrch) .xelist,.sx:where(.fin) .xrc>.xtl:not(.xrch) .xelist{flex:none;overflow:visible}
+/* A card that ends in action buttons: the list is only as tall as its rows, so the buttons sit directly under the last piece of information, never pinned to the card bottom */
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist:has(~ .xrbtns),.sx:where(.fin) .xrc .xrch .xelist:has(~ .xrbtns){flex:0 1 auto}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist~.xrbtns,.sx:where(.fin) .xrc .xrch .xelist~.xrbtns{margin-top:0}
+/* The status word on the last line of a timesheet is in the accent colour of the component */
+.sx.sx:where(.dt,.cul,.biz) .xrc .xstat,.sx:where(.fin) .xrc .xstat{color:var(--accent)}
+/* The total hours figure on the status line (the figure only, not the word hrs): Dollar font, in the accent colour */
+.sx.sx:where(.dt,.cul,.biz) .xrc .xfig,.sx:where(.fin) .xrc .xfig{font-size:var(--lbd-dollar-font);color:var(--accent);font-variant-numeric:tabular-nums}
+/* Weekday Totals band: half as tall again, the title then a line space then the figures centred on the line with a chartreuse circle between them, 8px either side */
+.sx.sx:where(.dt,.cul,.biz) .xrc .lbd-item.xtot .lbd-row,.sx:where(.fin) .xrc .lbd-item.xtot .lbd-row{min-height:calc(var(--lbd-xtot-h,55px)*1.5)}
+.sx.sx:where(.dt,.cul,.biz) .xrc .lbd-item.xtot .lbd-row-text,.sx:where(.fin) .xrc .lbd-item.xtot .lbd-row-text{justify-items:center;text-align:center}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xtotfig,.sx:where(.fin) .xrc .xtotfig{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:var(--lbd-row-detail-font)}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xdot,.sx:where(.fin) .xrc .xdot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--lbd-chartreuse)}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xthrs,.sx:where(.fin) .xrc .xthrs{margin-left:10px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 .sx.sx:where(.dt,.cul,.biz) .xerr,.sx:where(.fin) .xerr{font-size:var(--lbd-text-small);color:var(--lbd-critical-red);padding:0 0 8px 8px;line-height:1.3}
 .sx.sx:where(.dt,.cul,.biz) .xerr.ok,.sx:where(.fin) .xerr.ok{color:var(--accent)}

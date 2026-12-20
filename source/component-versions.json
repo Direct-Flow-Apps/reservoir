@@ -1,8 +1,38 @@
 {
  "finance": {
-  "hash": "951a6d6aeec84bd30c09e7dec9c69aa0fcf38df12f695a9e9308337ed8b7844c",
-  "file": "Finance-2026.12.21-v5.js",
+  "hash": "6c401099f616ebce5ad3f228b78e139b34c57c43fdd4eff3ab48e6a39796d983",
+  "file": "Finance-2026.12.21-v11.js",
   "history": [
+   {
+    "v": "2026.12.21 v11",
+    "at": "2026-12-21T09:08",
+    "line": "Approved timesheets in their own card with a subheader"
+   },
+   {
+    "v": "2026.12.21 v10",
+    "at": "2026-12-21T09:06",
+    "line": "Timesheet total hours figure in Dollar font and the accent colour"
+   },
+   {
+    "v": "2026.12.21 v9",
+    "at": "2026-12-21T09:03",
+    "line": "Timesheet detail status line first, Weekday Totals centred"
+   },
+   {
+    "v": "2026.12.21 v8",
+    "at": "2026-12-21T09:01",
+    "line": "Weekday Totals title in the accent colour"
+   },
+   {
+    "v": "2026.12.21 v7",
+    "at": "2026-12-21T09:01",
+    "line": "Timesheet detail status word in the accent colour"
+   },
+   {
+    "v": "2026.12.21 v6",
+    "at": "2026-12-21T09:01",
+    "line": "Weekday Totals band, buttons directly under the information"
+   },
    {
     "v": "2026.12.21 v5",
     "at": "2026-12-21T08:54",
