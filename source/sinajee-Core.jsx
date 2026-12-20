@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v8
+// sinajee-Core-2026.12.21-v9
+// log sinajee-Core-2026.12.21-v9: Central holiday list and Holidays screen
 // log sinajee-Core-2026.12.21-v8: Leave: Decline Delete Approve buttons, Upcoming Leave and History in one card
 // log sinajee-Core-2026.12.21-v7: Leave tile badge in Workplace Culture
 // log sinajee-Core-2026.12.21-v6: Submitted status in bumblebee, three subheader groups on Team Timesheets
@@ -1396,60 +1397,18 @@ var OWN_DAY_MINS = 0;
 
 export var lockedDayMins = () => OWN_DAY_MINS || (OVERTIME_OFF ? 480 : 456);
 
-var VIC_HOLIDAYS_COMMON_2026 = {
-  "2026-01-01": "New Year's Day",
-  "2026-01-26": "Australia Day",
-  "2026-03-09": "Labour Day",
-  "2026-04-03": "Good Friday",
-  "2026-04-04": "Easter Saturday",
-  "2026-04-05": "Easter Sunday",
-  "2026-04-06": "Easter Monday",
-  "2026-04-25": "ANZAC Day",
-  "2026-06-08": "King's Birthday",
-  "2026-09-25": "Grand Final Friday",
-  "2026-12-25": "Christmas Day",
-  "2026-12-26": "Boxing Day",
-  "2026-12-28": "Additional day (Boxing Day falls on a Saturday)"
-};
+// The one list of public holidays Reservoir works from. It lives in the database and only confirmed dates are here. Leave, timesheets and pay all read it.
+var HOLIDAYS = {};
 
-// Victorian public holidays from 1 July 2025 that apply in Geelong (business.vic.gov.au). Geelong Cup Day is the local holiday there and Melbourne Cup Day is not observed in Greater Geelong.
-var VIC_HOLIDAYS_2025_H2 = {
-  "2025-09-26": "Friday before the AFL Grand Final",
-  "2025-10-22": "Geelong Cup",
-  "2025-12-25": "Christmas Day",
-  "2025-12-26": "Boxing Day"
-};
-
-// Victorian public holidays for 2027 that fall on or near a working day (business.vic.gov.au, Fair Work). Grand Final Friday and Geelong Cup Day for 2027 are not announced yet. Melbourne Cup Day is not observed in Greater Geelong.
-var VIC_HOLIDAYS_COMMON_2027 = {
-  "2027-01-01": "New Year's Day",
-  "2027-01-26": "Australia Day",
-  "2027-03-08": "Labour Day",
-  "2027-03-26": "Good Friday",
-  "2027-03-27": "Easter Saturday",
-  "2027-03-28": "Easter Sunday",
-  "2027-03-29": "Easter Monday",
-  "2027-04-25": "ANZAC Day",
-  "2027-06-14": "King's Birthday",
-  "2027-12-25": "Christmas Day",
-  "2027-12-26": "Boxing Day",
-  "2027-12-27": "Additional day (Christmas Day falls on a Saturday)",
-  "2027-12-28": "Additional day (Boxing Day falls on a Sunday)"
-};
-
-var VIC_REGIONS = {
-  geelong: { label: "Geelong", localCup: { date: "2026-10-21", name: "Geelong Cup" } }
-};
-
-export var DEFAULT_REGION = "geelong";
-
-function publicHolidaysFor(region) {
-  const r = VIC_REGIONS[region] || VIC_REGIONS[DEFAULT_REGION];
-  return { ...VIC_HOLIDAYS_2025_H2, ...VIC_HOLIDAYS_COMMON_2026, ...VIC_HOLIDAYS_COMMON_2027, [r.localCup.date]: r.localCup.name };
+export function loadHolidays() {
+  return profileApi("/api/holidays").then((j) => {
+    if (j && j.days) HOLIDAYS = j.days;
+    return j && Number(j.unconfirmed) || 0;
+  });
 }
 
-export function publicHolidayName(dateKey, region) {
-  return publicHolidaysFor(region)[dateKey] || null;
+export function publicHolidayName(dateKey) {
+  return HOLIDAYS[dateKey] || null;
 }
 
 // The day itself if it is a business day, otherwise the next weekday that is not a Victorian public holiday.
@@ -1459,7 +1418,7 @@ export function nextBusinessDay(iso) {
   if (!d || isNaN(d.getTime())) return iso;
   for (let k = 0; k < 14; k++) {
     const g = d.getDay();
-    if (g !== 0 && g !== 6 && !publicHolidayName(isoKeyOf(d), DEFAULT_REGION)) break;
+    if (g !== 0 && g !== 6 && !publicHolidayName(isoKeyOf(d))) break;
     d = addDays(d, 1);
   }
   return isoKeyOf(d);
@@ -2615,7 +2574,7 @@ export function leaveDays(l) {
   const end = parseISO(l.to);
   while (d <= end) {
     const dow = d.getDay();
-    if (dow >= 1 && dow <= 5 && !publicHolidayName(isoKeyOf(d), DEFAULT_REGION)) out.push(d);
+    if (dow >= 1 && dow <= 5 && !publicHolidayName(isoKeyOf(d))) out.push(d);
     d = addDays(d, 1);
   }
   return out;
@@ -8947,7 +8906,7 @@ export function lbdPayDue(pay) {
   return !!(pay && pay.ok && pay.run && !locked && (pay.rows || []).some((r) => !r.done));
 }
 
-export function lbdTileBadges(requests, payDue) {
+export function lbdTileBadges(requests, payDue, holidaysPending) {
   const R = requests || [];
   return {
     [CID.finance]: {
@@ -8955,7 +8914,8 @@ export function lbdTileBadges(requests, payDue) {
       payroll: payDue ? 1 : 0
     },
     [CID.culture]: {
-      leave: R.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit")).length
+      leave: R.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit")).length,
+      holidays: holidaysPending || 0
     }
   };
 }
@@ -9240,7 +9200,7 @@ function FooterBar({ active, onPick, company, developer, senior, business, mail,
 function newDays(monday) {
   return Array.from({ length: 6 }, (_, i) => ({
     type: "work",
-    holiday: publicHolidayName(isoKeyOf(addDays(monday, i)), DEFAULT_REGION),
+    holiday: publicHolidayName(isoKeyOf(addDays(monday, i))),
     entries: [],
     breakMins: 0
   }));
@@ -9255,6 +9215,10 @@ function ReservoirTeam({ auth }) {
   const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
+  // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
+  const [holPending, setHolPending] = useState(0);
+  const holReload = () => loadHolidays().then(setHolPending).catch(() => {});
+  useEffect(() => { if (auth.signedIn && !PREVIEW_BYPASS_AUTH) holReload(); }, [auth.signedIn]);
   const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? "development" : resumeScreen() : "signin");
   const appOnly = rsvStart();
   const appRoot = appOnly === "mail" ? "emailbox" : "";
@@ -10401,7 +10365,7 @@ function ReservoirTeam({ auth }) {
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
-  LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay)) : {};
+  LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
   DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = ACCESS.senior ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
   DEPT_ALERT[CID.biz] = DEPT_ALERT[CID.business];
@@ -10441,7 +10405,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     } });
   } else if (screen === CID.culture && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.biz && ACCESS.business) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "business", exportName: "BusinessDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && ACCESS.developer) {

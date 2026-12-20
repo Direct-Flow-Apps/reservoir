@@ -9280,11 +9280,118 @@ async function tsOfficeRoute(env, user) {
 // Each weekday from 4:30pm the day is filled in as 8 hours starting at the business start time set in the Hours tile, unless it is a public holiday or approved leave. From 6pm Friday the week is submitted and sent to Xero as approved.
 // Anyone who has already done their week by hand, or whose week is already in Xero, is left alone. Keep this holiday list in step with VIC_HOLIDAYS_COMMON_2026 in the app.
 const TS_AUTO_NAMES = [/^tayler\b/i, /^andrew\b/i];
-const TS_HOLIDAYS = {
-  "2025-09-26": "Friday before the AFL Grand Final", "2025-10-22": "Geelong Cup", "2025-12-25": "Christmas Day", "2025-12-26": "Boxing Day",
-  "2026-01-01": "New Year's Day", "2026-01-26": "Australia Day", "2026-03-09": "Labour Day", "2026-04-03": "Good Friday", "2026-04-04": "Easter Saturday", "2026-04-05": "Easter Sunday", "2026-04-06": "Easter Monday",
-  "2026-04-25": "ANZAC Day", "2026-06-08": "King's Birthday", "2026-09-25": "Grand Final Friday", "2026-10-21": "Geelong Cup", "2026-12-25": "Christmas Day", "2026-12-26": "Boxing Day", "2026-12-28": "Additional day (Boxing Day falls on a Saturday)"
-};
+// The one list of public holidays. It lives in the public_holidays table. Only confirmed dates are in TS_HOLIDAYS, so a date that is still waiting to be confirmed never counts in leave, timesheets or pay.
+const TS_HOLIDAYS = {};
+let holidaysMade = false, holidaysAt = 0;
+async function holidaysTable(env) {
+  if (holidaysMade) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS public_holidays (date TEXT PRIMARY KEY, name TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'confirmed', replaces TEXT, changed_at TEXT NOT NULL DEFAULT (datetime('now')), confirmed_at TEXT, confirmed_by TEXT)").run();
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM public_holidays").first();
+  if (!n || !n.n) {
+    // The first time only: the dates Reservoir already used, now in the database. For 2027 DFP follows Melbourne Cup Day, not Geelong Cup.
+    const seed = {
+      "2025-09-26": "Friday before the AFL Grand Final", "2025-10-22": "Geelong Cup", "2025-12-25": "Christmas Day", "2025-12-26": "Boxing Day",
+      "2026-01-01": "New Year's Day", "2026-01-26": "Australia Day", "2026-03-09": "Labour Day", "2026-04-03": "Good Friday", "2026-04-04": "Easter Saturday", "2026-04-05": "Easter Sunday", "2026-04-06": "Easter Monday",
+      "2026-04-25": "ANZAC Day", "2026-06-08": "King's Birthday", "2026-09-25": "Grand Final Friday", "2026-10-21": "Geelong Cup", "2026-12-25": "Christmas Day", "2026-12-26": "Boxing Day", "2026-12-28": "Additional day (Boxing Day falls on a Saturday)",
+      "2027-01-01": "New Year's Day", "2027-01-26": "Australia Day", "2027-03-08": "Labour Day", "2027-03-26": "Good Friday", "2027-03-27": "Easter Saturday", "2027-03-28": "Easter Sunday", "2027-03-29": "Easter Monday",
+      "2027-04-25": "ANZAC Day", "2027-06-14": "King's Birthday", "2027-11-02": "Melbourne Cup Day", "2027-12-25": "Christmas Day", "2027-12-26": "Boxing Day",
+      "2027-12-27": "Additional day (Christmas Day falls on a Saturday)", "2027-12-28": "Additional day (Boxing Day falls on a Sunday)"
+    };
+    await env.DB.batch(Object.keys(seed).map((d) => env.DB.prepare("INSERT OR IGNORE INTO public_holidays (date, name, status, confirmed_at, confirmed_by) VALUES (?, ?, 'confirmed', datetime('now'), 'Existing list')").bind(d, seed[d])));
+  }
+  holidaysMade = true;
+}
+// Reads the confirmed dates into TS_HOLIDAYS. Every request and every scheduled run does this first, and it only goes to the database once a minute.
+async function holidaysLoad(env, force) {
+  if (!force && Date.now() - holidaysAt < 60000) return;
+  await holidaysTable(env);
+  const rows = (await env.DB.prepare("SELECT date, name FROM public_holidays WHERE status = 'confirmed'").all()).results || [];
+  for (const k of Object.keys(TS_HOLIDAYS)) delete TS_HOLIDAYS[k];
+  for (const r of rows) TS_HOLIDAYS[r.date] = r.name;
+  holidaysAt = Date.now();
+}
+const HOLIDAY_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+// A holiday's identity across years and spellings, so a moved date is seen as a change and not as a second holiday.
+function holidayKey(name) {
+  const n = String(name || "");
+  if (/^additional/i.test(n)) return "";
+  if (/grand final/i.test(n)) return "grand final";
+  if (/melbourne cup/i.test(n)) return "melbourne cup";
+  return n.toLowerCase().replace(/[^a-z]/g, "");
+}
+// Reads the holiday table off a Business Victoria page: each row is a name and one or two dates written like "Friday 1 January".
+function holidaysParse(html, year) {
+  const text = String(html || "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, "").replace(/<br\s*\/?>/gi, " ; ").replace(/<\/(tr|p|li|div|h\d)>/gi, "\n").replace(/<\/(td|th)>/gi, "|").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;|&rsquo;|&#8217;/g, "'");
+  const out = [];
+  const dateRe = /(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)/gi;
+  for (const line of text.split("\n")) {
+    if (line.indexOf("|") < 0) continue;
+    const cells = line.split("|").map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (cells.length < 2) continue;
+    const name = cells[0].replace(/\(.*?\)/g, "").replace(/\s*\[?\d+\]?\s*$/, "").trim();
+    const dates = [...cells.slice(1).join(" ; ").matchAll(dateRe)].map((m) => `${year}-${String(HOLIDAY_MONTHS.indexOf(m[2].toLowerCase()) + 1).padStart(2, "0")}-${String(Number(m[1])).padStart(2, "0")}`);
+    if (!name || !dates.length) continue;
+    dates.forEach((d, i) => out.push({ date: d, name: i === 0 ? (/melbourne cup/i.test(name) ? "Melbourne Cup Day" : /grand final/i.test(name) ? "Grand Final Friday" : name) : `Additional day (${name})` }));
+  }
+  return out;
+}
+// Once a week: reads this year's and next year's list from Business Victoria. A date that is new, or a holiday whose date has moved, goes in as unconfirmed and waits for a person to confirm it. Nothing changes in leave or pay until then.
+async function holidaysCheck(env) {
+  await settingsTable(env);
+  await holidaysTable(env);
+  const st = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'holidays.check'").first();
+  let last = null; try { last = st ? JSON.parse(st.value) : null; } catch (e) { last = null; }
+  const gap = last && last.ok ? 7 * 86400000 : 6 * 3600000;
+  if (last && Date.now() - Date.parse(last.at) < gap) return { skipped: true };
+  const today = melbourneDay();
+  const year = Number(today.slice(0, 4));
+  let ok = true, added = 0;
+  for (const y of [year, year + 1]) {
+    const res = await fetch(`https://business.vic.gov.au/business-information/public-holidays/victorian-public-holidays-${y}`, { headers: { "User-Agent": "Reservoir holiday check" } }).catch(() => null);
+    if (res && res.status === 404) continue;
+    const found = res && res.ok ? holidaysParse(await res.text(), y) : [];
+    if (found.length < 5) { ok = false; continue; }
+    const have = (await env.DB.prepare("SELECT date, name, status FROM public_holidays WHERE substr(date, 1, 4) = ?").bind(String(y)).all()).results || [];
+    for (const f of found) {
+      if (f.date < today || have.some((h) => h.date === f.date)) continue;
+      const k = holidayKey(f.name);
+      const moved = k ? have.find((h) => h.status === "confirmed" && holidayKey(h.name) === k) : null;
+      await env.DB.prepare("INSERT INTO public_holidays (date, name, status, replaces, changed_at) VALUES (?, ?, 'unconfirmed', ?, datetime('now'))").bind(f.date, f.name, moved ? moved.date : null).run();
+      have.push({ date: f.date, name: f.name, status: "unconfirmed" });
+      added++;
+    }
+  }
+  await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('holidays.check', ?, 'weekly holiday check', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify({ at: new Date().toISOString(), ok, added })).run();
+  return { ok, added };
+}
+async function holidaysRoutes(request, env, user, url) {
+  if (url.pathname !== "/api/holidays" && !url.pathname.startsWith("/api/holidays/")) return null;
+  const office = user.tier === "T1" || user.tier === "T2";
+  await holidaysTable(env);
+  if (url.pathname === "/api/holidays" && request.method === "GET") {
+    await holidaysLoad(env, true);
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM public_holidays WHERE status = 'unconfirmed'").first();
+    return reply(env, 200, { days: { ...TS_HOLIDAYS }, unconfirmed: n ? n.n : 0 });
+  }
+  if (!office) return reply(env, 403, { error: "forbidden" });
+  if (url.pathname === "/api/holidays/list" && request.method === "GET") {
+    const rows = (await env.DB.prepare("SELECT date, name, status, replaces FROM public_holidays ORDER BY date").all()).results || [];
+    return reply(env, 200, { holidays: rows });
+  }
+  if (url.pathname === "/api/holidays/confirm" && request.method === "POST") {
+    if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    const date = String(b.date || "");
+    const row = /^\d{4}-\d{2}-\d{2}$/.test(date) ? await env.DB.prepare("SELECT date, replaces FROM public_holidays WHERE date = ? AND status = 'unconfirmed'").bind(date).first() : null;
+    if (!row) return reply(env, 404, { error: "That date is not waiting to be confirmed." });
+    const stmts = [env.DB.prepare("UPDATE public_holidays SET status = 'confirmed', replaces = NULL, confirmed_at = datetime('now'), confirmed_by = ? WHERE date = ?").bind(String(user.name || user.email || ""), date)];
+    if (row.replaces) stmts.push(env.DB.prepare("DELETE FROM public_holidays WHERE date = ? AND status = 'confirmed'").bind(row.replaces));
+    await env.DB.batch(stmts);
+    await holidaysLoad(env, true);
+    return reply(env, 200, { ok: true });
+  }
+  return null;
+}
 const TS_AUTO_HOURS = 8;
 function tsMelbourne(now) {
   const parts = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" }).formatToParts(now);
@@ -11701,6 +11808,8 @@ export default {
     if (event && event.cron === "* * * * *") { if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
+    await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
+    ctx.waitUntil(holidaysCheck(env).catch((e) => console.log("holiday check failed", String(e && e.message || e).slice(0, 160))));
     // Every run checks the automatic timesheets and the payroll sweeps. The leave sync keeps its own schedule and is skipped on the half hourly one.
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
@@ -11730,6 +11839,7 @@ export default {
     MAIL_CTX = ctx;
     if (rawEnv && rawEnv.SANDBOX === "1") sandboxEnv = rawEnv;
     let env = rawEnv;
+    await holidaysLoad(rawEnv).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(env) });
     // The /sinajee page is view only. It marks every request, and any save, send or push from it is answered as done without being run.
     if (request.headers.get("X-View-Only") === "1" && request.method !== "GET" && request.method !== "HEAD") return new Response(JSON.stringify({ ok: true, viewOnly: true }), { status: 200, headers: { "Content-Type": "application/json", ...cors(env) } });
@@ -11862,6 +11972,8 @@ export default {
     env = Object.create(env, { __callerTier: { value: String(user.tier || "T3") } });
 
     try { await phonesNormalise(env); } catch (e) { console.log("phones normalise failed", String(e && e.message || e).slice(0, 160)); }
+    const holidaysReply = await holidaysRoutes(request, env, user, url);
+    if (holidaysReply) return holidaysReply;
     const leaveReply = await leaveRoutes(request, env, user, url);
     if (leaveReply) return leaveReply;
     const timesheetReply = await timesheetRoutes(request, env, user, url);
