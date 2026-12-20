@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "bf15f11a0b7e9986d8055bfa36b57d1c2b8b06a4a4b12971bcc7de6b8b96b22c",
-  "file": "Finance-2026.12.20-v14.js",
+  "hash": "25a7a7f1bf88b06bdd8fa6409ebc5c338a901f8e9ea18a8622e55d822ac49b74",
+  "file": "Finance-2026.12.20-v15.js",
   "history": [
+   {
+    "v": "2026.12.20 v15",
+    "at": "2026-12-20T14:22",
+    "line": "Finance Overview: Receivables and Bills To Pay on the second row, Expenses and Supplier Invoices at the bottom"
+   },
    {
     "v": "2026.12.20 v14",
     "at": "2026-12-20T14:16",

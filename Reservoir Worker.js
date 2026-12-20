@@ -914,7 +914,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.19-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.20-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8145,6 +8145,39 @@ async function arofloRoutes(request, env, user, url) {
       return reply(env, 200, await labourReport(env));
     }
     // Timesheet and labour report. Read only: nothing is ever written to AroFlo. Lists every route AroFlo publishes that has to do with time, labour, schedules or users, which methods each route allows (so what could be changed from outside AroFlo), and every field of a live sample record with an example value. Fields in AroFlo's published schema carry its own read only mark where it gives one.
+    // Read only. Counts the bills AroFlo holds in each of its four bill statuses (the In Progress, Pending Approval, Approved and Processed tabs), and asks for a few likely Bill Imports routes to see whether AroFlo answers any. Nothing is written to AroFlo.
+    if (url.pathname === "/api/aroflo/bills-count") {
+      const steps = [];
+      const counts = [];
+      const imports = [];
+      const out = { ok: false, steps, counts, imports, worker: WORKER_BUILD };
+      const PAGES = 9;
+      for (const st of ["IN_PROGRESS", "PENDING_APPROVAL", "APPROVED", "PROCESSED"]) {
+        let n = 0, status = 0, more = false, note = "";
+        for (let pg = 1; pg <= PAGES; pg++) {
+          const r = await arofloGet(env, `/bills?status=${st}&limit=100&page=${pg}`);
+          status = r.status;
+          const list = r.ok ? arofloList(r.json) : null;
+          if (!list) { note = r.ok ? "no list in the answer" : `AroFlo answered ${r.status}: ${String(r.text || "").slice(0, 160)}`; break; }
+          n += list.length;
+          if (list.length < 100) break;
+          if (pg === PAGES) more = true;
+        }
+        counts.push({ status: st, count: n, atLeast: more, httpStatus: status, note });
+      }
+      steps.push("Bills counted per status from GET /bills, 100 a page, up to " + PAGES + " pages each.");
+      for (const path of ["/bills/imports", "/bills/import", "/bill-imports", "/billimports", "/bills/uploads", "/bill-uploads", "/imports/bills"]) {
+        try {
+          const r = await arofloGet(env, path);
+          const list = r.ok ? arofloList(r.json) : null;
+          imports.push({ path, httpStatus: r.status, count: list ? list.length : null, text: list ? "" : String(r.text || "").slice(0, 140) });
+        } catch (e) {
+          imports.push({ path, httpStatus: 0, count: null, text: String(e && e.message || e).slice(0, 140) });
+        }
+      }
+      out.ok = counts.some((c) => c.httpStatus === 200);
+      return reply(env, 200, out);
+    }
     if (url.pathname === "/api/aroflo/timesheet-fields") {
       const steps = [];
       const routes = [];

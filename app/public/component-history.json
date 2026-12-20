@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v15",
+   "at": "2026-12-20T14:22",
+   "line": "Finance Overview: Receivables and Bills To Pay on the second row, Expenses and Supplier Invoices at the bottom"
+  },
+  {
    "v": "2026.12.20 v14",
    "at": "2026-12-20T14:16",
    "line": "Add and Edit Expense: one body card under the Weekly Expenses header with a subheader, 15px gap, fills to the bottom; labels take the global indent; Confirm Changes in the accent colour"

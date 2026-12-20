@@ -665,7 +665,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const finStats = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Gauge, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Finance Overview" }) })] })] }) }),
     accCard,
-    jsxs("div", { className: "xovg", children: [expCard, supCard, recCard, billCard] })
+    jsxs("div", { className: "xovg", children: [recCard, billCard, expCard, supCard] })
   ] });
   return jsxs("div", { className: "sx fin lbd-screen-background", children: [
     jsx("style", { children: FIN_CSS }),
