@@ -1,6 +1,16 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v7",
+   "at": "2026-12-20T12:25",
+   "line": "Supplier Invoices: Total Invoices row then the top four suppliers with their share of the total; Dollar Font: dollar figures reduced to 13px"
+  },
+  {
+   "v": "2026.12.20 v6",
+   "at": "2026-12-20T12:24",
+   "line": "Supplier Invoices: Total Invoices row then the top four suppliers; Dollar Font: dollar figures reduced to 13px"
+  },
+  {
    "v": "2026.12.20 v5",
    "at": "2026-12-20T12:16",
    "line": "Supplier Invoices: top five suppliers still owed this month on the Materials and Supplies account, shown by short name; Week Remaining: amount in the accent colour"

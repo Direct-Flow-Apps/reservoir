@@ -1,8 +1,18 @@
 {
  "finance": {
-  "hash": "104d1aba8e57d9987fcb1ebc579aceaff5c9234a1f0090e5b3eb93f4be58f22a",
-  "file": "Finance-2026.12.20-v5.js",
+  "hash": "5f0476979fcbbaf839bf233540cc145a53086bde23e96a5a27c399992497d5b9",
+  "file": "Finance-2026.12.20-v7.js",
   "history": [
+   {
+    "v": "2026.12.20 v7",
+    "at": "2026-12-20T12:25",
+    "line": "Supplier Invoices: Total Invoices row then the top four suppliers with their share of the total; Dollar Font: dollar figures reduced to 13px"
+   },
+   {
+    "v": "2026.12.20 v6",
+    "at": "2026-12-20T12:24",
+    "line": "Supplier Invoices: Total Invoices row then the top four suppliers; Dollar Font: dollar figures reduced to 13px"
+   },
    {
     "v": "2026.12.20 v5",
     "at": "2026-12-20T12:16",

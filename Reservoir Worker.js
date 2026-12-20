@@ -10071,7 +10071,7 @@ async function supportRoutes(request, env, user, url) {
       const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
       const expenseNames = new Set(((budgetState && budgetState.expenses) || []).map((x) => norm(x && x.name)).filter(Boolean));
       const bills = (await pull('Type=="ACCPAY" AND Status=="AUTHORISED"')).filter((i) => !expenseNames.has(norm((i.Contact || {}).Name)));
-      // Supplier Invoices: the top 5 suppliers by what is still owed this month. Bills awaiting payment dated this month, only the lines coded to the Materials and Supplies account, counted at the share of the bill still owing.
+      // Supplier Invoices: the total and the top 4 suppliers by what is still owed this month. Bills awaiting payment dated this month, only the lines coded to the Materials and Supplies account, counted at the share of the bill still owing.
       const accR = await xeroFetch(env, "api.xro/2.0/Accounts");
       if (!accR.ok) throw new Error("Xero said " + accR.status);
       const matAcc = (((await accR.json()).Accounts) || []).find((a) => /materials\s*(and|&)\s*supplies/i.test(String(a.Name || "")) && a.Status !== "ARCHIVED");
@@ -10092,7 +10092,8 @@ async function supportRoutes(request, env, user, url) {
           if (list.length < 100) break;
         }
       }
-      const topSuppliers = Object.entries(owedBy).map(([name, v]) => ({ name, v: Math.round(v * 100) / 100 })).filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 5);
+      const topSuppliers = Object.entries(owedBy).map(([name, v]) => ({ name, v: Math.round(v * 100) / 100 })).filter((x) => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 4);
+      const supplierTotal = Math.round(Object.values(owedBy).reduce((t, v) => t + v, 0) * 100) / 100;
       const recv = await pull('Type=="ACCREC" AND Status=="AUTHORISED"');
       const sum = (a, f) => ({ n: a.length, v: Math.round(a.reduce((t, i) => t + (Number(f(i)) || 0), 0) * 100) / 100 });
       const due = (i) => xeroDate(i.DueDate);
@@ -10129,6 +10130,7 @@ async function supportRoutes(request, env, user, url) {
         asOf: todayS,
         accounts: accounts || nab ? { ...(accounts || {}), ...(nab || {}) } : null,
         topSuppliers,
+        supplierTotal,
         bills: {
           total: sum(bills.filter((i) => Number(i.AmountDue) > 0), owed),
           overdue: sum(open.filter((i) => due(i) < todayS), owed),

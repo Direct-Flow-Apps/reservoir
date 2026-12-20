@@ -135,7 +135,7 @@
   --lbd-row-main-font: var(--lbd-text-body);
   --lbd-row-detail-font: var(--lbd-text-base);
   /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
-  --lbd-dollar-font: var(--lbd-text-body);
+  --lbd-dollar-font: 13px;
   /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
   --lbd-pt-label-font: var(--lbd-text-tiny);
   --lbd-pt-amount-font: var(--lbd-text-base);
@@ -321,8 +321,8 @@
   --lbd-ql-badge-font: 8.4cqw;
 }
 .sx.sx .quick-grid .tile .count{right:var(--lbd-ql-badge-right);top:var(--lbd-ql-badge-top);min-width:var(--lbd-ql-badge-size);height:var(--lbd-ql-badge-size);padding:var(--lbd-ql-badge-padding);border-radius:var(--lbd-ql-badge-radius);font-size:var(--lbd-ql-badge-font);line-height:var(--lbd-ql-badge-size)}
-/* The Updates badge on a quick link tile: DFP orange and blinking, on every dashboard */
-.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-dfp-orange);animation:var(--lbd-blink)}
+/* The Updates badge on a quick link tile: the Updates accent and blinking, on every dashboard */
+.sx.sx .quick-grid .tile .count.upd{background:var(--lbd-accent-updates);animation:var(--lbd-blink)}
 
 /* ##################################################################################################
    # SECTION: LEFT COMPONENTS (the left hand column of a dashboard, global styles read by every      #
