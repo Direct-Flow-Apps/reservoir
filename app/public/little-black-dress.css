@@ -613,8 +613,8 @@
    --lbd-main-bottom (15). A card with a main header (the default) also gets --lbd-main-top (15) at the top. A card
    stipulated to open with a subheader gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
-.sx .surface:where(:not(.xdlgbox,.xfields)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
-.sx .surface:where(:not(.xdlgbox,.xfields)):has(>.card-heading){padding-top:var(--lbd-main-top)}
+.sx .surface:where(:not(.xdlgbox)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
+.sx .surface:where(:not(.xdlgbox)):has(>.card-heading){padding-top:var(--lbd-main-top)}
 /* ROW (every row in every card): one style. Its height is whatever is inside it plus --lbd-row-pad above and below the largest item,
    so a one line row, a two line row and a row with a tile or checkbox all follow the same rule. First line is row main, every line after it is row detail.
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
@@ -865,7 +865,6 @@ button.lbd-row{cursor:pointer}
 .sx .finance-overview-status-bar .status-bar-late{background:var(--lbd-critical-red)}
 .sx .finance-overview-status-bar .status-bar-empty{background:var(--lbd-white-12)}
 .sx.sx:where(.dt,.cul) .xovg,.sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
-.sx.sx:where(.dt,.cul) .xovw>.xform,.sx:where(.fin) .xovw>.xform{flex:1;min-height:0}
 /* Right column: the header card and the body cards under it always fill the column down to the bottom of the screen. */
 .sx.sx:where(.dt,.cul) .xovw>.xtl,.sx:where(.fin) .xovw>.xtl{flex:1 1 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xpay .xtasklist,.sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
@@ -892,15 +891,12 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
 .sx.sx:where(.dt,.cul) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
-.sx.sx:where(.dt,.cul) .xfields,.sx:where(.fin) .xfields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px clamp(12px,1.65vw,23px)}
-.sx.sx:where(.dt,.cul) .xinline,.sx:where(.fin) .xinline{display:flex;flex-direction:column;gap:15px;min-height:0}
-.sx.sx:where(.dt,.cul) .xinline>.xfields,.sx:where(.fin) .xinline>.xfields{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;scrollbar-width:thin}
-.sx.sx:where(.dt,.cul) .xinline>.xfields>.input-field-label:nth-child(-n+2),.sx:where(.fin) .xinline>.xfields>.input-field-label:nth-child(-n+2){grid-column:1/-1}
+/* ADD AND EDIT EXPENSE: one body card under the Weekly Expenses header card. Subheader, then Expense Name and Details full width, then two columns, then Cancel and Confirm at the right. Fills the column to the bottom like every right column card. */
+.sx.sx:where(.dt,.cul) .xovw>.xexpform,.sx:where(.fin) .xovw>.xexpform{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start;overflow-y:auto;scrollbar-width:thin}
+.sx.sx:where(.dt,.cul) .xexpform>:is(.xh3,.xrow,.input-field-label:nth-child(-n+3)),.sx:where(.fin) .xexpform>:is(.xh3,.xrow,.input-field-label:nth-child(-n+3)){grid-column:1/-1}
+.sx.sx:where(.dt,.cul) .xexpform>.xh3,.sx:where(.fin) .xexpform>.xh3{margin-bottom:calc(var(--lbd-sub-under) - 14px)}
+.sx.sx:where(.dt,.cul) .xexpform>.xrow,.sx:where(.fin) .xexpform>.xrow{justify-content:flex-end}
 .sx.sx:where(.dt,.cul) .xediting *,.sx:where(.fin) .xediting *{pointer-events:none}
-.sx.sx:where(.dt,.cul) .xinline .xbtn.main-action,.sx:where(.fin) .xinline .xbtn.main-action{background:var(--lbd-snowball);border-color:var(--muted);color:var(--lbd-grey-d2)}
-.sx.sx:where(.dt,.cul) .xinline>.lbd-rhead h2,.sx:where(.fin) .xinline>.lbd-rhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sx.sx:where(.dt,.cul) .xinline>.lbd-rhead .heading-label,.sx:where(.fin) .xinline>.lbd-rhead .heading-label{min-width:0;flex:1}
-.sx.sx:where(.dt,.cul) .xactions,.sx:where(.fin) .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
 .sx.sx:where(.dt,.cul) .xdlg,.sx:where(.fin) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--lbd-shadow-deep);padding:16px}
 .sx.sx:where(.dt,.cul) .xdlgbox,.sx:where(.fin) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
 .sx.sx:where(.dt,.cul) .xdlgbox p,.sx:where(.fin) .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}

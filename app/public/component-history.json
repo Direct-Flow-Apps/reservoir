@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v14",
+   "at": "2026-12-20T14:16",
+   "line": "Add and Edit Expense: one body card under the Weekly Expenses header with a subheader, 15px gap, fills to the bottom; labels take the global indent; Confirm Changes in the accent colour"
+  },
+  {
    "v": "2026.12.20 v13",
    "at": "2026-12-20T14:00",
    "line": "Add New Expense: the form stays inside the right column container so it shows in full"

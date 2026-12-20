@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "0af8396c45b1d71e2f8910684c8506216313115b883719bd1cd4faa4384e8346",
-  "file": "Finance-2026.12.20-v13.js",
+  "hash": "bf15f11a0b7e9986d8055bfa36b57d1c2b8b06a4a4b12971bcc7de6b8b96b22c",
+  "file": "Finance-2026.12.20-v14.js",
   "history": [
+   {
+    "v": "2026.12.20 v14",
+    "at": "2026-12-20T14:16",
+    "line": "Add and Edit Expense: one body card under the Weekly Expenses header with a subheader, 15px gap, fills to the bottom; labels take the global indent; Confirm Changes in the accent colour"
+   },
    {
     "v": "2026.12.20 v13",
     "at": "2026-12-20T14:00",
