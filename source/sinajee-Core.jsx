@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v5
+// sinajee-Core-2026.12.20-v6
+// log sinajee-Core-2026.12.20-v6: Version History points with headers
 // log sinajee-Core-2026.12.20-v5: Native filter dropdown on the tasks card
 // log sinajee-Core-2026.12.20-v4: Native filter dropdown on the tasks card
 // log sinajee-Core-2026.12.20-v3: Filter dropdown on the tasks card
@@ -8853,8 +8854,8 @@ export function LbdUpdates({ name, version, mkey }) {
   const fileName = (() => { const x = /^(.*?)-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(String(mkey && loadedComponentFiles[mkey] || "")); return x ? x[1].replace(/([a-z])([A-Z])/g, "$1 $2") : String(name || ""); })();
   // When a version was deployed, short: 19.12 09:17am (Melbourne time, 12 hour clock, am or pm in lowercase straight after the time). A version with no stored time shows only its date.
   const fmtAt = (h) => { const t = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(h.at || "")); if (t) { const hr = Number(t[4]); return `${t[3]}.${t[2]} ${String(hr % 12 || 12).padStart(2, "0")}:${t[5]}${hr < 12 ? "am" : "pm"}`; } const d = /^(\d{4})\.(\d{2})\.(\d{2})/.exec(String(h.v || "")); return d ? `${d[3]}.${d[2]}` : ""; };
-  // The note of what changed, as a dot point list: the build keeps it as one line, so it is cut at the commas and semicolons.
-  const bullets = (line) => String(line || "").split(/;\s+|,\s+(?=[A-Za-z])/).map((b) => b.trim()).filter(Boolean).map((b) => b.charAt(0).toUpperCase() + b.slice(1));
+  // The note of what changed, as a dot point list: the build keeps it as one line of points separated by semicolons, each point a header, a colon, then what was done under that header.
+  const bullets = (line) => String(line || "").split(/;\s+/).map((b) => b.trim()).filter(Boolean).map((b) => { const i = b.indexOf(": "); const head = i > 0 ? b.slice(0, i) : b; const body = i > 0 ? b.slice(i + 2) : ""; return { head: head.charAt(0).toUpperCase() + head.slice(1), body: body.charAt(0).toUpperCase() + body.slice(1) }; });
   const fmtV = (v) => { const x = /^(\d{4})\.(\d{2})\.(\d{2}) (v\d+)$/.exec(v); return x ? `${x[3]}.${x[2]}.${x[1]} ${x[4]}` : v; };
   const shown = mm ? `${mm[3]}.${mm[2]}.${mm[1]} v${mm[4]}` : String(version || "");
   const lfm = /^(.*?)-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(String(mkey && loadedComponentFiles[mkey] || ""));
@@ -8894,7 +8895,7 @@ export function LbdUpdates({ name, version, mkey }) {
         return sel
           ? jsxs(Fragment, { children: [
             jsx("div", { className: "lbd-rows lbd-hist-top", children: row(sel, true) }),
-            jsx("ul", { className: "lbd-hist-detail", children: bullets(sel.line).map((b, i) => jsx("li", { children: b }, i)) })
+            jsx("ul", { className: "lbd-hist-detail", children: bullets(sel.line).map((b, i) => jsxs("li", { children: [jsx("span", { className: "lbd-hist-head", children: b.head }), b.body ? jsx("span", { className: "lbd-hist-body", children: b.body }) : null] }, i)) })
           ] })
           : jsx("div", { className: "lbd-rows", children: rows.map((h) => row(h, false)) });
       })()

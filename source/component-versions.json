@@ -6,117 +6,117 @@
    {
     "v": "2026.12.19 v16",
     "at": "2026-12-19T14:15",
-    "line": "Input Field and Input Field Label sections, old input styles and focus rings removed, Cancel and Confirm read the Little Black Dress"
+    "line": "Input Field and Input Field Label sections: new global styles for every field, one grey border that turns the accent colour when clicked, 12px text, 32px high, 10px side padding, 8px corners, and a 10px label with a 3px gap above its field; Old input styles and focus rings removed: every earlier input style is deleted, and the focus rings, the extra border that appeared around a selected field, are gone; Cancel and Confirm: the buttons read the Little Black Dress style, with one corner value of 12px for every action button"
    },
    {
     "v": "2026.12.19 v15",
     "at": "2026-12-19T13:34",
-    "line": "Dot Marker and Line Marker icons, Receivables and Bills To Pay markers, status bar row, marker and amount colours"
+    "line": "Dot Marker and Line Marker icons: two new icons in the icon library, an 8px round dot and a line 3px wide and 12px high; Receivables and Bills To Pay markers: Receivables rows use the dots and Bills To Pay rows use the lines, each with an 8px gap; Status bar row: the Receivables status bar sits on its own second row so the five rows line up with Bills To Pay; Marker and amount colours: Eggshell for totals, Critical Red for Over 45 and Overdue, DFP Orange for 28 to 44 and Due Today, Chartreuse for 0 to 27 and End Of Week, and those amounts take the matching colour"
    },
    {
     "v": "2026.12.19 v14",
     "at": "2026-12-19T13:33",
-    "line": "Dot Marker and Line Marker icons, Receivables and Bills To Pay markers, status bar row, marker and amount colours"
+    "line": "Dot Marker and Line Marker icons: two new icons in the icon library, an 8px round dot and a line 3px wide and 12px high; Receivables and Bills To Pay markers: Receivables rows use the dots and Bills To Pay rows use the lines, each with an 8px gap; Status bar row: the Receivables status bar sits on its own second row so the five rows line up with Bills To Pay; Marker and amount colours: Eggshell for totals, Critical Red for Over 45 and Overdue, DFP Orange for 28 to 44 and Due Today, Chartreuse for 0 to 27 and End Of Week, and those amounts take the matching colour"
    },
    {
     "v": "2026.12.19 v13",
     "at": "2026-12-19T13:21",
-    "line": "Compact row on the Finance Overview cards, header lock"
+    "line": "Compact row: the five Finance Overview cards use a tighter version of the global row; Header lock: each card header stays fixed and the rows scroll beneath it, so rows never change a card height"
    },
    {
     "v": "2026.12.19 v12",
     "at": "2026-12-19T13:20",
-    "line": "Compact row, header lock"
+    "line": "Compact row: the five Finance Overview cards use a tighter version of the global row; Header lock: each card header stays fixed and the rows scroll beneath it, so rows never change a card height"
    },
    {
     "v": "2026.12.19 v11",
     "at": "2026-12-19T13:20",
-    "line": "Compact row, header lock"
+    "line": "Compact row: the five Finance Overview cards use a tighter version of the global row; Header lock: each card header stays fixed and the rows scroll beneath it, so rows never change a card height"
    },
    {
     "v": "2026.12.19 v10",
     "at": "2026-12-19T12:51",
-    "line": "Receivables status bar, marker colours, Today's Focus and Tasks Card sections"
+    "line": "Receivables status bar: the three segment coloured bar is back on the Receivables card, sized from the three ageing amounts, with grey when empty; Marker colours: the DFP Accounts markers each read a named colour; Today's Focus and Tasks Card sections: the Today's Focus rules and the Add Task and Edit Task styles are each gathered into their own section of the Little Black Dress"
    },
    {
     "v": "2026.12.19 v9",
     "at": "2026-12-19T12:44",
-    "line": "DFP Accounts marker colours"
+    "line": "DFP Accounts marker colours: each marker has its own class pointing to a named colour, Operating, Expenses and Team Expenses in Chartreuse, Annual Budgets in DFP Orange, Reserve and Amex in Critical Red"
    },
    {
     "v": "2026.12.19 v8",
     "at": "2026-12-19T12:38",
-    "line": "Finance Overview four cards on global label value row"
+    "line": "Finance Overview cards: four of the five cards use the global label and value row, with a right aligned dollar font value, so they carry no row styling of their own"
    },
    {
     "v": "2026.12.19 v7",
     "at": "2026-12-19T12:35",
-    "line": "rename DFP Accounts classes"
+    "line": "DFP Accounts class names: the style class names on the DFP Accounts card were renamed"
    },
    {
     "v": "2026.12.19 v6",
     "at": "2026-12-19T12:33",
-    "line": "DFP Accounts amounts on dollar font"
+    "line": "DFP Accounts amounts: the amounts on the card now use the dollar font"
    },
    {
     "v": "2026.12.19 v5",
     "at": "2026-12-19T12:17",
-    "line": "DFP Accounts card on global styles"
+    "line": "DFP Accounts card: the card now reads the global styles instead of its own"
    },
    {
     "v": "2026.12.19 v4",
     "at": "2026-12-19T11:42",
-    "line": "Processing timestamps now full date and time"
+    "line": "Processing timestamps: everything recorded when something is processed (submit, processed, checkbox, action button) is now one field holding the full date and time"
    },
    {
     "v": "2026.12.19 v3",
     "at": "2026-12-19T10:34",
-    "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"
+    "line": "Amethyst colour: a new named purple added to the Colors section; Updates entry in Accent Colors: the Updates accent reads Amethyst by the name Updates; Updates tile and Updates panel icons: only the icons take the Updates accent, the text stays Eggshell"
    },
    {
     "v": "2026.12.19 v2",
     "at": "2026-12-19T08:46",
-    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+    "line": "Accent Colors section: one list under Colors giving each dashboard its accent, read only from there; Policies card: takes over the Need Help space in the right column without moving any other card; Right column body cards: the header card and its body cards always fill the column down to the bottom; Styles removed from the three dashboard files: no styling is left inside the Dashboard Template, Finance or Workplace Culture code"
    },
    {
     "v": "2026.12.19 v1",
     "at": "2026-12-19T00:50",
-    "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
+    "line": "Colors section: every colour is defined once, named colours first; Default text: Aller in Eggshell is set once for the whole app; Blank Card: one global style for how an empty card looks, used by every card; Dashboard header card rename: the old welcome surface name is gone and the dash font is now the dashboard header font; Swoosh: it returns to the bottom right of the dashboard header card on every dashboard; Row style and grid fixes: the Resources and Need Help row look, border colour and arrow size moved into the Little Black Dress"
    },
    {
     "v": "2026.12.18 v7",
     "at": "2026-12-18T23:16",
-    "line": "Screen background is one style, the three dashboards point to it"
+    "line": "Screen background: the dark glow and greys are one global style, and each of the three dashboards points to it"
    },
    {
     "v": "2026.12.18 v6",
     "at": "2026-12-18T15:42",
-    "line": "one global right column header, one global row style, Policies and Handbook column titles"
+    "line": "Right column header: every right column header card is built from one global style; Row style: the lists on Finance and Workplace Culture use the one global row; Policies and Handbook column titles: the thin line under the subheader is gone and one title row sits there, with only values on each row beneath it"
    },
    {
     "v": "2026.12.18 v5",
     "at": "2026-12-18T14:42",
-    "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
+    "line": "Update Now: pressing it reloads in place, so you stay on the Updates screen instead of returning to the dashboard; Core version: the core bundle only gets a new name and version when the core itself has changed, a component only deploy leaves it alone"
    },
    {
     "v": "2026.12.18 v4",
     "at": "2026-12-18T13:48",
-    "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
+    "line": "Version hover removed: the version number no longer shows when hovering the dashboard header; Version Status core line: a second line for the core with a dot and Up To Date or Update Available; Real component file name: Version Status shows the actual file name; Quick link badge: smaller, DFP Orange and blinking; Update Now download icon: the Bootstrap download icon in DFP Orange, with the words Update Now in the default colour"
    },
    {
     "v": "2026.12.18 v3",
     "at": "2026-12-18T12:58",
-    "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
+    "line": "Updates reset: the only reloads are the Update Now click and midnight, every automatic reload is removed; Thirty second check: a small check of the component list every 30 seconds while the window is in front drives the Updates tile badge; Worker push setting removed: a new version is no longer pushed to everybody"
    },
    {
     "v": "2026.12.18 v2",
     "at": "2026-12-18T12:18",
-    "line": "Style sheet clean up: shared dashboard styles stored once, phone styles removed from Finance, Workplace Culture and Dashboard Template, Finance accent from the style sheet"
+    "line": "Shared dashboard styles stored once: rules that were identical across the three dashboards moved into the Little Black Dress; Phone styles removed: Finance, Workplace Culture and Dashboard Template are desktop only; Finance accent: read from the style sheet"
    },
    {
     "v": "2026.12.18 v1",
     "at": "2026-12-18T10:17",
-    "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
+    "line": "Updates quick tile: a fourth quick link on every dashboard with the Bootstrap clock history icon; Updates panel: the right column opens a header card, then Version Status and Version History"
    },
    {
     "v": "2026.12.17 v6",
@@ -132,62 +132,62 @@
    {
     "v": "2026.12.19 v4",
     "at": "2026-12-19T14:15",
-    "line": "Input Field and Input Field Label sections, old input styles and focus rings removed, Cancel and Confirm read the Little Black Dress"
+    "line": "Input Field and Input Field Label sections: new global styles for every field, one grey border that turns the accent colour when clicked, 12px text, 32px high, 10px side padding, 8px corners, and a 10px label with a 3px gap above its field; Old input styles and focus rings removed: every earlier input style is deleted, and the focus rings, the extra border that appeared around a selected field, are gone; Cancel and Confirm: the buttons read the Little Black Dress style, with one corner value of 12px for every action button"
    },
    {
     "v": "2026.12.19 v3",
     "at": "2026-12-19T10:34",
-    "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"
+    "line": "Amethyst colour: a new named purple added to the Colors section; Updates entry in Accent Colors: the Updates accent reads Amethyst by the name Updates; Updates tile and Updates panel icons: only the icons take the Updates accent, the text stays Eggshell"
    },
    {
     "v": "2026.12.19 v2",
     "at": "2026-12-19T08:46",
-    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+    "line": "Accent Colors section: one list under Colors giving each dashboard its accent, read only from there; Policies card: takes over the Need Help space in the right column without moving any other card; Right column body cards: the header card and its body cards always fill the column down to the bottom; Styles removed from the three dashboard files: no styling is left inside the Dashboard Template, Finance or Workplace Culture code"
    },
    {
     "v": "2026.12.19 v1",
     "at": "2026-12-19T00:50",
-    "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
+    "line": "Colors section: every colour is defined once, named colours first; Default text: Aller in Eggshell is set once for the whole app; Blank Card: one global style for how an empty card looks, used by every card; Dashboard header card rename: the old welcome surface name is gone and the dash font is now the dashboard header font; Swoosh: it returns to the bottom right of the dashboard header card on every dashboard; Row style and grid fixes: the Resources and Need Help row look, border colour and arrow size moved into the Little Black Dress"
    },
    {
     "v": "2026.12.18 v10",
     "at": "2026-12-18T23:16",
-    "line": "Screen background is one style, the three dashboards point to it"
+    "line": "Screen background: the dark glow and greys are one global style, and each of the three dashboards points to it"
    },
    {
     "v": "2026.12.18 v9",
     "at": "2026-12-18T20:08",
-    "line": "Finance style section reduced to its accent only, shared base text rules once, Workplace Culture Key Dates and Updates rows on the global row style"
+    "line": "Finance style section: reduced to its accent colour only; Base text rules: shared once in the global sheet; Key Dates and Updates rows: the Workplace Culture Key Dates rows and the Updates rows moved onto the global row style"
    },
    {
     "v": "2026.12.18 v8",
     "at": "2026-12-18T15:42",
-    "line": "one global right column header, one global row style, Policies and Handbook column titles"
+    "line": "Right column header: every right column header card is built from one global style; Row style: the lists on Finance and Workplace Culture use the one global row; Policies and Handbook column titles: the thin line under the subheader is gone and one title row sits there, with only values on each row beneath it"
    },
    {
     "v": "2026.12.18 v7",
     "at": "2026-12-18T14:42",
-    "line": "Update Now keeps you on the Updates screen; core bundle only versions when the core changes"
+    "line": "Update Now: pressing it reloads in place, so you stay on the Updates screen instead of returning to the dashboard; Core version: the core bundle only gets a new name and version when the core itself has changed, a component only deploy leaves it alone"
    },
    {
     "v": "2026.12.18 v6",
     "at": "2026-12-18T14:16",
-    "line": "One global card style: same left and right, bottom 15, top from header; card style copies and borrowed padding removed"
+    "line": "One global card style: every card has the same left and right padding and a bottom of 15, and the top follows whether the card opens with a main header or a subheader; Copies removed: card style copies and borrowed padding are deleted"
    },
    {
     "v": "2026.12.18 v5",
     "at": "2026-12-18T13:48",
-    "line": "Version hover removed, Version Status core line with dots and ticks, real component file name, smaller orange blinking quick link badge, Update Now download icon"
+    "line": "Version hover removed: the version number no longer shows when hovering the dashboard header; Version Status core line: a second line for the core with a dot and Up To Date or Update Available; Real component file name: Version Status shows the actual file name; Quick link badge: smaller, DFP Orange and blinking; Update Now download icon: the Bootstrap download icon in DFP Orange, with the words Update Now in the default colour"
    },
    {
     "v": "2026.12.18 v4",
     "at": "2026-12-18T12:58",
-    "line": "Updates reset: only Update Now and midnight reload, 30 second component list check drives the Updates tile badge, Worker push setting removed"
+    "line": "Updates reset: the only reloads are the Update Now click and midnight, every automatic reload is removed; Thirty second check: a small check of the component list every 30 seconds while the window is in front drives the Updates tile badge; Worker push setting removed: a new version is no longer pushed to everybody"
    },
    {
     "v": "2026.12.18 v3",
     "at": "2026-12-18T10:17",
-    "line": "Updates quick tile, Updates panel with Version Status and Version History on every dashboard"
+    "line": "Updates quick tile: a fourth quick link on every dashboard with the Bootstrap clock history icon; Updates panel: the right column opens a header card, then Version Status and Version History"
    },
    {
     "v": "2026.12.18 v2",
@@ -203,32 +203,32 @@
    {
     "v": "2026.12.19 v4",
     "at": "2026-12-19T10:34",
-    "line": "Updates accent: Amethyst colour in Colors, Updates entry in Accent Colors, Updates tile and Updates panel icons read it"
+    "line": "Amethyst colour: a new named purple added to the Colors section; Updates entry in Accent Colors: the Updates accent reads Amethyst by the name Updates; Updates tile and Updates panel icons: only the icons take the Updates accent, the text stays Eggshell"
    },
    {
     "v": "2026.12.19 v3",
     "at": "2026-12-19T08:46",
-    "line": "Accent Colors section, Policies card takes over Need Help space, right column body cards fill the column, all styles removed from the three dashboard JSX files"
+    "line": "Accent Colors section: one list under Colors giving each dashboard its accent, read only from there; Policies card: takes over the Need Help space in the right column without moving any other card; Right column body cards: the header card and its body cards always fill the column down to the bottom; Styles removed from the three dashboard files: no styling is left inside the Dashboard Template, Finance or Workplace Culture code"
    },
    {
     "v": "2026.12.19 v2",
     "at": "2026-12-19T00:50",
-    "line": "Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes"
+    "line": "Colors section: every colour is defined once, named colours first; Default text: Aller in Eggshell is set once for the whole app; Blank Card: one global style for how an empty card looks, used by every card; Dashboard header card rename: the old welcome surface name is gone and the dash font is now the dashboard header font; Swoosh: it returns to the bottom right of the dashboard header card on every dashboard; Row style and grid fixes: the Resources and Need Help row look, border colour and arrow size moved into the Little Black Dress"
    },
    {
     "v": "2026.12.19 v1",
     "at": "2026-12-19T00:02",
-    "line": "Dashboard Template sheet wired in, HR removed, screen background full height"
+    "line": "Dashboard Template sheet: its own style sheet is loaded by that dashboard only; HR removed: the old HR dashboard is deleted; Screen background full height: the dark background fills the whole screen"
    },
    {
     "v": "2026.12.18 v2",
     "at": "2026-12-18T23:16",
-    "line": "Screen background is one style, the three dashboards point to it"
+    "line": "Screen background: the dark glow and greys are one global style, and each of the three dashboards points to it"
    },
    {
     "v": "2026.12.18 v1",
     "at": "2026-12-18T16:17",
-    "line": "Dashboard Template is its own file with its own version, removed from the core"
+    "line": "Dashboard Template own file: it comes out of the core and has its own version numbers and deployed file, like Finance and Workplace Culture"
    }
   ]
  }

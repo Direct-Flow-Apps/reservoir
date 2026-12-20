@@ -725,8 +725,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx.sx .lbd-updw>.lbd-upd:last-child .lbd-rows{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx.sx.sx .lbd-updw>.lbd-upd:last-child .lbd-rows.lbd-hist-top{flex:none;overflow:visible}
 /* Version History opened: the chosen version stays on the top line and its changes fill the rest of the card as a dot point list, scrolling when long */
-.sx .lbd-hist-detail{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0;padding:var(--lbd-row-pad) 0 0 var(--lbd-row-pad);list-style:disc inside;font-size:var(--lbd-row-detail-font);color:var(--muted)}
-.sx .lbd-hist-detail li{padding:3px 0}
+.sx .lbd-hist-detail{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0;padding:var(--lbd-row-pad) 0 0 calc(var(--lbd-row-pad) + 14px);list-style:disc outside}
+.sx .lbd-hist-detail li{padding:5px 0}
+.sx .lbd-hist-head{display:block;font-size:var(--lbd-row-main-font)}
+.sx .lbd-hist-body{display:block;margin-top:2px;font-size:var(--lbd-row-detail-font);color:var(--muted)}
 .sx .lbd-upd-text{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
 .sx .lbd-upd-text.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd-text.wait{color:var(--lbd-dfp-orange)}
