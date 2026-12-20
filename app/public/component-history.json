@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v13",
+   "at": "2026-12-20T14:00",
+   "line": "Add New Expense: the form stays inside the right column container so it shows in full"
+  },
+  {
    "v": "2026.12.20 v12",
    "at": "2026-12-20T13:53",
    "line": "Payroll Details: tile labels aligned left and dollar font amounts aligned right"

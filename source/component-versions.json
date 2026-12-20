@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "2e897c063317c68ec0daa39f6fe59c70b2391504b4fda64aad3bb6a92be8d848",
-  "file": "Finance-2026.12.20-v12.js",
+  "hash": "0af8396c45b1d71e2f8910684c8506216313115b883719bd1cd4faa4384e8346",
+  "file": "Finance-2026.12.20-v13.js",
   "history": [
+   {
+    "v": "2026.12.20 v13",
+    "at": "2026-12-20T14:00",
+    "line": "Add New Expense: the form stays inside the right column container so it shows in full"
+   },
    {
     "v": "2026.12.20 v12",
     "at": "2026-12-20T13:53",
