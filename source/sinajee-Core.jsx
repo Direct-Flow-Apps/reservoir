@@ -1,4 +1,6 @@
-// sinajee-Core-2026.12.20-v3
+// sinajee-Core-2026.12.20-v5
+// log sinajee-Core-2026.12.20-v5: Native filter dropdown on the tasks card
+// log sinajee-Core-2026.12.20-v4: Native filter dropdown on the tasks card
 // log sinajee-Core-2026.12.20-v3: Filter dropdown on the tasks card
 // log sinajee-Core-2026.12.20-v2: Task card rows on the global row style
 // log sinajee-Core-2026.12.20-v1: Add and Edit Task without form wrapper, buttons at bottom, Details fills card, label lined to field text
@@ -7871,7 +7873,6 @@ export function useLbdTaskLists(component, decorate) {
   const [focus, setFocus] = useState("today");
   const [taskAdd, setTaskAdd] = useState(false);
   const [orderKind, setOrderKind] = useState("");
-  const [kindMenu, setKindMenu] = useState(false);
   const [dragO, setDragO] = useState(null);
   const [nt, setNt] = useState({ title: "", due: "", note: "", rep: "", who: "" });
   const [editOrig, setEditOrig] = useState(null);
@@ -7946,7 +7947,7 @@ export function useLbdTaskLists(component, decorate) {
     const sh = dragO.from < dragO.to && i > dragO.from && i <= dragO.to ? -dragO.h : dragO.from > dragO.to && i >= dragO.to && i < dragO.from ? dragO.h : 0;
     return { transform: `translateY(${sh}px)`, transition: "transform 180ms ease" };
   };
-  return { focus, setFocus, taskAdd, setTaskAdd, orderKind, setOrderKind, kindMenu, setKindMenu, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fOpenToday, fDoneToday, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask };
+  return { focus, setFocus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fOpenToday, fDoneToday, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask };
 }
 
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
@@ -7964,7 +7965,7 @@ export function LbdTodaysFocus({ tl }) {
 
 // SECTION 2, COMPONENT TASKS: the task card itself: the three lists, ticking and unticking, the add and edit form, archive, the daily, weekly and monthly order with drag to reorder.
 export function LbdComponentTasks({ tl }) {
-  const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, kindMenu, setKindMenu, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
+  const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
   const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
   const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_CalendarDays = tlIcon("CalendarDays"), I_Archive = tlIcon("Archive"), I_Filter = tlIcon("Funnel"), I_SquarePen = tlIcon("SquarePen"), I_Tasks = tlIcon("Tasks"), I_Grip = tlIcon("Grip");
   const enterConfirm = (e) => { if (e.key === "Enter" && nt.title.trim()) { e.preventDefault(); addTask(); } };
@@ -8004,7 +8005,7 @@ export function LbdComponentTasks({ tl }) {
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
-        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (orderKind || kindMenu ? " on" : ""), "aria-label": "Put daily, weekly or monthly tasks in order", "aria-pressed": !!orderKind, onClick: () => { setDragO(null); setKindMenu((v) => !v); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) }), kindMenu ? [jsx("div", { className: "xfmenu-shield", onClick: () => setKindMenu(false) }, "s"), jsx("div", { className: "xfmenu lbd-rows", role: "menu", "aria-label": "Filter tasks", children: [["", "Select Filter"], ["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, l]) => jsx("button", { type: "button", role: "menuitem", key: k || "none", className: "lbd-row" + ((orderKind || "") === k && k ? " on" : ""), onClick: () => { setOrderKind(k); setKindMenu(false); }, children: l })) }, "p")] : null] }) : null
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsxs("span", { className: "xfsel", children: [jsx("span", { className: "xplus" + (orderKind ? " on" : ""), "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Put daily, weekly or monthly tasks in order", value: orderKind || "", onChange: (e) => { setDragO(null); setOrderKind(e.target.value); }, children: [jsx("option", { value: "", children: "Select Filter" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })] })] })] }) : null
       ] }),
       editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
