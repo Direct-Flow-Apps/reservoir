@@ -854,6 +854,7 @@ button.lbd-row{cursor:pointer}
 .sx .marker-chartreuse{color:var(--lbd-chartreuse)}
 .sx .marker-dfp-orange{color:var(--lbd-dfp-orange)}
 .sx .marker-critical-red{color:var(--lbd-critical-red)}
+.sx .finance-overview-value.value-chartreuse{color:var(--lbd-chartreuse)}
 .sx .finance-overview-value.value-dfp-orange{color:var(--lbd-dfp-orange)}
 .sx .finance-overview-value.value-critical-red{color:var(--lbd-critical-red)}
 /* FINANCE OVERVIEW RECEIVABLES STATUS BAR: three segments, each sized by its amount (the size is a live value set by the Finance code), coloured here. */
@@ -888,13 +889,9 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul) .xtc,.sx:where(.fin) .xtc{display:flex;flex-direction:column;gap:4px;min-width:0}
 .sx.sx:where(.dt,.cul) .xtb,.sx:where(.fin) .xtb{min-height:30px;display:flex;flex-direction:column;justify-content:space-between;padding:7px 8px;border-radius:var(--lbd-action-radius);background:var(--lbd-black-20);border:1px solid var(--line);min-width:0;overflow:hidden}
 .sx.sx:where(.dt,.cul) .xtc:first-child .xtb,.sx:where(.fin) .xtc:first-child .xtb{background:color-mix(in srgb, var(--accent) 9%, transparent)}
-.sx.sx:where(.dt,.cul) .xlv,.sx:where(.fin) .xlv{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
-.sx.sx:where(.dt,.cul) .xlt,.sx:where(.fin) .xlt{display:flex;flex-direction:column;gap:6px}
-.sx.sx:where(.dt,.cul) .xmid,.sx:where(.fin) .xmid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;border-top:1px solid var(--line);margin-top:6px;min-height:0}
-.sx.sx:where(.dt,.cul) .xseg,.sx:where(.fin) .xseg{display:flex;gap:2px;height:16px}
+.sx.sx:where(.dt,.cul) .xseg,.sx:where(.fin) .xseg{display:flex;gap:2px;height:16px;flex:1}
 .sx.sx:where(.dt,.cul) .xseg i,.sx:where(.fin) .xseg i{flex:1;border-radius:2px;background:var(--lbd-white-8)}
 .sx.sx:where(.dt,.cul) .xseg i.on,.sx:where(.fin) .xseg i.on{background:var(--accent)}
-.sx.sx:where(.dt,.cul) .xrws,.sx:where(.fin) .xrws{display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt,.cul) .xbp,.sx:where(.fin) .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt,.cul) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}

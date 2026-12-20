@@ -1,8 +1,18 @@
 {
  "finance": {
-  "hash": "deb1bc57ce70b24debd28a9fee30186e51df909f2d95db8a920d655a039aecc0",
-  "file": "Finance-2026.12.19-v16.js",
+  "hash": "488ff22a04edc587d8e8b1d596c55dae086d43be1be175a72c7eb93d153868f9",
+  "file": "Finance-2026.12.20-v2.js",
   "history": [
+   {
+    "v": "2026.12.20 v2",
+    "at": "2026-12-20T12:04",
+    "line": "Expenses card on compact rows, bar shows remaining; chartreuse amounts"
+   },
+   {
+    "v": "2026.12.20 v1",
+    "at": "2026-12-20T12:01",
+    "line": "Chartreuse amounts on Receivables and Bills To Pay"
+   },
    {
     "v": "2026.12.19 v16",
     "at": "2026-12-19T14:15",

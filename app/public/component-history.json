@@ -1,6 +1,16 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v2",
+   "at": "2026-12-20T12:04",
+   "line": "Expenses card on compact rows, bar shows remaining; chartreuse amounts"
+  },
+  {
+   "v": "2026.12.20 v1",
+   "at": "2026-12-20T12:01",
+   "line": "Chartreuse amounts on Receivables and Bills To Pay"
+  },
+  {
    "v": "2026.12.19 v16",
    "at": "2026-12-19T14:15",
    "line": "Input Field and Input Field Label sections: new global styles for every field, one grey border that turns the accent colour when clicked, 12px text, 32px high, 10px side padding, 8px corners, and a 10px label with a 3px gap above its field; Old input styles and focus rings removed: every earlier input style is deleted, and the focus rings, the extra border that appeared around a selected field, are gone; Cancel and Confirm: the buttons read the Little Black Dress style, with one corner value of 12px for every action button"
