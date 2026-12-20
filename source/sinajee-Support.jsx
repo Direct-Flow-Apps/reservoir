@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.19-v2
+// sinajee-Support-2026.12.20-v1
+// log sinajee-Support-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Support-2026.12.19-v2: Processing timestamps now full date and time
 // log sinajee-Support-2026.12.19-v1: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
 // log sinajee-Support-2026.12.18-v3: one global right column header, one global row style, Policies and Handbook column titles
@@ -54,7 +55,7 @@
 // Support: administration dashboard (Tayler only for now). Own look (Sandbox only): its own top menu and its own styles, all inside the .sx container.
 import React, { useEffect, useState } from "react";
 import { CID, ALLER_FONT, fmtDMY, parseISO, jsx, jsxs, profileApi, preferredFull, nextBusinessDay, LbdMenuBar, LbdTopBar, iconLibrary } from "./sinajee-Core.jsx";
-import { RSV, useCheckHold } from "./sinajee-Core.jsx";
+import { RSV, useCheckHold, todayISO } from "./sinajee-Core.jsx";
 // Icons come from the icon library (source/icons), by name.
 const I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_FolderPlus = iconLibrary("FolderPlus"), I_Droplets = iconLibrary("Droplets"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_ChevronLeft = iconLibrary("ChevronLeft"), I_FileText = iconLibrary("FileText"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive");
 const I_Meter = iconLibrary("Meter"), I_Tasks = iconLibrary("Tasks"), I_Grip = iconLibrary("Grip"), I_Filter = iconLibrary("Funnel"), I_SquarePen = iconLibrary("SquarePen");
@@ -539,7 +540,6 @@ function ROField({ label, value, placeholder, aria, done }) {
 const supportGaps = (j) => ["consent", "hc"].filter((k) => !String(j[k] || "").trim()).length + [STAGES[0], STAGES[1], APP_STAGE].filter(([k]) => !String((j[k] || {}).t || "").trim()).length + ["r1", "r2", "r3"].filter((k) => !String((j[k] || {}).it || "").trim()).length;
 // The Recycled Water Overview tiles. Everything comes from AroFlo: a stage task Completed with its inspection task still Not Started means that inspection needs booking; R3 needs booking once the Appliances task is scheduled; Booked And Upcoming is any inspection scheduled today or later.
 const aroIs = (v, w) => String(v || "").trim().toLowerCase() === w;
-const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const REC_TESTS = {
   all: () => true,
   tb1: (j) => aroIs((j.r1 || {}).st, "completed") && aroIs((j.r1 || {}).ist, "not started"),

@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.20 v25",
+   "at": "2026-12-20T19:50",
+   "line": "ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance"
+  },
+  {
    "v": "2026.12.20 v24",
    "at": "2026-12-20T19:25",
    "line": "Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core"

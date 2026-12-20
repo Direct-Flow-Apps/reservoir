@@ -1,4 +1,5 @@
-// sinajee-TaskList-2026.12.15-v1
+// sinajee-TaskList-2026.12.20-v1
+// log sinajee-TaskList-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-TaskList-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
 // log sinajee-TaskList-2026.12.14-v1: Ticked tasks show the tick for one second before leaving
 // log sinajee-TaskList-2026.12.08-v1: Date boxes open the calendar on a click anywhere in the box
@@ -7,7 +8,7 @@ import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 import { ACCESS, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsExclamationDiamond, BsPencilSquare, BsPersonAdd, BsPersonCheckFill, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COLLAPSE_MS, ChevronsDown, ChevronsRight, ChevronsUp, Collapse, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, EDGE, ExpenseCheck, FONT, Field, HeaderButton, ICON, ICON_GAP, IconButton, ListTodo, PAGE_BODY_SCROLL, RXD, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TP_MON, RxDAccentCtx, RxDCard, RxDCheck, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, RxDTrash, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SquarePlus, StaffAvatar, SubmittedPopup, TYPE, TopBar, accessApi, addDays, byShown, fmtDMY, inputStyle, joinedCard, jsx, jsxs, parseISO, preferredFull, rowOf, todayISO, nextBusinessDay } from "./sinajee-Core.jsx";
-import { RSV } from "./sinajee-Core.jsx";
+import { RSV, isoDate } from "./sinajee-Core.jsx";
 
 
 
@@ -329,9 +330,8 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
     const isGroup = !!current.group;
     const rankedIds = new Set(ranked.map((x) => x.id));
     const people_ = (g) => [...new Set(open.map((t) => t.assignedTo).filter(Boolean))].sort((a, b) => a.localeCompare(b, void 0, { sensitivity: "base", numeric: true }));
-    const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const nowD = parseISO(today);
-    const weekEnd = isoOf(addDays(nowD, 7));
+    const weekEnd = isoDate(addDays(nowD, 7));
     const dateLabel = `${RXD_TP_DAYS[(nowD.getDay() + 6) % 7]} ${nowD.getDate()} ${RXD_TP_MON[nowD.getMonth()]}`;
     const byDue = (list) => [...list].sort((a, b) => (a.due || "9999") < (b.due || "9999") ? -1 : (a.due || "9999") > (b.due || "9999") ? 1 : String(a.title).localeCompare(String(b.title), void 0, { sensitivity: "base", numeric: true }));
     const wsList = isDay ? [] : isGroup ? [] : [...new Set(open.map((t) => t.group).filter(Boolean))].sort((a, b) => a.localeCompare(b, void 0, { sensitivity: "base", numeric: true }));
@@ -592,26 +592,25 @@ function GroupMembersPopupInner({ group, people, members, onSave, onCancel }) {
 var REPEAT_DOW = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 function todoNextDue(r, due) {
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const t = todayISO();
   const base = parseISO(due || t);
   if (r.type === "daily") {
     let d = addDays(base, 1);
     while (d.getDay() === 0 || d.getDay() === 6) d = addDays(d, 1);
-    return iso(d);
+    return isoDate(d);
   }
   if (r.type === "weekly") {
     let d = addDays(base, 1);
     while ((d.getDay() + 6) % 7 !== (Number(r.dow) || 0)) d = addDays(d, 1);
-    return iso(d);
+    return isoDate(d);
   }
   for (let k = 0; k < 14; k++) {
     const last = new Date(base.getFullYear(), base.getMonth() + k + 1, 0).getDate();
     const d = new Date(base.getFullYear(), base.getMonth() + k, Math.min(Number(r.dom) || 1, last));
-    const nd = nextBusinessDay(iso(d));
+    const nd = nextBusinessDay(isoDate(d));
     if (parseISO(nd) > base) return nd;
   }
-  return iso(addDays(base, 30));
+  return isoDate(addDays(base, 30));
 }
 
 function repeatLabel(r) {

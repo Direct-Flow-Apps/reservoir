@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.20-v14
+// sinajee-Core-2026.12.20-v15
+// log sinajee-Core-2026.12.20-v15: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Core-2026.12.20-v14: Updates: whole click in feature lives in the core; Tasks: whole click in feature lives in the core, Expense Transfer label moved into the core
 // log sinajee-Core-2026.12.20-v13: Updates tile: built once in the core, dashboards only place it; Finance quick links: Xero and NAB laid out like Links and Updates
 // log sinajee-Core-2026.12.20-v12: Link Test: six more links; L ATO Government Easy Pay, M JJs Waste, N Leave Plus, O VicRoads, P WEX Motor Pass, Q WorkSafe Victoria
@@ -4414,9 +4415,13 @@ export function nowStamp() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${off < 0 ? "-" : "+"}${p(Math.floor(Math.abs(off) / 60))}:${p(Math.abs(off) % 60)}`;
 }
 
-export function todayISO() {
-  const d = new Date();
+// THE ISO DATE: a date written the way it is saved and sorted (2026-12-22). Written once, here; every screen and the database calls read this one. The screen shows dates as 22.12.2026, which is a different function.
+export function isoDate(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function todayISO() {
+  return isoDate(new Date());
 }
 
 // The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
@@ -8044,86 +8049,30 @@ export function useLbdTaskLists(component, decorate) {
   return { focus, setFocus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fOpenToday, fDoneToday, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask };
 }
 
-export var expIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-// Every date a line falls due between two days, both included.
-export function expenseDates(e, from, to) {
-  const a = parseISO(e.due);
-  if (!a || isNaN(a.getTime())) return [];
-  // An optional End Date stops a line appearing in any week after it. Everything already paid stays in the history.
-  const endD = e.end ? parseISO(e.end) : null;
-  if (endD && !isNaN(endD.getTime()) && endD < to) to = endD;
-  const out = [];
-  const f = e.freq || "monthly";
-  if (f === "once") return a >= from && a <= to ? [expIso(a)] : [];
-  if (f === "weekly" || f === "fortnightly") {
-    const step = f === "weekly" ? 7 : 14;
-    let d = new Date(a);
-    if (d < from) d = addDays(a, Math.ceil(Math.round((from - a) / 864e5) / step) * step);
-    for (; d <= to; d = addDays(d, step)) if (d >= a) out.push(expIso(d));
-    return out;
-  }
-  const stepM = f === "monthly" ? 1 : f === "quarterly" ? 3 : 12;
-  for (let k = 0; k < 400; k++) {
-    const y = a.getFullYear();
-    const m = a.getMonth() + k * stepM;
-    const last = new Date(y, m + 1, 0).getDate();
-    const d = new Date(y, m, Math.min(a.getDate(), last));
-    if (d > to) break;
-    if (d >= from) out.push(expIso(d));
-  }
-  return out;
-}
-
-// Older lines only knew a day of the month. They become monthly lines with a real date.
-export function expenseMigrate(e) {
-  let x = e;
-  if (!(x && x.due && x.freq)) {
-    const day = Math.min(Math.max(Number(x && x.dueDay) || 1, 1), 31);
-    x = { ...x, freq: "monthly", due: `2026-10-${String(day).padStart(2, "0")}` };
-  }
-  // A line with no amount has nothing to be fixed at, so it is a variable line and takes its amount from the Xero bill.
-  if (x.fixed !== false && (x.amount === null || x.amount === void 0 || x.amount === "")) x = { ...x, fixed: false };
-  if (x.details === void 0) {
-    const parts = String(x.name || "").split(" - ");
-    x = parts.length > 1 ? { ...x, name: parts[0].trim(), details: parts.slice(1).join(" - ").trim() } : { ...x, details: "" };
-  }
-  return x;
-}
-
-
 // CLICK IN FEATURE: TASKS. Everything behind the Today's Focus card and the tasks card lives in the core: which dashboard's tasks to load (read from the dashboard the core loaded), both cards, their lists, ticking, the add and edit form, archive and ordering. A dashboard holds one slot, LbdTasks, in its middle column and nothing else; unplugged, the two cards are simply not there.
+// TASKS PLUG: a dashboard that wants a task name to carry a figure from its own code (Finance: the Expense Transfer total) hands the core one function with lbdTaskDecorSet(key, fn). The function takes the task list and returns it with the labels changed. The core only calls it; none of that dashboard's code lives here. Nothing set means plain task names.
+var lbdTaskDecor = {};
+var lbdTaskDecorSubs = new Set();
+export function lbdTaskDecorSet(key, fn) {
+  if (lbdTaskDecor[key] === fn) return;
+  lbdTaskDecor = { ...lbdTaskDecor, [key]: fn };
+  lbdTaskDecorSubs.forEach((f) => f());
+}
+function useLbdTaskDecor(key) {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const f = () => bump((n) => n + 1);
+    lbdTaskDecorSubs.add(f);
+    return () => { lbdTaskDecorSubs.delete(f); };
+  }, []);
+  return lbdTaskDecor[key];
+}
 export function LbdTasks() {
   const key = useContext(LbdDashCtx);
-  const label = useLbdFinanceTaskLabels(key === "finance");
+  const label = useLbdTaskDecor(key);
   const tl = useLbdTaskLists((LBD_DASH[key] || { tasks: key }).tasks, label);
   return jsxs(Fragment, { children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
 }
-// TASKS, FINANCE ONLY (kept apart from the shared task code above): the Expense Transfer task shows the total of the expenses for the week that starts the day after it is due (Tuesday to Monday), after its name. The expense lines are read here from the budget, read only, kept fresh every ten seconds and when the window is focused; nothing is saved from here. Returns nothing for any other dashboard.
-function useLbdFinanceTaskLabels(on) {
-  const [st, setSt] = useState(null);
-  useEffect(() => {
-    if (!on || PREVIEW_BYPASS_AUTH || !(ACCESS.tiles || []).includes("expenses")) return void 0;
-    let live = true;
-    const pull = () => {
-      if (!rsvFront()) return;
-      profileApi("/api/budget").then((r) => { const s = r && r.state; if (live && s && Array.isArray(s.expenses) && s.expenses.length) setSt({ expenses: s.expenses.map(expenseMigrate), amounts: s.amounts && typeof s.amounts === "object" ? s.amounts : {} }); }).catch(() => {});
-    };
-    pull();
-    const timer = setInterval(pull, 10000);
-    window.addEventListener("focus", pull);
-    return () => { live = false; clearInterval(timer); window.removeEventListener("focus", pull); };
-  }, [on]);
-  if (!on || !st) return void 0;
-  return (list) => list.map((t) => {
-    if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
-    const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
-    let tot = 0;
-    st.expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (st.amounts[key] != null ? st.amounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
-    return { ...t, label: `Expense Transfer $${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
-  });
-}
-
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
 export function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, fOpen, fOpenToday, fDoneToday } = tl;

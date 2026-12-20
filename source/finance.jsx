@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, expIso, expenseDates, expenseMigrate, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { nowStamp, ACCESS, CID, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdUpdatesTile, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptStatusSave, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
 const I_Banknote = iconLibrary("CircleDollarSign"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
@@ -17,6 +17,79 @@ const PAYFIN_TILES = [["expenses", "Expenses", I_Wallet, "Weekly"], ["financerec
 
 // Expense weeks and dates. Weeks run Tuesday to the following Monday, because the transfer is made on a Monday morning.
 var EXPENSE_WEEKS_FROM = "2026-10-20";
+
+// Every date an expense line falls due between two days, both included.
+function expenseDates(e, from, to) {
+  const a = parseISO(e.due);
+  if (!a || isNaN(a.getTime())) return [];
+  // An optional End Date stops a line appearing in any week after it. Everything already paid stays in the history.
+  const endD = e.end ? parseISO(e.end) : null;
+  if (endD && !isNaN(endD.getTime()) && endD < to) to = endD;
+  const out = [];
+  const fq = e.freq || "monthly";
+  if (fq === "once") return a >= from && a <= to ? [isoDate(a)] : [];
+  if (fq === "weekly" || fq === "fortnightly") {
+    const step = fq === "weekly" ? 7 : 14;
+    let d = new Date(a);
+    if (d < from) d = addDays(a, Math.ceil(Math.round((from - a) / 864e5) / step) * step);
+    for (; d <= to; d = addDays(d, step)) if (d >= a) out.push(isoDate(d));
+    return out;
+  }
+  const stepM = fq === "monthly" ? 1 : fq === "quarterly" ? 3 : 12;
+  for (let k = 0; k < 400; k++) {
+    const y = a.getFullYear();
+    const m = a.getMonth() + k * stepM;
+    const last = new Date(y, m + 1, 0).getDate();
+    const d = new Date(y, m, Math.min(a.getDate(), last));
+    if (d > to) break;
+    if (d >= from) out.push(isoDate(d));
+  }
+  return out;
+}
+
+// Older lines only knew a day of the month. They become monthly lines with a real date.
+function expenseMigrate(e) {
+  let x = e;
+  if (!(x && x.due && x.freq)) {
+    const day = Math.min(Math.max(Number(x && x.dueDay) || 1, 1), 31);
+    x = { ...x, freq: "monthly", due: `2026-10-${String(day).padStart(2, "0")}` };
+  }
+  // A line with no amount has nothing to be fixed at, so it is a variable line and takes its amount from the Xero bill.
+  if (x.fixed !== false && (x.amount === null || x.amount === void 0 || x.amount === "")) x = { ...x, fixed: false };
+  if (x.details === void 0) {
+    const parts = String(x.name || "").split(" - ");
+    x = parts.length > 1 ? { ...x, name: parts[0].trim(), details: parts.slice(1).join(" - ").trim() } : { ...x, details: "" };
+  }
+  return x;
+}
+
+// The Expense Transfer task shows the expense total for the week that starts the day after it is due (Tuesday to Monday), after its name. The figure is worked out here from the Expenses code and handed to the core's Tasks with lbdTaskDecorSet; the core only calls it. The expense lines are read from the budget, read only, kept fresh every ten seconds and when the window is focused; nothing is saved from here.
+function useFinanceTaskFigure() {
+  const [st, setSt] = useState(null);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !(ACCESS.tiles || []).includes("expenses")) return void 0;
+    let live = true;
+    const pull = () => {
+      if (!rsvFront()) return;
+      profileApi("/api/budget").then((r) => { const s = r && r.state; if (live && s && Array.isArray(s.expenses) && s.expenses.length) setSt({ expenses: s.expenses.map(expenseMigrate), amounts: s.amounts && typeof s.amounts === "object" ? s.amounts : {} }); }).catch(() => {});
+    };
+    pull();
+    const timer = setInterval(pull, 10000);
+    window.addEventListener("focus", pull);
+    return () => { live = false; clearInterval(timer); window.removeEventListener("focus", pull); };
+  }, []);
+  useEffect(() => {
+    if (!st) return void 0;
+    lbdTaskDecorSet("finance", (list) => list.map((t) => {
+      if (!/expense transfer\s*$/i.test(String(t.title || "")) || !t.due) return t;
+      const from = addDays(parseISO(t.due), 1), to = addDays(from, 6);
+      let tot = 0;
+      st.expenses.forEach((e) => expenseDates(e, from, to).forEach((d) => { const key = `${e.id}|${d}`; tot += Number(e.fixed === false ? (st.amounts[key] != null ? st.amounts[key] : d === e.due ? e.amount : null) : e.amount) || 0; }));
+      return { ...t, label: `Expense Transfer $${tot.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` };
+    }));
+    return () => lbdTaskDecorSet("finance", void 0);
+  }, [st]);
+}
 
 // Weeks run Tuesday to the following Monday, because the transfer is made on a Monday morning.
 function expenseWeeks(today) {
@@ -91,19 +164,19 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   }).filter((w) => w.items.length > 0 || w.end >= today);
   const closedSet = new Set(closed || []);
   const isDone = (w) => w.items.length > 0 && w.paidN === w.items.length;
-  const isHist = (w) => isDone(w) && closedSet.has(expIso(w.start));
+  const isHist = (w) => isDone(w) && closedSet.has(isoDate(w.start));
   const tick = (w, it) => {
     const was = !!paid[it.key];
     if (!was && w.paidN + 1 === w.items.length) { setCloseAsk({ w, it }); return; }
     onToggle(it.key);
-    if (was && closedSet.has(expIso(w.start))) onClose(expIso(w.start), false);
+    if (was && closedSet.has(isoDate(w.start))) onClose(isoDate(w.start), false);
   };
   const confirmClose = () => {
     const a = closeAsk;
     setCloseAsk(null);
     if (!a) return;
     onToggle(a.it.key);
-    checkHoldThen(() => onClose(expIso(a.w.start), true));
+    checkHoldThen(() => onClose(isoDate(a.w.start), true));
   };
   const formEl = form ? jsx(SxExpenseForm, { key: form.exp.id + (form.occ || ""), expense: form.exp, occ: form.occ, thisAmount: form.thisAmount, isNew: form.isNew, onCancel: () => setForm(null), onConfirm: (updated, tv) => { onSave(updated, form.isNew, !form.isNew && form.occ ? `${form.exp.id}|${form.occ}` : "", tv); setForm(null); } }) : null;
   const addNew = () => { setOpenRow(null); setForm({ exp: { id: `x${Date.now().toString(36)}`, name: "", details: "", amount: null, freq: "", due: "" }, occ: null, thisAmount: null, isNew: true }); };
@@ -432,7 +505,7 @@ function useFinanceExpenses(active) {
       const fills = {};
       for (const w of expenseWeeks(today)) {
         if (addDays(w.start, -1) > today || w.end < today) continue;
-        const from = expIso(w.start), to = expIso(w.end);
+        const from = isoDate(w.start), to = isoDate(w.end);
         const groups = {};
         for (const e of now.current) {
           if (e.fixed !== false) continue;
@@ -493,6 +566,7 @@ function useFinanceReceipts() {
 
 
 function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
+  useFinanceTaskFigure();
   const [expOn, setExpOn] = useState(false);
   const expensesApi = useFinanceExpenses(expOn);
   const receiptsApi = useFinanceReceipts();

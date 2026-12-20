@@ -1,4 +1,5 @@
-// sinajee-Operations-2026.12.07-v3
+// sinajee-Operations-2026.12.20-v1
+// log sinajee-Operations-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Operations-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Operations-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
 // Operations: Operations home, Fleet, PPE, incidents, tools editors, quick contacts
@@ -522,10 +523,7 @@ function FleetFinanceCard({ f, open, onToggle, canEdit, onChange }) {
   const canDelete = !!ACCESS.business;
   const empty = financeIsEmpty(f);
   const label = fleetLabel(f).replace(/[\\/:*?"<>|]/g, "").trim();
-  const today = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  };
+  const today = () => todayISO();
   const begin = () => {
     setMsg("");
     setDraft({ finance: f.finance || "", contract: f.contract || "", financeExpiry: f.financeExpiry || "" });

@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "fa129578f2ae99cb787af3f65d1ba0a826330a7b79c8b202f884bb62ed0bdf21",
-  "file": "Finance-2026.12.20-v24.js",
+  "hash": "b4738b3b7456619772676bb26908154b30b0ea04d365518a80ffdba079140723",
+  "file": "Finance-2026.12.20-v25.js",
   "history": [
+   {
+    "v": "2026.12.20 v25",
+    "at": "2026-12-20T19:50",
+    "line": "ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance"
+   },
    {
     "v": "2026.12.20 v24",
     "at": "2026-12-20T19:25",
