@@ -530,6 +530,13 @@ async function receiptRecordsTable(env) {
       await migMark(env, "receipt_sent_stamp_v1", `${old.length} receipts`);
     }
   } catch (e) { /* tried again on the next start */ }
+  // One time (21.12.2026): every pending reimbursement sent on 21.12.2026 is dated 18.12.2026 instead, keeping its time (Tayler's test receipt). It runs once and leaves a flag.
+  try {
+    if (!(await migDone(env, "receipt_backdate_20261221"))) {
+      const res = await env.DB.prepare("UPDATE receipt_records SET sent_date = '2026-12-18' || substr(sent_date, 11) WHERE type = 'reimbursement' AND status IN ('submitted', 'checking') AND substr(sent_date, 1, 10) = '2026-12-21'").run();
+      await migMark(env, "receipt_backdate_20261221", `${(res.meta && res.meta.changes) || 0} receipts`);
+    }
+  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -914,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w3";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w4";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
