@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v24",
+   "at": "2026-12-21T17:07",
+   "line": "core unchanged, stays Reservoir-2026.12.21-v24"
+  },
+  {
    "v": "2026.12.21 v23",
    "at": "2026-12-21T17:01",
    "line": "core unchanged, stays Reservoir-2026.12.21-v24"
@@ -397,6 +402,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.21 v18",
+   "at": "2026-12-21T17:07",
+   "line": "core unchanged, stays Reservoir-2026.12.21-v24"
+  },
   {
    "v": "2026.12.21 v17",
    "at": "2026-12-21T17:01",

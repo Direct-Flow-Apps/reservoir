@@ -930,6 +930,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox p,.sx:where(.fin) .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox .xtiles,.sx:where(.fin) .xdlgbox .xtiles{justify-content:flex-end;gap:10px}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox .heading-label,.sx:where(.fin) .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
+/* Decline popup (the one that asks for a note): the whole window points to Critical Red. Icon, note border and Confirm button. */
+.sx.sx .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
+.sx.sx .xdlgbox.xdecline .xin{border-color:var(--lbd-critical-red)}
+.sx.sx .xdlgbox.xdecline .abtn.main-action{background:var(--lbd-critical-red);border-color:var(--lbd-critical-red);color:#fff}
 .sx.sx:where(.dt,.cul,.biz) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
