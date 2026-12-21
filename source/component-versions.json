@@ -431,9 +431,14 @@
   ]
  },
  "culture": {
-  "hash": "6ffec85511fdd09c22e8ad958081d750a04bea6e8e6fcd1d95c013bcdcce80e7",
-  "file": "WorkplaceCulture-2026.12.21-v23.js",
+  "hash": "8126def2257e571bcea820bee53b2f537a178ce2e453df8119a955355e0f725e",
+  "file": "WorkplaceCulture-2026.12.22-v1.js",
   "history": [
+   {
+    "v": "2026.12.22 v1",
+    "at": "2026-12-22T09:51",
+    "line": "Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)"
+   },
    {
     "v": "2026.12.21 v23",
     "at": "2026-12-21T22:40",

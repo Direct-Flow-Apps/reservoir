@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v27
+// sinajee-Core-2026.12.22-v1
+// log sinajee-Core-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
 // log sinajee-Core-2026.12.21-v27: One card everywhere: one global rule for card, header lock and scroll
 // log sinajee-Core-2026.12.21-v26: Workplace Culture leave count read on every screen; receipts hide pending when empty; payroll Paid subheader goes when all paid
 // log sinajee-Core-2026.12.21-v25: names in full, button gaps, calendar tile, key dates six months
@@ -8095,7 +8096,7 @@ export function LbdTasks() {
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
 export function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, fOpen, fOpenToday, fDoneToday } = tl;
-  // The counts hold still while tasks are ticked: Due Today is what was due today (still open plus already completed), Workspace Tasks is every task in the workspace (open plus completed today). Only Completed Today moves, and the ring is Completed Today out of Due Today.
+  // The counts hold still while tasks are ticked: Due Today is what was due today (still open plus already completed), Workspace Tasks is every task in the workspace (open plus completed today). Only Completed Today moves. The ring fills with Completed Today out of Due Today, and the number in the ring is how many are still due today, counting down as each is ticked.
   const dueTotal = fOpenToday.length + fDoneToday.length;
   const wsTotal = fOpen.length + fDoneToday.length;
   const ringPct = dueTotal ? Math.min(100, Math.round(fDoneToday.length / dueTotal * 100)) : 0;
@@ -8103,7 +8104,7 @@ export function LbdTodaysFocus({ tl }) {
   return jsxs("section", { className: "tasks surface lbd-blank-card", "aria-label": "Today's Focus", children: [
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
-        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fDoneToday.length} of ${dueTotal} due today completed`, children: jsx("div", { children: jsx("strong", { children: fDoneToday.length }) }) }),
+        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fOpenToday.length} due today still to do`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
         jsx("div", { className: "task-list", children: [["all", wsTotal, "Workspace Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
       ] })
     ] });

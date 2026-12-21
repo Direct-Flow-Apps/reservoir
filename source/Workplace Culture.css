@@ -55,3 +55,8 @@
 .sx.sx:where(.cul) .xdrop span{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.cul) .xdrop small{font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx:where(.cul) .xdrop svg{width:18px;height:18px;flex:none;color:var(--accent)}
+
+/* ##################################################################################################
+   Leave requests: the last row above the Reason Given box has no line under it, so it runs straight into the box
+   ################################################################################################## */
+.sx.sx:where(.cul) .lbd-rows>.lbd-row.xjoin{border-bottom:0}

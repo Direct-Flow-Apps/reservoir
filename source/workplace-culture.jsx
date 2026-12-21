@@ -2,7 +2,7 @@
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
-import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
 const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
@@ -231,29 +231,58 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const effMon = openMon === null && groups.length ? groups[0].key : openMon;
   const kindOf = (r) => r.kind === "leavecancel" ? "cancel" : r.kind === "leaveedit" ? "edit" : "new";
   const labelOf = (r) => kindOf(r) === "cancel" ? "Leave Cancellation" : kindOf(r) === "edit" ? "Leave Change" : leaveLabel(r);
-  const hrsText = (n) => `${Math.round((Number(n) || 0) * 100) / 100} hrs`;
   const balHrs = (n) => `${(Math.round((Number(n) || 0) * 100) / 100).toFixed(2)} hrs`;
-  // The days asked for: one range when they run together over working days, otherwise each day with commas between.
-  const detailLines = (r) => {
-    const kind = kindOf(r);
+  // A cancellation or a change asks in two plain lines.
+  const changeLines = (r) => {
     const range = rangeOf(r);
-    if (kind === "cancel") return [`${leaveLabel(r)}, ${range}`, "Wants this leave cancelled."];
-    if (kind === "edit") return [`${leaveLabel(r)}, ${range}`, `Wants ${leaveLabel({ type: r.newType, typeName: r.typeName })}, ${rangeOf({ from: r.newFrom || r.from, to: r.newTo || r.to })}`];
+    if (kindOf(r) === "cancel") return [`${leaveLabel(r)}, ${range}`, "Wants this leave cancelled."];
+    return [`${leaveLabel(r)}, ${range}`, `Wants ${leaveLabel({ type: r.newType, typeName: r.typeName })}, ${rangeOf({ from: r.newFrom || r.from, to: r.newTo || r.to })}`];
+  };
+  // When the request was made, as a date and time. The record keeps it in UTC, so it is read back into this computer's time.
+  const madeAt = (r) => {
+    const c = String(r.createdAt || "");
+    if (!c) return null;
+    const d = new Date(c.includes("T") ? c : `${c.replace(" ", "T")}Z`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  };
+  const madeDay = (r) => { const d = madeAt(r); return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : r.date; };
+  // The days asked for: one range when they run together over working days, otherwise each day with commas between.
+  const daysText = (r) => {
     const planDays = (r.plan || []).map((x) => x.date).filter(Boolean).sort();
     const together = planDays.length > 1 && planDays.every((d, i) => {
       if (i === 0) return true;
       const gap = Math.round((parseISO(d) - parseISO(planDays[i - 1])) / 86400000);
       return gap === 1 || (gap > 1 && gap <= 3 && [0, 6].includes(parseISO(planDays[i - 1]).getDay() === 5 ? 6 : parseISO(planDays[i - 1]).getDay()));
     });
-    const daysText = planDays.length > 1 && !together ? planDays.map((d) => fmtDMY(parseISO(d))).join(", ") : range;
-    const balLine = r.balance && r.leaveType === "annual" ? `Annual leave balance ${balHrs(r.balance.annualHours)}` : r.balance && r.leaveType === "personal" ? `Personal leave balance ${balHrs(r.balance.personalHours)}` : "";
-    return [
-      `${planDays.length > 1 && !together ? "Dates" : "Date"} requested ${daysText}${r.hours ? `, Total ${hrsText(r.hours)}` : ""}`,
-      r.unpaidPart && r.splitOf ? "The unpaid part of their leave." : balLine,
-      r.reason ? `Reason given: ${r.reason}` : "",
-      r.date ? `Submitted ${fmtDMY(parseISO(r.date))}` : ""
-    ].filter(Boolean);
+    return planDays.length > 1 && !together ? planDays.map((d) => fmtDMY(parseISO(d))).join(", ") : rangeOf(r);
   };
+  // Annual leave asked for with less than 14 days notice is outside policy, the same rule the request screen uses to ask for a reason.
+  const outsidePolicy = (r) => {
+    if (r.leaveType !== "annual" || !r.from || !madeDay(r)) return false;
+    const limit = parseISO(madeDay(r));
+    limit.setDate(limit.getDate() + 14);
+    return parseISO(r.from) < limit;
+  };
+  // What sits under a leave request: the rows up to the notice line, then (outside policy and personal leave) the reason they gave in a read only box, then the rest of the rows.
+  const requestRows = (r) => {
+    const at = madeAt(r);
+    const have = r.balance && r.leaveType === "annual" ? Number(r.balance.annualHours) || 0 : r.balance && r.leaveType === "personal" ? Number(r.balance.personalHours) || 0 : null;
+    const out = outsidePolicy(r);
+    const top = [
+      ["Submitted", at ? fmtStamp(at) : r.date ? fmtDMY(parseISO(r.date)) : ""],
+      ["Leave Type", leaveLabel(r)],
+      ["Outside Policy", out ? "Under 14 days notice" : "", true]
+    ].filter((x) => x[1]);
+    const asked = out || r.leaveType === "personal";
+    const rest = [
+      ["Leave Balance", have === null ? "" : balHrs(have)],
+      ["Dates Requested", daysText(r)],
+      ["Total Leave", r.hours ? balHrs(r.hours) : ""],
+      ["New Leave Balance", have === null || !r.hours ? "" : balHrs(have - Number(r.hours))]
+    ].filter((x) => x[1]);
+    return { top, rest, reason: asked ? String(r.reason || "") : null };
+  };
+  const reqRow = ([l, v, alert], i, all, joined) => jsxs("div", { className: "lbd-row" + (joined && i === all.length - 1 ? " xjoin" : ""), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { className: alert ? "late" : "", children: l }) }), jsx("span", { className: "lbd-row-value" + (alert ? " late" : ""), children: v })] }, l);
   const run = async (r, action, note) => {
     setBusyId(r.id);
     setErrs((e) => ({ ...e, [r.id]: "" }));
@@ -271,13 +300,24 @@ function SxLeave({ items, loaded, decide, canEdit }) {
     const kind = kindOf(r);
     const open = sel === r.id;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
-      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => setSel(open ? "" : r.id), children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => setSel(open ? "" : r.id), children: kind === "new" ? [
+        dayTile(madeDay(r)),
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: nameOf(r) }) }),
+        jsx("span", { className: "lbd-row-note", style: { color: statusColour("submitted") }, children: statusLabel("submitted") }),
+        jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
+      ] : [
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsx("small", { children: labelOf(r) })] }),
         jsx("span", { className: "lbd-row-note", children: rangeOf(r) }),
         jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
       open ? jsxs("div", { className: "xrmid", children: [
-        jsx("div", { className: "xrnt", children: detailLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
+        kind === "new"
+          ? (() => { const q = requestRows(r); return jsxs(Fragment, { children: [
+            jsx("div", { className: "lbd-rows", children: q.top.map((x, i, all) => reqRow(x, i, all, q.reason !== null)) }),
+            q.reason !== null ? jsxs("label", { className: "input-field-label", children: ["Reason Given", jsx("textarea", { className: "xin xtxt", readOnly: true, value: q.reason })] }) : null,
+            jsx("div", { className: "lbd-rows", children: q.rest.map((x, i, all) => reqRow(x, i, all, false)) })
+          ] }); })()
+          : jsx("div", { className: "xrnt", children: changeLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
         errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
       ] }) : null
     ] }, r.id);

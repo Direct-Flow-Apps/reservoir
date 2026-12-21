@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.21-v2
+// sinajee-PersonalHome-2026.12.22-v1
+// log sinajee-PersonalHome-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
 // log sinajee-PersonalHome-2026.12.21-v2: Central holiday list and Holidays screen
 // log sinajee-PersonalHome-2026.12.21-v1: Statuses list and colours in the core, Team Timesheets list
 // log sinajee-PersonalHome-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
@@ -438,7 +439,7 @@ var noticesApi = {
 // The office's view of leave, shaped like the other requests so the Team Requests screen, and the home screen alert can use it.
 function leaveOfficeRequests(data) {
   const first = (n) => String(n || "").split(" ")[0];
-  const base = (x) => ({ server: true, by: first(x.name), byName: x.name, leaveType: x.actualType || x.type, typeName: x.actualType === "unpaid" ? "Personal/Carer's Leave (Unpaid)" : x.typeName, from: x.from, to: x.to, date: String(x.createdAt || todayISO()).slice(0, 10), hours: x.hours, plan: x.plan || [], dayHours: x.dayHours || 0, balance: x.balance || null, unpaidPart: !!x.unpaidPart, splitOf: x.splitOf || "", ackAt: x.acknowledgedAt === void 0 ? null : String(x.acknowledgedAt || ""), reason: x.reason || "" });
+  const base = (x) => ({ server: true, by: first(x.name), byName: x.name, leaveType: x.actualType || x.type, typeName: x.actualType === "unpaid" ? "Personal/Carer's Leave (Unpaid)" : x.typeName, from: x.from, to: x.to, date: String(x.createdAt || todayISO()).slice(0, 10), createdAt: x.createdAt || "", hours: x.hours, plan: x.plan || [], dayHours: x.dayHours || 0, balance: x.balance || null, unpaidPart: !!x.unpaidPart, splitOf: x.splitOf || "", ackAt: x.acknowledgedAt === void 0 ? null : String(x.acknowledgedAt || ""), reason: x.reason || "" });
   const out = [];
   (data.items || []).forEach((x) => {
     if (x.status === "pending" || x.status === "approved" || x.status === "declined" || x.status === "cancelled") out.push({ ...base(x), id: x.id, kind: "leave", type: "Leave request", status: x.status === "pending" ? "new" : x.status });
@@ -527,14 +528,16 @@ function LeaveRequest({ editing, onSubmit, onBack }) {
   const [from, setFrom] = useState(editing ? editing.from : "");
   const [to, setTo] = useState(editing ? editing.to : "");
   const [reason, setReason] = useState("");
-  // Annual leave needs two weeks' notice. Inside that, a reason is needed so the office can consider it.
+  // Annual leave needs two weeks' notice. Inside that, a reason is needed so the office can consider it. Personal leave always needs a reason.
   const shortNotice = !editing && type === "annual" && !!from && from < isoKeyOf(addDays(new Date(), 14));
-  const ready = !!type && !!from && !!to && to >= from && (!shortNotice || !!reason.trim());
+  const personalReason = !editing && type === "personal";
+  const needReason = shortNotice || personalReason;
+  const ready = !!type && !!from && !!to && to >= from && (!needReason || !!reason.trim());
   const submit = () => {
     if (!ready || busy) return;
     setBusy(true);
     setErr("");
-    Promise.resolve(onSubmit({ type, from, to, ...shortNotice ? { reason: reason.trim() } : null })).catch((e) => {
+    Promise.resolve(onSubmit({ type, from, to, ...needReason ? { reason: reason.trim() } : null })).catch((e) => {
       setErr(String(e && e.message || e).slice(0, 200) || "That did not go through. Try again.");
       setBusy(false);
     });
@@ -548,8 +551,8 @@ function LeaveRequest({ editing, onSubmit, onBack }) {
         err && jsx("div", { role: "alert", style: { fontFamily: ALLER_FONT, fontSize: 12, color: RXD.orange, lineHeight: 1.4 }, children: err })
       ] })
     ] }),
-    shortNotice && jsxs(RxDCard, { label: "Details", headline: "Reason for *Leave*", ruleColor: RXD.blue, children: [
-      jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, lineHeight: 1.4, marginBottom: 10 }, children: ["Annual leave requires two weeks' notice.", jsx("br", {}, "b"), "Please provide a reason for consideration."] }),
+    needReason && jsxs(RxDCard, { label: "Details", headline: "Reason for *Leave*", ruleColor: RXD.blue, children: [
+      jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, lineHeight: 1.4, marginBottom: 10 }, children: personalReason ? "Please provide a reason for your personal leave request." : ["Annual leave requires two weeks' notice.", jsx("br", {}, "b"), "Please provide a reason for consideration."] }),
       jsx("textarea", { "aria-label": "Reason for leave", rows: 3, maxLength: 500, value: reason, onChange: (e) => setReason(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 10, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } })
     ] }, "reason"),
     jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: submit, disabled: !ready || busy, aria: "Submit leave request" }) }, "rd")
