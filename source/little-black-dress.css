@@ -930,6 +930,8 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
+/* A header card holds no scrolling content and its drop down (the Team Profiles member picker) hangs below it, so it must not clip. */
+.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.lbd-rhead{overflow:visible}
 /* ONE CARD: every card on a dashboard screen (the header bar and the popups are not cards) is built the same way and nothing else. A card is a column. The main header or subheader at the top never moves, nothing else in the card ever shrinks, and the one list under the header scrolls inside the card padding, so the locked 15 bottom gap always shows. A lone subheader is a header, so it is locked too; two or more subheaders sit inside the list and scroll with it. */
 .sx:where(.dt,.cul,.fin,.biz) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources){display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx:where(.dt,.cul,.fin,.biz) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>*{flex:none}

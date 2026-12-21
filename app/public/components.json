@@ -3,7 +3,6 @@
  "culture": "WorkplaceCulture-2026.12.21-v21.js",
  "core": "Reservoir-2026.12.21-v26",
  "affects": [
-  "finance",
   "culture"
  ],
  "template": "DashboardTemplate-2026.12.21-v2.js",
