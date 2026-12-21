@@ -19,7 +19,7 @@
 
 /* Team Profiles: information cards and rows on each tab. */
 .sx.sx:where(.cul) .xpcard+.xpcard>.xh3{margin-top:var(--lbd-sub-top-next)}
-.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-top:1px solid var(--lbd-white-10);padding:8px 0;min-height:46px;box-sizing:border-box;align-items:center}
+.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-bottom:1px solid var(--lbd-row-divider);padding:8px 0;min-height:46px;box-sizing:border-box;align-items:center}
 .sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
 .sx.sx:where(.cul) .xprw.xprate>span{font-size:var(--lbd-text-body);line-height:1.2;color:var(--ink)}
