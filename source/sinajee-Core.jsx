@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v26
+// sinajee-Core-2026.12.21-v27
+// log sinajee-Core-2026.12.21-v27: One card everywhere: one global rule for card, header lock and scroll
 // log sinajee-Core-2026.12.21-v26: Workplace Culture leave count read on every screen; receipts hide pending when empty; payroll Paid subheader goes when all paid
 // log sinajee-Core-2026.12.21-v25: names in full, button gaps, calendar tile, key dates six months
 // log sinajee-Core-2026.12.21-v24: new action buttons on all screens
@@ -8146,7 +8147,7 @@ export function LbdComponentTasks({ tl }) {
       ] })
     ] }) }) : null
   ] });
-  return jsxs("section", { className: "updates surface lbd-blank-card xtl" + (editId || taskAdd ? " xtedit" : ""), "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
+  return jsxs("section", { className: "surface lbd-blank-card" + (editId || taskAdd ? " xtedit" : ""), "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),

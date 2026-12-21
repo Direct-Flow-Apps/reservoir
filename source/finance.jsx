@@ -121,22 +121,24 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
         jsx("button", { type: "button", className: "abtn cancel", onClick: onCancel, children: "Cancel" }),
         jsx("button", { type: "button", className: "abtn main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
       ] });
-  return jsxs("section", { className: "surface lbd-blank-card xtl xexpform", "aria-label": isNew ? "Add New Expense" : "Edit Weekly Expense", children: [
+  return jsxs("section", { className: "surface lbd-blank-card xexpform", "aria-label": isNew ? "Add New Expense" : "Edit Weekly Expense", children: [
     jsxs("h3", { className: "xh3", children: [jsx(isNew ? SxPlus : SxPencil, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), isNew ? "Add New Expense" : "Edit Weekly Expense"] }),
-      field("Expense Name", jsx("input", { className: "xin", "aria-label": "Expense name", value: e.name || "", onChange: (ev) => set({ name: ev.target.value }) })),
-      field("Details", jsx("input", { className: "xin", "aria-label": "Expense details", value: e.details || "", onChange: (ev) => set({ details: ev.target.value }) })),
-      field("Amount Type", jsxs("select", { className: "xin", "aria-label": "Amount type", value: fixedOn ? "fixed" : "varies", onChange: (ev) => set({ fixed: ev.target.value === "fixed" }), children: [jsx("option", { value: "fixed", children: "Fixed Recurring" }), jsx("option", { value: "varies", children: "Varies" })] })),
-      field("Expense Amount", jsx("input", { className: "xin", "aria-label": "Expense amount", placeholder: "$0.00", type: "text", inputMode: "decimal", value: shownAmt, onFocus: () => setAmtFocus(true), onBlur: () => setAmtFocus(false), onChange: (ev) => setAmtRaw(ev.target.value.replace(/[^0-9.]/g, "")) })),
-      field("Frequency", jsxs("select", { className: "xin", "aria-label": "Frequency", value: e.freq || "", onChange: (ev) => set({ freq: ev.target.value }), children: [jsx("option", { value: "", disabled: true, children: "Select Frequency" }), ...SX_FREQS.map(([v, l]) => jsx("option", { value: v, children: l }, v))] })),
-      field("Next Due Date", isNew
-        ? jsxs("div", { className: "xdate", children: [
-            jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onClick: (ev) => { try { ev.currentTarget.showPicker && ev.currentTarget.showPicker(); } catch (_) {} }, onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } }),
-            jsx("span", { className: "xdtxt" + (e.due ? "" : " ph"), children: e.due ? fmtDMY(parseISO(e.due)) : "Select Date" }),
-            jsx(SxCal, { className: "xdico", strokeWidth: 1.4 })
-          ] })
-        : jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } })),
-      field("End Date", jsx("input", { className: "xin", "aria-label": "End date", type: "date", value: e.end || "", onChange: (ev) => set({ end: ev.target.value || "" }) })),
-      actions
+    jsxs("div", { className: "xexpbody", children: [
+        field("Expense Name", jsx("input", { className: "xin", "aria-label": "Expense name", value: e.name || "", onChange: (ev) => set({ name: ev.target.value }) })),
+        field("Details", jsx("input", { className: "xin", "aria-label": "Expense details", value: e.details || "", onChange: (ev) => set({ details: ev.target.value }) })),
+        field("Amount Type", jsxs("select", { className: "xin", "aria-label": "Amount type", value: fixedOn ? "fixed" : "varies", onChange: (ev) => set({ fixed: ev.target.value === "fixed" }), children: [jsx("option", { value: "fixed", children: "Fixed Recurring" }), jsx("option", { value: "varies", children: "Varies" })] })),
+        field("Expense Amount", jsx("input", { className: "xin", "aria-label": "Expense amount", placeholder: "$0.00", type: "text", inputMode: "decimal", value: shownAmt, onFocus: () => setAmtFocus(true), onBlur: () => setAmtFocus(false), onChange: (ev) => setAmtRaw(ev.target.value.replace(/[^0-9.]/g, "")) })),
+        field("Frequency", jsxs("select", { className: "xin", "aria-label": "Frequency", value: e.freq || "", onChange: (ev) => set({ freq: ev.target.value }), children: [jsx("option", { value: "", disabled: true, children: "Select Frequency" }), ...SX_FREQS.map(([v, l]) => jsx("option", { value: v, children: l }, v))] })),
+        field("Next Due Date", isNew
+          ? jsxs("div", { className: "xdate", children: [
+              jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onClick: (ev) => { try { ev.currentTarget.showPicker && ev.currentTarget.showPicker(); } catch (_) {} }, onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } }),
+              jsx("span", { className: "xdtxt" + (e.due ? "" : " ph"), children: e.due ? fmtDMY(parseISO(e.due)) : "Select Date" }),
+              jsx(SxCal, { className: "xdico", strokeWidth: 1.4 })
+            ] })
+          : jsx("input", { className: "xin", "aria-label": "Due date", type: "date", value: e.due || "", onChange: (ev) => { if (ev.target.value) set({ due: ev.target.value }); } })),
+        field("End Date", jsx("input", { className: "xin", "aria-label": "End date", type: "date", value: e.end || "", onChange: (ev) => set({ end: ev.target.value || "" }) })),
+        actions
+    ] })
   ] });
 }
 
@@ -233,7 +235,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
     jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Weekly Expenses" }) })] }),
     canEdit ? jsx("button", { type: "button", className: "ibtn", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) }) : null
   ] }) });
-  const weeksCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay", "aria-label": "Active Weeks", children: [
+  const weeksCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Active Weeks", children: [
     subHead(SxCal, "Active Weeks"),
     shownWeeks.length ? jsxs("div", { className: "xelist lbd-rows", children: [
       ...shownWeeks.filter((w) => !isHist(w)).map(weekRow),
@@ -388,7 +390,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const pendHead = jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph");
   const histHead = jsxs("h3", { className: "xh3 xsub", children: [ico(SxCalCheck), "History"] }, "hh");
   const loneHead = waiting.length ? (selRec ? pendHead : null) : histHead;
-  const recCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Reimbursement Receipts", children: [
+  const recCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Reimbursement Receipts", children: [
     loneHead,
     jsx("div", { className: "xelist", children: [
       waiting.length && !selRec ? pendHead : null,
@@ -459,7 +461,7 @@ function SxEom() {
   const done = stLines.filter((x) => x.match === "matched");
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
   const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "abtn" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
-  const card = (cls, label, icon, title, children) => jsxs("section", { className: "updates surface lbd-blank-card " + cls, "aria-label": label, children: [jsxs("h3", { className: "xh3", children: [ico(icon), title] }), children] });
+  const card = (cls, label, icon, title, children) => jsxs("section", { className: "surface lbd-blank-card " + cls, "aria-label": label, children: [jsxs("h3", { className: "xh3", children: [ico(icon), title] }), children] });
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "End of Month", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalendarCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "End Of Month" }) })] }) }) });
   const upCard = card("xrin", "Statement", SxUpload, res && res.ok && res.supplier ? `${res.supplier} ${monthName(res.month)}` : "Check A Statement", jsxs("div", { className: "lbd-rows", children: [
     jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: busy ? "Checking against Xero" : name || "Choose the statement PDF to check" }) }), jsx("span", { className: "lbd-row-tools", children: tile("", "Choose the statement PDF", SxUpload, () => pick.current && pick.current.click(), busy) })] }),
@@ -729,7 +731,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     const stampText = stamp ? `${DOW_FULL[stamp.getDay()]}, ${fmtDMY(stamp)} at ${to12(stamp.getHours()).h12}:${String(stamp.getMinutes()).padStart(2, "0")} ${to12(stamp.getHours()).ampm.toUpperCase()}` : "";
     return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [
       headCard(preferredFull(c.name)),
-      jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Daily Hours", children: [
+      jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Daily Hours", children: [
         jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(w.week)] }),
         jsx("div", { className: "xelist lbd-rows", children: [
           jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
@@ -756,8 +758,8 @@ function SxTimesheets({ data, busy, error, onApprove }) {
   ] }) }, c.email || c.name);
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [
     headCard("Team Timesheets"),
-    loading ? jsx("section", { className: "updates surface lbd-blank-card xrin", children: jsx("div", { className: "xempty", children: "Reading the team timesheets" }) }) : null,
-    data.status === "failed" ? jsx("section", { className: "updates surface lbd-blank-card xrin", children: jsx("div", { className: "xempty", children: `Could not read the team timesheets. ${data.why || ""}` }) }) : null,
+    loading ? jsx("section", { className: "surface lbd-blank-card", children: jsx("div", { className: "xempty", children: "Reading the team timesheets" }) }) : null,
+    data.status === "failed" ? jsx("section", { className: "surface lbd-blank-card", children: jsx("div", { className: "xempty", children: `Could not read the team timesheets. ${data.why || ""}` }) }) : null,
     error ? jsx("div", { className: "xerr", children: error }) : null,
     ...(() => {
       const GROUPS = [
@@ -769,7 +771,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
         const sorted = w.cards.slice().sort((a, b) => (TS_RANK[a.state] ?? 4) - (TS_RANK[b.state] ?? 4) || byShown(a, b));
         return { w, groups: GROUPS.map((g) => ({ g, rows: sorted.filter(g.has) })).filter((x) => x.rows.length) };
       });
-      return cards.map((k, i) => jsxs("section", { className: "updates surface lbd-blank-card xtl xpay" + (i === cards.length - 1 ? " xrch" : ""), "aria-label": `Week ${rangeOf(k.w.week)}`, children: [
+      return cards.map((k, i) => jsxs("section", { className: "surface lbd-blank-card" + "", "aria-label": `Week ${rangeOf(k.w.week)}`, children: [
         jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(k.w.week)] }),
         jsx("div", { className: "xelist", children: k.groups.flatMap((x, j) => [
           jsxs("h3", { className: "xh3 xsub", children: [jsx(x.g.icon, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: x.g.colour ? { color: x.g.colour } : void 0 }), x.g.title] }, "h" + j),
@@ -880,11 +882,11 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const payRowEl = (r) => jsxs("div", { className: "lbd-row" + (payEff(r) ? " done" : (!payLocked && r.id === payNextId ? " next" : "")), children: [payLocked ? null : (r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(I_Check, {}) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "lbd-row-text", children: jsx("span", { children: r.name }) }), jsx("span", { className: "lbd-row-value", children: fmtMoney(Number(r.net || 0)) })] }, r.id);
   const payCard = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Payroll Details", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] })] }) }),
-    jsxs("section", { className: "updates surface lbd-blank-card payroll-tiles", "aria-label": "Payroll Tiles", children: [
+    jsxs("section", { className: "surface lbd-blank-card payroll-tiles", "aria-label": "Payroll Tiles", children: [
       jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), pay && pay.ok && pay.run && pay.run.periodStart && pay.run.periodEnd ? dmyOf(pay.run.periodStart) + " to " + dmyOf(pay.run.periodEnd) : "Payroll Week", pay && pay.ok && pay.run && (pay.run.filed || String(pay.run.paymentDate).slice(0, 10) !== payToday) ? jsx("span", { className: "xph" + (pay.run.filed ? " filed" : ""), children: pay.run.filed ? "Week Filed" : "New Week Posted" }) : null] }),
       pay && pay.ok && pay.run ? jsx("div", { className: "payroll-tile-row", children: [["Gross", pay.totals ? fmtMoney(Number(pay.totals.gross || 0)) : "\u2014"], ["PAYG", pay.totals ? fmtMoney(Number(pay.totals.tax || 0)) : "\u2014"], ["Super", pay.totals ? fmtMoney(Number(pay.totals.super || 0)) : "\u2014"], ["Net Pay", fmtMoney(Number(pay.total || 0))], ["Payment Date", (String(pay.run.paymentDate).slice(0, 10) === payToday ? "Today" : dmyOf(pay.run.paymentDate))]].map(([l, v]) => jsxs("div", { className: "payroll-tile", children: [jsx("span", { className: "payroll-tile-label", children: l }), jsx("span", { className: "payroll-tile-value" + (v === "Today" ? " xtoday" : ""), children: v })] }, l)) }) : null,
     ] }),
-    jsxs("section", { className: "updates surface lbd-blank-card xtl xpay payroll-payments", "aria-label": "Payroll Payments", children: [
+    jsxs("section", { className: "surface lbd-blank-card payroll-payments", "aria-label": "Payroll Payments", children: [
       xh(I_Banknote, "Payroll Payments"),
       pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll could not be read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No pay run stored yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
         jsx("div", { className: "lbd-rows", children: (payPending.length ? payPending : payPaid).map(payRowEl) }, "pp"),

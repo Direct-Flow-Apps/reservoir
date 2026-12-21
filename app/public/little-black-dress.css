@@ -417,7 +417,6 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-ql-gap: 10px;                         /* gap between link tiles */
   --lbd-ql-tile-ratio: 1.25;                  /* link tile width divided by height, same as the function tiles (width 125% of height) */
 }
-.sx.sx .quick-links{display:flex;flex-direction:column}
 .sx.sx .quick-grid{display:grid;grid-template-columns:repeat(var(--lbd-ql-columns),minmax(0,1fr));gap:var(--lbd-ql-gap);align-content:start}
 .sx.sx .quick-grid .tile{aspect-ratio:var(--lbd-ql-tile-ratio);min-height:0;container-type:inline-size}
 
@@ -475,8 +474,6 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 :root {
   --lbd-esm-font: clamp(15px,1.38vw,21px);   /* Empty State Message: the line saying why a card is empty, e.g. "No tasks due today" */
 }
-.sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
-.sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ------------------------------------------------------------------------------------------------
    Middle component 6: RESOURCES (the card under Due Today: header, then link rows)
@@ -492,7 +489,6 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 }
 .sx.sx .resources .quick-row{background:var(--lbd-rs-row-bg);min-height:var(--lbd-rs-row-min-height);margin-top:var(--lbd-rs-row-gap);padding:var(--lbd-rs-row-padding);border-radius:var(--lbd-rs-row-radius)}
 .sx.sx .resources .quick-row>.sx-icon:first-child:not(:last-child){width:16px;height:16px}
-.sx.sx .resources{display:flex;flex-direction:column}
 
 /* ##################################################################################################
    # SECTION: RIGHT COMPONENTS (three cards: header card, body card, Need Help card)                #
@@ -514,13 +510,12 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-rhead>.card-heading{width:100%;margin:0}
 .sx.sx .lbd-rhead-link{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
 .sx.sx .lbd-rhead-link .sx-icon{width:13px;height:13px}
-.sx.sx .rc-body{min-height:0;overflow:hidden}
 /* A body card that takes over the Need Help space (Policies, Handbook, Team Profiles): placed over rows 2 and 3 of the right column, size locked so its content scrolls inside it and no other card moves. */
-.sx.sx .desktop-main>.rc-body.xprofcard{grid-area:2/3/4/4;display:flex;flex-direction:column;padding:0;min-height:0;max-height:none;overflow:hidden;contain:size}
-.sx.sx .desktop-main>.rc-body.xplist{grid-area:2/3/4/4;min-height:0;max-height:none;overflow-y:auto;scrollbar-width:thin;contain:size}
-.sx.sx .rc-help{position:relative;overflow:hidden;isolation:isolate}
-.sx.sx .rc-help p{font-size:var(--lbd-text-body);line-height:1.4;color:var(--muted);margin:10px 0;max-width:210px}
-.sx.sx .rc-btn{display:inline-flex;align-items:center;gap:5px;border-radius:var(--lbd-action-radius);min-height:40px;padding:0 16px;font-size:var(--lbd-text-base);background:var(--accent);color:var(--lbd-espresso)}
+.sx.sx .desktop-main>.rc-body.xprofcard{grid-area:2/3/4/4;max-height:none;contain:size}
+.sx.sx .desktop-main>.rc-body.xplist{grid-area:2/3/4/4;max-height:none;contain:size}
+.sx.sx .rc-help{position:relative;isolation:isolate}
+.sx.sx .rc-help p{font-size:var(--lbd-text-body);line-height:1.4;color:var(--muted);margin:0 0 10px;max-width:210px}
+.sx.sx .rc-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;border-radius:var(--lbd-action-radius);min-height:40px;padding:0 16px;font-size:var(--lbd-text-base);background:var(--accent);color:var(--lbd-espresso)}
 .sx.sx .rc-btn .sx-icon{width:15px;height:15px}
 @media (max-width:700px){.sx.sx .rc-help p{max-width:none}}
 
@@ -819,7 +814,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xgrip,.sx:where(.fin) .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:18px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sx.sx:where(.dt,.cul,.biz) .xgrip .sx-icon,.sx:where(.fin) .xgrip .sx-icon{width:18px;height:18px}
 .sx.sx:where(.dt,.cul,.biz) .dragging,.sx:where(.fin) .dragging{position:relative;z-index:3;background:var(--lbd-grey-d7);box-shadow:var(--lbd-drag-shadow);border-radius:var(--lbd-drag-radius)}
-.sx.sx:where(.dt,.cul,.biz) .xtl .card-heading,.sx:where(.fin) .xtl .card-heading{margin-bottom:var(--lbd-main-under)}
 /* ------------------------------------------------------------------------------------------------
    SECTION: THE TASKS CARD (Add Task and Edit Task): how the card takes over the right column, the
    fields, the two column rows and the buttons row. The form itself is built once in the core.
@@ -830,7 +824,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xfsel,.sx:where(.fin) .xfsel{position:relative;display:block;width:24px;height:24px}
 .sx.sx:where(.dt,.cul,.biz) .xfsel-pick,.sx:where(.fin) .xfsel-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xtedit .card-heading,.sx:where(.fin) .xtedit .card-heading{margin-bottom:4px}
-.sx.sx:where(.dt,.cul,.biz) .xtedit,.sx:where(.fin) .xtedit{display:flex;flex-direction:column;gap:8px;min-height:0;font-size:var(--lbd-text-small)}
+.sx.sx:where(.dt,.cul,.biz) .xtedit,.sx:where(.fin) .xtedit{gap:8px;font-size:var(--lbd-text-small)}
 .sx.sx:where(.dt,.cul,.biz) .xtedit .input-field-label:has(>textarea),.sx:where(.fin) .xtedit .input-field-label:has(>textarea){flex:1 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr)}
 .sx.sx:where(.dt,.cul,.biz) .xtedit textarea.xin.xtxt,.sx:where(.fin) .xtedit textarea.xin.xtxt{height:100%;min-height:112px}
 .sx.sx:where(.dt,.cul,.biz) .xtedit .xtwo,.sx:where(.fin) .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -877,10 +871,8 @@ button.lbd-row{cursor:pointer}
 .sx .finance-overview-status-bar .status-bar-empty{background:var(--lbd-white-12)}
 .sx.sx:where(.dt,.cul,.biz) .xovg,.sx:where(.fin) .xovg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:15px}
 /* Right column: the header card and the body cards under it always fill the column down to the bottom of the screen. */
-.sx.sx:where(.dt,.cul,.biz) .xovw>.xtl,.sx:where(.fin) .xovw>.xtl{flex:1 1 0;min-height:0}
-.sx.sx:where(.dt,.cul,.biz) .xpay .xtasklist,.sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrin,.sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrin:has(.xrexp),.sx:where(.fin) .xrc .xrin:has(.xrexp){height:auto;min-height:268px}
+.sx.sx:where(.dt,.cul,.biz) .xovw>.lbd-blank-card:not(.lbd-rhead,:last-child),.sx:where(.fin) .xovw>.lbd-blank-card:not(.lbd-rhead,:last-child){flex:none}
+.sx.sx:where(.dt,.cul,.biz) .xovw>.lbd-blank-card:last-child:not(.lbd-rhead),.sx:where(.fin) .xovw>.lbd-blank-card:last-child:not(.lbd-rhead){flex:1 1 0;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrlist,.sx:where(.fin) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrexp,.sx:where(.fin) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -892,14 +884,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrstl,.sx:where(.fin) .xrc .xrstl{font-size:var(--lbd-row-main-font);color:var(--accent)}
 .sx.sx:where(.dt,.cul,.biz) .xrc,.sx:where(.fin) .xrc{overflow:hidden;contain:size;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xrc>section,.sx:where(.fin) .xrc>section{flex:none}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrch,.sx:where(.fin) .xrc .xrch{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist,.sx:where(.fin) .xrc .xrch .xelist{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
 /* Cards stacked in the right column: only the last one stretches to the bottom of the column, the ones above it are as tall as their rows */
-.sx.sx:where(.dt,.cul,.biz) .xrc>.xtl:not(.xrch),.sx:where(.fin) .xrc>.xtl:not(.xrch){flex:none;contain:none;overflow:visible}
-.sx.sx:where(.dt,.cul,.biz) .xrc>.xtl:not(.xrch) .xelist,.sx:where(.fin) .xrc>.xtl:not(.xrch) .xelist{flex:none;overflow:visible}
 /* A card that ends in action buttons: the list is only as tall as its rows, so the buttons sit directly under the last piece of information, never pinned to the card bottom */
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist:has(~ .xrbtns),.sx:where(.fin) .xrc .xrch .xelist:has(~ .xrbtns){flex:0 1 auto}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrch .xelist~.xrbtns,.sx:where(.fin) .xrc .xrch .xelist~.xrbtns{margin-top:0}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xelist:has(~ .xrbtns),.sx:where(.fin) .xrc .xelist:has(~ .xrbtns){flex:0 1 auto}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xelist~.xrbtns,.sx:where(.fin) .xrc .xelist~.xrbtns{margin-top:0}
 /* The status word on the last line of a timesheet is in the accent colour of the component */
 .sx.sx:where(.dt,.cul,.biz) .xrc .xstat,.sx:where(.fin) .xrc .xstat{color:var(--accent)}
 /* The status line of a timesheet: the status word and the time it was sent as one line in the row detail style (Muted Gray, small) */
@@ -922,10 +910,9 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
 .sx.sx:where(.dt,.cul,.biz) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px}
 /* ADD AND EDIT EXPENSE: one body card under the Weekly Expenses header card. Subheader, then Expense Name and Details full width, then two columns, then Cancel and Confirm at the right. Fills the column to the bottom like every right column card. */
-.sx.sx:where(.dt,.cul,.biz) .xovw>.xexpform,.sx:where(.fin) .xovw>.xexpform{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start;overflow-y:auto;scrollbar-width:thin}
-.sx.sx:where(.dt,.cul,.biz) .xexpform>:is(.xh3,.xrow,.input-field-label:nth-child(-n+3)),.sx:where(.fin) .xexpform>:is(.xh3,.xrow,.input-field-label:nth-child(-n+3)){grid-column:1/-1}
-.sx.sx:where(.dt,.cul,.biz) .xexpform>.xh3,.sx:where(.fin) .xexpform>.xh3{margin-bottom:calc(var(--lbd-sub-under) - 14px)}
-.sx.sx:where(.dt,.cul,.biz) .xexpform>.xrow,.sx:where(.fin) .xexpform>.xrow{justify-content:flex-end;margin-top:-14px} /* the grid row gap of 14px counts toward the 15px above the buttons */
+.sx.sx:where(.dt,.cul,.biz) .xexpbody,.sx:where(.fin) .xexpbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start}
+.sx.sx:where(.dt,.cul,.biz) .xexpbody>:is(.xrow,.input-field-label:nth-child(-n+2)),.sx:where(.fin) .xexpbody>:is(.xrow,.input-field-label:nth-child(-n+2)){grid-column:1/-1}
+.sx.sx:where(.dt,.cul,.biz) .xexpbody>.xrow,.sx:where(.fin) .xexpbody>.xrow{justify-content:flex-end;margin-top:-14px} /* the grid row gap of 14px counts toward the 15px above the buttons */
 .sx.sx:where(.dt,.cul,.biz) .xediting *,.sx:where(.fin) .xediting *{pointer-events:none}
 .sx.sx:where(.dt,.cul,.biz) .xdlg,.sx:where(.fin) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--lbd-shadow-deep);padding:16px}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox,.sx:where(.fin) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:0}
@@ -941,18 +928,17 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
-.sx:where(.dt,.cul,.fin,.biz) .desktop-main .lbd-blank-card:not(.xdlgbox){min-height:0;overflow-y:auto;scrollbar-width:thin}
-/* CARD HEADER LOCK: on a dashboard card the header (main header or subheader) never moves. Only the contents under it scroll, inside the card padding, so the locked 15 bottom gap always shows. */
-.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit),.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.resources{display:flex;flex-direction:column;overflow:hidden}
-.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:is(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.resources>:is(.xh3,.card-heading){flex:none}
-.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main :is(.column,.xovg,.xovw)>.lbd-blank-card:not(.lbd-rhead,.xdlgbox,.xtl,.xtedit)>:not(.xh3,.card-heading),.sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>.resources>:not(.xh3,.card-heading){min-height:0;overflow-y:auto;scrollbar-width:thin}
+/* ONE CARD: every card on a dashboard screen (the header bar and the popups are not cards) is built the same way and nothing else. A card is a column. The main header or subheader at the top never moves, nothing else in the card ever shrinks, and the one list under the header scrolls inside the card padding, so the locked 15 bottom gap always shows. A lone subheader is a header, so it is locked too; two or more subheaders sit inside the list and scroll with it. */
+.sx:where(.dt,.cul,.fin,.biz) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources){display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx:where(.dt,.cul,.fin,.biz) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>*{flex:none}
+.sx:where(.dt,.cul,.fin,.biz) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>:where(.xelist,.xtasklist,.card-rows,.task-content,.quick-grid,.dfp-accounts-grid,.finance-compact-rows,.lbd-rows,.xempty,.xexpbody,.xprofbody,.xcal-grid){flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ==========================================================================
    DFP CALENDAR (Workplace Culture, the body card on the right of the dashboard)
    A month grid that only shows: public holidays and approved leave on their days. Chevron left goes back a month, chevron right forward.
    ========================================================================== */
-.sx.sx .xcal{display:flex;flex-direction:column;gap:8px;padding:12px;min-height:0;overflow:hidden}
-.sx.sx .xcal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.sx.sx .xcal{gap:8px}
+.sx.sx .xcal-head{margin-top:var(--lbd-sub-top);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .sx.sx .xcal-title{margin:0;padding:4px 10px;border:0;background:none;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--accent);cursor:pointer;border-radius:8px}
 .sx.sx .xcal-title:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
 .sx.sx .xcal-nav{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:none;color:var(--accent);cursor:pointer;border-radius:8px}
@@ -975,7 +961,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-dot.holiday{background:var(--lbd-ev-holiday)}
 .sx.sx .xcal-dot.event{background:var(--lbd-ev-event)}
 .sx.sx .xcal-dot.trade{background:var(--lbd-ev-trade)}
-.sx.sx .xcal-day-card{display:flex;flex-direction:column;gap:6px;flex:none;overflow:hidden}
+.sx.sx .xcal-day-card{gap:6px;flex:none}
 .sx.sx .xcal-day-card .lbd-rows{flex:none}
 .sx.sx .xcal-day-card .lbd-row{gap:8px;padding:5px 0}
 .sx.sx .xcal-day-card .lbd-row-note{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -995,7 +981,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-day-card .lbd-row{min-height:33.33px;box-sizing:border-box;align-items:center}
 .sx.sx .xcal-day-card .lbd-row{padding-top:0;padding-bottom:0;min-height:33.1px}
 .sx.sx .xcal-form{margin-top:2px}
-.sx.sx .xcal-add{display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.sx.sx .xcal-add{gap:10px}
 .sx.sx .xcal-add .card-heading{flex:none}
 .sx.sx .xcal-add .xcal-form>.input-field-label:not(.xcal-f-name,.xcal-f-date){flex:1 1 0;min-width:0}
 .sx.sx .xcal-add textarea.xin.xtxt{height:72px;min-height:72px}
@@ -1003,7 +989,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx select.xin{color-scheme:dark}
 .sx.sx .xcal-hact{display:flex;align-items:center;gap:8px;margin-left:auto}
 .sx.sx .xcal-toggle{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--lbd-text-small);white-space:nowrap;cursor:pointer}
-.sx.sx .xcal-keys{grid-row:span 2;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sx.sx .xcal-keys{grid-row:span 2}
 .sx.sx .xcal-keys .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ------------------------------------------------------------------------------------------------

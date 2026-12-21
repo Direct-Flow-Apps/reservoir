@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "723c9fb3e32753c2631fdd37fda8c706ccdeb306f4daa4c319493245ddfc83db",
-  "file": "Finance-2026.12.21-v27.js",
+  "hash": "07520dcc47d185d1b2ec9822062507cd0f6f5ba8dee9855105bb35bff0fa7e87",
+  "file": "Finance-2026.12.21-v28.js",
   "history": [
+   {
+    "v": "2026.12.21 v28",
+    "at": "2026-12-21T18:26",
+    "line": "One card everywhere: one global rule for card, header lock and scroll"
+   },
    {
     "v": "2026.12.21 v27",
     "at": "2026-12-21T17:41",
@@ -421,9 +426,14 @@
   ]
  },
  "culture": {
-  "hash": "07bab18301df8c7b80e5ce1461fb33c7a3b0bb8067e197e8cd29d9412a88aed0",
-  "file": "WorkplaceCulture-2026.12.21-v19.js",
+  "hash": "6faff7b842d9f06bee1138dc7937fc7821e26830d5c25ce46a9088294cf3a711",
+  "file": "WorkplaceCulture-2026.12.21-v20.js",
   "history": [
+   {
+    "v": "2026.12.21 v20",
+    "at": "2026-12-21T18:26",
+    "line": "One card everywhere: one global rule for card, header lock and scroll"
+   },
    {
     "v": "2026.12.21 v19",
     "at": "2026-12-21T17:46",

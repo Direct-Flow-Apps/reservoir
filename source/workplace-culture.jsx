@@ -321,7 +321,7 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [ico(I_CalendarDays), "Upcoming Leave"] }, "uh");
   const histHead = jsxs("h3", { className: "xh3" + (waiting.length || upcoming.length ? " xsub" : ""), children: [ico(I_CalendarDays), "History"] }, "hh");
   const loneHead = selRec ? pendHead : (waiting.length || upcoming.length ? null : histHead);
-  const leaveCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Leave Requests", children: [
+  const leaveCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Leave Requests", children: [
     loneHead,
     jsx("div", { className: "xelist", children: [
       done ? jsx("div", { className: "xerr", children: done }, "dn") : null,
@@ -387,7 +387,7 @@ function SxHolidays({ onChanged }) {
     ] }) }, h.date);
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Public Holidays", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Public Holidays" }) })] }) }) });
-  const listCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Holidays by Year", children: [
+  const listCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Holidays by Year", children: [
     jsx("div", { className: "xelist", children: [
       ...years.flatMap((g, i) => [jsxs("h3", { className: "xh3" + (i ? " xsub" : ""), children: [ico(I_CalendarDays), g.year] }, "h" + g.year), jsx("div", { className: "lbd-rows", children: g.rows.map(row) }, "r" + g.year)]),
       rows && !years.length ? jsx("div", { className: "xempty", children: "No holidays are listed yet" }, "e") : null,
