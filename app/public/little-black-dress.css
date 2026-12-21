@@ -149,8 +149,9 @@
   --lbd-row-main-font: var(--lbd-text-body);
   --lbd-row-detail-font: var(--lbd-text-small);
   --lbd-row-detail-color: var(--lbd-muted-gray);
-  /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up one point from it, in chartreuse. */
+  /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up to --lbd-row-next-font (16) in name and amount, in Bumblebee, with a Bumblebee tick box that stays Bumblebee until the row drops into Paid (Chartreuse). */
   --lbd-dollar-font: 13px;
+  --lbd-row-next-font: 16px;
   /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
   --lbd-pt-label-font: var(--lbd-text-tiny);
   /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
@@ -669,7 +670,10 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-row[aria-expanded="true"] .lbd-row-chev{transform:rotate(180deg)}
 .sx .lbd-row-sub{display:flex;align-items:center;gap:10px;padding:0 0 var(--lbd-row-pad) 26px}
 .sx .lbd-row-sub .lbd-row-text>:first-child{font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
-.sx .lbd-row .acc,.sx .lbd-row-text>.acc,.sx .lbd-row.next .lbd-row-text>*,.sx .lbd-row.next .lbd-row-value{color:var(--accent)}
+.sx .lbd-row .acc,.sx .lbd-row-text>.acc{color:var(--accent)}
+.sx .lbd-row.next .lbd-row-text>*,.sx .lbd-row.next .lbd-row-value{color:var(--lbd-bumblebee);font-size:var(--lbd-row-next-font)}
+.sx .lbd-row.next .xchk{border-color:var(--lbd-bumblebee)}
+.sx .lbd-row.next .xchk.on{background:var(--lbd-bumblebee);border-color:var(--lbd-bumblebee)}
 .sx .lbd-row .late,.sx .lbd-row-text>.late{color:var(--lbd-critical-red)}
 .sx :is(.lbd-row.done,.lbd-item.muted) :is(.lbd-row-text>*,.lbd-row-value,.lbd-row-note){color:var(--muted)}
 .sx .lbd-row-heads{display:flex;gap:10px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}

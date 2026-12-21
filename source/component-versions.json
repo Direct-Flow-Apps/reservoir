@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "fa0bd24e73ece2d038dc0361e8e3397e158c9a4df301fedeeb65d5ae6bc6998f",
-  "file": "Finance-2026.12.21-v24.js",
+  "hash": "d7aeb0f67577b89d8d5c227971bc84f64941478c2782d30737884f0808f6054f",
+  "file": "Finance-2026.12.21-v25.js",
   "history": [
+   {
+    "v": "2026.12.21 v25",
+    "at": "2026-12-21T17:15",
+    "line": "core unchanged, stays Reservoir-2026.12.21-v24"
+   },
    {
     "v": "2026.12.21 v24",
     "at": "2026-12-21T17:07",

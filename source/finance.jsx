@@ -871,7 +871,9 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     if (waitSeen.current !== null && waitSeen.current !== waitKey && onChanged) onChanged();
     waitSeen.current = waitKey;
   }, [waitKey]);
-  const payShown = [...payRows.filter((r) => !payEff(r)), ...payRows.filter((r) => payEff(r))];
+  const payPending = payRows.filter((r) => !payEff(r));
+  const payPaid = payRows.filter((r) => payEff(r));
+  const payRowEl = (r) => jsxs("div", { className: "lbd-row" + (payEff(r) ? " done" : (!payLocked && r.id === payNextId ? " next" : "")), children: [payLocked ? null : (r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(I_Check, {}) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "lbd-row-text", children: jsx("span", { children: r.name }) }), jsx("span", { className: "lbd-row-value", children: fmtMoney(Number(r.net || 0)) })] }, r.id);
   const payCard = jsxs("div", { className: "dates xf xovw xovt", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Payroll Details", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Banknote, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Payroll Details" }) })] })] }) }),
     jsxs("section", { className: "updates surface lbd-blank-card payroll-tiles", "aria-label": "Payroll Tiles", children: [
@@ -880,8 +882,10 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     ] }),
     jsxs("section", { className: "updates surface lbd-blank-card xtl xpay payroll-payments", "aria-label": "Payroll Payments", children: [
       xh(I_Banknote, "Payroll Payments"),
-      pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll could not be read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No pay run stored yet" }) : jsxs("div", { className: "card-rows xtasklist lbd-rows", children: [
-        ...payShown.map((r) => jsxs("div", { className: "lbd-row" + (r.done ? " done" : (!payLocked && r.id === payNextId ? " next" : "")), children: [payLocked ? null : (r.done || r.id === payNextId) ? jsx("button", { type: "button", className: "xchk" + (r.done ? " on" : "") + (payLocked ? " lock" : ""), role: "checkbox", "aria-checked": r.done, "aria-disabled": payLocked, "aria-label": `Mark ${r.name} paid`, onClick: () => { if (!payLocked) tickPay(r); }, children: r.done ? jsx(I_Check, {}) : null }) : jsx("span", { className: "xchk xsp", "aria-hidden": "true" }), jsx("span", { className: "lbd-row-text", children: jsx("span", { children: r.name }) }), jsx("span", { className: "lbd-row-value", children: fmtMoney(Number(r.net || 0)) })] }, r.id))
+      pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll could not be read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No pay run stored yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
+        jsx("div", { className: "lbd-rows", children: payPending.map(payRowEl) }, "pp"),
+        payPaid.length ? jsxs("h3", { className: "xh3 xsub", children: [jsx(I_CircleCheck, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: "var(--lbd-chartreuse)" } }), "Paid"] }, "ph") : null,
+        payPaid.length ? jsx("div", { className: "lbd-rows", children: payPaid.map(payRowEl) }, "pd") : null
       ] }),
     ] })
   ] });
