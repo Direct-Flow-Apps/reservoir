@@ -7,7 +7,7 @@ import FIN_CSS from "./Finance.css";
 import { statusLabel, statusColour, nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LBD_BLANK_QUICK, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
-const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X");
+const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X"), SxCircleCheck = iconLibrary("CircleCheck"), SxBan = iconLibrary("Ban"), SxSquarePen = iconLibrary("SquarePen");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const SX_QUICK = [["Xero", "Xero", "https://www.xero.com/au/"], ["NAB", "NAB", "https://www.nab.com.au"]];
@@ -118,8 +118,8 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
   const field = (label, child) => jsxs("label", { className: "input-field-label", children: [label, child] });
   const shownAmt = amtFocus ? amtRaw : amtRaw !== "" && !isNaN(Number(amtRaw)) ? fmtMoney(Number(amtRaw)) : amtRaw;
   const actions = jsxs("div", { className: "xrow", children: [
-        jsx("button", { type: "button", className: "xbtn cancel", onClick: onCancel, children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
+        jsx("button", { type: "button", className: "nab cancel", onClick: onCancel, children: "Cancel" }),
+        jsx("button", { type: "button", className: "nab main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
       ] });
   return jsxs("section", { className: "surface lbd-blank-card xtl xexpform", "aria-label": isNew ? "Add New Expense" : "Edit Weekly Expense", children: [
     jsxs("h3", { className: "xh3", children: [jsx(isNew ? SxPlus : SxPencil, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), isNew ? "Add New Expense" : "Edit Weekly Expense"] }),
@@ -201,8 +201,8 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
       jsx("div", { className: "xslide" + (rowOpen ? " open" : ""), children: jsx("div", { children: jsxs("div", { className: "lbd-row-sub", children: [
         jsxs("div", { className: "lbd-row-text", children: [it.e.details ? jsx("span", { children: it.e.details }) : null, jsx("small", { children: freqLabel })] }),
         canEdit ? jsxs("span", { className: "lbd-row-tools", children: [
-          jsx("button", { type: "button", className: "xtile sm bad", "aria-label": `Archive ${it.e.name}`, onClick: () => setDelAsk({ id: it.e.id, date: it.date }), children: jsx(SxArchive, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
-          jsx("button", { type: "button", className: "xtile sm", "aria-label": `Edit ${it.e.name}`, onClick: () => editOne(it), children: jsx(SxPencil, { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+          jsx("button", { type: "button", className: "nab archive", "aria-label": `Archive ${it.e.name}`, onClick: () => setDelAsk({ id: it.e.id, date: it.date }), children: jsx(SxArchive, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
+          jsx("button", { type: "button", className: "nab edit", "aria-label": `Edit ${it.e.name}`, onClick: () => editOne(it), children: jsx(SxSquarePen, { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
         ] }) : null
       ] }) }) })
     ] }, it.key);
@@ -245,8 +245,8 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   const dlg = (title, text, kids, icon) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [icon ? jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: title })] }) : jsx("h2", { children: title }), jsx("p", { children: text }), jsx("div", { className: "xtiles", children: kids })] }) });
   return jsxs("div", { className: "dates xf xovw xovt xexpc", children: [
     ...(form ? [headCard, formEl] : [headCard, weeksCard]),
-    closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "xbtn cancel", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "xbtn main-action", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
-    delAsk ? dlg("Archive Expense", "This expense stops after this one. This one and all past records stay.", [jsx("button", { type: "button", key: "no", className: "xtile", "aria-label": "Cancel", onClick: () => setDelAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", key: "ok", className: "xtile go", "aria-label": "Archive", onClick: () => { onArchive(delAsk.id, delAsk.date); setDelAsk(null); setOpenRow(null); }, children: jsx(SxArchive, { strokeWidth: 1.2 }) })]) : null
+    closeAsk ? dlg("Week Completed", ["This is the last open expense in the week.", jsx("br", { key: "b" }), "Confirm to complete it and close off this week."], [jsx("button", { type: "button", key: "no", className: "nab cancel", onClick: () => setCloseAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "nab main-action", onClick: confirmClose, children: "Confirm Close" })], jsx(SxCalCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) : null,
+    delAsk ? dlg("Archive Expense", "This expense stops after this one. This one and all past records stay.", [jsx("button", { type: "button", key: "no", className: "nab cancel", onClick: () => setDelAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "ok", className: "nab main-action", onClick: () => { onArchive(delAsk.id, delAsk.date); setDelAsk(null); setOpenRow(null); }, children: "Archive" })]) : null
   ] });
 }
 
@@ -270,6 +270,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const [busyId, setBusyId] = useState("");
   const [errs, setErrs] = useState({});
   const [decl, setDecl] = useState("");
+  const [appr, setAppr] = useState("");
   const [dnote, setDnote] = useState("");
   const [fin, setFin] = useState("");
   const all = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement");
@@ -306,7 +307,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const doDelete = (r) => run(r, async () => { await receiptDelete(r); setRequests((list) => list.filter((x) => x.id !== r.id)); });
   const doAgain = (r) => run(r, async () => { patch(r.id, (x) => ({ ...x, xero: "waiting" })); await receiptSendXeroAll(r.itemId); });
   const confirm = (title, lines, go, icon) => setAsk({ title, lines, icon, go: () => { setAsk(null); go(); } });
-  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "xtile sm" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
+  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "nab" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
   const isInc = (r) => String(r.id || "").startsWith("inc-");
   const waitRow = (r) => {
@@ -316,12 +317,13 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const open = sel === r.id;
     const sending = checking && r.xero !== "missing" || fin === r.id;
     const declining = decl === r.id && !sending;
+    const approving = appr === r.id && !sending;
     const mid = fin === r.id ? jsx("div", { className: "xrmsg", children: "Reimbursement Complete" })
       : checking && r.xero === "missing" && canAct ? jsxs("div", { className: "xrstep", children: [
         jsxs("div", { children: [jsx("div", { className: "xrstl bad", children: "Xero Not Seen" }), jsx("small", { className: "xrbad", children: "The bill has not appeared in Xero. It stays here and is not processed. Send it again, or tick if you entered it by hand." })] }),
         jsxs("span", { className: "lbd-row-tools", children: [
           tile("", `Send receipt for ${name} to Xero again`, SxRefresh, () => !busy && doAgain(r), busy),
-          tile("go", `Entered in Xero by hand for ${name}`, SxCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
+          tile("approve", `Entered in Xero by hand for ${name}`, SxCircleCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
         ] })
       ] })
       : sending ? jsx("div", { className: "xrmsg", children: "Sending to Xero" })
@@ -329,7 +331,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
       : String(r.text || "").trim() ? jsxs("label", { className: "input-field-label xrnt", children: ["Note", jsx("textarea", { className: "xin xtxt", readOnly: true, value: r.text })] })
       : null;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
-      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
         jsx("span", { className: "lbd-row-note", children: fmtDMY(parseISO(r.date)) }),
         jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
@@ -337,9 +339,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
       open ? jsx("div", { className: "xrmid", children: [mid, errs[r.id] ? jsx("div", { className: "xerr", key: "e", children: errs[r.id] }) : null] }) : null,
       open ? jsxs("div", { className: "xrbtns", children: [
         ...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
-        canAct ? tile("decline", `Decline reimbursement for ${name}`, SxX, () => { if (busy) return; setDnote(""); setDecl(decl === r.id ? "" : r.id); }, busy || sending) : null,
+        canAct ? tile("decline" + (declining ? " sel" : ""), `Decline reimbursement for ${name}`, SxBan, () => { if (busy) return; setDnote(""); setAppr(""); setDecl(declining ? "" : r.id); }, busy || sending) : null,
+        canAct ? tile("approve" + (approving ? " sel" : ""), `Approve reimbursement for ${name}`, SxCircleCheck, () => { if (busy) return; setDnote(""); setDecl(""); setAppr(approving ? "" : r.id); }, busy || sending) : null,
         canAct ? tile("delete", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
-        canAct ? (declining ? jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: () => !busy && doDecline(r), children: "Decline" }) : jsx("button", { type: "button", className: "xbtn main-action", disabled: busy || sending, onClick: () => confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck), children: "Processed" })) : null
+        canAct ? jsx("button", { type: "button", className: "nab cancel", onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(""); }, children: "Cancel" }) : null,
+        canAct ? jsx("button", { type: "button", className: "nab main-action", disabled: busy || sending || !(declining || approving), onClick: () => { if (busy) return; if (declining) doDecline(r); else confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: declining ? "Decline" : "Processed" }) : null
       ] }) : null
     ] }, r.id);
   };
@@ -391,8 +395,8 @@ function SxReceipts({ requests, setRequests, canAct }) {
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
     jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
     jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => setAsk(null), children: jsx(SxX, { strokeWidth: 1.2 }) }),
-      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", onClick: ask.go, children: jsx(SxCheck, { strokeWidth: 1.2 }) })
+      jsx("button", { type: "button", className: "nab cancel", onClick: () => setAsk(null), children: "Cancel" }),
+      jsx("button", { type: "button", className: "nab main-action", onClick: ask.go, children: "Confirm" })
     ] })
   ] }) }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, histCard, dlg] });
@@ -446,7 +450,7 @@ function SxEom() {
   const todo = stLines.filter((x) => x.match !== "matched");
   const done = stLines.filter((x) => x.match === "matched");
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
-  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "xtile sm" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
+  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "nab" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const card = (cls, label, icon, title, children) => jsxs("section", { className: "updates surface lbd-blank-card " + cls, "aria-label": label, children: [jsxs("h3", { className: "xh3", children: [ico(icon), title] }), children] });
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "End of Month", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalendarCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "End Of Month" }) })] }) }) });
   const upCard = card("xrin", "Statement", SxUpload, res && res.ok && res.supplier ? `${res.supplier} ${monthName(res.month)}` : "Check A Statement", jsxs("div", { className: "lbd-rows", children: [
@@ -461,7 +465,7 @@ function SxEom() {
   const dateCard = r && r.ok && r.balanced ? card("xrin", "Planned Date", SxCal, "Planned Date", jsxs("div", { className: "lbd-rows", children: [
     !pd ? jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "Set a planned payment date on every bill found in Xero" }) }), jsx("span", { className: "lbd-row-tools", children: tile("", "Choose a planned date", SxCal, () => setPd({ date: "", busy: false, out: null })) })] }) : jsxs("div", { className: "lbd-row", children: [
       jsx("label", { className: "input-field-label xdate", children: jsx("input", { className: "xin", type: "date", "aria-label": "Planned date", value: pd.date, onChange: (e) => setPd({ date: e.target.value, busy: false, out: null }) }) }),
-      jsx("span", { className: "lbd-row-tools", children: tile("go", "Set the planned date on every bill found in Xero", SxCheck, setPlanned, pd.busy || !pd.date) })
+      jsx("span", { className: "lbd-row-tools", children: tile("approve", "Set the planned date on every bill found in Xero", SxCircleCheck, setPlanned, pd.busy || !pd.date) })
     ] }),
     pd && pd.busy ? jsx("div", { className: "xempty", children: "Setting the date in Xero" }) : null,
     pd && pd.out && pd.out.error ? jsx("div", { className: "xerr", children: String(pd.out.error) }) : null,
@@ -730,8 +734,8 @@ function SxTimesheets({ data, busy, error, onApprove }) {
         c.error ? jsx("div", { className: "xerr", children: c.error }) : null,
         error ? jsx("div", { className: "xerr", children: error }) : null,
         jsxs("div", { className: "xrbtns", children: [
-          jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setPick(null), children: "Back" }),
-          c.state === "pending" ? jsx("button", { type: "button", className: "xbtn main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null
+          jsx("button", { type: "button", className: "nab cancel", onClick: () => setPick(null), children: "Back" }),
+          c.state === "pending" ? jsx("button", { type: "button", className: "nab main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null
         ] })
       ] })
     ] });

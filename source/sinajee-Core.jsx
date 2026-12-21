@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v23
+// sinajee-Core-2026.12.21-v24
+// log sinajee-Core-2026.12.21-v24: new action buttons on all screens
 // log sinajee-Core-2026.12.21-v23: Icon buttons style, new action buttons section
 // log sinajee-Core-2026.12.21-v22: key dates subheader
 // log sinajee-Core-2026.12.21-v21: key dates heading and toggle words
@@ -8125,16 +8126,16 @@ export function LbdComponentTasks({ tl }) {
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
     ] })] }),
     jsxs("div", { className: "xrow", children: [
-      isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
-      jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "button", className: "xbtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: "Confirm Changes" })
+      isNew ? null : jsx("button", { type: "button", className: "nab archive", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
+      jsx("button", { type: "button", className: "nab cancel", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "button", className: "nab main-action", disabled: !nt.title.trim(), onClick: addTask, children: "Confirm Changes" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
       jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+        jsx("button", { type: "button", className: "nab cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "nab main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
       ] })
     ] }) }) : null
   ] });
@@ -9160,7 +9161,7 @@ export function LbdCalendar({ leave }) {
   const I_Plus = tlIcon("Plus");
   // Adding or changing a calendar entry takes over the calendar card. The day card keeps showing the selected day.
   const I_Trash = tlIcon("Trash2");
-  const btn = (cls, label, onClick, disabled) => jsx("button", { type: "button", className: "xbtn " + cls, disabled, onClick, children: label });
+  const btn = (cls, label, onClick, disabled) => jsx("button", { type: "button", className: "nab " + cls, disabled, onClick, children: label });
   const dayBody = rows.length ? jsx("div", { className: "lbd-rows", children: rows }) : jsx("h2", { className: "xempty", children: sel === todayISO() ? "No calendar entries for today" : "No calendar entries for this day" });
   const dayHead = fmtDMY(sd);
   const closeForm = () => { setAdd(null); setDelAsk(null); setAddErr(""); };
@@ -9192,7 +9193,7 @@ export function LbdCalendar({ leave }) {
       jsxs("label", { className: "input-field-label", children: ["Details", jsx("textarea", { className: "xin xtxt", rows: 3, maxLength: 500, value: add.details || "", onChange: (e) => setAdd({ ...add, details: e.target.value }) })] }),
       errLine,
       jsxs("div", { className: "xrow", children: [
-        add.id ? jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Delete entry", disabled: saving, onClick: () => { setAddErr(""); setDelAsk({ id: add.id, title: add.title, date: add.date }); }, children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
+        add.id ? jsx("button", { type: "button", className: "nab delete", "aria-label": "Delete entry", disabled: saving, onClick: () => { setAddErr(""); setDelAsk({ id: add.id, title: add.title, date: add.date }); }, children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
         btn("cancel", "Cancel", closeForm),
         btn("main-action", add.id ? "Save event" : "Add event", saveEvent, saving || !add.title.trim() || !add.date)
       ] })

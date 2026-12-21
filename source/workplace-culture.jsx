@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -174,14 +174,14 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
       jsxs("div", { children: [jsx("small", { children: "Drag and drop a Word or PDF file here" }), jsx("span", { children: fileName }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }),
       jsxs("span", { className: "xhb", children: [file ? tool(I_X, `Remove selected ${lower} file`, () => setFile(null)) : current && current.hasFile !== false ? tool(I_Eye, `View ${lower} file`, openFile) : null, tool(I_Upload, file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, () => pickFile(takeFile, POLICY_ACCEPT))] })] }) })] }, "f"),
     jsxs("div", { className: "xrow", children: [
-      editId ? jsx("button", { type: "button", className: "xbtn xdel", "aria-label": `Remove ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
-      jsx("button", { type: "button", className: "xbtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
-      jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Changes" })] }, "a")];
+      editId ? jsx("button", { type: "button", className: "nab delete", "aria-label": `Remove ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
+      jsx("button", { type: "button", className: "nab cancel", disabled: busy, onClick: toList, children: "Cancel" }),
+      jsx("button", { type: "button", className: "nab main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Changes" })] }, "a")];
   const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": isHb ? "Handbook" : "Policies", children: [...listItems, note] }) : jsx("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": isHb ? "Handbook" : "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...editCards] }) });
   const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Remove ${noun}`, children: [
     jsxs("div", { className: "heading-label", children: [jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Remove ${noun}` })] }),
     jsx("p", { children: `Remove ${title || `this ${lower}`} from ${isHb ? "the team Handbook" : "team Policies"}? The files stay in SharePoint.` }),
-    jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", disabled: busy, onClick: () => setConfirming(false), children: jsx(I_X, { strokeWidth: 1.2 }) }), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: busy, onClick: remove, children: jsx(I_Check, { strokeWidth: 1.2 }) })] })] }) }) : null;
+    jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "nab cancel", disabled: busy, onClick: () => setConfirming(false), children: "Cancel" }), jsx("button", { type: "button", className: "nab main-action", disabled: busy, onClick: remove, children: "Confirm" })] })] }) }) : null;
   return jsxs(Fragment, { children: [head, body, dlg] });
 }
 
@@ -208,11 +208,12 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const [busyId, setBusyId] = useState("");
   const [errs, setErrs] = useState({});
   const [decl, setDecl] = useState("");
+  const [appr, setAppr] = useState("");
   const [why, setWhy] = useState("");
   const [openMon, setOpenMon] = useState(null);
   const [done, setDone] = useState("");
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
-  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "xtile sm" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
+  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "nab" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const rangeOf = (r) => r.from === r.to ? fmtDMY(parseISO(r.from)) : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}`;
   const nameOf = (r) => preferredFull(r.byName || r.by);
   const waiting = items.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit"));
@@ -262,6 +263,7 @@ function SxLeave({ items, loaded, decide, canEdit }) {
       if (res && res.note) setDone(res.note);
       setSel("");
       setDecl("");
+      setAppr("");
       setWhy("");
     } catch (e) { setErrs((m) => ({ ...m, [r.id]: String(e && e.message || e).slice(0, 220) || "That did not go through. Try again." })); }
     setBusyId("");
@@ -272,25 +274,28 @@ function SxLeave({ items, loaded, decide, canEdit }) {
     const open = sel === r.id;
     const busy = busyId === r.id;
     const declining = decl === r.id;
+    const approving = appr === r.id;
     const yesWord = kind === "new" ? "Approve" : kind === "cancel" ? "Mark Cancelled" : "Apply Change";
     const yesAction = kind === "new" ? "approve" : kind === "cancel" ? "cancel" : "apply";
     const noWord = kind === "new" ? "Decline" : "Keep Leave";
     const noAction = kind === "new" ? "decline" : "keep";
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
-      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => { setDecl(""); setWhy(""); setSel(open ? "" : r.id); }, children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => { setDecl(""); setAppr(""); setWhy(""); setSel(open ? "" : r.id); }, children: [
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsx("small", { children: labelOf(r) })] }),
         jsx("span", { className: "lbd-row-note", children: rangeOf(r) }),
         jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
       open ? jsxs("div", { className: "xrmid", children: [
-        declining ? null : jsx("div", { className: "xrnt", children: detailLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
-        declining ? jsxs("label", { className: "input-field-label xrnt", children: ["Reason For Declining", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: why, onChange: (e) => setWhy(e.target.value) })] }) : null,
+        declining && kind === "new" ? null : jsx("div", { className: "xrnt", children: detailLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
+        declining && kind === "new" ? jsxs("label", { className: "input-field-label xrnt", children: ["Reason For Declining", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: why, onChange: (e) => setWhy(e.target.value) })] }) : null,
         errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
       ] }) : null,
       open && canEdit ? jsxs("div", { className: "xrbtns", children: [
-        kind === "new" ? tile("decline", `Decline leave for ${nameOf(r)}`, I_X, () => { if (busy) return; setWhy(""); setDecl(declining ? "" : r.id); }, busy) : tile("decline", `${noWord} for ${nameOf(r)}`, I_X, () => !busy && confirm(noWord, r, () => run(r, noAction), I_X), busy),
+        tile("decline" + (declining ? " sel" : ""), `${noWord} for ${nameOf(r)}`, I_Ban, () => { if (busy) return; setWhy(""); setAppr(""); setDecl(declining ? "" : r.id); }, busy),
+        tile("approve" + (approving ? " sel" : ""), `${yesWord} for ${nameOf(r)}`, I_CircleCheck, () => { if (busy) return; setWhy(""); setDecl(""); setAppr(approving ? "" : r.id); }, busy),
         kind === "new" && !declining ? tile("delete", `Delete leave request from ${nameOf(r)}`, I_Trash, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
-        declining ? jsx("button", { type: "button", className: "xbtn main-action", disabled: busy || !why.trim(), onClick: () => !busy && why.trim() && confirm("Decline", r, () => run(r, "decline", why.trim()), I_X), children: "Decline" }) : jsx("button", { type: "button", className: "xbtn main-action", disabled: busy, onClick: () => !busy && confirm(yesWord, r, () => run(r, yesAction), I_Check), children: yesWord })
+        jsx("button", { type: "button", className: "nab cancel", onClick: () => { setDecl(""); setAppr(""); setWhy(""); setSel(""); }, children: "Cancel" }),
+        jsx("button", { type: "button", className: "nab main-action", disabled: busy || !(declining || approving) || (declining && kind === "new" && !why.trim()), onClick: () => { if (busy) return; if (declining) { if (kind === "new") { if (why.trim()) confirm("Decline", r, () => run(r, "decline", why.trim()), I_Ban); } else confirm(noWord, r, () => run(r, noAction), I_Ban); } else confirm(yesWord, r, () => run(r, yesAction), I_CircleCheck); }, children: declining ? noWord : yesWord })
       ] }) : null
     ] }, r.id);
   };
@@ -332,8 +337,8 @@ function SxLeave({ items, loaded, decide, canEdit }) {
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
     jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
     jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => setAsk(null), children: jsx(I_X, { strokeWidth: 1.2 }) }),
-      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", onClick: ask.go, children: jsx(I_Check, { strokeWidth: 1.2 }) })
+      jsx("button", { type: "button", className: "nab cancel", onClick: () => setAsk(null), children: "Cancel" }),
+      jsx("button", { type: "button", className: "nab main-action", onClick: ask.go, children: "Confirm" })
     ] })
   ] }) }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, histCard, dlg] });
@@ -376,7 +381,7 @@ function SxHolidays({ onChanged }) {
       jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
       jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: h.name }), jsx("small", { children: h.replaces ? `${DAY[d.getDay()]}, replaces ${fmtDMY(parseISO(h.replaces))}` : DAY[d.getDay()] })] }),
       jsx("span", { className: "lbd-row-note" + (waiting ? " late" : ""), children: waiting ? "Unconfirmed" : "Confirmed" }),
-      waiting ? jsx("button", { type: "button", className: "xtile sm go", "aria-label": `Confirm ${h.name}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_Check, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
+      waiting ? jsx("button", { type: "button", className: "nab approve", "aria-label": `Confirm ${h.name}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_CircleCheck, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
     ] }) }, h.date);
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Public Holidays", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Public Holidays" }) })] }) }) });
@@ -392,8 +397,8 @@ function SxHolidays({ onChanged }) {
     jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Confirm Holiday" })] }),
     jsx("p", { children: `${ask.h.name}, ${fmtDMY(parseISO(ask.h.date))}. Once confirmed it counts in leave, timesheets and pay.` }),
     jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => setAsk(null), children: jsx(I_X, { strokeWidth: 1.2 }) }),
-      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", onClick: () => { const h = ask.h; setAsk(null); confirmDate(h); }, children: jsx(I_Check, { strokeWidth: 1.2 }) })
+      jsx("button", { type: "button", className: "nab cancel", onClick: () => setAsk(null), children: "Cancel" }),
+      jsx("button", { type: "button", className: "nab main-action", onClick: () => { const h = ask.h; setAsk(null); confirmDate(h); }, children: "Confirm" })
     ] })
   ] }) }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, listCard, dlg] });
@@ -634,7 +639,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
   const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
-  const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: jsx(I_X, { strokeWidth: 1.2 }) }, "no"), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: okOff, onClick: onOk, children: jsx(I_Check, { strokeWidth: 1.2 }) }, "ok")];
+  const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "nab cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: "Cancel" }, "no"), jsx("button", { type: "button", className: "nab main-action", disabled: okOff, onClick: onOk, children: "Confirm" }, "ok")];
   const dfield = (label, node) => jsxs("label", { className: "input-field-label", children: [label, node] }, label);
   const docDialog = docDel ? dlgBox("Delete Document", I_Trash, [jsxs("p", { children: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name ? jsx("br", {}) : null, docDel.name || ""] })], dlgTiles(docRemove, false))
     : !docSheet ? null

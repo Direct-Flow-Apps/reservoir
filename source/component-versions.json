@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "402ead8df5f07ee5ad52ebf007e5b6be44efe5c139b0402364a15d47a9ca8287",
-  "file": "Finance-2026.12.21-v17.js",
+  "hash": "b8637d1c339f360ea0a28653aed2f2d0d9bf7e09c181556b90a25f90581de9d5",
+  "file": "Finance-2026.12.21-v18.js",
   "history": [
+   {
+    "v": "2026.12.21 v18",
+    "at": "2026-12-21T13:59",
+    "line": "new action buttons on all screens"
+   },
    {
     "v": "2026.12.21 v17",
     "at": "2026-12-21T13:41",
@@ -371,9 +376,14 @@
   ]
  },
  "culture": {
-  "hash": "2a0faf2d9610dbf438d93c0217b70db4c8b00e210a6e7f81edc9cfaa97579c0f",
-  "file": "WorkplaceCulture-2026.12.21-v13.js",
+  "hash": "84f100afa925e5c3232c6ee62865dbc9e3edfd19f0dff3ca51df23fc60c5e6db",
+  "file": "WorkplaceCulture-2026.12.21-v14.js",
   "history": [
+   {
+    "v": "2026.12.21 v14",
+    "at": "2026-12-21T13:59",
+    "line": "new action buttons on all screens"
+   },
    {
     "v": "2026.12.21 v13",
     "at": "2026-12-21T13:41",

@@ -196,9 +196,6 @@
 
   /* Action buttons: the one set of sizes for every dashboard (see ACTION BUTTONS below).
      Confirm = the big coloured text button, Cancel = the outlined text button, Icon button = the small square button for archive, delete, decline and view. */
-  --lbd-btn-h: 40px;
-  --lbd-btn-confirm-w: 138px;
-  --lbd-btn-cancel-w: 77px;
   --lbd-action-radius: 12px;                  /* the one corner curve every action button and tile has, any height or width */
   --lbd-field-radius: 8px;                    /* Input Field corner curve */
   --lbd-field-height: 32px;                   /* Input Field height */
@@ -207,8 +204,6 @@
   --lbd-btn-font: var(--lbd-text-base);
   --lbd-icon-btn: 34px;
   --lbd-icon-btn-glyph: 17px;
-  --lbd-icon-btn-lg: 44px;
-  --lbd-icon-btn-lg-glyph: 22px;
   --lbd-ibtn-size: 24px;                      /* icon button (the small bordered square with one icon: add, filter, update) */
   --lbd-ibtn-glyph: 14px;
   --lbd-ibtn-radius: 8px;
@@ -736,20 +731,6 @@ button.lbd-row{cursor:pointer}
 .sx .xexpc .xclh{margin-top:var(--lbd-sub-top)}
 .sx .xexpc .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
-/* ------------------------------------------------------------------------------------------------
-   ACTION BUTTONS (core: one definition each, sizes come from the --lbd-btn variables above)
-   Main action (.xbtn.main-action): the big coloured text button, accent colour, width --lbd-btn-confirm-w.
-   Cancel (.xbtn.cancel): the outlined text button, width --lbd-btn-cancel-w.
-   Delete text button (.xbtn.xdel): a Cancel style button squared up to --lbd-btn-h for a delete icon.
-   Icon buttons (.xtile.sm), one name each: View (.view, the eye), Decline (.decline, the cross), Delete (.delete, the bin). Decline and Delete have a Critical Red glyph; View keeps the accent glyph. Size --lbd-icon-btn.
-     Other small square buttons (edit, archive) are still unnamed; archive uses .bad for the red glyph.
-   Dialog icon tile (.xtile): the large square button in a popup, --lbd-icon-btn-lg. Add .go for the filled confirm tile.
-   What a button does stays in Reservoir's core functions; this is only how it looks.
-   ------------------------------------------------------------------------------------------------ */
-.sx.sx:where(.dt) .xtile.decline svg,.sx.sx:where(.dt) .xtile.delete svg,
-.sx.sx:where(.dt) .xtile.bad svg{color:var(--lbd-critical-red)}
-.sx.sx:where(.biz) .xtile.decline svg,.sx.sx:where(.biz) .xtile.delete svg,
-.sx.sx:where(.biz) .xtile.bad svg{color:var(--lbd-critical-red)}
 
 
 /* ##################################################################################################
@@ -785,8 +766,6 @@ button.lbd-row{cursor:pointer}
 }
 
 
-.sx.sx:where(.cul) .xtile.decline svg,.sx.sx:where(.cul) .xtile.delete svg,
-.sx.sx:where(.cul) .xtile.bad svg{color:var(--lbd-critical-red)}
 
 
 
@@ -800,11 +779,6 @@ button.lbd-row{cursor:pointer}
 /* Resources and Need Help rows (and date, update and menu rows): one global style, every dashboard reads it. */
 .sx.sx .date-row,.sx.sx .update-row,.sx.sx .quick-row,.sx.sx .menu-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;font-size:var(--lbd-text-body);min-height:42px}
 .sx.sx .date-row>.sx-icon:last-child,.sx.sx .quick-row>.sx-icon:last-child{width:16px;height:16px;margin-left:auto}
-.sx.sx:where(.dt,.cul,.biz) .xbtn:disabled,.sx:where(.fin) .xbtn:disabled{opacity:.5}
-.sx.sx:where(.dt,.cul,.biz) .xbtn.xdel .sx-icon,.sx:where(.fin) .xbtn.xdel .sx-icon{width:18px;height:18px}
-.sx.sx:where(.dt,.cul,.biz) .xtile.go,.sx:where(.fin) .xtile.go{background:var(--accent);border-color:var(--accent)}
-.sx.sx:where(.dt,.cul,.biz) .xtile.go svg,.sx:where(.fin) .xtile.go svg{color:var(--lbd-espresso)}
-.sx.sx:where(.dt,.cul,.biz) .xtile:disabled,.sx:where(.fin) .xtile:disabled{opacity:.45}
 .sx.sx:where(.dt,.cul,.biz) *,.sx:where(.fin) *{box-sizing:border-box;font-weight:400}
 .sx.sx:where(.dt,.cul,.biz) button:disabled,.sx:where(.fin) button:disabled{cursor:default}
 .sx.sx:where(.dt,.cul,.biz) .sx-sr,.sx:where(.fin) .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -951,13 +925,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox p,.sx:where(.fin) .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox .xtiles,.sx:where(.fin) .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox .heading-label,.sx:where(.fin) .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
-.sx.sx:where(.dt,.cul,.biz) .xbtn,.sx:where(.fin) .xbtn{width:var(--lbd-btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:var(--lbd-btn-h);padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d14);background:transparent;color:var(--ink);font-size:var(--lbd-btn-font)}
-.sx.sx:where(.dt,.cul,.biz) .xbtn.main-action,.sx:where(.fin) .xbtn.main-action{width:var(--lbd-btn-confirm-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
-.sx.sx:where(.dt,.cul,.biz) .xbtn.xdel,.sx:where(.fin) .xbtn.xdel{width:var(--lbd-btn-h);display:inline-flex;align-items:center;justify-content:center}
-.sx.sx:where(.dt,.cul,.biz) .xtile,.sx:where(.fin) .xtile{width:var(--lbd-icon-btn-lg);height:var(--lbd-icon-btn-lg);flex:none;display:grid;place-items:center;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light)}
-.sx.sx:where(.dt,.cul,.biz) .xtile svg,.sx:where(.fin) .xtile svg{width:var(--lbd-icon-btn-lg-glyph);height:var(--lbd-icon-btn-lg-glyph);color:var(--accent)}
-.sx.sx:where(.dt,.cul,.biz) .xtile.sm,.sx:where(.fin) .xtile.sm{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);border-radius:var(--lbd-action-radius)}
-.sx.sx:where(.dt,.cul,.biz) .xtile.sm svg,.sx:where(.fin) .xtile.sm svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph)}
 .sx.sx:where(.dt,.cul,.biz) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin,.biz) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
@@ -1060,3 +1027,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .ibtn,.sx:where(.fin) .ibtn{display:grid;place-items:center;width:var(--lbd-ibtn-size);height:var(--lbd-ibtn-size);padding:0;border-radius:var(--lbd-ibtn-radius);border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
 .sx.sx:where(.dt,.cul,.biz) .ibtn svg,.sx:where(.fin) .ibtn svg{width:var(--lbd-ibtn-glyph);height:var(--lbd-ibtn-glyph)}
 .sx.sx:where(.dt,.cul,.biz) .ibtn.on,.sx:where(.fin) .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
+
+.sx.sx .nab:disabled{opacity:.5;cursor:default}
+.sx.sx .nab.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 5px 10px var(--lbd-shadow-light)}
