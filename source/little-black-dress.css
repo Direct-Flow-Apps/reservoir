@@ -899,7 +899,9 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xrc .lbd-item.xtot .lbd-row-text,.sx:where(.fin) .xrc .lbd-item.xtot .lbd-row-text{justify-items:center;text-align:center}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xtotfig,.sx:where(.fin) .xrc .xtotfig{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:var(--lbd-row-detail-font)}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xdot,.sx:where(.fin) .xrc .xdot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--lbd-chartreuse)}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xthrs,.sx:where(.fin) .xrc .xthrs{margin-left:10px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
+/* Team Timesheets hours sit right, then exactly 8 between hours and status: the row gap is 10, so the status pulls back 2. */
+.sx.sx:where(.dt,.cul,.biz) .xrc .xthrs,.sx:where(.fin) .xrc .xthrs{margin-left:auto}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xthrs+.xtsts,.sx:where(.fin) .xrc .xthrs+.xtsts{margin-left:-2px}
 .sx.sx:where(.dt,.cul,.biz) .xerr,.sx:where(.fin) .xerr{font-size:var(--lbd-text-small);color:var(--lbd-critical-red);padding:0 0 8px 8px;line-height:1.3}
 .sx.sx:where(.dt,.cul,.biz) .xerr.ok,.sx:where(.fin) .xerr.ok{color:var(--accent)}
 .sx.sx:where(.dt,.cul,.biz) .xseg,.sx:where(.fin) .xseg{display:flex;gap:2px;height:16px;flex:1}

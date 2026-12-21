@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v29",
+   "at": "2026-12-21T22:20",
+   "line": "core unchanged, stays Reservoir-2026.12.21-v26"
+  },
+  {
    "v": "2026.12.21 v28",
    "at": "2026-12-21T18:26",
    "line": "One card everywhere: one global rule for card, header lock and scroll"
@@ -422,6 +427,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.21 v21",
+   "at": "2026-12-21T22:20",
+   "line": "core unchanged, stays Reservoir-2026.12.21-v26"
+  },
   {
    "v": "2026.12.21 v20",
    "at": "2026-12-21T18:26",

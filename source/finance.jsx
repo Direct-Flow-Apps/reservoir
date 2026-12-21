@@ -752,8 +752,9 @@ function SxTimesheets({ data, busy, error, onApprove }) {
   }
   const loading = data.status === "loading";
   const row = (c, w) => jsx("div", { className: "lbd-item", children: jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${preferredFull(c.name)} timesheet`, onClick: () => setPick({ week: w.week, key: c.email || c.name }), children: [
-    jsx("span", { className: "lbd-row-text", children: jsxs("span", { children: [preferredFull(c.name), c.state === "pending" || c.state === "approved" ? jsx("span", { className: "xthrs", children: `${xeroHours((Number(c.total) || 0) + (Number(c.leaveHours) || 0))} hrs` }) : null] }) }),
-    jsx("span", { className: "lbd-row-note", style: { color: statusColour(TS_STATE[c.state]) }, children: statusLabel(TS_STATE[c.state]) }),
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: preferredFull(c.name) }) }),
+    c.state === "pending" || c.state === "approved" ? jsx("span", { className: "lbd-row-note xthrs", children: `${((Number(c.total) || 0) + (Number(c.leaveHours) || 0)).toFixed(2)} hrs` }) : null,
+    jsx("span", { className: "lbd-row-note xtsts", style: { color: statusColour(TS_STATE[c.state]) }, children: statusLabel(TS_STATE[c.state]) }),
     jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
   ] }) }, c.email || c.name);
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [
