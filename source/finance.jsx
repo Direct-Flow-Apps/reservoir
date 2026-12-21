@@ -762,8 +762,8 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     error ? jsx("div", { className: "xerr", children: error }) : null,
     ...(() => {
       const GROUPS = [
-        { title: "Not Yet Submitted", icon: I_Circle, colour: statusColour("notstarted"), has: (c) => c.state !== "pending" && c.state !== "approved" },
         { title: "Submitted", icon: I_CircleCheck, colour: statusColour("submitted"), has: (c) => c.state === "pending" },
+        { title: "Not Yet Submitted", icon: I_Circle, colour: statusColour("notstarted"), has: (c) => c.state !== "pending" && c.state !== "approved" },
         { title: "Approved Timesheets", icon: I_CircleCheck, colour: null, has: (c) => c.state === "approved" }
       ];
       const cards = data.active.map((w) => {

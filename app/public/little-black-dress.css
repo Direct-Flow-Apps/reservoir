@@ -165,6 +165,7 @@
   --lbd-drag-radius: 8px;
   --lbd-sub-icon: 16px;
   --lbd-sub-top: 12px;
+  --lbd-sub-top-next: 20px;
   --lbd-sub-under: 10px;
   --lbd-sub-bottom: var(--lbd-main-bottom);  /* the bottom gap is always the main header bottom gap, 15 */
 
@@ -629,8 +630,8 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 /* ------------------------------------------------------------------------------------------------
    SUBHEADER (DFP Accounts, Personal Details, Emergency Contact, etc.)
    Font 14, icon 16 long side. 12 from the inside top of the card to the top of the subheader,
-   10 under it. The icon takes the component's accent.
-   Values: --lbd-sub-font, --lbd-sub-icon, --lbd-sub-top, --lbd-sub-under.
+   20 above a subheader that comes after rows (--lbd-sub-top-next), 10 under it. The icon takes the component's accent.
+   Values: --lbd-sub-font, --lbd-sub-icon, --lbd-sub-top, --lbd-sub-top-next, --lbd-sub-under.
    Rule: the subheader belongs to the card, never to the information body. It is a direct child of the card, above the list, and is never placed inside a list (rows are divided by a line unless they are the first row of their list).
    ------------------------------------------------------------------------------------------------ */
 .sx .xh3{margin:var(--lbd-sub-top) 0 var(--lbd-sub-under);display:flex;align-items:center;gap:7px;font-size:var(--lbd-sub-font);line-height:var(--lbd-sub-icon);font-weight:400;color:var(--lbd-snowball)}
@@ -649,10 +650,11 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
 .sx .lbd-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:var(--lbd-row-pad) 0;text-align:left;font-size:var(--lbd-row-main-font);color:var(--ink);background:none;border:0}
 button.lbd-row{cursor:pointer}
-/* Lines sit only between rows: the first row of a list has no top line and the last row has no bottom line, so one row alone has none.
-   The first row of a list that opens under another row (a month, a group) keeps a top line to separate it from that row. */
-.sx .lbd-rows>:is(.lbd-row,.lbd-item)+:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
+/* Lines: every row has a bottom line, the first row of a list has no top line. The first row of a list that opens under another row (a month, a group) keeps a top line to separate it from that row. */
+.sx .lbd-rows>:is(.lbd-row,.lbd-item){border-bottom:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item):first-child{border-top:1px solid var(--lbd-row-divider)}
+/* A subheader that comes after rows (a second subheader in the card) gets --lbd-sub-top-next (20) above it; a subheader that opens the card keeps --lbd-sub-top (12). */
+.sx .lbd-rows~.xh3{margin-top:var(--lbd-sub-top-next)}
 .sx .lbd-row-body{padding:0}
 .sx .lbd-row-text{display:grid;flex:1;min-width:0}
 .sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
