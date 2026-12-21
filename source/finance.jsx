@@ -387,8 +387,8 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
   const recCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Reimbursement Receipts", children: [
     jsx("div", { className: "xelist", children: [
-      jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph"),
-      waiting.length ? jsx("div", { className: "lbd-rows", children: shown.map(waitRow) }, "pr") : jsx("div", { className: "xempty", children: "No pending requests" }, "pe"),
+      waiting.length ? jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph") : null,
+      waiting.length ? jsx("div", { className: "lbd-rows", children: shown.map(waitRow) }, "pr") : null,
       selRec ? null : jsxs("h3", { className: "xh3 xsub", children: [ico(SxCalCheck), "History"] }, "hh"),
       selRec ? null : groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" }, "he")
     ] }),
@@ -883,9 +883,9 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     jsxs("section", { className: "updates surface lbd-blank-card xtl xpay payroll-payments", "aria-label": "Payroll Payments", children: [
       xh(I_Banknote, "Payroll Payments"),
       pay == null ? jsx("h2", { className: "xempty", children: "Loading" }) : !pay.ok ? jsx("h2", { className: "xempty", children: "Payroll could not be read" }) : !pay.run ? jsx("h2", { className: "xempty", children: "No pay run stored yet" }) : jsxs("div", { className: "card-rows xtasklist", children: [
-        jsx("div", { className: "lbd-rows", children: payPending.map(payRowEl) }, "pp"),
-        payPaid.length ? jsxs("h3", { className: "xh3 xsub", children: [jsx(I_CircleCheck, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: "var(--lbd-chartreuse)" } }), "Paid"] }, "ph") : null,
-        payPaid.length ? jsx("div", { className: "lbd-rows", children: payPaid.map(payRowEl) }, "pd") : null
+        jsx("div", { className: "lbd-rows", children: (payPending.length ? payPending : payPaid).map(payRowEl) }, "pp"),
+        payPending.length && payPaid.length ? jsxs("h3", { className: "xh3 xsub", children: [jsx(I_CircleCheck, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: "var(--lbd-chartreuse)" } }), "Paid"] }, "ph") : null,
+        payPending.length && payPaid.length ? jsx("div", { className: "lbd-rows", children: payPaid.map(payRowEl) }, "pd") : null
       ] }),
     ] })
   ] });

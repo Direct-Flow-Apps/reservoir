@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "d7aeb0f67577b89d8d5c227971bc84f64941478c2782d30737884f0808f6054f",
-  "file": "Finance-2026.12.21-v25.js",
+  "hash": "5aa7637ce4f1fcd086920d17f27e328791effe74e320037f426224b49bebf3b7",
+  "file": "Finance-2026.12.21-v26.js",
   "history": [
+   {
+    "v": "2026.12.21 v26",
+    "at": "2026-12-21T17:23",
+    "line": "Workplace Culture leave count read on every screen; receipts hide pending when empty; payroll Paid subheader goes when all paid"
+   },
    {
     "v": "2026.12.21 v25",
     "at": "2026-12-21T17:15",

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v25
+// sinajee-Core-2026.12.21-v26
+// log sinajee-Core-2026.12.21-v26: Workplace Culture leave count read on every screen; receipts hide pending when empty; payroll Paid subheader goes when all paid
 // log sinajee-Core-2026.12.21-v25: names in full, button gaps, calendar tile, key dates six months
 // log sinajee-Core-2026.12.21-v24: new action buttons on all screens
 // log sinajee-Core-2026.12.21-v23: Icon buttons style, new action buttons section
@@ -10175,16 +10176,15 @@ function ReservoirTeam({ auth }) {
     })();
     return () => { alive = false; };
   }, [auth.signedIn, profileScreen, profileScreen === "teamrequests" || profileScreen === "ppeorders" ? liveTick : 0]);
-  // The office sees leave waiting on them. Read from the database whenever one of the screens that shows it opens.
-  const officeLeaveScreen = ["menu", "business", "operations", "teamrequests", CID.culture].includes(screen) ? screen : "";
+  // The office sees leave waiting on them. Read from the database on every screen, because the Workplace Culture menu line depends on it.
   const loadOfficeLeave = () => leaveApi.office().then((d) => {
     setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
   }, (e) => console.error("Leave load failed", e));
   useEffect(() => {
-    if (!auth.signedIn || !ACCESS.canEdit || !officeLeaveScreen) return void 0;
+    if (!auth.signedIn || !ACCESS.canEdit) return void 0;
     loadOfficeLeave();
     return void 0;
-  }, [auth.signedIn, officeLeaveScreen, officeLeaveScreen ? liveTick : 0]);
+  }, [auth.signedIn, screen, liveTick]);
   // Job title is read from DFP's own table (dfp_xero): the signed in person's own at sign in, and for directors the whole team when the Staff screen is opened.
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
