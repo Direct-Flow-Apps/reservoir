@@ -652,7 +652,7 @@ button.lbd-row{cursor:pointer}
 /* Every row ends with a divider line, so each row has a line above it (the row before) and below it, except the first row of a list, which has no top line. */
 .sx .lbd-rows>:is(.lbd-row,.lbd-item){border-bottom:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
-.sx .lbd-row-body{padding:0 0 0 8px}
+.sx .lbd-row-body{padding:0}
 .sx .lbd-row-text{display:grid;flex:1;min-width:0}
 .sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sx .lbd-row-text>:first-child{font-size:var(--lbd-row-main-font);color:var(--ink)}
@@ -828,7 +828,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xtedit .input-field-label:has(>textarea),.sx:where(.fin) .xtedit .input-field-label:has(>textarea){flex:1 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr)}
 .sx.sx:where(.dt,.cul,.biz) .xtedit textarea.xin.xtxt,.sx:where(.fin) .xtedit textarea.xin.xtxt{height:100%;min-height:112px}
 .sx.sx:where(.dt,.cul,.biz) .xtedit .xtwo,.sx:where(.fin) .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.sx.sx:where(.dt,.cul,.biz) .xtedit .xrow,.sx:where(.fin) .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
+.sx.sx:where(.dt,.cul,.biz) .xtedit .xrow,.sx:where(.fin) .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:-8px} /* the 8px gap of the form counts toward the 15px above the buttons */
 .sx.sx:where(.dt,.cul,.biz) .xtasklist .note,.sx:where(.fin) .xtasklist .note{font-size:var(--lbd-text-base);color:var(--muted)}
 .sx.sx:where(.dt,.cul,.biz) .card-rows,.sx:where(.fin) .card-rows{margin-top:0}
 .sx.sx:where(.dt,.cul,.biz) .row-copy,.sx:where(.fin) .row-copy{flex:1;min-width:0}
@@ -876,10 +876,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrin,.sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrlist,.sx:where(.fin) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrexp,.sx:where(.fin) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px 8px;display:flex;flex-direction:column;gap:6px}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px;display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrnt,.sx:where(.fin) .xrc .xrnt{flex:1;min-height:0;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrmsg,.sx:where(.fin) .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-esm-font)}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrbtns,.sx:where(.fin) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:4px 8px 12px;margin-top:auto}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrbtns,.sx:where(.fin) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 8px;margin-top:auto}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrstep,.sx:where(.fin) .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrstep small,.sx:where(.fin) .xrc .xrstep small{display:block;font-size:var(--lbd-row-detail-font);color:var(--muted);margin-top:2px}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrstl,.sx:where(.fin) .xrc .xrstl{font-size:var(--lbd-row-main-font);color:var(--accent)}
@@ -913,17 +913,19 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xbp,.sx:where(.fin) .xbp{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:2px 0 0;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xag,.sx:where(.fin) .xag{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0 0;min-height:0}
 .sx .lbd-upd .xdt{width:8px;height:8px;border-radius:50%;flex:none;background:var(--rc)}
-.sx.sx:where(.dt,.cul,.biz) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px;min-height:48px}
+.sx.sx:where(.dt,.cul,.biz) .xrow,.sx:where(.fin) .xrow{display:flex;align-items:center;gap:10px}
 /* ADD AND EDIT EXPENSE: one body card under the Weekly Expenses header card. Subheader, then Expense Name and Details full width, then two columns, then Cancel and Confirm at the right. Fills the column to the bottom like every right column card. */
 .sx.sx:where(.dt,.cul,.biz) .xovw>.xexpform,.sx:where(.fin) .xovw>.xexpform{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-content:start;overflow-y:auto;scrollbar-width:thin}
 .sx.sx:where(.dt,.cul,.biz) .xexpform>:is(.xh3,.xrow,.input-field-label:nth-child(-n+3)),.sx:where(.fin) .xexpform>:is(.xh3,.xrow,.input-field-label:nth-child(-n+3)){grid-column:1/-1}
 .sx.sx:where(.dt,.cul,.biz) .xexpform>.xh3,.sx:where(.fin) .xexpform>.xh3{margin-bottom:calc(var(--lbd-sub-under) - 14px)}
-.sx.sx:where(.dt,.cul,.biz) .xexpform>.xrow,.sx:where(.fin) .xexpform>.xrow{justify-content:flex-end}
+.sx.sx:where(.dt,.cul,.biz) .xexpform>.xrow,.sx:where(.fin) .xexpform>.xrow{justify-content:flex-end;margin-top:-14px} /* the grid row gap of 14px counts toward the 15px above the buttons */
 .sx.sx:where(.dt,.cul,.biz) .xediting *,.sx:where(.fin) .xediting *{pointer-events:none}
 .sx.sx:where(.dt,.cul,.biz) .xdlg,.sx:where(.fin) .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--lbd-shadow-deep);padding:16px}
-.sx.sx:where(.dt,.cul,.biz) .xdlgbox,.sx:where(.fin) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
+.sx.sx:where(.dt,.cul,.biz) .xdlgbox,.sx:where(.fin) .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:0}
+.sx.sx:where(.dt,.cul,.biz) .xdlgbox>*+*,.sx:where(.fin) .xdlgbox>*+*{margin-top:10px}
+.sx.sx:where(.dt,.cul,.biz) .xdlgbox>.xtiles,.sx:where(.fin) .xdlgbox>.xtiles{margin-top:0}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox p,.sx:where(.fin) .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}
-.sx.sx:where(.dt,.cul,.biz) .xdlgbox .xtiles,.sx:where(.fin) .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
+.sx.sx:where(.dt,.cul,.biz) .xdlgbox .xtiles,.sx:where(.fin) .xdlgbox .xtiles{justify-content:flex-end;gap:10px}
 .sx.sx:where(.dt,.cul,.biz) .xdlgbox .heading-label,.sx:where(.fin) .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
 .sx.sx:where(.dt,.cul,.biz) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
@@ -986,7 +988,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-add .card-heading{flex:none}
 .sx.sx .xcal-add .xcal-form>.input-field-label:not(.xcal-f-name,.xcal-f-date){flex:1 1 0;min-width:0}
 .sx.sx .xcal-add textarea.xin.xtxt{height:72px;min-height:72px}
-.sx.sx .xcal-add .xrow{justify-content:flex-end;margin-top:2px}
+.sx.sx .xcal-add .xrow{justify-content:flex-end;margin-top:-10px} /* the 10px gap of the card counts toward the 15px above the buttons */
 .sx.sx select.xin{color-scheme:dark}
 .sx.sx .xcal-hact{display:flex;align-items:center;gap:8px;margin-left:auto}
 .sx.sx .xcal-toggle{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--lbd-text-small);white-space:nowrap;cursor:pointer}
@@ -995,30 +997,30 @@ button.lbd-row{cursor:pointer}
 
 /* ------------------------------------------------------------------------------------------------
    NEW ACTION BUTTONS (one set, defined once; every button is built identically: height, corner, shading, shadow)
-   Small action button (.nab): the 34px square that holds one icon. White icon.
-   Cancel (.nab.cancel): twice the width, the word Cancel. Main action (.nab.main-action): four times the width, accent fill, espresso text, no shading.
+   Small action button (.abtn): the 34px square that holds one icon. White icon.
+   Cancel (.abtn.cancel): twice the width, the word Cancel. Main action (.abtn.main-action): four times the width, accent fill, espresso text, no shading.
    Icon buttons: edit, decline (Ban icon), approve (CircleCheck icon), delete, archive, view. Decline and delete carry a Critical Red icon, approve carries Chartreuse on every screen.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx .nab{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
-.sx.sx .nab svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:#fff}
-.sx.sx .nab.main-action{width:calc(var(--lbd-icon-btn) * 4);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
-.sx.sx .nab.cancel{width:calc(var(--lbd-icon-btn) * 2)}
-.sx.sx .nab.edit svg{color:#fff}
-.sx.sx .nab.decline svg{color:var(--lbd-critical-red)}
-.sx.sx .nab.approve svg{color:var(--lbd-chartreuse)}
-.sx.sx .nab.delete svg{color:var(--lbd-critical-red)}
-.sx.sx .nab.archive svg{color:#fff}
-.sx.sx .nab.view svg{color:#fff}
+.sx.sx .abtn{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
+.sx.sx .abtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:#fff}
+.sx.sx .abtn.main-action{width:calc(var(--lbd-icon-btn) * 4);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+.sx.sx .abtn.cancel{width:calc(var(--lbd-icon-btn) * 2)}
+.sx.sx .abtn.edit svg{color:#fff}
+.sx.sx .abtn.decline svg{color:var(--lbd-critical-red)}
+.sx.sx .abtn.approve svg{color:var(--lbd-chartreuse)}
+.sx.sx .abtn.delete svg{color:var(--lbd-critical-red)}
+.sx.sx .abtn.archive svg{color:#fff}
+.sx.sx .abtn.view svg{color:#fff}
 
 /* Date tile (moved here from the Tasks Card and calendar rules): the 34px square holding a day number over a month, event colour on the number. */
 .sx.sx:where(.dt,.cul,.biz) .date-tile,.sx:where(.fin) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
 .sx.sx:where(.dt,.cul,.biz) .date-tile strong,.sx:where(.fin) .date-tile strong{font-size:var(--lbd-date-tile-number-font);line-height:1}
 .sx.sx:where(.dt,.cul,.biz) .date-tile small,.sx:where(.fin) .date-tile small{display:block;font-size:var(--lbd-date-tile-month-font);line-height:1;color:var(--muted);margin-top:0}
-.sx.sx .date-tile.kd-holiday strong{color:var(--lbd-ev-holiday)}
-.sx.sx .date-tile.kd-annual strong{color:var(--lbd-ev-annual)}
-.sx.sx .date-tile.kd-personal strong{color:var(--lbd-ev-personal)}
-.sx.sx .date-tile.kd-event strong{color:var(--lbd-ev-event)}
-.sx.sx .date-tile.kd-trade strong{color:var(--lbd-ev-trade)}
+.sx.sx .date-tile.kd-holiday :is(strong,small){color:var(--lbd-ev-holiday)}
+.sx.sx .date-tile.kd-annual :is(strong,small){color:var(--lbd-ev-annual)}
+.sx.sx .date-tile.kd-personal :is(strong,small){color:var(--lbd-ev-personal)}
+.sx.sx .date-tile.kd-event :is(strong,small){color:var(--lbd-ev-event)}
+.sx.sx .date-tile.kd-trade :is(strong,small){color:var(--lbd-ev-trade)}
 
 /* ------------------------------------------------------------------------------------------------
    ICON BUTTONS (one style, defined once): the small bordered square that holds one icon and does something (Add, Filter, Add Calendar Entry, Update Now).
@@ -1028,5 +1030,9 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .ibtn svg,.sx:where(.fin) .ibtn svg{width:var(--lbd-ibtn-glyph);height:var(--lbd-ibtn-glyph)}
 .sx.sx:where(.dt,.cul,.biz) .ibtn.on,.sx:where(.fin) .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 
-.sx.sx .nab:disabled{opacity:.5;cursor:default}
-.sx.sx .nab.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 5px 10px var(--lbd-shadow-light)}
+.sx.sx .abtn:disabled{opacity:.5;cursor:default}
+.sx.sx .abtn{margin-top:15px}
+.sx.sx :is(.lbd-row,.lbd-row-tools) .abtn{margin-top:0}
+.sx.sx .xrbtns .abtn.delete{margin-right:auto}
+.sx.sx .abtn.decline.sel{border-color:var(--lbd-critical-red);box-shadow:0 0 0 1px var(--lbd-critical-red),0 5px 10px var(--lbd-shadow-light)}
+.sx.sx .abtn.approve.sel{border-color:var(--lbd-chartreuse);box-shadow:0 0 0 1px var(--lbd-chartreuse),0 5px 10px var(--lbd-shadow-light)}

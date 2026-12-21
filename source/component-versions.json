@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "b8637d1c339f360ea0a28653aed2f2d0d9bf7e09c181556b90a25f90581de9d5",
-  "file": "Finance-2026.12.21-v18.js",
+  "hash": "d186825a1073d6cffc4d35e291be35aae0f1597ef213b332fcf410927113bfdf",
+  "file": "Finance-2026.12.21-v19.js",
   "history": [
+   {
+    "v": "2026.12.21 v19",
+    "at": "2026-12-21T14:24",
+    "line": "names in full, button gaps, calendar tile, key dates six months"
+   },
    {
     "v": "2026.12.21 v18",
     "at": "2026-12-21T13:59",
@@ -376,9 +381,14 @@
   ]
  },
  "culture": {
-  "hash": "84f100afa925e5c3232c6ee62865dbc9e3edfd19f0dff3ca51df23fc60c5e6db",
-  "file": "WorkplaceCulture-2026.12.21-v14.js",
+  "hash": "90667366b71e58e756d28f49887fcff6b94cc27dcadcf0ba9e051ac910d50025",
+  "file": "WorkplaceCulture-2026.12.21-v15.js",
   "history": [
+   {
+    "v": "2026.12.21 v15",
+    "at": "2026-12-21T14:24",
+    "line": "names in full, button gaps, calendar tile, key dates six months"
+   },
    {
     "v": "2026.12.21 v14",
     "at": "2026-12-21T13:59",
@@ -557,9 +567,14 @@
   ]
  },
  "template": {
-  "hash": "6d1a031379540c6d300644d81f9d151cf8bde0f0dd44c4aa101006ac46f18450",
-  "file": "DashboardTemplate-2026.12.21-v1.js",
+  "hash": "715c16ef67a52d78add852a2a03fdc587ebaf685dd376226b15bff66a522936d",
+  "file": "DashboardTemplate-2026.12.21-v2.js",
   "history": [
+   {
+    "v": "2026.12.21 v2",
+    "at": "2026-12-21T14:24",
+    "line": "names in full, button gaps, calendar tile, key dates six months"
+   },
    {
     "v": "2026.12.21 v1",
     "at": "2026-12-21T08:05",
@@ -618,9 +633,14 @@
   ]
  },
  "business": {
-  "hash": "40745fc6ca4446cf0d7d9ad24de9ae9d967cca3bb9d4e4ee8e3269aa37b92053",
-  "file": "Business-2026.12.21-v1.js",
+  "hash": "20cad03d999007f038faaf2931ab893fd6ba8d5b242a7787a0c5ce5d5ec625fd",
+  "file": "Business-2026.12.21-v2.js",
   "history": [
+   {
+    "v": "2026.12.21 v2",
+    "at": "2026-12-21T14:24",
+    "line": "names in full, button gaps, calendar tile, key dates six months"
+   },
    {
     "v": "2026.12.21 v1",
     "at": "2026-12-21T08:05",

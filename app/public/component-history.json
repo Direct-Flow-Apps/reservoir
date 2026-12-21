@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.21 v19",
+   "at": "2026-12-21T14:24",
+   "line": "names in full, button gaps, calendar tile, key dates six months"
+  },
+  {
    "v": "2026.12.21 v18",
    "at": "2026-12-21T13:59",
    "line": "new action buttons on all screens"
@@ -373,6 +378,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.21 v15",
+   "at": "2026-12-21T14:24",
+   "line": "names in full, button gaps, calendar tile, key dates six months"
+  },
+  {
    "v": "2026.12.21 v14",
    "at": "2026-12-21T13:59",
    "line": "new action buttons on all screens"
@@ -550,6 +560,11 @@
  ],
  "template": [
   {
+   "v": "2026.12.21 v2",
+   "at": "2026-12-21T14:24",
+   "line": "names in full, button gaps, calendar tile, key dates six months"
+  },
+  {
    "v": "2026.12.21 v1",
    "at": "2026-12-21T08:05",
    "line": "Updates icon moved to the top bar, Links moved to Resources, Quick Links ends in two blank tiles"
@@ -606,6 +621,11 @@
   }
  ],
  "business": [
+  {
+   "v": "2026.12.21 v2",
+   "at": "2026-12-21T14:24",
+   "line": "names in full, button gaps, calendar tile, key dates six months"
+  },
   {
    "v": "2026.12.21 v1",
    "at": "2026-12-21T08:05",

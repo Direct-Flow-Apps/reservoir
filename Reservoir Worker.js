@@ -914,7 +914,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w2";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w3";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12886,11 +12886,11 @@ export default {
       }
     }
     if (url.pathname === "/api/names" && request.method === "GET") {
-      // Anyone signed in. The people who have a preferred name, so the app can show it in place of the legal first name on screens that are not official documents.
+      // Anyone signed in. Every active person with their full name, and their preferred first name where they have one, so the app can show first (or preferred) name and surname on screens that are not official documents.
       try {
         await reservoirTables(env);
-        const rows = ((await env.DB.prepare("SELECT x.name AS name, r.preferred_name AS preferred_name FROM dfp_xero x JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE r.preferred_name IS NOT NULL AND TRIM(r.preferred_name) <> '' AND x.name IS NOT NULL").all()).results) || [];
-        return reply(env, 200, { names: rows.map((r) => ({ name: r.name, preferred: String(r.preferred_name).trim() })) });
+        const rows = ((await env.DB.prepare("SELECT x.name AS name, r.preferred_name AS preferred_name FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE upper(COALESCE(x.status, 'ACTIVE')) = 'ACTIVE' AND x.name IS NOT NULL AND TRIM(x.name) <> ''").all()).results) || [];
+        return reply(env, 200, { names: rows.map((r) => ({ name: r.name, preferred: String(r.preferred_name || "").trim() })) });
       } catch (e) {
         console.log("names error", String(e && e.message || e));
         return reply(env, 500, { error: "Could not read the preferred names" });

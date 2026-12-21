@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v24
+// sinajee-Core-2026.12.21-v25
+// log sinajee-Core-2026.12.21-v25: names in full, button gaps, calendar tile, key dates six months
 // log sinajee-Core-2026.12.21-v24: new action buttons on all screens
 // log sinajee-Core-2026.12.21-v23: Icon buttons style, new action buttons section
 // log sinajee-Core-2026.12.21-v22: key dates subheader
@@ -2701,8 +2702,13 @@ export function preferredFor(nameOrFirst) {
 }
 
 export function preferredFull(nameOrFirst) {
-  const n = String(nameOrFirst || "").trim().replace(/\s+[-\u2013]\s+DFP$/i, "");
+  let n = String(nameOrFirst || "").trim().replace(/\s+[-\u2013]\s+DFP$/i, "");
   if (!n) return "";
+  // A first name on its own is shown in full, when it is one person's first name on the team list.
+  if (n.indexOf(" ") < 0) {
+    const same = PREFERRED_NAMES.filter((x) => String(x.name || "").trim().split(/\s+/)[0].toLowerCase() === n.toLowerCase());
+    if (same.length === 1) n = String(same[0].name).trim();
+  }
   const p = preferredFor(n);
   if (!p) return n;
   const parts = n.split(/\s+/);
@@ -8126,16 +8132,16 @@ export function LbdComponentTasks({ tl }) {
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
     ] })] }),
     jsxs("div", { className: "xrow", children: [
-      isNew ? null : jsx("button", { type: "button", className: "nab archive", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
-      jsx("button", { type: "button", className: "nab cancel", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "button", className: "nab main-action", disabled: !nt.title.trim(), onClick: addTask, children: "Confirm Changes" })
+      isNew ? null : jsx("button", { type: "button", className: "abtn archive", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
+      jsx("button", { type: "button", className: "abtn cancel", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "button", className: "abtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: "Confirm Changes" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
       jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "nab cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "nab main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+        jsx("button", { type: "button", className: "abtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
       ] })
     ] }) }) : null
   ] });
@@ -9013,7 +9019,16 @@ function lbdDashVersion(key) {
 // The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
 export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
 // CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
-export function LbdCalendar({ leave }) {
+export function LbdCalendar({ leave: leaveIn }) {
+  // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
+  const [ownLeave, setOwnLeave] = useState([]);
+  useEffect(() => {
+    if (leaveIn !== void 0 || !ACCESS.developer) return void 0;
+    let live = true;
+    leaveApi.office().then((d) => { if (live) setOwnLeave(RSV.leaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")); }, (e) => console.error("Calendar leave load failed", e));
+    return () => { live = false; };
+  }, []);
+  const leave = leaveIn !== void 0 ? leaveIn : ownLeave;
   const sxIcon = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
   const I_L = tlIcon("ChevronLeft"), I_R = tlIcon("ChevronRight");
   const now = parseISO(todayISO());
@@ -9096,7 +9111,8 @@ export function LbdCalendar({ leave }) {
   // KEY DATES: everything coming up in the next 12 weeks, soonest first. A leave or trade school range shows once, on its first day (or today when it has already started).
   const keyRows = () => {
     const t0 = todayISO();
-    const end = key(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 84));
+    const endDate = new Date(now.getFullYear(), now.getMonth() + 6, now.getDate());
+    const end = key(endDate);
     const out = [];
     const first1 = (x) => String(preferredFull(x.byName || x.by) || "").split(/\s+/)[0];
     (leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.to >= t0 && r.from <= end).forEach((r) => {
@@ -9106,8 +9122,10 @@ export function LbdCalendar({ leave }) {
     });
     trade.filter((x) => x.to >= t0 && x.from <= end).forEach((x) => out.push({ k: "trade", date: x.from > t0 ? x.from : t0, title: `${String(x.name || "").split(/\s+/)[0]} Trade School`, from: x.from, to: x.to }));
     events.filter((e) => e.date >= t0 && e.date <= end).forEach((e) => out.push({ k: "event", date: e.date, title: e.title, from: e.date, to: e.date }));
-    for (let i = 0; i <= 84; i++) {
-      const iso = key(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+    for (let i = 0; ; i++) {
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      if (dt > endDate) break;
+      const iso = key(dt);
       const h = publicHolidayName(iso);
       if (h) out.push({ k: "holiday", date: iso, title: h, from: iso, to: iso });
     }
@@ -9161,7 +9179,7 @@ export function LbdCalendar({ leave }) {
   const I_Plus = tlIcon("Plus");
   // Adding or changing a calendar entry takes over the calendar card. The day card keeps showing the selected day.
   const I_Trash = tlIcon("Trash2");
-  const btn = (cls, label, onClick, disabled) => jsx("button", { type: "button", className: "nab " + cls, disabled, onClick, children: label });
+  const btn = (cls, label, onClick, disabled) => jsx("button", { type: "button", className: "abtn " + cls, disabled, onClick, children: label });
   const dayBody = rows.length ? jsx("div", { className: "lbd-rows", children: rows }) : jsx("h2", { className: "xempty", children: sel === todayISO() ? "No calendar entries for today" : "No calendar entries for this day" });
   const dayHead = fmtDMY(sd);
   const closeForm = () => { setAdd(null); setDelAsk(null); setAddErr(""); };
@@ -9193,7 +9211,7 @@ export function LbdCalendar({ leave }) {
       jsxs("label", { className: "input-field-label", children: ["Details", jsx("textarea", { className: "xin xtxt", rows: 3, maxLength: 500, value: add.details || "", onChange: (e) => setAdd({ ...add, details: e.target.value }) })] }),
       errLine,
       jsxs("div", { className: "xrow", children: [
-        add.id ? jsx("button", { type: "button", className: "nab delete", "aria-label": "Delete entry", disabled: saving, onClick: () => { setAddErr(""); setDelAsk({ id: add.id, title: add.title, date: add.date }); }, children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
+        add.id ? jsx("button", { type: "button", className: "abtn delete", "aria-label": "Delete entry", disabled: saving, onClick: () => { setAddErr(""); setDelAsk({ id: add.id, title: add.title, date: add.date }); }, children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
         btn("cancel", "Cancel", closeForm),
         btn("main-action", add.id ? "Save event" : "Add event", saveEvent, saving || !add.title.trim() || !add.date)
       ] })
@@ -9207,7 +9225,7 @@ export function LbdCalendar({ leave }) {
         ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "event", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null
       ] })
     ] }) }),
-    keys ? (() => { const kr = keyRows(); return jsx("section", { className: "rc-body surface lbd-blank-card xcal-keys", "aria-label": "Key Dates", children: [jsxs("h3", { className: "xh3", children: [jsx(tlIcon("calendar"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Key Dates"] }), jsx("div", { className: "xelist", children: kr.length ? jsx("div", { className: "lbd-rows", children: kr.map(keyRow) }) : jsx("div", { className: "xempty", children: "No key dates in the next 12 weeks" }) })] }); })() : null,
+    keys ? (() => { const kr = keyRows(); return jsx("section", { className: "rc-body surface lbd-blank-card xcal-keys", "aria-label": "Key Dates", children: [jsxs("h3", { className: "xh3", children: [jsx(tlIcon("calendar"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Key Dates"] }), jsx("div", { className: "xelist", children: kr.length ? jsx("div", { className: "lbd-rows", children: kr.map(keyRow) }) : jsx("div", { className: "xempty", children: "No key dates in the next 6 months" }) })] }); })() : null,
     keys ? null : formCard || jsxs("section", { className: "rc-body surface lbd-blank-card xcal", "aria-label": "Calendar", children: [
       jsxs("div", { className: "xcal-head", children: [
         jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Previous twelve months" : "Previous month", onClick: () => move(-1), children: jsx(I_L, { strokeWidth: 1.4 }) }),
