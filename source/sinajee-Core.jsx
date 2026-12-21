@@ -1,4 +1,8 @@
-// sinajee-Core-2026.12.21-v11
+// sinajee-Core-2026.12.21-v15
+// log sinajee-Core-2026.12.21-v15: DFP calendar dots, edit events
+// log sinajee-Core-2026.12.21-v14: DFP calendar dots, edit events
+// log sinajee-Core-2026.12.21-v13: DFP calendar dots, edit events
+// log sinajee-Core-2026.12.21-v12: DFP calendar dots, edit events
 // log sinajee-Core-2026.12.21-v11: DFP calendar events
 // log sinajee-Core-2026.12.21-v10: DFP calendar in the core
 // log sinajee-Core-2026.12.21-v9: Central holiday list and Holidays screen
@@ -9010,6 +9014,7 @@ export function LbdCalendar({ leave }) {
   const [, setTick] = useState(0);
   const [events, setEvents] = useState([]);
   const [add, setAdd] = useState(null);
+  const [delAsk, setDelAsk] = useState(null);
   const [saving, setSaving] = useState(false);
   const [addErr, setAddErr] = useState("");
   const loadEvents = () => profileApi("/api/events").then((j) => setEvents(j && Array.isArray(j.events) ? j.events : [])).catch((e) => console.error("Events load failed", e));
@@ -9023,10 +9028,21 @@ export function LbdCalendar({ leave }) {
     setSaving(true);
     setAddErr("");
     try {
-      await profileApi("/api/events", { method: "POST", body: JSON.stringify({ date: add.date, title: add.title }) });
+      await profileApi(add.id ? "/api/events/update" : "/api/events", { method: "POST", body: JSON.stringify({ id: add.id, date: add.date, title: add.title }) });
       setAdd(null);
       await loadEvents();
     } catch (e) { console.error("Event save failed", e); setAddErr("The event could not be saved."); }
+    setSaving(false);
+  };
+  const deleteEvent = async () => {
+    setSaving(true);
+    setAddErr("");
+    try {
+      await profileApi("/api/events/delete", { method: "POST", body: JSON.stringify({ id: delAsk.id }) });
+      setDelAsk(null);
+      setAdd(null);
+      await loadEvents();
+    } catch (e) { console.error("Event delete failed", e); setAddErr("The event could not be deleted."); }
     setSaving(false);
   };
   const pad = (n) => String(n).padStart(2, "0");
@@ -9039,12 +9055,14 @@ export function LbdCalendar({ leave }) {
     const leaves = off ? [] : (leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.from <= iso && iso <= r.to);
     return {
       annual: leaves.filter((r) => (r.leaveType || r.type) === "annual").map((r) => ({ name: String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0], note: leaveLabel(r) })),
-      personal: leaves.filter((r) => (r.leaveType || r.type) !== "annual").map((r) => ({ name: String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0], note: leaveLabel(r) })),
+      personal: leaves.filter((r) => { const t = r.leaveType || r.type; return t !== "annual" && t !== "trade_school"; }).map((r) => ({ name: String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0], note: leaveLabel(r) })),
+      trade: leaves.filter((r) => (r.leaveType || r.type) === "trade_school").map((r) => ({ name: String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0], note: "Trade School" })),
       holiday: hol ? [{ name: hol, note: "Public Holiday" }] : [],
-      event: events.filter((e) => e.date === iso).map((e) => ({ name: e.title, note: "DFP Event" }))
+      event: events.filter((e) => e.date === iso).map((e) => ({ id: e.id, date: e.date, name: e.title, note: "DFP Event" }))
     };
   };
-  const SLOTS = ["annual", "personal", "holiday", "event"];
+  // The order of everything on a day: the dots and the rows of the day card use it.
+  const SLOTS = ["annual", "personal", "trade", "event", "holiday"];
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const weeks = Math.ceil((lead + days) / 7);
@@ -9063,30 +9081,44 @@ export function LbdCalendar({ leave }) {
     const it = dayItems(iso);
     return jsxs("button", { type: "button", className: "xcal-day" + (isWk(iso) ? " wk" : "") + (iso === todayISO() ? " today" : "") + (iso === sel ? " sel" : ""), "aria-label": iso, "aria-pressed": iso === sel, onClick: () => setSel(iso), children: [
       jsx("span", { className: "xcal-n", children: n }),
-      jsx("span", { className: "xcal-dots", "aria-hidden": "true", children: SLOTS.map((s) => jsx("i", { className: it[s].length ? "xcal-dot " + s : "xcal-dot" }, s)) })
+      jsx("span", { className: "xcal-dots", "aria-hidden": "true", children: SLOTS.filter((s) => it[s].length).map((s) => jsx("i", { className: "xcal-dot " + s }, s)) })
     ] }, i);
   });
   const sd = parseISO(sel);
-  const ord = (d) => d + (d % 10 === 1 && d !== 11 ? "st" : d % 10 === 2 && d !== 12 ? "nd" : d % 10 === 3 && d !== 13 ? "rd" : "th");
   const sit = dayItems(sel);
-  // The day card: one row for each kind of thing that is on the day, in this order, so at most four rows.
-  const ROW_ORDER = [["annual", "Annual Leave"], ["personal", "Personal Leave"], ["event", "DFP Event"], ["holiday", "Public Holiday"]];
-  const rows = ROW_ORDER.filter(([s]) => sit[s].length).map(([s, label]) => jsxs("div", { className: "lbd-row", children: [
-    jsx("span", { className: "xcal-dot " + s, "aria-hidden": "true" }),
-    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }),
-    jsx("span", { className: "lbd-row-note", children: sit[s].map((x) => x.name).join(", ") })
-  ] }, s));
+  // The day card: one row for each kind of thing that is on the day, in the order of the dots. A DFP event has a row of its own, with an edit icon for the office.
+  const ROW_LABEL = { annual: "Annual Leave", personal: "Personal Leave", trade: "Trade School", event: "DFP Event", holiday: "Public Holiday" };
+  const rows = SLOTS.filter((k) => sit[k].length).flatMap((k) => k === "event" ? sit.event.map((x) => jsxs("div", { className: "lbd-row", children: [
+    jsx("span", { className: "xcal-dot event", "aria-hidden": "true" }),
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL.event }) }),
+    jsx("span", { className: "lbd-row-note", children: x.name }),
+    ACCESS.senior ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ id: x.id, title: x.name, date: x.date }); }, children: jsx(tlIcon("SquarePen"), { strokeWidth: 1.4 }) }) : null
+  ] }, "event" + x.id)) : [jsxs("div", { className: "lbd-row", children: [
+    jsx("span", { className: "xcal-dot " + k, "aria-hidden": "true" }),
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL[k] }) }),
+    jsx("span", { className: "lbd-row-note", children: sit[k].map((x) => x.name).join(", ") })
+  ] }, k)]);
   const I_Plus = tlIcon("Plus"), I_X = tlIcon("X"), I_Check = tlIcon("Check");
-  const dlg = add ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Add DFP Event", children: [
-    jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "Add DFP Event" })] }),
-    jsxs("label", { className: "input-field-label", children: ["Event Name", jsx("input", { className: "xin", autoFocus: true, maxLength: 80, value: add.title, onChange: (e) => setAdd({ ...add, title: e.target.value }) })] }),
-    jsxs("label", { className: "input-field-label", children: ["Date", jsx("input", { type: "date", className: "xin", value: add.date, onChange: (e) => setAdd({ ...add, date: e.target.value }) })] }),
-    addErr ? jsx("p", { role: "alert", children: addErr }) : null,
+  // Adding or changing a DFP event takes over the day card: two fields and the tiles. Delete asks inside the card too.
+  const I_Trash = tlIcon("Trash2");
+  const tileBtn = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "xtile" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2 }) });
+  const dayBody = delAsk ? jsxs(Fragment, { children: [
+    jsx("p", { className: "xcal-ask", children: `Delete ${delAsk.title} on ${fmtDMY(parseISO(delAsk.date))}?` }),
+    addErr ? jsx("p", { role: "alert", className: "xcal-ask", children: addErr }) : null,
+    jsxs("div", { className: "xtiles", children: [tileBtn("", "Cancel", I_X, () => { setDelAsk(null); setAddErr(""); }), tileBtn("delete", "Delete", I_Trash, deleteEvent, saving)] })
+  ] }) : add ? jsxs(Fragment, { children: [
+    jsxs("div", { className: "xcal-form", children: [
+      jsxs("label", { className: "input-field-label xcal-f-name", children: ["Event Name", jsx("input", { className: "xin", autoFocus: true, maxLength: 80, value: add.title, onChange: (e) => setAdd({ ...add, title: e.target.value }) })] }),
+      jsxs("label", { className: "input-field-label xcal-f-date", children: ["Date", jsx("input", { type: "date", className: "xin", value: add.date, onChange: (e) => setAdd({ ...add, date: e.target.value }) })] }),
+    ] }),
     jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setAdd(null); setAddErr(""); }, children: jsx(I_X, { strokeWidth: 1.2 }) }),
-      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: saving || !add.title.trim() || !add.date, onClick: saveEvent, children: jsx(I_Check, { strokeWidth: 1.2 }) })
-    ] })
-  ] }) }) : null;
+      add.id ? tileBtn("delete", "Delete event", I_Trash, () => { setAddErr(""); setDelAsk({ id: add.id, title: add.title, date: add.date }); }, saving) : null,
+      tileBtn("", "Cancel", I_X, () => { setAdd(null); setAddErr(""); }),
+      tileBtn("go", "Confirm", I_Check, saveEvent, saving || !add.title.trim() || !add.date)
+    ] }),
+    addErr ? jsx("p", { role: "alert", className: "xcal-ask", children: addErr }) : null
+  ] }) : rows.length ? jsx("div", { className: "lbd-rows", children: rows }) : jsx("h2", { className: "xempty", children: sel === todayISO() ? "Nothing for DFP today" : "Nothing for DFP on this day" });
+  const dayHead = add ? (add.id ? "Edit DFP Event" : "Add DFP Event") : fmtDMY(sd);
   return jsxs(Fragment, { children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsxs("div", { className: "card-heading", children: [
       jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "DFP Calendar" })] }),
@@ -9102,10 +9134,9 @@ export function LbdCalendar({ leave }) {
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: `${ord(sd.getDate())} of ${MON_FULL[sd.getMonth()]} ${sd.getFullYear()}` })] }) }),
-      rows.length ? jsx("div", { className: "lbd-rows", children: rows }) : jsx("h2", { className: "xempty", children: sel === todayISO() ? "Nothing for DFP today" : "Nothing for DFP on this day" })
-    ] }),
-    dlg
+      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }) }),
+      dayBody
+    ] })
   ] });
 }
 // The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).

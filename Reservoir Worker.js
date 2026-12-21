@@ -914,7 +914,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.20-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9392,29 +9392,52 @@ async function holidaysRoutes(request, env, user, url) {
   }
   return null;
 }
-// DFP events: staff events shown on the DFP Calendar (end of year party, drinks night). Anyone signed in reads them, the office adds them.
+// DFP events: staff events shown on the DFP Calendar (end of year party, drinks night). Anyone signed in reads them, the office adds, changes and deletes them.
 let eventsMade = false;
 async function eventsTable(env) {
   if (eventsMade) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_events (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, title TEXT NOT NULL, added_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  for (const col of ["changed_at TEXT", "changed_by TEXT"]) {
+    try { await env.DB.prepare("ALTER TABLE dfp_events ADD COLUMN " + col).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message || e))) throw e; }
+  }
   eventsMade = true;
 }
+function eventsClean(b) {
+  const date = String(b.date || ""), title = String(b.title || "").replace(/\s+/g, " ").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return { error: "That date is not valid." };
+  if (!title || title.length > 80) return { error: "The event name must be 1 to 80 characters." };
+  return { date, title };
+}
 async function eventsRoutes(request, env, user, url) {
-  if (url.pathname !== "/api/events") return null;
+  if (url.pathname !== "/api/events" && !url.pathname.startsWith("/api/events/")) return null;
   await eventsTable(env);
-  if (request.method === "GET") {
+  if (url.pathname === "/api/events" && request.method === "GET") {
     const rows = (await env.DB.prepare("SELECT id, date, title, added_by FROM dfp_events ORDER BY date, id").all()).results || [];
     return reply(env, 200, { events: rows.map((r) => ({ id: r.id, date: r.date, title: r.title, addedBy: r.added_by || "" })) });
   }
-  if (request.method === "POST") {
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
-    if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
-    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
-    const date = String(b.date || ""), title = String(b.title || "").replace(/\s+/g, " ").trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return reply(env, 400, { error: "That date is not valid." });
-    if (!title || title.length > 80) return reply(env, 400, { error: "The event name must be 1 to 80 characters." });
-    const r = await env.DB.prepare("INSERT INTO dfp_events (date, title, added_by) VALUES (?, ?, ?)").bind(date, title, String(user.name || user.email || "")).run();
+  if (request.method !== "POST") return null;
+  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
+  let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+  const who = String(user.name || user.email || "");
+  if (url.pathname === "/api/events") {
+    const c = eventsClean(b);
+    if (c.error) return reply(env, 400, { error: c.error });
+    const r = await env.DB.prepare("INSERT INTO dfp_events (date, title, added_by) VALUES (?, ?, ?)").bind(c.date, c.title, who).run();
     return reply(env, 200, { ok: true, id: r && r.meta ? r.meta.last_row_id : null });
+  }
+  const id = Number(b.id);
+  const row = Number.isInteger(id) ? await env.DB.prepare("SELECT id FROM dfp_events WHERE id = ?").bind(id).first() : null;
+  if (!row) return reply(env, 404, { error: "That event was not found." });
+  if (url.pathname === "/api/events/update") {
+    const c = eventsClean(b);
+    if (c.error) return reply(env, 400, { error: c.error });
+    await env.DB.prepare("UPDATE dfp_events SET date = ?, title = ?, changed_at = datetime('now'), changed_by = ? WHERE id = ?").bind(c.date, c.title, who, id).run();
+    return reply(env, 200, { ok: true });
+  }
+  if (url.pathname === "/api/events/delete") {
+    await env.DB.prepare("DELETE FROM dfp_events WHERE id = ?").bind(id).run();
+    return reply(env, 200, { ok: true });
   }
   return null;
 }
