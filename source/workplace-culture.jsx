@@ -1,9 +1,9 @@
 // workplace-culture
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
-import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
+import { ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar"), I_ChevL = iconLibrary("ChevronLeft"), I_ChevR = iconLibrary("ChevronRight");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -399,57 +399,6 @@ function SxHolidays({ onChanged }) {
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, listCard, dlg] });
 }
 
-// The DFP calendar: a month grid that only shows. Public holidays and approved leave are marked on their days.
-function SxCalendar({ leave }) {
-  const now = parseISO(todayISO());
-  const [first, setFirst] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
-  const [years, setYears] = useState(false);
-  const [hol, setHol] = useState({});
-  useEffect(() => {
-    let live = true;
-    profileApi("/api/holidays").then((j) => { if (live && j && j.days) setHol(j.days); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  const pad = (n) => String(n).padStart(2, "0");
-  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const lead = (first.getDay() + 6) % 7;
-  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const weeks = Math.ceil((lead + days) / 7);
-  const away = (iso) => (leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.from <= iso && iso <= r.to).map((r) => String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0]).filter(Boolean);
-  // The chevrons go a month at a time. In the twelve month view they go twelve months at a time.
-  const move = (n) => setFirst(new Date(first.getFullYear(), first.getMonth() + (years ? n * 12 : n), 1));
-  const MON_SHORT = (m) => MON_FULL[m.getMonth()].slice(0, 3);
-  const monthTiles = Array.from({ length: 12 }, (_, i) => {
-    const m = new Date(first.getFullYear(), first.getMonth() + i, 1);
-    const cur = m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
-    return jsxs("button", { type: "button", className: "xcal-mon" + (cur ? " today" : ""), "aria-label": `${MON_FULL[m.getMonth()]} ${m.getFullYear()}`, onClick: () => { setFirst(m); setYears(false); }, children: [jsx("span", { children: MON_FULL[m.getMonth()] }), jsx("small", { children: m.getFullYear() })] }, i);
-  });
-  const last = new Date(first.getFullYear(), first.getMonth() + 11, 1);
-  const cells = Array.from({ length: weeks * 7 }, (_, i) => {
-    const n = i - lead + 1;
-    if (n < 1 || n > days) return jsx("div", { className: "xcal-day off" }, i);
-    const d = new Date(first.getFullYear(), first.getMonth(), n);
-    const iso = key(d);
-    const wk = d.getDay() === 0 || d.getDay() === 6;
-    const who = wk || hol[iso] ? [] : away(iso);
-    return jsxs("div", { className: "xcal-day" + (wk ? " wk" : "") + (iso === todayISO() ? " today" : ""), children: [
-      jsx("span", { className: "xcal-n", children: n }),
-      hol[iso] ? jsx("span", { className: "xcal-hol", children: hol[iso] }) : null,
-      ...who.slice(0, 3).map((w, k) => jsx("span", { className: "xcal-away", children: w }, k)),
-      who.length > 3 ? jsx("span", { className: "xcal-away more", children: `+${who.length - 3}` }) : null
-    ] }, i);
-  });
-  return jsxs("section", { className: "rc-body surface lbd-blank-card xcal", "aria-label": "Calendar", children: [
-    jsxs("div", { className: "xcal-head", children: [
-      jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Previous twelve months" : "Previous month", onClick: () => move(-1), children: jsx(I_ChevL, { strokeWidth: 1.4 }) }),
-      jsx("button", { type: "button", className: "xcal-title", "aria-label": years ? "Back to the month" : "Choose a month", "aria-expanded": years, onClick: () => setYears(!years), children: years ? `${MON_SHORT(first)} ${first.getFullYear()} to ${MON_SHORT(last)} ${last.getFullYear()}` : `${MON_FULL[first.getMonth()]} ${first.getFullYear()}` }),
-      jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Next twelve months" : "Next month", onClick: () => move(1), children: jsx(I_ChevR, { strokeWidth: 1.4 }) })
-    ] }),
-    years ? jsx("div", { className: "xcal-months", children: monthTiles }) : jsx("div", { className: "xcal-dow", children: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => jsx("span", { children: w }, w)) }),
-    years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
-  ] });
-}
-
 function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolidays, counts }) {
   const title = "Workplace Culture";
   const [profOn, setProfOn] = useState(false);
@@ -684,13 +633,6 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
-  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsx("div", { className: "card-heading", children: heading("DFP Calendar", sxIcon("calendar")) }) });
-  const rightBody = jsx(SxCalendar, { leave: lvApi ? lvApi.items : [] });
-  const help = jsxs("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Need Help?", children: [
-    jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
-    jsx("p", { children: "Find answers, submit a request or contact support." }),
-    jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
-  ] });
   const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
   const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: jsx(I_X, { strokeWidth: 1.2 }) }, "no"), jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: okOff, onClick: onOk, children: jsx(I_Check, { strokeWidth: 1.2 }) }, "ok")];
   const dfield = (label, node) => jsxs("label", { className: "input-field-label", children: [label, node] }, label);
@@ -716,9 +658,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
         polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind, all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
         lvOn && lvApi ? jsx(SxLeave, { ...lvApi }) : null,
         holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
-        polOn || lvOn || holOn ? null : profOn ? profHead : rightHead,
-        polOn || lvOn || holOn ? null : profOn ? profBody : rightBody,
-        profOn || polOn || lvOn || holOn ? null : help
+        polOn || lvOn || holOn ? null : profOn ? profHead : null,
+        polOn || lvOn || holOn ? null : profOn ? profBody : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [] })
       ] })
     ] }) })] }),
     docDialog

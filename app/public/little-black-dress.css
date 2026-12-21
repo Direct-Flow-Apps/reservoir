@@ -38,6 +38,12 @@
   /* DFP OG Light Blue: the sky blue droplet of the original Direct Flow logo, the Business accent */
   --lbd-dfp-og-light-blue: #6FCEE4;
 
+  /* EVENT COLOURS: the four dots of the DFP Calendar and the dot on each row of the day card. Each points to a named colour above. */
+  --lbd-ev-annual: var(--lbd-chartreuse);
+  --lbd-ev-personal: var(--lbd-bluebird);
+  --lbd-ev-holiday: var(--lbd-bumblebee);
+  --lbd-ev-event: var(--lbd-dfp-orange);
+
   /* UNNAMED COLOURS */
   /* Grey steps: dark surfaces (d) and light text and lines (l). One value each, named by step. */
   --lbd-grey-d1: #17181b;
@@ -976,13 +982,24 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-nav:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
 .sx.sx .xcal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:none;font-size:var(--lbd-text-small);color:var(--muted);text-align:center}
 .sx.sx .xcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:1 1 0;min-height:0}
-.sx.sx .xcal-day{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px;border:1px solid var(--lbd-row-divider);border-radius:8px;font-size:var(--lbd-text-small)}
-.sx.sx .xcal-day.off{border-color:transparent}
+.sx.sx .xcal-day{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px;border:1px solid var(--lbd-row-divider);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-small);color:inherit;text-align:left;cursor:pointer}
+.sx.sx .xcal-day.off{border-color:transparent;cursor:default}
 .sx.sx .xcal-day.wk{color:var(--muted)}
-.sx.sx .xcal-day.today,.sx.sx .xcal-mon.today{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border-color:var(--accent)}
+.sx.sx .xcal-day.today{border-color:var(--accent)}
+.sx.sx .xcal-day.sel,.sx.sx .xcal-mon.today{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ft-on-tint-end),var(--lbd-grey-d5)) 80%);border-color:var(--accent)}
 .sx.sx .xcal-n{flex:none;line-height:1.1}
-.sx.sx .xcal-hol{color:var(--accent);line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.sx.sx .xcal-away{color:var(--muted);line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx.sx .xcal-dots{flex:1;display:grid;grid-template-columns:repeat(2,7px);grid-template-rows:repeat(2,7px);gap:4px;place-content:center}
+.sx.sx .xcal-dot{display:block;width:7px;height:7px;border-radius:50%;flex:none;background:transparent}
+.sx.sx .xcal-dot.annual{background:var(--lbd-ev-annual)}
+.sx.sx .xcal-dot.personal{background:var(--lbd-ev-personal)}
+.sx.sx .xcal-dot.holiday{background:var(--lbd-ev-holiday)}
+.sx.sx .xcal-dot.event{background:var(--lbd-ev-event)}
+.sx.sx .xcal-day-card{display:flex;flex-direction:column;gap:6px;flex:none;overflow:hidden}
+.sx.sx .xcal-day-card .lbd-rows{flex:none}
+.sx.sx .xcal-day-card .lbd-row{gap:8px;padding:5px 0}
+.sx.sx .xcal-day-card .lbd-row-note{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sx.sx .xcal-day-card .lbd-row-text{flex:none}
+.sx.sx .xcal-day-card .xempty{flex:none;padding:10px 16px}
 .sx.sx .xcal-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 0;min-height:0}
 .sx.sx .xcal-mon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px;border:1px solid var(--lbd-row-divider);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-base);color:inherit;cursor:pointer}
 .sx.sx .xcal-mon small{font-size:var(--lbd-text-small);color:var(--muted)}

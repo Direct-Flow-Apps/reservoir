@@ -361,9 +361,19 @@
   ]
  },
  "culture": {
-  "hash": "1ba8ad96bf390695390e4989d02f715ca3eb6a1f9a64e7df389b15d4dbcf1b81",
-  "file": "WorkplaceCulture-2026.12.21-v10.js",
+  "hash": "0cb282955ead7725aab0046285decb2183e6f3b43bba0ea5739ab7d09e775eb2",
+  "file": "WorkplaceCulture-2026.12.21-v12.js",
   "history": [
+   {
+    "v": "2026.12.21 v12",
+    "at": "2026-12-21T11:03",
+    "line": "DFP calendar events"
+   },
+   {
+    "v": "2026.12.21 v11",
+    "at": "2026-12-21T10:59",
+    "line": "DFP calendar in the core"
+   },
    {
     "v": "2026.12.21 v10",
     "at": "2026-12-21T10:42",

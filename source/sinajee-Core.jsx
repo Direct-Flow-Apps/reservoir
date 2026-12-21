@@ -1,4 +1,6 @@
-// sinajee-Core-2026.12.21-v9
+// sinajee-Core-2026.12.21-v11
+// log sinajee-Core-2026.12.21-v11: DFP calendar events
+// log sinajee-Core-2026.12.21-v10: DFP calendar in the core
 // log sinajee-Core-2026.12.21-v9: Central holiday list and Holidays screen
 // log sinajee-Core-2026.12.21-v8: Leave: Decline Delete Approve buttons, Upcoming Leave and History in one card
 // log sinajee-Core-2026.12.21-v7: Leave tile badge in Workplace Culture
@@ -8997,6 +8999,115 @@ function lbdDashVersion(key) {
 }
 // The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
 export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
+// CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
+export function LbdCalendar({ leave }) {
+  const sxIcon = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
+  const I_L = tlIcon("ChevronLeft"), I_R = tlIcon("ChevronRight");
+  const now = parseISO(todayISO());
+  const [first, setFirst] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
+  const [years, setYears] = useState(false);
+  const [sel, setSel] = useState(todayISO());
+  const [, setTick] = useState(0);
+  const [events, setEvents] = useState([]);
+  const [add, setAdd] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [addErr, setAddErr] = useState("");
+  const loadEvents = () => profileApi("/api/events").then((j) => setEvents(j && Array.isArray(j.events) ? j.events : [])).catch((e) => console.error("Events load failed", e));
+  useEffect(() => {
+    let live = true;
+    loadHolidays().then(() => { if (live) setTick((n) => n + 1); }).catch(() => {});
+    loadEvents();
+    return () => { live = false; };
+  }, []);
+  const saveEvent = async () => {
+    setSaving(true);
+    setAddErr("");
+    try {
+      await profileApi("/api/events", { method: "POST", body: JSON.stringify({ date: add.date, title: add.title }) });
+      setAdd(null);
+      await loadEvents();
+    } catch (e) { console.error("Event save failed", e); setAddErr("The event could not be saved."); }
+    setSaving(false);
+  };
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const isWk = (iso) => { const w = parseISO(iso).getDay(); return w === 0 || w === 6; };
+  // Everything on one day, as rows for the day card and as the four dot slots.
+  const dayItems = (iso) => {
+    const hol = publicHolidayName(iso);
+    const off = isWk(iso) || hol;
+    const leaves = off ? [] : (leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.from <= iso && iso <= r.to);
+    return {
+      annual: leaves.filter((r) => (r.leaveType || r.type) === "annual").map((r) => ({ name: String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0], note: leaveLabel(r) })),
+      personal: leaves.filter((r) => (r.leaveType || r.type) !== "annual").map((r) => ({ name: String(preferredFull(r.byName || r.by) || "").split(/\s+/)[0], note: leaveLabel(r) })),
+      holiday: hol ? [{ name: hol, note: "Public Holiday" }] : [],
+      event: events.filter((e) => e.date === iso).map((e) => ({ name: e.title, note: "DFP Event" }))
+    };
+  };
+  const SLOTS = ["annual", "personal", "holiday", "event"];
+  const lead = (first.getDay() + 6) % 7;
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const weeks = Math.ceil((lead + days) / 7);
+  const move = (n) => setFirst(new Date(first.getFullYear(), first.getMonth() + (years ? n * 12 : n), 1));
+  const monShort = (m) => MON_FULL[m.getMonth()].slice(0, 3);
+  const last = new Date(first.getFullYear(), first.getMonth() + 11, 1);
+  const monthTiles = Array.from({ length: 12 }, (_, i) => {
+    const m = new Date(first.getFullYear(), first.getMonth() + i, 1);
+    const cur = m.getFullYear() === now.getFullYear() && m.getMonth() === now.getMonth();
+    return jsxs("button", { type: "button", className: "xcal-mon" + (cur ? " today" : ""), "aria-label": `${MON_FULL[m.getMonth()]} ${m.getFullYear()}`, onClick: () => { setFirst(m); setYears(false); }, children: [jsx("span", { children: MON_FULL[m.getMonth()] }), jsx("small", { children: m.getFullYear() })] }, i);
+  });
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => {
+    const n = i - lead + 1;
+    if (n < 1 || n > days) return jsx("div", { className: "xcal-day off" }, i);
+    const iso = key(new Date(first.getFullYear(), first.getMonth(), n));
+    const it = dayItems(iso);
+    return jsxs("button", { type: "button", className: "xcal-day" + (isWk(iso) ? " wk" : "") + (iso === todayISO() ? " today" : "") + (iso === sel ? " sel" : ""), "aria-label": iso, "aria-pressed": iso === sel, onClick: () => setSel(iso), children: [
+      jsx("span", { className: "xcal-n", children: n }),
+      jsx("span", { className: "xcal-dots", "aria-hidden": "true", children: SLOTS.map((s) => jsx("i", { className: it[s].length ? "xcal-dot " + s : "xcal-dot" }, s)) })
+    ] }, i);
+  });
+  const sd = parseISO(sel);
+  const ord = (d) => d + (d % 10 === 1 && d !== 11 ? "st" : d % 10 === 2 && d !== 12 ? "nd" : d % 10 === 3 && d !== 13 ? "rd" : "th");
+  const sit = dayItems(sel);
+  // The day card: one row for each kind of thing that is on the day, in this order, so at most four rows.
+  const ROW_ORDER = [["annual", "Annual Leave"], ["personal", "Personal Leave"], ["event", "DFP Event"], ["holiday", "Public Holiday"]];
+  const rows = ROW_ORDER.filter(([s]) => sit[s].length).map(([s, label]) => jsxs("div", { className: "lbd-row", children: [
+    jsx("span", { className: "xcal-dot " + s, "aria-hidden": "true" }),
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }),
+    jsx("span", { className: "lbd-row-note", children: sit[s].map((x) => x.name).join(", ") })
+  ] }, s));
+  const I_Plus = tlIcon("Plus"), I_X = tlIcon("X"), I_Check = tlIcon("Check");
+  const dlg = add ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Add DFP Event", children: [
+    jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "Add DFP Event" })] }),
+    jsxs("label", { className: "input-field-label", children: ["Event Name", jsx("input", { className: "xin", autoFocus: true, maxLength: 80, value: add.title, onChange: (e) => setAdd({ ...add, title: e.target.value }) })] }),
+    jsxs("label", { className: "input-field-label", children: ["Date", jsx("input", { type: "date", className: "xin", value: add.date, onChange: (e) => setAdd({ ...add, date: e.target.value }) })] }),
+    addErr ? jsx("p", { role: "alert", children: addErr }) : null,
+    jsxs("div", { className: "xtiles", children: [
+      jsx("button", { type: "button", className: "xtile", "aria-label": "Cancel", onClick: () => { setAdd(null); setAddErr(""); }, children: jsx(I_X, { strokeWidth: 1.2 }) }),
+      jsx("button", { type: "button", className: "xtile go", "aria-label": "Confirm", disabled: saving || !add.title.trim() || !add.date, onClick: saveEvent, children: jsx(I_Check, { strokeWidth: 1.2 }) })
+    ] })
+  ] }) }) : null;
+  return jsxs(Fragment, { children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsxs("div", { className: "card-heading", children: [
+      jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "DFP Calendar" })] }),
+      ACCESS.senior ? jsx("button", { type: "button", className: "xplus", "aria-label": "Add DFP event", onClick: () => { setAddErr(""); setAdd({ title: "", date: sel }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null
+    ] }) }),
+    jsxs("section", { className: "rc-body surface lbd-blank-card xcal", "aria-label": "Calendar", children: [
+      jsxs("div", { className: "xcal-head", children: [
+        jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Previous twelve months" : "Previous month", onClick: () => move(-1), children: jsx(I_L, { strokeWidth: 1.4 }) }),
+        jsx("button", { type: "button", className: "xcal-title", "aria-label": years ? "Back to the month" : "Choose a month", "aria-expanded": years, onClick: () => setYears(!years), children: years ? `${monShort(first)} ${first.getFullYear()} to ${monShort(last)} ${last.getFullYear()}` : `${MON_FULL[first.getMonth()]} ${first.getFullYear()}` }),
+        jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Next twelve months" : "Next month", onClick: () => move(1), children: jsx(I_R, { strokeWidth: 1.4 }) })
+      ] }),
+      years ? jsx("div", { className: "xcal-months", children: monthTiles }) : jsx("div", { className: "xcal-dow", children: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => jsx("span", { children: w }, w)) }),
+      years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
+    ] }),
+    jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
+      jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: `${ord(sd.getDate())} of ${MON_FULL[sd.getMonth()]} ${sd.getFullYear()}` })] }) }),
+      rows.length ? jsx("div", { className: "lbd-rows", children: rows }) : jsx("h2", { className: "xempty", children: sel === todayISO() ? "Nothing for DFP today" : "Nothing for DFP on this day" })
+    ] }),
+    dlg
+  ] });
+}
 // The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).
 export function LbdUpdatesSlot({ children }) {
   const key = useContext(LbdDashCtx);

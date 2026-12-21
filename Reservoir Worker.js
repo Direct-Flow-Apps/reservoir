@@ -9392,6 +9392,32 @@ async function holidaysRoutes(request, env, user, url) {
   }
   return null;
 }
+// DFP events: staff events shown on the DFP Calendar (end of year party, drinks night). Anyone signed in reads them, the office adds them.
+let eventsMade = false;
+async function eventsTable(env) {
+  if (eventsMade) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_events (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, title TEXT NOT NULL, added_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  eventsMade = true;
+}
+async function eventsRoutes(request, env, user, url) {
+  if (url.pathname !== "/api/events") return null;
+  await eventsTable(env);
+  if (request.method === "GET") {
+    const rows = (await env.DB.prepare("SELECT id, date, title, added_by FROM dfp_events ORDER BY date, id").all()).results || [];
+    return reply(env, 200, { events: rows.map((r) => ({ id: r.id, date: r.date, title: r.title, addedBy: r.added_by || "" })) });
+  }
+  if (request.method === "POST") {
+    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    const date = String(b.date || ""), title = String(b.title || "").replace(/\s+/g, " ").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return reply(env, 400, { error: "That date is not valid." });
+    if (!title || title.length > 80) return reply(env, 400, { error: "The event name must be 1 to 80 characters." });
+    const r = await env.DB.prepare("INSERT INTO dfp_events (date, title, added_by) VALUES (?, ?, ?)").bind(date, title, String(user.name || user.email || "")).run();
+    return reply(env, 200, { ok: true, id: r && r.meta ? r.meta.last_row_id : null });
+  }
+  return null;
+}
 const TS_AUTO_HOURS = 8;
 function tsMelbourne(now) {
   const parts = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "short" }).formatToParts(now);
@@ -11974,6 +12000,8 @@ export default {
     try { await phonesNormalise(env); } catch (e) { console.log("phones normalise failed", String(e && e.message || e).slice(0, 160)); }
     const holidaysReply = await holidaysRoutes(request, env, user, url);
     if (holidaysReply) return holidaysReply;
+    const eventsReply = await eventsRoutes(request, env, user, url);
+    if (eventsReply) return eventsReply;
     const leaveReply = await leaveRoutes(request, env, user, url);
     if (leaveReply) return leaveReply;
     const timesheetReply = await timesheetRoutes(request, env, user, url);

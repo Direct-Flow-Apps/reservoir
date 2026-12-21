@@ -358,6 +358,16 @@
  ],
  "culture": [
   {
+   "v": "2026.12.21 v12",
+   "at": "2026-12-21T11:03",
+   "line": "DFP calendar events"
+  },
+  {
+   "v": "2026.12.21 v11",
+   "at": "2026-12-21T10:59",
+   "line": "DFP calendar in the core"
+  },
+  {
    "v": "2026.12.21 v10",
    "at": "2026-12-21T10:42",
    "line": "DFP calendar in Workplace Culture"
