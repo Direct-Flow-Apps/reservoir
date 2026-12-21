@@ -207,8 +207,6 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const [ask, setAsk] = useState(null);
   const [busyId, setBusyId] = useState("");
   const [errs, setErrs] = useState({});
-  const [decl, setDecl] = useState("");
-  const [appr, setAppr] = useState("");
   const [why, setWhy] = useState("");
   const [openMon, setOpenMon] = useState(null);
   const [done, setDone] = useState("");
@@ -262,26 +260,23 @@ function SxLeave({ items, loaded, decide, canEdit }) {
       const res = await decide(r, action, note);
       if (res && res.note) setDone(res.note);
       setSel("");
-      setDecl("");
-      setAppr("");
       setWhy("");
     } catch (e) { setErrs((m) => ({ ...m, [r.id]: String(e && e.message || e).slice(0, 220) || "That did not go through. Try again." })); }
     setBusyId("");
   };
   const confirm = (title, r, go, icon) => setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, go: () => { setAsk(null); go(); } });
+  const confirmNote = (title, r, go, icon) => { setWhy(""); setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, note: "Reason For Declining", go: (text) => { setAsk(null); go(text); } }); };
   const waitRow = (r) => {
     const kind = kindOf(r);
     const open = sel === r.id;
-    const declining = decl === r.id;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
-      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => { setDecl(""); setAppr(""); setWhy(""); setSel(open ? "" : r.id); }, children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => setSel(open ? "" : r.id), children: [
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsx("small", { children: labelOf(r) })] }),
         jsx("span", { className: "lbd-row-note", children: rangeOf(r) }),
         jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
       open ? jsxs("div", { className: "xrmid", children: [
-        declining && kind === "new" ? null : jsx("div", { className: "xrnt", children: detailLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
-        declining && kind === "new" ? jsxs("label", { className: "input-field-label xrnt", children: ["Reason For Declining", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: why, onChange: (e) => setWhy(e.target.value) })] }) : null,
+        jsx("div", { className: "xrnt", children: detailLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
         errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
       ] }) : null
     ] }, r.id);
@@ -289,18 +284,15 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const waitBtns = (r) => {
     const kind = kindOf(r);
     const busy = busyId === r.id;
-    const declining = decl === r.id;
-    const approving = appr === r.id;
     const yesWord = kind === "new" ? "Approve" : kind === "cancel" ? "Mark Cancelled" : "Apply Change";
     const yesAction = kind === "new" ? "approve" : kind === "cancel" ? "cancel" : "apply";
     const noWord = kind === "new" ? "Decline" : "Keep Leave";
     const noAction = kind === "new" ? "decline" : "keep";
     return jsxs("div", { className: "xrbtns", children: [
-      kind === "new" && !declining ? tile("delete", `Delete leave request from ${nameOf(r)}`, I_Trash, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
-      tile("decline" + (declining ? " sel" : ""), `${noWord} for ${nameOf(r)}`, I_Ban, () => { if (busy) return; setWhy(""); setAppr(""); setDecl(declining ? "" : r.id); }, busy),
-      tile("approve" + (approving ? " sel" : ""), `${yesWord} for ${nameOf(r)}`, I_CircleCheck, () => { if (busy) return; setWhy(""); setDecl(""); setAppr(approving ? "" : r.id); }, busy),
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => { setDecl(""); setAppr(""); setWhy(""); setSel(""); }, children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", disabled: busy || !(declining || approving) || (declining && kind === "new" && !why.trim()), onClick: () => { if (busy) return; if (declining) { if (kind === "new") { if (why.trim()) confirm("Decline", r, () => run(r, "decline", why.trim()), I_Ban); } else confirm(noWord, r, () => run(r, noAction), I_Ban); } else confirm(yesWord, r, () => run(r, yesAction), I_CircleCheck); }, children: declining ? noWord : yesWord })
+      kind === "new" ? tile("delete", `Delete leave request from ${nameOf(r)}`, I_Trash, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
+      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSel(""), children: "Cancel" }),
+      jsx("button", { type: "button", className: "abtn decline", "aria-label": `${noWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (busy) return; if (kind === "new") confirmNote("Decline", r, (text) => run(r, "decline", text.trim()), I_Ban); else confirm(noWord, r, () => run(r, noAction), I_Ban); }, children: "Decline" }),
+      jsx("button", { type: "button", className: "abtn approve", "aria-label": `${yesWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (!busy) confirm(yesWord, r, () => run(r, yesAction), I_CircleCheck); }, children: "Approve" })
     ] });
   };
   const dayTile = (iso) => { const d = parseISO(iso); return jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
@@ -341,9 +333,10 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": ask.title, children: [
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
     jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
+    ask.note ? jsxs("label", { className: "input-field-label", children: [ask.note, jsx("textarea", { className: "xin xtxt", autoFocus: true, value: why, onChange: (e) => setWhy(e.target.value) })] }) : null,
     jsxs("div", { className: "xtiles", children: [
       jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAsk(null), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", onClick: ask.go, children: "Confirm" })
+      jsx("button", { type: "button", className: "abtn main-action", disabled: !!ask.note && !why.trim(), onClick: () => ask.go(why), children: "Confirm" })
     ] })
   ] }) }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, histCard, dlg] });
@@ -386,7 +379,7 @@ function SxHolidays({ onChanged }) {
       jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
       jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: h.name }), jsx("small", { children: h.replaces ? `${DAY[d.getDay()]}, replaces ${fmtDMY(parseISO(h.replaces))}` : DAY[d.getDay()] })] }),
       jsx("span", { className: "lbd-row-note" + (waiting ? " late" : ""), children: waiting ? "Unconfirmed" : "Confirmed" }),
-      waiting ? jsx("button", { type: "button", className: "abtn approve", "aria-label": `Confirm ${h.name}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_CircleCheck, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
+      waiting ? jsx("button", { type: "button", className: "abtn tick", "aria-label": `Confirm ${h.name}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_CircleCheck, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
     ] }) }, h.date);
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Public Holidays", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Public Holidays" }) })] }) }) });

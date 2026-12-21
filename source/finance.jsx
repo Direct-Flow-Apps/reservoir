@@ -269,8 +269,6 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const [ask, setAsk] = useState(null);
   const [busyId, setBusyId] = useState("");
   const [errs, setErrs] = useState({});
-  const [decl, setDecl] = useState("");
-  const [appr, setAppr] = useState("");
   const [dnote, setDnote] = useState("");
   const [fin, setFin] = useState("");
   const all = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement");
@@ -303,10 +301,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
     return () => clearInterval(t);
   }, [canAct]);
   const doHand = (r) => run(r, async () => { await receiptStatusSave(r, "paid", { manual: true }); patch(r.id, (x) => ({ ...x, status: "paid", doneDate: nowStamp(), xero: "manual" })); });
-  const doDecline = (r) => run(r, async () => { const note = dnote.trim(); await receiptStatusSave(r, "declined", note ? { note } : void 0); patch(r.id, (x) => ({ ...x, status: "declined", doneDate: nowStamp(), declineNote: note })); setDecl(""); setDnote(""); });
+  const doDecline = (r, text) => run(r, async () => { const note = String(text || "").trim(); await receiptStatusSave(r, "declined", note ? { note } : void 0); patch(r.id, (x) => ({ ...x, status: "declined", doneDate: nowStamp(), declineNote: note })); });
   const doDelete = (r) => run(r, async () => { await receiptDelete(r); setRequests((list) => list.filter((x) => x.id !== r.id)); });
   const doAgain = (r) => run(r, async () => { patch(r.id, (x) => ({ ...x, xero: "waiting" })); await receiptSendXeroAll(r.itemId); });
   const confirm = (title, lines, go, icon) => setAsk({ title, lines, icon, go: () => { setAsk(null); go(); } });
+  const confirmNote = (title, lines, go, icon) => { setDnote(""); setAsk({ title, lines, icon, note: "Decline Note", go: (text) => { setAsk(null); go(text); } }); };
   const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "abtn" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
   const isInc = (r) => String(r.id || "").startsWith("inc-");
@@ -316,21 +315,19 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const busy = busyId === r.id;
     const open = sel === r.id;
     const sending = checking && r.xero !== "missing" || fin === r.id;
-    const declining = decl === r.id && !sending;
     const mid = fin === r.id ? jsx("div", { className: "xrmsg", children: "Reimbursement Complete" })
       : checking && r.xero === "missing" && canAct ? jsxs("div", { className: "xrstep", children: [
         jsxs("div", { children: [jsx("div", { className: "xrstl bad", children: "Xero Not Seen" }), jsx("small", { className: "xrbad", children: "The bill has not appeared in Xero. It stays here and is not processed. Send it again, or tick if you entered it by hand." })] }),
         jsxs("span", { className: "lbd-row-tools", children: [
           tile("", `Send receipt for ${name} to Xero again`, SxRefresh, () => !busy && doAgain(r), busy),
-          tile("approve", `Entered in Xero by hand for ${name}`, SxCircleCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
+          tile("tick", `Entered in Xero by hand for ${name}`, SxCircleCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
         ] })
       ] })
       : sending ? jsx("div", { className: "xrmsg", children: "Sending to Xero" })
-      : declining ? jsxs("label", { className: "input-field-label xrnt", children: ["Decline Note", jsx("textarea", { className: "xin xtxt", autoFocus: true, value: dnote, onChange: (e) => setDnote(e.target.value) })] })
       : String(r.text || "").trim() ? jsxs("label", { className: "input-field-label xrnt", children: ["Note", jsx("textarea", { className: "xin xtxt", readOnly: true, value: r.text })] })
       : null;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
-      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => setSel(open ? "" : r.id), children: [
         jsxs("div", { className: "date-tile", children: [jsx("strong", { children: parseISO(r.date).getDate() }), jsx("small", { children: MON_FULL[parseISO(r.date).getMonth()].slice(0, 3) })] }),
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
         jsx("span", { className: "lbd-row-note", style: { color: statusColour("submitted") }, children: statusLabel("submitted") }),
@@ -344,15 +341,12 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const checking = r.status === "checking";
     const busy = busyId === r.id;
     const sending = checking && r.xero !== "missing" || fin === r.id;
-    const declining = decl === r.id && !sending;
-    const approving = appr === r.id && !sending;
     return jsxs("div", { className: "xrbtns", children: [
       canAct ? tile("delete", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
       ...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
-      canAct ? tile("decline" + (declining ? " sel" : ""), `Decline reimbursement for ${name}`, SxBan, () => { if (busy) return; setDnote(""); setAppr(""); setDecl(declining ? "" : r.id); }, busy || sending) : null,
-      canAct ? tile("approve" + (approving ? " sel" : ""), `Approve reimbursement for ${name}`, SxCircleCheck, () => { if (busy) return; setDnote(""); setDecl(""); setAppr(approving ? "" : r.id); }, busy || sending) : null,
-      canAct ? jsx("button", { type: "button", className: "abtn cancel", onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(""); }, children: "Cancel" }) : null,
-      canAct ? jsx("button", { type: "button", className: "abtn main-action", disabled: busy || sending || !(declining || approving), onClick: () => { if (busy) return; if (declining) doDecline(r); else confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: declining ? "Decline" : "Processed" }) : null
+      canAct ? jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSel(""), children: "Cancel" }) : null,
+      canAct ? jsx("button", { type: "button", className: "abtn decline", "aria-label": `Decline reimbursement for ${name}`, disabled: busy || sending, onClick: () => { if (!busy) confirmNote("Decline Reimbursement", [`Decline the reimbursement for ${name}.`], (text) => doDecline(r, text), SxBan); }, children: "Decline" }) : null,
+      canAct ? jsx("button", { type: "button", className: "abtn approve", "aria-label": `Approve reimbursement for ${name}`, disabled: busy || sending, onClick: () => { if (!busy) confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: "Approve" }) : null
     ] });
   };
   const selRec = waiting.find((r) => r.id === sel);
@@ -403,9 +397,10 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": ask.title, children: [
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
     jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
+    ask.note ? jsxs("label", { className: "input-field-label", children: [ask.note, jsx("textarea", { className: "xin xtxt", autoFocus: true, value: dnote, onChange: (e) => setDnote(e.target.value) })] }) : null,
     jsxs("div", { className: "xtiles", children: [
       jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAsk(null), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", onClick: ask.go, children: "Confirm" })
+      jsx("button", { type: "button", className: "abtn main-action", onClick: () => ask.go(dnote), children: "Confirm" })
     ] })
   ] }) }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, recCard, dlg] });
@@ -474,7 +469,7 @@ function SxEom() {
   const dateCard = r && r.ok && r.balanced ? card("xrin", "Planned Date", SxCal, "Planned Date", jsxs("div", { className: "lbd-rows", children: [
     !pd ? jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "Set a planned payment date on every bill found in Xero" }) }), jsx("span", { className: "lbd-row-tools", children: tile("", "Choose a planned date", SxCal, () => setPd({ date: "", busy: false, out: null })) })] }) : jsxs("div", { className: "lbd-row", children: [
       jsx("label", { className: "input-field-label xdate", children: jsx("input", { className: "xin", type: "date", "aria-label": "Planned date", value: pd.date, onChange: (e) => setPd({ date: e.target.value, busy: false, out: null }) }) }),
-      jsx("span", { className: "lbd-row-tools", children: tile("approve", "Set the planned date on every bill found in Xero", SxCircleCheck, setPlanned, pd.busy || !pd.date) })
+      jsx("span", { className: "lbd-row-tools", children: tile("tick", "Set the planned date on every bill found in Xero", SxCircleCheck, setPlanned, pd.busy || !pd.date) })
     ] }),
     pd && pd.busy ? jsx("div", { className: "xempty", children: "Setting the date in Xero" }) : null,
     pd && pd.out && pd.out.error ? jsx("div", { className: "xerr", children: String(pd.out.error) }) : null,

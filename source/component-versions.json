@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "cebc442c4f1d299f955cdd08fb11330b35140ee0fcf032c220d34dd3cb415b9c",
-  "file": "Finance-2026.12.21-v22.js",
+  "hash": "49807d1b31b99abf0d5595fda9f394975cd7eb0528b3b6a71bc383f817dc5505",
+  "file": "Finance-2026.12.21-v23.js",
   "history": [
+   {
+    "v": "2026.12.21 v23",
+    "at": "2026-12-21T17:01",
+    "line": "core unchanged, stays Reservoir-2026.12.21-v24"
+   },
    {
     "v": "2026.12.21 v22",
     "at": "2026-12-21T16:48",
@@ -396,9 +401,14 @@
   ]
  },
  "culture": {
-  "hash": "828d957891a38e9bf38fbf0efce952fe82014f611f0a83409ca5b4cdae6ddb77",
-  "file": "WorkplaceCulture-2026.12.21-v16.js",
+  "hash": "41fa80416bc186d8fb1dcd5877c39819fb8cfd48d0ea8ece89d7f199bf5789e9",
+  "file": "WorkplaceCulture-2026.12.21-v17.js",
   "history": [
+   {
+    "v": "2026.12.21 v17",
+    "at": "2026-12-21T17:01",
+    "line": "core unchanged, stays Reservoir-2026.12.21-v24"
+   },
    {
     "v": "2026.12.21 v16",
     "at": "2026-12-21T14:41",
