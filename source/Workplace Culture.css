@@ -39,9 +39,9 @@
 .sx.sx:where(.cul) .xten{display:flex;flex-direction:column;gap:8px;width:100%}
 .sx.sx:where(.cul) .xten>small{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.2}
 .sx.sx:where(.cul) .xten>span{font-size:var(--lbd-text-body);color:var(--muted)}
-.sx.sx:where(.cul) .xten .xtiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.sx.sx:where(.cul) .xten .xtiles>div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
-.sx.sx:where(.cul) .xten .xtiles>div>div:last-child{font-size:var(--lbd-text-tiny);line-height:1.2;color:var(--muted);text-align:center}
+.sx.sx:where(.cul) .xten .xtiles{display:flex;gap:4px;justify-content:center}
+.sx.sx:where(.cul) .xten .xtiles>div{flex:0 0 45px;width:45px;text-align:center}
+.sx.sx:where(.cul) .xten .xtiles>div>div:last-child{margin-top:4px;white-space:nowrap;font-size:var(--lbd-text-micro);line-height:1.1;color:var(--ink)}
 .sx.sx:where(.cul) .xcl .xin{height:32px;min-height:32px;margin-top:4px;font-size:var(--lbd-text-body)}
 .sx.sx:where(.cul) .xcl>.xhb{margin-left:auto;align-self:center}
 
