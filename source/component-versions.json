@@ -421,9 +421,14 @@
   ]
  },
  "culture": {
-  "hash": "7144316bcdc307d321bead3749c3b9ee1b057c13fa5b838560578bcc0197731f",
-  "file": "WorkplaceCulture-2026.12.21-v18.js",
+  "hash": "07bab18301df8c7b80e5ce1461fb33c7a3b0bb8067e197e8cd29d9412a88aed0",
+  "file": "WorkplaceCulture-2026.12.21-v19.js",
   "history": [
+   {
+    "v": "2026.12.21 v19",
+    "at": "2026-12-21T17:46",
+    "line": "core unchanged, stays Reservoir-2026.12.21-v25"
+   },
    {
     "v": "2026.12.21 v18",
     "at": "2026-12-21T17:07",

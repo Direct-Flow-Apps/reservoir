@@ -315,20 +315,24 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }) }) });
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
-  const inCard = jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": "Pending Requests", children: [
-    jsxs("h3", { className: "xh3", children: [ico(I_Leave), "Pending Requests"] }),
-    done ? jsx("div", { className: "xerr", children: done }) : null,
-    waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: loaded ? "No pending requests" : "Loading" }),
-    selRec && canEdit ? waitBtns(selRec) : null
-  ] });
   const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}` })] }), jsx("span", { className: "lbd-row-note", children: "Approved" })] }) }, r.id);
-  const histCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Upcoming Leave and History", children: [
+  // One card: Pending Requests (only when something is waiting), Upcoming Leave (only when there is some) and History. A request that is open shows alone. A lone subheader stays locked to the card, outside the scrolling list.
+  const pendHead = jsxs("h3", { className: "xh3", children: [ico(I_Leave), "Pending Requests"] }, "ph");
+  const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [ico(I_CalendarDays), "Upcoming Leave"] }, "uh");
+  const histHead = jsxs("h3", { className: "xh3" + (waiting.length || upcoming.length ? " xsub" : ""), children: [ico(I_CalendarDays), "History"] }, "hh");
+  const loneHead = selRec ? pendHead : (waiting.length || upcoming.length ? null : histHead);
+  const leaveCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Leave Requests", children: [
+    loneHead,
     jsx("div", { className: "xelist", children: [
-      upcoming.length ? jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), "Upcoming Leave"] }, "uh") : null,
-      upcoming.length ? jsx("div", { className: "lbd-rows", children: upcoming.map(upRow) }, "ur") : null,
-      jsxs("h3", { className: "xh3" + (upcoming.length ? " xsub" : ""), children: [ico(I_CalendarDays), "History"] }, "hh"),
-      groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: "Nothing has been decided yet" }, "he")
-    ] })
+      done ? jsx("div", { className: "xerr", children: done }, "dn") : null,
+      waiting.length && !selRec ? pendHead : null,
+      waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }, "pr") : null,
+      selRec ? null : upcoming.length ? upHead : null,
+      selRec ? null : upcoming.length ? jsx("div", { className: "lbd-rows", children: upcoming.map(upRow) }, "ur") : null,
+      selRec ? null : (waiting.length || upcoming.length ? histHead : null),
+      selRec ? null : groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: loaded ? "Nothing has been decided yet" : "Loading" }, "he")
+    ] }),
+    selRec && canEdit ? waitBtns(selRec) : null
   ] });
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card" + (ask.note ? " xdecline" : ""), role: "dialog", "aria-label": ask.title, children: [
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
@@ -339,7 +343,7 @@ function SxLeave({ items, loaded, decide, canEdit }) {
       jsx("button", { type: "button", className: "abtn main-action", disabled: !!ask.note && !why.trim(), onClick: () => ask.go(why), children: "Confirm" })
     ] })
   ] }) }) : null;
-  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, histCard, dlg] });
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, leaveCard, dlg] });
 }
 
 
