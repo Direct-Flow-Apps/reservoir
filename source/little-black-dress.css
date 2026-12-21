@@ -1033,3 +1033,19 @@ button.lbd-row{cursor:pointer}
 .sx.sx .date-tile.kd-personal strong{color:var(--lbd-ev-personal)}
 .sx.sx .date-tile.kd-event strong{color:var(--lbd-ev-event)}
 .sx.sx .date-tile.kd-trade strong{color:var(--lbd-ev-trade)}
+
+/* ------------------------------------------------------------------------------------------------
+   NEW ACTION BUTTONS (one set, defined once; every button is built identically: height, corner, shading, shadow)
+   Small action button (.nab): the 34px square that holds one icon. White icon.
+   Cancel (.nab.cancel): twice the width, the word Cancel. Main action (.nab.main-action): four times the width, accent fill, espresso text, no shading.
+   Icon buttons: edit, decline, delete, archive, view. Only decline and delete carry a Critical Red icon.
+   ------------------------------------------------------------------------------------------------ */
+.sx.sx .nab{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
+.sx.sx .nab svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:#fff}
+.sx.sx .nab.main-action{width:calc(var(--lbd-icon-btn) * 4);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+.sx.sx .nab.cancel{width:calc(var(--lbd-icon-btn) * 2)}
+.sx.sx .nab.edit svg{color:#fff}
+.sx.sx .nab.decline svg{color:var(--lbd-critical-red)}
+.sx.sx .nab.delete svg{color:var(--lbd-critical-red)}
+.sx.sx .nab.archive svg{color:#fff}
+.sx.sx .nab.view svg{color:#fff}
