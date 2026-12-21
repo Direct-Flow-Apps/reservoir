@@ -317,7 +317,6 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const open = sel === r.id;
     const sending = checking && r.xero !== "missing" || fin === r.id;
     const declining = decl === r.id && !sending;
-    const approving = appr === r.id && !sending;
     const mid = fin === r.id ? jsx("div", { className: "xrmsg", children: "Reimbursement Complete" })
       : checking && r.xero === "missing" && canAct ? jsxs("div", { className: "xrstep", children: [
         jsxs("div", { children: [jsx("div", { className: "xrstl bad", children: "Xero Not Seen" }), jsx("small", { className: "xrbad", children: "The bill has not appeared in Xero. It stays here and is not processed. Send it again, or tick if you entered it by hand." })] }),
@@ -336,16 +335,24 @@ function SxReceipts({ requests, setRequests, canAct }) {
         jsx("span", { className: "lbd-row-note", children: fmtDMY(parseISO(r.date)) }),
         jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
-      open ? jsx("div", { className: "xrmid", children: [mid, errs[r.id] ? jsx("div", { className: "xerr", key: "e", children: errs[r.id] }) : null] }) : null,
-      open ? jsxs("div", { className: "xrbtns", children: [
-        canAct ? tile("delete", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
-        ...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
-        canAct ? tile("decline" + (declining ? " sel" : ""), `Decline reimbursement for ${name}`, SxBan, () => { if (busy) return; setDnote(""); setAppr(""); setDecl(declining ? "" : r.id); }, busy || sending) : null,
-        canAct ? tile("approve" + (approving ? " sel" : ""), `Approve reimbursement for ${name}`, SxCircleCheck, () => { if (busy) return; setDnote(""); setDecl(""); setAppr(approving ? "" : r.id); }, busy || sending) : null,
-        canAct ? jsx("button", { type: "button", className: "abtn cancel", onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(""); }, children: "Cancel" }) : null,
-        canAct ? jsx("button", { type: "button", className: "abtn main-action", disabled: busy || sending || !(declining || approving), onClick: () => { if (busy) return; if (declining) doDecline(r); else confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: declining ? "Decline" : "Processed" }) : null
-      ] }) : null
+      open ? jsx("div", { className: "xrmid", children: [mid, errs[r.id] ? jsx("div", { className: "xerr", key: "e", children: errs[r.id] }) : null] }) : null
     ] }, r.id);
+  };
+  const waitBtns = (r) => {
+    const name = preferredFull(r.by);
+    const checking = r.status === "checking";
+    const busy = busyId === r.id;
+    const sending = checking && r.xero !== "missing" || fin === r.id;
+    const declining = decl === r.id && !sending;
+    const approving = appr === r.id && !sending;
+    return jsxs("div", { className: "xrbtns", children: [
+      canAct ? tile("delete", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
+      ...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
+      canAct ? tile("decline" + (declining ? " sel" : ""), `Decline reimbursement for ${name}`, SxBan, () => { if (busy) return; setDnote(""); setAppr(""); setDecl(declining ? "" : r.id); }, busy || sending) : null,
+      canAct ? tile("approve" + (approving ? " sel" : ""), `Approve reimbursement for ${name}`, SxCircleCheck, () => { if (busy) return; setDnote(""); setDecl(""); setAppr(approving ? "" : r.id); }, busy || sending) : null,
+      canAct ? jsx("button", { type: "button", className: "abtn cancel", onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(""); }, children: "Cancel" }) : null,
+      canAct ? jsx("button", { type: "button", className: "abtn main-action", disabled: busy || sending || !(declining || approving), onClick: () => { if (busy) return; if (declining) doDecline(r); else confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: declining ? "Decline" : "Processed" }) : null
+    ] });
   };
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
@@ -385,7 +392,8 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
   const inCard = jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": "Pending Requests", children: [
     jsxs("h3", { className: "xh3", children: [ico(SxReceipt), "Pending Requests"] }),
-    waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" })
+    waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" }),
+    selRec ? waitBtns(selRec) : null
   ] });
   const histCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Receipt History", children: [
     jsxs("h3", { className: "xh3", children: [ico(SxCalCheck), "History"] }),

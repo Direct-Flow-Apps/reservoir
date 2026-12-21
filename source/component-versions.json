@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "d186825a1073d6cffc4d35e291be35aae0f1597ef213b332fcf410927113bfdf",
-  "file": "Finance-2026.12.21-v19.js",
+  "hash": "28f543fe98513ecc56ae95fa3649c0128a0590bd43eda3b5bc5d23b55933a88b",
+  "file": "Finance-2026.12.21-v20.js",
   "history": [
+   {
+    "v": "2026.12.21 v20",
+    "at": "2026-12-21T14:41",
+    "line": "action buttons sit outside rows"
+   },
    {
     "v": "2026.12.21 v19",
     "at": "2026-12-21T14:24",
@@ -381,9 +386,14 @@
   ]
  },
  "culture": {
-  "hash": "90667366b71e58e756d28f49887fcff6b94cc27dcadcf0ba9e051ac910d50025",
-  "file": "WorkplaceCulture-2026.12.21-v15.js",
+  "hash": "828d957891a38e9bf38fbf0efce952fe82014f611f0a83409ca5b4cdae6ddb77",
+  "file": "WorkplaceCulture-2026.12.21-v16.js",
   "history": [
+   {
+    "v": "2026.12.21 v16",
+    "at": "2026-12-21T14:41",
+    "line": "action buttons sit outside rows"
+   },
    {
     "v": "2026.12.21 v15",
     "at": "2026-12-21T14:24",
