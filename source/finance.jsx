@@ -331,8 +331,9 @@ function SxReceipts({ requests, setRequests, canAct }) {
       : null;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
       jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `Reimbursement from ${name}`, onClick: () => { setDecl(""); setAppr(""); setDnote(""); setSel(open ? "" : r.id); }, children: [
+        jsxs("div", { className: "date-tile", children: [jsx("strong", { children: parseISO(r.date).getDate() }), jsx("small", { children: MON_FULL[parseISO(r.date).getMonth()].slice(0, 3) })] }),
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
-        jsx("span", { className: "lbd-row-note", children: fmtDMY(parseISO(r.date)) }),
+        jsx("span", { className: "lbd-row-note", style: { color: statusColour("submitted") }, children: statusLabel("submitted") }),
         jsx(SxChev, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }),
       open ? jsx("div", { className: "xrmid", children: [mid, errs[r.id] ? jsx("div", { className: "xerr", key: "e", children: errs[r.id] }) : null] }) : null
@@ -390,14 +391,14 @@ function SxReceipts({ requests, setRequests, canAct }) {
     ] }, g.key);
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
-  const inCard = jsxs("section", { className: "updates surface lbd-blank-card xrin", "aria-label": "Pending Requests", children: [
-    jsxs("h3", { className: "xh3", children: [ico(SxReceipt), "Pending Requests"] }),
-    waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }) : jsx("div", { className: "xempty", children: "No pending requests" }),
+  const recCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Reimbursement Receipts", children: [
+    jsx("div", { className: "xelist", children: [
+      jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph"),
+      waiting.length ? jsx("div", { className: "lbd-rows", children: shown.map(waitRow) }, "pr") : jsx("div", { className: "xempty", children: "No pending requests" }, "pe"),
+      selRec ? null : jsxs("h3", { className: "xh3 xsub", children: [ico(SxCalCheck), "History"] }, "hh"),
+      selRec ? null : groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" }, "he")
+    ] }),
     selRec ? waitBtns(selRec) : null
-  ] });
-  const histCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Receipt History", children: [
-    jsxs("h3", { className: "xh3", children: [ico(SxCalCheck), "History"] }),
-    groups.length ? jsx("div", { className: "xelist lbd-rows", children: groups.map(monRow) }) : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" })
   ] });
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": ask.title, children: [
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
@@ -407,7 +408,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
       jsx("button", { type: "button", className: "abtn main-action", onClick: ask.go, children: "Confirm" })
     ] })
   ] }) }) : null;
-  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, inCard, histCard, dlg] });
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, recCard, dlg] });
 }
 
 // End of Month: check a supplier statement PDF against the bills in Xero, then set a planned payment date on them.

@@ -874,10 +874,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xovw>.xtl,.sx:where(.fin) .xovw>.xtl{flex:1 1 0;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xpay .xtasklist,.sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrin,.sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrin:has(.xrexp),.sx:where(.fin) .xrc .xrin:has(.xrexp){height:auto}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrin:has(.xrexp),.sx:where(.fin) .xrc .xrin:has(.xrexp){height:auto;min-height:268px}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrlist,.sx:where(.fin) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrexp,.sx:where(.fin) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 0 var(--lbd-row-pad) 26px;display:flex;flex-direction:column;gap:6px}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrnt,.sx:where(.fin) .xrc .xrnt{flex:none;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrmsg,.sx:where(.fin) .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-esm-font)}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrbtns,.sx:where(.fin) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 8px;margin-top:auto}
