@@ -154,7 +154,7 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
     setConfirming(false);
     setBusy(false);
   };
-  const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
+  const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
@@ -528,7 +528,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   };
   const PD = mk("personal-details"), EC = mk("emergency-contact"), EM = mk("employment"), BK = mk("bank-details"), LP = mk("leaveplus"), SU = mk("superannuation"), PR = mk("pay-rates"), LB = mk("leave-balances"), LE = mk("leave-entitlements");
   const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t, extra || null] }), ...lines] }, k);
-  const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
+  const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
     jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || NOT_RECORDED })] }),
     d ? jsxs("span", { className: "xhb", children: [docBtn(I_Eye, "View", () => openDoc(d, label)), docBtn(I_Trash, "Delete", () => setDocDel(d))] }) : null] }) }, k);
@@ -569,7 +569,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     setLpBusy(true);
     profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
   };
-  const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "xplus", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
+  const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
     jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: NOT_RECORDED }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");

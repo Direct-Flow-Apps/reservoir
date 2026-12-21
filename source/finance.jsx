@@ -232,7 +232,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Weekly Expenses", children: jsxs("div", { className: "card-heading", children: [
     jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Weekly Expenses" }) })] }),
-    canEdit ? jsx("button", { type: "button", className: "xplus", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) }) : null
+    canEdit ? jsx("button", { type: "button", className: "ibtn", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) }) : null
   ] }) });
   const weeksCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay", "aria-label": "Active Weeks", children: [
     subHead(SxCal, "Active Weeks"),

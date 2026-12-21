@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.20-v1
+// sinajee-Support-2026.12.21-v1
+// log sinajee-Support-2026.12.21-v1: Icon buttons style, new action buttons section
 // log sinajee-Support-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Support-2026.12.19-v2: Processing timestamps now full date and time
 // log sinajee-Support-2026.12.19-v1: Colors section, default Aller and Eggshell text, Blank Card, dashboard header card rename, swoosh on every dashboard, row style and grid fixes
@@ -151,8 +152,8 @@ const SX_CSS = `
 .sx .xfocus .sx-icon{transform:rotate(90deg)}
 .sx .xtasklist{margin-top:0}
 .sx .tasks .card-heading{justify-content:space-between}
-.sx .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
-.sx .xplus svg{width:14px;height:14px}
+.sx .ibtn{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
+.sx .ibtn svg{width:14px;height:14px}
 .sx .xtl{display:flex;flex-direction:column;min-height:0;overflow:hidden;contain:size}
 .sx .xtl .xtasklist{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx .xdnm{display:flex;align-items:center}
@@ -172,7 +173,7 @@ const SX_CSS = `
 .sx .xkinds{display:flex;gap:8px;margin:0 0 10px}
 .sx .xkinds button{height:28px;padding:0 14px;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);font-size:var(--lbd-text-small)}
 .sx .xkinds button:hover{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
-.sx .xplus.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
+.sx .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 .sx .xon{flex:none;font-size:var(--lbd-text-small);color:var(--accent);margin-right:8px}
 .sx .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:32px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sx .xgrip .sx-icon{width:18px;height:18px}
@@ -862,7 +863,7 @@ function SupportScreen({ nav, bell, onAvatar }) {
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
-        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "xplus" + (orderKind || kindMenu ? " on" : ""), "aria-label": "Put daily, weekly or monthly tasks in order", "aria-pressed": !!orderKind, onClick: () => { setDragO(null); if (orderKind) { setOrderKind(""); setKindMenu(false); } else setKindMenu((v) => !v); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) })] }) : null
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "ibtn", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsx("button", { type: "button", className: "ibtn" + (orderKind || kindMenu ? " on" : ""), "aria-label": "Put daily, weekly or monthly tasks in order", "aria-pressed": !!orderKind, onClick: () => { setDragO(null); if (orderKind) { setOrderKind(""); setKindMenu(false); } else setKindMenu((v) => !v); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) })] }) : null
       ] }),
       kindMenu && !orderKind && !editId && !taskAdd ? jsx("div", { className: "xkinds", role: "group", "aria-label": "Choose which tasks to put in order", children: [["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"]].map(([k, l]) => jsx("button", { type: "button", key: k, onClick: () => { setOrderKind(k); setKindMenu(false); }, children: l })) }) : null,
       editId || taskAdd ? null : focusList.length ? jsx("div", { className: "card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "update-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [

@@ -209,6 +209,9 @@
   --lbd-icon-btn-glyph: 17px;
   --lbd-icon-btn-lg: 44px;
   --lbd-icon-btn-lg-glyph: 22px;
+  --lbd-ibtn-size: 24px;                      /* icon button (the small bordered square with one icon: add, filter, update) */
+  --lbd-ibtn-glyph: 14px;
+  --lbd-ibtn-radius: 8px;
 
 }
 
@@ -766,8 +769,8 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-upd-text.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd-text.wait{color:var(--lbd-dfp-orange)}
 .sx .lbd-upd-now{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
-.sx .lbd-upd .xh3 .xplus{margin-block:-4px;color:var(--lbd-dfp-orange)}
-.sx .lbd-upd .xplus.ok{color:var(--lbd-chartreuse)}
+.sx .lbd-upd .xh3 .ibtn{margin-block:-4px;color:var(--lbd-dfp-orange)}
+.sx .lbd-upd .ibtn.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.ok{--rc:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:var(--lbd-blink)}
 
@@ -819,8 +822,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .desktop-main>.column>.quick-links,.sx:where(.fin) .desktop-main>.column>.quick-links{height:auto}
 .sx.sx:where(.dt,.cul,.biz) .column,.sx:where(.fin) .column{display:grid;gap:15px;min-width:0}
 .sx.sx:where(.dt,.cul,.biz) .xtasklist,.sx:where(.fin) .xtasklist{margin-top:0}
-.sx.sx:where(.dt,.cul,.biz) .xplus,.sx:where(.fin) .xplus{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
-.sx.sx:where(.dt,.cul,.biz) .xplus svg,.sx:where(.fin) .xplus svg{width:14px;height:14px}
 .sx.sx:where(.dt,.cul,.biz) .xdnm,.sx:where(.fin) .xdnm{display:flex;align-items:center}
 .sx.sx:where(.dt,.cul,.biz) .xdby,.sx:where(.fin) .xdby{flex:none;margin:0 5px 0 0 !important;color:var(--muted);white-space:nowrap}
 .sx.sx:where(.dt,.cul,.biz) .xover,.sx:where(.fin) .xover{color:var(--lbd-critical-red) !important}
@@ -834,7 +835,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xph,.sx:where(.fin) .xph{margin-left:auto;font-size:var(--lbd-sub-font);color:var(--lbd-dfp-orange)}
 .sx.sx:where(.dt,.cul,.biz) .xph.filed,.sx:where(.fin) .xph.filed{color:var(--accent)}
 .sx.sx:where(.dt,.cul,.biz) .xhb,.sx:where(.fin) .xhb{display:flex;align-items:center;gap:8px}
-.sx.sx:where(.dt,.cul,.biz) .xplus.on,.sx:where(.fin) .xplus.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 .sx.sx:where(.dt,.cul,.biz) .xon,.sx:where(.fin) .xon{flex:none;font-size:var(--lbd-text-small);color:var(--accent);margin-right:8px}
 .sx.sx:where(.dt,.cul,.biz) .xgrip,.sx:where(.fin) .xgrip{margin-left:auto;display:grid;place-items:center;width:28px;height:18px;padding:0;color:var(--accent);flex:none;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sx.sx:where(.dt,.cul,.biz) .xgrip .sx-icon,.sx:where(.fin) .xgrip .sx-icon{width:18px;height:18px}
@@ -857,9 +857,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xtedit .xrow,.sx:where(.fin) .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
 .sx.sx:where(.dt,.cul,.biz) .xtasklist .note,.sx:where(.fin) .xtasklist .note{font-size:var(--lbd-text-base);color:var(--muted)}
 .sx.sx:where(.dt,.cul,.biz) .card-rows,.sx:where(.fin) .card-rows{margin-top:0}
-.sx.sx:where(.dt,.cul,.biz) .date-tile,.sx:where(.fin) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
-.sx.sx:where(.dt,.cul,.biz) .date-tile strong,.sx:where(.fin) .date-tile strong{font-size:var(--lbd-date-tile-number-font);line-height:1}
-.sx.sx:where(.dt,.cul,.biz) .date-tile small,.sx:where(.fin) .date-tile small{display:block;font-size:var(--lbd-date-tile-month-font);line-height:1;color:var(--muted);margin-top:0}
 .sx.sx:where(.dt,.cul,.biz) .row-copy,.sx:where(.fin) .row-copy{flex:1;min-width:0}
 .sx.sx:where(.dt,.cul,.biz) .note,.sx:where(.fin) .note{font-size:var(--lbd-text-base);line-height:1.35;color:var(--muted)}
 .sx.sx:where(.dt,.cul,.biz) .missing,.sx:where(.fin) .missing{font-size:var(--lbd-text-small);color:var(--accent);white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
@@ -1028,17 +1025,12 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-toggle{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--lbd-text-small);white-space:nowrap;cursor:pointer}
 .sx.sx .xcal-keys{grid-row:span 2;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .sx.sx .xcal-keys .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx .date-tile.kd-holiday strong{color:var(--lbd-ev-holiday)}
-.sx.sx .date-tile.kd-annual strong{color:var(--lbd-ev-annual)}
-.sx.sx .date-tile.kd-personal strong{color:var(--lbd-ev-personal)}
-.sx.sx .date-tile.kd-event strong{color:var(--lbd-ev-event)}
-.sx.sx .date-tile.kd-trade strong{color:var(--lbd-ev-trade)}
 
 /* ------------------------------------------------------------------------------------------------
    NEW ACTION BUTTONS (one set, defined once; every button is built identically: height, corner, shading, shadow)
    Small action button (.nab): the 34px square that holds one icon. White icon.
    Cancel (.nab.cancel): twice the width, the word Cancel. Main action (.nab.main-action): four times the width, accent fill, espresso text, no shading.
-   Icon buttons: edit, decline, delete, archive, view. Only decline and delete carry a Critical Red icon.
+   Icon buttons: edit, decline (Ban icon), approve (CircleCheck icon), delete, archive, view. Decline and delete carry a Critical Red icon, approve carries Chartreuse on every screen.
    ------------------------------------------------------------------------------------------------ */
 .sx.sx .nab{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
 .sx.sx .nab svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:#fff}
@@ -1046,6 +1038,25 @@ button.lbd-row{cursor:pointer}
 .sx.sx .nab.cancel{width:calc(var(--lbd-icon-btn) * 2)}
 .sx.sx .nab.edit svg{color:#fff}
 .sx.sx .nab.decline svg{color:var(--lbd-critical-red)}
+.sx.sx .nab.approve svg{color:var(--lbd-chartreuse)}
 .sx.sx .nab.delete svg{color:var(--lbd-critical-red)}
 .sx.sx .nab.archive svg{color:#fff}
 .sx.sx .nab.view svg{color:#fff}
+
+/* Date tile (moved here from the Tasks Card and calendar rules): the 34px square holding a day number over a month, event colour on the number. */
+.sx.sx:where(.dt,.cul,.biz) .date-tile,.sx:where(.fin) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
+.sx.sx:where(.dt,.cul,.biz) .date-tile strong,.sx:where(.fin) .date-tile strong{font-size:var(--lbd-date-tile-number-font);line-height:1}
+.sx.sx:where(.dt,.cul,.biz) .date-tile small,.sx:where(.fin) .date-tile small{display:block;font-size:var(--lbd-date-tile-month-font);line-height:1;color:var(--muted);margin-top:0}
+.sx.sx .date-tile.kd-holiday strong{color:var(--lbd-ev-holiday)}
+.sx.sx .date-tile.kd-annual strong{color:var(--lbd-ev-annual)}
+.sx.sx .date-tile.kd-personal strong{color:var(--lbd-ev-personal)}
+.sx.sx .date-tile.kd-event strong{color:var(--lbd-ev-event)}
+.sx.sx .date-tile.kd-trade strong{color:var(--lbd-ev-trade)}
+
+/* ------------------------------------------------------------------------------------------------
+   ICON BUTTONS (one style, defined once): the small bordered square that holds one icon and does something (Add, Filter, Add Calendar Entry, Update Now).
+   Every icon button in the app carries the class ibtn. Add .on for the filled, switched on look.
+   ------------------------------------------------------------------------------------------------ */
+.sx.sx:where(.dt,.cul,.biz) .ibtn,.sx:where(.fin) .ibtn{display:grid;place-items:center;width:var(--lbd-ibtn-size);height:var(--lbd-ibtn-size);padding:0;border-radius:var(--lbd-ibtn-radius);border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
+.sx.sx:where(.dt,.cul,.biz) .ibtn svg,.sx:where(.fin) .ibtn svg{width:var(--lbd-ibtn-glyph);height:var(--lbd-ibtn-glyph)}
+.sx.sx:where(.dt,.cul,.biz) .ibtn.on,.sx:where(.fin) .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}

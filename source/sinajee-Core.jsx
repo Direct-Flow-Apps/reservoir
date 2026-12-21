@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.21-v22
+// sinajee-Core-2026.12.21-v23
+// log sinajee-Core-2026.12.21-v23: Icon buttons style, new action buttons section
 // log sinajee-Core-2026.12.21-v22: key dates subheader
 // log sinajee-Core-2026.12.21-v21: key dates heading and toggle words
 // log sinajee-Core-2026.12.21-v20: calendar key dates
@@ -8141,7 +8142,7 @@ export function LbdComponentTasks({ tl }) {
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : `${fApi.group} Tasks` }) })] }),
-        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "xplus", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), orderKind ? jsx("button", { type: "button", className: "xplus on", "aria-label": "Clear the daily, weekly or monthly filter", onClick: () => { setDragO(null); setOrderKind(""); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) }) : jsxs("span", { className: "xfsel", children: [jsx("span", { className: "xplus", "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Put daily, weekly or monthly tasks in order", ref: (el) => { if (el) el.selectedIndex = -1; }, onChange: (e) => { setDragO(null); setOrderKind(e.target.value); }, children: [jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })] })] })] }) : null
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "ibtn", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), orderKind ? jsx("button", { type: "button", className: "ibtn on", "aria-label": "Clear the daily, weekly or monthly filter", onClick: () => { setDragO(null); setOrderKind(""); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) }) : jsxs("span", { className: "xfsel", children: [jsx("span", { className: "ibtn", "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Put daily, weekly or monthly tasks in order", ref: (el) => { if (el) el.selectedIndex = -1; }, onChange: (e) => { setDragO(null); setOrderKind(e.target.value); }, children: [jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })] })] })] }) : null
       ] }),
       editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
@@ -9202,7 +9203,7 @@ export function LbdCalendar({ leave }) {
       jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "DFP Calendar" })] }),
       jsxs("div", { className: "xcal-hact", children: [
         jsx("button", { type: "button", className: "xcal-toggle", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!keys); }, children: keys ? "Show Calendar" : "Key Dates" }),
-        ACCESS.senior ? jsx("button", { type: "button", className: "xplus", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "event", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null
+        ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "event", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null
       ] })
     ] }) }),
     keys ? (() => { const kr = keyRows(); return jsx("section", { className: "rc-body surface lbd-blank-card xcal-keys", "aria-label": "Key Dates", children: [jsxs("h3", { className: "xh3", children: [jsx(tlIcon("calendar"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Key Dates"] }), jsx("div", { className: "xelist", children: kr.length ? jsx("div", { className: "lbd-rows", children: kr.map(keyRow) }) : jsx("div", { className: "xempty", children: "No key dates in the next 12 weeks" }) })] }); })() : null,
@@ -9262,19 +9263,19 @@ export function LbdUpdates({ name, version, mkey }) {
   return jsxs("div", { className: "dates xf xovw xovt lbd-updw", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": `${name} Updates`, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("updates"), jsx("h2", { children: `${name} Updates` })] }) }) }, "uh"),
     jsxs("section", { className: "rc-body surface lbd-blank-card lbd-upd", "aria-label": "Version Status", children: [
-      jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status", behind ? jsxs(Fragment, { children: [jsx("span", { className: "lbd-upd-now", role: "status", children: "Update Now" }), jsx("button", { type: "button", className: "xplus", "aria-label": "Update Now", onClick: go, children: sxIcon("download") })] }) : null] }),
+      jsxs("h3", { className: "xh3", children: [sxIcon("updates", "sx-icon xhi"), "Version Status", behind ? jsxs(Fragment, { children: [jsx("span", { className: "lbd-upd-now", role: "status", children: "Update Now" }), jsx("button", { type: "button", className: "ibtn", "aria-label": "Update Now", onClick: go, children: sxIcon("download") })] }) : null] }),
       jsxs("div", { className: "lbd-rows", children: [
         jsxs("div", { className: "lbd-row", children: [
           jsx("span", { className: waiting ? "xdt wait" : "xdt ok", "aria-hidden": "true" }),
           jsx("span", { className: "lbd-row-text", children: jsx("span", { children: fileShown }) }),
           jsx("span", { className: waiting ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: waiting ? "Update Available" : "Up To Date" }),
-          waiting ? null : jsx("span", { className: "xplus ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
+          waiting ? null : jsx("span", { className: "ibtn ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
         ] }),
         jsxs("div", { className: "lbd-row", children: [
           jsx("span", { className: upd.core ? "xdt wait" : "xdt ok", "aria-hidden": "true" }),
           jsx("span", { className: "lbd-row-text", children: jsx("span", { children: coreShown }) }),
           jsx("span", { className: upd.core ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: upd.core ? "Update Available" : "Up To Date" }),
-          upd.core ? null : jsx("span", { className: "xplus ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
+          upd.core ? null : jsx("span", { className: "ibtn ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
         ] })
       ] })
     ] }, "ub"),
