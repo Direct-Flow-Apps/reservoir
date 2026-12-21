@@ -914,7 +914,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w2";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9397,7 +9397,7 @@ let eventsMade = false;
 async function eventsTable(env) {
   if (eventsMade) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_events (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, title TEXT NOT NULL, added_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
-  for (const col of ["changed_at TEXT", "changed_by TEXT"]) {
+  for (const col of ["changed_at TEXT", "changed_by TEXT", "details TEXT"]) {
     try { await env.DB.prepare("ALTER TABLE dfp_events ADD COLUMN " + col).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message || e))) throw e; }
   }
   eventsMade = true;
@@ -9406,14 +9406,16 @@ function eventsClean(b) {
   const date = String(b.date || ""), title = String(b.title || "").replace(/\s+/g, " ").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) return { error: "That date is not valid." };
   if (!title || title.length > 80) return { error: "The event name must be 1 to 80 characters." };
-  return { date, title };
+  const details = String(b.details || "").replace(/\r\n/g, "\n").trim();
+  if (details.length > 500) return { error: "The details must be 500 characters or fewer." };
+  return { date, title, details };
 }
 async function eventsRoutes(request, env, user, url) {
   if (url.pathname !== "/api/events" && !url.pathname.startsWith("/api/events/")) return null;
   await eventsTable(env);
   if (url.pathname === "/api/events" && request.method === "GET") {
-    const rows = (await env.DB.prepare("SELECT id, date, title, added_by FROM dfp_events ORDER BY date, id").all()).results || [];
-    return reply(env, 200, { events: rows.map((r) => ({ id: r.id, date: r.date, title: r.title, addedBy: r.added_by || "" })) });
+    const rows = (await env.DB.prepare("SELECT id, date, title, details, added_by FROM dfp_events ORDER BY date, id").all()).results || [];
+    return reply(env, 200, { events: rows.map((r) => ({ id: r.id, date: r.date, title: r.title, details: r.details || "", addedBy: r.added_by || "" })) });
   }
   if (request.method !== "POST") return null;
   if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
@@ -9423,7 +9425,7 @@ async function eventsRoutes(request, env, user, url) {
   if (url.pathname === "/api/events") {
     const c = eventsClean(b);
     if (c.error) return reply(env, 400, { error: c.error });
-    const r = await env.DB.prepare("INSERT INTO dfp_events (date, title, added_by) VALUES (?, ?, ?)").bind(c.date, c.title, who).run();
+    const r = await env.DB.prepare("INSERT INTO dfp_events (date, title, details, added_by) VALUES (?, ?, ?, ?)").bind(c.date, c.title, c.details, who).run();
     return reply(env, 200, { ok: true, id: r && r.meta ? r.meta.last_row_id : null });
   }
   const id = Number(b.id);
@@ -9432,12 +9434,49 @@ async function eventsRoutes(request, env, user, url) {
   if (url.pathname === "/api/events/update") {
     const c = eventsClean(b);
     if (c.error) return reply(env, 400, { error: c.error });
-    await env.DB.prepare("UPDATE dfp_events SET date = ?, title = ?, changed_at = datetime('now'), changed_by = ? WHERE id = ?").bind(c.date, c.title, who, id).run();
+    await env.DB.prepare("UPDATE dfp_events SET date = ?, title = ?, details = ?, changed_at = datetime('now'), changed_by = ? WHERE id = ?").bind(c.date, c.title, c.details, who, id).run();
     return reply(env, 200, { ok: true });
   }
   if (url.pathname === "/api/events/delete") {
     await env.DB.prepare("DELETE FROM dfp_events WHERE id = ?").bind(id).run();
     return reply(env, 200, { ok: true });
+  }
+  return null;
+}
+// Trade school weeks on the DFP Calendar: an apprentice and a date range. Anyone signed in reads them, the office adds them.
+let tradeMade = false;
+async function tradeTable(env) {
+  if (tradeMade) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_trade_school (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, date_from TEXT NOT NULL, date_to TEXT NOT NULL, added_by TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  tradeMade = true;
+}
+// Active staff whose job title has "apprentice" in it, in the form the app shows the name.
+async function tradeApprentices(env) {
+  await reservoirTables(env);
+  const rows = ((await env.DB.prepare("SELECT x.name AS name, r.preferred_name AS preferred_name FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE upper(COALESCE(x.status, 'ACTIVE')) = 'ACTIVE' AND x.name IS NOT NULL AND TRIM(x.name) <> '' AND lower(COALESCE(x.job_title, '')) LIKE '%apprentice%'").all()).results) || [];
+  return rows.map((r) => teamName(r)).filter(Boolean).sort((a, b) => a.localeCompare(b));
+}
+async function tradeRoutes(request, env, user, url) {
+  if (url.pathname !== "/api/trade-school" && !url.pathname.startsWith("/api/trade-school/")) return null;
+  await tradeTable(env);
+  if (url.pathname === "/api/trade-school" && request.method === "GET") {
+    const rows = (await env.DB.prepare("SELECT id, name, date_from, date_to FROM dfp_trade_school ORDER BY date_from, id").all()).results || [];
+    return reply(env, 200, { entries: rows.map((r) => ({ id: r.id, name: r.name, from: r.date_from, to: r.date_to })) });
+  }
+  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (url.pathname === "/api/trade-school/apprentices" && request.method === "GET") {
+    try { return reply(env, 200, { names: await tradeApprentices(env) }); } catch (e) { console.log("apprentices error", String(e && e.message || e)); return reply(env, 500, { error: "Could not read the apprentices" }); }
+  }
+  if (url.pathname === "/api/trade-school" && request.method === "POST") {
+    if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    const name = String(b.name || "").replace(/\s+/g, " ").trim(), from = String(b.from || ""), to = String(b.to || "");
+    const okDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
+    if (!okDate(from) || !okDate(to)) return reply(env, 400, { error: "Those dates are not valid." });
+    if (to < from) return reply(env, 400, { error: "The end date is before the start date." });
+    if (!(await tradeApprentices(env)).includes(name)) return reply(env, 400, { error: "That person is not an apprentice." });
+    const r = await env.DB.prepare("INSERT INTO dfp_trade_school (name, date_from, date_to, added_by) VALUES (?, ?, ?, ?)").bind(name, from, to, String(user.name || user.email || "")).run();
+    return reply(env, 200, { ok: true, id: r && r.meta ? r.meta.last_row_id : null });
   }
   return null;
 }
@@ -12025,6 +12064,8 @@ export default {
     if (holidaysReply) return holidaysReply;
     const eventsReply = await eventsRoutes(request, env, user, url);
     if (eventsReply) return eventsReply;
+    const tradeReply = await tradeRoutes(request, env, user, url);
+    if (tradeReply) return tradeReply;
     const leaveReply = await leaveRoutes(request, env, user, url);
     if (leaveReply) return leaveReply;
     const timesheetReply = await timesheetRoutes(request, env, user, url);

@@ -1003,9 +1003,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-day-card .lbd-row{gap:8px;padding:5px 0}
 .sx.sx .xcal-day-card .lbd-row-note{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sx.sx .xcal-day-card .lbd-row-text{flex:none}
-.sx.sx .xcal-day-card .xempty{flex:none;padding:10px 16px}
 .sx.sx .xcal-day-card .lbd-rows{max-height:170px;overflow-y:auto;scrollbar-width:thin}
-.sx.sx .xcal-day-card .xtiles{display:flex;justify-content:flex-end;gap:10px;margin-top:2px}
 .sx.sx .xcal-ask{margin:0;font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx .xcal-edit{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:none;color:var(--lbd-dfp-orange);cursor:pointer;border-radius:8px}
 .sx.sx .xcal-edit svg{width:16px;height:16px}
@@ -1020,3 +1018,18 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-day-card .lbd-row{min-height:33.33px;box-sizing:border-box;align-items:center}
 .sx.sx .xcal-day-card .lbd-row{padding-top:0;padding-bottom:0;min-height:33.1px}
 .sx.sx .xcal-form{margin-top:2px}
+.sx.sx .xcal-add{display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.sx.sx .xcal-add .card-heading{flex:none}
+.sx.sx .xcal-add .xcal-form>.input-field-label:not(.xcal-f-name,.xcal-f-date){flex:1 1 0;min-width:0}
+.sx.sx .xcal-add textarea.xin.xtxt{height:72px;min-height:72px}
+.sx.sx .xcal-add .xrow{justify-content:flex-end;margin-top:2px}
+.sx.sx select.xin{color-scheme:dark}
+.sx.sx .xcal-hact{display:flex;align-items:center;gap:8px;margin-left:auto}
+.sx.sx .xcal-toggle{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--lbd-text-small);white-space:nowrap;cursor:pointer}
+.sx.sx .xcal-keys{grid-row:span 2;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sx.sx .xcal-keys .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx.sx .date-tile.kd-holiday strong{color:var(--lbd-ev-holiday)}
+.sx.sx .date-tile.kd-annual strong{color:var(--lbd-ev-annual)}
+.sx.sx .date-tile.kd-personal strong{color:var(--lbd-ev-personal)}
+.sx.sx .date-tile.kd-event strong{color:var(--lbd-ev-event)}
+.sx.sx .date-tile.kd-trade strong{color:var(--lbd-ev-trade)}
