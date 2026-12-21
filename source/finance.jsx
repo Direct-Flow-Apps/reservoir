@@ -185,7 +185,6 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   const rowFor = (w, it) => {
     const done = !!paid[it.key];
     const d = parseISO(it.date);
-    const passed = !done && d < today;
     const amt = w.amtOf(it);
     const missing = amt == null || amt === "";
     const rowOpen = openRow === it.key;
@@ -194,7 +193,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
       jsxs("div", { className: "lbd-row" + (done ? " done" : ""), children: [
         jsx("button", { type: "button", className: "xchk" + (done ? " on" : "") + (isHist(w) ? " lock" : ""), disabled: isHist(w), role: "checkbox", "aria-checked": done, "aria-label": `${done ? "Unmark" : "Mark"} ${it.e.name} paid`, onClick: () => tick(w, it), children: done ? jsx(SxCheck, {}) : null }),
         jsxs("button", { type: "button", className: "lbd-row-hit", "aria-expanded": rowOpen, "aria-label": `Show options for ${it.e.name}`, onClick: () => setOpenRow(rowOpen ? null : it.key), children: [
-          jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: it.e.name }), jsx("small", { className: passed ? "late" : "", children: fmtDMY(d) })] }),
+          jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: it.e.name }), jsx("small", { children: fmtDMY(d) })] }),
           jsx("span", { className: "lbd-row-value" + (missing && it.e.fixed === false ? " acc" : ""), children: missing ? it.e.fixed === false ? "Add Amount" : NOT_RECORDED : fmtMoney(amt) })
         ] })
       ] }),
@@ -385,11 +384,16 @@ function SxReceipts({ requests, setRequests, canAct }) {
     ] }, g.key);
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
+  // The one subheader on show stays locked to the card, outside the scrolling list. With both Pending Requests and History showing, they scroll with the list.
+  const pendHead = jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph");
+  const histHead = jsxs("h3", { className: "xh3 xsub", children: [ico(SxCalCheck), "History"] }, "hh");
+  const loneHead = waiting.length ? (selRec ? pendHead : null) : histHead;
   const recCard = jsxs("section", { className: "updates surface lbd-blank-card xtl xpay xrch", "aria-label": "Reimbursement Receipts", children: [
+    loneHead,
     jsx("div", { className: "xelist", children: [
-      waiting.length ? jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph") : null,
+      waiting.length && !selRec ? pendHead : null,
       waiting.length ? jsx("div", { className: "lbd-rows", children: shown.map(waitRow) }, "pr") : null,
-      selRec ? null : jsxs("h3", { className: "xh3 xsub", children: [ico(SxCalCheck), "History"] }, "hh"),
+      selRec || !waiting.length ? null : histHead,
       selRec ? null : groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: "Nothing has been reimbursed yet" }, "he")
     ] }),
     selRec ? waitBtns(selRec) : null
