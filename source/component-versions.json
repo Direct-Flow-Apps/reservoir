@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "c36189a75d09719029fe2d21fac6f2a2c6d2c66e4a9ed88c8d09458d21ee9491",
-  "file": "Finance-2026.12.21-v29.js",
+  "hash": "607068459704e4a82651e34b19147bb681402560f7c94da3cba6697e226b2e95",
+  "file": "Finance-2026.12.22-v1.js",
   "history": [
+   {
+    "v": "2026.12.22 v1",
+    "at": "2026-12-22T10:15",
+    "line": "Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed"
+   },
    {
     "v": "2026.12.21 v29",
     "at": "2026-12-21T22:20",
@@ -431,9 +436,14 @@
   ]
  },
  "culture": {
-  "hash": "8126def2257e571bcea820bee53b2f537a178ce2e453df8119a955355e0f725e",
-  "file": "WorkplaceCulture-2026.12.22-v1.js",
+  "hash": "99546da4a6837e0848b7c216887930656098e9c5baf51e82e8e8384c6e8fcdd8",
+  "file": "WorkplaceCulture-2026.12.22-v2.js",
   "history": [
+   {
+    "v": "2026.12.22 v2",
+    "at": "2026-12-22T10:15",
+    "line": "Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed"
+   },
    {
     "v": "2026.12.22 v1",
     "at": "2026-12-22T09:51",

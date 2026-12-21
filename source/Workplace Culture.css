@@ -60,3 +60,18 @@
    Leave requests: the last row above the Reason Given box has no line under it, so it runs straight into the box
    ################################################################################################## */
 .sx.sx:where(.cul) .lbd-rows>.lbd-row.xjoin{border-bottom:0}
+
+/* ##################################################################################################
+   Team Profiles right column: the member header, a card of six equal tiles, then the member card, stacked over the three rows of the right column
+   ################################################################################################## */
+.sx.sx:where(.cul) .desktop-main>.xprofcol.xprofcol{grid-area:1/3/4/4;display:flex;flex-direction:column;gap:15px;min-height:0;overflow:visible;contain:size}
+.sx.sx:where(.cul) .xprofcol>.lbd-rhead{flex:none;height:var(--lbd-dash-row-menu);overflow:visible}
+.sx.sx:where(.cul) .xprofcol>.xproftilescard{flex:none;padding-top:var(--lbd-card-bottom)}
+.sx.sx:where(.cul) .xprofcol>.xprofcard{flex:1 1 0;min-height:0;max-height:none;contain:size}
+.sx.sx:where(.cul) .xproftiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--lbd-ql-gap)}
+.sx.sx:where(.cul) .xproftile{background:var(--lbd-ql-blank-bg);border:var(--lbd-ql-border);border-radius:var(--lbd-ql-radius);box-shadow:var(--lbd-ql-shadow);aspect-ratio:var(--lbd-ql-tile-ratio);min-width:0}
+.sx.sx:where(.cul) .xproftile{display:flex;align-items:center;justify-content:center;text-align:center}
+/* Team Profiles tiles label: one size smaller than the Quick Links label (13), so 12. Colour as the tile labels. */
+:root{--cul-tp-tile-label-font:calc(var(--lbd-ql-font) - 1px)}
+.sx.sx:where(.cul) .xproftile .xproftilelabel{font-size:var(--cul-tp-tile-label-font);color:var(--lbd-snowball)}
+.sx.sx:where(.cul) .xhi.xup{color:var(--lbd-chartreuse)}

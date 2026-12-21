@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.22-v1
+// sinajee-PersonalHome-2026.12.22-v2
+// log sinajee-PersonalHome-2026.12.22-v2: Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed
 // log sinajee-PersonalHome-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
 // log sinajee-PersonalHome-2026.12.21-v2: Central holiday list and Holidays screen
 // log sinajee-PersonalHome-2026.12.21-v1: Statuses list and colours in the core, Team Timesheets list
@@ -2387,7 +2388,7 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
     jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
     jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [
       jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { label: "Personal", headline: headName, align: "left", pad: padC, ruleColor: RXD.spareBlue, accentColor: RXD.spareBlue, children: jsx(RxDGrid, { cols: 2, quiet: true, children: [tile({ id: "myfile", label: "Profile", Icon: BsPersonBoundingBoxOutline }), contractTile, ...pay].filter(Boolean) }) }) }),
-      jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { dark: true, label: "Personal", headline: "My *Credentials*", align: "right", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 2, quiet: true, children: picks }) }) })
+      jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { dark: true, label: "Personal", headline: "My *Records*", align: "right", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 2, quiet: true, children: picks }) }) })
     ] }),
     jsx(RxDCard, { label: "Company", headline: "Workplace *Culture*", ruleColor: RXD.spareGreen, accentColor: RXD.spareGreen, children: jsx(RxDGrid, { cols: 4, quiet: true, children: culture }) })
     ] })

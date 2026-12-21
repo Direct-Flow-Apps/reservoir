@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v1
+// sinajee-Core-2026.12.22-v2
+// log sinajee-Core-2026.12.22-v2: Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed
 // log sinajee-Core-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
 // log sinajee-Core-2026.12.21-v27: One card everywhere: one global rule for card, header lock and scroll
 // log sinajee-Core-2026.12.21-v26: Workplace Culture leave count read on every screen; receipts hide pending when empty; payroll Paid subheader goes when all paid
@@ -8889,7 +8890,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
     jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
     jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
-      LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates", onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: [icon("updates"), updWaiting ? jsx("span", { className: "lbd-top-badge upd", role: "status", "aria-label": "Update waiting" }) : null] }) : null,
+      LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }) : null,
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
       jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
       ACCESS.developer ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null

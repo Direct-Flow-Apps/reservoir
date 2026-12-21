@@ -356,10 +356,10 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }) }) });
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
-  const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}` })] }), jsx("span", { className: "lbd-row-note", children: "Approved" })] }) }, r.id);
+  const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}` })] }), jsx("span", { className: "lbd-row-note", style: { color: statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
   // One card: Pending Requests (only when something is waiting), Upcoming Leave (only when there is some) and History. A request that is open shows alone. A lone subheader stays locked to the card, outside the scrolling list.
   const pendHead = jsxs("h3", { className: "xh3", children: [ico(I_Leave), "Pending Requests"] }, "ph");
-  const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [ico(I_CalendarDays), "Upcoming Leave"] }, "uh");
+  const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [jsx(I_CalendarDays, { className: "sx-icon xhi xup", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Upcoming Leave"] }, "uh");
   const histHead = jsxs("h3", { className: "xh3" + (waiting.length || upcoming.length ? " xsub" : ""), children: [ico(I_CalendarDays), "History"] }, "hh");
   const loneHead = selRec ? pendHead : (waiting.length || upcoming.length ? null : histHead);
   const leaveCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Leave Requests", children: [
@@ -677,6 +677,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pickOpen ? jsx("div", { className: "xpickmenu", role: "listbox", children: [{ id: "", name: "Select Team Member" }, ...profList].map((x) => { const v = x.id === "" ? "" : x.id || x.name; return jsx("button", { type: "button", role: "option", "aria-selected": profSel === v, className: profSel === v ? "on" : void 0, onClick: () => { setProfSel(v); setPickOpen(false); setLpEdit(false); }, children: x.id === "" ? x.name : preferredFull(x.name) }, v || "none"); }) }) : null
     ] })
   ] }) });
+  // The card of six equal tiles between the member header and the member card (blank for now).
+  const profTiles = jsx("section", { className: "surface lbd-blank-card xproftilescard", "aria-label": "Team Member Sections", children: jsx("div", { className: "xproftiles", children: ["Personal", "Contract", "Records", "Financial", "Salary", "Leave"].map((n) => jsx("div", { className: "xproftile", children: jsx("span", { className: "xproftilelabel", children: n }) }, n)) }) });
   const profBody = jsxs("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": "Team Member", children: [
     jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
@@ -707,8 +709,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
         polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind, all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
         lvOn && lvApi ? jsx(SxLeave, { ...lvApi }) : null,
         holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
-        polOn || lvOn || holOn ? null : profOn ? profHead : null,
-        polOn || lvOn || holOn ? null : profOn ? profBody : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [] })
+        polOn || lvOn || holOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [] })
       ] })
     ] }) })] }),
     docDialog

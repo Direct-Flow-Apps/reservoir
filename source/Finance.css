@@ -6,8 +6,8 @@
 /* FINANCE ONLY: Payroll Details tiles. Five tiles across in the look and ratio of the Quick Links tiles (read from the global Quick Links variables), label on the first line, dollar font amount on the second. */
 .sx .payroll-tile-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--lbd-ql-gap)}
 .sx .payroll-tile{background:var(--lbd-ql-bg);border:var(--lbd-ql-border);border-radius:var(--lbd-ql-radius);box-shadow:var(--lbd-ql-shadow);aspect-ratio:var(--lbd-ql-tile-ratio);container-type:inline-size;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:6px;min-width:0;padding:0 6px}
-.sx .payroll-tile-label{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap;text-align:left}
-.sx .payroll-tile-value{font-size:var(--lbd-dollar-font);white-space:nowrap;text-align:right}
+.sx .payroll-tile-label{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap;text-align:center}
+.sx .payroll-tile-value{font-size:var(--lbd-dollar-font);white-space:nowrap;text-align:center}
 .sx .payroll-tile-value.xtoday{color:var(--accent)}
 /* FINANCE ONLY: the Xero and NAB Quick Links tiles are built like Links and Updates: the logo sits as a normal tile icon and the white wordmark sits in the label's place, on the label's baseline. The logo is drawn to the full box, the other tile icons only to 88.3% of it (their glyph is 21.2 of 24), so it is padded in to the same long side; overflow stays visible because the Xero circle runs to the very edge of its drawing and the browser clips a drawing at a fractional pixel, which flattened the bottom of the circle and the right side of the last o in the Xero wordmark. The wordmark stands the height of a lowercase letter of the label (x height 7 of 13px, 0.538em); the NAB wordmark is its n and a height, so its drawing (n a b, 70.5% of it is n and a) is scaled up to match. */
 :root{--finance-logo-pad:calc(var(--lbd-ql-icon-ratio) * 0.0585);--finance-wordmark-x:0.538em}
