@@ -156,7 +156,7 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
     setBusy(false);
   };
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
-  const sub = (I, t, extra) => jsxs("h3", { className: "xh3 xpsubtop", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
+  const sub = (I, t, extra) => jsxs("h3", { className: "xh3", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
@@ -575,7 +575,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     };
   };
   const PD = mk("personal-details"), EC = mk("emergency-contact"), EM = mk("employment"), BK = mk("bank-details"), LP = mk("leaveplus"), SU = mk("superannuation"), PR = mk("pay-rates"), LB = mk("leave-balances"), LE = mk("leave-entitlements");
-  const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3 xpsubtop", children: [ico(I), t, extra || null] }), ...lines] }, k);
+  const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3", children: [ico(I), t, extra || null] }), ...lines] }, k);
   const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
     jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || NOT_RECORDED })] }),
@@ -655,8 +655,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pcard("leave-entitlements", I_CalendarDays, "Leave Entitlements", [
         pline("le", [LE.cell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [LE.cell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
       ])
-    ]],
-    ["Offboarding", [pcard("offboarding", iconLibrary("UserMinus"), "Offboarding Checklist", [])]]];
+    ]]];
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
@@ -678,9 +677,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     ] })
   ] }) });
   // The card of six equal tiles between the member header and the member card (blank for now).
-  const profTiles = jsx("section", { className: "surface lbd-blank-card xproftilescard", "aria-label": "Team Member Sections", children: jsx("div", { className: "xproftiles", children: ["Personal", "Contract", "Records", "Financial", "Salary", "Leave"].map((n) => jsx("div", { className: "xproftile", children: jsx("span", { className: "xproftilelabel", children: n }) }, n)) }) });
+  const profTiles = jsx("section", { className: "surface lbd-blank-card xproftilescard", "aria-label": "Team Member Sections", children: jsx("div", { className: "xproftiles", children: [["Personal", I_UserRound], ["Contract", I_FileSignature], ["Records", I_ClipboardCheck], ["Financial", I_Landmark], ["Salary", I_Banknote], ["Leave", I_Leave]].map(([n, Ic], i) => jsxs("button", { type: "button", className: "xproftile" + (profTab === i ? " on" : ""), "aria-pressed": profTab === i, onClick: () => setProfTab(i), children: [jsx(Ic, { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: "xproftilelabel", children: n })] }, n)) }) });
   const profBody = jsxs("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": "Team Member", children: [
-    jsx("div", { className: "xproftabs", role: "tablist", "aria-label": "Team member sections", children: profTabs.map(([l], i) => jsx("button", { type: "button", role: "tab", "aria-selected": profTab === i, className: profTab === i ? "on" : void 0, onClick: () => setProfTab(i), children: l }, l)) }),
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
   const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
