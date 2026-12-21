@@ -649,9 +649,10 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */
 .sx .lbd-row{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:var(--lbd-row-pad) 0;text-align:left;font-size:var(--lbd-row-main-font);color:var(--ink);background:none;border:0}
 button.lbd-row{cursor:pointer}
-/* Every row ends with a divider line, so each row has a line above it (the row before) and below it, except the first row of a list, which has no top line. */
-.sx .lbd-rows>:is(.lbd-row,.lbd-item){border-bottom:1px solid var(--lbd-row-divider)}
-.sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
+/* Lines sit only between rows: the first row of a list has no top line and the last row has no bottom line, so one row alone has none.
+   The first row of a list that opens under another row (a month, a group) keeps a top line to separate it from that row. */
+.sx .lbd-rows>:is(.lbd-row,.lbd-item)+:is(.lbd-row,.lbd-item){border-top:1px solid var(--lbd-row-divider)}
+.sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item):first-child{border-top:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body{padding:0}
 .sx .lbd-row-text{display:grid;flex:1;min-width:0}
 .sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -699,7 +700,6 @@ button.lbd-row{cursor:pointer}
 .sx .xin:focus{border-color:var(--accent)}
 .sx .xin::placeholder{color:var(--lbd-muted-gray);opacity:1}
 .sx textarea.xin.xtxt{height:112px;padding:7px var(--lbd-field-pad);resize:none;line-height:1.35}
-.sx .xrc .xrnt textarea.xin.xtxt{flex:1;min-height:0}
 .sx .xdate{position:relative;display:block}
 .sx .xdate .xin{position:relative;color:transparent;cursor:pointer}
 .sx .xdate .xin::-webkit-datetime-edit{opacity:0}
@@ -874,10 +874,11 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.biz) .xovw>.xtl,.sx:where(.fin) .xovw>.xtl{flex:1 1 0;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xpay .xtasklist,.sx:where(.fin) .xpay .xtasklist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrin,.sx:where(.fin) .xrc .xrin{flex:none;height:268px;display:flex;flex-direction:column}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrin:has(.xrexp),.sx:where(.fin) .xrc .xrin:has(.xrexp){height:auto}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrlist,.sx:where(.fin) .xrc .xrlist{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;min-height:0}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrexp,.sx:where(.fin) .xrc .xrexp{display:flex;flex-direction:column;min-height:100%}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 16px;display:flex;flex-direction:column;gap:6px}
-.sx.sx:where(.dt,.cul,.biz) .xrc .xrnt,.sx:where(.fin) .xrc .xrnt{flex:1;min-height:0;display:flex;flex-direction:column}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrmid,.sx:where(.fin) .xrc .xrmid{flex:1 1 auto;min-height:0;padding:0 0 var(--lbd-row-pad) 26px;display:flex;flex-direction:column;gap:6px}
+.sx.sx:where(.dt,.cul,.biz) .xrc .xrnt,.sx:where(.fin) .xrc .xrnt{flex:none;display:flex;flex-direction:column}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrmsg,.sx:where(.fin) .xrc .xrmsg{flex:1;display:grid;place-items:center;text-align:center;color:var(--accent);font-size:var(--lbd-esm-font)}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrbtns,.sx:where(.fin) .xrc .xrbtns{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 8px;margin-top:auto}
 .sx.sx:where(.dt,.cul,.biz) .xrc .xrstep,.sx:where(.fin) .xrc .xrstep{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px;padding-top:10px;border-top:1px solid var(--lbd-row-divider)}
