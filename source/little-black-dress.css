@@ -31,7 +31,7 @@
   --lbd-espresso: #1A0D03;
   /* Chartreuse: the one green, Finance accent */
   --lbd-chartreuse: #A8CE38;
-  /* Bluebird: the one blue, Business Support accent */
+  /* Bluebird: the one blue, used by personal leave and the calendar */
   --lbd-bluebird: #4692E3;
   /* Amethyst: the one purple, the Updates accent */
   --lbd-amethyst: #9B5DE5;
@@ -760,20 +760,6 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-upd .ibtn.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.ok{--rc:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:var(--lbd-blink)}
-
-
-/* ##################################################################################################
-   # SECTION: BUSINESS SUPPORT (the Support dashboard reads its accent from this section)             #
-   ################################################################################################## */
-
-:root {
-  /* Accent colour: the blue the Support dashboard uses for its accents */
-  --bs-accent: var(--lbd-bluebird);
-}
-
-
-
-
 
 
 /* ------------------------------------------------------------------------------------------------

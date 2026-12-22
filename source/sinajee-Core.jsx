@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v12
+// sinajee-Core-2026.12.22-v13
+// log sinajee-Core-2026.12.22-v13: Support dashboard removed, Recycled Water routes renamed to operations
 // log sinajee-Core-2026.12.22-v12: Vehicles moved from Operations to Business tile 3
 // log sinajee-Core-2026.12.22-v11: Support cleanup, Recycled Water moved to Operations, Hours and Trade Break moved to Business
 // log sinajee-Core-2026.12.22-v10: PPE editor and four PPE logos behind the quick link, fire logo to library, Stay Safe card removed
@@ -147,7 +148,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import ICON_FILES from "icon-library";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
-import { LayoutDashboard as L_LayoutDash, LifeBuoy as L_LifeBuoy, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
+import { LayoutDashboard as L_LayoutDash, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 // Shared registry. Each component file adds the names the main app needs, then the build starts the app.
 export var RSV = {};
 
@@ -352,12 +353,11 @@ export var CID = {
   development: "development",
   sandbox: "sandbox",
   devlist: "devlist",
-  quality: "quality",
-  support: "support"
+  quality: "quality"
 };
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.support, CID.finance, CID.dt, CID.culture, CID.biz, CID.ops];
+var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.biz, CID.ops];
 var DARK_GROUND = "#1b1c20";
 
 export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
@@ -5252,7 +5252,7 @@ export function DeptBar({ id, bottom = 3, inset = 8 }) {
 }
 
 // The menu names no accent colour. It names the component, and the colour is that component's accent in the Accent Colors section of little-black-dress.css (--lbd-accent-<component>).
-var MENU_COMPONENT = { [CID.finance]: "--lbd-accent-finance", [CID.support]: "--bs-accent", [CID.dt]: "--lbd-accent-dashboard-template", [CID.culture]: "--lbd-accent-workplace-culture", [CID.biz]: "--lbd-accent-business", [CID.ops]: "--lbd-accent-operations" };
+var MENU_COMPONENT = { [CID.finance]: "--lbd-accent-finance", [CID.dt]: "--lbd-accent-dashboard-template", [CID.culture]: "--lbd-accent-workplace-culture", [CID.biz]: "--lbd-accent-business", [CID.ops]: "--lbd-accent-operations" };
 export function navAccentColour(id) {
   return id === CID.development || id === CID.sandbox || id === CID.devlist ? DEV_GREEN : id === CID.operations ? RXD_OPS_ACCENT.main : id === CID.business ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(${MENU_COMPONENT[id]})` : C.orange;
 }
@@ -8766,9 +8766,8 @@ var FOOTER_ITEMS = [
   { id: CID.development, label: "Development", Icon: BsBracesAsterisk, developer: true, secret: true },
   { id: CID.sandbox, label: "Sandbox", Icon: (p) => jsx(L_Cog, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: DEV_GREEN }), developer: true, secret: true },
   { id: CID.devlist, label: "Dev List", Icon: DevListIcon, senior: true, desktop: true },
-  // Quality and Support stay out of the Reservoir side menu and phone footer on purpose (they are not in any menu list or the secret list). They are here only so the dark dashboard menu can reach them.
-  { id: CID.quality, label: "Quality", Icon: L_CheckCheck, senior: true, desktop: true },
-  { id: CID.support, label: "Support", Icon: L_LifeBuoy, developer: true, desktop: true, phone: true }
+  // Quality stays out of the Reservoir side menu and phone footer on purpose (they are not in any menu list or the secret list). They are here only so the dark dashboard menu can reach them.
+  { id: CID.quality, label: "Quality", Icon: L_CheckCheck, senior: true, desktop: true }
 ];
 
 var SINAJEE_LOGO_SRC = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xOC4wIC02NTkgMzA4Ni4wIDc4NC4wIj48ZyBmaWxsPSIjMTYxODFEIiBzdHJva2U9IiMxNjE4MUQiIHN0cm9rZS13aWR0aD0iMzYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHRyYW5zZm9ybT0ic2NhbGUoMSwtMSkiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKC00Mi4wLDApIiBkPSJNNDEwIDYxNiAzOTcgNTM5IDM4MyA1MzVRMzU0IDU1NyAzMjIgNTY5UTI4OSA1ODEgMjU3IDU4MVEyMjAgNTgxIDE5MiA1NjZRMTY1IDU1MSAxNTAgNTI3UTEzNiA1MDMgMTM2IDQ3N1ExMzYgNDUwIDE1MiA0MzBRMTY5IDQwOSAxOTQgMzk0UTIxOSAzNzkgMjYyIDM1OFEzMTYgMzMzIDM0OSAzMTJRMzgyIDI5MCA0MDYgMjU3UTQyOSAyMjQgNDI5IDE3N1E0MjkgMTI3IDQwMiA4NVEzNzUgNDMgMzI2IDE4UTI3NyAtNyAyMTQgLTdRMTcyIC03IDEyNiA0UTgxIDE2IDQyIDM4TDUyIDEyMEw2MyAxMjVROTggOTEgMTQwIDc0UTE4MyA1OCAyMjIgNThRMjYwIDU4IDI5MCA3M1EzMTkgODggMzM0IDExM1EzNTAgMTM4IDM1MCAxNjZRMzUwIDIwOCAzMTggMjM0UTI4NiAyNTkgMjIxIDI4OVExNjggMzE1IDEzNiAzMzZRMTA0IDM1NiA4MSAzODhRNTggNDIxIDU4IDQ2OFE1OCA1MTcgODQgNTU4UTExMSA1OTkgMTU4IDYyMlEyMDYgNjQ2IDI2NyA2NDZRMzM2IDY0NiA0MTAgNjE2WiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM5NC4wLDApIiBkPSJNMTcwIDIwMCAxNzQgMEg5M0w5OCAxOTNMOTMgNjQxSDE3NVoiLz48cGF0aCB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1NzUuMCwwKSIgZD0iTTU4NSAxODggNTg3IDBINTAzTDE3MSA1MTNIMTY2TDE2NSAyMTFMMTY2IDBIOTRMOTcgMTkwTDk1IDY0MUgxNzhMNTA5IDEyOEg1MTZMNTE1IDYzN0w1OTAgNjQzWiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyNTEuMCwwKSIgZD0iTTU1NiAwSDQ3NEw0NTkgNjRMNDIzIDE3NEwyNzkgMTc3TDE0OSAxNzRMMTEwIDY4TDk0IDBIMTRMMjQ5IDY0MUgzNDJaTTQwMSAyNDIgMjk3IDU1OEgyOTBMMTc0IDI0MkwyODYgMjQwWiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE5MDEuMCwwKSIgZD0iTTIxMyAyMTIgMjE1IDExOFEyMTUgNDIgMTc3IC04UTEzOSAtNTcgNDUgLTEwMkwxNCAtNTdWLTQ3UTgzIC0xMCAxMTIgMjZRMTQxIDYyIDE0MSAxMTdWMjA0TDEzNyA1NzZMMTQgNTc1TDYgNTgyTDExIDY0MUgyMTdaIi8+PHBhdGggdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjEyNS4wLDApIiBkPSJNNDU5IDYyIDQ1MyAwSDkzTDk4IDE5M0w5MyA2NDFINDU0TDQ1OCA2MzNMNDUyIDU3MUwzMDEgNTc0TDE3NCA1NzJMMTcyIDM2MkwyOTIgMzYwTDM5OCAzNjNMNDA0IDM1NkwzOTcgMjk0TDI4NSAyOTZMMTcxIDI5NUwxNzAgMjAwTDE3MyA2N0wzMDAgNjZMNDU0IDcwWiIvPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1OTEuMCwwKSIgZD0iTTQ1OSA2MiA0NTMgMEg5M0w5OCAxOTNMOTMgNjQxSDQ1NEw0NTggNjMzTDQ1MiA1NzFMMzAxIDU3NEwxNzQgNTcyTDE3MiAzNjJMMjkyIDM2MEwzOTggMzYzTDQwNCAzNTZMMzk3IDI5NEwyODUgMjk2TDE3MSAyOTVMMTcwIDIwMEwxNzMgNjdMMzAwIDY2TDQ1NCA3MFoiLz48L2c+PC9zdmc+";
@@ -8847,7 +8846,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
 // Who sees which menu item: the master list FOOTER_ITEMS tags each item (developer, senior, business, mail); this picks the dashboard menu items and drops the ones the person does not have the tag for. main is the row of icons, more is the rest (used by each dashboard's own More panel).
 function lbdMenuItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
-  return { onPick, main: pick([CID.home, CID.ops, CID.support, CID.biz, CID.quality, CID.culture, CID.finance]), more: [...pick([CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
+  return { onPick, main: pick([CID.home, CID.ops, CID.biz, CID.quality, CID.culture, CID.finance]), more: [...pick([CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
 }
 
 // THE LINE RULE. A dashboard's menu icon gets a line under it whenever any function tile in that dashboard has a badge above zero, on every screen, until the badges clear. This is the only place the badge counts are worked out. The tiles read the same numbers, so a tile badge and the line can never disagree.
@@ -8885,7 +8884,7 @@ function lbdBadgeTotal(group) {
 }
 
 // The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
-var MENU_ICON = { [CID.home]: "Hub", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.biz]: "briefcase", [CID.ops]: "cogs", [CID.quality]: "checklist", [CID.support]: "headset", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
+var MENU_ICON = { [CID.home]: "Hub", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.biz]: "briefcase", [CID.ops]: "cogs", [CID.quality]: "checklist", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
@@ -9408,7 +9407,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -10389,9 +10388,6 @@ function ReservoirTeam({ auth }) {
     else if (id === CID.quality && ACCESS.senior) {
       setScreen(CID.quality);
     }
-    else if (id === "support" && ACCESS.developer) {
-      setScreen(CID.support);
-    }
     else if (id === CID.weir && (ACCESS.developer || ACCESS.senior || ACCESS.business)) {
       setMailBox(""); setMailFolder(""); setMailReload((n) => n + 1);
       setScreen("emailbox");
@@ -10480,7 +10476,7 @@ function ReservoirTeam({ auth }) {
   };
   const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
   const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === CID.support ? CID.support : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
+  const footerActive = screen === CID.onedrive ? CID.onedrive : screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -10926,8 +10922,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(SendNoticeScreen, { onBack: goHome });
   } else if (screen === "myemail") {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
-  } else if (screen === CID.support && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(SupportScreen, { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") }) });
   } else if (screen === CID.finance && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.quality && ACCESS.senior) {
@@ -11148,7 +11142,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== CID.support && screen !== CID.finance && screen !== CID.dt && screen !== CID.culture && screen !== CID.biz && screen !== CID.ops && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
+            desktop && showFooter && screen !== CID.finance && screen !== CID.dt && screen !== CID.culture && screen !== CID.biz && screen !== CID.ops && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(

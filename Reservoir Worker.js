@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w4";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w5";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10222,7 +10222,7 @@ async function supportRoutes(request, env, user, url) {
     if (!t.ok || !t.address) return reply(env, 200, { ok: false, error: t.ok ? "AroFlo sent no location for that job." : t.error, worker: WORKER_BUILD });
     return reply(env, 200, { ok: true, location: t.address, client: t.client, worker: WORKER_BUILD });
   }
-  if (url.pathname === "/api/support/recycled/sync" && request.method === "GET") {
+  if (url.pathname === "/api/operations/recycled/sync" && request.method === "GET") {
     if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
     await settingsTable(env);
     const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
@@ -10473,7 +10473,7 @@ async function supportRoutes(request, env, user, url) {
       return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 200) });
     }
   }
-  if (url.pathname !== "/api/support/recycled") return null;
+  if (url.pathname !== "/api/operations/recycled") return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
   await settingsTable(env);
   if (request.method === "GET") {

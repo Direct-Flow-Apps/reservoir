@@ -8,7 +8,7 @@ const esbuild = require("esbuild");
 const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
 if (!out || !["live", "preview", "test"].includes(mode) || !(mode === "test" ? name === "Sinajee-Test" : /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || ""))) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN, or node build.js <out dir> test Sinajee-Test"); process.exit(1); }
 const crypto = require("crypto");
-const ALL = ["Core", "Weir", "Quality", "Support", "Operations", "PersonalHome", "TaskList", "Business", "TBC"];
+const ALL = ["Core", "Weir", "Quality", "Operations", "PersonalHome", "TaskList", "Business", "TBC"];
 // The Melbourne date and time as YYYY-MM-DDTHH:MM, stored with each version so the Version History can show when it was deployed.
 const nowMelb = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ".");
@@ -35,7 +35,7 @@ function bumpVersions() {
   return bumped;
 }
 if (mode === "live") { const b = bumpVersions(); console.log(b.length ? "versions up: " + b.join(", ") : "no file changed since the last live build"); }
-const COMPONENTS = ["Weir", "Quality", "Support", "Operations", "PersonalHome", "TaskList", "Business", "TBC"];
+const COMPONENTS = ["Weir", "Quality", "Operations", "PersonalHome", "TaskList", "Business", "TBC"];
 const entry = `import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
