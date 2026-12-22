@@ -2,7 +2,7 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from little-black-dress.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useEffect, useRef, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, ACCESS, CID, RSV, profileApi, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, PREVIEW_BYPASS_AUTH } from "./sinajee-Core.jsx";
+import { jsx, jsxs, ACCESS, CID, RSV, profileApi, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, SamiosLogo, HarrisLogo, iconLibrary, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, PREVIEW_BYPASS_AUTH } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
@@ -573,19 +573,62 @@ function VehiclesPane({ fleet, setFleet, staff, canEdit }) {
   ] });
 }
 
+// SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
+const SUP_LIST = [
+  { id: "samios", title: "Samios Plumbing Supplies", short: "Samios", Logo: SamiosLogo, branches: [
+    { name: "Airport West", address: "77E Mathews Avenue, Airport West VIC 3042", email: "airportwest@samios.net.au", phone: "03 8582 1812" },
+    { name: "Geelong", address: "157 Fyans Street, South Geelong VIC 3220", email: "geelong@samios.net.au", phone: "03 5278 7100" },
+    { name: "Ballarat", address: "133A Learmonth Street, Ballarat VIC 3350", email: "ballarat@samios.net.au", phone: "03 4318 6324" }
+  ] },
+  { id: "harris", title: "Harris", short: "Harris", Logo: HarrisLogo, branches: [
+    { name: "Melton", address: "19 Harrison Court, Melton VIC 3337", email: "melton@harristps.com.au", phone: "03 9746 6755" },
+    { name: "Hoppers Crossing", address: "21 Horne Street, Hoppers Crossing VIC 3029", email: "hopperscrossing@harristps.com.au", phone: "03 8360 9500" }
+  ] }
+];
+
+function SuppliersPane() {
+  const [sel, setSel] = useState(SUP_LIST[0].id);
+  const [open, setOpen] = useState(null);
+  const sup = SUP_LIST.find((x) => x.id === sel) || SUP_LIST[0];
+  const tel = (v) => `tel:${String(v).replace(/[^0-9+]/g, "")}`;
+  const list = [...sup.branches].sort((a, b) => a.name.localeCompare(b.name));
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Suppliers", children: jsx("div", { className: "card-heading", children: heading("Suppliers", jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const tiles = jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": "Suppliers", children: jsx("div", { className: "vh-tiles", children: SUP_LIST.map((x) => jsxs("button", { type: "button", className: "vh-tile" + (sel === x.id ? " on" : ""), "aria-pressed": sel === x.id, "aria-label": x.title, onClick: () => { setSel(x.id); setOpen(null); }, children: [jsx("span", { className: "sup-logo", children: jsx(x.Logo, { size: 40 }) }), jsx("span", { className: "vh-tile-sub", children: x.short })] }, x.id)) }) });
+  const body = jsxs("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": sup.title, children: [
+    jsxs("div", { className: "vh-scroll", children: [
+      jsxs("div", { className: "vh-sec", children: [
+        jsx("h3", { className: "xh3", children: [jsx(iconLibrary("MapPin"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }, "i"), sup.title + ", " + list.length + (list.length === 1 ? " branch" : " branches")] }),
+        jsx("div", { className: "lbd-rows", children: list.map((b) => {
+          const on = open === b.name;
+          return jsxs("div", { className: "vh-entry", children: [
+            jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": on, "aria-label": `${on ? "Collapse" : "Expand"} ${b.name}`, onClick: () => setOpen(on ? null : b.name), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: b.name }) }), jsx(iconLibrary(on ? "ChevronDown" : "ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }),
+            on ? jsxs("div", { className: "lbd-rows vh-sub", children: [
+              vhRow("Address", b.address, { onClick: () => window.open(mapsHref(b.address), "_blank", "noopener"), aria: "Open map", icon: iconLibrary("MapPin") }),
+              vhRow("Email", b.email, { onClick: () => { window.location.href = `mailto:${b.email}`; }, aria: "Send email", icon: iconLibrary("Mail") }),
+              vhRow("Phone", b.phone, { onClick: () => { window.location.href = tel(b.phone); }, aria: "Call", icon: iconLibrary("Phone") })
+            ] }) : null
+          ] }, b.name);
+        }) })
+      ] })
+    ] })
+  ] });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, tiles, body] });
+}
+
 function OperationsDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEditFleet }) {
   const title = COMPONENT;
   const [calOn, setCalOn] = useState(false);
   const [qaOn, setQaOn] = useState(false);
   const [vhOn, setVhOn] = useState(false);
+  const [supOn, setSupOn] = useState(false);
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.ops });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.ops });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !calOn && !qaOn && !vhOn : id === "quality" ? qaOn : id === "vehicles" ? vhOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setCalOn(false); setQaOn(false); setVhOn(false); } else if (id === "quality") { setCalOn(false); setVhOn(false); setQaOn(true); } else if (id === "vehicles") { setCalOn(false); setQaOn(false); setVhOn(true); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !calOn && !qaOn && !vhOn && !supOn : id === "quality" ? qaOn : id === "vehicles" ? vhOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setCalOn(false); setQaOn(false); setVhOn(false); setSupOn(false); } else if (id === "quality") { setCalOn(false); setVhOn(false); setSupOn(false); setQaOn(true); } else if (id === "vehicles") { setCalOn(false); setQaOn(false); setSupOn(false); setVhOn(true); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setQaOn(false); setVhOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
+    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setQaOn(false); setVhOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setQaOn(false); setVhOn(false); setSupOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
   ] });
   const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
@@ -605,7 +648,7 @@ function OperationsDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canE
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       resources,
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : qaOn ? jsx(QualityPane, {}) : vhOn ? jsx(VehiclesPane, { fleet, setFleet, staff, canEdit: !!canEditFleet }) : [rightHead, rightBody, help] })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : qaOn ? jsx(QualityPane, {}) : supOn ? jsx(SuppliersPane, {}) : vhOn ? jsx(VehiclesPane, { fleet, setFleet, staff, canEdit: !!canEditFleet }) : [rightHead, rightBody, help] })
     ] }) })] })
   ] });
 }

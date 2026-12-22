@@ -91,3 +91,4 @@
 .sx.sx:where(.ops) .vh-tile .lbd-rego{font-size:var(--cul-tp-tile-label-font,12px)}
 .sx.sx:where(.ops) .vh-tile-sub{font-size:var(--cul-tp-tile-label-font,12px);color:var(--lbd-snowball);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .sx.sx:where(.ops) .vh-col>.vh-body{flex:1 1 0;min-height:0;max-height:none;contain:size;display:flex;flex-direction:column}
+.sx.sx:where(.ops) .sup-logo{display:flex;align-items:center;justify-content:center;height:26px}
