@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v7
+// sinajee-Core-2026.12.22-v8
+// log sinajee-Core-2026.12.22-v8: Hub icon replaces the home icon in the menu bar
 // log sinajee-Core-2026.12.22-v7: Vehicles tile in Operations (Operations v4)
 // log sinajee-Core-2026.12.22-v6: Trade Break dates tile, Operations Quick Links, task copy and unassign
 // log sinajee-Core-2026.12.22-v5: Operations dashboard for the Little Black Dress menu, DFP Orange accent
@@ -9015,7 +9016,7 @@ function lbdBadgeTotal(group) {
 }
 
 // The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
-var MENU_ICON = { [CID.home]: "home", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.biz]: "briefcase", [CID.ops]: "cogs", [CID.quality]: "checklist", [CID.support]: "headset", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
+var MENU_ICON = { [CID.home]: "Hub", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.biz]: "briefcase", [CID.ops]: "cogs", [CID.quality]: "checklist", [CID.support]: "headset", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
