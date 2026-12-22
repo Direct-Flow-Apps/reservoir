@@ -9,19 +9,6 @@
 .sx.sx:where(.ops) .quick-grid .tile.logo.vba svg{width:32px}
 
 /* QUALITY ASSURANCE pane (right hand column). Only what the shared card, row and button styles do not already give. */
-.sx.sx:where(.ops) .lbd-row-value.xtoday{color:var(--accent)}
-.sx.sx:where(.ops) .qa-note{padding:var(--lbd-row-pad) 0 0}
-.sx.sx:where(.ops) .xh3 .ibtn{margin-left:auto;margin-block:-4px}
-.sx.sx:where(.ops) .vh-form{display:grid;gap:10px;margin-top:var(--lbd-row-pad)}
-.sx.sx:where(.ops) .vh-form .xtiles,.sx.sx:where(.ops) .lbd-blank-card>.xtiles{margin-top:6px}
-.sx.sx:where(.ops) .vh-scroll{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:15px}
-.sx.sx:where(.ops) .vh-scroll>*{flex:0 0 auto}
-.sx.sx:where(.ops) .vh-val{max-width:55%;text-align:right;overflow-wrap:anywhere}
-.sx.sx:where(.ops) .vh-entry{border-bottom:1px solid var(--lbd-row-divider)}
-.sx.sx:where(.ops) .vh-entry>.lbd-row{border-bottom:0}
-.sx.sx:where(.ops) .vh-entry-main{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
-.sx.sx:where(.ops) .vh-sub{padding-left:12px}
-.sx.sx:where(.ops) .vh-sub>.lbd-row:last-child{border-bottom:0}
 .sx.sx:where(.ops) .vh-drop{border:1px dashed var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:8px 10px}
 .sx.sx:where(.ops) .vh-drop.over{border-color:var(--accent)}
 .sx.sx:where(.ops) .vh-drop.bad{border-color:var(--lbd-critical-red)}
@@ -29,15 +16,16 @@
 .sx.sx:where(.ops) .vh-drop-top .lbd-row-text{flex:1 1 auto;min-width:0}
 .sx.sx:where(.ops) .vh-acts{display:flex;gap:6px}
 .sx.sx:where(.ops) .vh-hint{font-size:var(--lbd-text-small);color:var(--lbd-snowball)}
-.sx.sx:where(.ops) .vh-msg{display:block;margin-top:var(--lbd-row-pad);font-size:var(--lbd-text-small)}
 .sx.sx:where(.ops) .vh-opts{border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:0 10px}
-.sx.sx:where(.ops) .vh-col{display:flex;flex-direction:column;gap:15px;min-height:0;overflow:visible}
-.sx.sx:where(.ops) .vh-col>.lbd-rhead{flex:none;height:var(--lbd-dash-row-menu);overflow:visible}
-.sx.sx:where(.ops) .vh-tilescard{flex:none;padding-top:var(--lbd-card-bottom)}
-.sx.sx:where(.ops) .vh-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--lbd-ql-gap)}
-.sx.sx:where(.ops) .vh-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--lbd-ft-gap);text-align:center;min-width:0;padding:4px 0;aspect-ratio:var(--lbd-ql-tile-ratio);background:var(--lbd-ql-blank-bg);border:var(--lbd-ql-border);border-radius:var(--lbd-ql-radius);box-shadow:var(--lbd-ql-shadow);color:var(--ink);cursor:pointer;font:inherit}
-.sx.sx:where(.ops) .vh-tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ql-on-border-width) solid var(--accent)}
-.sx.sx:where(.ops) .vh-tile .lbd-rego{font-size:var(--cul-tp-tile-label-font,12px)}
-.sx.sx:where(.ops) .vh-tile-sub{font-size:var(--cul-tp-tile-label-font,12px);color:var(--lbd-snowball);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.sx.sx:where(.ops) .vh-col>.vh-body{flex:1 1 0;min-height:0;max-height:none;contain:size;display:flex;flex-direction:column}
 .sx.sx:where(.ops) .sup-logo{display:flex;align-items:center;justify-content:center;height:26px}
+
+/* RECYCLED WATER pane: the six overview tiles in two rows of three with the label wrapping, and the R1 R2 R3 boxes on each property row (filled when the inspection is done, filled with dark text when booked). */
+.sx.sx:where(.ops) .rw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sx.sx:where(.ops) .rw-tiles .vh-tile{aspect-ratio:auto;min-height:84px;padding:8px 4px;gap:2px}
+.sx.sx:where(.ops) .rw-tiles .vh-tile .sx-icon{width:20px;height:20px}
+.sx.sx:where(.ops) .rw-n{font-size:var(--lbd-text-base);color:var(--accent)}
+.sx.sx:where(.ops) .rw-label{white-space:normal;text-align:center;line-height:1.15;overflow:visible}
+.sx.sx:where(.ops) .rw-stages{display:flex;gap:4px;flex:none}
+.sx.sx:where(.ops) .rw-stage{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-small);border:1px solid var(--lbd-grey-l1);flex:none}
+.sx.sx:where(.ops) .rw-stage.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
+.sx.sx:where(.ops) .rw-stage.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}

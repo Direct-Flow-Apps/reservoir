@@ -758,9 +758,14 @@
   ]
  },
  "business": {
-  "hash": "20cad03d999007f038faaf2931ab893fd6ba8d5b242a7787a0c5ce5d5ec625fd",
-  "file": "Business-2026.12.21-v2.js",
+  "hash": "610dd8469057de2b6f15ac932c1766961c943c3543104e603ef762a413e5789e",
+  "file": "Business-2026.12.22-v1.js",
   "history": [
+   {
+    "v": "2026.12.22 v1",
+    "at": "2026-12-22T20:21",
+    "line": "Support cleanup, Recycled Water moved to Operations, Hours and Trade Break moved to Business"
+   },
    {
     "v": "2026.12.21 v2",
     "at": "2026-12-21T14:24",
@@ -779,9 +784,19 @@
   ]
  },
  "operations": {
-  "hash": "3802b0a85aa6999f223d4e991d793917c79f49c88f7d659609d543332e5231c2",
-  "file": "Operations-2026.12.22-v10.js",
+  "hash": "529c7da264f16deb68670d0b9d3fcbb354ba668026d0269689088963ec2bf9a7",
+  "file": "Operations-2026.12.22-v12.js",
   "history": [
+   {
+    "v": "2026.12.22 v12",
+    "at": "2026-12-22T20:22",
+    "line": "core unchanged, stays v14"
+   },
+   {
+    "v": "2026.12.22 v11",
+    "at": "2026-12-22T20:21",
+    "line": "Support cleanup, Recycled Water moved to Operations, Hours and Trade Break moved to Business"
+   },
    {
     "v": "2026.12.22 v10",
     "at": "2026-12-22T19:59",
