@@ -678,6 +678,10 @@ button.lbd-row{cursor:pointer}
 .sx :is(.lbd-row.done,.lbd-item.muted) :is(.lbd-row-text>*,.lbd-row-value,.lbd-row-note){color:var(--muted)}
 .sx .lbd-row-heads{display:flex;gap:10px;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
 .sx .lbd-row-col{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;justify-content:space-between}
+/* COMPACT ROW. Same look as the global row, but the rows share the height of the card equally, so every row in the card fits whatever the count. If the text itself can no longer fit, the card's scroll area takes over. Used by Finance (Receivables, Bills To Pay) and anywhere else a card holds a short list of label and value rows. */
+.sx .compact-rows{flex:1;display:flex;flex-direction:column;min-height:0}
+.sx .compact-row{flex:1 1 0;display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:calc(var(--lbd-row-main-font) * 1.25);padding:0;text-align:left;font-size:var(--lbd-row-main-font);color:var(--ink);background:none;border:0}
+.sx .compact-rows>.compact-row:not(:first-child){border-top:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-col.wide{flex-grow:2}
 .sx .lbd-row-col.narrow{flex-grow:.7}
 .sx .lbd-row-col>span{font-size:var(--lbd-row-main-font);color:var(--muted)}
@@ -926,7 +930,7 @@ button.lbd-row{cursor:pointer}
 /* ONE CARD: every card on a dashboard screen (the header bar and the popups are not cards) is built the same way and nothing else. A card is a column. The main header or subheader at the top never moves, nothing else in the card ever shrinks, and the one list under the header scrolls inside the card padding, so the locked 15 bottom gap always shows. A lone subheader is a header, so it is locked too; two or more subheaders sit inside the list and scroll with it. */
 .sx:where(.dt,.cul,.fin,.biz,.ops) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources){display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx:where(.dt,.cul,.fin,.biz,.ops) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>*{flex:none}
-.sx:where(.dt,.cul,.fin,.biz,.ops) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>:where(.xelist,.xtasklist,.card-rows,.task-content,.quick-grid,.dfp-accounts-grid,.finance-compact-rows,.lbd-rows,.xempty,.xexpbody,.xprofbody,.xcal-grid){flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sx:where(.dt,.cul,.fin,.biz,.ops) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>:where(.xelist,.xtasklist,.card-rows,.task-content,.quick-grid,.dfp-accounts-grid,.compact-rows,.lbd-rows,.xempty,.xexpbody,.xprofbody,.xcal-grid){flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ==========================================================================
    DFP CALENDAR (Workplace Culture, the body card on the right of the dashboard)
