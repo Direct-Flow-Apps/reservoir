@@ -751,5 +751,12 @@
    "at": "2026-12-20T23:25",
    "line": "Business dashboard for the Little Black Dress menu, DFP OG Light Blue accent"
   }
+ ],
+ "operations": [
+  {
+   "v": "2026.12.22 v1",
+   "at": "2026-12-22T11:42",
+   "line": "Operations dashboard for the Little Black Dress menu, DFP Orange accent"
+  }
  ]
 }

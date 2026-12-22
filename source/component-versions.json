@@ -767,5 +767,16 @@
     "line": "Business dashboard for the Little Black Dress menu, DFP OG Light Blue accent"
    }
   ]
+ },
+ "operations": {
+  "hash": "bda6576bc11ded4bc83b43ea118716d2a25711e9bbe845d865ba785f3f74da32",
+  "file": "Operations-2026.12.22-v1.js",
+  "history": [
+   {
+    "v": "2026.12.22 v1",
+    "at": "2026-12-22T11:42",
+    "line": "Operations dashboard for the Little Black Dress menu, DFP Orange accent"
+   }
+  ]
  }
 }

@@ -1,0 +1,5 @@
+/* ##################################################################################################
+   # SECTION: OPERATIONS (only operations.jsx reads this, loaded inside Operations-date-vN.js)         #
+   # Styles for Operations functions only. Anything shared by more than one dashboard lives once in     #
+   # little-black-dress.css, never here.                                                                #
+   ################################################################################################## */

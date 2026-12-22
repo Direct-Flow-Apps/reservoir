@@ -67,7 +67,7 @@ const plugin = { name: "sinajee", setup(b) {
 
 // Separately loaded component files. Each is built on its own from its one jsx file, reads the core and React from the page (window.__rsvHost) and registers itself in RSV. The core loads it when its menu item is first opened, by reading the manifest (components.json, never cached) that names the current file.
 // Live: Finance-YYYY.MM.DD-vN.js. The version goes up only when that component's built code changed since the last live build, and the manifest line changes only then. Preview and test: Finance-Test.js and components-test.json, no version numbers.
-const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }, { key: "culture", file: "workplace-culture.jsx", label: "Workplace Culture", name: "WorkplaceCulture" }, { key: "template", file: "dashboard-template.jsx", label: "Dashboard Template", name: "DashboardTemplate" }, { key: "business", file: "business.jsx", label: "Business", name: "Business" }];
+const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }, { key: "culture", file: "workplace-culture.jsx", label: "Workplace Culture", name: "WorkplaceCulture" }, { key: "template", file: "dashboard-template.jsx", label: "Dashboard Template", name: "DashboardTemplate" }, { key: "business", file: "business.jsx", label: "Business", name: "Business" }, { key: "operations", file: "operations.jsx", label: "Operations", name: "Operations" }];
 const hostShim = { name: "host-shim", setup(b) {
   b.onResolve({ filter: /^react$/ }, () => ({ path: "react", namespace: "host" }));
   b.onResolve({ filter: /sinajee-Core\.jsx$/ }, () => ({ path: "core", namespace: "host" }));
