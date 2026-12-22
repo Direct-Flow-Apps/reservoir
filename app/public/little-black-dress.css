@@ -1044,3 +1044,16 @@ button.lbd-row{cursor:pointer}
 .sx.sx .abtn{margin-top:15px}
 .sx.sx :is(.lbd-row,.lbd-row-tools) .abtn{margin-top:0}
 .sx.sx .xrbtns .abtn.delete{margin-right:auto}
+
+/* A vehicle registration number is shown with its characters spaced out wherever it appears. */
+.sx .lbd-rego{letter-spacing:1.5px}
+
+/* HOLIDAY LOCKOUT: the coming soon screen everyone but Tayler sees while Reservoir is being rebuilt. */
+.sx.lbd-hold{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:radial-gradient(120% 90% at 50% 0%,var(--lbd-grey-d4),var(--lbd-grey-d1))}
+.sx .lbd-hold-col{width:min(560px,100%);display:flex;flex-direction:column;gap:15px}
+.sx .lbd-hold .dashboard-header-bar{height:auto;min-height:110px}
+.sx .lbd-hold-brand{display:flex;align-items:center;gap:14px}
+.sx .lbd-hold-logo{width:44px;height:44px;flex:none;display:block}
+.sx .lbd-hold-msg{padding:22px 24px}
+.sx .lbd-hold-msg p{margin:0;font-size:var(--lbd-text-large);line-height:1.5}
+.sx .lbd-hold-msg p+p{margin-top:10px}

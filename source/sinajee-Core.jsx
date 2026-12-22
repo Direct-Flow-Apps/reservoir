@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v8
+// sinajee-Core-2026.12.22-v9
+// log sinajee-Core-2026.12.22-v9: Reservoir logo from the original file, holiday coming soon screen
 // log sinajee-Core-2026.12.22-v8: Hub icon replaces the home icon in the menu bar
 // log sinajee-Core-2026.12.22-v7: Vehicles tile in Operations (Operations v4)
 // log sinajee-Core-2026.12.22-v6: Trade Break dates tile, Operations Quick Links, task copy and unassign
@@ -11610,6 +11611,19 @@ function applyAccess(tier, name) {
   EDIT_ACCESS = ACCESS.canEdit ? [SIGNED_IN_AS] : [];
 }
 
+// Holiday lockout: while this is true, everyone except Tayler sees the coming soon screen after signing in. Set it to false (and delete this block and ComingSoon) when the new Reservoir goes live.
+var HOLIDAY_LOCKOUT = true;
+
+function ComingSoon() {
+  return jsx("div", { className: "sx lbd-hold", children: jsxs("div", { className: "lbd-hold-col", children: [
+    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Hub"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
+    jsxs("section", { className: "surface lbd-blank-card lbd-hold-msg", children: [
+      jsx("p", { children: "The brand new Reservoir is coming 05.01.2027." }),
+      jsx("p", { children: "In the meantime, if you need anything from Reservoir, please reach out to Tayler via Teams." })
+    ] })
+  ] }) });
+}
+
 function AccessMessage({ title, text, onSignOut }) {
   return jsxs("div", { style: { minHeight: "100vh", boxSizing: "border-box", backgroundColor: C.dark, padding: "calc(56px + env(safe-area-inset-top, 0px)) 28px 36px", display: "flex", flexDirection: "column", gap: 16, fontFamily: FONT }, children: [
     jsx(LogoMark, { size: 112 }),
@@ -12026,6 +12040,7 @@ function ReservoirApp() {
   if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
   if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
   if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
+  if (HOLIDAY_LOCKOUT && auth.status === "in" && String(auth.name || "").split(" ")[0] !== "Tayler") return jsx(ComingSoon, {});
   const viewing = auth.status === "in" && auth.tier === "T1" && viewAs ? viewAs : null;
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;
