@@ -848,7 +848,7 @@ button.lbd-row{cursor:pointer}
 .sx .finance-overview-label svg{width:var(--lbd-marker-size);height:var(--lbd-marker-size);flex:none}
 .sx .finance-overview-value{font-size:var(--lbd-dollar-font);margin-left:auto}
 .sx .finance-overview-label svg.marker-line{width:3px;height:var(--lbd-marker-line-height)}
-.sx .finance-overview-label .supplier-percent{color:var(--lbd-bluebird);display:inline-block;min-width:3ch}
+.sx .finance-overview-label .supplier-percent{color:var(--lbd-bumblebee);display:inline-block;min-width:3ch}
 .sx .marker-muted-gray{color:var(--lbd-muted-gray)}
 .sx .marker-chartreuse{color:var(--lbd-chartreuse)}
 .sx .marker-dfp-orange{color:var(--lbd-dfp-orange)}

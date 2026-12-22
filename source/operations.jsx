@@ -2,7 +2,7 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from little-black-dress.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useEffect, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, fmtDMY, parseISO, mapsHref, todayISO, profileApi, lbdSubhead, lbdField, lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, fmtDMY, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdField, lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
@@ -14,12 +14,11 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 
 const SX_RES = [["Links", "book", true], ["Support", "help"]];
-// The first two Quick Links open the VBA 360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
-const SX_QUICK = [["VBA 360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA 360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
+// The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
+const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
 const TILES = [["Dashboard", I_Dash, "home"], ["New Projects", iconLibrary("FolderPlus")], ["BPC Certificates", iconLibrary("ClipboardCheck")], ["Recycled Water", iconLibrary("Droplets"), "recycled"], ["Book Water Meter", iconLibrary("Meter")], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
-const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 // SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
 const SUP_LIST = [
   { id: "samios", title: "Samios Plumbing Supplies", short: "Samios", Logo: SamiosLogo, branches: [
@@ -203,6 +202,28 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const [supOn, setSupOn] = useState(false);
   const [rwOn, setRwOn] = useState(false);
   const [calOn, setCalOn] = useState(false);
+  const [st, setSt] = useState(null);
+  useEffect(() => { let live = true; profileApi("/api/operations/aroflo-statuses").then((r) => { if (live) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live) setSt(false); }); return () => { live = false; }; }, []);
+
+  // Team availability: who is in today. Leave comes from the same office leave list the DFP Calendar reads, trade school from the calendar's trade school list. Public holidays and weekends count as in, the same as the calendar.
+  const [av, setAv] = useState(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([loadHolidays().catch(() => {}), profileApi("/api/leave/office"), profileApi("/api/trade-school").catch(() => ({ entries: [] })), profileApi("/api/push/trade-break").catch(() => ({}))]).then(([, lv, ts, tb]) => {
+      if (!live) return;
+      const today = todayISO(), wk = parseISO(today).getDay(), off = wk === 0 || wk === 6 || publicHolidayName(today);
+      const fn = (n) => String(n || "").trim().split(/\s+/)[0].toLowerCase();
+      const away = {};
+      if (!off) {
+        RSV.leaveOfficeRequests(lv).filter((x) => x.kind === "leave" && x.status === "approved" && x.from && x.to && x.from <= today && today <= x.to).forEach((x) => { away[fn(x.byName || x.by)] = { type: (x.leaveType || x.type) === "annual" ? "annual" : (x.leaveType || x.type) === "trade_school" ? "trade" : "personal", label: (x.leaveType || x.type) === "annual" ? "Annual Leave" : (x.leaveType || x.type) === "trade_school" ? "Trade School" : "Personal Leave", to: x.to }; });
+        ((ts && ts.entries) || []).filter((t) => t.from <= today && today <= t.to).forEach((t) => { away[fn(t.name)] = { type: "trade", label: "Trade School", to: t.to }; });
+      }
+      // Trade break on: everybody is on it except Tayler.
+      if (tb && tb.from && tb.to && tb.from <= today && today <= tb.to) ["tyler", "chad", "mark", "hamish", "mitch", "andrey", "andrew"].forEach((k) => { away[k] = { type: "break", label: "Trade Break", to: tb.to }; });
+      setAv(away);
+    }).catch(() => { if (live) setAv(false); });
+    return () => { live = false; };
+  }, []);
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.ops });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.ops });
@@ -212,13 +233,25 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setRwOn(false); setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setRwOn(false); setSupOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
   ] });
-  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Key Dates", children: jsxs("div", { className: "card-heading", children: [heading("Key Dates", sxIcon("calendar")), jsxs("button", { type: "button", className: "lbd-rhead-link", children: ["View Calendar ", sxIcon("arrow")] })] }) });
-  const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Dates", children: jsx("div", { className: "lbd-rows", children: SX_DATES.map(([d, m, l, t]) => jsxs("button", { type: "button", className: "lbd-row", children: [jsxs("span", { className: "date-tile", children: [jsx("strong", { children: d }), jsx("small", { children: m })] }), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: l }), jsx("small", { children: t })] }), sxIcon("arrow")] }, l)) }) });
-  const help = jsxs("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Need Help?", children: [
-    jsx("div", { className: "card-heading", children: heading("Need Help?", sxIcon("help")) }),
-    jsx("p", { children: "Find answers, submit a request or contact support." }),
-    jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
-  ] });
+  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
+  const ST_TILES = [["returnClient", "Return Trip", "Client"], ["returnDfp", "Return Trip", "DFP"], ["waitingClient", "Waiting for", "Client"], ["waitingDfp", "Waiting for", "DFP"], ["reschedule", "Reschedule", "Required"]];
+  const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card vh-body st-card", "aria-label": "AroFlo Statuses", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+    lbdSubhead(iconLibrary("ClipboardCheck"), "AroFlo Statuses"),
+    jsx("div", { className: "vh-tiles st-tiles", children: ST_TILES.map(([k, l1, l2]) => jsxs("button", { type: "button", className: "vh-tile", "aria-label": `${l1} ${l2}, ${st === null ? "loading" : st === false ? "not available" : st[k]}`, children: [
+      jsx("span", { className: "rw-n", children: st === null ? "..." : st === false ? "n/a" : st[k] }),
+      jsxs("span", { className: "vh-tile-sub rw-label", children: [l1, jsx("br"), l2] })
+    ] }, k)) })
+  ] }) }) });
+  const todayISOOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const TA_LEFT = ["Andrew", "Tayler", "Mitch", "Andrey"], TA_RIGHT = ["Hamish", "Tyler", "Mark", "Chad"];
+  const taRow = (n) => { const a = av ? av[n.toLowerCase()] : null; return jsxs("div", { className: "compact-row", children: [
+    jsxs("span", { className: "finance-overview-label ta-label", children: [jsx(iconLibrary("LineMarker"), { className: "marker-line ta-" + (a ? a.type : av ? "in" : "wait") }), n] }),
+    jsx("span", { className: "ta-status", children: av === null ? "..." : av === false ? "n/a" : a ? a.label : "In" })
+  ] }, n); };
+  const teamCard = jsx("section", { className: "rc-body surface lbd-blank-card vh-body ta-card", "aria-label": "Team Availability", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+    lbdSubhead(iconLibrary("Users"), "Team Availability"),
+    jsxs("div", { className: "ta-cols", children: [jsx("div", { className: "compact-rows", children: TA_LEFT.map(taRow) }), jsx("div", { className: "compact-rows", children: TA_RIGHT.map(taRow) })] })
+  ] }) }) });
   const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
     jsx("div", { className: "card-rows", children: SX_RES.map(([l, g, own]) => jsxs("button", { type: "button", className: "quick-row", children: [own ? sxIcon(g) : null, jsx("strong", { children: l }), sxIcon("external")] }, l)) })
@@ -230,7 +263,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       resources,
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : rwOn ? jsx(RecycledPane, {}) : supOn ? jsx(SuppliersPane, {}) : [rightHead, rightBody, help] })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : rwOn ? jsx(RecycledPane, {}) : supOn ? jsx(SuppliersPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }), teamCard] })
     ] }) })] })
   ] });
 }

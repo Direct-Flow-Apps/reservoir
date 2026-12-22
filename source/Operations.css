@@ -21,3 +21,24 @@
 .sx.sx:where(.ops) .rw-stage{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-small);border:1px solid var(--lbd-grey-l1);flex:none}
 .sx.sx:where(.ops) .rw-stage.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
 .sx.sx:where(.ops) .rw-stage.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+
+/* DASHBOARD: the four AroFlo status tiles in the right column body card. */
+.sx.sx:where(.ops) .st-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sx.sx:where(.ops) .st-tiles .vh-tile{padding:4px 2px;gap:2px}
+
+/* DASHBOARD: Team Availability card, in the third card slot of the right column (where Need Help was). Two columns of four compact rows: the colour bar in the DFP Calendar event colour, an eight pixel gap, the name, and the status in the normal row font on the right. */
+.sx.sx:where(.ops) .ta-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.sx.sx:where(.ops) .ta-label{gap:8px}
+.sx.sx:where(.ops) .ta-label svg{color:var(--lbd-muted-gray)}
+.sx.sx:where(.ops) .ta-label svg.ta-in{color:var(--accent)}
+.sx.sx:where(.ops) .ta-label svg.ta-annual{color:var(--lbd-ev-annual)}
+.sx.sx:where(.ops) .ta-label svg.ta-personal{color:var(--lbd-ev-personal)}
+.sx.sx:where(.ops) .ta-label svg.ta-trade{color:var(--lbd-ev-trade)}
+.sx.sx:where(.ops) .ta-label svg.ta-break{color:var(--lbd-ev-holiday)}
+.sx.sx:where(.ops) .ta-status{margin-left:auto;font-size:var(--lbd-text-tiny);color:var(--ink);white-space:nowrap}
+/* DASHBOARD: the AroFlo Statuses and Team Availability cards share the body slot of the right column, one above the other, 15px apart. AroFlo is as tall as its tiles, Team Availability takes the rest. */
+.sx.sx:where(.ops) .ops-stack{display:flex;flex-direction:column;gap:15px;min-width:0;min-height:0}
+.sx.sx:where(.ops) .ops-stack>.st-card{flex:none;height:auto;min-height:0;contain:none}
+.sx.sx:where(.ops) .ops-stack>.st-card .vh-scroll{overflow:visible;flex:none;height:auto}
+.sx.sx:where(.ops) .ta-card .compact-row{min-height:28px;flex:none}
+.sx.sx:where(.ops) .ta-card .vh-scroll{overflow:visible}
