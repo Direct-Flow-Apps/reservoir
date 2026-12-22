@@ -769,9 +769,14 @@
   ]
  },
  "operations": {
-  "hash": "3762cec89cc1ef27b77b988887b65625eb0f9d60ca3201cb5770c0bf82da82b3",
-  "file": "Operations-2026.12.22-v3.js",
+  "hash": "d7e7f17a028a0c456a3e36096c0a5bd4d6548272975f79f5c2d9a3a9a9f6bf25",
+  "file": "Operations-2026.12.22-v4.js",
   "history": [
+   {
+    "v": "2026.12.22 v4",
+    "at": "2026-12-22T17:09",
+    "line": "Vehicles tile in Operations (Operations v4)"
+   },
    {
     "v": "2026.12.22 v3",
     "at": "2026-12-22T12:47",

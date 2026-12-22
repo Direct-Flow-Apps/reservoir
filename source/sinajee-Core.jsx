@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v6
+// sinajee-Core-2026.12.22-v7
+// log sinajee-Core-2026.12.22-v7: Vehicles tile in Operations (Operations v4)
 // log sinajee-Core-2026.12.22-v6: Trade Break dates tile, Operations Quick Links, task copy and unassign
 // log sinajee-Core-2026.12.22-v5: Operations dashboard for the Little Black Dress menu, DFP Orange accent
 // log sinajee-Core-2026.12.22-v4: Timesheet: public holidays on Saturday and Sunday are not filled in, holiday days drop No time yet
@@ -10720,7 +10721,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === CID.biz && ACCESS.business) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "business", exportName: "BusinessDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.ops && ACCESS.senior) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS) } }) });
   } else if (screen === CID.dt && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "template", exportName: "DashboardTemplate", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "teambank" && ACCESS.developer) {

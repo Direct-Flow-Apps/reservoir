@@ -1,4 +1,5 @@
-// sinajee-Operations-2026.12.20-v1
+// sinajee-Operations-2026.12.22-v1
+// log sinajee-Operations-2026.12.22-v1: Vehicles tile in Operations (Operations v4)
 // log sinajee-Operations-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Operations-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Operations-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
@@ -1653,4 +1654,4 @@ function OperationsHome({ onPick, onBack, attention, business, tileIds, ppeWaiti
   ] }) });
 }
 
-Object.assign(RSV, { MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome });
+Object.assign(RSV, { serviceEntries, entryDocs, isServiceDoc, serviceFileName, extraFileName, asPdfName, toPdf, fleetHay, repairFileName, SVC_DOC_LABEL, REPAIR_DOC_LABEL, VICROADS_REGO_CHECK, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome });

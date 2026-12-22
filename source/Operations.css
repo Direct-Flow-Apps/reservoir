@@ -62,3 +62,25 @@
 .sx.sx:where(.ops) .qa-fig3 .qa-fig,.sx.sx:where(.ops) .qa-fig5 .qa-fig{padding:6px 10px}
 .sx.sx:where(.ops) .qa-fig3 .qa-fig-n,.sx.sx:where(.ops) .qa-fig5 .qa-fig-n{font-size:22px;line-height:1.05}
 .sx.sx:where(.ops) .qa-right>.lbd-blank-card:last-child{flex:1 1 auto}
+.sx.sx:where(.ops) .xh3 .ibtn{margin-left:auto;margin-block:-4px}
+.sx.sx:where(.ops) .vh-form{display:grid;gap:10px;margin-top:var(--lbd-row-pad)}
+.sx.sx:where(.ops) .vh-form .xtiles,.sx.sx:where(.ops) .lbd-blank-card>.xtiles{margin-top:6px}
+.sx.sx:where(.ops) .vh-scroll{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:15px}
+.sx.sx:where(.ops) .vh-scroll>*{flex:0 0 auto}
+.sx.sx:where(.ops) .vh-val{max-width:55%;text-align:right;overflow-wrap:anywhere}
+.sx.sx:where(.ops) .vh-list .xin{margin-top:var(--lbd-row-pad)}
+.sx.sx:where(.ops) .vh-list .lbd-rows{margin-top:var(--lbd-row-pad);overflow-y:auto;min-height:0}
+.sx.sx:where(.ops) .vh-entry{border-bottom:1px solid var(--lbd-row-divider)}
+.sx.sx:where(.ops) .vh-entry>.lbd-row{border-bottom:0}
+.sx.sx:where(.ops) .vh-entry-main{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.sx.sx:where(.ops) .vh-sub{padding-left:12px}
+.sx.sx:where(.ops) .vh-sub>.lbd-row:last-child{border-bottom:0}
+.sx.sx:where(.ops) .vh-drop{border:1px dashed var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:8px 10px}
+.sx.sx:where(.ops) .vh-drop.over{border-color:var(--accent)}
+.sx.sx:where(.ops) .vh-drop.bad{border-color:var(--lbd-critical-red)}
+.sx.sx:where(.ops) .vh-drop-top{display:flex;align-items:center;gap:8px}
+.sx.sx:where(.ops) .vh-drop-top .lbd-row-text{flex:1 1 auto;min-width:0}
+.sx.sx:where(.ops) .vh-acts{display:flex;gap:6px}
+.sx.sx:where(.ops) .vh-hint{font-size:var(--lbd-text-small);color:var(--lbd-snowball)}
+.sx.sx:where(.ops) .vh-msg{display:block;margin-top:var(--lbd-row-pad);font-size:var(--lbd-text-small)}
+.sx.sx:where(.ops) .vh-opts{border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:0 10px}
