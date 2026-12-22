@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.21-w4";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w1";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7567,16 +7567,22 @@ async function arofloRoutes(request, env, user, url) {
       const uid = await arofloFindUser(env, user, log);
       if (!uid) { log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
       // 7:30am to 4pm local time.
-      const start = `${day}T07:30:00`, end = `${day}T16:00:00`;
+      const lastDay = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to || "")) && String(body.to) >= day ? String(body.to) : day;
+      const start = `${day}T07:30:00`, end = `${lastDay}T16:00:00`;
       const made = await call("POST", "/schedules", { eventType: "ADHOC", title: "Annual Leave", description: "Annual Leave", resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
       log.push(`POST /schedules (ADHOC, ${start} to ${end} local) answered ${made.status}: ${made.text.slice(0, 260)}`);
       const madeId = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
       if (made.status < 200 || made.status >= 300 || !madeId) return reply(env, 200, { ok: false, log, worker: WORKER_BUILD });
-      const back = await call("GET", `/schedules?scheduleZone=USER&zoneId=${encodeURIComponent(uid)}&currentDate=${day}`);
-      const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
-      const found = items.find((x) => x && String(x.id) === madeId);
-      log.push(`GET /schedules for ${day} answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the calendar, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
-      return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
+      let landed = 0;
+      for (let d = new Date(day + "T00:00:00Z"); d.toISOString().slice(0, 10) <= lastDay; d.setUTCDate(d.getUTCDate() + 1)) {
+        const dayStr = d.toISOString().slice(0, 10);
+        const back = await call("GET", `/schedules?scheduleZone=USER&zoneId=${encodeURIComponent(uid)}&currentDate=${dayStr}`);
+        const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
+        const found = items.find((x) => x && String(x.id) === madeId);
+        if (found) landed++;
+        log.push(`GET /schedules for ${dayStr} answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the calendar, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
+      }
+      return reply(env, 200, { ok: landed > 0, log, worker: WORKER_BUILD });
     }
     // Task entry test. Finds a task by its job number, then puts a schedule entry for the signed in director on it and reads the task's schedule back to prove it landed. Directors only, and only when the button is pressed.
     if (url.pathname === "/api/aroflo/task-entry-test") {

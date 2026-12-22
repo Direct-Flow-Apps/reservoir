@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v2
+// sinajee-Core-2026.12.22-v3
+// log sinajee-Core-2026.12.22-v3: Leave Test sends a date range to AroFlo
 // log sinajee-Core-2026.12.22-v2: Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed
 // log sinajee-Core-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
 // log sinajee-Core-2026.12.21-v27: One card everywhere: one global rule for card, header lock and scroll
@@ -2504,9 +2505,9 @@ export var arofloApi = {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, log: ["Not available in preview."] });
     return profileApi("/api/aroflo/status-test", { method: "POST", body: JSON.stringify({ id, act, status, sub }) });
   },
-  overheadTest(date) {
+  overheadTest(date, to) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."] });
-    return profileApi("/api/aroflo/overhead-test", { method: "POST", body: JSON.stringify({ date }) });
+    return profileApi("/api/aroflo/overhead-test", { method: "POST", body: JSON.stringify({ date, to }) });
   },
   taskEntryTest(number, date, from, to) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."] });
@@ -6685,7 +6686,7 @@ function AroFloTestCard() {
     setBusy(true);
     setNote("");
     try {
-      const r = await arofloApi.overheadTest("2026-12-09");
+      const r = await arofloApi.overheadTest("2027-01-22", "2027-01-28");
       if (r.error) throw new Error(r.error);
       setNote([...(r.log || []), r.ok ? "Done. AroFlo accepted it." : "AroFlo did not accept it."].join("\n"));
     } catch (e) {
