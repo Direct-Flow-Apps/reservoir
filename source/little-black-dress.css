@@ -949,7 +949,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-nav:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
 .sx.sx .xcal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:none;font-size:var(--lbd-text-small);color:var(--muted);text-align:center}
 .sx.sx .xcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:1 1 0;min-height:0}
-.sx.sx .xcal-day{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px;border:1px solid var(--lbd-row-divider);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-small);color:inherit;text-align:left;cursor:pointer}
+.sx.sx .xcal-day{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px;border:1px solid var(--lbd-muted-gray);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-small);color:inherit;text-align:left;cursor:pointer}
 .sx.sx .xcal-day.off{border-color:transparent;cursor:default}
 .sx.sx .xcal-day.wk{color:var(--muted)}
 .sx.sx .xcal-day.today{border-color:var(--accent)}
