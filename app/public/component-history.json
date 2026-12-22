@@ -779,6 +779,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v1",
+   "at": "2026-12-23T09:07",
+   "line": "core unchanged, stays Reservoir-2026.12.22-v17"
+  },
+  {
    "v": "2026.12.22 v14",
    "at": "2026-12-22T20:51",
    "line": "Support dashboard removed, Recycled Water routes renamed to operations"
