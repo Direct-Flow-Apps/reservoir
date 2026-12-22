@@ -225,7 +225,7 @@ function QualityPane() {
 const vhIco = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
 const vhH = (I, t, extra) => jsxs("h3", { className: "xh3", children: [vhIco(I), t, extra || null] });
 const vhFld = (label, child) => jsxs("label", { className: "input-field-label", children: [label, child] });
-const vhIn = (d, set, key, label, o = {}) => vhFld(label, jsx("input", { className: "xin", "aria-label": label, value: d[key] || "", inputMode: o.digits ? "numeric" : void 0, onChange: (e) => set({ [key]: o.digits ? e.target.value.replace(/\D/g, "") : e.target.value }) }));
+const vhIn = (d, set, key, label, o = {}) => vhFld(label, jsx("input", { className: "xin" + (key === "rego" ? " lbd-rego" : ""), "aria-label": label, value: d[key] || "", inputMode: o.digits ? "numeric" : void 0, onChange: (e) => set({ [key]: o.digits ? e.target.value.replace(/\D/g, "") : e.target.value }) }));
 const vhDateIn = (label, value, onChange, bad) => vhFld(label, jsxs("div", { className: "xdate", children: [
   jsx("input", { className: "xin", style: bad ? { borderColor: "var(--lbd-critical-red)" } : void 0, "aria-label": label, type: "date", value: value || "", onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => onChange(e.target.value) }),
   jsx("span", { className: "xdtxt" + (value ? "" : " ph"), children: value ? fmtDMY(parseISO(value)) : "Select Date" }),
@@ -235,7 +235,7 @@ const vhHead = (title, onBack, extra) => jsx("section", { className: "surface lb
 const vhBtn = (I, label, onClick, cls) => jsx("button", { type: "button", className: "ibtn" + (cls ? " " + cls : ""), "aria-label": label, title: label, onClick, children: jsx(iconLibrary(I), { strokeWidth: 1.2, absoluteStrokeWidth: true }) });
 const vhRow = (label, value, o = {}) => jsxs(o.onClick ? "button" : "div", { type: o.onClick ? "button" : void 0, className: "lbd-row", onClick: o.onClick, "aria-label": o.onClick ? `${label}${o.aria ? ", " + o.aria : ""}` : void 0, children: [
   jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: label }), o.sub ? jsx("span", { className: o.subLate ? "late" : "", children: o.sub }) : null] }),
-  jsx("span", { className: "lbd-row-value vh-val", children: value || (o.blank ? "" : NOT_RECORDED) }),
+  jsx("span", { className: "lbd-row-value vh-val" + (o.rego ? " lbd-rego" : ""), children: value || (o.blank ? "" : NOT_RECORDED) }),
   o.icon ? jsx(o.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null
 ] }, label);
 const vhDlg = (title, icon, body, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [
@@ -492,11 +492,10 @@ function VehicleRepairs({ item, reloadKey, onAdd }) {
   ] });
 }
 
-function VehicleDetail({ item, staff, canEdit, onChange, onBack }) {
+function VehicleDetail({ item, staff, canEdit, onChange, sub, setSub, onBack }) {
   const f = item;
   const isVehicle = f.group === "Vehicles";
   const [ed, setEd] = useState(null);
-  const [sub, setSub] = useState(null);
   const [repairKey, setRepairKey] = useState(0);
   const [done, setDone] = useState("");
   const [copied, setCopied] = useState("");
@@ -506,13 +505,13 @@ function VehicleDetail({ item, staff, canEdit, onChange, onBack }) {
   if (sub === "service") return jsx(VehicleService, { item: f, canEdit, onChange, onBack: () => setSub(null) });
   if (sub === "repair") return jsx(VehicleRepairForm, { item: f, onBack: () => setSub(null), onSaved: (m) => { setSub(null); setRepairKey((k) => k + 1); setDone(m); } });
   const copy = (key, text) => { try { navigator.clipboard && navigator.clipboard.writeText(String(text)); } catch (_) {} setCopied(key); setTimeout(() => setCopied((c) => c === key ? "" : c), 1500); };
-  const cp = (key, label, value) => vhRow(label, copied === key ? "Copied" : value, value ? { onClick: () => copy(key, value), aria: "Copy" } : {});
+  const cp = (key, label, value, rego) => vhRow(label, copied === key ? "Copied" : value, { rego: rego && copied !== key, ...(value ? { onClick: () => copy(key, value), aria: "Copy" } : {}) });
   const save = () => { const { _id, ...d } = ed; onChange({ ...f, ...d }); setEd(null); };
   const editBtn = (id, label) => canEdit && !ed ? vhBtn("Pencil", `Edit ${label}`, () => setEd({ _id: id, ...Object.fromEntries(VH_FIELDS[id].map(([k]) => [k, f[k] || ""])), ...(id === "details" && isVehicle ? { driver: driverName } : {}) })) : null;
   const tiles = jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setEd(null), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", onClick: save, children: "Save" })] });
   const setD = (p) => setEd((d) => ({ ...d, ...p }));
   const fieldsFor = (id) => VH_FIELDS[id].filter((x) => x[2] !== "veh" || isVehicle).map(([k, l, t]) => t === "date" ? vhDateIn(l, ed[k], (v) => setD({ [k]: v })) : vhIn(ed, setD, k, l));
-  const card = (id, I, title, view) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+  const card = (id, I, title, view) => jsxs("div", { className: "vh-sec", "aria-label": title, children: [
     vhH(I, title, editBtn(id, title)),
     ed && ed._id === id ? jsxs("div", { className: "vh-form", children: [
       id === "details" && isVehicle ? vhFld("Assigned Driver", jsxs("select", { className: "xin", "aria-label": "Assigned driver", value: ed.driver || DRIVER_NONE, onChange: (e) => setD({ driver: e.target.value === DRIVER_NONE ? "" : e.target.value }), children: [
@@ -523,8 +522,7 @@ function VehicleDetail({ item, staff, canEdit, onChange, onBack }) {
     ] }) : jsx("div", { className: "lbd-rows", children: view })
   ] });
   const expiryNote = f.expiry ? (parseISO(f.expiry) < new Date() ? "This date has passed" : expiryTag(f.expiry)) : "";
-  return jsxs("div", { className: "dates xf xovw xovt", children: [
-    vhHead(fleetLabel(f), onBack),
+  return jsxs("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": fleetLabel(f), children: [
     jsxs("div", { className: "vh-scroll", children: [
       card("details", iconLibrary("Car"), "Details", [
         isVehicle ? vhRow("Assigned Driver", preferredFull(driverName)) : null,
@@ -533,7 +531,7 @@ function VehicleDetail({ item, staff, canEdit, onChange, onBack }) {
         garaged ? vhRow("Garaged Address", garaged, { onClick: () => window.open(mapsHref(garaged), "_blank", "noopener"), icon: iconLibrary("MapPin"), aria: "Open in maps" }) : vhRow("Garaged Address", "")
       ].filter(Boolean)),
       card("reg", iconLibrary("FileSignature"), "Registration Details", [
-        cp("rego", "Rego", f.rego),
+        cp("rego", "Rego", f.rego, true),
         vhRow("Expiry", f.expiry ? fmtDMY(parseISO(f.expiry)) : "", { sub: expiryNote, subLate: expiryNote === "This date has passed" }),
         cp("serial", "Rego Serial Number", f.serial),
         f.rego ? vhRow("Registration Check", "VicRoads", { onClick: () => { copy("rego", String(f.rego || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()); window.open(RSV.VICROADS_REGO_CHECK, "_blank", "noopener"); }, icon: iconLibrary("external"), aria: "Open VicRoads Registration Check" }) : vhRow("Registration Check", ""),
@@ -554,23 +552,24 @@ function VehicleDetail({ item, staff, canEdit, onChange, onBack }) {
 
 function VehiclesPane({ fleet, setFleet, staff, canEdit }) {
   const [sel, setSel] = useState(null);
-  const [query, setQuery] = useState("");
-  const list = (fleet || []).filter((x) => x.group === "Vehicles");
-  const item = sel ? list.find((x) => x.id === sel) : null;
-  if (item) return jsx(VehicleDetail, { item, staff: staff || [], canEdit, onChange: (u) => setFleet((all) => all.map((x) => x.id === u.id ? u : x)), onBack: () => setSel(null) });
-  const q = query.trim().toLowerCase();
-  const shown = list.filter((f) => !q || RSV.fleetHay(f).includes(q)).sort((a, b) => String(a.rego || "").localeCompare(String(b.rego || ""), "en", { numeric: true }));
-  return jsxs("div", { className: "dates xf xovw xovt", children: [
+  const [sub, setSub] = useState(null);
+  // The director's car (the Volkswagen, DFP1) is not listed here.
+  const directorCar = (x) => /volkswagen/i.test(String(x.make || "")) || String(x.rego || "").replace(/\s/g, "").toUpperCase() === "DFP1";
+  const byRego = (a, b) => String(a.rego || "").localeCompare(String(b.rego || ""), "en", { numeric: true });
+  const list = (fleet || []).filter((x) => x.group === "Vehicles" && !directorCar(x)).sort(byRego);
+  const cur = list.find((x) => x.id === sel) || list[0] || null;
+  const driverOf = (f) => preferredFull(fullDriverName(f.driver, staff || []));
+  const firstName = (f) => String(driverOf(f) || "").split(" ")[0];
+  const onChange = (u) => setFleet((all) => all.map((x) => x.id === u.id ? u : x));
+  if (cur && sub) return jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], canEdit, onChange, sub, setSub, onBack: () => setSub(null) });
+  const tiles = jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": "Vehicles", children: jsx("div", { className: "vh-tiles", children: list.map((f) => jsxs("button", { type: "button", className: "vh-tile" + (cur && cur.id === f.id ? " on" : ""), "aria-pressed": !!cur && cur.id === f.id, "aria-label": fleetLabel(f), onClick: () => setSel(f.id), children: [
+    jsx("span", { className: "lbd-rego", children: f.rego || NOT_RECORDED }),
+    jsx("span", { className: "vh-tile-sub", children: firstName(f) || "Unassigned" })
+  ] }, f.id)) }) });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
     vhHead("Vehicles"),
-    jsxs("section", { className: "surface lbd-blank-card vh-list", "aria-label": "DFP Vehicles", children: [
-      vhH(iconLibrary("Car"), "DFP Vehicles"),
-      jsx("input", { className: "xin", "aria-label": "Search Vehicles", placeholder: "Search Vehicles", value: query, onChange: (e) => setQuery(e.target.value) }),
-      !list.length ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) : q && !shown.length ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "No Matches" }) }) : jsx("div", { className: "lbd-rows", children: shown.map((f) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${fleetLabel(f)}`, onClick: () => setSel(f.id), children: [
-        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: f.rego || NOT_RECORDED }), jsx("span", { children: [f.make, f.model].filter(Boolean).join(" ") })] }),
-        jsx("span", { className: "lbd-row-value", children: preferredFull(fullDriverName(f.driver, staff || [])) || "Unassigned" }),
-        jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
-      ] }, f.id)) })
-    ] })
+    tiles,
+    cur ? jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], canEdit, onChange, sub, setSub }) : jsx("section", { className: "rc-body surface lbd-blank-card vh-body", children: jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) })
   ] });
 }
 

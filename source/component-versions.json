@@ -774,9 +774,14 @@
   ]
  },
  "operations": {
-  "hash": "d7e7f17a028a0c456a3e36096c0a5bd4d6548272975f79f5c2d9a3a9a9f6bf25",
-  "file": "Operations-2026.12.22-v4.js",
+  "hash": "1ae3bb8f71cfd58ecbf8a6035f448d69fab0e7b67de0349f5ba9f92cfc36c0a8",
+  "file": "Operations-2026.12.22-v5.js",
   "history": [
+   {
+    "v": "2026.12.22 v5",
+    "at": "2026-12-22T18:36",
+    "line": "core unchanged, stays Reservoir-2026.12.22-v11"
+   },
    {
     "v": "2026.12.22 v4",
     "at": "2026-12-22T17:09",

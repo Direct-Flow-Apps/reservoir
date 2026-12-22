@@ -68,8 +68,6 @@
 .sx.sx:where(.ops) .vh-scroll{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:15px}
 .sx.sx:where(.ops) .vh-scroll>*{flex:0 0 auto}
 .sx.sx:where(.ops) .vh-val{max-width:55%;text-align:right;overflow-wrap:anywhere}
-.sx.sx:where(.ops) .vh-list .xin{margin-top:var(--lbd-row-pad)}
-.sx.sx:where(.ops) .vh-list .lbd-rows{margin-top:var(--lbd-row-pad);overflow-y:auto;min-height:0}
 .sx.sx:where(.ops) .vh-entry{border-bottom:1px solid var(--lbd-row-divider)}
 .sx.sx:where(.ops) .vh-entry>.lbd-row{border-bottom:0}
 .sx.sx:where(.ops) .vh-entry-main{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
@@ -84,3 +82,12 @@
 .sx.sx:where(.ops) .vh-hint{font-size:var(--lbd-text-small);color:var(--lbd-snowball)}
 .sx.sx:where(.ops) .vh-msg{display:block;margin-top:var(--lbd-row-pad);font-size:var(--lbd-text-small)}
 .sx.sx:where(.ops) .vh-opts{border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:0 10px}
+.sx.sx:where(.ops) .vh-col{display:flex;flex-direction:column;gap:15px;min-height:0;overflow:visible}
+.sx.sx:where(.ops) .vh-col>.lbd-rhead{flex:none;height:var(--lbd-dash-row-menu);overflow:visible}
+.sx.sx:where(.ops) .vh-tilescard{flex:none;padding-top:var(--lbd-card-bottom)}
+.sx.sx:where(.ops) .vh-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--lbd-ql-gap)}
+.sx.sx:where(.ops) .vh-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--lbd-ft-gap);text-align:center;min-width:0;padding:4px 0;aspect-ratio:var(--lbd-ql-tile-ratio);background:var(--lbd-ql-blank-bg);border:var(--lbd-ql-border);border-radius:var(--lbd-ql-radius);box-shadow:var(--lbd-ql-shadow);color:var(--ink);cursor:pointer;font:inherit}
+.sx.sx:where(.ops) .vh-tile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ql-on-border-width) solid var(--accent)}
+.sx.sx:where(.ops) .vh-tile .lbd-rego{font-size:var(--cul-tp-tile-label-font,12px)}
+.sx.sx:where(.ops) .vh-tile-sub{font-size:var(--cul-tp-tile-label-font,12px);color:var(--lbd-snowball);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.sx.sx:where(.ops) .vh-col>.vh-body{flex:1 1 0;min-height:0;max-height:none;contain:size;display:flex;flex-direction:column}
