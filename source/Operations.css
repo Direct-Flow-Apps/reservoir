@@ -10,58 +10,7 @@
 
 /* QUALITY ASSURANCE pane (right hand column). Only what the shared card, row and button styles do not already give. */
 .sx.sx:where(.ops) .lbd-row-value.xtoday{color:var(--accent)}
-.sx.sx:where(.ops) .qa-avatar{width:40px;height:40px;object-fit:contain;border-radius:var(--lbd-ibtn-radius);flex:none}
-.sx.sx:where(.ops) .qa-actions{margin:0 0 var(--lbd-row-pad)}
-.sx.sx:where(.ops) .qa-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 var(--lbd-row-pad)}
-.sx.sx:where(.ops) .qa-chip{height:34px;padding:0 14px;border-radius:var(--lbd-ibtn-radius);border:1px solid var(--lbd-grey-d12);background:var(--lbd-grey-d1);color:var(--ink);font-size:var(--lbd-text-small)}
-.sx.sx:where(.ops) .qa-chip.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
-.sx.sx:where(.ops) .qa-add{display:flex;align-items:center;gap:8px}
 .sx.sx:where(.ops) .qa-note{padding:var(--lbd-row-pad) 0 0}
-.sx.sx:where(.ops) .qa-jobs{margin:var(--lbd-row-pad) 0 0}
-.sx.sx:where(.ops) .qa-cols{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
-.sx.sx:where(.ops) .qa-colsin{display:flex;gap:15px;align-items:stretch}
-.sx.sx:where(.ops) .qa-left{flex:1 1 0;min-width:0;display:flex}
-.sx.sx:where(.ops) .qa-left>.lbd-blank-card{flex:1 1 auto;min-width:0}
-.sx.sx:where(.ops) .qa-right{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:15px}
-.sx.sx:where(.ops) .qa-right>.lbd-blank-card{flex:none;min-width:0}
-.sx.sx:where(.ops) .qa-cols>.lbd-blank-card{margin-top:15px}
-.sx.sx:where(.ops) .qa-jobs .qa-chip{padding:0 10px}
-.sx.sx:where(.ops) .qa-figs{display:grid;gap:8px;margin:var(--lbd-row-pad) 0 0}
-.sx.sx:where(.ops) .qa-fig3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.sx.sx:where(.ops) .qa-fig5{grid-template-columns:repeat(5,minmax(0,1fr))}
-.sx.sx:where(.ops) .qa-fig2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sx.sx:where(.ops) .qa-fig1{grid-template-columns:minmax(0,1fr)}
-.sx.sx:where(.ops) .qa-fig{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border-radius:var(--lbd-ibtn-radius);border:1px solid var(--lbd-grey-d12);background:var(--lbd-grey-d1);color:var(--ink);text-align:left;min-width:0}
-.sx.sx:where(.ops) button.qa-fig{cursor:pointer}
-.sx.sx:where(.ops) .qa-fig-l{font-size:var(--lbd-text-small);color:var(--lbd-snowball);line-height:1.2;min-height:2.4em}
-.sx.sx:where(.ops) .qa-fig-n{font-size:34px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
-.sx.sx:where(.ops) .qa-fig-n.hot{color:var(--accent)}
-.sx.sx:where(.ops) .qa-fig-s{font-size:var(--lbd-text-tiny);color:var(--lbd-snowball);line-height:1.2}
-.sx.sx:where(.ops) .qa-cols{flex:1 1 0;min-height:0;overflow:hidden;display:flex}
-.sx.sx:where(.ops) .qa-colsin{flex:1 1 auto;min-width:0}
-.sx.sx:where(.ops) .qa-fig,.sx.sx:where(.ops) .qa-chip{background:var(--lbd-ft-bg);border:var(--lbd-ft-border);border-radius:var(--lbd-ft-radius);box-shadow:var(--lbd-ft-shadow)}
-.sx.sx:where(.ops) .qa-add .inp{border-radius:var(--lbd-ibtn-radius)}
-.sx.sx:where(.ops) .qa-fig{padding:8px 10px}
-.sx.sx:where(.ops) .qa-fig-l{min-height:0}
-.sx.sx:where(.ops) .qa-fig-n{font-size:28px}
-.sx.sx:where(.ops) .qa-figs{margin-top:8px}
-.sx.sx:where(.ops) .qa-fig2 .qa-fig{padding:6px 8px}
-.sx.sx:where(.ops) .qa-fig2 .qa-fig-n,.sx.sx:where(.ops) .qa-fig1 .qa-fig-n{font-size:24px}
-.sx.sx:where(.ops) .qa-fig-n{font-size:24px}
-.sx.sx:where(.ops) .qa-fig1 .qa-fig,.sx.sx:where(.ops) .qa-fig2 .qa-fig{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px}
-.sx.sx:where(.ops) .qa-fig1 .qa-fig-l,.sx.sx:where(.ops) .qa-fig2 .qa-fig-l{flex:1 1 auto;min-width:0}
-.sx.sx:where(.ops) .qa-fig2 .qa-fig-n,.sx.sx:where(.ops) .qa-fig1 .qa-fig-n{font-size:22px}
-.sx.sx:where(.ops) .qa-fig2{grid-template-columns:minmax(0,1fr)}
-.sx.sx:where(.ops) .qa-fig1 .qa-fig{flex-wrap:wrap}
-.sx.sx:where(.ops) .qa-fig1 .qa-fig-s{order:3;flex:0 0 100%}
-.sx.sx:where(.ops) .qa-fig2{gap:4px}
-.sx.sx:where(.ops) .qa-fig2 .qa-fig{padding:2px 10px}
-.sx.sx:where(.ops) .qa-fig1,.sx.sx:where(.ops) .qa-fig2{margin-top:4px}
-.sx.sx:where(.ops) .qa-fig2{gap:3px}
-.sx.sx:where(.ops) .qa-fig2 .qa-fig{padding:1px 10px}
-.sx.sx:where(.ops) .qa-fig3 .qa-fig,.sx.sx:where(.ops) .qa-fig5 .qa-fig{padding:6px 10px}
-.sx.sx:where(.ops) .qa-fig3 .qa-fig-n,.sx.sx:where(.ops) .qa-fig5 .qa-fig-n{font-size:22px;line-height:1.05}
-.sx.sx:where(.ops) .qa-right>.lbd-blank-card:last-child{flex:1 1 auto}
 .sx.sx:where(.ops) .xh3 .ibtn{margin-left:auto;margin-block:-4px}
 .sx.sx:where(.ops) .vh-form{display:grid;gap:10px;margin-top:var(--lbd-row-pad)}
 .sx.sx:where(.ops) .vh-form .xtiles,.sx.sx:where(.ops) .lbd-blank-card>.xtiles{margin-top:6px}
