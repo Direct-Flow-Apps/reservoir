@@ -9,14 +9,6 @@
 .sx.sx:where(.ops) .quick-grid .tile.logo.vba svg{width:32px}
 
 /* QUALITY ASSURANCE pane (right hand column). Only what the shared card, row and button styles do not already give. */
-.sx.sx:where(.ops) .vh-drop{border:1px dashed var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:8px 10px}
-.sx.sx:where(.ops) .vh-drop.over{border-color:var(--accent)}
-.sx.sx:where(.ops) .vh-drop.bad{border-color:var(--lbd-critical-red)}
-.sx.sx:where(.ops) .vh-drop-top{display:flex;align-items:center;gap:8px}
-.sx.sx:where(.ops) .vh-drop-top .lbd-row-text{flex:1 1 auto;min-width:0}
-.sx.sx:where(.ops) .vh-acts{display:flex;gap:6px}
-.sx.sx:where(.ops) .vh-hint{font-size:var(--lbd-text-small);color:var(--lbd-snowball)}
-.sx.sx:where(.ops) .vh-opts{border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:0 10px}
 .sx.sx:where(.ops) .sup-logo{display:flex;align-items:center;justify-content:center;height:26px}
 
 /* RECYCLED WATER pane: the six overview tiles in two rows of three with the label wrapping, and the R1 R2 R3 boxes on each property row (filled when the inspection is done, filled with dark text when booked). */

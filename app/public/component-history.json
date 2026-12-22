@@ -747,6 +747,11 @@
  ],
  "business": [
   {
+   "v": "2026.12.22 v2",
+   "at": "2026-12-22T20:39",
+   "line": "Vehicles moved from Operations to Business tile 3"
+  },
+  {
    "v": "2026.12.22 v1",
    "at": "2026-12-22T20:21",
    "line": "Support cleanup, Recycled Water moved to Operations, Hours and Trade Break moved to Business"
@@ -768,6 +773,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.22 v13",
+   "at": "2026-12-22T20:39",
+   "line": "Vehicles moved from Operations to Business tile 3"
+  },
   {
    "v": "2026.12.22 v12",
    "at": "2026-12-22T20:22",

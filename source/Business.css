@@ -1,0 +1,15 @@
+/* ###################################################################
+   # SECTION: BUSINESS (only business.jsx reads this, loaded inside the Business bundle)
+   # Styles for Business functions only. Anything shared by more than one dashboard lives once in
+   # little-black-dress.css, never here.
+   ###################################################################
+
+/* VEHICLES pane (right hand column): the document drop zone, its actions, hint and options. */
+.sx.sx:where(.biz) .vh-drop{border:1px dashed var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:8px 10px}
+.sx.sx:where(.biz) .vh-drop.over{border-color:var(--accent)}
+.sx.sx:where(.biz) .vh-drop.bad{border-color:var(--lbd-critical-red)}
+.sx.sx:where(.biz) .vh-drop-top{display:flex;align-items:center;gap:8px}
+.sx.sx:where(.biz) .vh-drop-top .lbd-row-text{flex:1 1 auto;min-width:0}
+.sx.sx:where(.biz) .vh-acts{display:flex;gap:6px}
+.sx.sx:where(.biz) .vh-hint{font-size:var(--lbd-text-small);color:var(--lbd-snowball)}
+.sx.sx:where(.biz) .vh-opts{border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);padding:0 10px}
