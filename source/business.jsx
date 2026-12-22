@@ -16,7 +16,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Links", "book", true], ["Forms", "checklist"], ["Support", "help"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Hours", iconLibrary("Clock"), "hours"], ["Trade Break", iconLibrary("CalendarDays"), "trade"], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
+const TILES = [["Dashboard", I_Dash, "home"], ["DFP Hours", iconLibrary("Clock"), "hours"], ["Trade Break", iconLibrary("CalendarDays"), "trade"], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
@@ -358,6 +358,45 @@ function VehiclesPane({ fleet, setFleet, staff, canEdit }) {
 }
 
 
+// TIME PICKER (Hours pane): a field showing the time; tapping it opens scroll wheels for hour, minutes (every 15) and AM or PM right under it. The value is kept as "HH:MM".
+const BIZ_ITEM = 32;
+const BIZ_HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((v) => ({ value: v, label: String(v) }));
+const BIZ_MINS = [0, 15, 30, 45].map((v) => ({ value: v, label: String(v).padStart(2, "0") }));
+const BIZ_AMPM = [{ value: "am", label: "AM" }, { value: "pm", label: "PM" }];
+function BizWheel({ items, selected, onPick, label }) {
+  const ref = useRef(null);
+  const at = Math.max(0, items.findIndex((i) => i.value === selected));
+  useEffect(() => { if (ref.current) ref.current.scrollTo({ top: at * BIZ_ITEM }); }, []);
+  const onScroll = (e) => {
+    const n = Math.min(items.length - 1, Math.max(0, Math.round(e.currentTarget.scrollTop / BIZ_ITEM)));
+    if (items[n].value !== selected) onPick(items[n].value);
+  };
+  return jsxs("div", { ref, className: "biz-wheel", "aria-label": label, onScroll, children: [
+    jsx("div", { className: "sp" }),
+    items.map((it, n) => jsx("button", { type: "button", className: it.value === selected ? "on" : "", onClick: () => { if (ref.current) ref.current.scrollTo({ top: n * BIZ_ITEM, behavior: "smooth" }); onPick(it.value); }, children: it.label }, it.value)),
+    jsx("div", { className: "sp" })
+  ] });
+}
+function BizTimePick({ label, value, onChange, open, setOpen }) {
+  const [hh, mm] = String(value).split(":").map(Number);
+  const h12 = hh % 12 || 12;
+  const ampm = hh < 12 ? "am" : "pm";
+  const near = BIZ_MINS.reduce((a, b) => Math.abs(b.value - mm) < Math.abs(a.value - mm) ? b : a).value;
+  const set = (nh, nm, np) => { const h = (nh % 12) + (np === "pm" ? 12 : 0); onChange(`${String(h).padStart(2, "0")}:${String(nm).padStart(2, "0")}`); };
+  return jsxs("div", { className: "biz-time", children: [
+    lbdField(label, jsxs("div", { className: "xdate", children: [
+      jsx("button", { type: "button", className: "xin biz-time-btn", "aria-label": label, "aria-expanded": open, onClick: () => setOpen(!open) }),
+      jsx("span", { className: "xdtxt", children: bizClock(value) }),
+      jsx(iconLibrary("Clock"), { className: "xdico", strokeWidth: 1.4 })
+    ] })),
+    open ? jsxs("div", { className: "biz-wheels", children: [
+      jsx(BizWheel, { label: "Hour", items: BIZ_HOURS, selected: h12, onPick: (v) => set(v, near, ampm) }),
+      jsx(BizWheel, { label: "Minutes", items: BIZ_MINS, selected: near, onPick: (v) => set(h12, v, ampm) }),
+      jsx(BizWheel, { label: "AM or PM", items: BIZ_AMPM, selected: ampm, onPick: (v) => set(h12, near, v) })
+    ] }) : null
+  ] });
+}
+
 // HOURS: the hours of business (Monday to Friday) that push notifications follow. Opens in the right hand column.
 function HoursPane() {
   const [start, setStart] = useState(getBizHours().start);
@@ -371,9 +410,8 @@ function HoursPane() {
     profileApi("/api/push/business").then((b) => { if (b && b.start && b.end) { setBizHours({ start: b.start, end: b.end }); setBase({ start: b.start, end: b.end }); setStart(b.start); setEnd(b.end); } }).catch(() => {});
     return void 0;
   }, []);
-  const times = [];
-  for (let m = 5 * 60; m <= 20 * 60; m += 15) times.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
-  const pick = (label, value, setValue) => lbdField(label, jsx("select", { className: "xin", "aria-label": label, value, onChange: (e) => { setValue(e.target.value); setMsg(""); setOk(false); }, children: times.map((t) => jsx("option", { value: t, children: bizClock(t) }, t)) }));
+  const [openKey, setOpenKey] = useState(null);
+  const pick = (label, key, value, setValue) => jsx(BizTimePick, { label, value, open: openKey === key, setOpen: (o) => setOpenKey(o ? key : null), onChange: (v) => { setValue(v); setMsg(""); setOk(false); } });
   const save = async () => {
     if (end <= start) { setMsg("Finish must be after start"); setOk(false); return; }
     setBusy(true);
@@ -390,12 +428,12 @@ function HoursPane() {
   };
   const cancel = () => { setStart(base.start); setEnd(base.end); setMsg(""); setOk(false); };
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
-    lbdPaneHead("Hours", "Clock"),
-    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Hours of Business", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
-      lbdSubhead(iconLibrary("Clock"), "Hours of Business, Monday to Friday"),
+    lbdPaneHead("DFP Hours", "Clock"),
+    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Business Hours", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+      lbdSubhead(iconLibrary("Clock"), "Business Hours"),
       jsxs("div", { className: "vh-form", children: [
-        pick("Start", start, setStart),
-        pick("Finish", end, setEnd),
+        pick("Start", "start", start, setStart),
+        pick("Finish", "end", end, setEnd),
         jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Notifications follow these hours" }),
         jsxs("div", { className: "xtiles", children: [
           jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: cancel, children: "Cancel" }),
