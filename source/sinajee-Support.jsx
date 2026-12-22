@@ -1,4 +1,5 @@
-// sinajee-Support-2026.12.22-v2
+// sinajee-Support-2026.12.22-v3
+// log sinajee-Support-2026.12.22-v3: Action buttons: Hours and Trade Break, Support task form
 // log sinajee-Support-2026.12.22-v2: Support cleanup, Recycled Water moved to Operations, Hours and Trade Break moved to Business
 // log sinajee-Support-2026.12.22-v1: Recycled Water, New Projects, Book Water Meter and Compliance Certificates removed from Support (Recycled Water moved to Operations), Support function tiles blank except Daily Tasks
 // log sinajee-Support-2026.12.21-v1: Icon buttons style, new action buttons section
@@ -193,8 +194,7 @@ const SX_CSS = `
 .sx .xtedit .xdate .xdtxt{font-size:var(--lbd-text-small);left:10px}
 .sx .xtedit .xdate .xdico{width:14px;height:14px;margin-top:-7px;right:10px}
 .sx .xtedit .xtwo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.sx .xtedit .xbtn{font-size:var(--lbd-text-small)}
-.sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:16px}
+.sx .xtedit .xrow{display:flex;justify-content:flex-end;gap:10px;min-height:0;margin-top:-8px}
 .sx .xtasklist .xedit{padding:8px 0;border-top:1px solid var(--lbd-grey-d10)}
 .sx .xtasklist .update-row strong{font-size:var(--lbd-text-small)}
 .sx .xtasklist .update-row small{font-size:var(--lbd-text-micro)}
@@ -422,19 +422,13 @@ const SX_CSS = `
 .sx.xediting *{pointer-events:none}
 .sx.xediting .xinline,.sx.xediting .xinline *{pointer-events:auto}
 .sx .xinline>.xhead,.sx .xinline>.xeditcard{outline:2px solid #fff;outline-offset:-2px}
-.sx .xinline .xbtn.main-action{background:#fff;border-color:var(--muted);color:var(--lbd-grey-d2)}
 .sx .xinline>.xhead h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx .xinline>.xhead .heading-label{min-width:0;flex:1}
 .sx .xactions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:4px}
-.sx .xbtn{width:var(--btn-cancel-w);justify-content:center;text-align:center;white-space:nowrap;min-height:40px;padding:0;border-radius:var(--r-tile);border:1px solid var(--lbd-grey-d14);background:transparent;color:var(--ink);font-size:var(--lbd-text-base)}
-.sx .xbtn.main-action{width:var(--btn-w);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
-.sx .xbtn:disabled{opacity:.5}
 .sx .xsubmit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,1.65vw,23px)}
 .sx .xsubmit small{display:block;font-size:var(--lbd-text-small);color:var(--muted);margin-top:2px}
 .sx .xdlg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#000a;padding:16px}
 .sx .xdlgbox{width:min(360px,100%);padding:20px;display:grid;gap:10px}
-.sx .xbtn.xdel{width:40px;display:inline-flex;align-items:center;justify-content:center}
-.sx .xbtn.xdel .sx-icon{width:18px;height:18px}
 .sx .xdlgbox p{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx .xdlgbox .xtiles{justify-content:flex-end;gap:10px;margin-top:6px}
 .sx .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
@@ -548,16 +542,16 @@ function SupportScreen({ nav, bell, onAvatar }) {
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
     ] })] }),
     jsxs("div", { className: "xrow", children: [
-      isNew ? null : jsx("button", { type: "button", className: "xbtn xdel", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
-      jsx("button", { type: "button", className: "xbtn cancel", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "submit", className: "xbtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
+      isNew ? null : jsx("button", { type: "button", className: "abtn archive", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
+      jsx("button", { type: "button", className: "abtn cancel", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "submit", className: "abtn main-action", disabled: !nt.title.trim(), children: "Confirm Changes" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
       jsx("p", { children: "This task will stop and move to history." }),
       jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "xbtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "xbtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
+        jsx("button", { type: "button", className: "abtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
+        jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
       ] })
     ] }) }) : null
   ] });

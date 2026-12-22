@@ -1064,7 +1064,8 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.ops,.biz) .qa-note{padding:var(--lbd-row-pad) 0 0}
 .sx.sx:where(.ops,.biz) .xh3 .ibtn{margin-left:auto;margin-block:-4px}
 .sx.sx:where(.ops,.biz) .vh-form{display:grid;gap:10px;margin-top:var(--lbd-row-pad)}
-.sx.sx:where(.ops,.biz) .vh-form .xtiles,.sx.sx:where(.ops) .lbd-blank-card>.xtiles{margin-top:6px}
+.sx.sx:where(.ops,.biz) .vh-form .xtiles{justify-content:flex-end;margin-top:-10px} /* the 10px form gap counts toward the 15px above the buttons */
+.sx.sx:where(.ops) .lbd-blank-card>.xtiles{justify-content:flex-end;margin-top:0}
 .sx.sx:where(.ops,.biz) .vh-scroll{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:15px}
 .sx.sx:where(.ops,.biz) .vh-scroll>*{flex:0 0 auto}
 .sx.sx:where(.ops,.biz) .vh-val{max-width:55%;text-align:right;overflow-wrap:anywhere}
