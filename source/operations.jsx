@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import OPS_CSS from "./Operations.css";
 import { jsx, jsxs, ACCESS, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, PREVIEW_BYPASS_AUTH } from "./sinajee-Core.jsx";
 
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
+const I_Dash = iconLibrary("LayoutDashboard");
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
@@ -17,7 +17,7 @@ const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Trai
 const SX_RES = [["Links", "book", true], ["Forms", "checklist"], ["Support", "help"]];
 // The first two Quick Links open the VBA 360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA 360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA 360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Tile One", I_Tile], ["Tile Two", I_Tile], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
+const TILES = [["Dashboard", I_Dash, "home"], ["New Projects", iconLibrary("FolderPlus")], ["Compliance Certificates", iconLibrary("ClipboardCheck")], ["Recycled Water", iconLibrary("Droplets")], ["Book Water Meter", iconLibrary("Meter")], ["Vehicles", iconLibrary("Car"), "vehicles"]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
