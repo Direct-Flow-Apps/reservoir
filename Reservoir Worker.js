@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w1";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w2";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2998,7 +2998,7 @@ async function leaveTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_leave (id TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, employee_id TEXT, type TEXT NOT NULL, type_name TEXT, leave_type_id TEXT, from_date TEXT NOT NULL, to_date TEXT NOT NULL, status TEXT NOT NULL, cancel_requested INTEGER NOT NULL DEFAULT 0, edit_requested INTEGER NOT NULL DEFAULT 0, new_type TEXT, new_from TEXT, new_to TEXT, xero_id TEXT, source TEXT, xero_note TEXT, created_at TEXT DEFAULT (datetime('now')), decided_by TEXT, decided_at TEXT)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_leave_email ON xero_leave (email, from_date)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS xero_leave_xero ON xero_leave (xero_id)").run();
-  for (const col of ["asked_type TEXT", "days TEXT", "split_of TEXT", "decline_note TEXT", "request_reason TEXT"]) {
+  for (const col of ["asked_type TEXT", "days TEXT", "split_of TEXT", "decline_note TEXT", "request_reason TEXT", "aro_entries TEXT"]) {
     try { await env.DB.prepare(`ALTER TABLE xero_leave ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ }
   }
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_leave_apps (xero_id TEXT PRIMARY KEY, leave_id TEXT NOT NULL)").run();
@@ -3211,6 +3211,56 @@ async function leaveRejectInXero(env, row) {
     } catch (e) { if (!fail) fail = String(e && e.message || e).slice(0, 160); }
   }
   return fail ? { fail } : {};
+}
+// ---- Approved leave on the person\u2019s AroFlo calendar. One ad hoc entry for each working day of the leave (weekends and public holidays are not in the plan), from the business start to the business finish set in the Hours tile, read fresh each time. The AroFlo user is the person taking the leave, never the approver. Every entry is read back before it counts, and its id is kept in aro_entries ({ date: id }) so a cancel or a change can remove it. ----
+const leaveAroSave = (env, row, have) => env.DB.prepare("UPDATE xero_leave SET aro_entries = ? WHERE id = ?").bind(JSON.stringify(have), row.id).run();
+const leaveAroHave = (row) => { try { const h = JSON.parse(row.aro_entries || "{}"); return h && typeof h === "object" && !Array.isArray(h) ? h : {}; } catch (e) { return {}; } };
+const leaveAroDay = async (env, uid, date) => {
+  const back = await arofloCall(env, "GET", `/schedules?scheduleZone=USER&zoneId=${encodeURIComponent(uid)}&currentDate=${date}`);
+  if (back.status !== 200) return null;
+  return back.json && Array.isArray(back.json.items) ? back.json.items.map((x) => String(x && x.id || "")) : [];
+};
+async function leaveAroAdd(env, row) {
+  try {
+    const DAY = await leaveDayHours(env, row.email);
+    const plan = leavePlanOf(row, DAY).filter((d) => d.hours > 0);
+    const have = leaveAroHave(row);
+    const todo = plan.filter((d) => !have[d.date]);
+    if (!todo.length) return { fail: "" };
+    const hrs = bizText(await pushLoadBiz(env));
+    const uid = await arofloFindUser(env, { email: row.email, name: row.name || "" }, []);
+    if (!uid) return { fail: "AroFlo has no user matching this person, so nothing went on the AroFlo calendar." };
+    const title = LEAVE_LABELS[row.type] || "Leave";
+    for (const d of todo) {
+      const made = await arofloCall(env, "POST", "/schedules", { eventType: "ADHOC", title, description: title, resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: `${d.date}T${hrs.start}:00`, endDateTime: `${d.date}T${hrs.end}:00` });
+      const id = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
+      if (made.status < 200 || made.status >= 300 || !id) return { fail: `${d.date}: AroFlo answered ${made.status}.` };
+      const seen = await leaveAroDay(env, uid, d.date);
+      if (!seen || !seen.includes(id)) return { fail: `${d.date}: AroFlo took the entry but it did not show on the calendar.` };
+      have[d.date] = id;
+      await leaveAroSave(env, row, have);
+    }
+    return { fail: "" };
+  } catch (e) { return { fail: String(e && e.message || e).slice(0, 160) }; }
+}
+async function leaveAroRemove(env, row) {
+  try {
+    const have = leaveAroHave(row);
+    const dates = Object.keys(have);
+    if (!dates.length) return { fail: "" };
+    const uid = await arofloFindUser(env, { email: row.email, name: row.name || "" }, []);
+    if (!uid) return { fail: "AroFlo has no user matching this person, so the AroFlo calendar entries were not removed." };
+    let fail = "";
+    for (const date of dates) {
+      const gone = await arofloCall(env, "DELETE", `/schedules/${encodeURIComponent(have[date])}`);
+      if ((gone.status < 200 || gone.status >= 300) && gone.status !== 404) { if (!fail) fail = `${date}: AroFlo answered ${gone.status}.`; continue; }
+      const seen = await leaveAroDay(env, uid, date);
+      if (!seen || seen.includes(have[date])) { if (!fail) fail = `${date}: the entry is still on the AroFlo calendar.`; continue; }
+      delete have[date];
+      await leaveAroSave(env, row, have);
+    }
+    return { fail };
+  } catch (e) { return { fail: String(e && e.message || e).slice(0, 160) }; }
 }
 // Sends a day by day request to Xero, one leave application a day, so Xero totals the weeks itself. A part day carries its hours. Days already sent keep their id so a second try never sends them twice.
 async function leavePushDays(env, row) {
@@ -9933,6 +9983,8 @@ async function leaveRoutes(request, env, user, url) {
         if (out.fail) { note = `The main leave is approved, but the unpaid part did not go to Xero and is still waiting. ${out.fail}`; continue; }
         await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(out.id, leaveActor(user), p.id).run();
       }
+      const aro = [await leaveAroAdd(env, live), ...(await Promise.all(parts2.map((p) => leaveAroAdd(env, p))))].map((x) => x.fail).filter(Boolean);
+      if (aro.length) note = `${note ? note + " " : ""}The leave is approved, but not every day went on the AroFlo calendar. ${aro[0]}`;
       await leaveRefreshBalances(env, row.email);
       return reply(env, 200, { ok: true, ...note ? { note } : {} });
     }
@@ -9991,7 +10043,10 @@ async function leaveRoutes(request, env, user, url) {
       if (b.decision !== "cancel") return reply(env, 400, { error: "bad decision" });
       // Xero's payroll API has a reject call for each leave application. Every day sent to Xero is rejected there. If Xero refuses any of them, the leave is still cancelled here and the note says which ones the office must remove by hand.
       const rejected = await leaveRejectInXero(env, row);
-      const note = rejected.fail ? `Cancelled here. Xero would not reject all of it (${rejected.fail}), so remove the rest in Xero by hand.` : "";
+      let note = rejected.fail ? `Cancelled here. Xero would not reject all of it (${rejected.fail}), so remove the rest in Xero by hand.` : "";
+      const kids = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE split_of = ?").bind(row.id).all()).results) || [];
+      const aroGone = (await Promise.all([row, ...kids].map((r) => leaveAroRemove(env, r)))).map((x) => x.fail).filter(Boolean);
+      if (aroGone.length) note = `${note ? note + " " : ""}Cancelled here, but the AroFlo calendar still has some days (${aroGone[0]}), so remove them in AroFlo by hand.`;
       await env.DB.prepare("UPDATE xero_leave SET status = 'cancelled', cancel_requested = 0, xero_note = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(note, leaveActor(user), row.id).run();
       return reply(env, 200, { ok: true, note });
     }
@@ -10011,9 +10066,12 @@ async function leaveRoutes(request, env, user, url) {
         const pushed = await leavePushXero(env, row, change);
         if (pushed.fail) return reply(env, 502, { error: "Xero did not take the change, so the old dates stand", detail: pushed.fail });
       }
+      const aroOld = await leaveAroRemove(env, row);
       await env.DB.prepare("UPDATE xero_leave SET type = ?, type_name = ?, from_date = ?, to_date = ?, edit_requested = 0, new_type = NULL, new_from = NULL, new_to = NULL, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(change.type, LEAVE_LABELS[change.type] || row.type_name, change.from, change.to, leaveActor(user), row.id).run();
+      const aroNew = await leaveAroAdd(env, await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first());
+      const aroBad = aroOld.fail || aroNew.fail;
       await leaveRefreshBalances(env, row.email);
-      return reply(env, 200, { ok: true });
+      return reply(env, 200, { ok: true, ...aroBad ? { note: `The change is made, but the AroFlo calendar did not fully follow. ${aroBad}` } : {} });
     }
     if (parts.length === 3 && parts[2] === "sync" && method === "POST") {
       if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
