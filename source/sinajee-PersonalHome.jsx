@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.22-v2
+// sinajee-PersonalHome-2026.12.22-v3
+// log sinajee-PersonalHome-2026.12.22-v3: Timesheet: public holidays on Saturday and Sunday are not filled in, holiday days drop No time yet
 // log sinajee-PersonalHome-2026.12.22-v2: Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed
 // log sinajee-PersonalHome-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
 // log sinajee-PersonalHome-2026.12.21-v2: Central holiday list and Holidays screen
@@ -1666,7 +1667,7 @@ function PeriodDetail({
     return () => { live = false; };
   }, [periodIn.key]);
   // A week opened from an older draft still shows its public holidays.
-  const periodMid = periodIn.status === "draft" ? { ...periodIn, days: periodIn.days.map((d, i) => d.holiday ? d : { ...d, holiday: publicHolidayName(isoKeyOf(addDays(parseKey(periodIn.key), i))) || null }) }
+  const periodMid = periodIn.status === "draft" ? { ...periodIn, days: periodIn.days.map((d, i) => i >= 5 ? (d.holiday ? { ...d, holiday: null } : d) : d.holiday ? d : { ...d, holiday: publicHolidayName(isoKeyOf(addDays(parseKey(periodIn.key), i))) || null }) }
     : xeroSheet && periodIn.status === "submitted" ? { ...periodIn, days: periodIn.days.map((d, i) => {
       const lv = (xeroSheet.lines || []).filter((l) => /leave|sick|carer/i.test(String(l.rateName || ""))), lvMin = Math.round(lv.reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0) * 60);
       const m = Math.round(xeroDayHours(xeroSheet, i) * 60) - lvMin;
@@ -1731,7 +1732,7 @@ function PeriodDetail({
         else onPickDayType(i, id);
       }, children: ({ toggle, anchor }) => jsx(RxDTpTile, { Icon: icon, bg: tint, onClick: toggle, aria, refEl: anchor }) }, "go"));
     }
-    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: day.leaveNote ? day.leaveNote : lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
+    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: day.leaveNote ? day.leaveNote : lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : isHoliday ? "" : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
     if (i === 4) items.push(totalsBand(periodSplit(period, 0, 5), "tot-wk", "Weekday Totals"));
     else if (i === 5 && hasContent) items.push(totalsBand(periodSplit(period, 5, 6), "tot-sat", "Saturday Totals"));
   });

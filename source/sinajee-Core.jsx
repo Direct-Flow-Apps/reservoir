@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v3
+// sinajee-Core-2026.12.22-v4
+// log sinajee-Core-2026.12.22-v4: Timesheet: public holidays on Saturday and Sunday are not filled in, holiday days drop No time yet
 // log sinajee-Core-2026.12.22-v3: Leave Test sends a date range to AroFlo
 // log sinajee-Core-2026.12.22-v2: Team Profiles tiles card with six labelled tiles, Upcoming Leave chartreuse icon and Approved status, My Records headline, Payroll tiles centred, top bar Updates icon coloured with the badge removed
 // log sinajee-Core-2026.12.22-v1: Today's Focus ring counts down what is still due, personal leave asks for a reason, pending leave request rows and detail rows (Workplace Culture)
@@ -9449,7 +9450,7 @@ function FooterBar({ active, onPick, company, developer, senior, business, mail,
 function newDays(monday) {
   return Array.from({ length: 6 }, (_, i) => ({
     type: "work",
-    holiday: publicHolidayName(isoKeyOf(addDays(monday, i))),
+    holiday: i < 5 ? publicHolidayName(isoKeyOf(addDays(monday, i))) : null,
     entries: [],
     breakMins: 0
   }));
