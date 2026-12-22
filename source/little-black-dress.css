@@ -322,8 +322,10 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 /* Icon: size and colour (the accent); sized as a share of the tile width so it stays in proportion. The icon sits above the label, both centred, as on the function tiles. */
 :root {
   --lbd-ql-icon-ratio: 24.7cqw;               /* icon long side, the same share of the tile width as on the function tiles (32 of 142.7, about 22.4%); cqw counts inside the tile padding */
+  --lbd-ql-logo: 46.4cqw;                     /* a logo only tile (no label): the logo long side, as a share of the tile width, set to match the height of an icon with its label */
 }
 .sx.sx .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio);color:var(--accent)}
+.sx.sx .quick-grid .tile svg.sx-logo{width:var(--lbd-ql-logo);height:var(--lbd-ql-logo)}
 /* Label: the tile name and the small line under it */
 :root {
   --lbd-ql-font: var(--lbd-text-base);        /* link tile name */
