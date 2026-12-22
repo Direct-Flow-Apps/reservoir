@@ -1,4 +1,5 @@
-// sinajee-Operations-2026.12.22-v1
+// sinajee-Operations-2026.12.22-v2
+// log sinajee-Operations-2026.12.22-v2: PPE editor and four PPE logos behind the quick link, fire logo to library, Stay Safe card removed
 // log sinajee-Operations-2026.12.22-v1: Vehicles tile in Operations (Operations v4)
 // log sinajee-Operations-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-Operations-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
@@ -7,7 +8,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { Package as L_Package, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ACCESS, ALLER_FONT, ActionRow, BUSINESS_ROW_TILES, BsCheck, BsEye, BsPencilSquare, BsPeopleFill, BsTelephone, BsTools, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_SPACE, CARD_TEXT, COLLAPSE_MS, COL_12, COMPLETED_ROW_TILES, CULTURE_ROW_TILES, CalendarDays, ChevronsDown, ChevronsRight, Collapse, DANGER_RED, DEVELOPMENT_ROW_TILES, DIALOG, DIV, DRIVER_NONE, DROP_ROW, DialogFrame, DropMenu, EDGE, EditField, ExternalLink, FIRE_SAFETY_ROW_TILES, FLEET_API_URL, FLEET_GROUPS, FONT, Field, FileText, Fleet, HarrisLogo, HeaderButton, ICON, ICON_HIT, IconButton, InfoRow, LICENCE_ROW_TILES, LIFT_SHADOW, LineHeader, MENU_TILES, Machines, MenuTile, NOT_RECORDED, OVERLAY, PAGE_BODY, PREVIEW_BYPASS_AUTH, PREVIEW_TEAM_TOOLS, PREVIEW_TOOLS, PartnersIcon, PpeBagIcon, RADIUS, RXD, RXD_GAP, RXD_OPS_ACCENT, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDCheck, RxDFField, RxDFRow, RxDFadeIn, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSend, RxDTpNote, RxDTpTile, RxDTrash, RxDTsNote, SENIOR_ROW_TILES, SHADOW, SIGNED_IN_AS, SamiosLogo, Search, Section, SectionDivider, SelectInput, ServiceConfirm, ServiceDateBox, SplitRow, SquarePlus, SuppliersIcon, TOP_ROW_TILES, TYPE, TelecaLogo, TopBar, Upload, VbaLogo, ViewCard, WEIGHT, X, buildImagesPdf, byShown, cardStyle, contactSearch, docDelete, docOpen, docSendXero, docUpload, expiryTag, fleetLabel, fmtDMY, fmtPhone, fullDriverName, getApiToken, imagePages, joinedCard, jsx, jsxs, mapsHref, normName, parseISO, pickFile, ppeSim, preferredFull, profileApi, properCase, renameFile, repairAdd, repairsList, sortTeamTools, sortTools, staffTextRow, teamToolsList, todayISO } from "./sinajee-Core.jsx";
+import { ACCESS, ALLER_FONT, ActionRow, BUSINESS_ROW_TILES, BsCheck, BsEye, BsPencilSquare, BsPeopleFill, BsTelephone, BsTools, C, CARD_HEIGHTS, CARD_RADIUS, CARD_ROW_HEIGHT, CARD_SPACE, CARD_TEXT, COLLAPSE_MS, COL_12, COMPLETED_ROW_TILES, CULTURE_ROW_TILES, CalendarDays, ChevronsDown, ChevronsRight, Collapse, DANGER_RED, DEVELOPMENT_ROW_TILES, DIALOG, DIV, DRIVER_NONE, DROP_ROW, DialogFrame, DropMenu, EDGE, EditField, ExternalLink, FLEET_API_URL, FLEET_GROUPS, FONT, Field, FileText, Fleet, HarrisLogo, HeaderButton, ICON, ICON_HIT, IconButton, InfoRow, LICENCE_ROW_TILES, LIFT_SHADOW, LineHeader, MENU_TILES, Machines, MenuTile, NOT_RECORDED, OVERLAY, PAGE_BODY, PREVIEW_BYPASS_AUTH, PREVIEW_TEAM_TOOLS, PREVIEW_TOOLS, PartnersIcon, PpeBagIcon, RADIUS, RXD, RXD_GAP, RXD_OPS_ACCENT, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDCheck, RxDFField, RxDFRow, RxDFadeIn, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSend, RxDTpNote, RxDTpTile, RxDTrash, RxDTsNote, SENIOR_ROW_TILES, SHADOW, SIGNED_IN_AS, SamiosLogo, Search, Section, SectionDivider, SelectInput, ServiceConfirm, ServiceDateBox, SplitRow, SquarePlus, SuppliersIcon, TOP_ROW_TILES, TYPE, TelecaLogo, TopBar, Upload, VbaLogo, ViewCard, WEIGHT, X, buildImagesPdf, byShown, cardStyle, contactSearch, docDelete, docOpen, docSendXero, docUpload, expiryTag, fleetLabel, fmtDMY, fmtPhone, fullDriverName, getApiToken, imagePages, joinedCard, jsx, jsxs, mapsHref, normName, parseISO, pickFile, ppeSim, preferredFull, profileApi, properCase, renameFile, repairAdd, repairsList, sortTeamTools, sortTools, staffTextRow, teamToolsList, todayISO } from "./sinajee-Core.jsx";
 import { RSV } from "./sinajee-Core.jsx";
 
 
@@ -1515,99 +1516,6 @@ function TeamToolsEditorScreen({ onBack }) {
 }
 
 // PPE editor: the PPE tile on the Operations home screen. Add, reword and delete what goes in the PPE bag, and set the sizes a person picks from.
-function PpeEditorScreen({ onBack }) {
-  const [state, setState] = useState({ status: "loading", items: [] });
-  const [openId, setOpenId] = useState(null);
-  const [name, setName] = useState("");
-  const [sizes, setSizes] = useState("");
-  const [addName, setAddName] = useState("");
-  const [addSizes, setAddSizes] = useState("");
-  const [askDel, setAskDel] = useState(false);
-  const [askReset, setAskReset] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  const pushAudit = async () => {
-    setAskReset(false);
-    setBusy(true);
-    setMsg("");
-    try {
-      if (!PREVIEW_BYPASS_AUTH) {
-        const r = await profileApi("/api/ppe/audit", { method: "POST", body: "{}" });
-        if (!r || !r.ok) throw new Error(r && r.error || "That did not go through. Try again.");
-      }
-      setMsg("Reset sent. Everyone with a bag ticks it again.");
-    } catch (e) { setMsg(e.message || "That did not go through. Try again."); }
-    setBusy(false);
-  };
-  const call = async (body) => {
-    if (PREVIEW_BYPASS_AUTH) {
-      const sz = String(body && body.sizes || "").split(",").map((z) => z.trim()).filter(Boolean);
-      if (!body) return { items: PPE_ITEMS_UI.map((x) => ({ ...x })) };
-      if (body.action === "add") PPE_ITEMS_UI.push({ id: `x${Date.now()}`, label: body.label, kind: "stock", ...sz.length ? { sizes: sz } : {} });
-      else if (body.action === "edit") PPE_ITEMS_UI.forEach((x) => { if (x.id === body.id) { x.label = body.label; if (sz.length) x.sizes = sz; else delete x.sizes; } });
-      else if (body.action === "delete") { const i = PPE_ITEMS_UI.findIndex((x) => x.id === body.id); if (i >= 0) PPE_ITEMS_UI.splice(i, 1); }
-      return { items: PPE_ITEMS_UI.map((x) => ({ ...x })) };
-    }
-    const r = await profileApi("/api/ppe/items", body ? { method: "POST", body: JSON.stringify(body) } : void 0);
-    if (!r || r.error || !Array.isArray(r.items)) throw new Error(r && r.error || "That did not save. Try again.");
-    return r;
-  };
-  useEffect(() => {
-    let off = false;
-    call().then((d) => { if (!off) setState({ status: "ok", items: d.items }); }).catch((e) => { if (!off) setState({ status: "failed", items: [], why: e.message }); });
-    return () => { off = true; };
-  }, []);
-  const field = { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", borderRadius: 7, padding: 12, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, minHeight: 44 };
-  const run = async (body, after) => {
-    if (busy) return;
-    setBusy(true);
-    setMsg("");
-    try {
-      const d = await call(body);
-      PPE_ITEMS_UI.splice(0, PPE_ITEMS_UI.length, ...d.items);
-      setState({ status: "ok", items: d.items });
-      if (after) after();
-    } catch (e) { setMsg(e.message || "That did not save. Try again."); }
-    setBusy(false);
-  };
-  const open = (x) => { setOpenId(x.id); setName(x.label); setSizes((x.sizes || []).join(", ")); setAskDel(false); setMsg(""); };
-  const items = state.items;
-  return jsxs(RxDPage, { onBack, headline: "PPE\n*Editor*", children: [
-    state.status === "failed" && jsx(RxDTpNote, { red: true, children: state.why || "Could not read the PPE list." }),
-    msg && jsx(RxDTpNote, { red: !msg.startsWith("Reset sent"), children: msg }),
-    jsxs(RxDCard, { label: "New", headline: "Add *PPE*", ruleColor: RXD.blue, children: [
-      jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }, children: [
-        jsx("input", { "aria-label": "Item name", placeholder: "Item name", maxLength: 80, value: addName, onChange: (e) => setAddName(e.target.value), style: field }),
-        jsx("input", { "aria-label": "Sizes, optional", placeholder: "Sizes, optional. Separate with commas", maxLength: 120, value: addSizes, onChange: (e) => setAddSizes(e.target.value), style: field })
-      ] }),
-      jsx("div", { style: { display: "flex", justifyContent: "flex-end", marginTop: RXD_GAP }, children: jsx(RxDSend, { onClick: () => addName.trim() && run({ action: "add", label: addName.trim(), sizes: addSizes }, () => { setAddName(""); setAddSizes(""); }), disabled: busy || !addName.trim(), aria: "Add item" }) })
-    ] }),
-    jsx(RxDCard, { label: `${items.length} items`, headline: "DFP *Provided* PPE", children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: items.map((x, i) => jsxs("div", { style: { borderTop: i ? `1px solid ${RXD.pale}` : 0 }, children: [
-      jsxs("button", { type: "button", onClick: () => openId === x.id ? setOpenId(null) : open(x), "aria-expanded": openId === x.id, "aria-label": `Edit ${x.label}`, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", height: 56, boxSizing: "border-box", padding: "8px 0", border: 0, background: "none", textAlign: "left", cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsxs("div", { style: { minWidth: 0, flex: "1 1 0" }, children: [
-          jsx("div", { style: { fontSize: 14, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: x.label }),
-          x.sizes && x.sizes.length ? jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 3, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: x.sizes.join(", ") }) : null
-        ] }),
-        jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.orange, style: { transform: openId === x.id ? "rotate(90deg)" : "none", flexShrink: 0 } })
-      ] }),
-      openId === x.id && jsxs("div", { style: { paddingBottom: RXD_GAP }, children: [
-        jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-          jsx("input", { "aria-label": "Item name", maxLength: 80, value: name, onChange: (e) => setName(e.target.value), style: field }),
-          jsx("input", { "aria-label": "Sizes", placeholder: "Sizes, optional. Separate with commas", maxLength: 120, value: sizes, onChange: (e) => setSizes(e.target.value), style: field })
-        ] }),
-        jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 8, marginTop: RXD_GAP }, children: [
-          jsx(RxDTrash, { disabled: busy, armed: askDel, aria: askDel ? "Tap again to delete" : "Delete", onClick: () => askDel ? run({ action: "delete", id: x.id }, () => setOpenId(null)) : setAskDel(true) }),
-          jsx(RxDSend, { onClick: () => name.trim() && run({ action: "edit", id: x.id, label: name.trim(), sizes }, () => setOpenId(null)), disabled: busy || !name.trim(), aria: "Save item" })
-        ] })
-      ] })
-    ] }, x.id)) }) }),
-    jsx(RxDCard, { label: "Audit", headline: "Reset *PPE* Bags", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: () => setAskReset(true), disabled: busy, aria: "Reset PPE bags" }) }),
-    askReset && jsx(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setAskReset(false) }, { label: "Reset", onClick: pushAudit }], children: [
-      jsx("div", { style: DIALOG.title, children: "Reset PPE Bags" }, "t"),
-      jsx("div", { style: DIALOG.text, children: "Everyone who has had a handover has to tick their bag again." }, "x")
-    ] })
-  ] });
-}
 
 // The DFP Material Order Form (V2.2) is its own page, shown here inside the app so the back button still works.
 function MaterialOrderScreen({ onBack, onMail }) {
@@ -1627,8 +1535,7 @@ function MaterialOrderScreen({ onBack, onMail }) {
 var OPS_ICONS = { staff: BsPeopleFill, partners: PartnersIcon, suppliers: SuppliersIcon };
 
 function OperationsHome({ onPick, onBack, attention, business, tileIds, ppeWaiting = 0 }) {
-  const tiles = MENU_TILES.filter((t) => tileIds.includes(t.id) && !SENIOR_ROW_TILES.some((r) => r.id === t.id) && !FIRE_SAFETY_ROW_TILES.some((r) => r.id === t.id) && !COMPLETED_ROW_TILES.some((r) => r.id === t.id) && t.id !== "injuries" && t.id !== "partners" && t.id !== "opsdocs" && t.id !== "fleet" && t.id !== "machinery" && !TOP_ROW_TILES.some((r) => r.id === t.id) && !CULTURE_ROW_TILES.some((r) => r.id === t.id) && !LICENCE_ROW_TILES.some((r) => r.id === t.id) && !BUSINESS_ROW_TILES.some((r) => r.id === t.id) && !(ACCESS.developer && DEVELOPMENT_ROW_TILES.some((r) => r.id === t.id)));
-  const fireTiles = FIRE_SAFETY_ROW_TILES.filter((t) => t.id !== "firstaid" && (t.still || tileIds.includes(t.id)));
+  const tiles = MENU_TILES.filter((t) => tileIds.includes(t.id) && !SENIOR_ROW_TILES.some((r) => r.id === t.id) && !COMPLETED_ROW_TILES.some((r) => r.id === t.id) && t.id !== "injuries" && t.id !== "partners" && t.id !== "opsdocs" && t.id !== "fleet" && t.id !== "machinery" && !TOP_ROW_TILES.some((r) => r.id === t.id) && !CULTURE_ROW_TILES.some((r) => r.id === t.id) && !LICENCE_ROW_TILES.some((r) => r.id === t.id) && !BUSINESS_ROW_TILES.some((r) => r.id === t.id) && !(ACCESS.developer && DEVELOPMENT_ROW_TILES.some((r) => r.id === t.id)));
   const contactTiles = [{ id: "number1300", label: "", aria: "1300", Icon: () => jsx(TelecaLogo, { size: 45 }) }, { id: "vba", label: "", aria: "VBA", Icon: () => jsx(VbaLogo, { size: 45 }) }, { id: "samios", label: "", aria: "Samios Plumbing Supplies", Icon: () => jsx(SamiosLogo, { size: 45 }) }, { id: "harris", label: "", aria: "Harris", Icon: () => jsx(HarrisLogo, { size: 45 }) }].filter((t) => t.blank || t.still || t.id === "samios" || t.id === "harris" || t.id === "vba" || tileIds.includes(t.id));
   const fleetTiles = [{ id: "fleet", label: "Vehicles", Icon: (p) => jsx(Fleet, { ...p, accentColor: p.color }) }, { id: "machinery", label: "Machinery", Icon: Machines }].filter((t) => tileIds.includes(t.id));
   const asTile = (t, aria) => t.blank ? jsx(MenuTile, { blank: true }, t.id) : jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon || OPS_ICONS[t.id], iconSize: t.iconSize, still: t.still, oneLine: t.id === "staff", unavailable: t.unavailable, onClick: () => onPick(t.id), aria: aria || t.aria || t.label, badge: t.id === "teamrequests" ? attention : t.id === "ppeorders" ? ppeWaiting : 0, badgeAria: `${t.id === "ppeorders" ? ppeWaiting : attention} waiting` }, t.id);
@@ -1638,13 +1545,11 @@ function OperationsHome({ onPick, onBack, attention, business, tileIds, ppeWaiti
   opsTiles.push(jsx(MenuTile, { tid: "materialorder", label: "Material Order", Icon: (p) => jsx(L_Package, { size: 18, strokeWidth: 1.5, color: p.color }), onClick: () => onPick("materialorder"), aria: "Material Order" }, "materialorder"));
   const contactEls = contactTiles.filter((t) => !t.blank).map((t) => jsx(MenuTile, { label: t.label, Icon: t.Icon, still: t.still, onClick: () => onPick(t.id), aria: t.aria || t.label }, t.id));
   const fleetEls = [...fleetTiles.map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id)), ...(ACCESS.senior ? [jsx(MenuTile, { tid: "teamtoolsedit", label: "*Team* Tools", labelAccent: RXD.orange, Icon: BsTools, onClick: () => onPick("teamtoolsedit"), aria: "Team Tools" }, "teamtoolsedit"), jsx(MenuTile, { tid: "toolsedit", label: "*DFP* Tools", labelAccent: RXD_OPS_ACCENT.main, Icon: BsTools, onClick: () => onPick("toolsedit"), aria: "DFP Tools" }, "toolsedit")] : [])];
-  const fireEls = fireTiles.map((t) => t.id === "ppeorders" && ACCESS.senior ? jsx(MenuTile, { tid: "ppeedit", label: "", Icon: PpeBagIcon, iconSize: 45, onClick: () => onPick("ppeedit"), aria: "PPE editor" }, "ppeedit") : asTile(t));
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   return jsx(RxDAccentCtx.Provider, { value: RXD_OPS_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Operations\n*Home* Screen", children: [
     jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [
       jsxs("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }, children: [
         fleetEls.length > 0 && jsx("div", { style: { display: "flex" }, children: jsx(RxDCard, { label: "Fleet", headline: "DFP *Fleet*", align: "left", pad: padC, children: jsx(RxDGrid, { cols: 2, quiet: true, children: nb(fleetEls) }) }) }),
-        fireEls.length > 0 && jsx("div", { style: { display: "flex", flex: "1 1 auto" }, children: jsx(RxDCard, { dark: true, label: "Stay Safe", headline: "OH&S and *Compliance*", align: "left", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 2, quiet: true, children: nb(fireEls) }) }) })
       ] }),
       jsxs("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }, children: [
         jsx("div", { style: { display: "flex" }, children: jsx(RxDCard, { dark: true, label: "Shortcuts", headline: "Quick *Contacts*", align: "right", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 2, quiet: true, children: contactEls }) }) }),
@@ -1654,4 +1559,4 @@ function OperationsHome({ onPick, onBack, attention, business, tileIds, ppeWaiti
   ] }) });
 }
 
-Object.assign(RSV, { serviceEntries, entryDocs, isServiceDoc, serviceFileName, extraFileName, asPdfName, toPdf, fleetHay, repairFileName, SVC_DOC_LABEL, REPAIR_DOC_LABEL, VICROADS_REGO_CHECK, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome });
+Object.assign(RSV, { serviceEntries, entryDocs, isServiceDoc, serviceFileName, extraFileName, asPdfName, toPdf, fleetHay, repairFileName, SVC_DOC_LABEL, REPAIR_DOC_LABEL, VICROADS_REGO_CHECK, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome });

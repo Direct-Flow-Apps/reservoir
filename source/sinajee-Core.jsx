@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v9
+// sinajee-Core-2026.12.22-v10
+// log sinajee-Core-2026.12.22-v10: PPE editor and four PPE logos behind the quick link, fire logo to library, Stay Safe card removed
 // log sinajee-Core-2026.12.22-v9: Reservoir logo from the original file, holiday coming soon screen
 // log sinajee-Core-2026.12.22-v8: Hub icon replaces the home icon in the menu bar
 // log sinajee-Core-2026.12.22-v7: Vehicles tile in Operations (Operations v4)
@@ -2857,7 +2858,7 @@ var ACCESS_LEVELS = {
     business: true,
     developer: true,
     ackPolicies: true,
-    tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firesafety", "firstaid", "ppeorders", "partners", "suppliers", "documents", "number1300", "expenses", "teamrequests", "timesheets", "policies", "appdetails"]
+    tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firstaid", "ppeorders", "partners", "suppliers", "documents", "number1300", "expenses", "teamrequests", "timesheets", "policies", "appdetails"]
   },
   T2: {
     canEdit: true,
@@ -2865,7 +2866,7 @@ var ACCESS_LEVELS = {
     business: false,
     developer: false,
     ackPolicies: true,
-    tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firesafety", "firstaid", "ppeorders", "partners", "suppliers", "number1300", "teamrequests", "timesheets", "policies"]
+    tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firstaid", "ppeorders", "partners", "suppliers", "number1300", "teamrequests", "timesheets", "policies"]
   },
   T3: {
     canEdit: false,
@@ -3519,7 +3520,6 @@ var ICON_LIBRARY_UNSORTED = [
       { name: "XeroIconBig", Icon: (p) => jsx(XeroIconBig, p) },
       { name: "FirstAidIcon", Icon: FirstAidIcon },
       { name: "PpeBagIcon", Icon: PpeBagIcon },
-      { name: "FireIcon", Icon: FireIcon },
       { name: "HazardIcon", Icon: HazardIcon },
       { name: "Fleet", Icon: (p) => jsx(Fleet, p) },
       { name: "PdfIcon", Icon: PdfIcon },
@@ -5970,19 +5970,14 @@ function FirstAidIcon({ size = 40, color = "#666666" }) {
 }
 
 // The four pictograms that can sit in the middle of the PPE Bag badge: hard hat, safety glasses, ear muffs, boots. Each is the white drawing only, positioned from the centre of its original disc.
-var PPE_TYPES = [
-  { cx: 789.48, cy: 1171.54, d: ["M849.5 1177.8C848.3 1191 844.9 1199.6 839 1204.5C835.5 1207.4 834.2 1210.3 833.1 1216.7C828.7 1243.7 810.6 1259.4 786.1 1257.4C764.3 1255.7 749.8 1240.3 745.8 1214.7C745.1 1209.9 743.5 1206.8 740.2 1204.1C734.1 1199 731.2 1191.3 730.1 1177.7C729.3 1167.6 729.5 1166 732.1 1164.1C735.1 1162 741.4 1162.5 744.1 1165.2C746.5 1167.5 743.4 1170.1 739.5 1169.1C736.1 1168.3 735.9 1168.6 735.9 1174.9C735.9 1187.4 742.8 1204.2 745.8 1199.2C746.4 1198.3 747.7 1197.6 748.8 1197.6C750.2 1197.6 751.1 1201.4 751.8 1210C753.8 1236.5 767 1251.5 788.2 1251.6C800.3 1251.6 808.3 1248.7 815.5 1241.5C823 1234 826.6 1224.5 828 1208.8C828.9 1197.8 830.4 1195.5 834.2 1199.3C837 1202.1 842.3 1189.7 843.4 1178L844.4 1167.8L840.4 1168.8C838.1 1169.4 835.9 1169.1 835.3 1168.2C832.6 1163.8 843.7 1160.6 847.7 1164.6C850 1166.9 850.3 1169 849.5 1177.8M847.5 1160.6C845.2 1160.6 831.3 1162.3 816.6 1164.5L789.9 1168.4L763.2 1164.5C748.5 1162.3 734.6 1160.6 732.4 1160.6C726.4 1160.6 725.9 1158.2 730.3 1150.6C733.5 1145.1 734.3 1141.8 734.3 1133.4C734.3 1120.8 737.8 1112.7 747 1103.4C764.5 1086 788.9 1080.9 812.3 1089.8C823.6 1094.2 837 1106.3 841.8 1116.6C844.5 1122.3 845.4 1127.1 845.5 1135.1C845.5 1143.4 846.2 1146.8 848.5 1149.8C850.2 1151.9 851.6 1155.2 851.6 1157.1C851.6 1159.8 850.7 1160.6 847.5 1160.6"] },
-  { cx: 481.17, cy: 1171.54, d: ["M425.6 1113.1C436.8 1092.5 468.9 1082.2 500.6 1088.9C520.7 1093.2 535.9 1103.7 541.6 1117.3C544.2 1123.6 544.6 1138.1 542.3 1143.8C540.9 1147.2 540.7 1146.7 540.6 1139.9C540.2 1116.4 531.7 1104.7 508.9 1096C495.9 1091 473.2 1090.8 457.9 1095.5C436.1 1102.3 426.3 1114.1 425 1134.9C424.2 1150.1 421.4 1147.5 421.3 1131.5C421.3 1122.9 422 1119.7 425.6 1113.1M473.9 1131.1C446.9 1129.9 433.5 1134.3 430.1 1145.3L428.9 1149.2L427.4 1144.8C426.2 1141.3 426.5 1139.6 428.9 1136.3C433.8 1129.7 444.5 1127 465.4 1126.9C475.4 1126.8 484.9 1126.1 486.6 1125.2C489.1 1123.9 489.6 1124.1 489.6 1126.8C489.6 1130.9 494.5 1130.9 505.8 1126.7C511.7 1124.4 515.8 1121.6 519.3 1117.2L524.3 1111L525.3 1123.9C525.8 1131 527 1138.8 527.9 1141.1C528.9 1143.5 529 1145.3 528.2 1145.3C526 1145.3 522.1 1139 520.3 1132.5C518.7 1126.7 518.7 1126.6 515 1129C509.6 1132.6 494.8 1136.1 485.2 1136.1C478 1136.1 477.1 1135.8 478.8 1133.8C480.4 1131.8 479.8 1131.4 473.9 1131.1M449.5 1153C470.1 1153 474.4 1153.4 475.1 1155.4C475.7 1156.8 478 1157.7 481.3 1157.7C484.6 1157.7 486.9 1156.8 487.5 1155.4C488.2 1153.4 492.6 1153 513.7 1153L539 1153L539 1156.7C539 1158.8 538 1160.8 536.8 1161.3C535.6 1161.7 533.5 1166 532.1 1170.8C528.3 1183.7 524.1 1187 511.3 1187C498.1 1186.9 494.1 1184.8 491.1 1176.2C488.9 1169.8 488.3 1169.2 482.9 1168.8C475.7 1168.2 473.1 1170.2 471 1177.8C469.8 1182.3 468.4 1184 464.6 1185.3C457.4 1187.8 443 1187.4 439 1184.6C435 1181.8 430.9 1174.6 430.9 1170.3C430.9 1168.7 429.5 1165.6 427.8 1163.4C426.1 1161.3 424.8 1158 424.8 1156.3C424.8 1153.1 425.4 1153 449.5 1153M536.2 1198.5C533.1 1201.5 531.1 1205.2 530.4 1209.3C525.9 1235.9 508.6 1253.9 485.2 1256C460.4 1258.3 440.4 1241.7 433 1212.8C431.4 1206.5 428.9 1201.3 425.6 1197.7C417.9 1189.2 414.9 1179.8 415.8 1167.2C416.6 1156.7 417.6 1153 419.9 1153C420.6 1153 421 1159.9 421 1168.2C420.9 1182.3 421.2 1183.8 425.3 1189.9C429.3 1196.1 429.8 1196.3 431.7 1193.7C434.3 1190.2 434.9 1191.6 436.2 1204.3C439.2 1233.6 459.3 1253.3 484.2 1251.4C504.4 1249.8 518.4 1236.8 524.5 1214C525.7 1209.8 526.6 1204.1 526.6 1201.4C526.6 1195.6 528 1191.6 529.9 1191.6C530.6 1191.6 531.2 1192.8 531.2 1194.1C531.2 1198 535.4 1193.9 539.3 1186.4C542 1181.1 542.3 1178.2 541.7 1166.6C541.2 1159 541.5 1153 542.3 1153C544.8 1153 546.7 1160.8 546.6 1171.3C546.6 1183.2 543.3 1191.8 536.2 1198.5", "M488.6 1177.5C498.2 1177.5 513 1174 518.4 1170.5C522.1 1168 522.2 1168.1 523.7 1173.9C525.5 1180.4 529.4 1186.8 531.6 1186.8C532.4 1186.8 532.3 1184.9 531.4 1182.5C530.4 1180.2 529.2 1172.5 528.7 1165.4L527.7 1152.5L522.7 1158.7C519.2 1163 515.2 1165.9 509.2 1168.1C498 1172.3 493 1172.3 493 1168.2C493 1165.6 492.5 1165.3 490 1166.6C488.4 1167.5 478.8 1168.3 468.8 1168.3C447.9 1168.4 437.2 1171.2 432.4 1177.7C430 1181 429.7 1182.7 430.8 1186.2L432.3 1190.6L433.5 1186.8C436.9 1175.7 450.3 1171.4 477.4 1172.6C483.2 1172.8 483.9 1173.2 482.2 1175.2C480.5 1177.2 481.4 1177.5 488.6 1177.5", "M424.1 1157.8C424.1 1159.6 425.5 1162.8 427.1 1165C428.8 1167.1 430.2 1170.2 430.2 1171.8C430.2 1176.1 434.3 1183.3 438.3 1186.1C442.3 1189 456.7 1189.4 463.9 1186.8C467.7 1185.5 469.1 1183.8 470.4 1179.3C472.4 1171.7 475 1169.7 482.2 1170.3C487.6 1170.7 488.2 1171.3 490.4 1177.7C493.4 1186.3 497.4 1188.5 510.7 1188.5C523.4 1188.5 527.7 1185.2 531.4 1172.4C532.8 1167.6 534.9 1163.3 536.1 1162.8C537.3 1162.3 538.3 1160.3 538.3 1158.3L538.3 1154.6L513 1154.6C491.9 1154.6 487.5 1155 486.8 1156.9C486.2 1158.3 483.9 1159.2 480.6 1159.2C477.3 1159.2 475 1158.3 474.4 1156.9C473.7 1155 469.4 1154.6 448.8 1154.6C424.7 1154.6 424.1 1154.7 424.1 1157.8"] },
-  { cx: 1723.72, cy: 506.76, d: ["M1678.8 551.8C1687.3 552.6 1689.2 552.4 1689.9 550.3C1691.3 546.9 1688 507.2 1685.1 491.8C1683.8 484.8 1681.7 477.5 1680.5 475.6C1679.1 473.5 1678.2 468.2 1678.2 461.8C1678.2 451.6 1678.3 451.4 1685 445C1694.8 435.7 1704.4 432.7 1724.5 432.9C1744.3 433 1754.8 436.5 1764 445.9C1769.8 451.8 1770.1 452.7 1769.9 461.3C1769.8 466.3 1768.6 472.7 1767.3 475.6C1765.9 478.5 1763.7 487 1762.4 494.6C1759.8 509.7 1756.8 549.2 1758.1 551.4C1759.4 553.4 1778.5 551.2 1782.6 548.5C1791 543 1795.5 528.2 1795.5 506.4C1795.5 489.2 1793.3 482.6 1786 478.9C1783.2 477.5 1780.7 476.1 1780.4 475.9C1780.2 475.7 1781.1 471.2 1782.4 465.9C1785.6 453.6 1784.5 449.2 1776.1 439.8C1768.7 431.6 1757.8 425.4 1744.4 421.8C1734 419.1 1713.9 419.1 1703.4 422C1685.7 426.7 1671.5 436.6 1666.1 447.8C1663 454.1 1663 454.7 1665.4 465.1C1667.1 472.4 1667.3 476 1666.2 476.4C1662.2 477.7 1656.1 483.8 1654.2 488.5C1649.8 499 1652.1 527.9 1658.4 540.3C1662.4 548.2 1666.8 550.7 1678.8 551.8", "M1749.8 465.2L1755.1 461.6L1756 466C1756.5 468.4 1757.9 473 1759.3 476.1C1761.1 480.5 1762.1 481.4 1763.4 480.1C1764.8 478.8 1764.7 477.3 1763.2 474C1762.1 471.7 1760.8 465.7 1760.2 460.7C1759.3 451.9 1759.2 451.8 1756.5 454.7C1750.6 461.3 1729.2 470.1 1729.2 466C1729.2 463.9 1710.9 463.9 1701.4 466C1690.9 468.3 1682.9 472.2 1683 475C1683 476.4 1684 479.6 1685.1 482.1L1687.3 486.7L1687.4 481.1C1687.5 476.5 1688.2 475.3 1691.8 473.9C1703.6 469.4 1718.9 467.1 1717.7 470C1715.8 474.9 1741 471.1 1749.8 465.2", "M1760 553.9C1758.4 553.9 1757 554.5 1757 555.3C1757 556 1753.8 560.1 1750 564.4C1733.6 582.6 1709.8 581.1 1694.9 560.9C1692.1 557.1 1688.6 554 1687.1 553.9C1684.5 553.9 1684.5 554.2 1686.8 558.6C1693.3 571.3 1706.2 580.9 1719 582.6C1734.1 584.7 1747.6 577.9 1758.8 562.5C1764 555.4 1764.2 553.9 1760 553.9"] },
-  { cx: 490.47, cy: 1506.25, d: ["M559.3 1532.4C555.5 1525 555.4 1524 555.5 1495.3C555.5 1479.2 555.1 1464.9 554.6 1463.7C554 1461.9 549.9 1461.5 533.6 1461.5L513.4 1461.5L511.9 1455.8C511.1 1452.7 509.6 1446.9 508.6 1443C507.7 1439 506.1 1435.8 505.1 1435.9C502.9 1436.1 452.5 1449.2 451.9 1449.7C451.7 1450 454.1 1461.1 457.4 1474.4C460.6 1487.7 463.3 1499.8 463.3 1501.2C463.3 1502.7 459.2 1510.3 454.1 1518.2C446.5 1530.1 443.8 1533.1 438.6 1535.4C426.2 1540.9 418 1553.9 418 1567.8C417.9 1574.8 420.2 1576 429.4 1573.9C434.6 1572.7 436.5 1572.8 437.8 1574.5C439.1 1576 445.7 1576.5 467.3 1576.5L495.2 1576.5L505.9 1570.5C511.8 1567.1 516.8 1564.4 517.1 1564.4C517.4 1564.4 517.8 1567 518.1 1570.1L518.6 1575.8L537.1 1576.2L555.6 1576.6L555.6 1568.3C555.6 1561.9 556.5 1558.7 559.4 1554.4C564.2 1547.4 564.2 1542 559.3 1532.4M440 1562.6C439.4 1564.5 437.1 1566 433.7 1566.6C430.7 1567.2 427.2 1568 425.9 1568.5C423.9 1569.3 423.7 1568.5 424.6 1562.8C426.1 1552.9 431.7 1545.5 440.7 1541.4C447.4 1538.3 449.7 1535.9 459.6 1521.5C465.8 1512.5 470.9 1504.3 470.9 1503.3C470.9 1502.3 468.2 1491 464.9 1478.2C461.6 1465.3 459.2 1454.6 459.5 1454.2C459.8 1453.9 468.8 1451.4 479.5 1448.6C490.2 1445.9 499.7 1443.6 500.6 1443.5C501.5 1443.4 503.3 1447.4 504.6 1452.4C506.7 1461 506.7 1461.5 504.2 1461.5C500.5 1461.5 500.2 1463.5 499.9 1491.8L499.6 1516.7L485.6 1529.9C475.2 1539.8 470.3 1543.4 466.4 1544C454.2 1546.1 442.6 1554.2 440 1562.6M461.8 1551.9C461.8 1552.9 455.1 1557.6 450.9 1559.6C448.1 1560.9 450.1 1555.5 453.1 1553.3C456.7 1550.8 461.8 1550 461.8 1551.9M525.4 1559.8C504.1 1560.5 501.1 1561 492.5 1564.8C483.9 1568.6 481.7 1568.9 466 1568.7L449 1568.4L467.1 1567.4C482.4 1566.6 486.6 1565.8 493.6 1562.5C501.6 1558.7 502.9 1558.5 525.4 1558.7L548.8 1559L525.4 1559.8"] },
-];
 
 // Which pictogram the badge shows. It moves on to the next one each time someone starts a sign in, and is remembered on the phone.
+var PPE_LOGO_COUNT = 4;
 var PPE_PICK_KEY = "reservoir-ppe-pick";
 
-var PPE_PICK = (() => { try { return (parseInt(localStorage.getItem(PPE_PICK_KEY), 10) || 0) % PPE_TYPES.length; } catch (e) { return 0; } })();
+var PPE_PICK = (() => { try { return (parseInt(localStorage.getItem(PPE_PICK_KEY), 10) || 0) % PPE_LOGO_COUNT; } catch (e) { return 0; } })();
 
-function ppeAdvancePick() { try { localStorage.setItem(PPE_PICK_KEY, String((PPE_PICK + 1) % PPE_TYPES.length)); } catch (e) { /* only a convenience */ } }
+function ppeAdvancePick() { try { localStorage.setItem(PPE_PICK_KEY, String((PPE_PICK + 1) % PPE_LOGO_COUNT)); } catch (e) { /* only a convenience */ } }
 
 function HazardIcon({ size = 40 }) {
   const R = "#D9A300";
@@ -6000,37 +5995,10 @@ function HazardIcon({ size = 40 }) {
   ] });
 }
 
-function FireIcon({ size = 40 }) {
-  const R = "currentColor";
-  const FG = { F: "M432 1181V745H1153V517H432V0H137V1409H1176V1181Z", I: "M137 0V1409H432V0Z", R: "M1105 0 778 535H432V0H137V1409H841Q1093 1409 1230.0 1300.5Q1367 1192 1367 989Q1367 841 1283.0 733.5Q1199 626 1056 592L1437 0ZM1070 977Q1070 1180 810 1180H432V764H818Q942 764 1006.0 820.0Q1070 876 1070 977Z", E: "M137 0V1409H1245V1181H432V827H1184V599H432V228H1286V0Z", S: "M1286 406Q1286 199 1132.5 89.5Q979 -20 682 -20Q411 -20 257.0 76.0Q103 172 59 367L344 414Q373 302 457.0 251.5Q541 201 690 201Q999 201 999 389Q999 449 963.5 488.0Q928 527 863.5 553.0Q799 579 616 616Q458 653 396.0 675.5Q334 698 284.0 728.5Q234 759 199.0 802.0Q164 845 144.5 903.0Q125 961 125 1036Q125 1227 268.5 1328.5Q412 1430 686 1430Q948 1430 1079.5 1348.0Q1211 1266 1249 1077L963 1038Q941 1129 873.5 1175.0Q806 1221 680 1221Q412 1221 412 1053Q412 998 440.5 963.0Q469 928 525.0 903.5Q581 879 752 842Q955 799 1042.5 762.5Q1130 726 1181.0 677.5Q1232 629 1259.0 561.5Q1286 494 1286 406Z", A: "M1133 0 1008 360H471L346 0H51L565 1409H913L1425 0ZM739 1192 733 1170Q723 1134 709.0 1088.0Q695 1042 537 582H942L803 987L760 1123Z" };
-  const LETTERS = [["F", 89.22, 156.66, -63.54, 625.5], ["I", 107.14, 128.84, -50.87, 284.5], ["R", 133.38, 103.59, -36.93, 739.5], ["E", 175.85, 81.27, -18.52, 683.0], ["S", 250.18, 75.89, 10.25, 683.0], ["A", 295.42, 91.87, 28.65, 739.5], ["F", 332.14, 120.08, 46.41, 625.5], ["E", 357.78, 156.66, 63.54, 683.0]].concat([["F", 52.24, 308.75, 63.54, 625.5], ["I", 75.11, 344.23, 50.87, 284.5], ["R", 108.57, 376.43, 36.93, 739.5], ["E", 162.73, 404.89, 18.52, 683.0], ["S", 257.53, 411.75, -10.25, 683.0], ["A", 315.22, 391.38, -28.65, 739.5], ["F", 362.06, 355.4, -46.41, 625.5], ["E", 394.76, 308.75, -63.54, 683.0]]);
-  return jsxs("svg", { width: size, height: size, viewBox: "0 0 447 447", role: "img", "aria-label": "Fire safety", style: { display: "block", color: DANGER_RED }, children: [
-    jsx("circle", { cx: 223.5, cy: 223.5, r: 213.25, fill: "none", stroke: R, strokeWidth: 17.5 }),
-    jsx("circle", { cx: 223.5, cy: 223.5, r: 137.5, fill: R }),
-    jsx("circle", { cx: 52, cy: 223.5, r: 18.5, fill: R }),
-    jsx("circle", { cx: 395, cy: 223.5, r: 18.5, fill: R }),
-    LETTERS.map(([c, x, y, r, h], i) => jsx("path", { d: FG[c], transform: `translate(${x} ${y}) rotate(${r}) scale(0.02930 -0.02930) translate(${-h} 0)`, fill: R, stroke: R, strokeWidth: 75.1, strokeLinejoin: "round" }, "l" + i)),
-    jsx("path", { fill: C.white, fillRule: "evenodd", transform: "translate(223.5 223.5) scale(1.85)", d: "M13.42 49.49C13.42 49.28 13.76 48.95 14.18 48.76C15.74 48.04 18.47 45.58 19.13 44.29C19.91 42.76 20.00 42.79 16.73 43.46C15.37 43.74 13.20 44.01 11.91 44.05C9.21 44.14 9.09 43.92 10.24 40.94C11.30 38.21 11.34 30.20 10.30 30.20C10.07 30.20 9.23 30.88 8.43 31.71C6.51 33.69 6.38 33.64 6.38 30.92C6.38 28.76 4.60 22.11 3.72 20.99C3.44 20.63 1.24 14.91 0.81 13.42C0.68 12.96 0.40 11.30 0.19 9.73C-0.30 6.01 -0.65 5.96 -3.40 9.22C-8.15 14.85 -10.64 21.13 -11.43 29.44C-11.62 31.43 -11.89 33.16 -12.03 33.31C-12.17 33.45 -12.92 33.02 -13.69 32.36C-14.46 31.70 -15.25 31.26 -15.43 31.37C-16.33 31.93 -15.16 37.49 -13.45 40.89C-12.88 42.02 -12.42 43.01 -12.42 43.11C-12.42 43.41 -15.18 43.29 -16.75 42.93C-18.88 42.44 -19.44 42.74 -18.42 43.83C-16.78 45.59 -11.36 48.99 -10.21 48.99C-9.95 48.99 -9.73 49.14 -9.73 49.33C-9.73 49.84 -11.68 49.73 -15.15 49.02C-30.50 45.85 -39.33 36.65 -40.13 22.99C-40.39 18.50 -39.43 12.58 -37.90 9.30C-37.37 8.17 -37.21 8.38 -36.20 11.57C-35.18 14.78 -32.21 19.24 -30.47 20.17C-29.44 20.72 -29.46 20.45 -30.70 17.42C-34.05 9.19 -33.26 -1.60 -28.94 -6.46C-28.12 -7.39 -27.85 -7.16 -27.85 -5.54C-27.85 -2.38 -26.54 1.23 -24.62 3.36C-23.26 4.87 -22.25 5.17 -22.65 3.94C-22.79 3.53 -22.97 2.03 -23.06 0.62C-23.26 -2.53 -22.65 -4.48 -19.74 -10.01C-12.72 -23.34 -12.25 -24.53 -12.51 -28.05C-12.73 -30.87 -12.59 -30.99 -10.47 -29.90C-8.14 -28.69 -5.05 -24.19 -5.03 -21.98C-5.02 -20.66 -4.10 -18.29 -3.64 -18.38C-2.38 -18.64 -0.12 -22.16 1.21 -25.95C3.31 -31.91 3.30 -42.19 1.19 -47.15C-0.13 -50.22 -0.11 -50.10 0.92 -49.85C2.38 -49.49 5.78 -47.13 7.60 -45.21C12.20 -40.36 15.06 -33.79 16.97 -23.66C18.36 -16.32 18.21 -3.48 16.72 -1.48C16.57 -1.28 16.55 -1.01 16.67 -0.89C18.35 0.79 24.83 -7.80 24.83 -11.69C24.83 -12.86 25.81 -12.48 26.90 -10.90C30.54 -5.66 32.21 1.76 31.09 7.62C30.56 10.37 28.85 15.27 27.93 16.69C27.50 17.35 27.51 17.47 27.95 17.64C29.75 18.33 34.07 13.31 34.79 9.69C35.18 7.73 36.37 9.01 38.22 13.39C39.77 17.04 40.04 18.69 40.05 24.33C40.06 30.53 39.74 32.04 37.53 36.32C34.56 42.07 29.06 46.04 20.73 48.45C17.02 49.53 13.42 50.04 13.42 49.49Z" })
-  ] });
-}
 
-export function PpeBagIcon({ size = 40, color = "#666666" }) {
-  const Y = "#005EB8";
-  const G = { P: "M1296 963Q1296 827 1234 720Q1172 613 1056 554Q941 496 782 496H432V0H137V1409H770Q1023 1409 1160 1292Q1296 1176 1296 963ZM999 958Q999 1180 737 1180H432V723H745Q867 723 933 784Q999 844 999 958Z", E: "M137 0V1409H1245V1181H432V827H1184V599H432V228H1286V0Z", B: "M1386 402Q1386 210 1242 105Q1098 0 842 0H137V1409H782Q1040 1409 1172 1320Q1305 1230 1305 1055Q1305 935 1238 852Q1172 770 1036 741Q1207 721 1296 634Q1386 546 1386 402ZM1008 1015Q1008 1110 948 1150Q887 1190 768 1190H432V841H770Q895 841 952 884Q1008 928 1008 1015ZM1090 425Q1090 623 806 623H432V219H817Q959 219 1024 270Q1090 322 1090 425Z", A: "M1133 0 1008 360H471L346 0H51L565 1409H913L1425 0ZM739 1192 733 1170Q723 1134 709 1088Q695 1042 537 582H942L803 987L760 1123Z", G: "M806 211Q921 211 1029 244Q1137 278 1196 330V525H852V743H1466V225Q1354 110 1174 45Q995 -20 798 -20Q454 -20 269 170Q84 361 84 711Q84 1059 270 1244Q456 1430 805 1430Q1301 1430 1436 1063L1164 981Q1120 1088 1026 1143Q932 1198 805 1198Q597 1198 489 1072Q381 946 381 711Q381 472 492 342Q604 211 806 211Z" };
-  const L = (top) => (top ? [["P", 105.76, 130.56, -51.72, 683], ["P", 139.81, 99.02, -33.91, 683], ["E", 181.88, 79.39, -16.11, 683], ["B", 255.22, 76.89, 12.21, 740], ["A", 301.03, 95.09, 31.12, 740], ["G", 339.41, 128.29, 50.6, 796]] : [["P", 73.36, 342.01, 51.72, 683], ["P", 116.78, 382.24, 33.91, 683], ["E", 170.42, 407.27, 16.11, 683], ["B", 263.95, 410.45, -12.21, 740], ["A", 322.37, 387.24, -31.12, 740], ["G", 371.31, 344.91, -50.6, 796]]).map(([c, x, y, r, h], i) => jsx("path", { d: G[c], transform: `translate(${x} ${y}) rotate(${r}) scale(0.02930 -0.02930) translate(${-h} 0)`, fill: Y, stroke: Y, strokeWidth: 75.1, strokeLinejoin: "round" }, (top ? "t" : "b") + i));
-  return jsxs("svg", { width: size, height: size, viewBox: "0 0 447 447", role: "img", "aria-label": "PPE bag", style: { display: "block" }, children: [
-    jsx("circle", { cx: 223.5, cy: 223.5, r: 213.25, fill: "none", stroke: Y, strokeWidth: 17.5 }),
-    jsx("circle", { cx: 223.5, cy: 223.5, r: 137.5, fill: Y }),
-    jsx("circle", { cx: 52, cy: 223.5, r: 18.5, fill: Y }),
-    jsx("circle", { cx: 395, cy: 223.5, r: 18.5, fill: Y }),
-    L(true),
-    L(false),
-    jsx("g", {
-      transform: "translate(223.5 223.5) scale(1.1194) translate(" + (-PPE_TYPES[PPE_PICK].cx) + " " + (-PPE_TYPES[PPE_PICK].cy) + ")",
-      children: PPE_TYPES[PPE_PICK].d.map((d, j) => jsx("path", { fill: C.white, d }, j))
-    }),
-  ] });
-}
+// The PPE bag picture. Four pictograms live in the icon library (PPEBag1 to PPEBag4). The one shown moves on to the next each time someone starts a sign in.
+export const ppeBagName = () => "PPEBag" + (PPE_PICK + 1);
+export function PpeBagIcon({ size = 40 }) { return jsx(iconLibrary(ppeBagName()), { size }); }
 
 // The safety boots drawing from the PPE bag badge, on its own so it takes the icon colour. Long side is the size given.
 // The WorkSafe Victoria logo, on a transparent background, the long side is the size given (45).
@@ -7548,7 +7516,7 @@ function accessTileGroups() {
   const seen = {};
   const take = (list) => list.filter((t) => t && t.id && t.label !== "" && !t.blank && !seen[t.id] && (seen[t.id] = 1)).map((t) => [t.id, String(t.label).replace(/\n/g, " ")]);
   const groups = [
-    ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "firesafety", label: "Fire Safety" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
+    ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
     ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
     ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "tradebreak" && t.id !== "sendnotice"), ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
@@ -7868,10 +7836,6 @@ export var SENIOR_ROW_TILES = [
   { id: "partners", label: "Partners" }
 ];
 
-export var FIRE_SAFETY_ROW_TILES = [
-  { id: "ppeorders", label: "", aria: "PPE Bag", Icon: PpeBagIcon, iconSize: 45, still: true },
-  { id: "firstaid", label: "", aria: "First Aid", Icon: FirstAidIcon, iconSize: 45, still: true }
-];
 
 export var COMPLETED_ROW_TILES = [
   { id: "fleet", label: "DFP Fleet" },
@@ -8269,12 +8233,12 @@ function PickName({ name }) {
 }
 
 export function MenuTile({ label, Icon, iconSize, onClick, aria, badge, badgeAria, tone, unavailable: unavailableIn, blank, column, still, oneLine, tid }) {
-  const unavailable = unavailableIn || tid === "drivertools" || tid === "firesafety" || tid === "hazard" || !!(tid && OFF_TILES.includes(tid));
+  const unavailable = unavailableIn || tid === "drivertools" || tid === "hazard" || !!(tid && OFF_TILES.includes(tid));
   const box = { ...cardStyle, justifyContent: "center", alignItems: "center", gap: 4, width: 70, height: 60, boxSizing: "border-box", padding: 4, fontFamily: FONT, textAlign: "center", color: C.text, position: "relative", boxShadow: SHADOW.lift, borderRadius: RADIUS.card, border: unavailable ? `1px dashed ${C.field}` : `1px solid ${C.dark}`, cursor: blank || unavailable ? "default" : "pointer", ...column ? { gridColumn: column } : {} };
   if (blank) return jsx("div", { "aria-hidden": "true", style: { ...box, opacity: 0.25, boxShadow: "none" } });
   const labelColour = unavailable ? C.muted : tone === "dev" ? DEV_GREEN : tone === "cancel" ? DANGER_RED : TILE.labelColor;
   return jsxs(still ? "div" : "button", { "data-nohover": "1", onClick: still || unavailable ? void 0 : onClick, disabled: unavailable ? true : void 0, "aria-label": aria || label || "Open", style: still ? { ...box, cursor: "default", overflowWrap: "anywhere" } : box, children: [
-    Icon ? (tid === "firesafety" || tid === "hazard" ? jsx("div", { style: { opacity: 0.3, display: "flex" }, children: jsx(Icon, { size: iconSize || TILE.iconSize }) }) : jsx(Icon, { size: iconSize || TILE.iconSize, strokeWidth: ICON.stroke, color: unavailable ? C.field : ICON.colour })) : null,
+    Icon ? (tid === "hazard" ? jsx("div", { style: { opacity: 0.3, display: "flex" }, children: jsx(Icon, { size: iconSize || TILE.iconSize }) }) : jsx(Icon, { size: iconSize || TILE.iconSize, strokeWidth: ICON.stroke, color: unavailable ? C.field : ICON.colour })) : null,
     label ? jsx("span", { style: { fontSize: TILE.labelSize, whiteSpace: oneLine ? "nowrap" : "pre-line", color: labelColour, fontWeight: TILE.labelWeight, lineHeight: 1.1 }, children: oneLine ? label : twoLine(label) }) : null,
     badge > 0 ? menuBadge(badge, badgeAria) : null
   ] });
@@ -8492,8 +8456,8 @@ function WxArt({ kind, day, size }) {
 var RxDDarkCtx = createContext(false);
 
 function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, Icon, iconSize, onClick, aria, badge, badgeAria, tone, unavailable: unavailableIn, dim, blank, quiet, still, tid, outline, big, bigColor, stack, fun, wxCode, uvVal, wxDay, uvBig, fg: fgIn, lift: liftIn }) {
-  const unavailable = unavailableIn || tid === "drivertools" || tid === "firesafety" || tid === "hazard" || !!(tid && OFF_TILES.includes(tid));
-  const dimIcon = tid === "firesafety" || tid === "hazard";
+  const unavailable = unavailableIn || tid === "drivertools" || tid === "hazard" || !!(tid && OFF_TILES.includes(tid));
+  const dimIcon = tid === "hazard";
   const onDark = useContext(RxDDarkCtx);
   const tileLift = liftIn || (onDark ? "0 6px 14px rgba(11,11,11,0.35)" : "0 6px 14px rgba(11,11,11,0.16)");
   const SZW = 70, SZ = 60;
@@ -9520,7 +9484,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, PpeEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, QualityScreen, SupportScreen, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -10565,7 +10529,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "myincentives") setScreen("myincentives");
     else if (id === "toolsedit" && ACCESS.senior) setScreen("toolsedit");
     else if (id === "teamtoolsedit" && ACCESS.senior) setScreen("teamtoolsedit");
-    else if (id === "ppeedit" && ACCESS.senior) setScreen("ppeedit");
     else if (id === "xerostaff" && ACCESS.developer) setScreen("xerostaff");
     else if (id === "teambank" && ACCESS.developer) setScreen("teambank");
     else if (id === "teamsuper" && ACCESS.developer) setScreen("teamsuper");
@@ -11029,8 +10992,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(AccessScreen, { onBack: goHome });
   } else if (screen === "materialorder") {
     view = jsx(MaterialOrderScreen, { onBack: goHome, onMail: () => setScreen("emailbox") });
-  } else if (screen === "ppeedit" && ACCESS.senior) {
-    view = jsx(PpeEditorScreen, { onBack: goHome });
   } else if (screen === "toolsedit" && ACCESS.senior) {
     view = jsx(ToolsEditorScreen, { onBack: goHome });
   } else if (screen === "teamtoolsedit" && ACCESS.senior) {

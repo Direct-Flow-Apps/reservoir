@@ -436,9 +436,14 @@
   ]
  },
  "culture": {
-  "hash": "a1877806a8e3e91b39ccf03e7c8d2f73ad62569b0599848d359219137fc3bb1a",
-  "file": "WorkplaceCulture-2026.12.22-v5.js",
+  "hash": "4cd60cbca932de21ebb394ada2a8db78c0e2d732dd8718123998d1d72c3cabee",
+  "file": "WorkplaceCulture-2026.12.22-v6.js",
   "history": [
+   {
+    "v": "2026.12.22 v6",
+    "at": "2026-12-22T18:52",
+    "line": "PPE editor and four PPE logos behind the quick link, fire logo to library, Stay Safe card removed"
+   },
    {
     "v": "2026.12.22 v5",
     "at": "2026-12-22T17:19",
