@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.20-v5
+// sinajee-Business-2026.12.22-v1
+// log sinajee-Business-2026.12.22-v1: Trade Break dates tile, Operations Quick Links, task copy and unassign
 // log sinajee-Business-2026.12.20-v5: Timesheets moved to Finance, Leave moved to Workplace Culture, Business navy ink
 // log sinajee-Business-2026.12.20-v4: End of Month: statement check built into the Finance dashboard End Of Month tile; Payroll finance file deleted; could not be loaded message removed; sideways detection moved into the core
 // log sinajee-Business-2026.12.20-v3: Payslip history code moved to Business with its tile
@@ -968,7 +969,7 @@ function AssessScreen({ onBack }) {
 
 function BusinessHome({ onPick, onBack, attention }) {
   const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(ACCESS.business ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
-  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "bizhours" || t.id === "sendnotice" || t.id === "incentives").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
+  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "bizhours" || t.id === "tradebreak" || t.id === "sendnotice" || t.id === "incentives").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "Business\n*Home* Screen", children: [
     jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [

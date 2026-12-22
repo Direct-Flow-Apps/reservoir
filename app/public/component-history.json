@@ -754,6 +754,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.22 v2",
+   "at": "2026-12-22T12:13",
+   "line": "Trade Break dates tile, Operations Quick Links, task copy and unassign"
+  },
+  {
    "v": "2026.12.22 v1",
    "at": "2026-12-22T11:42",
    "line": "Operations dashboard for the Little Black Dress menu, DFP Orange accent"

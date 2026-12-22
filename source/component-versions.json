@@ -769,9 +769,14 @@
   ]
  },
  "operations": {
-  "hash": "bda6576bc11ded4bc83b43ea118716d2a25711e9bbe845d865ba785f3f74da32",
-  "file": "Operations-2026.12.22-v1.js",
+  "hash": "0e008d62e3ece5ff4cd48af5c19aecbff94516f2fa83036991eb8833160f4dbd",
+  "file": "Operations-2026.12.22-v2.js",
   "history": [
+   {
+    "v": "2026.12.22 v2",
+    "at": "2026-12-22T12:13",
+    "line": "Trade Break dates tile, Operations Quick Links, task copy and unassign"
+   },
    {
     "v": "2026.12.22 v1",
     "at": "2026-12-22T11:42",

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.22-v5
+// sinajee-Core-2026.12.22-v6
+// log sinajee-Core-2026.12.22-v6: Trade Break dates tile, Operations Quick Links, task copy and unassign
 // log sinajee-Core-2026.12.22-v5: Operations dashboard for the Little Black Dress menu, DFP Orange accent
 // log sinajee-Core-2026.12.22-v4: Timesheet: public holidays on Saturday and Sunday are not filled in, holiday days drop No time yet
 // log sinajee-Core-2026.12.22-v3: Leave Test sends a date range to AroFlo
@@ -6114,6 +6115,7 @@ export var PEOPLE_CULTURE_TILES = [
   { id: "incentives", label: "Incentives", Icon: BsTrophy },
   { id: "accessadmin", label: "Access", Icon: BsShieldFillCheck },
   { id: "bizhours", label: "Hours", Icon: BsClockHistory },
+  { id: "tradebreak", label: "Trade Break", Icon: CalendarDays },
   { id: "sendnotice", label: "Send Notice", Icon: BsBell }
 ];
 
@@ -7546,7 +7548,7 @@ function accessTileGroups() {
     ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "firesafety", label: "Fire Safety" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
     ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
-    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "sendnotice"), ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
+    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "bizhours" && t.id !== "tradebreak" && t.id !== "sendnotice"), ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
     ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
   ];
   return groups.filter((g) => g[1].length);
@@ -7609,6 +7611,55 @@ function BusinessHoursScreen({ onBack }) {
       jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: RXD_GAP }, children: [
         jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: msg === "Saved" ? RXD.spareGreen : msg ? DANGER_RED : RXD.grey }, children: msg || "Notifications follow these hours" }),
         jsx(RxDSend, { onClick: save, disabled: busy, aria: "Save business hours" })
+      ] })
+    ] })
+  ] });
+}
+
+function TradeBreakScreen({ onBack }) {
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [saved, setSaved] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH) return void 0;
+    profileApi("/api/push/trade-break").then((b) => { if (b && b.from && b.to) { setFrom(b.from); setTo(b.to); setSaved(b); } }).catch(() => {});
+    return void 0;
+  }, []);
+  const rowBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.pale, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
+  const showDate = (v) => v ? fmtDMY(/* @__PURE__ */ new Date(v + "T00:00:00")) : "Choose a date";
+  const pick = (label, value, setValue) => jsxs("div", { style: { marginTop: 10 }, children: [
+    jsx(RxDLabel, { color: RXD.grey, children: label }),
+    jsx("div", { style: { position: "relative", marginTop: 6 }, children: jsxs("div", { style: rowBox, children: [
+      jsx("span", { children: showDate(value) }),
+      jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
+      jsx("input", { type: "date", "aria-label": label, value, onChange: (e) => { setValue(e.target.value); setMsg(""); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 } })
+    ] }) })
+  ] });
+  const bad = !!from && !!to && to < from;
+  const save = async () => {
+    if (!from || !to) { setMsg("Choose both dates"); return; }
+    if (bad) { setMsg("Last day must be on or after the first day"); return; }
+    setBusy(true);
+    try {
+      if (!PREVIEW_BYPASS_AUTH) {
+        const r = await profileApi("/api/push/trade-break", { method: "POST", body: JSON.stringify({ from, to }) });
+        if (!r || !r.ok) throw new Error("no");
+        setSaved(r);
+      }
+      setMsg("Saved");
+    } catch (e) { setMsg("That did not work, try again"); }
+    setBusy(false);
+  };
+  const savedLine = saved && saved.at ? `Last saved ${saved.at}${saved.by ? " by " + saved.by : ""}` : "";
+  return jsxs(RxDPage, { onBack, headline: "Trade\n*Break*", children: [
+    jsxs(RxDCard, { label: "Business closed", headline: "Trade *Break* Dates", children: [
+      pick("First day", from, setFrom),
+      pick("Last day", to, setTo),
+      jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: RXD_GAP }, children: [
+        jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: msg === "Saved" ? RXD.spareGreen : msg ? DANGER_RED : RXD.grey }, children: msg || savedLine || "Set once a year" }),
+        jsx(RxDSend, { onClick: save, disabled: busy, aria: "Save trade break dates" })
       ] })
     ] })
   ] });
@@ -10469,7 +10520,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "bizhours" || id === "tradebreak" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10504,6 +10555,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "xeroprobe" && ACCESS.developer) setScreen("xeroprobe");
     else if (id === "accessadmin" && ACCESS.developer) setScreen("accessadmin");
     else if (id === "bizhours" && ACCESS.developer) setScreen("bizhours");
+    else if (id === "tradebreak" && ACCESS.developer) setScreen("tradebreak");
     else if (id === "sendnotice" && ACCESS.developer) setScreen("sendnotice");
     else if (id === "incentives" && ACCESS.developer) setScreen("incentives");
     else if (id === "materialorder") setScreen("materialorder");
@@ -10986,6 +11038,8 @@ function ReservoirTeam({ auth }) {
     view = jsx(MyIncentivesScreen, { onBack: goHome });
   } else if (screen === "bizhours" && ACCESS.developer) {
     view = jsx(BusinessHoursScreen, { onBack: goHome });
+  } else if (screen === "tradebreak" && ACCESS.developer) {
+    view = jsx(TradeBreakScreen, { onBack: goHome });
   } else if (screen === "sendnotice" && ACCESS.developer) {
     view = jsx(SendNoticeScreen, { onBack: goHome });
   } else if (screen === "myemail") {

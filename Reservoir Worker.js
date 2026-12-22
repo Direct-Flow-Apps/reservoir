@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w3";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.22-w4";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8786,6 +8786,20 @@ async function deptTasksTable(env) {
       await migMark(env, "dept_tasks_dropped_v1", "dept_tasks dropped");
     } catch (e) { /* tried again on the next start */ }
   }
+  // One time: the Daily Operations workspace tasks are copied (not moved) into the Operations component. The originals stay where they are.
+  if (!(await migDone(env, "operations_tasks_copy_v1"))) {
+    try {
+      const res = await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, done_due) SELECT 'ops_' || substr(id, 1, 58), 'Operations', title, note, assigned_to, due, repeat, done, ord, by_name, created, updated_at, done_by, done_on, done_due FROM reservoir_task_lists WHERE ws = 'Daily Operations' AND archived = 0 AND component IS NULL").run();
+      await migMark(env, "operations_tasks_copy_v1", `${(res.meta && res.meta.changes) || 0} tasks copied`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time, after the copy above: every task in the Little Black Dress workspaces (the rows with a component) goes to not assigned. The Task List workspaces (no component) are not touched.
+  if (!(await migDone(env, "dashboard_tasks_unassigned_v1")) && (await migDone(env, "operations_tasks_copy_v1"))) {
+    try {
+      const res = await env.DB.prepare("UPDATE reservoir_task_lists SET assigned_to = '' WHERE component IS NOT NULL AND component <> '' AND COALESCE(assigned_to, '') <> ''").run();
+      await migMark(env, "dashboard_tasks_unassigned_v1", `${(res.meta && res.meta.changes) || 0} tasks set to not assigned`);
+    } catch (e) { /* tried again on the next start */ }
+  }
   deptTasksReady = true;
 }
 async function deptTasksRoutes(request, env, user, url) {
@@ -9094,6 +9108,11 @@ async function pushRoutes(request, env, user, url) {
   if (!email) return reply(env, 400, { error: "No email on your sign in" });
   await pushTable(env);
   if (url.pathname === "/api/push/business" && request.method === "GET") return reply(env, 200, bizText(await pushLoadBiz(env)));
+  if (url.pathname === "/api/push/trade-break" && request.method === "GET") {
+    const r = await env.DB.prepare("SELECT value, by_name, at FROM app_settings WHERE key = 'business.trade_break'").first();
+    let v = null; try { v = r && r.value ? JSON.parse(r.value) : null; } catch (e) { v = null; }
+    return reply(env, 200, v && v.from && v.to ? { from: v.from, to: v.to, by: r.by_name || "", at: r.at || "" } : { from: "", to: "" });
+  }
   if (url.pathname === "/api/push/key" && request.method === "GET") return reply(env, 200, { key: (await pushKeys(env)).pub });
   if (url.pathname === "/api/push/status" && request.method === "GET") {
     const ep = url.searchParams.get("endpoint") || "";
@@ -9121,6 +9140,14 @@ async function pushRoutes(request, env, user, url) {
     if (a === null || b === null || b <= a || b > 1440) return reply(env, 400, { error: "Finish must be after start" });
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('business.hours', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(bizText([a, b])), String(user.name || "")).run();
     return reply(env, 200, { ok: true, ...bizText([a, b]) });
+  }
+  if (url.pathname === "/api/push/trade-break") {
+    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
+    if (!ok(body.from) || !ok(body.to) || String(body.to) < String(body.from)) return reply(env, 400, { error: "Choose a first day and a last day that is not before it" });
+    const by = String(user.name || email).slice(0, 80), at = melbStamp();
+    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('business.trade_break', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify({ from: String(body.from), to: String(body.to) }), by, at).run();
+    return reply(env, 200, { ok: true, from: String(body.from), to: String(body.to), by, at });
   }
   if (url.pathname === "/api/notices/send") {
     if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
