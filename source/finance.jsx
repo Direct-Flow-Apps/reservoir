@@ -4,14 +4,13 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { statusLabel, statusColour, nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { statusLabel, statusColour, nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
 const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_Dash = iconLibrary("LayoutDashboard"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPencil = iconLibrary("Pencil"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X"), SxCircleCheck = iconLibrary("CircleCheck"), SxBan = iconLibrary("Ban"), SxSquarePen = iconLibrary("SquarePen");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const SX_QUICK = [["Xero", "Xero", "https://www.xero.com/au/"], ["NAB", "NAB", "https://www.nab.com.au"]];
-const SX_RES = [["Links", "book", true], ["Forms", "checklist"], ["Support", "help"]];
 const PAYROLL_TILE = ["payroll", "Payroll", I_Banknote, "This Week"];
 const TIMESHEETS_TILE = ["timesheets", "Timesheets", I_Clock, "To Approve"];
 const PAYFIN_TILES = [["expenses", "Expenses", I_Wallet, "Weekly"], ["financereceipts", "Receipts", I_Receipt, "To Check"], ["financeeom", "End Of Month", I_CalendarCheck, "Month End"]];
@@ -829,10 +828,6 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url]) => url ? jsxs("button", { type: "button", className: "tile", "aria-label": `${l}, opens in a new tab`, onClick: () => window.open(url, "_blank", "noopener,noreferrer"), children: [sxIcon(g, "sx-icon finance-logo"), jsx("span", { children: sxIcon(g + "Word", "finance-wordmark " + l.toLowerCase()) })] }, l) : jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { const next = !calOn; tileGo("home"); setCalOn(next); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
   ] });
-  const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
-    jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
-    jsx("div", { className: "card-rows", children: SX_RES.map(([l, g, own]) => jsxs("button", { type: "button", className: "quick-row", children: [own ? sxIcon(g) : null, jsx("strong", { children: l }), sxIcon("external")] }, l)) })
-  ] });
   const monthName = new Date().toLocaleString("en-AU", { month: "long" });
   const FD = fin && fin.ok ? fin : null;
   const expStats = (() => {
@@ -908,7 +903,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
         jsx(LbdMenuBar, { nav, self: CID.finance }),
         jsxs("div", { className: "column", children: [dashboardHeaderBar, jsx("section", { className: "shortcuts", "aria-label": "Finance", children: [["home", "Dashboard", I_Dash, "Home"], ...PAYFIN_TILES.slice(0, 2), TIMESHEETS_TILE, PAYROLL_TILE, ...PAYFIN_TILES.slice(2)].map((t) => tileEl([t[1], t[2], counts && counts[t[0]] || 0, t[3], t[0]])) }), quick] }),
         jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
-        resources,
+        jsx(LbdResources, {}),
         jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : payOn ? payCard : tsOn && timesheetsApi ? jsx(SxTimesheets, { ...timesheetsApi }) : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : eomOn ? jsx(SxEom, {}) : finStats })
       ] })
     ] })] })

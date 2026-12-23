@@ -2,7 +2,7 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from little-black-dress.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useEffect, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
@@ -13,7 +13,6 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 
 
-const SX_RES = [["Links", "book", true], ["Support", "help"]];
 // The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
 const TILES = [["Dashboard", I_Dash, "home"], ["BPC Certificates", iconLibrary("ClipboardCheck")], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
@@ -115,17 +114,13 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     lbdSubhead(iconLibrary("Users"), "Team Availability"),
     jsxs("div", { className: "ta-cols", children: [jsx("div", { className: "compact-rows", children: TA_LEFT.map(taRow) }), jsx("div", { className: "compact-rows", children: TA_RIGHT.map(taRow) })] })
   ] }) }) });
-  const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
-    jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
-    jsx("div", { className: "card-rows", children: SX_RES.map(([l, g, own]) => jsxs("button", { type: "button", className: "quick-row", children: [own ? sxIcon(g) : null, jsx("strong", { children: l }), sxIcon("external")] }, l)) })
-  ] });
   return jsxs("div", { className: "sx ops lbd-screen-background", children: [
     jsx("style", { children: OPS_CSS }),
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
-      resources,
+      jsx(LbdResources, {}),
       jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }), teamCard] })
     ] }) })] })
   ] });

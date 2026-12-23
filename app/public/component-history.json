@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.23 v2",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
+  {
    "v": "2026.12.23 v1",
    "at": "2026-12-23T09:53",
    "line": "core unchanged, stays Reservoir-2026.12.22-v17"
@@ -438,6 +443,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v1",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
+  {
    "v": "2026.12.22 v6",
    "at": "2026-12-22T18:52",
    "line": "PPE editor and four PPE logos behind the quick link, fire logo to library, Stay Safe card removed"
@@ -690,6 +700,11 @@
  ],
  "template": [
   {
+   "v": "2026.12.23 v1",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
+  {
    "v": "2026.12.21 v2",
    "at": "2026-12-21T14:24",
    "line": "names in full, button gaps, calendar tile, key dates six months"
@@ -752,6 +767,11 @@
  ],
  "business": [
   {
+   "v": "2026.12.23 v2",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
+  {
    "v": "2026.12.23 v1",
    "at": "2026-12-23T09:00",
    "line": "core unchanged, stays Reservoir-2026.12.22-v17"
@@ -783,6 +803,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.23 v4",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
   {
    "v": "2026.12.23 v3",
    "at": "2026-12-23T11:05",
@@ -871,6 +896,11 @@
  ],
  "support": [
   {
+   "v": "2026.12.23 v3",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
+  {
    "v": "2026.12.23 v2",
    "at": "2026-12-23T11:24",
    "line": "core unchanged, stays Reservoir-2026.12.23-v1"
@@ -882,6 +912,11 @@
   }
  ],
  "quality": [
+  {
+   "v": "2026.12.23 v2",
+   "at": "2026-12-23T11:53",
+   "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+  },
   {
    "v": "2026.12.23 v1",
    "at": "2026-12-23T11:05",

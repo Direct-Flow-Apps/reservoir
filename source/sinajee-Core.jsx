@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v2
+// sinajee-Core-2026.12.23-v3
+// log sinajee-Core-2026.12.23-v3: Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment
 // log sinajee-Core-2026.12.23-v2: calendar add icon in day card, Today button, Show Key Dates, month in text colour
 // log sinajee-Core-2026.12.23-v1: Support and Quality components, old Quality screen removed
 // log sinajee-Core-2026.12.22-v13: Support dashboard removed, Recycled Water routes renamed to operations
@@ -8017,6 +8018,16 @@ function useLbdTaskDecor(key) {
   }, []);
   return lbdTaskDecor[key];
 }
+// The Resources card, one copy for every dashboard (Links, Hub, Support).
+const LBD_RES = [["Links", "book", true], ["Hub", "resources", true], ["Support", "help"]];
+export function LbdResources() {
+  const sxi = (n) => jsx(tlIcon(n), { className: "sx-icon" });
+  return jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
+    jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "Resources" })] }) }),
+    jsx("div", { className: "card-rows", children: LBD_RES.map(([l, g, own]) => jsxs("button", { type: "button", className: "quick-row", children: [own ? sxi(g) : null, jsx("strong", { children: l }), sxi("external")] }, l)) })
+  ] });
+}
+
 export function LbdTasks() {
   const key = useContext(LbdDashCtx);
   const label = useLbdTaskDecor(key);
@@ -9122,7 +9133,7 @@ export function LbdCalendar({ leave: leaveIn }) {
   const switchKind = (k) => setAdd(k === "trade" ? { kind: "trade", name: "", from: sel, to: sel } : { kind: "event", title: "", date: sel, details: "" });
   const errLine = addErr ? jsx("p", { role: "alert", className: "xcal-ask", children: addErr }) : null;
   const formHead = (text) => jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: text })] }) });
-  const kindField = jsxs("label", { className: "input-field-label", children: ["Calendar Type", jsxs("select", { className: "xin", value: add && add.kind, disabled: !!(add && add.id), onChange: (e) => switchKind(e.target.value), children: [jsx("option", { value: "event", children: "DFP Event" }), jsx("option", { value: "trade", children: "Trade School" })] })] });
+  const kindField = jsxs("label", { className: "input-field-label", children: ["Calendar Type", jsxs("select", { className: "xin", value: add && add.kind, disabled: !!(add && add.id), onChange: (e) => switchKind(e.target.value), children: [jsx("option", { value: "", disabled: true, children: "Select Calendar Type" }), jsx("option", { value: "event", children: "DFP Event" }), jsx("option", { value: "trade", children: "Trade School" })] })] });
   const formCard = delAsk ? jsxs("section", { className: "rc-body surface lbd-blank-card xcal xcal-add", "aria-label": "Delete calendar entry", children: [
     formHead("Delete Calendar Entry"),
     jsx("p", { className: "xcal-ask", children: `Delete ${delAsk.title} on ${fmtDMY(parseISO(delAsk.date))}?` }),
@@ -9139,7 +9150,7 @@ export function LbdCalendar({ leave: leaveIn }) {
       ] }),
       errLine,
       jsxs("div", { className: "xrow", children: [btn("cancel", "Cancel", closeForm), btn("main-action", "Add entry", saveTrade, saving || !add.name || !add.from || !add.to || add.to < add.from)] })
-    ] }) : jsxs(Fragment, { children: [
+    ] }) : add.kind === "" ? jsx("div", { className: "xrow", children: btn("cancel", "Cancel", closeForm) }) : jsxs(Fragment, { children: [
       jsxs("div", { className: "xcal-form", children: [
         jsxs("label", { className: "input-field-label xcal-f-name", children: ["Event Name", jsx("input", { className: "xin", autoFocus: true, maxLength: 80, value: add.title, onChange: (e) => setAdd({ ...add, title: e.target.value }) })] }),
         jsxs("label", { className: "input-field-label xcal-f-date", children: ["Date", jsx("input", { type: "date", className: "xin", value: add.date, onChange: (e) => setAdd({ ...add, date: e.target.value }) })] })
@@ -9171,7 +9182,7 @@ export function LbdCalendar({ leave: leaveIn }) {
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "xcal-toggle xcal-today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: "Today" }) : null, ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "event", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }),
       dayBody
     ] })
   ] });

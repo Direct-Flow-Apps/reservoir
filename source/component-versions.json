@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "a09acf370f9dbe125693f0464aaf08533725db192112a54bd983e844ffbfa112",
-  "file": "Finance-2026.12.23-v1.js",
+  "hash": "848844121a35745c49183bcaa18236ad3624b942478fd46a3d43120f55bb4248",
+  "file": "Finance-2026.12.23-v2.js",
   "history": [
+   {
+    "v": "2026.12.23 v2",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.23 v1",
     "at": "2026-12-23T09:53",
@@ -441,9 +446,14 @@
   ]
  },
  "culture": {
-  "hash": "4cd60cbca932de21ebb394ada2a8db78c0e2d732dd8718123998d1d72c3cabee",
-  "file": "WorkplaceCulture-2026.12.22-v6.js",
+  "hash": "2a390583af543423727e880c829989074856781e16ba373b9665ebfe4f75d41d",
+  "file": "WorkplaceCulture-2026.12.23-v1.js",
   "history": [
+   {
+    "v": "2026.12.23 v1",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.22 v6",
     "at": "2026-12-22T18:52",
@@ -697,9 +707,14 @@
   ]
  },
  "template": {
-  "hash": "715c16ef67a52d78add852a2a03fdc587ebaf685dd376226b15bff66a522936d",
-  "file": "DashboardTemplate-2026.12.21-v2.js",
+  "hash": "d7255eeb771b478c52654c42f58edcbb5be85b985180644fcdb3534aee42897e",
+  "file": "DashboardTemplate-2026.12.23-v1.js",
   "history": [
+   {
+    "v": "2026.12.23 v1",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.21 v2",
     "at": "2026-12-21T14:24",
@@ -763,9 +778,14 @@
   ]
  },
  "business": {
-  "hash": "1a77413d89fc62f3fa2fdbd1285559492da8f8aa88606a8eed33fcf186189085",
-  "file": "Business-2026.12.23-v1.js",
+  "hash": "d8e991a4c1771bb24737d653d375be917ec3fff5feb38ccd553b725c5bda30f7",
+  "file": "Business-2026.12.23-v2.js",
   "history": [
+   {
+    "v": "2026.12.23 v2",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.23 v1",
     "at": "2026-12-23T09:00",
@@ -799,9 +819,14 @@
   ]
  },
  "operations": {
-  "hash": "d43a8efa3b6965b15cc52a5486e0f1f7718f05300cc92c378cccff0196df191d",
-  "file": "Operations-2026.12.23-v3.js",
+  "hash": "bfc3c013f0797a1590607bfdb9194825ea7f8a13e99a2704cccb68cdef2686bc",
+  "file": "Operations-2026.12.23-v4.js",
   "history": [
+   {
+    "v": "2026.12.23 v4",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.23 v3",
     "at": "2026-12-23T11:05",
@@ -890,9 +915,14 @@
   ]
  },
  "support": {
-  "hash": "30336b13b1ccf2fd1202dea15153c4f54a4b0ec25cb585734c145551091b5c6e",
-  "file": "Support-2026.12.23-v2.js",
+  "hash": "2e2ec25bc5c9fbf29fa9ec5f9a3a568a13bae74adbaf5bba881ba79c3af9a5f4",
+  "file": "Support-2026.12.23-v3.js",
   "history": [
+   {
+    "v": "2026.12.23 v3",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.23 v2",
     "at": "2026-12-23T11:24",
@@ -906,9 +936,14 @@
   ]
  },
  "quality": {
-  "hash": "87b122164ea1816a01c3c1983b365eafe32139350795de6057f82d748de06f4f",
-  "file": "Quality-2026.12.23-v1.js",
+  "hash": "d32f8fdfe94ba456b41cac55deebb5f120c636457722c37a0538b8454902aab6",
+  "file": "Quality-2026.12.23-v2.js",
   "history": [
+   {
+    "v": "2026.12.23 v2",
+    "at": "2026-12-23T11:53",
+    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
+   },
    {
     "v": "2026.12.23 v1",
     "at": "2026-12-23T11:05",
