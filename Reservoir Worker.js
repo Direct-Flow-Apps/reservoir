@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w23";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w24";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7531,13 +7531,69 @@ async function labourReport(env) {
   const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN labour IS NULL THEN 1 ELSE 0 END) AS p FROM labour_tasks").first();
   return { ok: true, tasks: c ? c.n || 0 : 0, pending: c ? c.p || 0 : 0, jobsWithLabour: jobs.length, noHours: jobs.reduce((a, j) => a + j.missingHours, 0), people: perPerson, signs, jobs: jobs.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60).map((j) => ({ id: j.id, name: j.name, stage: j.stage, date: j.date, crew: j.crew, total: j.total, people: j.people })), worker: WORKER_BUILD };
 }
+// AroFlo Bulk. Escape Homes projects whose project type is New Build or New Build Double Storey are changed to New Build: Escape. Reads live from AroFlo, open and closed, and re-reads every project after the change to prove it.
+const BULK_TARGET_TYPE = "new build: escape";
+const bulkTypeName = (rec) => String(rec && rec.projectType && rec.projectType.name || "").toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
+const bulkIsEscape = (rec) => /escape homes/i.test(String(rec && rec.client && rec.client.name || ""));
+const bulkOldType = (rec) => { const n = bulkTypeName(rec); return n === "new build" || n === "new build - double storey" || n === "new build - double story"; };
+async function arofloBulkFind(env, status, from) {
+  const items = [];
+  let target = "", page = from, scanned = 0, stop = false, err = "";
+  for (let k = 0; k < 28 && !stop; k++, page++) {
+    let r = await arofloGet(env, `/projects?status=${status}&limit=100&page=${page}`);
+    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, `/projects?status=${status}&limit=100&page=${page}`); }
+    if (!r.ok) { err = `AroFlo answered ${r.status} for page ${page} of the ${status.toLowerCase()} projects. ${String(r.text || "").slice(0, 120)}`; stop = true; break; }
+    const list = arofloList(r.json) || [];
+    scanned += list.length;
+    for (const rec of list) {
+      if (!target && bulkTypeName(rec) === BULK_TARGET_TYPE && rec.projectType && rec.projectType.id) target = String(rec.projectType.id);
+      if (bulkIsEscape(rec) && bulkOldType(rec)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), status: String(rec.status || status), type: String(rec.projectType.name) });
+    }
+    if (list.length < 100) { stop = true; page = 0; break; }
+    await new Promise((x) => setTimeout(x, 120));
+  }
+  return { ok: !err, error: err, items, target, scanned, next: stop ? 0 : page };
+}
+async function arofloBulkApply(env, ids, target) {
+  const out = [];
+  for (const id of ids) {
+    const enc = encodeURIComponent(id);
+    try {
+      const g = await arofloGet(env, "/projects/" + enc);
+      const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
+      if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
+      if (!bulkIsEscape(rec) || !bulkOldType(rec)) { out.push({ id, ok: false, why: "It no longer matches, so it was left alone" }); continue; }
+      const res = await fetch(AROFLO_BASE + "/projects/" + enc, { method: "PATCH", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ projectTypeId: target }) });
+      if (res.status === 429) { out.push({ id, ok: false, limited: true, why: "AroFlo is limiting how fast it can be asked" }); break; }
+      if (!res.ok) { out.push({ id, ok: false, why: `AroFlo refused the change (${res.status}). ${(await res.text()).slice(0, 140)}` }); continue; }
+      const v = await arofloGet(env, "/projects/" + enc);
+      const rv = v.ok && v.json ? (v.json.data && !Array.isArray(v.json.data) ? v.json.data : v.json) : null;
+      const now = rv && rv.projectType ? String(rv.projectType.id || "") : "";
+      out.push(now === target ? { id, ok: true } : { id, ok: false, why: `AroFlo answered ${res.status} but the type reads back as ${rv && rv.projectType ? rv.projectType.name : "none"}` });
+    } catch (e) { out.push({ id, ok: false, why: String(e && e.message || e).slice(0, 140) }); }
+  }
+  return out;
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bulk-type-apply") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
+    // AroFlo Bulk. Find: one stretch of the project list (open or closed) per call. Apply: change up to 8 projects, reading each before and after.
+    if (url.pathname === "/api/aroflo/bulk-type-find" && request.method === "GET") {
+      const st = String(url.searchParams.get("status") || "OPEN").toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
+      const from = Math.max(1, Number(url.searchParams.get("from") || 1) | 0);
+      return reply(env, 200, { ...(await arofloBulkFind(env, st, from)), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/bulk-type-apply" && request.method === "POST") {
+      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[A-Za-z0-9_.-]{1,60}$/.test(x)).slice(0, 8);
+      const target = String(body.target || "");
+      if (!ids.length || !/^[A-Za-z0-9_.-]{1,60}$/.test(target)) return reply(env, 400, { error: "Nothing to change" });
+      return reply(env, 200, { ok: true, results: await arofloBulkApply(env, ids, target), worker: WORKER_BUILD });
+    }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
     if (isPush && (url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file")) {

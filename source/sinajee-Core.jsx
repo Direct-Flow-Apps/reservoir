@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v13
+// sinajee-Core-2026.12.23-v14
+// log sinajee-Core-2026.12.23-v14: AroFlo Bulk: new Sandbox tile that changes every Escape Homes project, open and closed, from New Build or New Build - Double Storey to New Build: Escape and proves each change by reading it back
 // log sinajee-Core-2026.12.23-v13: Add Leave main header: Add Leave and Add Policy now open in the body card under a main header, with the header card staying as Leave Requests and The Hub; Policy screens: Add and Edit Policy fill the body card down to the bottom like every other right hand card; Edit icon: The edit icon is now the pencil with a line everywhere in the Little Black Dress; Archive policy: Edit Policy has an Archive button with a confirm or cancel popup in place of the delete bin
 // log sinajee-Core-2026.12.23-v12: Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line
 // log sinajee-Core-2026.12.23-v11: Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile
@@ -2486,6 +2487,12 @@ export var arofloApi = {
   },
   project(id) {
     return profileApi(`/api/aroflo/project?id=${encodeURIComponent(id)}`);
+  },
+  bulkFind(status, from) {
+    return profileApi(`/api/aroflo/bulk-type-find?status=${status}&from=${from}`);
+  },
+  bulkApply(ids, target) {
+    return profileApi("/api/aroflo/bulk-type-apply", { method: "POST", body: JSON.stringify({ ids, target }) });
   },
   job(number, coll) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: "1", number, client: "Levonix Homes", address: "60 Mindil St, Armstrong Creek VIC 3217", notes: [{ text: "Sample note from AroFlo. Gas test passed.", by: "Mitch Saba", when: "2026-10-27" }], documents: [{ name: "Sample tax invoice.pdf", when: "2026-10-26" }], haveNotes: true, haveDocs: true, steps: ["Preview sample"] });
@@ -6095,7 +6102,8 @@ export var DEVELOPMENT_ROW_TILES = [
   { id: "logomaker", label: "Logo\nMaker" },
   { id: "xeroprobe", label: "Xero\nProbe" },
   { id: "aroflopush", label: "AroFlo\nPush" },
-  { id: "aroflojob", label: "AroFlo\nJob" }
+  { id: "aroflojob", label: "AroFlo\nJob" },
+  { id: "arobulk", label: "AroFlo\nBulk" }
 ];
 
 export var PEOPLE_CULTURE_TILES = [
@@ -6807,6 +6815,92 @@ function AroFloJob({ onBack }) {
       found && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Fields AroFlo Sent", value: (res.fields || []).map(([k, v]) => `${k}: ${String(v).slice(0, 80)}`).join("\n") || "None" }) }),
       found && jsx(SectionDivider, { label: "What AroFlo Answered" }),
       found && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: `${res.collection || ""} ${res.id || ""}`.trim() || "Job", value: (res.steps || []).join("\n") }) })
+    ] })
+  ] });
+}
+
+// AroFlo Bulk. Finds every Escape Homes project, open and closed, whose project type is New Build or New Build Double Storey, lists them, and on confirmation changes each to New Build: Escape in AroFlo. Every project is read again afterwards to prove the change.
+function AroFloBulk({ onBack }) {
+  const [phase, setPhase] = useState("");
+  const [found, setFound] = useState(null);
+  const [err, setErr] = useState("");
+  const [rep, setRep] = useState(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      setPhase("Reading the open projects from AroFlo");
+      setFound(null);
+      setRep(null);
+      setErr("");
+      try {
+        const items = [];
+        let target = "";
+        for (const st of ["OPEN", "CLOSED"]) {
+          let from = 1, guard = 0;
+          while (from > 0 && guard++ < 40 && live) {
+            setPhase(`Reading the ${st.toLowerCase()} projects from AroFlo, page ${from}`);
+            const r = await arofloApi.bulkFind(st, from);
+            if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
+            items.push(...r.items);
+            if (r.target && !target) target = r.target;
+            from = r.next || 0;
+          }
+        }
+        if (!target) throw new Error("No project is set to New Build: Escape yet, so its identifier could not be found.");
+        const seen = {};
+        const uniq = items.filter((x) => x.id && !seen[x.id] && (seen[x.id] = true));
+        if (live) { setFound({ items: uniq, target }); setPhase(""); }
+      } catch (e) {
+        if (live) { setErr(String(e && e.message || e).slice(0, 300)); setPhase(""); }
+      }
+    })();
+    return () => { live = false; };
+  }, []);
+  const apply = async () => {
+    if (phase || !found || !found.items.length) return;
+    setErr("");
+    const done = [], bad = [];
+    try {
+      const todo = found.items.slice();
+      let at = 0;
+      while (at < todo.length) {
+        const chunk = todo.slice(at, at + 8);
+        setPhase(`Changing the project type, ${at} of ${todo.length} done`);
+        const r = await arofloApi.bulkApply(chunk.map((x) => x.id), found.target);
+        if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
+        let limited = false;
+        for (const x of r.results || []) { const it = chunk.find((c) => c.id === x.id); if (x.ok) done.push(it); else { bad.push({ it, why: x.why }); if (x.limited) limited = true; } }
+        if (limited) throw new Error("AroFlo is limiting how fast it can be asked. Press the button again in a few minutes, it carries on with what is left.");
+        at += chunk.length;
+      }
+    } catch (e) {
+      setErr(String(e && e.message || e).slice(0, 300));
+    }
+    setPhase("");
+    setRep({ done, bad });
+  };
+  const label = (x) => `${x.number ? x.number + " " : ""}${x.name}`;
+  return jsxs("div", { children: [
+    jsx(TopBar, { title: "AroFlo Bulk", onBack }),
+    jsxs("div", { style: PAGE_BODY, children: [
+      phase && jsx(SentNote, { children: phase }),
+      err && jsx(SentNote, { children: err }),
+      found && jsx(ViewCard, { children: [
+        jsx(InfoRow, { compact: true, first: true, label: "Client", value: "Escape Homes, open and closed" }, "c"),
+        jsx(InfoRow, { compact: true, label: "Change From", value: "New Build, New Build - Double Storey" }, "f"),
+        jsx(InfoRow, { compact: true, label: "Change To", value: "New Build: Escape" }, "t"),
+        jsx(InfoRow, { compact: true, label: "Projects Found", value: String(found.items.length) }, "n")
+      ] }),
+      found && !found.items.length && !rep && jsx(SentNote, { children: "No Escape Homes projects need changing." }),
+      found && found.items.length > 0 && !rep && jsx(ActionRow, { buttons: [{ label: phase ? "Working" : `Change ${found.items.length} Projects`, aria: "Change the project type of every project listed", onClick: apply, disabled: !!phase }] }),
+      found && found.items.length > 0 && !rep && jsx(SectionDivider, { label: "Projects To Change" }),
+      found && found.items.length > 0 && !rep && jsx(ViewCard, { children: found.items.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: label(x), value: `${x.type}, ${String(x.status).toLowerCase()}` }, x.id)) }),
+      rep && jsx(ViewCard, { children: [
+        jsx(InfoRow, { compact: true, first: true, label: "Changed And Proven", value: String(rep.done.length) }, "d"),
+        jsx(InfoRow, { compact: true, label: "Not Changed", value: String(rep.bad.length) }, "b")
+      ] }),
+      rep && rep.bad.length > 0 && jsx(SectionDivider, { label: "Not Changed" }),
+      rep && rep.bad.length > 0 && jsx(ViewCard, { children: rep.bad.map((b, i) => jsx(InfoRow, { compact: true, first: i === 0, label: b.it ? label(b.it) : "Project", value: b.why }, "x" + i)) })
     ] })
   ] });
 }
@@ -7733,7 +7827,7 @@ function SandboxHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
   const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
-  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob");
+  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob" && t.id !== "arobulk");
   return jsx(RxDAccentCtx.Provider, { value: SANDBOX_ACC, children: jsxs(RxDPage, { onBack: void 0, home: true, headline: "Sandbox", children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
@@ -10483,7 +10577,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arobulk" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10507,6 +10601,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "mytraining") setScreen("mytraining");
     else if (id === "aroflo" && ACCESS.developer) setScreen("aroflo");
     else if (id === "aroflojob" && ACCESS.developer) setScreen("aroflojob");
+    else if (id === "arobulk" && ACCESS.developer) setScreen("arobulk");
     else if (id === "arostatus" && ACCESS.developer) setScreen("arostatus");
     else if (id === "arotimesheets" && ACCESS.developer) setScreen("arotimesheets");
     else if (id === "arobills" && ACCESS.developer) setScreen("arobills");
@@ -11013,6 +11108,8 @@ function ReservoirTeam({ auth }) {
     view = jsx(AroFloPush, { onBack: goHome });
   } else if (screen === "aroflojob" && ACCESS.developer) {
     view = jsx(AroFloJob, { onBack: goHome });
+  } else if (screen === "arobulk" && ACCESS.developer) {
+    view = jsx(AroFloBulk, { onBack: goHome });
   } else if (screen === "arostatus" && ACCESS.developer) {
     view = jsx(AroFloStatus, { onBack: goHome });
   } else if (screen === "arotimesheets" && ACCESS.developer) {
