@@ -914,6 +914,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v8",
+   "at": "2026-12-23T21:17",
+   "line": "Full Pull: the refresh button reads every certificate number again each time instead of keeping the first read; Certificate Number: a blank BPC field no longer replaces a filled one"
+  },
+  {
    "v": "2026.12.23 v7",
    "at": "2026-12-23T21:10",
    "line": "Project Pull: AroFlo project list is now read 100 at a time so every project is read; Project Types: after a manual pull an empty list shows how many projects AroFlo returned and which project types it holds"

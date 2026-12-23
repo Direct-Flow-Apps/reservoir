@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w20";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w21";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7938,7 +7938,7 @@ async function arofloRoutes(request, env, user, url) {
         const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
         if (!ptName) return reply(env, 400, { error: "no project type" });
         const ptScope = AROFLO_PT_SCOPE;
-        if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName));
+        if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || "")));
         const rows = (await env.DB.prepare(`SELECT id, number, name, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
         const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "" }; });
         return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
@@ -11024,8 +11024,9 @@ async function arofloProjectsRefresh(env, force) {
   return { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, typeStats, worker: WORKER_BUILD };
 }
 // Reads the BPC Certificate Number of up to 18 open projects of one project type that have not been read yet.
-async function arofloPtDetail(env, ptName) {
-    const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE} AND custom IS NULL LIMIT 18`).bind(ptName).all()).results || [];
+async function arofloPtDetail(env, ptName, since) {
+  const notReadQ = `${AROFLO_PT_SCOPE} AND (custom IS NULL OR COALESCE(json_extract(custom, '$.at'), '') < ?)`;
+    const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${notReadQ} LIMIT 18`).bind(ptName, since).all()).results || [];
     let done = 0, failed = 0, limited = false, firstErr = "";
     for (let k = 0; k < rows.length && !limited; k += 3) {
       await Promise.all(rows.slice(k, k + 3).map(async (row) => {
@@ -11036,15 +11037,16 @@ async function arofloPtDetail(env, ptName) {
           const out = {};
           for (const it of arofloList(rc.json) || []) {
             const cf = (it && it.customField) || it || {};
-            if (/bpc/i.test(String(cf.name || ""))) out.bpc = String(cf.value ?? it.value ?? "").trim();
+            if (/bpc/i.test(String(cf.name || ""))) { const v = String(cf.value ?? it.value ?? "").trim(); if (v || out.bpc === undefined) out.bpc = v; }
           }
+          out.at = new Date().toISOString();
           await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
           done++;
         } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
       }));
       await new Promise((r) => setTimeout(r, 250));
     }
-    const pendP = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE} AND custom IS NULL`).bind(ptName).first();
+    const pendP = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${notReadQ}`).bind(ptName, since).first();
     return { ok: true, done, failed, limited, firstErr, pending: pendP ? pendP.n : 0, worker: WORKER_BUILD };
 }
 // 7am every day (Melbourne, the first run between 7:00 and 9:00): refresh the AroFlo project list and read the BPC Certificate Number of every open project of the BPC Certificates project type, so the screen only ever reads the database.
@@ -11053,9 +11055,10 @@ async function bpcPull(env) {
   const r = await arofloProjectsRefresh(env, true);
   if (!r || r.ok === false) return { ok: false, error: (r && r.error) || "AroFlo did not answer" };
   const name = BPC_PROJECT_TYPE.toLowerCase();
+  const since = new Date().toISOString();
   let pending = 1, last = -1, guard = 0, d = null;
   while (pending > 0 && guard++ < 40) {
-    d = await arofloPtDetail(env, name);
+    d = await arofloPtDetail(env, name, since);
     if (d.limited) return { ok: false, limited: true, pending: d.pending };
     if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) return { ok: false, error: `AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`, pending: d.pending };
     pending = d.pending; last = d.pending;

@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "10b6db9bd4ac5ee800061a7569602abc2f2be509f7a2d00f1f637f0453638361",
-  "file": "Operations-2026.12.23-v7.js",
+  "hash": "9add7e6b8df7d7f38f317ba5e9bc8852affd3406a52f88168b5d25cf8fcd18cf",
+  "file": "Operations-2026.12.23-v8.js",
   "history": [
+   {
+    "v": "2026.12.23 v8",
+    "at": "2026-12-23T21:17",
+    "line": "Full Pull: the refresh button reads every certificate number again each time instead of keeping the first read; Certificate Number: a blank BPC field no longer replaces a filled one"
+   },
    {
     "v": "2026.12.23 v7",
     "at": "2026-12-23T21:10",

@@ -77,10 +77,11 @@ function BpcPane() {
           const r = await arofloApi.suburbs([], "refresh&force=1");
           if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
           ts = r.typeStats ? `AroFlo returned ${r.scanned} projects, ${r.typeStats.withType} with a project type.${r.typeStats.names.length ? " Types seen: " + r.typeStats.names.join(", ") + "." : ""}` : "";
+          const since = encodeURIComponent(new Date().toISOString());
           let pending = 1, last = -1, guard = 0;
           while (pending > 0 && guard++ < 40 && live) {
             setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
-            const d = await arofloApi.suburbs([], "pt-detail&type=" + q);
+            const d = await arofloApi.suburbs([], "pt-detail&type=" + q + "&since=" + since);
             if (!d || d.ok === false) throw new Error((d && d.error) || "AroFlo did not answer.");
             if (d.limited) throw new Error(`AroFlo is limiting how fast it can be asked. ${d.pending} projects still to read. Press refresh again in a few minutes, it carries on where it stopped.`);
             if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) throw new Error(`AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`);
