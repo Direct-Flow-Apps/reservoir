@@ -52,13 +52,6 @@
 .sx.sx:where(.cul) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
 .sx.sx:where(.cul) .xpact:hover{background:var(--lbd-white-8)}
 
-/* Document Drop Box: the drag and drop file box on the Employment tab. */
-.sx.sx:where(.cul) .xdrop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;box-sizing:border-box;margin:6px 0 10px;padding:0 14px;border:1px dashed var(--lbd-grey-d11);border-radius:var(--lbd-rs-row-radius);color:var(--muted);cursor:pointer}
-.sx.sx:where(.cul) .xdrop.over{border-color:var(--accent);background:var(--lbd-white-8)}
-.sx.sx:where(.cul) .xdrop>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-.sx.sx:where(.cul) .xdrop span{font-size:var(--lbd-text-body);color:var(--muted)}
-.sx.sx:where(.cul) .xdrop small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.cul) .xdrop svg{width:18px;height:18px;flex:none;color:var(--accent)}
 
 /* ##################################################################################################
    Leave requests: the last row above the Reason Given box has no line under it, so it runs straight into the box

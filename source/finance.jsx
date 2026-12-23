@@ -418,6 +418,7 @@ function SxEom() {
   const [name, setName] = useState("");
   const [pd, setPd] = useState(null);
   const pick = useRef(null);
+  const [stOver, setStOver] = useState(false);
   const now = new Date();
   const pm = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 1, 1));
   const month = `${pm.getUTCFullYear()}-${String(pm.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -462,8 +463,11 @@ function SxEom() {
   const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "abtn" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const card = (cls, label, icon, title, children) => jsxs("section", { className: "surface lbd-blank-card " + cls, "aria-label": label, children: [jsxs("h3", { className: "xh3", children: [ico(icon), title] }), children] });
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "End of Month", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalendarCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "End Of Month" }) })] }) }) });
-  const upCard = card("xrin", "Statement", SxUpload, res && res.ok && res.supplier ? `${res.supplier} ${monthName(res.month)}` : "Check A Statement", jsxs("div", { className: "lbd-rows", children: [
-    jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: busy ? "Checking against Xero" : name || "Choose the statement PDF to check" }) }), jsx("span", { className: "lbd-row-tools", children: tile("", "Choose the statement PDF", SxUpload, () => pick.current && pick.current.click(), busy) })] }),
+  const upCard = card("xrin", "Statement", SxUpload, res && res.ok && res.supplier ? `${res.supplier} ${monthName(res.month)}` : "Check A Statement", jsxs(Fragment, { children: [
+    jsxs("div", { className: stOver ? "lbd-drop over" : "lbd-drop", role: "button", tabIndex: 0, "aria-label": "Choose the statement PDF", onClick: () => { if (!busy && pick.current) pick.current.click(); }, onKeyDown: (e) => { if ((e.key === "Enter" || e.key === " ") && !busy && pick.current) { e.preventDefault(); pick.current.click(); } }, onDragOver: (e) => { e.preventDefault(); setStOver(true); }, onDragLeave: () => setStOver(false), onDrop: (e) => { e.preventDefault(); setStOver(false); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) run(f); }, children: [
+      jsxs("div", { children: [jsx("span", { children: busy ? "Checking against Xero" : name || "Choose the statement PDF to check" }), jsx("small", { children: "Drag and drop the statement PDF here" })] }),
+      jsx(SxUpload, { strokeWidth: 1.2, absoluteStrokeWidth: true })
+    ] }),
     jsx("input", { ref: pick, type: "file", accept: "application/pdf,.pdf", style: { display: "none" }, onChange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; run(f); } })
   ] }));
   const errCard = r && (r.ok === false || r.error) ? card("xrin", "Result", SxX, "Needs Attention", jsx("div", { className: "xerr", children: String(r.error || "It did not go through.") })) : null;

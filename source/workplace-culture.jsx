@@ -55,14 +55,14 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, en
   ] });
 }
 
-// The document drop box on the Employment tab: drop a file on it or click it to pick one. It hands the file to onFile. This is its own component, with its own section (Document Drop Box) in little-black-dress.css.
+// The drop and drag box: drop a file on it or click it to pick one. It hands the file to onFile. Its style is the global Drop and Drag section (.lbd-drop) in little-black-dress.css.
 const DOC_ACCEPT = ".pdf,.doc,.docx,image/*,application/pdf";
 const EXTRA_DOC_TYPES = [["cv", "CV"], ["details", "Employee Details"], ["tfn", "Tax File Number Declaration"], ["super", "Superannuation Form"], ["template", "Contract Template"], ["other", "Other"]];
-function DocDrop({ label, hint, aria, onFile, busy }) {
+function DocDrop({ label, hint, aria, onFile, busy, accept }) {
   const [over, setOver] = useState(false);
   const take = (f) => { if (f && !busy) onFile(f); };
-  const pick = () => { if (!busy) pickFile(take, DOC_ACCEPT); };
-  return jsxs("div", { className: over ? "xdrop over" : "xdrop", role: "button", tabIndex: 0, "aria-label": aria || label, onClick: pick, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }, onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); }, children: [
+  const pick = () => { if (!busy) pickFile(take, accept || DOC_ACCEPT); };
+  return jsxs("div", { className: over ? "lbd-drop over" : "lbd-drop", role: "button", tabIndex: 0, "aria-label": aria || label, onClick: pick, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }, onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); }, children: [
     jsxs("div", { children: [jsx("span", { children: label }), busy || hint ? jsx("small", { children: busy || hint }) : null] }),
     jsx(I_Upload, { strokeWidth: 1.2, absoluteStrokeWidth: true })
   ] });
@@ -158,7 +158,6 @@ function PolicyLibrary({ all, setAll, loadErr }) {
   const isList = view === "list";
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("The Hub"), children: jsxs("div", { className: "card-heading", children: [heading("The Hub", jsx(I_FileText, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), isList ? tool(I_Plus, `Add ${noun}`, () => openEdit(null)) : null] }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
-  const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
   const listItems = [sub(I_FileText, "Policy Library"),
     ...(all === null ? [] : list.length === 0 ? [jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "No policies yet" }) }) }, "none")] : [jsxs("div", { className: "lbd-row-heads", children: [
       jsx("div", { className: "lbd-row-col wide", children: noun }),
@@ -168,15 +167,14 @@ function PolicyLibrary({ all, setAll, loadErr }) {
       jsx("div", { className: "lbd-row-col narrow", children: jsx("span", { children: p.hasFile === false ? "No PDF" : `v${p.version || 1}` }) }),
       jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_PencilLine, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
   const editCards = [
-    jsxs("div", { className: "xpcard", children: [sub(I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
-    jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", children: [
-      jsxs("div", { children: [jsx("small", { children: "Drag and drop a Word or PDF file here" }), jsx("span", { children: fileName }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }),
-      jsxs("span", { className: "xhb", children: [file ? tool(I_X, `Remove selected ${lower} file`, () => setFile(null)) : current && current.hasFile !== false ? tool(I_Eye, `View ${lower} file`, openFile) : null, tool(I_Upload, file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, () => pickFile(takeFile, POLICY_ACCEPT))] })] }) })] }, "f"),
+    jsxs("label", { className: "input-field-label", children: [`${noun} Title`, jsx("input", { className: "xin", value: title, onChange: (e) => setTitle(e.target.value) })] }, "t"),
+    jsxs("div", { className: "input-field-label", children: [`${noun} File`, jsx(DocDrop, { label: file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Drag and drop a Word or PDF file here", hint: file || current && current.hasFile !== false ? "Drag and drop a Word or PDF file here to replace it" : "", aria: file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, accept: POLICY_ACCEPT, onFile: takeFile, busy: busy ? "Saving" : "" }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }, "f"),
     jsxs("div", { className: "lbd-form-btns", children: [
+      file || current && current.hasFile !== false ? jsx("button", { type: "button", className: "abtn view", "aria-label": `View ${lower} file`, disabled: busy, onClick: file ? () => viewDocument(file.name, file) : openFile, children: jsx(I_Eye, { className: "sx-icon", strokeWidth: 1.4 }) }, "v") : null,
       editId ? jsx("button", { type: "button", className: "abtn archive", "aria-label": `Archive ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
       jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : editId ? "Confirm Edit" : "Confirm Add" })] }, "a")];
-  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [...listItems, note] }) : jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [jsx("div", { className: "card-heading", children: heading(editId ? `Edit ${noun}` : `Add ${noun}`, jsx(editId ? I_PencilLine : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }), jsxs("div", { className: "xprofbody", children: [note, ...editCards] })] });
+  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [...listItems, note] }) : jsxs("section", { className: "rc-body surface lbd-blank-card lbd-form xplist", "aria-label": "Policies", children: [jsx("div", { className: "card-heading", children: heading(editId ? `Edit ${noun}` : `Add ${noun}`, jsx(editId ? I_PencilLine : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }), note, ...editCards] });
   const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Archive ${noun}`, children: [
     jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Archive ${noun}` })] }),
     jsx("p", { children: `This will archive ${title || `this ${lower}`}.` }),

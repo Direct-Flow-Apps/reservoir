@@ -29,11 +29,14 @@ const vhDlg = (title, icon, body, tiles) => jsx("div", { className: "xdlg", chil
 const vhNum = (n) => n > 0 ? `${Number(n).toLocaleString("en-AU")} km` : "";
 const vhDocOpen = (d, setMsg) => { setMsg(""); if (d.itemId) docOpen(d, false).catch((e) => setMsg(e.message)); else if (d.url) window.open(d.url, "_blank", "noopener"); };
 
-// A drop zone and file picker for one or more documents.
+// A drop zone and file picker for one or more documents. Its look is the global Drop and Drag style (.lbd-drop) in little-black-dress.css.
 function VhDrop({ label, hint, many, onFiles, bad, children }) {
   const [over, setOver] = useState(false);
-  return jsxs("div", { className: "vh-drop" + (over ? " over" : "") + (bad ? " bad" : ""), onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); const fl = Array.from(e.dataTransfer.files || []); if (fl.length) onFiles(many ? fl : [fl[0]]); }, children: [
-    jsxs("div", { className: "vh-drop-top", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: label }), jsx("span", { children: hint })] }), children || null, lbdIconBtn("Upload", `Upload ${label}`, () => pickFile((f) => onFiles([f])))] })
+  const pick = () => pickFile((f) => onFiles([f]));
+  return jsxs("div", { className: "lbd-drop" + (over ? " over" : "") + (bad ? " bad" : ""), role: "button", tabIndex: 0, "aria-label": `Upload ${label}`, onClick: pick, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }, onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); const fl = Array.from(e.dataTransfer.files || []); if (fl.length) onFiles(many ? fl : [fl[0]]); }, children: [
+    jsxs("div", { children: [jsx("span", { children: label }), jsx("small", { children: hint })] }),
+    children ? jsx("div", { className: "lbd-drop-acts", onClick: (e) => e.stopPropagation(), children }) : null,
+    jsx(iconLibrary("Upload"), { strokeWidth: 1.2, absoluteStrokeWidth: true })
   ] });
 }
 

@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "957492157401848a80a19c2990ecb5c68c01d5ad454882f489abfc53256a802d",
-  "file": "Finance-2026.12.23-v6.js",
+  "hash": "b4a3d7dd3b88477e0e93a3850f3eee5d2609f53e3ed030ba658b492fa198a387",
+  "file": "Finance-2026.12.23-v7.js",
   "history": [
+   {
+    "v": "2026.12.23 v7",
+    "at": "2026-12-23T20:31",
+    "line": "Drop and Drag: one global dotted drop box style now used by every drop zone in the new look screens; Add and Edit Policy: policy file uses the global drop box and the View button sits first in the action buttons"
+   },
    {
     "v": "2026.12.23 v6",
     "at": "2026-12-23T19:51",
@@ -466,9 +471,14 @@
   ]
  },
  "culture": {
-  "hash": "87fc4528a7fbc29a9c2338108ef22d256f870b2b34b7dec0be6f1b0f2aac77b8",
-  "file": "WorkplaceCulture-2026.12.23-v13.js",
+  "hash": "0d70009f2d47b867d8b048c47fcb0d11722dba1ab4a3d0940e0c62fc761e7899",
+  "file": "WorkplaceCulture-2026.12.23-v14.js",
   "history": [
+   {
+    "v": "2026.12.23 v14",
+    "at": "2026-12-23T20:31",
+    "line": "Drop and Drag: one global dotted drop box style now used by every drop zone in the new look screens; Add and Edit Policy: policy file uses the global drop box and the View button sits first in the action buttons"
+   },
    {
     "v": "2026.12.23 v13",
     "at": "2026-12-23T19:51",
@@ -858,9 +868,14 @@
   ]
  },
  "business": {
-  "hash": "80d1a964b691749014c524d803eff9eeeef41d203cea53f92c5cbdb6c2a60f08",
-  "file": "Business-2026.12.23-v5.js",
+  "hash": "e387e68fa2f66a1013f73d24cf1b5f1201ed5ae8674427f2dbf1883f59a81e5c",
+  "file": "Business-2026.12.23-v6.js",
   "history": [
+   {
+    "v": "2026.12.23 v6",
+    "at": "2026-12-23T20:31",
+    "line": "Drop and Drag: one global dotted drop box style now used by every drop zone in the new look screens; Add and Edit Policy: policy file uses the global drop box and the View button sits first in the action buttons"
+   },
    {
     "v": "2026.12.23 v5",
     "at": "2026-12-23T19:51",

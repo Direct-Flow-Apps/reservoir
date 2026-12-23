@@ -1101,3 +1101,18 @@ button.lbd-row{cursor:pointer}
 .sx.sx .lbd-form-btns{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:15px}
 .sx.sx .lbd-form>.lbd-form-btns{margin-top:7px}
 .sx.sx .lbd-form-btns .abtn.delete{margin-right:auto}
+
+/* ------------------------------------------------------------------------------------------------
+   DROP AND DRAG (.lbd-drop): every place a file can be dropped or picked uses this one box.
+   A dotted box, the label with an optional small hint under it, the upload icon on the right, and any action buttons (.lbd-drop-acts) before the icon.
+   .over is a file held above it (accent border), .bad is a file still needed (Critical Red).
+   ------------------------------------------------------------------------------------------------ */
+.sx.sx .lbd-drop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;box-sizing:border-box;margin:6px 0 10px;padding:0 14px;border:1px dashed var(--lbd-grey-d11);border-radius:var(--lbd-rs-row-radius);color:var(--muted);cursor:pointer}
+.sx.sx .lbd-form .lbd-drop{margin:0}
+.sx.sx .lbd-drop.over{border-color:var(--accent);background:var(--lbd-white-8)}
+.sx.sx .lbd-drop.bad{border-color:var(--lbd-critical-red)}
+.sx.sx .lbd-drop>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sx.sx .lbd-drop span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
+.sx.sx .lbd-drop small{font-size:var(--lbd-text-tiny);color:var(--muted)}
+.sx.sx .lbd-drop>svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.sx.sx .lbd-drop-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
