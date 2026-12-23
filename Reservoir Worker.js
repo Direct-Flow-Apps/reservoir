@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w32";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w33";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7958,7 +7958,7 @@ async function arofloRoutes(request, env, user, url) {
       const mode = String(url.searchParams.get("mode") || "report");
       const wantedAll = String(url.searchParams.get("s") || "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 12);
       const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
-      if (mode === "refresh") return reply(env, 200, await arofloProjectsRefresh(env, !!url.searchParams.get("force")));
+      if (mode === "refresh") return reply(env, 200, await arofloProjectsRefresh(env, !!url.searchParams.get("force"), String(url.searchParams.get("status") || "").toUpperCase()));
       if (mode === "detail") {
         const rows = (await env.DB.prepare("SELECT id FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL LIMIT 40").all()).results || [];
         let done = 0, failed = 0;
@@ -8015,7 +8015,7 @@ async function arofloRoutes(request, env, user, url) {
         const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
         if (!ptName) return reply(env, 400, { error: "no project type" });
         const ptScope = AROFLO_PT_SCOPE;
-        if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || "")));
+        if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || ""), String(url.searchParams.get("status") || "").toUpperCase()));
         const rows = (await env.DB.prepare(`SELECT id, number, name, status, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
         await bpcCertTable(env);
         const certs = new Map((((await env.DB.prepare("SELECT bpc, MAX(version) AS v FROM bpc_certificates GROUP BY bpc").all()).results) || []).map((r) => [String(r.bpc), r.v]));
@@ -11058,7 +11058,7 @@ async function arofloProjectsTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_projects (id TEXT PRIMARY KEY, number TEXT, name TEXT, client TEXT, status TEXT, suburb TEXT, address TEXT, state TEXT, extra TEXT, seen TEXT)").run();
   for (const col of ["custom", "created", "site", "ptype"]) { try { await env.DB.prepare(`ALTER TABLE aroflo_projects ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
 }
-async function arofloProjectsRefresh(env, force) {
+async function arofloProjectsRefresh(env, force, status) {
   await arofloProjectsTable(env);
   const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
   const pend0 = await env.DB.prepare(pendingQ).first();
@@ -11073,7 +11073,8 @@ async function arofloProjectsRefresh(env, force) {
     if (r.status === 429) { await pause(2500); r = await arofloGet(env, path); }
     return r;
   };
-  const r1 = await getSlow("/projects?limit=100");
+  const only = status === "OPEN" || status === "CLOSED" ? `&status=${status}` : "";
+  const r1 = await getSlow("/projects?limit=100" + only);
   const l1 = r1.ok ? arofloList(r1.json) : null;
   if (!l1) {
     if (have && have.n > 0) return { ok: true, throttled: r1.status === 429, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD };
@@ -11083,7 +11084,7 @@ async function arofloProjectsRefresh(env, force) {
   const all = [...l1];
   let failed = 0, throttled = false, read = 1;
   for (let pg = last; pg >= 2 && read < 30; pg--) {
-    const rp = await getSlow("/projects?limit=100&page=" + pg);
+    const rp = await getSlow("/projects?limit=100" + only + "&page=" + pg);
     if (rp.ok) { all.push(...(arofloList(rp.json) || [])); read++; } else { failed++; if (rp.status === 429) { throttled = true; break; } }
     await pause(150);
   }
@@ -11185,8 +11186,9 @@ async function bpcCertPull(env, ptName, nextUrl) {
   out.left = wanted.size;
   return out;
 }
-async function arofloPtDetail(env, ptName, since) {
-  const notReadQ = `${AROFLO_PT_SCOPE} AND (custom IS NULL OR COALESCE(json_extract(custom, '$.at'), '') < ?)`;
+async function arofloPtDetail(env, ptName, since, status) {
+  const onlyStatus = status === "OPEN" || status === "CLOSED" ? ` AND UPPER(status) = '${status}'` : "";
+  const notReadQ = `${AROFLO_PT_SCOPE}${onlyStatus} AND (custom IS NULL OR COALESCE(json_extract(custom, '$.at'), '') < ?)`;
     const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${notReadQ} LIMIT 10`).bind(ptName, since).all()).results || [];
     let done = 0, failed = 0, limited = false, firstErr = "";
     for (let k = 0; k < rows.length && !limited; k += 3) {

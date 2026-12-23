@@ -35,6 +35,8 @@
 .sx.sx:where(.ops) .ta-card .vh-scroll{overflow:visible}
 
 /* BPC Certificates: the View button sits left of the BPC number, and the Fit Off task status sits right under the number, both aligned right. */
+.sx .bpc-open{--accent:var(--lbd-chartreuse)}
+.sx .bpc-closed{--accent:var(--lbd-dfp-orange)}
 .sx .bpc-actions{display:flex;align-items:center;gap:14px}
 .sx .bpc-val{display:flex;align-items:center;gap:14px}
 .sx .bpc-num{display:flex;flex-direction:column;align-items:flex-end}

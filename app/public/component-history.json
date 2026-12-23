@@ -919,6 +919,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.24 v2",
+   "at": "2026-12-24T10:00",
+   "line": "BPC Certificates: separate refresh buttons for open and closed projects, chartreuse for open and DFP orange for closed; Worker: project refresh and detail read accept an open or closed filter"
+  },
+  {
    "v": "2026.12.24 v1",
    "at": "2026-12-24T09:26",
    "line": "BPC Certificates closed projects: The list and the certificate search now include closed projects as well as open ones; BPC Certificates lists: Open Projects and Closed Projects show as two lists under their own subheaders; BPC Certificates selector: New Build: Levonix added beside Escape and Vest"

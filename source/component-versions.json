@@ -934,9 +934,14 @@
   ]
  },
  "operations": {
-  "hash": "f0284b3abbb813630bf81e955f67425ea0acab4396c32c6f57fa9dc65ce3beb4",
-  "file": "Operations-2026.12.24-v1.js",
+  "hash": "6a9759287d9e56962c75fe2a2adeb071c628cbdaa552b4f4a8d2b49c7ac79f75",
+  "file": "Operations-2026.12.24-v2.js",
   "history": [
+   {
+    "v": "2026.12.24 v2",
+    "at": "2026-12-24T10:00",
+    "line": "BPC Certificates: separate refresh buttons for open and closed projects, chartreuse for open and DFP orange for closed; Worker: project refresh and detail read accept an open or closed filter"
+   },
    {
     "v": "2026.12.24 v1",
     "at": "2026-12-24T09:26",
