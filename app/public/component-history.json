@@ -448,6 +448,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v6",
+   "at": "2026-12-23T14:10",
+   "line": "core unchanged, stays Reservoir-2026.12.23-v7"
+  },
+  {
    "v": "2026.12.23 v5",
    "at": "2026-12-23T13:54",
    "line": "core unchanged, stays Reservoir-2026.12.23-v7"

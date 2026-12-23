@@ -15,7 +15,7 @@ const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profil
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
-function FlipTile({ value, label, digit }) {
+function FlipTile({ value, label, digit, final }) {
   const text = digit ? String(value) : String(value).padStart(2, "0");
   const [shown, setShown] = useState(text);
   const [prev, setPrev] = useState(null);
@@ -28,7 +28,7 @@ function FlipTile({ value, label, digit }) {
   }, [text]);
   const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
   return jsxs("div", { children: [
-    jsxs("div", { className: "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
+    jsxs("div", { className: final ? "dfp-flip xfinal" : "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
       jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
       jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
       prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
@@ -49,9 +49,9 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, en
     return () => clearInterval(id);
   }, [iso, startH, startM, endIso]);
   const tiles = p ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
-  return jsxs("div", { className: endIso ? "xten xfinal" : "xten", children: [
+  return jsxs("div", { className: "xten", children: [
     jsx("small", { children: label }),
-    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l }, l)) }) : jsx("span", { children: NOT_RECORDED })
+    p ? jsx("div", { className: "xtiles", children: tiles.map(([v, l]) => jsx(FlipTile, { value: v, label: l, final: !!endIso }, l)) }) : jsx("span", { children: NOT_RECORDED })
   ] });
 }
 
@@ -656,7 +656,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
   // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value).
   const mk = (name) => {
-    const cell = (l, v, over, kind, grow, blank, final) => jsxs("div", { className: final ? "xcl xfinal" : "xcl", children: [jsxs("div", { children: [jsx("small", { className: name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
+    const cell = (l, v, over, kind, grow, blank, final) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: final ? name + "-label xfinal" : name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none") + (final ? " xfinal" : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
     return {
       cell,
       one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
@@ -726,7 +726,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
-        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, 1) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
+        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? jsxs("div", { className: "xgrp", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, 1), jsx("button", { type: "button", className: "abtn main-action xfinal", children: "Offboard" })] }, "fd") : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
         W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
       ]),
       ...docCards

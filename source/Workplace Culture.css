@@ -36,9 +36,10 @@
 .sx.sx:where(.cul) .xten>small{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.2}
 .sx.sx:where(.cul) .xten>span{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.cul) .xten .xtiles{display:flex;gap:4px;justify-content:center}
-/* Final Day style: when a person has a final day (a termination date in the database) its label, its date and the Time with DFP numbers read in DFP Orange. */
-.sx.sx:where(.cul) .xcl.xfinal small,.sx.sx:where(.cul) .xcl.xfinal span{color:var(--lbd-dfp-orange)}
-.sx.sx:where(.cul) .xten.xfinal .dfp-flip{color:var(--lbd-dfp-orange)}
+/* Final Day style: anything marked xfinal (the Final Day label and date, the Time with DFP numbers, the Offboard button) points to DFP Orange. That is all it says: DFP Orange (a button keeps its own text colour and takes the orange as its fill). */
+.sx.sx.sx:where(.cul) .xfinal{--accent:var(--lbd-dfp-orange)}
+.sx.sx.sx:where(.cul) .xfinal:not(.abtn){color:var(--lbd-dfp-orange)}
+.sx.sx:where(.cul) .xgrp>.abtn.xfinal{margin-top:0;align-self:center}
 .sx.sx:where(.cul) .xten .xtiles>div{flex:0 0 45px;width:45px;text-align:center}
 .sx.sx:where(.cul) .xten .xtiles>div>div:last-child{margin-top:4px;white-space:nowrap;font-size:var(--lbd-text-micro);line-height:1.1;color:var(--ink)}
 .sx.sx:where(.cul) .xcl .xin{height:32px;min-height:32px;margin-top:4px;font-size:var(--lbd-text-body)}
