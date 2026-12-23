@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v4
+// sinajee-Core-2026.12.23-v5
+// log sinajee-Core-2026.12.23-v5: Hub header back button removed
 // log sinajee-Core-2026.12.23-v4: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
 // log sinajee-Core-2026.12.23-v3: Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment
 // log sinajee-Core-2026.12.23-v2: calendar add icon in day card, Today button, Show Key Dates, month in text colour
@@ -9236,7 +9237,7 @@ export function LbdHub() {
   const rows = (docs || []).filter((d) => !q || d.title.toLowerCase().includes(q) || hits[d.id] !== void 0).sort((a, b) => a.title.localeCompare(b.title));
   const sxi = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
-    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "The Hub" })] }), lbdIconBtn("ChevronLeft", "Back", () => lbdHubSet(false))] }) }, "hh"),
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "The Hub" })] })] }) }, "hh"),
     jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Documents", children: jsxs("div", { className: "vh-scroll", children: [
       jsxs("div", { className: "vh-sec", children: [
         jsx("input", { className: "xin lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
