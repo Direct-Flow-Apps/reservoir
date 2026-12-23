@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w27";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w28";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11113,7 +11113,8 @@ function arofloFitOffs(tasks) {
 // ---- BPC certificates. The VBA emails each Compliance Certificate to the DFP Jobs mailbox from noreply_vba360@bpc.vic.gov.au with the subject "Lodgement Completed". The PDF is named like 18654010_v1_-_ComplianceCertificate.pdf. A press of the mailbox button looks for the certificates of the lines still on the BPC list and saves each PDF, under its own file name, in OneDrive under Operations / BPC Certificates. ----
 const BPC_CERT_SENDER = "noreply_vba360@bpc.vic.gov.au";
 const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];
-const BPC_CERT_NAME = /^(\d+)_v(\d+)(?!\d).*compliance\s*certificate.*\.pdf$/i;
+// A certificate PDF is any attachment whose file name holds the BPC number on its own, with no other digit touching it. Nothing else in the name matters.
+const bpcCertHas = (name, n) => new RegExp("(^|\\D)" + n + "(\\D|$)").test(String(name || ""));
 async function bpcCertTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS bpc_certificates (bpc TEXT NOT NULL, version INTEGER NOT NULL, file_name TEXT, item_id TEXT, saved_at TEXT, msg_id TEXT, PRIMARY KEY (bpc, version))").run();
 }
@@ -11151,10 +11152,12 @@ async function bpcCertPull(env, ptName, nextUrl) {
     for (const m of (r.json && r.json.value) || []) {
       if (!/lodgement\s+completed/i.test(String(m.subject || ""))) continue;
       for (const a of m.attachments || []) {
-        const mt = BPC_CERT_NAME.exec(String(a.name || ""));
-        if (!mt || !wanted.has(mt[1])) continue;
-        const ver = Number(mt[2]);
-        if (await env.DB.prepare("SELECT 1 AS x FROM bpc_certificates WHERE bpc = ? AND version = ?").bind(mt[1], ver).first()) { found.add(mt[1]); continue; }
+        let num = "";
+        for (const n of wanted) if (bpcCertHas(a.name, n)) { num = n; break; }
+        if (!num) continue;
+        // The version is the moment the email arrived, so the newest email is always the one that opens.
+        const ver = Math.floor(Date.parse(m.receivedDateTime) / 1000) || 0;
+        if (await env.DB.prepare("SELECT 1 AS x FROM bpc_certificates WHERE bpc = ? AND version = ?").bind(num, ver).first()) { found.add(num); continue; }
         if (budget < 3) { stopped = true; break; }
         try {
           const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(a.id)}`); budget--;
@@ -11162,10 +11165,10 @@ async function bpcCertPull(env, ptName, nextUrl) {
           const bin = atob(g.json.contentBytes), bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           const item = await uploadToSharePoint(env, BPC_CERT_SEGS, String(a.name), bytes, "application/pdf", true); budget--;
-          await env.DB.prepare("INSERT OR REPLACE INTO bpc_certificates (bpc, version, file_name, item_id, saved_at, msg_id) VALUES (?, ?, ?, ?, ?, ?)").bind(mt[1], ver, String(a.name), String(item && item.id || ""), new Date().toISOString(), String(m.id)).run();
-          out.saved.push({ bpc: mt[1], version: ver, name: String(a.name) });
-          found.add(mt[1]);
-        } catch (e) { out.failed.push({ bpc: mt[1], error: String(e && e.message || e).slice(0, 160) }); }
+          await env.DB.prepare("INSERT OR REPLACE INTO bpc_certificates (bpc, version, file_name, item_id, saved_at, msg_id) VALUES (?, ?, ?, ?, ?, ?)").bind(num, ver, String(a.name), String(item && item.id || ""), new Date().toISOString(), String(m.id)).run();
+          out.saved.push({ bpc: num, version: ver, name: String(a.name) });
+          found.add(num);
+        } catch (e) { out.failed.push({ bpc: num, error: String(e && e.message || e).slice(0, 160) }); }
       }
       if (stopped) break;
     }
