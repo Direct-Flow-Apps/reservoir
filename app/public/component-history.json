@@ -448,6 +448,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v5",
+   "at": "2026-12-23T13:54",
+   "line": "core unchanged, stays Reservoir-2026.12.23-v7"
+  },
+  {
    "v": "2026.12.23 v4",
    "at": "2026-12-23T13:40",
    "line": "PPE bag logo changes each working day, Policies add button in the header, Policy Library columns, no red on declined leave notes"
