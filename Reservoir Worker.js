@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w15";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w16";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12987,6 +12987,26 @@ export default {
         return reply(env, 200, { employees: rows });
       } catch (e) {
         console.log("staff error", String(e && e.message || e));
+        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
+      }
+    }
+    if (url.pathname === "/api/xero/offboard" && request.method === "POST") {
+      // Offboard confirmed. The person's row in dfp_xero (DFP's team table) is marked INACTIVE, so they leave the current team and sit in the past team. Nothing else is changed or removed, and nothing is sent to Xero. Director only (T1).
+      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      try {
+        const b = await request.json().catch(() => ({}));
+        const email = String(b && b.email || "").trim().toLowerCase();
+        if (!email) return reply(env, 400, { error: "No team member was given." });
+        await reservoirTables(env);
+        const row = await env.DB.prepare("SELECT email, name, status FROM dfp_xero WHERE lower(email) = ?").bind(email).first();
+        if (!row) return reply(env, 404, { error: "That team member is not in the team table." });
+        if (String(row.status || "ACTIVE").toUpperCase() !== "ACTIVE") return reply(env, 200, { ok: true, already: true, status: row.status });
+        const who = (user.email || "unknown").toLowerCase();
+        await env.DB.prepare("UPDATE dfp_xero SET status = 'INACTIVE', updated_at = datetime('now'), updated_by = ? WHERE lower(email) = ?").bind(who, email).run();
+        await env.DB.prepare("INSERT INTO profile_audit (event, person, email, section_title, by_name, note) VALUES ('offboarded', ?, ?, 'Offboard', ?, 'Moved to the past team')").bind(row.name || "", row.email || "", who).run();
+        return reply(env, 200, { ok: true, status: "INACTIVE" });
+      } catch (e) {
+        console.log("offboard error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
       }
     }

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
 import { ppeBagName, ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
+const I_UserMinus = iconLibrary("UserMinus"), I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -555,6 +555,10 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
   const [pickOpen, setPickOpen] = useState(false);
+  const [pastOn, setPastOn] = useState(false);
+  const [offAsk, setOffAsk] = useState(false);
+  const [offBusy, setOffBusy] = useState(false);
+  const [offErr, setOffErr] = useState("");
   const [profTab, setProfTab] = useState(0);
   const [profPay, setProfPay] = useState(null);
   const [lpEdit, setLpEdit] = useState(false);
@@ -584,7 +588,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
 
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
   const tdy = todayISO();
-  const profList = (profPeople || []).filter((x) => !x.status || x.status === "ACTIVE");
+  const profList = (profPeople || []).filter((x) => pastOn ? !!x.status && x.status !== "ACTIVE" : !x.status || x.status === "ACTIVE");
   const profWho = profList.find((x) => (x.id || x.name) === profSel) || null;
   const profSeed = profWho && profilesApi && profilesApi.staff ? (profilesApi.staff.find((q) => normName(q.name) === normName(profWho.name) || (profWho.preferredName && normName(q.name) === normName(profWho.preferredName + " " + String(profWho.name).trim().split(/\s+/).pop()))) || null) : null;
   const pdmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
@@ -656,7 +660,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
   // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value).
   const mk = (name) => {
-    const cell = (l, v, over, kind, grow, blank, final) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: final ? name + "-label xfinal" : name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none") + (final ? " xfinal" : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
+    const cell = (l, v, over, kind, grow, blank, mark) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: mark ? name + "-label " + mark : name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none") + (mark ? " " + mark : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
     return {
       cell,
       one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
@@ -726,7 +730,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
-        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? jsxs("div", { className: "xgrp", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, 1), jsx("button", { type: "button", className: "abtn main-action xfinal", children: "Offboard" })] }, "fd") : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd ? (tdy > pEnd ? "var(--lbd-muted-gray)" : "var(--accent)") : void 0)]),
+        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? (W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : jsxs("div", { className: "xgrp", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), jsx("button", { type: "button", className: "abtn main-action xfinal", onClick: () => { setOffErr(""); setOffAsk(true); }, children: "Offboard" })] }, "fd")) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
         W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
       ]),
       ...docCards
@@ -754,20 +758,30 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: ACCESS.senior ? () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); } : void 0, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo", }) }, l)), LBD_BLANK_QUICK[0],
       jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")] })
   ] });
-  const profHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
+  const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
     jsxs("div", { className: "xpick", children: [
-      jsxs("button", { type: "button", className: "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select team member", onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow")] }),
+      jsxs("button", { type: "button", className: pastOn ? "xpickbtn xfinal" : "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select team member", onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: profWho ? "sel" : void 0, children: profWho ? preferredFull(profWho.name) : profPeople == null ? "Loading" : "Select Team Member" }), sxIcon("arrow")] }),
       pickOpen ? jsx("div", { className: "xpickshield", onClick: () => setPickOpen(false) }) : null,
-      pickOpen ? jsx("div", { className: "xpickmenu", role: "listbox", children: [{ id: "", name: "Select Team Member" }, ...profList].map((x) => { const v = x.id === "" ? "" : x.id || x.name; return jsx("button", { type: "button", role: "option", "aria-selected": profSel === v, className: profSel === v ? "on" : void 0, onClick: () => { setProfSel(v); setPickOpen(false); setLpEdit(false); }, children: x.id === "" ? x.name : preferredFull(x.name) }, v || "none"); }) }) : null
+      pickOpen ? jsx("div", { className: "xpickmenu", role: "listbox", children: [...[{ id: "", name: "Select Team Member" }, ...profList].map((x) => { const v = x.id === "" ? "" : x.id || x.name; return jsx("button", { type: "button", role: "option", "aria-selected": profSel === v, className: profSel === v ? "on" : void 0, onClick: () => { setProfSel(v); setPickOpen(false); setLpEdit(false); }, children: x.id === "" ? x.name : preferredFull(x.name) }, v || "none"); }), jsx("button", { type: "button", className: pastOn ? "xpickflip" : "xpickflip xfinal", onClick: () => { setPastOn((o) => !o); setProfSel(""); setLpEdit(false); }, children: pastOn ? "Show Current Team" : "Show Past Team" }, "flip")] }) : null
     ] })
   ] }) });
   // The card of six equal tiles between the member header and the member card (blank for now).
-  const profTiles = jsx("section", { className: "surface lbd-blank-card xproftilescard", "aria-label": "Team Member Sections", children: jsx("div", { className: "xproftiles", children: [["Personal", I_UserRound], ["Contract", I_FileSignature], ["Records", I_ClipboardCheck], ["Financial", I_Landmark], ["Salary", I_Banknote], ["Leave", I_Leave]].map(([n, Ic], i) => jsxs("button", { type: "button", className: "xproftile" + (profTab === i ? " on" : ""), "aria-pressed": profTab === i, onClick: () => setProfTab(i), children: [jsx(Ic, { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: "xproftilelabel", children: n })] }, n)) }) });
-  const profBody = jsxs("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": "Team Member", children: [
+  const profTiles = jsx("section", { className: pastOn ? "surface lbd-blank-card xproftilescard xpast" : "surface lbd-blank-card xproftilescard", "aria-label": "Team Member Sections", children: jsx("div", { className: "xproftiles", children: [["Personal", I_UserRound], ["Contract", I_FileSignature], ["Records", I_ClipboardCheck], ["Financial", I_Landmark], ["Salary", I_Banknote], ["Leave", I_Leave]].map(([n, Ic], i) => jsxs("button", { type: "button", className: "xproftile" + (profTab === i ? " on" : ""), "aria-pressed": profTab === i, onClick: () => setProfTab(i), children: [jsx(Ic, { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: "xproftilelabel", children: n })] }, n)) }) });
+  const profBody = jsxs("section", { className: pastOn ? "rc-body surface lbd-blank-card xprofcard xpast" : "rc-body surface lbd-blank-card xprofcard", "aria-label": "Team Member", children: [
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
   const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
   const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "abtn cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: "Cancel" }, "no"), jsx("button", { type: "button", className: "abtn main-action", disabled: okOff, onClick: onOk, children: "Confirm" }, "ok")];
+  const offConfirm = () => {
+    if (!profWho || offBusy) return;
+    setOffBusy(true); setOffErr("");
+    profileApi("/api/xero/offboard", { method: "POST", body: JSON.stringify({ email: profWho.email }) }).then((j) => {
+      if (j && j.ok) { const k = profWho.id || profWho.name; setProfPeople((a) => (a || []).map((x) => ((x.id || x.name) === k ? { ...x, status: "INACTIVE" } : x))); setOffAsk(false); setProfSel(""); setLpEdit(false); }
+      else setOffErr(`Not saved. ${j && j.error || "No answer from the server."}`);
+    }).catch((e) => setOffErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setOffBusy(false));
+  };
+  const offDialog = offAsk && profWho ? dlgBox("Offboard", I_UserMinus, [
+    jsx("p", { children: `This will close the employment with DFP and ${profWho.preferredName || docFirst} will be moved to Past Team Members.` }), offErr ? jsx("p", { children: offErr }) : null], [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setOffAsk(false), children: "Cancel" }, "no"), jsx("button", { type: "button", className: "abtn main-action xfinal", disabled: offBusy, onClick: offConfirm, children: "Confirm" }, "ok")]) : null;
   const dfield = (label, node) => jsxs("label", { className: "input-field-label", children: [label, node] }, label);
   const docDialog = docDel ? dlgBox("Delete Document", I_Trash, [jsxs("p", { children: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name ? jsx("br", {}) : null, docDel.name || ""] })], dlgTiles(docRemove, false))
     : !docSheet ? null
@@ -796,7 +810,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
         polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [] })
       ] })
     ] }) })] }),
-    docDialog
+    docDialog,
+    offDialog
   ] });
 }
 

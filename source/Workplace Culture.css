@@ -13,6 +13,9 @@
 .sx.sx:where(.cul) .xpickmenu>button{background:none;border:0;text-align:left;font:inherit;font-size:var(--lbd-text-body);color:var(--muted);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .sx.sx:where(.cul) .xpickmenu>button:hover{background:var(--lbd-white-8)}
 .sx.sx:where(.cul) .xpickmenu>button.on{color:var(--accent)}
+.sx.sx:where(.cul) .xpickmenu>button.xpickflip{border-top:1px solid var(--lbd-row-divider);border-radius:0 0 8px 8px;margin-top:6px}
+.sx.sx:where(.cul) .xpickmenu{--accent:var(--lbd-accent-workplace-culture)}
+.sx.sx:where(.cul) .xpickmenu>button.xpickflip:not(.xfinal){color:var(--accent)}
 
 /* Team Profiles: the scrolling body inside the one global card. The card gives the padding, the body adds none sideways. */
 .sx.sx:where(.cul) .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:0}
@@ -36,10 +39,12 @@
 .sx.sx:where(.cul) .xten>small{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.2}
 .sx.sx:where(.cul) .xten>span{font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx:where(.cul) .xten .xtiles{display:flex;gap:4px;justify-content:center}
-/* Final Day style: anything marked xfinal (the Final Day label and date, the Time with DFP numbers, the Offboard button) points to DFP Orange. That is all it says: DFP Orange (a button keeps its own text colour and takes the orange as its fill). */
-.sx.sx.sx:where(.cul) .xfinal{--accent:var(--lbd-dfp-orange)}
+/* Final Day style: a past team member's Team Profiles screens (xpast) take DFP Orange as their accent. Anything marked xfinal (the Final Day label and date, the Time with DFP numbers, the Offboard button) points to DFP Orange. That is all it says: DFP Orange (a button keeps its own text colour and takes the orange as its fill). */
+.sx.sx.sx:where(.cul) :is(.xfinal,.xpast){--accent:var(--lbd-dfp-orange)}
 .sx.sx.sx:where(.cul) .xfinal:not(.abtn){color:var(--lbd-dfp-orange)}
 .sx.sx:where(.cul) .xgrp>.abtn.xfinal{margin-top:0;align-self:center}
+/* Probation Passed style: the Probation Completed label and date point to Chartreuse. */
+.sx.sx.sx:where(.cul) .xpassed{color:var(--lbd-chartreuse)}
 .sx.sx:where(.cul) .xten .xtiles>div{flex:0 0 45px;width:45px;text-align:center}
 .sx.sx:where(.cul) .xten .xtiles>div>div:last-child{margin-top:4px;white-space:nowrap;font-size:var(--lbd-text-micro);line-height:1.1;color:var(--ink)}
 .sx.sx:where(.cul) .xcl .xin{height:32px;min-height:32px;margin-top:4px;font-size:var(--lbd-text-body)}
