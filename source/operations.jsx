@@ -108,7 +108,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const TA_LEFT = ["Andrew", "Tayler", "Mitch", "Andrey"], TA_RIGHT = ["Hamish", "Tyler", "Mark", "Chad"];
   const taRow = (n) => { const a = av ? av[n.toLowerCase()] : null; return jsxs("div", { className: "compact-row", children: [
     jsxs("span", { className: "finance-overview-label ta-label", children: [jsx(iconLibrary("LineMarker"), { className: "marker-line ta-" + (a ? a.type : av ? "in" : "wait") }), n] }),
-    jsx("span", { className: "ta-status", children: av === null ? "..." : av === false ? "n/a" : a ? a.label : "In" })
+    jsx("span", { className: "ta-status", children: av === null ? "..." : av === false ? "n/a" : a ? a.label : "Available" })
   ] }, n); };
   const teamCard = jsx("section", { className: "rc-body surface lbd-blank-card vh-body ta-card", "aria-label": "Team Availability", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
     lbdSubhead(iconLibrary("Users"), "Team Availability"),

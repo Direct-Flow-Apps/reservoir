@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.23 v3",
+   "at": "2026-12-23T12:18",
+   "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+  },
+  {
    "v": "2026.12.23 v2",
    "at": "2026-12-23T11:53",
    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
@@ -443,6 +448,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v2",
+   "at": "2026-12-23T12:18",
+   "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+  },
+  {
    "v": "2026.12.23 v1",
    "at": "2026-12-23T11:53",
    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
@@ -767,6 +777,11 @@
  ],
  "business": [
   {
+   "v": "2026.12.23 v3",
+   "at": "2026-12-23T12:18",
+   "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+  },
+  {
    "v": "2026.12.23 v2",
    "at": "2026-12-23T11:53",
    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
@@ -803,6 +818,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.23 v5",
+   "at": "2026-12-23T12:18",
+   "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+  },
   {
    "v": "2026.12.23 v4",
    "at": "2026-12-23T11:53",
@@ -895,6 +915,11 @@
   }
  ],
  "support": [
+  {
+   "v": "2026.12.23 v4",
+   "at": "2026-12-23T12:18",
+   "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+  },
   {
    "v": "2026.12.23 v3",
    "at": "2026-12-23T11:53",

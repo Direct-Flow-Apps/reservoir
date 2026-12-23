@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w6";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w9";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2212,10 +2212,13 @@ async function policyAckTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS policy_ack_log (id INTEGER PRIMARY KEY AUTOINCREMENT, person_key TEXT NOT NULL, name TEXT, email TEXT, policy_id TEXT NOT NULL, policy_title TEXT, version INTEGER, opened_at TEXT, read_at TEXT, acked_at TEXT NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS policy_ack_person ON policy_ack_log (person_key, policy_id)").run();
 }
+let policyExpMoved = false;
 async function policyTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS policies (id TEXT PRIMARY KEY, title TEXT NOT NULL, item_id TEXT, file_name TEXT, needs_ack INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')), version INTEGER NOT NULL DEFAULT 1, folder TEXT)").run();
   if (!policyAckMade) { try { await env.DB.prepare("UPDATE policies SET needs_ack = 1 WHERE needs_ack <> 1").run(); policyAckMade = true; } catch (e) { /* tried again next time */ } }
   for (const col of ["version INTEGER NOT NULL DEFAULT 1", "folder TEXT", "docx_item_id TEXT", "docx_name TEXT", "body TEXT", "effective TEXT", "updated_on TEXT", "updated_src TEXT", "kind TEXT NOT NULL DEFAULT 'policy'"]) { try { await env.DB.prepare(`ALTER TABLE policies ADD COLUMN ${col}`).run(); } catch (e) { /* column already there */ } }
+  // Expectations moved from the Handbook into Policies, so its row becomes a policy. The rest of the old Handbook are Guides in The Hub. Safe to repeat.
+  if (!policyExpMoved) { try { await env.DB.prepare("UPDATE policies SET kind = 'policy' WHERE kind = 'handbook' AND lower(title) = 'expectations'").run(); await env.DB.prepare("UPDATE policies SET kind = 'guide' WHERE kind = 'handbook'").run(); policyExpMoved = true; } catch (e) { /* tried again next time */ } }
 }
 // Plain text out of a .docx (a zip holding word/document.xml), for searching. No library: the zip index is read by hand and the one file inflated.
 async function docxText(bytes) {
@@ -2371,12 +2374,12 @@ async function policyHome(env) {
   return found;
 }
 // ---- Document libraries ----
-// Policies and the Handbook are one thing kept in two places: the same table, routes, versions, Archive folder, text reading and date reading.
-// The only difference is the SharePoint folder: Workplace Culture / Policies and Workplace Culture / Handbook.
-const docKind = (v) => (v === "handbook" ? "handbook" : "policy");
+// Policies and The Hub are one thing kept in two places: the same table, routes, versions, Archive folder, text reading and date reading.
+// The only difference is the SharePoint folder: Workplace Culture / Policies and Workplace Culture / The Hub / Guides and SOPs.
+const docKind = (v) => (v === "guide" || v === "sop" ? v : "policy");
 async function docHome(env, kind) {
   const home = await policyHome(env);
-  return kind === "handbook" ? [...home.slice(0, -1), "Handbook"] : home;
+  return kind === "guide" || kind === "sop" ? [...home.slice(0, -1), "The Hub", kind === "sop" ? "SOPs" : "Guides"] : home;
 }
 // A file only counts as saved once SharePoint is asked for it again: the folder must exist, the file must be in that folder, and a PDF must be the size that was sent.
 async function confirmStored(env, segs, item, expectedSize) {
@@ -2458,7 +2461,7 @@ async function archiveLeftovers(env, dest) {
   }
   return moved;
 }
-const policyOut = (r) => ({ id: r.id, title: r.title, version: r.version || 1, hasWord: !!r.docx_item_id, effective: r.effective || "", fileName: r.file_name || "", hasFile: !!r.item_id, needsAck: true, kind: r.kind === "handbook" ? "handbook" : "policy", updatedOn: r.updated_on || "", updatedSrc: r.updated_on ? (policyDateManual(r) ? "manual" : r.updated_src) : "", updated: r.updated_on ? r.updated_on : String(r.updated_at || "").replace(" ", "T") + "Z" });
+const policyOut = (r) => ({ id: r.id, title: r.title, version: r.version || 1, hasWord: !!r.docx_item_id, effective: r.effective || "", fileName: r.file_name || "", hasFile: !!r.item_id, needsAck: true, kind: r.kind === "guide" || r.kind === "sop" ? r.kind : "policy", updatedOn: r.updated_on || "", updatedSrc: r.updated_on ? (policyDateManual(r) ? "manual" : r.updated_src) : "", updated: r.updated_on ? r.updated_on : String(r.updated_at || "").replace(" ", "T") + "Z" });
 // The "last updated" date shown for a policy is the date the director sets from the document itself. Until one is set, the upload date is shown. A plain yyyy-mm-dd, or "" to clear it.
 function policyDateOk(v) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v || ""))) return false;
@@ -10501,19 +10504,6 @@ async function supportRoutes(request, env, user, url) {
     try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
     return reply(env, 200, { ok: true, jobs: Array.isArray(jobs) ? jobs : SUPPORT_RECYCLED_SEED, worker: WORKER_BUILD });
   }
-  if (request.method === "PUT") {
-    const raw = await request.text();
-    if (raw.length > 200000) return reply(env, 400, { error: "too big" });
-    let b;
-    try { b = JSON.parse(raw); } catch (e) { return reply(env, 400, { error: "bad json" }); }
-    if (!b || !Array.isArray(b.jobs)) return reply(env, 400, { error: "bad state" });
-    const ok = (x) => x && typeof x === "object" && ["", "booked", "done"].includes(String(x.s || "")) ;
-    const iso = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
-    const stage = (x) => ({ s: String(x.s || ""), d: iso(x.d), t: String(x.t || "").slice(0, 30), st: String(x.st || "").slice(0, 60), ss: String(x.ss || "").slice(0, 60), sa: String(x.sa || "").slice(0, 30), se: String(x.se || "").slice(0, 200), it: String(x.it || "").slice(0, 30), ist: String(x.ist || "").slice(0, 60), isd: iso(x.isd), ie: String(x.ie || "").slice(0, 200), sd: iso(x.sd), ld: x.ld ? 1 : 0 });
-    const clean = b.jobs.slice(0, 300).filter((j) => j && typeof j.id === "string" && typeof j.address === "string" && ok(j.r1) && ok(j.r2) && ok(j.r3)).map((j) => ({ id: j.id.slice(0, 40), address: j.address.slice(0, 200), client: String(j.client || "").slice(0, 80), bpc: String(j.bpc || "").slice(0, 30), pn: String(j.pn || "").slice(0, 30), ap: String(j.ap || "").slice(0, 30), ja: String(j.ja || "").slice(0, 30), ae: String(j.ae || "").slice(0, 200), consent: String(j.consent || "").slice(0, 30), hc: String(j.hc || "").slice(0, 30), ref1: String(j.ref1 || "").slice(0, 30), ref2: String(j.ref2 || "").slice(0, 30), ug: iso(j.ug), r1: stage(j.r1), r2: stage(j.r2), r3: stage(j.r3), r4: stage(j.r4 || {}) }));
-    await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(clean), user.name || "").run();
-    return reply(env, 200, { ok: true, jobs: clean, worker: WORKER_BUILD });
-  }
   return reply(env, 404, { error: "not found" });
 }
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
@@ -12266,7 +12256,7 @@ export default {
         if (!terms.length) return reply(env, 200, { hits: [] });
         const where = terms.map(() => "(lower(title) LIKE ? ESCAPE '\\' OR lower(COALESCE(body, '')) LIKE ? ESCAPE '\\')").join(" AND ");
         const args = terms.flatMap((x) => [`%${x}%`, `%${x}%`]);
-        const rows = await env.DB.prepare(`SELECT id, title, body FROM policies WHERE removed = 0 AND COALESCE(kind, 'policy') = ? AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(url.searchParams.get("kind") === "handbook" ? "handbook" : "policy", ...args).all();
+        const rows = await env.DB.prepare(`SELECT id, title, body FROM policies WHERE removed = 0 AND ${url.searchParams.get("kind") === "hub" ? "COALESCE(kind, 'policy') IN ('guide', 'sop')" : "COALESCE(kind, 'policy') = 'policy'"} AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(...args).all();
         const hits = (rows.results || []).map((r) => {
           const body = String(r.body || "");
           const at = body.toLowerCase().indexOf(terms[0]);
@@ -12300,7 +12290,7 @@ export default {
       // Director only. Adds a policy: the title and tick come in the query string, the PDF is the request body.
       if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
       // The title comes from the form. When it is left blank the name of the uploaded file is used.
-      // The Handbook is the same as Policies but kept in Workplace Culture / Handbook.
+      // Guides and SOPs are the same as Policies but kept in Workplace Culture / The Hub / Guides and SOPs.
       const kind = docKind(url.searchParams.get("kind"));
       const title = txt(url.searchParams.get("title"), 120) || txt(titleFromName(url.searchParams.get("name")), 120);
       if (!title) return reply(env, 400, { error: "A policy needs a title" });
@@ -12378,7 +12368,7 @@ export default {
               const isHb = docKind(row.kind) !== "policy";
               const staff = (((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []).filter((p) => !/andrew\s+wowk/i.test(String(p.name || "")));
               // Everyone is asked to acknowledge, every level. Only Andrew, the director, is skipped (filtered above).
-              for (const p of staff) await notify(env, { to: String(p.email).toLowerCase(), kind: "policy", title: `${row.title} has been updated`, body: `A new version of the ${isHb ? "handbook" : "policy"} is out. Open it, read it to the end and acknowledge it again.`, link: isHb ? "handbook" : "policies", by: user.name || who });
+              for (const p of staff) await notify(env, { to: String(p.email).toLowerCase(), kind: "policy", title: `${row.title} has been updated`, body: `A new version of the ${isHb ? "document" : "policy"} is out. Open it, read it to the end and acknowledge it again.`, link: isHb ? "handbook" : "policies", by: user.name || who });
             } catch (e) { console.log("policy notice failed", String(e && e.message || e).slice(0, 200)); }
           }
           return reply(env, 200, { policy: policyOut(outV), archived });

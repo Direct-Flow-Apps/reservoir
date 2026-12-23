@@ -21,7 +21,7 @@
 .sx.sx:where(.ops) .ta-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 .sx.sx:where(.ops) .ta-label{gap:8px}
 .sx.sx:where(.ops) .ta-label svg{color:var(--lbd-muted-gray)}
-.sx.sx:where(.ops) .ta-label svg.ta-in{color:var(--accent)}
+.sx.sx:where(.ops) .ta-label svg.ta-in{color:var(--lbd-eggshell)}
 .sx.sx:where(.ops) .ta-label svg.ta-annual{color:var(--lbd-ev-annual)}
 .sx.sx:where(.ops) .ta-label svg.ta-personal{color:var(--lbd-ev-personal)}
 .sx.sx:where(.ops) .ta-label svg.ta-trade{color:var(--lbd-ev-trade)}

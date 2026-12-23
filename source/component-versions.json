@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "848844121a35745c49183bcaa18236ad3624b942478fd46a3d43120f55bb4248",
-  "file": "Finance-2026.12.23-v2.js",
+  "hash": "51e906bc2aac1d884d6e3bde592fff245260305f3dc2a7f2a3899fc5fa113ad1",
+  "file": "Finance-2026.12.23-v3.js",
   "history": [
+   {
+    "v": "2026.12.23 v3",
+    "at": "2026-12-23T12:18",
+    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+   },
    {
     "v": "2026.12.23 v2",
     "at": "2026-12-23T11:53",
@@ -446,9 +451,14 @@
   ]
  },
  "culture": {
-  "hash": "2a390583af543423727e880c829989074856781e16ba373b9665ebfe4f75d41d",
-  "file": "WorkplaceCulture-2026.12.23-v1.js",
+  "hash": "a2bc2de2eb053bfe27af2206cbcc5ec2450d2e5c2199ad841b824ef761a6e982",
+  "file": "WorkplaceCulture-2026.12.23-v2.js",
   "history": [
+   {
+    "v": "2026.12.23 v2",
+    "at": "2026-12-23T12:18",
+    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+   },
    {
     "v": "2026.12.23 v1",
     "at": "2026-12-23T11:53",
@@ -778,9 +788,14 @@
   ]
  },
  "business": {
-  "hash": "d8e991a4c1771bb24737d653d375be917ec3fff5feb38ccd553b725c5bda30f7",
-  "file": "Business-2026.12.23-v2.js",
+  "hash": "3a624272366fc9c4891d7e6da1620d795c7f2e3fbbdd482d4b787c93a422ef6c",
+  "file": "Business-2026.12.23-v3.js",
   "history": [
+   {
+    "v": "2026.12.23 v3",
+    "at": "2026-12-23T12:18",
+    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+   },
    {
     "v": "2026.12.23 v2",
     "at": "2026-12-23T11:53",
@@ -819,9 +834,14 @@
   ]
  },
  "operations": {
-  "hash": "bfc3c013f0797a1590607bfdb9194825ea7f8a13e99a2704cccb68cdef2686bc",
-  "file": "Operations-2026.12.23-v4.js",
+  "hash": "7cd640f8b3224f6c564988ca30177d5c2013d54fbff8507914cfaa1de60e2eab",
+  "file": "Operations-2026.12.23-v5.js",
   "history": [
+   {
+    "v": "2026.12.23 v5",
+    "at": "2026-12-23T12:18",
+    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+   },
    {
     "v": "2026.12.23 v4",
     "at": "2026-12-23T11:53",
@@ -915,9 +935,14 @@
   ]
  },
  "support": {
-  "hash": "2e2ec25bc5c9fbf29fa9ec5f9a3a568a13bae74adbaf5bba881ba79c3af9a5f4",
-  "file": "Support-2026.12.23-v3.js",
+  "hash": "c1ba46145973c52c4282a824ab17047ee9e33ce5133a3620c0cbd36e60179517",
+  "file": "Support-2026.12.23-v4.js",
   "history": [
+   {
+    "v": "2026.12.23 v4",
+    "at": "2026-12-23T12:18",
+    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
+   },
    {
     "v": "2026.12.23 v3",
     "at": "2026-12-23T11:53",

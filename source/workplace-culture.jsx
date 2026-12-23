@@ -4,14 +4,14 @@ import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
 import { ppeBagName, ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_Pencil = iconLibrary("Pencil"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
 
 
 const SX_QUICK = [["First Aid", "FirstAid"], ["PPE Bag", ""]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["Handbook", I_BookOpen, "handbook"], ["Policies", I_FileText, "policies"]];
+const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], [""], ["Policies", I_FileText, "policies"]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
@@ -70,9 +70,8 @@ function DocDrop({ label, hint, aria, onFile, busy }) {
 
 // The Workplace Culture dashboard.
 // Policies: the company policy library, moved here from the old HR dashboard. It returns the two right hand cards (header and body) and the remove popup, so the dashboard grid places them like the Team Profiles cards. The list is read from the Worker each time the screen opens; a policy is only ever shown with its file, and the file lives in SharePoint through the Worker.
-function PolicyLibrary({ kind, all, setAll, loadErr }) {
-  const isHb = kind === "handbook";
-  const noun = isHb ? "Document" : "Policy";
+function PolicyLibrary({ all, setAll, loadErr }) {
+  const noun = "Policy";
   const lower = noun.toLowerCase();
   const [view, setView] = useState("list");
   const [editId, setEditId] = useState(null);
@@ -83,10 +82,10 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [confirming, setConfirming] = useState(false);
-  const list = (all || []).filter((p) => (p.kind === "handbook") === isHb).sort((a, b) => a.title.localeCompare(b.title));
+  const list = (all || []).filter((p) => p.kind === "policy").sort((a, b) => a.title.localeCompare(b.title));
   const current = list.find((p) => p.id === editId);
   const toList = () => setView("list");
-  useEffect(() => { if (loadErr) setMsg(`Could not read the ${isHb ? "documents" : "policies"}. ${loadErr}`); }, [loadErr]);
+  useEffect(() => { if (loadErr) setMsg(`Could not read the ${"policies"}. ${loadErr}`); }, [loadErr]);
   // A drop skips the picker's type filter, so the type is checked here. The name comes from the file name unless a name has been typed in.
   const takeFile = (f) => {
     if (!f) return;
@@ -114,7 +113,7 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
     setMsg("");
     try {
       let saved;
-      if (!current) saved = (await (await polFetch(`/api/policies?title=${encodeURIComponent(t)}${isHb ? "&kind=handbook" : ""}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
+      if (!current) saved = (await (await polFetch(`/api/policies?title=${encodeURIComponent(t)}${""}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
       else {
         saved = (await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: t }) })).json()).policy;
         if (file) saved = (await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}/file?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": policyType(file) }, body: file })).json()).policy;
@@ -157,17 +156,17 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
-  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": (isHb ? "Company Handbook" : "Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? (isHb ? "Company Handbook" : "Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? (isHb ? I_BookOpen : I_FileText) : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? ("Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? I_FileText : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
-  const listItems = [sub(I_FileText, isHb ? "Handbook Library" : "Policy Library", jsx("span", { className: "xph", children: tool(I_Plus, `Add ${noun}`, () => openEdit(null)) })),
-    ...(all === null ? [] : list.length === 0 ? [jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: isHb ? "No documents yet" : "No policies yet" }) }) }, "none")] : [jsxs("div", { className: "lbd-row-heads", children: [
+  const listItems = [sub(I_FileText, "Policy Library", jsx("span", { className: "xph", children: tool(I_Plus, `Add ${noun}`, () => openEdit(null)) })),
+    ...(all === null ? [] : list.length === 0 ? [jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "No policies yet" }) }) }, "none")] : [jsxs("div", { className: "lbd-row-heads", children: [
       jsx("div", { className: "lbd-row-col wide", children: noun }),
       jsx("div", { className: "lbd-row-col narrow", children: "Version" }),
       jsx("div", { className: "lbd-row-col", children: "Updated" })] }, "head"), jsx("div", { className: "lbd-rows", children: list.map((p) => jsxs("div", { className: "lbd-row", children: [
       jsx("div", { className: "lbd-row-col wide", children: jsx("span", { children: properCase(p.title) }) }),
       jsx("div", { className: "lbd-row-col narrow", children: jsx("span", { children: p.hasFile === false ? "No PDF" : `v${p.version || 1}` }) }),
-      jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_Pencil, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
+      jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_SquarePen, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
   const editCards = [
     jsxs("div", { className: "xpcard", children: [sub(I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
     jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", children: [
@@ -177,10 +176,10 @@ function PolicyLibrary({ kind, all, setAll, loadErr }) {
       editId ? jsx("button", { type: "button", className: "abtn delete", "aria-label": `Remove ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
       jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Changes" })] }, "a")];
-  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": isHb ? "Handbook" : "Policies", children: [...listItems, note] }) : jsx("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": isHb ? "Handbook" : "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...editCards] }) });
+  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [...listItems, note] }) : jsx("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...editCards] }) });
   const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Remove ${noun}`, children: [
     jsxs("div", { className: "heading-label", children: [jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Remove ${noun}` })] }),
-    jsx("p", { children: `Remove ${title || `this ${lower}`} from ${isHb ? "the team Handbook" : "team Policies"}? The files stay in SharePoint.` }),
+    jsx("p", { children: `Remove ${title || `this ${lower}`} from ${"team Policies"}? The files stay in SharePoint.` }),
     jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: () => setConfirming(false), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: remove, children: "Confirm" })] })] }) }) : null;
   return jsxs(Fragment, { children: [head, body, dlg] });
 }
@@ -545,7 +544,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const [libKind, setLibKind] = useState("");
   const polOn = libKind !== "";
   useEffect(() => { if (profOn || lvOn || holOn || libKind) setPpeOn(false); }, [profOn, lvOn, holOn, libKind]);
-  // The policy and handbook list is read as soon as the dashboard opens, so it is already here when Handbook or Policies is tapped.
+  // The policy list is read as soon as the dashboard opens, so it is already here when Policies is tapped.
   const [polAll, setPolAll] = useState(null);
   const [polErr, setPolErr] = useState("");
   useEffect(() => {
@@ -749,7 +748,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label || go === "leave" && !lvApi) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !lvOn && !holOn && !ppeOn : go === "leave" ? lvOn : go === "profiles" ? profOn : go === "policies" ? libKind === "policy" : go === "handbook" ? libKind === "handbook" : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": go === "leave" && counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setPpeOn(false); } : go === "leave" ? () => { setLvOn(true); setHolOn(false); setProfOn(false); setLibKind(""); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); } : go === "handbook" ? () => { setLibKind("handbook"); setProfOn(false); setLvOn(false); setHolOn(false); } : void 0, children: [go === "leave" && counts && counts.leave > 0 ? jsx("span", { className: "count", children: counts.leave }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, go], bi) => { if (!label || go === "leave" && !lvApi) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, `b${bi}`); const isOn = go === "home" ? !profOn && !polOn && !lvOn && !holOn && !ppeOn : go === "leave" ? lvOn : go === "profiles" ? profOn : go === "policies" ? libKind === "policy" : false; return jsxs("button", { type: "button", className: isOn ? "tile on" : "tile", "aria-current": isOn ? "page" : void 0, "aria-label": go === "leave" && counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label, onClick: go === "home" ? () => { setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setPpeOn(false); } : go === "leave" ? () => { setLvOn(true); setHolOn(false); setProfOn(false); setLibKind(""); } : go === "profiles" ? () => { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); } : go === "policies" ? () => { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); } : void 0, children: [go === "leave" && counts && counts.leave > 0 ? jsx("span", { className: "count", children: counts.leave }) : null, jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: ACCESS.senior ? () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); } : void 0, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo", }) }, l)), LBD_BLANK_QUICK[0],
@@ -790,7 +789,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
       jsx(LbdUpdatesSlot, { children: [
-        polOn ? jsx(PolicyLibrary, { kind: libKind, key: libKind, all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
+        polOn ? jsx(PolicyLibrary, { all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
         lvOn && lvApi ? jsx(SxLeave, { ...lvApi }) : null,
         holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
         ppeOn ? jsx(SxPpe, {}) : null,

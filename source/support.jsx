@@ -2,7 +2,7 @@
 // Support dashboard: its own file, built to its own JS file (Support-date-vN.js) that the core loads when the Support menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import SUP_CSS from "./Support.css";
-import { ppeBagName, ACCESS, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, fmtDMY, parseISO, todayISO, profileApi, lbdSubhead, lbdField, lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
+import { ppeBagName, ACCESS, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, fmtDMY, parseISO, todayISO, profileApi, lbdSubhead,  lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard"), I_Check = iconLibrary("Check"), I_Chev = iconLibrary("ChevronDown"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Plus = iconLibrary("Plus"), I_X = iconLibrary("X");
 
@@ -41,10 +41,8 @@ const RW_TILES = [["all", "Total Properties", "Droplets"], ["tb1", "To Book R1",
 function RecycledPane() {
   const [jobs, setJobs] = useState(null);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [filter, setFilter] = useState("all");
-  const [adding, setAdding] = useState({ address: "", client: "", bpc: "" });
   const [syncing, setSyncing] = useState(false);
   useEffect(() => {
     profileApi("/api/operations/recycled").then((j) => { if (j && j.ok) setJobs(j.jobs); else setErr(String(j && j.error || "Recycled Water could not be read.")); }).catch((e) => setErr(String(e && e.message || "Recycled Water could not be read.")));
@@ -70,18 +68,6 @@ function RecycledPane() {
   };
   const syncKey = jobs ? (openId || "all") : "";
   useEffect(() => { if (syncKey) syncAro(syncKey === "all" ? "" : syncKey); }, [syncKey]);
-  const save = (next, after) => {
-    const before = jobs;
-    setJobs(next);
-    setBusy(true);
-    profileApi("/api/operations/recycled", { method: "PUT", body: JSON.stringify({ jobs: next }) }).then((j) => { if (j && j.ok) { setErr(""); if (after) after(); } else { setJobs(before); setErr(String(j && j.error || "That did not save.")); } }).catch((e) => { setJobs(before); setErr(String(e && e.message || "That did not save.")); }).finally(() => setBusy(false));
-  };
-  const addJob = () => {
-    const address = adding.address.trim();
-    if (!address) return;
-    save([{ id: `r${Date.now().toString(36)}`, address, client: adding.client.trim(), bpc: adding.bpc.trim(), consent: "", hc: "", ref1: "", ref2: "", ug: "", r1: { s: "" }, r2: { s: "" }, r3: { s: "" }, r4: { s: "" } }, ...jobs]);
-    setAdding({ address: "", client: "", bpc: "" });
-  };
   const list = jobs || [];
   const job = openId ? list.find((x) => x.id === openId) : null;
   const dIco = (n) => jsx(iconLibrary(n), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true });
@@ -134,15 +120,6 @@ function RecycledPane() {
             jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
           ] }, j.id);
         }) })
-      ] }),
-      jsxs("div", { className: "vh-sec", "aria-label": "Add A Property", children: [
-        lbdSubhead(iconLibrary("Plus"), "Add A Property"),
-        jsxs("div", { className: "vh-form", children: [
-          lbdField("Property Address", jsx("input", { className: "xin", "aria-label": "Property Address", maxLength: 200, value: adding.address, onChange: (e) => setAdding({ ...adding, address: e.target.value }) })),
-          lbdField("Client", jsx("input", { className: "xin", "aria-label": "Client", maxLength: 80, value: adding.client, onChange: (e) => setAdding({ ...adding, client: e.target.value }) })),
-          lbdField("BPC Certificate Number", jsx("input", { className: "xin", "aria-label": "BPC Certificate Number", maxLength: 30, value: adding.bpc, onChange: (e) => setAdding({ ...adding, bpc: e.target.value }) })),
-          jsx("div", { className: "xtiles", children: jsx("button", { type: "button", className: "abtn main-action", disabled: busy || !adding.address.trim() || !jobs, onClick: addJob, children: "Add Property" }) })
-        ] })
       ] })
     ] }) });
   }

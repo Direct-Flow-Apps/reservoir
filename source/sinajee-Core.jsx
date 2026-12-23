@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v3
+// sinajee-Core-2026.12.23-v4
+// log sinajee-Core-2026.12.23-v4: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
 // log sinajee-Core-2026.12.23-v3: Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment
 // log sinajee-Core-2026.12.23-v2: calendar add icon in day card, Today button, Show Key Dates, month in text colour
 // log sinajee-Core-2026.12.23-v1: Support and Quality components, old Quality screen removed
@@ -151,7 +152,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import ICON_FILES from "icon-library";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
-import { LayoutDashboard as L_LayoutDash, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Pencil as L_Pencil, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
+import { LayoutDashboard as L_LayoutDash, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 // Shared registry. Each component file adds the names the main app needs, then the build starts the app.
 export var RSV = {};
 
@@ -1115,7 +1116,7 @@ export function usePolicyHits(query, kind) {
     }
     let alive = true;
     const timer = setTimeout(() => {
-      polFetch(`/api/policies/search?q=${encodeURIComponent(q)}${kind === "handbook" ? "&kind=handbook" : ""}`).then((r) => r.json()).then((d) => {
+      polFetch(`/api/policies/search?q=${encodeURIComponent(q)}${kind === "hub" ? "&kind=hub" : ""}`).then((r) => r.json()).then((d) => {
         if (alive) setHits(Object.fromEntries((d.hits || []).map((h) => [h.id, h.snippet || ""])));
       }, () => {
         if (alive) setHits({});
@@ -1152,7 +1153,7 @@ function DfpAll({ acks, policies, onBack, onOpenPolicy }) {
   const [query, setQuery] = useState("");
   const hits = usePolicyHits(query, "policy");
   const needsAction = (p) => ackRequired() && p.needsAck && !acks[p.id];
-  const sorted = [...(policies || []).filter((p) => p.kind !== "handbook")].sort((a, b) => a.title.localeCompare(b.title));
+  const sorted = [...(policies || []).filter((p) => p.kind === "policy")].sort((a, b) => a.title.localeCompare(b.title));
   const q = query.trim().toLowerCase();
   const filtered = sorted.filter((p) => p.title.toLowerCase().includes(q) || hits[p.id] !== void 0);
   const hintOf = (p) => hits[p.id] !== void 0 && !p.title.toLowerCase().includes(q) ? "Your search word appears in this policy" : "";
@@ -1209,8 +1210,7 @@ export function policyPdfUrl(title) {
 }
 
 function PolicyDetail({ policy, ackedOn, ackError, onBack, onOpenPdf }) {
-  const isHb = policy.kind === "handbook";
-  const noun = isHb ? "document" : "policy";
+  const noun = "policy";
   const alreadyDone = !!ackedOn;
   const required = ackRequired() && !!(policy.needsAck || ackedOn);
   const [pdfMsg, setPdfMsg] = useState("");
@@ -1222,11 +1222,11 @@ function PolicyDetail({ policy, ackedOn, ackError, onBack, onOpenPdf }) {
     setPdfMsg("");
     onOpenPdf(policy).catch((e) => setPdfMsg(e.message));
   };
-  return jsxs(RxDPage, { onBack, headline: isHb ? "Handbook\n*Document*" : "Policy\n*Details*", children: [
+  return jsxs(RxDPage, { onBack, headline: "Policy\n*Details*", children: [
     jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
       jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
       jsxs("div", { style: { position: "relative", paddingRight: 96 }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: isHb ? "Handbook" : "Policy" }),
+        jsx(RxDLabel, { color: RXD.pale, children: "Policy" }),
         jsx(RxDHead, { text: head, accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } }),
         jsx("div", { style: { fontSize: 14, color: RXD.pale, marginTop: 10, lineHeight: 1.3 }, children: required && !alreadyDone ? "Waiting for your acknowledgement" : alreadyDone && required ? "Acknowledged" : "Open to read" })
       ] }),
@@ -1235,8 +1235,8 @@ function PolicyDetail({ policy, ackedOn, ackError, onBack, onOpenPdf }) {
         jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.ink })
       ] }) : null
     ] }, "hero"),
-    jsx(RxDCard, { label: "Dates", headline: `${isHb ? "Document" : "Policy"} *Dates*`, children: jsx(RxDFSplit, { first: true, cells: [
-      ...isHb ? [] : [{ label: "Effective From", value: policy.effective ? fmtDMY(parseISO(policy.effective)) : "" }],
+    jsx(RxDCard, { label: "Dates", headline: "Policy *Dates*", children: jsx(RxDFSplit, { first: true, cells: [
+      { label: "Effective From", value: policy.effective ? fmtDMY(parseISO(policy.effective)) : "" },
       { label: "Last Updated", value: `${policyDotDate(policy.updated)}${policy.hasFile === false ? "" : ` v${policy.version || 1}`}` }
     ] }) }, "dates"),
     !hasPdf ? jsx(RxDTpNote, { children: "No PDF yet" }, "nopdf") : null,
@@ -2791,7 +2791,7 @@ export function RxDFRow({ label, value, kind, href, tag, note, first, onOpen, on
     LinkIcon && href ? jsx(RxDTpTile, { Icon: LinkIcon, bg: RXD.ink, onClick: kind === "email" ? () => setAsking(true) : goHref, aria: kind === "email" ? `Email ${value}` : `${properCase(label)}` }, "l") : null,
     onOpen ? jsx(RxDTpTile, { Icon: BsEye, bg: RXD.ink, onClick: onOpen, aria: `Open ${label}` }, "o") : null,
     onLink ? jsx(RxDTpTile, { Icon: ExternalLink, bg: RXD.ink, onClick: onLink, aria: `Open ${label}` }, "ol") : null,
-    onEdit ? jsx(RxDTpTile, { Icon: L_Pencil, bg: RXD.ink, onClick: onEdit, aria: `Edit ${label}` }, "e") : null,
+    onEdit ? jsx(RxDTpTile, { Icon: L_SquarePen, bg: RXD.ink, onClick: onEdit, aria: `Edit ${label}` }, "e") : null,
     onUpload ? jsx(RxDTpTile, { Icon: Upload, bg: RXD.ink, onClick: onUpload, aria: `Upload a copy of ${label}` }, "u") : null,
     ...extra || []
   ].filter(Boolean);
@@ -3654,7 +3654,6 @@ var ICON_LIBRARY_UNSORTED = [
       { name: "Minus", Icon: L_Minus },
       { name: "Palette", Icon: L_Palette },
       { name: "Paperclip", Icon: L_Paperclip },
-      { name: "Pencil", Icon: L_Pencil },
       { name: "Play", Icon: L_Play },
       { name: "Plus", Icon: L_Plus },
       { name: "ReceiptText", Icon: L_ReceiptText },
@@ -5012,7 +5011,7 @@ export function ReportDetail({ r: r0, canEdit, isDriver, simple, onApprove, onDe
     else if (r.status === "approved") btns = [...simple ? [] : [rm], { label: "Mark Completed", aria: "Mark completed", onClick: () => { onComplete(note.trim()); onBack(); } }];
     else btns = simple ? [] : [rm];
   }
-  const rqIcon = (l) => l === "Remove" ? null : /^(Decline|Cancel)/.test(l) ? X : l === "Edit Request" ? L_Pencil : l === "Duplicate" ? BsCopy : L_Check;
+  const rqIcon = (l) => l === "Remove" ? null : /^(Decline|Cancel)/.test(l) ? X : l === "Edit Request" ? L_SquarePen : l === "Duplicate" ? BsCopy : L_Check;
   const rqBtns = (list, headline) => list.length > 0 ? jsx(RxDCard, { label: "Actions", headline: headline || "Next *Step*", corner: jsx("div", { style: { display: "flex", gap: 14, alignItems: "flex-start" }, children: list.map((b, i) => jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }, children: [
     rqIcon(b.label) ? jsx(RxDTpTile, { Icon: rqIcon(b.label), bg: i === list.length - 1 && !/^(Cancel|Decline)/.test(b.label) ? RXD.orange : RXD.ink, onClick: b.onClick, disabled: b.disabled, aria: b.aria || b.label }) : jsx(RxDTrash, { onClick: b.onClick, disabled: b.disabled, aria: b.aria || b.label }),
     jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", color: RXD.grey, whiteSpace: "nowrap" }, children: b.label })
@@ -7762,8 +7761,7 @@ export var LICENCE_ROW_TILES = [
 export var CULTURE_ROW_TILES = [
   { id: "company", label: "DFP", Icon: BsBuildings },
   { id: "policies", label: "Policies", Icon: BsFileText },
-  { id: "paydetails", label: "Contract", Icon: BsFilePersonOutline },
-  { id: "handbook", label: "Handbook", Icon: BsJournals }
+  { id: "paydetails", label: "Contract", Icon: BsFilePersonOutline }
 ];
 
 var IMPORTANT_TILES = [
@@ -8019,12 +8017,13 @@ function useLbdTaskDecor(key) {
   return lbdTaskDecor[key];
 }
 // The Resources card, one copy for every dashboard (Links, Hub, Support).
-const LBD_RES = [["Links", "book", true], ["Hub", "resources", true], ["Support", "help"]];
+// SECTION: RESOURCES, the shared Resources card (Links, The Hub, Support) used by every component.
+const LBD_RES = [["Links", "book", true], ["The Hub", "resources", true], ["Support", "help"]];
 export function LbdResources() {
   const sxi = (n) => jsx(tlIcon(n), { className: "sx-icon" });
   return jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "Resources" })] }) }),
-    jsx("div", { className: "card-rows", children: LBD_RES.map(([l, g, own]) => jsxs("button", { type: "button", className: "quick-row", children: [own ? sxi(g) : null, jsx("strong", { children: l }), sxi("external")] }, l)) })
+    jsx("div", { className: "card-rows", children: LBD_RES.map(([l, g, own]) => jsxs("button", { type: "button", className: "quick-row", onClick: l === "The Hub" ? () => lbdHubSet(true) : void 0, children: [own ? sxi(g) : null, jsx("strong", { children: l }), sxi("external")] }, l)) })
   ] });
 }
 
@@ -9182,7 +9181,7 @@ export function LbdCalendar({ leave: leaveIn }) {
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
     ] })
   ] });
@@ -9208,16 +9207,62 @@ export const getBizHours = () => BIZ_HOURS;
 export const setBizHours = (b) => { BIZ_HOURS = b; };
 export { bizClock };
 
+// SECTION: THE HUB. The shared document library opened from the Resources card on every dashboard. It takes over the right hand column the way Updates does. For now it lists the documents kept in the Hub folder, with a search over titles and the text inside them.
+var lbdHubOpen = false;
+var lbdHubSubs = new Set();
+function lbdHubSet(v) {
+  if (lbdHubOpen === v) return;
+  lbdHubOpen = v;
+  if (v) lbdUpdSet(false);
+  lbdHubSubs.forEach((f) => f(v));
+}
+function useLbdHubOpen() {
+  const [o, setO] = useState(lbdHubOpen);
+  useEffect(() => { lbdHubSubs.add(setO); setO(lbdHubOpen); return () => { lbdHubSubs.delete(setO); }; }, []);
+  return o;
+}
+export function LbdHub() {
+  const [docs, setDocs] = useState(null);
+  const [err, setErr] = useState("");
+  const [query, setQuery] = useState("");
+  const hits = usePolicyHits(query, "hub");
+  useEffect(() => {
+    let alive = true;
+    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setDocs((d.policies || []).filter((p) => (p.kind === "guide" || p.kind === "sop") && p.hasFile !== false)); }).catch((e) => { if (alive) { setDocs([]); setErr(String(e && e.message || "The Hub could not be read.")); } });
+    return () => { alive = false; };
+  }, []);
+  const open = async (d) => { setErr(""); try { await viewDocument(d.title, await (await polFetch(`/api/policies/${encodeURIComponent(d.id)}/file`)).blob()); } catch (e) { setErr("That document could not be opened. Try again."); } };
+  const q = query.trim().toLowerCase();
+  const rows = (docs || []).filter((d) => !q || d.title.toLowerCase().includes(q) || hits[d.id] !== void 0).sort((a, b) => a.title.localeCompare(b.title));
+  const sxi = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "The Hub" })] }), lbdIconBtn("ChevronLeft", "Back", () => lbdHubSet(false))] }) }, "hh"),
+    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Documents", children: jsxs("div", { className: "vh-scroll", children: [
+      jsxs("div", { className: "vh-sec", children: [
+        jsx("input", { className: "xin lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
+        err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
+        ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
+          const list = rows.filter((d) => d.kind === k);
+          return [jsxs("div", { className: "vh-sec", children: [lbdSubhead(iconLibrary("checklist"), label), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
+            jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
+            jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
+          ] }, d.id)) })] }, k)];
+        }))
+      ] })
+    ] }) }, "hb")
+  ] });
+}
 export function LbdUpdatesSlot({ children }) {
   const key = useContext(LbdDashCtx);
   const open = useLbdUpdatesOpen();
+  const hubOpen = useLbdHubOpen();
   useEffect(() => {
-    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t) lbdUpdSet(false); };
+    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t) { lbdUpdSet(false); lbdHubSet(false); } };
     document.addEventListener("click", away, true);
-    return () => { document.removeEventListener("click", away, true); lbdUpdSet(false); };
+    return () => { document.removeEventListener("click", away, true); lbdUpdSet(false); lbdHubSet(false); };
   }, []);
   useEffect(() => { document.body.classList.toggle("lbd-updates-open", open); return () => document.body.classList.remove("lbd-updates-open"); }, [open]);
-  return open ? jsx(LbdUpdates, { name: (LBD_DASH[key] || { name: String(key) }).name, version: lbdDashVersion(key), mkey: key }) : (Array.isArray(children) ? jsxs : jsx)(Fragment, { children });
+  return open ? jsx(LbdUpdates, { name: (LBD_DASH[key] || { name: String(key) }).name, version: lbdDashVersion(key), mkey: key }) : hubOpen ? jsx(LbdHub, {}) : (Array.isArray(children) ? jsxs : jsx)(Fragment, { children });
 }
 export function LbdUpdates({ name, version, mkey }) {
   const upd = useLbdUpdateState(mkey, version);
@@ -9422,7 +9467,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, HandbookScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -9437,7 +9482,7 @@ function ReservoirTeam({ auth }) {
   const [liveTick, setLiveTick] = useState(0);
   const [policies, setPolicies] = useState(PREVIEW_BYPASS_AUTH ? POLICIES : null);
   useEffect(() => {
-    const loadsPolicies = screen === "all" || screen === "handbook";
+    const loadsPolicies = screen === "all";
     if (PREVIEW_BYPASS_AUTH || !loadsPolicies) return void 0;
     let alive = true;
     polFetch("/api/policies").then((r) => r.json()).then((d) => {
@@ -9451,7 +9496,7 @@ function ReservoirTeam({ auth }) {
     return () => {
       alive = false;
     };
-  }, [screen, screen === "all" || screen === "handbook" ? liveTick : 0]);
+  }, [screen, screen === "all" ? liveTick : 0]);
   const [, bumpSettings] = useState(0);
   const [openPolicy, setOpenPolicy] = useState("safety");
   const [policyPdf, setPolicyPdf] = useState(null);
@@ -9558,7 +9603,7 @@ function ReservoirTeam({ auth }) {
     };
   }, [screen]);
   useEffect(() => {
-    if (screen !== "paydetails" && screen !== "handbook" && screen !== "wages" && screen !== "myfile") {
+    if (screen !== "paydetails" && screen !== "wages" && screen !== "myfile") {
       setPayStatus("loading");
       return void 0;
     }
@@ -10431,7 +10476,6 @@ function ReservoirTeam({ auth }) {
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
-    else if (id === "handbook") setScreen("handbook");
     else if (id === "wages") setScreen("wages");
     else if (id === "payslips") setScreen("payslips");
     else if (id === "leave") setScreen("leave");
@@ -10882,7 +10926,7 @@ function ReservoirTeam({ auth }) {
         policy,
         ackedOn: policyAckedOn,
         ackError,
-        onBack: () => { setAckError(""); setScreen(policy.kind === "handbook" ? "handbook" : "all"); },
+        onBack: () => { setAckError(""); setScreen("all"); },
         onOpenPdf: async (p) => {
           const data = await fetchPolicyPdf(p);
           setReads((x) => ({ ...x, [p.id]: { openedAt: (x[p.id] && x[p.id].openedAt) || new Date().toISOString(), readAt: x[p.id] && x[p.id].readAt } }));
@@ -10893,7 +10937,7 @@ function ReservoirTeam({ auth }) {
     );
   } else if (screen === "policyview" && policyPdf) {
     const canRead = !!(policy && ackRequired() && policy.needsAck && !policyAckedOn);
-    view = jsx(PdfViewerScreen, { title: policyPdf.title, data: policyPdf.data, what: policy && policy.kind === "handbook" ? "Document" : "Policy", onRead: canRead ? () => {
+    view = jsx(PdfViewerScreen, { title: policyPdf.title, data: policyPdf.data, what: "Policy", onRead: canRead ? () => {
       // Acknowledging at the end of the PDF is the one step. It records the read time and the acknowledgement together, then returns to the policy so the Acknowledged line shows.
       const r = reads[policy.id] || {};
       const readAt = new Date().toISOString();
@@ -11039,11 +11083,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(ContractScreen, { onBack: goHome, details: contractDetails, pay: payRates, hasLeave: leaveAvailable });
   } else if (screen === "wages") {
     view = jsx(WagesScreen, { onBack: goHome, pay: payRates, requests, bank: fileDetails, onSubmit: submitDetails, onSeen: markSeen });
-  } else if (screen === "handbook") {
-    view = jsx(HandbookScreen, { onBack: goHome, pay: payRates, policies, acks, onOpenDoc: (id) => {
-      setOpenPolicy(id);
-      setScreen("policy");
-    } });
   } else if (screen === "leave") {
     view = jsx(LeaveScreen, {
       leave: leaveData.items,

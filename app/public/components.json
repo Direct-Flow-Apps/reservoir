@@ -1,7 +1,7 @@
 {
- "finance": "Finance-2026.12.23-v2.js",
- "culture": "WorkplaceCulture-2026.12.23-v1.js",
- "core": "Reservoir-2026.12.23-v3",
+ "finance": "Finance-2026.12.23-v3.js",
+ "culture": "WorkplaceCulture-2026.12.23-v2.js",
+ "core": "Reservoir-2026.12.23-v4",
  "affects": [
   "finance",
   "culture",
@@ -12,8 +12,8 @@
   "quality"
  ],
  "template": "DashboardTemplate-2026.12.23-v1.js",
- "business": "Business-2026.12.23-v2.js",
- "operations": "Operations-2026.12.23-v4.js",
- "support": "Support-2026.12.23-v3.js",
+ "business": "Business-2026.12.23-v3.js",
+ "operations": "Operations-2026.12.23-v5.js",
+ "support": "Support-2026.12.23-v4.js",
  "quality": "Quality-2026.12.23-v2.js"
 }

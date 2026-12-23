@@ -1081,9 +1081,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-msg.late{color:var(--lbd-critical-red)}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-msg.ok{color:var(--accent)}
 .sx.sx .xcal-day-card .card-heading{display:flex;align-items:center}
-.sx.sx .xcal-day-card .card-heading>:is(.ibtn,.xcal-today){margin-left:auto}
-.sx.sx .xcal-day-card .card-heading>.xcal-today+.ibtn{margin-left:8px}
 .sx.sx :is(.card-heading,.xh3) .ibtn{margin-block:-5px} /* the 34px button sits in the header without making it taller than the old 24px one */
 .sx.sx .xfsel .ibtn{margin-block:0}
 .sx.sx .xcal-today{margin-block:-5px;font:inherit;color:var(--ink);cursor:pointer}
 .sx.sx .xcal-today strong,.sx.sx .xcal-today small{font-weight:400}
+.sx.sx .xcal-day-card .card-heading>.xhb{margin-left:auto}
+/* The Hub search box: a little air above and below. */
+.sx.sx .lbd-hub-q{display:block;width:100%;box-sizing:border-box;margin-block:8px 10px}
