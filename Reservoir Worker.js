@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w14";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w15";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -12265,7 +12265,7 @@ export default {
         if (!terms.length) return reply(env, 200, { hits: [] });
         const where = terms.map(() => "(lower(title) LIKE ? ESCAPE '\\' OR lower(COALESCE(body, '')) LIKE ? ESCAPE '\\')").join(" AND ");
         const args = terms.flatMap((x) => [`%${x}%`, `%${x}%`]);
-        const rows = await env.DB.prepare(`SELECT id, title, body FROM the_hub_documents WHERE removed = 0 AND ${url.searchParams.get("kind") === "hub" ? "COALESCE(kind, 'policy') IN ('guide', 'sop')" : "COALESCE(kind, 'policy') = 'policy'"} AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(...args).all();
+        const rows = await env.DB.prepare(`SELECT id, title, body FROM the_hub_documents WHERE removed = 0 AND ${url.searchParams.get("kind") === "hub" ? "COALESCE(kind, 'policy') IN ('policy', 'guide', 'sop')" : "COALESCE(kind, 'policy') = 'policy'"} AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(...args).all();
         const hits = (rows.results || []).map((r) => {
           const body = String(r.body || "");
           const at = body.toLowerCase().indexOf(terms[0]);

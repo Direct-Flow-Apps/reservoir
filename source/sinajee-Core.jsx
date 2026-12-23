@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v5
+// sinajee-Core-2026.12.23-v6
+// log sinajee-Core-2026.12.23-v6: The Hub shows Policies, Guides and SOPs
 // log sinajee-Core-2026.12.23-v5: Hub header back button removed
 // log sinajee-Core-2026.12.23-v4: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
 // log sinajee-Core-2026.12.23-v3: Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment
@@ -9229,7 +9230,7 @@ export function LbdHub() {
   const hits = usePolicyHits(query, "hub");
   useEffect(() => {
     let alive = true;
-    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setDocs((d.policies || []).filter((p) => (p.kind === "guide" || p.kind === "sop") && p.hasFile !== false)); }).catch((e) => { if (alive) { setDocs([]); setErr(String(e && e.message || "The Hub could not be read.")); } });
+    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setDocs((d.policies || []).filter((p) => (p.kind === "policy" || p.kind === "guide" || p.kind === "sop") && p.hasFile !== false)); }).catch((e) => { if (alive) { setDocs([]); setErr(String(e && e.message || "The Hub could not be read.")); } });
     return () => { alive = false; };
   }, []);
   const open = async (d) => { setErr(""); try { await viewDocument(d.title, await (await polFetch(`/api/policies/${encodeURIComponent(d.id)}/file`)).blob()); } catch (e) { setErr("That document could not be opened. Try again."); } };
@@ -9242,7 +9243,7 @@ export function LbdHub() {
       jsxs("div", { className: "vh-sec", children: [
         jsx("input", { className: "xin lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
         err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
-        ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
+        ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
           const list = rows.filter((d) => d.kind === k);
           return [jsxs("div", { className: "vh-sec", children: [lbdSubhead(iconLibrary("checklist"), label), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
             jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
