@@ -919,6 +919,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.24 v1",
+   "at": "2026-12-24T09:26",
+   "line": "BPC Certificates closed projects: The list and the certificate search now include closed projects as well as open ones; BPC Certificates lists: Open Projects and Closed Projects show as two lists under their own subheaders; BPC Certificates selector: New Build: Levonix added beside Escape and Vest"
+  },
+  {
    "v": "2026.12.23 v13",
    "at": "2026-12-23T23:44",
    "line": "BPC Certificates project type: A selector in the header chooses New Build: Escape or New Build: Vest; BPC Certificates refresh and mail search: Only pull the project type chosen in the selector; Header selector style: The Team Profiles selector style now lives once in the global style sheet"

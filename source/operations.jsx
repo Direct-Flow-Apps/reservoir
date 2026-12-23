@@ -61,7 +61,7 @@ function SuppliersPane() {
 }
 
 // BPC CERTIFICATES: the BPC Certificates function tile. One card under the header with the open AroFlo projects of one project type, each row the project name and its BPC Certificate Number. The Worker pulls the list from AroFlo into its own table at 7am every day and this screen only reads that table. The refresh button in the header asks the Worker to pull again right now (temporary, until the daily pull is trusted).
-const BPC_TYPES = ["New Build: Escape", "New Build: Vest"];
+const BPC_TYPES = ["New Build: Escape", "New Build: Vest", "New Build: Levonix"];
 function BpcPane() {
   const [type, setType] = useState(BPC_TYPES[0]);
   const [pickOpen, setPickOpen] = useState(false);
@@ -146,22 +146,23 @@ function BpcPane() {
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
     jsxs("span", { className: "bpc-actions", children: [picker, jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Search the DFP Jobs mailbox for certificates now", disabled: busy, onClick: pullMail, children: jsx(iconLibrary("Mail"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })] })
   ] }) });
-  const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": type, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
-    lbdSubhead(iconLibrary("ClipboardCheck"), type),
-    state.phase ? jsx("span", { className: "vh-hint", children: state.phase }) : null,
-    mail.phase ? jsx("span", { className: "vh-hint", children: mail.phase }) : null,
-    mail.note && !mail.phase ? jsx("span", { className: "vh-hint", children: mail.note }) : null,
-    state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
-    items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
-    items && !items.length && !state.phase && state.note ? jsx("span", { className: "vh-hint", children: state.note }) : null,
-    shown && items.length && !shown.length && !state.phase ? jsx("span", { className: "vh-hint", children: "Nothing to show." }) : null,
-    shown && shown.length ? jsx("div", { className: "lbd-rows", children: shown.map((x) => {
-      const f = Array.isArray(x.fit) ? x.fit.find((t) => t.keep) || x.fit[0] : null;
-      const sub = !Array.isArray(x.fit) ? "Fit Off not read" : f ? `${f.jobNumber}, ${f.name}` : "No fit off loaded";
-      const view = x.cert ? jsxs("button", { type: "button", className: "bpc-view", "aria-label": `View the compliance certificate ${x.bpc}`, onClick: () => viewCert(x), children: [jsx(iconLibrary("Eye"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), "View"] }) : null;
-      return lbdRow(x.project || x.number || "Project", jsxs("span", { className: "bpc-val", children: [view, jsxs("span", { className: "bpc-num", children: [jsx("span", { children: x.bpc || (x.read ? "No number" : "Not read") }), f ? jsx("span", { children: f.status }) : null] })] }), { sub });
-    }) }) : null
-  ] }) }) });
+  const bpcList = (title, list) => !list.length ? null : jsxs("div", { className: "vh-sec", children: [lbdSubhead(iconLibrary("ClipboardCheck"), title), jsx("div", { className: "lbd-rows", children: list.map((x) => {
+    const f = Array.isArray(x.fit) ? x.fit.find((t) => t.keep) || x.fit[0] : null;
+    const sub = !Array.isArray(x.fit) ? "Fit Off not read" : f ? `${f.jobNumber}, ${f.name}` : "No fit off loaded";
+    const view = x.cert ? jsxs("button", { type: "button", className: "bpc-view", "aria-label": `View the compliance certificate ${x.bpc}`, onClick: () => viewCert(x), children: [jsx(iconLibrary("Eye"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), "View"] }) : null;
+    return lbdRow(x.project || x.number || "Project", jsxs("span", { className: "bpc-val", children: [view, jsxs("span", { className: "bpc-num", children: [jsx("span", { children: x.bpc || (x.read ? "No number" : "Not read") }), f ? jsx("span", { children: f.status }) : null] })] }), { sub });
+  }) })] });
+  const hintTexts = [
+    state.phase,
+    mail.phase,
+    mail.note && !mail.phase ? mail.note : "",
+    state.error,
+    items && !items.length && !state.phase ? "No projects of this type." : "",
+    items && !items.length && !state.phase ? state.note : "",
+    shown && items.length && !shown.length && !state.phase ? "Nothing to show." : ""
+  ].filter(Boolean);
+  const hints = hintTexts.length ? jsx("div", { className: "vh-sec", children: hintTexts.map((t, i) => jsx("span", { className: "vh-hint", children: t }, i)) }) : null;
+  const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": type, children: jsxs("div", { className: "vh-scroll", children: [hints, bpcList("Open Projects", shown ? shown.filter((x) => !x.closed) : []), bpcList("Closed Projects", shown ? shown.filter((x) => x.closed) : [])] }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }
 

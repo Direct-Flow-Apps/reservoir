@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w30";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w31";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8016,10 +8016,10 @@ async function arofloRoutes(request, env, user, url) {
         if (!ptName) return reply(env, 400, { error: "no project type" });
         const ptScope = AROFLO_PT_SCOPE;
         if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || "")));
-        const rows = (await env.DB.prepare(`SELECT id, number, name, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
+        const rows = (await env.DB.prepare(`SELECT id, number, name, status, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
         await bpcCertTable(env);
         const certs = new Map((((await env.DB.prepare("SELECT bpc, MAX(version) AS v FROM bpc_certificates GROUP BY bpc").all()).results) || []).map((r) => [String(r.bpc), r.v]));
-        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(c.bpc || "")) || 0 }; });
+        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, closed: String(r.status || "").toUpperCase() === "CLOSED", bpc: c.bpc || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(c.bpc || "")) || 0 }; });
         return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
       }
       // Escape Homes report. Every Escape Homes project from the last six months, with the full site address and the BPC Certificate Number.
@@ -11053,7 +11053,7 @@ async function passkeyVerify(env, email, body) {
 }
 
 // AroFlo project list kept in the Worker's own table so screens read from the database and AroFlo is only asked when the list is refreshed (the 7am daily pull, or the manual refresh button).
-const AROFLO_PT_SCOPE = "UPPER(status) = 'OPEN' AND LOWER(COALESCE(ptype, '')) = ?";
+const AROFLO_PT_SCOPE = "UPPER(status) IN ('OPEN', 'CLOSED') AND LOWER(COALESCE(ptype, '')) = ?";
 async function arofloProjectsTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_projects (id TEXT PRIMARY KEY, number TEXT, name TEXT, client TEXT, status TEXT, suburb TEXT, address TEXT, state TEXT, extra TEXT, seen TEXT)").run();
   for (const col of ["custom", "created", "site", "ptype"]) { try { await env.DB.prepare(`ALTER TABLE aroflo_projects ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
@@ -11112,7 +11112,7 @@ function arofloFitOffs(tasks) {
     return { name: String(t.name || "").trim().slice(0, 160), jobNumber: t.jobNumber ?? "", status: text, keep: st === "COMPLETED" || toInvoice };
   });
 }
-// Reads the BPC Certificate Number of up to 10 open projects of one project type that have not been read yet.
+// Reads the BPC Certificate Number of up to 10 open or closed projects of one project type that have not been read yet.
 // ---- BPC certificates. The VBA emails each Compliance Certificate to the DFP Jobs mailbox from noreply_vba360@bpc.vic.gov.au with the subject "Lodgement Completed". The PDF is named like 18654010_v1_-_ComplianceCertificate.pdf. A press of the mailbox button looks for the certificates of the lines still on the BPC list and saves each PDF, under its own file name, in OneDrive under Operations / BPC Certificates. ----
 const BPC_CERT_SENDER = "noreply_vba360@bpc.vic.gov.au";
 const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];

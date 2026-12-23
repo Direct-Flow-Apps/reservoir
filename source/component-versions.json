@@ -934,9 +934,14 @@
   ]
  },
  "operations": {
-  "hash": "05a238b51bbea9f0484a5936115f65a35815a4a05bd7f1e2147fda0f21e206a2",
-  "file": "Operations-2026.12.23-v13.js",
+  "hash": "f0284b3abbb813630bf81e955f67425ea0acab4396c32c6f57fa9dc65ce3beb4",
+  "file": "Operations-2026.12.24-v1.js",
   "history": [
+   {
+    "v": "2026.12.24 v1",
+    "at": "2026-12-24T09:26",
+    "line": "BPC Certificates closed projects: The list and the certificate search now include closed projects as well as open ones; BPC Certificates lists: Open Projects and Closed Projects show as two lists under their own subheaders; BPC Certificates selector: New Build: Levonix added beside Escape and Vest"
+   },
    {
     "v": "2026.12.23 v13",
     "at": "2026-12-23T23:44",
