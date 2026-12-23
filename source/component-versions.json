@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "08b4124c54653843c7a42e4dff2f047f38eabb7075a596c632df25aef7fde164",
-  "file": "Operations-2026.12.23-v6.js",
+  "hash": "10b6db9bd4ac5ee800061a7569602abc2f2be509f7a2d00f1f637f0453638361",
+  "file": "Operations-2026.12.23-v7.js",
   "history": [
+   {
+    "v": "2026.12.23 v7",
+    "at": "2026-12-23T21:10",
+    "line": "Project Pull: AroFlo project list is now read 100 at a time so every project is read; Project Types: after a manual pull an empty list shows how many projects AroFlo returned and which project types it holds"
+   },
    {
     "v": "2026.12.23 v6",
     "at": "2026-12-23T21:00",

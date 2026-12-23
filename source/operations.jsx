@@ -63,7 +63,7 @@ function SuppliersPane() {
 // BPC CERTIFICATES: the BPC Certificates function tile. One card under the header with the open AroFlo projects of one project type, each row the project name and its BPC Certificate Number. The Worker pulls the list from AroFlo into its own table at 7am every day and this screen only reads that table. The refresh button in the header asks the Worker to pull again right now (temporary, until the daily pull is trusted).
 const BPC_TYPE = "New Build: Escape";
 function BpcPane() {
-  const [state, setState] = useState({ phase: "", items: null, error: "" });
+  const [state, setState] = useState({ phase: "", items: null, error: "", note: "" });
   const [tick, setTick] = useState({ n: 0, pull: false });
   const busy = !!state.phase;
   useEffect(() => {
@@ -71,10 +71,12 @@ function BpcPane() {
     (async () => {
       try {
         const q = encodeURIComponent(BPC_TYPE);
+        let ts = "";
         if (tick.pull) {
           setState((s) => ({ ...s, phase: "Reading the project list from AroFlo", error: "" }));
           const r = await arofloApi.suburbs([], "refresh&force=1");
           if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
+          ts = r.typeStats ? `AroFlo returned ${r.scanned} projects, ${r.typeStats.withType} with a project type.${r.typeStats.names.length ? " Types seen: " + r.typeStats.names.join(", ") + "." : ""}` : "";
           let pending = 1, last = -1, guard = 0;
           while (pending > 0 && guard++ < 40 && live) {
             setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
@@ -88,9 +90,9 @@ function BpcPane() {
         }
         const rep = await arofloApi.suburbs([], "pt-report&type=" + q);
         if (!rep || rep.ok === false) throw new Error((rep && rep.error) || "The list did not load.");
-        if (live) setState({ phase: "", items: rep.items || [], error: "" });
+        if (live) setState({ phase: "", items: rep.items || [], error: "", note: ts });
       } catch (e) {
-        if (live) setState((s) => ({ phase: "", items: s.items, error: String(e && e.message || e).slice(0, 300) }));
+        if (live) setState((s) => ({ phase: "", items: s.items, error: String(e && e.message || e).slice(0, 300), note: "" }));
       }
     })();
     return () => { live = false; };
@@ -105,6 +107,7 @@ function BpcPane() {
     state.phase ? jsx("span", { className: "vh-hint", children: state.phase }) : null,
     state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
     items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
+    items && !items.length && !state.phase && state.note ? jsx("span", { className: "vh-hint", children: state.note }) : null,
     items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || "No number")) }) : null
   ] }) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });

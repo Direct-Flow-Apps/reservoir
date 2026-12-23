@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w19";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w20";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10994,7 +10994,7 @@ async function arofloProjectsRefresh(env, force) {
     if (r.status === 429) { await pause(2500); r = await arofloGet(env, path); }
     return r;
   };
-  const r1 = await getSlow("/projects");
+  const r1 = await getSlow("/projects?limit=100");
   const l1 = r1.ok ? arofloList(r1.json) : null;
   if (!l1) {
     if (have && have.n > 0) return { ok: true, throttled: r1.status === 429, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD };
@@ -11004,7 +11004,7 @@ async function arofloProjectsRefresh(env, force) {
   const all = [...l1];
   let failed = 0, throttled = false, read = 1;
   for (let pg = last; pg >= 2 && read < 30; pg--) {
-    const rp = await getSlow("/projects?page=" + pg);
+    const rp = await getSlow("/projects?limit=100&page=" + pg);
     if (rp.ok) { all.push(...(arofloList(rp.json) || [])); read++; } else { failed++; if (rp.status === 429) { throttled = true; break; } }
     await pause(150);
   }
@@ -11018,7 +11018,10 @@ async function arofloProjectsRefresh(env, force) {
   for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
   if (!throttled && !failed) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('aroflo.projects.refreshed', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(Date.now()), user.name || "").run().catch(() => {});
   const pend = await env.DB.prepare(pendingQ).first();
-  return { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, worker: WORKER_BUILD };
+  const typeCount = {};
+  for (const rec of all) { const tn = rec && rec.projectType && rec.projectType.name ? String(rec.projectType.name) : ""; if (tn) typeCount[tn] = (typeCount[tn] || 0) + 1; }
+  const typeStats = { withType: Object.values(typeCount).reduce((a, b) => a + b, 0), names: Object.entries(typeCount).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} (${v})`) };
+  return { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, typeStats, worker: WORKER_BUILD };
 }
 // Reads the BPC Certificate Number of up to 18 open projects of one project type that have not been read yet.
 async function arofloPtDetail(env, ptName) {

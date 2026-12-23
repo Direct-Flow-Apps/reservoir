@@ -914,6 +914,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v7",
+   "at": "2026-12-23T21:10",
+   "line": "Project Pull: AroFlo project list is now read 100 at a time so every project is read; Project Types: after a manual pull an empty list shows how many projects AroFlo returned and which project types it holds"
+  },
+  {
    "v": "2026.12.23 v6",
    "at": "2026-12-23T21:00",
    "line": "BPC Certificates: new Operations function tile screen listing open AroFlo projects of the project type New Build: Escape with their BPC certificate number; Daily Pull: the Worker pulls the AroFlo project list into its database at 7am every day and the screen reads only from the database; Refresh Button: temporary button in the header pulls the latest from AroFlo straight away"
