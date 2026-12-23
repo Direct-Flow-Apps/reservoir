@@ -1091,7 +1091,6 @@ button.lbd-row{cursor:pointer}
 /* The Hub search box: a little air above and below. */
 .sx.sx .lbd-hub-q{display:block;width:100%;box-sizing:border-box;margin-block:8px 10px}
 /* The Hub: each document type has its own colour (policies DFP Orange, guides Bluebird, SOPs Critical Red). It colours the subheading icon and the circle in front of every document name. */
-.sx .hubk-policy{--hubk:var(--lbd-dfp-orange)}
-.sx .hubk-guide{--hubk:var(--lbd-bluebird)}
-.sx .hubk-sop{--hubk:var(--lbd-critical-red)}
-.sx .hubk .xh3 .xhi{color:var(--hubk);margin-left:-2px}
+.sx .xh3.hubk-policy .xhi{color:var(--lbd-dfp-orange);margin-left:-2px}
+.sx .xh3.hubk-guide .xhi{color:var(--lbd-bluebird);margin-left:-2px}
+.sx .xh3.hubk-sop .xhi{color:var(--lbd-critical-red);margin-left:-2px}

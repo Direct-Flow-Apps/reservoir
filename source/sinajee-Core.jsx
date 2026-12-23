@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v9
+// sinajee-Core-2026.12.23-v10
+// log sinajee-Core-2026.12.23-v10: The Hub: no section wrappers, subheadings follow the global row gap
 // log sinajee-Core-2026.12.23-v9: The Hub rows back to chevrons, no markers, subheading icons aligned; Workplace Culture Hub Documents tile
 // log sinajee-Core-2026.12.23-v8: The Hub: document type colours on subheadings and circle markers, View button replaces the chevron
 // log sinajee-Core-2026.12.23-v7: PPE bag logo changes each working day, Policies add button in the header, Policy Library columns, no red on declined leave notes
@@ -9196,7 +9197,7 @@ export function LbdCalendar({ leave: leaveIn }) {
 // The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).
 // RIGHT COLUMN PANE PARTS: the small parts every pane in a dashboard right hand column is built from (subheader, labelled field, date field, one row, icon button). One copy here; the dashboard components use these and carry none of their own.
 export const lbdIco = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
-export const lbdSubhead = (I, t, extra) => jsxs("h3", { className: "xh3", children: [lbdIco(I), t, extra || null] });
+export const lbdSubhead = (I, t, extra, cls) => jsxs("h3", { className: cls ? `xh3 ${cls}` : "xh3", children: [lbdIco(I), t, extra || null] });
 export const lbdField = (label, child) => jsxs("label", { className: "input-field-label", children: [label, child] });
 export const lbdDateField = (label, value, onChange, bad) => lbdField(label, jsxs("div", { className: "xdate", children: [
   jsx("input", { className: "xin", style: bad ? { borderColor: "var(--lbd-critical-red)" } : void 0, "aria-label": label, type: "date", value: value || "", onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => onChange(e.target.value) }),
@@ -9250,10 +9251,10 @@ export function LbdHub() {
         err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
         ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
           const list = rows.filter((d) => d.kind === k);
-          return [jsxs("div", { className: `vh-sec hubk hubk-${k}`, children: [lbdSubhead(iconLibrary("checklist"), label), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
+          return [jsx(Fragment, { children: lbdSubhead(iconLibrary("checklist"), label, null, `hubk-${k}`) }, `${k}-head`), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
             jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
             jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
-          ] }, d.id)) })] }, k)];
+          ] }, d.id)) }, `${k}-rows`)];
         }))
       ] })
     ] }) }, "hb")
