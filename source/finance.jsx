@@ -774,7 +774,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
       return cards.map((k, i) => jsxs("section", { className: "surface lbd-blank-card" + "", "aria-label": `Week ${rangeOf(k.w.week)}`, children: [
         jsxs("h3", { className: "xh3", children: [ico(I_CalendarDays), rangeOf(k.w.week)] }),
         jsx("div", { className: "xelist", children: k.groups.flatMap((x, j) => [
-          jsxs("h3", { className: "xh3 xsub", children: [jsx(x.g.icon, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: x.g.colour ? { color: x.g.colour } : void 0 }), x.g.title] }, "h" + j),
+          k.groups.length > 1 ? jsxs("h3", { className: "xh3 xsub", children: [jsx(x.g.icon, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: x.g.colour ? { color: x.g.colour } : void 0 }), x.g.title] }, "h" + j) : null,
           jsx("div", { className: "lbd-rows", children: x.rows.map((c) => row(c, k.w)) }, "r" + j)
         ]) })
       ] }, k.w.week));

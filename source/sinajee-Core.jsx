@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v10
+// sinajee-Core-2026.12.23-v11
+// log sinajee-Core-2026.12.23-v11: Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile
 // log sinajee-Core-2026.12.23-v10: The Hub: no section wrappers, subheadings follow the global row gap
 // log sinajee-Core-2026.12.23-v9: The Hub rows back to chevrons, no markers, subheading icons aligned; Workplace Culture Hub Documents tile
 // log sinajee-Core-2026.12.23-v8: The Hub: document type colours on subheadings and circle markers, View button replaces the chevron
@@ -7962,8 +7963,8 @@ export function useLbdTaskLists(component, decorate) {
     if (!title) return;
     const dd = nt.due ? parseISO(nt.due) : null;
     const o = (editId ? editOrig : null) || {};
-    const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : nt.rep === "monthly" ? { type: "monthly", dom: o.type === "monthly" ? o.dom : dd ? dd.getDate() : 1 } : null;
-    const data = { title, note: nt.note.trim(), due: nt.rep === "monthly" && nt.due ? nextBusinessDay(nt.due) : nt.due || "", repeat, assignedTo: nt.who || "" };
+    const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : ["monthly", "quarterly", "yearly"].includes(nt.rep) ? { type: nt.rep, dom: o.type === nt.rep ? o.dom : dd ? dd.getDate() : 1 } : null;
+    const data = { title, note: nt.note.trim(), due: ["monthly", "quarterly", "yearly"].includes(nt.rep) && nt.due ? nextBusinessDay(nt.due) : nt.due || "", repeat, assignedTo: nt.who || "" };
     if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
     closeForm();
   };
@@ -8075,7 +8076,7 @@ export function LbdComponentTasks({ tl }) {
         jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
       ] })] }),
       jsxs("label", { className: "input-field-label", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
-        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })
+        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" }), jsx("option", { value: "quarterly", children: "Quarterly" }), jsx("option", { value: "yearly", children: "Yearly" })
       ] })] })
     ] }),
     jsxs("label", { className: "input-field-label", children: ["Assigned To", jsxs("select", { className: "xin", value: nt.who || "", onChange: (e) => setNt({ ...nt, who: e.target.value }), children: [
@@ -8972,8 +8973,8 @@ function lbdDashVersion(key) {
 }
 // The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
 export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
-// CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
-export function LbdCalendar({ leave: leaveIn }) {
+// CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. Only Workplace Culture passes canAdd, so the Add button for calendar entries sits there and nowhere else. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
+export function LbdCalendar({ leave: leaveIn, canAdd }) {
   // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
   const [ownLeave, setOwnLeave] = useState([]);
   useEffect(() => {
@@ -9189,7 +9190,7 @@ export function LbdCalendar({ leave: leaveIn }) {
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
     ] })
   ] });

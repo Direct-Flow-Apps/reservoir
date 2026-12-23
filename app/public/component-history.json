@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.23 v4",
+   "at": "2026-12-23T19:09",
+   "line": "Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile"
+  },
+  {
    "v": "2026.12.23 v3",
    "at": "2026-12-23T12:18",
    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"
@@ -447,6 +452,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.23 v11",
+   "at": "2026-12-23T19:09",
+   "line": "Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile"
+  },
   {
    "v": "2026.12.23 v10",
    "at": "2026-12-23T15:52",

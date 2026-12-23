@@ -11,7 +11,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 
 const SX_QUICK = [["First Aid", "FirstAid"], ["PPE Bag", ""]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], [""], ["Hub Documents", iconLibrary("resources"), "policies"]];
+const TILES = [["Dashboard", I_Dash, "home"], ["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["1:2:1", iconLibrary("MessagesSquare")], ["The Hub", iconLibrary("resources"), "policies"]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
@@ -156,7 +156,7 @@ function PolicyLibrary({ all, setAll, loadErr }) {
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
-  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("Company Policies"), children: jsxs("div", { className: "card-heading", children: [heading(isList ? ("Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? I_FileText : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), isList ? tool(I_Plus, `Add ${noun}`, () => openEdit(null)) : null] }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("The Hub"), children: jsxs("div", { className: "card-heading", children: [heading(isList ? ("The Hub") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? I_FileText : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), isList ? tool(I_Plus, `Add ${noun}`, () => openEdit(null)) : null] }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
   const listItems = [sub(I_FileText, "Policy Library"),
@@ -226,7 +226,7 @@ function SxLeave({ items, loaded, decide, canEdit }) {
     if (!g) { g = { key, label: `${MON_FULL[d.getMonth()]} ${d.getFullYear()}`, rows: [] }; groups.push(g); }
     g.rows.push(r);
   });
-  const effMon = openMon === null && groups.length ? groups[0].key : openMon;
+  const effMon = openMon === null ? "" : openMon;
   const kindOf = (r) => r.kind === "leavecancel" ? "cancel" : r.kind === "leaveedit" ? "edit" : "new";
   const labelOf = (r) => kindOf(r) === "cancel" ? "Leave Cancellation" : kindOf(r) === "edit" ? "Leave Change" : leaveLabel(r);
   const balHrs = (n) => `${(Math.round((Number(n) || 0) * 100) / 100).toFixed(2)} hrs`;
@@ -807,7 +807,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
         lvOn && lvApi ? jsx(SxLeave, { ...lvApi }) : null,
         holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
         ppeOn ? jsx(SxPpe, {}) : null,
-        polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [] })
+        polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [], canAdd: true })
       ] })
     ] }) })] }),
     docDialog,

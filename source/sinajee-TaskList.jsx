@@ -1,4 +1,5 @@
-// sinajee-TaskList-2026.12.23-v1
+// sinajee-TaskList-2026.12.23-v2
+// log sinajee-TaskList-2026.12.23-v2: Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile
 // log sinajee-TaskList-2026.12.23-v1: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
 // log sinajee-TaskList-2026.12.20-v1: ISO date: one date function in the core, every other copy removed and pointed to it; Expenses: the date, migrate and weekly helpers moved back into the Finance code; Tasks: the Expense Transfer figure is now handed to the core by Finance
 // log sinajee-TaskList-2026.12.15-v1: Expenses closed weeks and remaining, Finance Tasks daily filter and order, expense archive, monthly tasks next business day
@@ -605,6 +606,11 @@ function todoNextDue(r, due) {
     while ((d.getDay() + 6) % 7 !== (Number(r.dow) || 0)) d = addDays(d, 1);
     return isoDate(d);
   }
+  if (r.type === "quarterly" || r.type === "yearly") {
+    const step = r.type === "quarterly" ? 3 : 12;
+    const last = new Date(base.getFullYear(), base.getMonth() + step + 1, 0).getDate();
+    return nextBusinessDay(isoDate(new Date(base.getFullYear(), base.getMonth() + step, Math.min(Number(r.dom) || 1, last))));
+  }
   for (let k = 0; k < 14; k++) {
     const last = new Date(base.getFullYear(), base.getMonth() + k + 1, 0).getDate();
     const d = new Date(base.getFullYear(), base.getMonth() + k, Math.min(Number(r.dom) || 1, last));
@@ -618,6 +624,8 @@ function repeatLabel(r) {
   if (!r || !r.type) return "Does Not Repeat";
   if (r.type === "daily") return "Daily";
   if (r.type === "weekly") return `Weekly on ${REPEAT_DOW[Number(r.dow) || 0]}`;
+  if (r.type === "quarterly") return `Quarterly on day ${r.dom || 1}`;
+  if (r.type === "yearly") return `Yearly on day ${r.dom || 1}`;
   return `Monthly on day ${r.dom || 1}`;
 }
 
@@ -628,7 +636,7 @@ function TodoForm({ green, dev, item, people, defaults, groups, membersOf, canMo
   const [kind, setKind] = useState(item ? item.kind || "QA" : "QA");
   const [date, setDate] = useState(item ? item.due : "");
   const [weekendMsg, setWeekendMsg] = useState(false);
-  const pickDate = (v) => { const g = v ? parseISO(v).getDay() : 1; if ((g === 0 || g === 6) && repeat !== "monthly") setWeekendMsg(true); else setDate(v); };
+  const pickDate = (v) => { const g = v ? parseISO(v).getDay() : 1; if ((g === 0 || g === 6) && !["monthly", "quarterly", "yearly"].includes(repeat)) setWeekendMsg(true); else setDate(v); };
   const rp = item && item.repeat ? item.repeat : {};
   const [repeat, setRepeat] = useState(item ? rp.type || "none" : "");
     const [group, setGroup] = useState(item ? item.group || "" : defaults.group || "");
@@ -645,7 +653,7 @@ function TodoForm({ green, dev, item, people, defaults, groups, membersOf, canMo
   const ideaOnly = !item && group === "Action Items";
   const lite = ideaOnly || !!dev && !item;
   const ready = title.trim().length > 0 && (lite || repeat !== "") && (!askGroup || group !== "") && (lite || assignedTo !== "" || !!(item && !item.assignedTo)) && (lite || date !== "" || !!(item && !item.due));
-  const save = () => onSave(ideaOnly ? { title: title.trim(), assignedTo: "", group, importance: "date", due: "", note, repeat: null, ...(dev ? { kind } : {}) } : { ...(dev ? { kind } : {}), title: title.trim(), assignedTo, group, importance: "date", due: repeat === "monthly" ? nextBusinessDay(date) : date, note, repeat: repeat && repeat !== "none" ? { type: repeat, dow: (parseISO(date).getDay() + 6) % 7, dom: repeat === "monthly" && rp.type === "monthly" && rp.dom && date === item.due ? rp.dom : parseISO(date).getDate() } : null });
+  const save = () => onSave(ideaOnly ? { title: title.trim(), assignedTo: "", group, importance: "date", due: "", note, repeat: null, ...(dev ? { kind } : {}) } : { ...(dev ? { kind } : {}), title: title.trim(), assignedTo, group, importance: "date", due: ["monthly", "quarterly", "yearly"].includes(repeat) ? nextBusinessDay(date) : date, note, repeat: repeat && repeat !== "none" ? { type: repeat, dow: (parseISO(date).getDay() + 6) % 7, dom: rp.type === repeat && ["monthly", "quarterly", "yearly"].includes(repeat) && rp.dom && date === item.due ? rp.dom : parseISO(date).getDate() } : null });
   // Task form in the DFP block style. Presentation only: the fields, rules and save payload are the ones above.
   const line = (bg) => ({ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: bg, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" });
   const pick = (aria, value, shown, setValue, options, bg, margin) => jsx("div", { style: { position: "relative", margin: margin || "10px 0 0" }, children: jsxs("div", { style: line(bg), children: [
@@ -657,7 +665,7 @@ function TodoForm({ green, dev, item, people, defaults, groups, membersOf, canMo
     ] })
   ] }) });
   const GREY_FIELD = "#ececea";
-  const repeatNames = { none: "Does Not Repeat", daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
+  const repeatNames = { none: "Does Not Repeat", daily: "Daily", weekly: "Weekly", monthly: "Monthly", quarterly: "Quarterly", yearly: "Yearly" };
   return jsxs(Fragment, { children: [
     jsxs(RxDPage, { onBack, headline: item ? "Edit\n*Task*" : "Add New\n*Task*", children: [
       jsx(RxDCard, { dark: true, strip: green ? DEV_GREEN : RXD.orange, label: "Task", headline: "What Needs *Doing*", noRule: true, children: jsxs("div", { style: { marginTop: 18 }, children: [
