@@ -116,7 +116,7 @@ function BpcPane() {
         if (r.error) { err = r.error; if (r.limited) err = "Microsoft is limiting how fast it can be asked. Press the mailbox button again in a few minutes. " + err; break; }
         scanned += r.scanned || 0; failedN += (r.failed || []).length; left = r.left || 0;
         next = r.next || "";
-      } while (next && left > 0 && guard++ < 60);
+      } while (next && left > 0 && guard++ < 2000);
       const rep = await arofloApi.suburbs([], "pt-report&type=" + encodeURIComponent(type));
       setState((s) => ({ ...s, items: rep && rep.items ? rep.items : s.items, error: err ? "Mailbox search failed: " + err.slice(0, 300) : "" }));
       setMail({ phase: "", note: failedN ? `${failedN} certificate${failedN === 1 ? "" : "s"} found but could not be saved.` : "" });

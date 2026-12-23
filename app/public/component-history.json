@@ -919,6 +919,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.24 v3",
+   "at": "2026-12-24T10:35",
+   "line": "BPC Certificates: mailbox search covers every line with a BPC number, whatever its Fit Off says; mailbox search no longer stops after 900 emails; Worker: certificate search no longer needs a Fit Off"
+  },
+  {
    "v": "2026.12.24 v2",
    "at": "2026-12-24T10:00",
    "line": "BPC Certificates: separate refresh buttons for open and closed projects, chartreuse for open and DFP orange for closed; Worker: project refresh and detail read accept an open or closed filter"

@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w34";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w35";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11121,7 +11121,7 @@ const bpcCertHas = (name, n) => new RegExp("(^|\\D)" + n + "(\\D|$)").test(Strin
 async function bpcCertTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS bpc_certificates (bpc TEXT NOT NULL, version INTEGER NOT NULL, file_name TEXT, item_id TEXT, saved_at TEXT, msg_id TEXT, PRIMARY KEY (bpc, version))").run();
 }
-// The certificate numbers worth searching for: lines with a number whose Fit Off is Completed or To Invoice and that have no certificate saved yet. Lines with no Fit Off loaded are never searched.
+// The certificate numbers to search for: every line with a BPC number that has no certificate saved yet, whatever its Fit Off says.
 async function bpcCertWanted(env, ptName) {
   const rows = (await env.DB.prepare(`SELECT custom FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}`).bind(ptName).all()).results || [];
   const have = new Set(((await env.DB.prepare("SELECT DISTINCT bpc FROM bpc_certificates").all()).results || []).map((r) => String(r.bpc)));
@@ -11129,7 +11129,7 @@ async function bpcCertWanted(env, ptName) {
   for (const r of rows) {
     let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; }
     const n = String(c.bpc || "").trim();
-    if (n && Array.isArray(c.fit) && c.fit.some((f) => f && f.keep) && !have.has(n)) wanted.add(n);
+    if (n && !have.has(n)) wanted.add(n);
   }
   return wanted;
 }

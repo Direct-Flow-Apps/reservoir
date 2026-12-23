@@ -934,9 +934,14 @@
   ]
  },
  "operations": {
-  "hash": "6a9759287d9e56962c75fe2a2adeb071c628cbdaa552b4f4a8d2b49c7ac79f75",
-  "file": "Operations-2026.12.24-v2.js",
+  "hash": "e3271d972ba7c46753279eb23071d7ef7fe3c6be19b9e053f26a4bd03853e33d",
+  "file": "Operations-2026.12.24-v3.js",
   "history": [
+   {
+    "v": "2026.12.24 v3",
+    "at": "2026-12-24T10:35",
+    "line": "BPC Certificates: mailbox search covers every line with a BPC number, whatever its Fit Off says; mailbox search no longer stops after 900 emails; Worker: certificate search no longer needs a Fit Off"
+   },
    {
     "v": "2026.12.24 v2",
     "at": "2026-12-24T10:00",
