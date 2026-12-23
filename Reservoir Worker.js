@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w12";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w14";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2208,17 +2208,26 @@ async function uploadUnderItem(env, driveBase, folderId, subSegs, fileName, byte
 }
 // ---- Policies, stored in D1 with the PDFs in SharePoint ----
 let policyAckMade = false;
+let hubDocsReady = false;
 async function policyAckTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS policy_ack_log (id INTEGER PRIMARY KEY AUTOINCREMENT, person_key TEXT NOT NULL, name TEXT, email TEXT, policy_id TEXT NOT NULL, policy_title TEXT, version INTEGER, opened_at TEXT, read_at TEXT, acked_at TEXT NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS policy_ack_person ON policy_ack_log (person_key, policy_id)").run();
 }
 async function policyTable(env) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS policies (id TEXT PRIMARY KEY, title TEXT NOT NULL, item_id TEXT, file_name TEXT, needs_ack INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')), version INTEGER NOT NULL DEFAULT 1, folder TEXT)").run();
-  if (!policyAckMade) { try { await env.DB.prepare("UPDATE policies SET needs_ack = 1 WHERE needs_ack <> 1").run(); policyAckMade = true; } catch (e) { /* tried again next time */ } }
-  for (const col of ["version INTEGER NOT NULL DEFAULT 1", "folder TEXT", "docx_item_id TEXT", "docx_name TEXT", "body TEXT", "effective TEXT", "updated_on TEXT", "updated_src TEXT", "kind TEXT NOT NULL DEFAULT 'policy'"]) { try { await env.DB.prepare(`ALTER TABLE policies ADD COLUMN ${col}`).run(); } catch (e) { /* column already there */ } }
+  // The table that held only policies now holds every document of The Hub (policies, guides and SOPs, told apart by the kind column). Renamed once, rows kept.
+  if (!hubDocsReady) {
+    const has = async (name) => await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?").bind(name).first();
+    if (!(await has("the_hub_documents")) && (await has("policies"))) await env.DB.prepare("ALTER TABLE policies RENAME TO the_hub_documents").run();
+    hubDocsReady = true;
+  }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS the_hub_documents (id TEXT PRIMARY KEY, title TEXT NOT NULL, item_id TEXT, file_name TEXT, needs_ack INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')), version INTEGER NOT NULL DEFAULT 1, folder TEXT)").run();
+  if (!policyAckMade) { try { await env.DB.prepare("UPDATE the_hub_documents SET needs_ack = 1 WHERE needs_ack <> 1").run(); policyAckMade = true; } catch (e) { /* tried again next time */ } }
+  for (const col of ["version INTEGER NOT NULL DEFAULT 1", "folder TEXT", "docx_item_id TEXT", "docx_name TEXT", "body TEXT", "effective TEXT", "updated_on TEXT", "updated_src TEXT", "kind TEXT NOT NULL DEFAULT 'policy'"]) { try { await env.DB.prepare(`ALTER TABLE the_hub_documents ADD COLUMN ${col}`).run(); } catch (e) { /* column already there */ } }
+  // The Expectations document was first stored with the spelling "Expecations". Its title, folder and file names are corrected here; the pointer to the file is not touched.
+  await env.DB.prepare("UPDATE the_hub_documents SET title = REPLACE(title, 'Expecations', 'Expectations'), folder = REPLACE(folder, 'Expecations', 'Expectations'), file_name = REPLACE(file_name, 'Expecations', 'Expectations'), docx_name = REPLACE(docx_name, 'Expecations', 'Expectations') WHERE title LIKE '%expecations%' OR folder LIKE '%expecations%' OR file_name LIKE '%expecations%' OR docx_name LIKE '%expecations%'").run();
   // Expectations moved from the Handbook into Policies, so its row is a policy. Its stored title is spelled "Expecations", so both spellings are matched, anywhere in the title, folder or file name. Any other old Handbook row is a Guide in The Hub. Runs on every load.
-  await env.DB.prepare("UPDATE policies SET kind = 'policy' WHERE COALESCE(kind, 'policy') <> 'policy' AND (lower(COALESCE(title, '') || ' ' || COALESCE(folder, '') || ' ' || COALESCE(file_name, '')) LIKE '%expectation%' OR lower(COALESCE(title, '') || ' ' || COALESCE(folder, '') || ' ' || COALESCE(file_name, '')) LIKE '%expecation%')").run();
-  await env.DB.prepare("UPDATE policies SET kind = 'guide' WHERE kind = 'handbook'").run();
+  await env.DB.prepare("UPDATE the_hub_documents SET kind = 'policy' WHERE COALESCE(kind, 'policy') <> 'policy' AND (lower(COALESCE(title, '') || ' ' || COALESCE(folder, '') || ' ' || COALESCE(file_name, '')) LIKE '%expectation%' OR lower(COALESCE(title, '') || ' ' || COALESCE(folder, '') || ' ' || COALESCE(file_name, '')) LIKE '%expecation%')").run();
+  await env.DB.prepare("UPDATE the_hub_documents SET kind = 'guide' WHERE kind = 'handbook'").run();
 }
 // Plain text out of a .docx (a zip holding word/document.xml), for searching. No library: the zip index is read by hand and the one file inflated.
 async function docxText(bytes) {
@@ -2478,8 +2487,8 @@ async function policyApplyText(env, r, text) {
   const effective = findEffective(text);
   const last = findLastUpdated(text);
   const manual = policyDateManual(r);
-  if (manual) await env.DB.prepare("UPDATE policies SET body = ?, effective = ? WHERE id = ?").bind(text, effective, r.id).run();
-  else await env.DB.prepare("UPDATE policies SET body = ?, effective = ?, updated_on = ?, updated_src = ? WHERE id = ?").bind(text, effective, last ? last.iso : null, policySrc(last), r.id).run();
+  if (manual) await env.DB.prepare("UPDATE the_hub_documents SET body = ?, effective = ? WHERE id = ?").bind(text, effective, r.id).run();
+  else await env.DB.prepare("UPDATE the_hub_documents SET body = ?, effective = ?, updated_on = ?, updated_src = ? WHERE id = ?").bind(text, effective, last ? last.iso : null, policySrc(last), r.id).run();
   return { effective, last, manual };
 }
 // PDF text read by the app (the Worker cannot read PDF text itself) comes in here. A policy that has a Word file keeps the text from the Word file.
@@ -2488,11 +2497,11 @@ async function policyTextSave(env, row, request) {
   try { j = await request.json(); } catch { throw policyFail(400, "bad json"); }
   const text = String(j && j.text || "").replace(/[ \t\u00a0]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, 300000);
   if (!text) throw policyFail(400, "No text came with that request");
-  const cur = await env.DB.prepare("SELECT body FROM policies WHERE id = ?").bind(row.id).first();
+  const cur = await env.DB.prepare("SELECT body FROM the_hub_documents WHERE id = ?").bind(row.id).first();
   let skipped = false;
   if (row.docx_item_id && cur && cur.body) skipped = true;
   else await policyApplyText(env, row, text);
-  const out = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM policies WHERE id = ?").bind(row.id).first();
+  const out = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
   return { policy: policyOut(out), skipped };
 }
 
@@ -12235,7 +12244,7 @@ export default {
         await policyTable(env);
         await policyAckTable(env);
         const id = decodeURIComponent(ackRoute[1]);
-        const pol = await env.DB.prepare("SELECT id, title, version FROM policies WHERE id = ? AND removed = 0").bind(id).first();
+        const pol = await env.DB.prepare("SELECT id, title, version FROM the_hub_documents WHERE id = ? AND removed = 0").bind(id).first();
         if (!pol) return reply(env, 404, { error: "That policy was not found" });
         const who = ppePerson(user);
         if (!who.key) return reply(env, 400, { error: "No name on your sign in" });
@@ -12256,7 +12265,7 @@ export default {
         if (!terms.length) return reply(env, 200, { hits: [] });
         const where = terms.map(() => "(lower(title) LIKE ? ESCAPE '\\' OR lower(COALESCE(body, '')) LIKE ? ESCAPE '\\')").join(" AND ");
         const args = terms.flatMap((x) => [`%${x}%`, `%${x}%`]);
-        const rows = await env.DB.prepare(`SELECT id, title, body FROM policies WHERE removed = 0 AND ${url.searchParams.get("kind") === "hub" ? "COALESCE(kind, 'policy') IN ('guide', 'sop')" : "COALESCE(kind, 'policy') = 'policy'"} AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(...args).all();
+        const rows = await env.DB.prepare(`SELECT id, title, body FROM the_hub_documents WHERE removed = 0 AND ${url.searchParams.get("kind") === "hub" ? "COALESCE(kind, 'policy') IN ('guide', 'sop')" : "COALESCE(kind, 'policy') = 'policy'"} AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(...args).all();
         const hits = (rows.results || []).map((r) => {
           const body = String(r.body || "");
           const at = body.toLowerCase().indexOf(terms[0]);
@@ -12278,9 +12287,9 @@ export default {
       try {
         await policyTable(env);
         // Policies saved before dates were read get their effective date worked out from the stored text once.
-        const pend = await env.DB.prepare("SELECT id, body FROM policies WHERE removed = 0 AND effective IS NULL AND body IS NOT NULL AND body <> ''").all();
-        for (const r of pend.results || []) await env.DB.prepare("UPDATE policies SET effective = ? WHERE id = ?").bind(findEffective(r.body), r.id).run();
-        const rows = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM policies WHERE removed = 0 ORDER BY title COLLATE NOCASE").all();
+        const pend = await env.DB.prepare("SELECT id, body FROM the_hub_documents WHERE removed = 0 AND effective IS NULL AND body IS NOT NULL AND body <> ''").all();
+        for (const r of pend.results || []) await env.DB.prepare("UPDATE the_hub_documents SET effective = ? WHERE id = ?").bind(findEffective(r.body), r.id).run();
+        const rows = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE removed = 0 ORDER BY title COLLATE NOCASE").all();
         return reply(env, 200, { policies: (rows.results || []).map(policyOut) });
       } catch (e) {
         return reply(env, 500, { error: String(e && e.message || e).slice(0, 200) });
@@ -12304,7 +12313,7 @@ export default {
         const id = crypto.randomUUID();
         const folder = cleanName(title) || id;
         // One document per title. A title that was removed earlier still has its files in SharePoint, so numbering carries on from the last version rather than clashing with them.
-        const same = await env.DB.prepare("SELECT removed, version FROM policies WHERE COALESCE(kind, 'policy') = ? AND lower(folder) = lower(?) ORDER BY removed ASC, version DESC").bind(kind, folder).first();
+        const same = await env.DB.prepare("SELECT removed, version FROM the_hub_documents WHERE COALESCE(kind, 'policy') = ? AND lower(folder) = lower(?) ORDER BY removed ASC, version DESC").bind(kind, folder).first();
         if (same && !same.removed) return reply(env, 409, { error: `${title} has already been added. Edit it to upload a new version.` });
         // A title added again after it was removed starts back at v1. Its old files are archived first.
         const first = 1;
@@ -12314,8 +12323,8 @@ export default {
         const found = !madeOn && pub.body ? findLastUpdated(pub.body) : null;
         const updOn = madeOn || (found ? found.iso : null);
         const updSrc = madeOn ? "manual" : policySrc(found);
-        await env.DB.prepare("INSERT INTO policies (id, title, item_id, file_name, docx_item_id, docx_name, body, effective, needs_ack, updated_by, version, folder, updated_on, updated_src, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, title, pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, 1, (user.email || "").toLowerCase(), first, folder, updOn, updSrc, kind).run();
-        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM policies WHERE id = ?").bind(id).first();
+        await env.DB.prepare("INSERT INTO the_hub_documents (id, title, item_id, file_name, docx_item_id, docx_name, body, effective, needs_ack, updated_by, version, folder, updated_on, updated_src, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, title, pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, 1, (user.email || "").toLowerCase(), first, folder, updOn, updSrc, kind).run();
+        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(id).first();
         return reply(env, 200, { policy: policyOut(row) });
       } catch (e) {
         console.log("policy add error", String(e && e.message || e));
@@ -12326,7 +12335,7 @@ export default {
     if (pm) {
       try {
         await policyTable(env);
-        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, removed, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM policies WHERE id = ?").bind(pm[1]).first();
+        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, removed, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(pm[1]).first();
         if (!row || row.removed) return reply(env, 404, { error: "policy not found" });
         if (pm[2] === "/file" && request.method === "GET") {
           // Open the policy PDF. Any signed in tier.
@@ -12360,8 +12369,8 @@ export default {
           // A new version takes its last updated date from its own text. A date set by hand stays. A PDF has no text here, so its date is read by the app straight afterwards.
           const keep = policyDateManual(row);
           const found = !keep && pub.body ? findLastUpdated(pub.body) : null;
-          await env.DB.prepare("UPDATE policies SET item_id = ?, file_name = ?, docx_item_id = ?, docx_name = ?, body = ?, effective = ?, version = ?, folder = ?, updated_by = ?, updated_at = datetime('now')" + (keep ? "" : ", updated_on = ?, updated_src = ?") + " WHERE id = ?").bind(...[pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, next, folder, who, ...(keep ? [] : [found ? found.iso : null, policySrc(found)]), row.id]).run();
-          const outV = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM policies WHERE id = ?").bind(row.id).first();
+          await env.DB.prepare("UPDATE the_hub_documents SET item_id = ?, file_name = ?, docx_item_id = ?, docx_name = ?, body = ?, effective = ?, version = ?, folder = ?, updated_by = ?, updated_at = datetime('now')" + (keep ? "" : ", updated_on = ?, updated_src = ?") + " WHERE id = ?").bind(...[pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, next, folder, who, ...(keep ? [] : [found ? found.iso : null, policySrc(found)]), row.id]).run();
+          const outV = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
           // A new version wipes everyone's acknowledgement (the app matches on version), so every active staff member except the director is told to read and acknowledge it again.
           if (row.needs_ack) {
             try {
@@ -12379,14 +12388,14 @@ export default {
           try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
           const title = txt(body.title, 120);
           if (!title) return reply(env, 400, { error: "A policy needs a title" });
-          await env.DB.prepare("UPDATE policies SET title = ?, needs_ack = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(title, who, row.id).run();
+          await env.DB.prepare("UPDATE the_hub_documents SET title = ?, needs_ack = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(title, who, row.id).run();
         } else if (!pm[2] && request.method === "DELETE") {
-          await env.DB.prepare("UPDATE policies SET removed = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(who, row.id).run();
+          await env.DB.prepare("UPDATE the_hub_documents SET removed = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(who, row.id).run();
           return reply(env, 200, { removed: true });
         } else {
           return reply(env, 405, { error: "method not allowed" });
         }
-        const out = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM policies WHERE id = ?").bind(row.id).first();
+        const out = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
         return reply(env, 200, { policy: policyOut(out) });
       } catch (e) {
         console.log("policy error", String(e && e.message || e));
