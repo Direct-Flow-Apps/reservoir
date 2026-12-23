@@ -942,7 +942,7 @@ button.lbd-row{cursor:pointer}
    ========================================================================== */
 .sx.sx .xcal{gap:8px}
 .sx.sx .xcal-head{margin-top:var(--lbd-sub-top);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
-.sx.sx .xcal-title{margin:0;padding:4px 10px;border:0;background:none;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--accent);cursor:pointer;border-radius:8px}
+.sx.sx .xcal-title{margin:0;padding:4px 10px;border:0;background:none;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--lbd-eggshell);cursor:pointer;border-radius:8px}
 .sx.sx .xcal-title:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
 .sx.sx .xcal-nav{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:none;color:var(--accent);cursor:pointer;border-radius:8px}
 .sx.sx .xcal-nav svg{width:18px;height:18px}
@@ -1080,3 +1080,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-col>.vh-body{flex:1 1 0;min-height:0;max-height:none;contain:size;display:flex;flex-direction:column}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-msg.late{color:var(--lbd-critical-red)}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-msg.ok{color:var(--accent)}
+.sx.sx .xcal-day-card .card-heading{display:flex;align-items:center}
+.sx.sx .xcal-day-card .card-heading>:is(.ibtn,.xcal-today){margin-left:auto}
+.sx.sx .xcal-day-card .card-heading>.xcal-today+.ibtn{margin-left:8px}
