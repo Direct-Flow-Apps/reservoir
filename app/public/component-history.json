@@ -871,6 +871,11 @@
  ],
  "support": [
   {
+   "v": "2026.12.23 v2",
+   "at": "2026-12-23T11:24",
+   "line": "core unchanged, stays Reservoir-2026.12.23-v1"
+  },
+  {
    "v": "2026.12.23 v1",
    "at": "2026-12-23T11:05",
    "line": "Support and Quality components, old Quality screen removed"

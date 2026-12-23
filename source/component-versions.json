@@ -890,9 +890,14 @@
   ]
  },
  "support": {
-  "hash": "5baa5abe44a58d1ac9da0899514e4061edde750fb5b74ec65bf3ff49ac7e1167",
-  "file": "Support-2026.12.23-v1.js",
+  "hash": "30336b13b1ccf2fd1202dea15153c4f54a4b0ec25cb585734c145551091b5c6e",
+  "file": "Support-2026.12.23-v2.js",
   "history": [
+   {
+    "v": "2026.12.23 v2",
+    "at": "2026-12-23T11:24",
+    "line": "core unchanged, stays Reservoir-2026.12.23-v1"
+   },
    {
     "v": "2026.12.23 v1",
     "at": "2026-12-23T11:05",

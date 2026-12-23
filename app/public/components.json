@@ -3,17 +3,11 @@
  "culture": "WorkplaceCulture-2026.12.22-v6.js",
  "core": "Reservoir-2026.12.23-v1",
  "affects": [
-  "finance",
-  "culture",
-  "business",
-  "template",
-  "operations",
-  "support",
-  "quality"
+  "support"
  ],
  "template": "DashboardTemplate-2026.12.21-v2.js",
  "business": "Business-2026.12.23-v1.js",
  "operations": "Operations-2026.12.23-v3.js",
- "support": "Support-2026.12.23-v1.js",
+ "support": "Support-2026.12.23-v2.js",
  "quality": "Quality-2026.12.23-v1.js"
 }

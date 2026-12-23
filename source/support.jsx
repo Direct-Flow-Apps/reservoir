@@ -2,9 +2,9 @@
 // Support dashboard: its own file, built to its own JS file (Support-date-vN.js) that the core loads when the Support menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import SUP_CSS from "./Support.css";
-import { jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, fmtDMY, parseISO, todayISO, profileApi, lbdSubhead, lbdField, lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
+import { ppeBagName, ACCESS, jsx, jsxs, CID, RSV, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, fmtDMY, parseISO, todayISO, profileApi, lbdSubhead, lbdField, lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
 
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
+const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard"), I_Check = iconLibrary("Check"), I_Chev = iconLibrary("ChevronDown"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Plus = iconLibrary("Plus"), I_X = iconLibrary("X");
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Support";
@@ -15,7 +15,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_RES = [["Links", "book", true], ["Forms", "checklist"], ["Support", "help"]];
-const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
+const SX_QUICK = [["First Aid", "FirstAid"], ["PPE Bag", ""]];
 const TILES = [["Dashboard", I_Dash, "home"], ["New Projects", iconLibrary("FolderPlus")], ["Recycled Water", iconLibrary("Droplets"), "recycled"], ["Book Water Meter", iconLibrary("Meter")], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
@@ -155,18 +155,108 @@ function RecycledPane() {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, tiles, body] });
 }
 
+// PPE editor, behind the PPE Bag quick link. Senior staff add, rename and delete the DFP provided PPE items and send a reset so everyone with a bag ticks it again.
+function SxPpe() {
+  const [state, setState] = useState({ status: "loading", items: [], why: "" });
+  const [openId, setOpenId] = useState(null);
+  const [name, setName] = useState("");
+  const [sizes, setSizes] = useState("");
+  const [addName, setAddName] = useState("");
+  const [addSizes, setAddSizes] = useState("");
+  const [askDel, setAskDel] = useState(false);
+  const [askReset, setAskReset] = useState(false);
+  const [msg, setMsg] = useState({ text: "", ok: false });
+  const [busy, setBusy] = useState(false);
+  const call = async (body) => {
+    const r = await profileApi("/api/ppe/items", body ? { method: "POST", body: JSON.stringify(body) } : void 0);
+    if (!r || r.error || !Array.isArray(r.items)) throw new Error(r && r.error || "That did not save. Try again.");
+    return r;
+  };
+  useEffect(() => {
+    let off = false;
+    call().then((d) => { if (!off) setState({ status: "ok", items: d.items, why: "" }); }).catch((e) => { if (!off) setState({ status: "failed", items: [], why: e.message || "Could not read the PPE list." }); });
+    return () => { off = true; };
+  }, []);
+  const run = async (body, after) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg({ text: "", ok: false });
+    try {
+      const d = await call(body);
+      setState({ status: "ok", items: d.items, why: "" });
+      if (after) after();
+    } catch (e) { setMsg({ text: e.message || "That did not save. Try again.", ok: false }); }
+    setBusy(false);
+  };
+  const pushAudit = async () => {
+    setAskReset(false);
+    setBusy(true);
+    setMsg({ text: "", ok: false });
+    try {
+      const r = await profileApi("/api/ppe/audit", { method: "POST", body: "{}" });
+      if (!r || !r.ok) throw new Error(r && r.error || "That did not go through. Try again.");
+      setMsg({ text: "Reset sent. Everyone with a bag ticks it again.", ok: true });
+    } catch (e) { setMsg({ text: e.message || "That did not go through. Try again.", ok: false }); }
+    setBusy(false);
+  };
+  const open = (x) => { setOpenId(x.id); setName(x.label); setSizes((x.sizes || []).join(", ")); setAskDel(false); setMsg({ text: "", ok: false }); };
+  const items = state.items;
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "PPE Bag", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(ppeBagName()), { className: "sx-logo xppelogo" }), jsx("h2", { children: "PPE Bag" })] }), jsx("button", { type: "button", className: "lbd-rhead-link", disabled: busy, onClick: () => setAskReset(true), children: "Reset Bags" })] }) });
+  const addCard = jsxs("section", { className: "surface lbd-blank-card xppecard", "aria-label": "Add PPE", children: [
+    jsx("div", { className: "card-heading", children: heading("Add PPE", jsx(I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
+    jsxs("div", { className: "xppefields", children: [
+      jsx("input", { className: "xin", "aria-label": "Item name", placeholder: "Item name", maxLength: 80, value: addName, onChange: (e) => setAddName(e.target.value) }),
+      jsx("input", { className: "xin", "aria-label": "Sizes, optional", placeholder: "Sizes, optional. Separate with commas", maxLength: 120, value: addSizes, onChange: (e) => setAddSizes(e.target.value) })
+    ] }),
+    jsx("div", { className: "xtiles xppetiles", children: jsx("button", { type: "button", className: "abtn main-action", "aria-label": "Add item", disabled: busy || !addName.trim(), onClick: () => run({ action: "add", label: addName.trim(), sizes: addSizes }, () => { setAddName(""); setAddSizes(""); }), children: jsx(I_Check, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) })
+  ] });
+  const itemRow = (x) => jsxs("div", { className: "lbd-item", children: [
+    jsx("div", { className: "lbd-row", children: jsxs("button", { type: "button", className: "xppebtn", "aria-expanded": openId === x.id, "aria-label": `Edit ${x.label}`, onClick: () => openId === x.id ? setOpenId(null) : open(x), children: [
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: x.label }), x.sizes && x.sizes.length ? jsx("small", { children: x.sizes.join(", ") }) : null] }),
+      jsx(I_Chev, { className: "xppechev" + (openId === x.id ? " on" : ""), strokeWidth: 1.2, absoluteStrokeWidth: true })
+    ] }) }),
+    openId === x.id ? jsxs("div", { className: "xppeedit", children: [
+      jsx("input", { className: "xin", "aria-label": "Item name", maxLength: 80, value: name, onChange: (e) => setName(e.target.value) }),
+      jsx("input", { className: "xin", "aria-label": "Sizes", placeholder: "Sizes, optional. Separate with commas", maxLength: 120, value: sizes, onChange: (e) => setSizes(e.target.value) }),
+      jsxs("div", { className: "xtiles xppetiles", children: [
+        jsx("button", { type: "button", className: "abtn cancel" + (askDel ? " armed" : ""), "aria-label": askDel ? "Tap again to delete" : "Delete", disabled: busy, onClick: () => askDel ? run({ action: "delete", id: x.id }, () => setOpenId(null)) : setAskDel(true), children: jsx(iconLibrary("Trash2"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
+        jsx("button", { type: "button", className: "abtn main-action", "aria-label": "Save item", disabled: busy || !name.trim(), onClick: () => run({ action: "edit", id: x.id, label: name.trim(), sizes }, () => setOpenId(null)), children: jsx(I_Check, { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+      ] })
+    ] }) : null
+  ] }, x.id);
+  const listCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "DFP Provided PPE", children: [
+    jsx("div", { className: "xelist", children: [
+      jsxs("h3", { className: "xh3", children: [jsx(I_ClipboardCheck, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), `DFP Provided PPE, ${items.length} items`] }, "h"),
+      jsx("div", { className: "lbd-rows", children: items.map(itemRow) }, "r"),
+      state.status === "loading" ? jsx("div", { className: "xempty", children: "Loading" }, "l") : null,
+      state.status === "failed" ? jsx("div", { className: "xerr", children: state.why }, "f") : null,
+      msg.text ? jsx("div", { className: "xerr" + (msg.ok ? " ok" : ""), children: msg.text }, "m") : null
+    ] })
+  ] });
+  const dlg = askReset ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Reset PPE Bags", children: [
+    jsxs("div", { className: "heading-label", children: [jsx(I_X, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Reset PPE Bags" })] }),
+    jsx("p", { children: "Everyone who has had a handover has to tick their bag again." }),
+    jsxs("div", { className: "xtiles", children: [
+      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAskReset(false), children: "Cancel" }),
+      jsx("button", { type: "button", className: "abtn main-action", onClick: pushAudit, children: "Reset" })
+    ] })
+  ] }) }) : null;
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, addCard, listCard, dlg] });
+}
+
 function SupportDashboard({ nav, bell, onAvatar }) {
   const title = COMPONENT;
   const [calOn, setCalOn] = useState(false);
   const [rwOn, setRwOn] = useState(false);
+  const [ppeOn, setPpeOn] = useState(false);
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.support });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.support });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !rwOn && !calOn : id === "recycled" ? rwOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setCalOn(false); setRwOn(false); } else if (id === "recycled") { setCalOn(false); setRwOn(true); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !rwOn && !calOn && !ppeOn : id === "recycled" ? rwOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setCalOn(false); setRwOn(false); setPpeOn(false); } else if (id === "recycled") { setCalOn(false); setPpeOn(false); setRwOn(true); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setRwOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
+    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: ACCESS.senior ? () => { setPpeOn(true); setRwOn(false); setCalOn(false); } : void 0, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo" }) }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setRwOn(false); setPpeOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
   ] });
   const resources = jsxs("section", { className: "resources surface lbd-blank-card xf", "aria-label": "Resources", children: [
     jsx("div", { className: "card-heading", children: heading("Resources", sxIcon("resources")) }),
@@ -186,7 +276,7 @@ function SupportDashboard({ nav, bell, onAvatar }) {
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       resources,
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : rwOn ? jsx(RecycledPane, {}) : [rightHead, rightBody, help] })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : ppeOn ? jsx(SxPpe, {}) : rwOn ? jsx(RecycledPane, {}) : [rightHead, rightBody, help] })
     ] }) })] })
   ] });
 }
