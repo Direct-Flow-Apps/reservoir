@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
 import { ppeBagName, ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
-const I_Circle = iconLibrary("Circle"), I_UserMinus = iconLibrary("UserMinus"), I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_SquarePen = iconLibrary("SquarePen"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
+const I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Dash = iconLibrary("LayoutDashboard"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -142,21 +142,21 @@ function PolicyLibrary({ all, setAll, loadErr }) {
     try { await viewDocument(current.title, await (await polFetch(`/api/policies/${encodeURIComponent(current.id)}/file`)).blob()); } catch (e) { setMsg(`Could not open that ${lower}. Try again.`); }
     setBusy(false);
   };
-  const remove = async () => {
+  const archive = async () => {
     setBusy(true);
     setMsg("");
     try {
       await polFetch(`/api/policies/${encodeURIComponent(editId)}`, { method: "DELETE" });
       setAll((l) => (l || []).filter((x) => x.id !== editId));
       toList();
-    } catch (e) { setMsg(`Could not remove the ${lower}. ${String(e && e.message || e).slice(0, 160)}`); }
+    } catch (e) { setMsg(`Could not archive the ${lower}. ${String(e && e.message || e).slice(0, 160)}`); }
     setConfirming(false);
     setBusy(false);
   };
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
-  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("The Hub"), children: jsxs("div", { className: "card-heading", children: [heading(isList ? ("The Hub") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? I_FileText : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), isList ? tool(I_Plus, `Add ${noun}`, () => openEdit(null)) : null] }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("The Hub"), children: jsxs("div", { className: "card-heading", children: [heading("The Hub", jsx(I_FileText, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), isList ? tool(I_Plus, `Add ${noun}`, () => openEdit(null)) : null] }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
   const listItems = [sub(I_FileText, "Policy Library"),
@@ -166,21 +166,21 @@ function PolicyLibrary({ all, setAll, loadErr }) {
       jsx("div", { className: "lbd-row-col", children: "Updated" })] }, "head"), jsx("div", { className: "lbd-rows", children: list.map((p) => jsxs("div", { className: "lbd-row", children: [
       jsx("div", { className: "lbd-row-col wide", children: jsx("span", { children: properCase(p.title) }) }),
       jsx("div", { className: "lbd-row-col narrow", children: jsx("span", { children: p.hasFile === false ? "No PDF" : `v${p.version || 1}` }) }),
-      jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_SquarePen, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
+      jsxs("div", { className: "lbd-row-col", children: [jsx("span", { children: policyDotDate(p.updated) }), tool(I_PencilLine, `Edit ${p.title}`, () => openEdit(p), "e" + p.id)] })] }, p.id)) }, "rows")])];
   const editCards = [
     jsxs("div", { className: "xpcard", children: [sub(I_FileText, `${noun} Title`), jsx("div", { className: "xprw", children: jsx("input", { className: "xin", "aria-label": `${noun} Title`, value: title, onChange: (e) => setTitle(e.target.value) }) })] }, "t"),
     jsxs("div", { className: "xpcard", children: [sub(I_Upload, `${noun} File`), jsx("div", { className: "xprw", "data-testid": "policy-drop", onDragOver: (ev) => ev.preventDefault(), onDrop: (ev) => { ev.preventDefault(); const fl = Array.from(ev.dataTransfer.files || []); if (fl.length) takeFile(fl[0]); }, children: jsxs("div", { className: "xcl", children: [
       jsxs("div", { children: [jsx("small", { children: "Drag and drop a Word or PDF file here" }), jsx("span", { children: fileName }), !file && current && where && !where.found ? jsx("span", { className: "xover", children: "This file was not found in SharePoint" }) : null] }),
       jsxs("span", { className: "xhb", children: [file ? tool(I_X, `Remove selected ${lower} file`, () => setFile(null)) : current && current.hasFile !== false ? tool(I_Eye, `View ${lower} file`, openFile) : null, tool(I_Upload, file || current && current.hasFile !== false ? `Replace ${lower} file` : `Choose ${lower} file`, () => pickFile(takeFile, POLICY_ACCEPT))] })] }) })] }, "f"),
     jsxs("div", { className: "lbd-form-btns", children: [
-      editId ? jsx("button", { type: "button", className: "abtn delete", "aria-label": `Remove ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
+      editId ? jsx("button", { type: "button", className: "abtn archive", "aria-label": `Archive ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
       jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : editId ? "Confirm Edit" : "Confirm Add" })] }, "a")];
-  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [...listItems, note] }) : jsx("section", { className: "rc-body surface lbd-blank-card xprofcard", "aria-label": "Policies", children: jsxs("div", { className: "xprofbody", children: [note, ...editCards] }) });
-  const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Remove ${noun}`, children: [
-    jsxs("div", { className: "heading-label", children: [jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Remove ${noun}` })] }),
-    jsx("p", { children: `Remove ${title || `this ${lower}`} from ${"team Policies"}? The files stay in SharePoint.` }),
-    jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: () => setConfirming(false), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: remove, children: "Confirm" })] })] }) }) : null;
+  const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [...listItems, note] }) : jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [jsx("div", { className: "card-heading", children: heading(editId ? `Edit ${noun}` : `Add ${noun}`, jsx(editId ? I_PencilLine : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }), jsxs("div", { className: "xprofbody", children: [note, ...editCards] })] });
+  const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Archive ${noun}`, children: [
+    jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Archive ${noun}` })] }),
+    jsx("p", { children: `This will archive ${title || `this ${lower}`}.` }),
+    jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: () => setConfirming(false), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: archive, children: "Confirm" })] })] }) }) : null;
   return jsxs(Fragment, { children: [head, body, dlg] });
 }
 
@@ -410,7 +410,7 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
     jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
   ] })] });
   const addCard = add ? jsxs("section", { className: "surface lbd-blank-card lbd-form", "aria-label": "Add Leave", children: [
-    jsxs("h3", { className: "xh3", children: [ico(I_Plus), "Add Leave"] }),
+    jsx("div", { className: "card-heading", children: heading("Add Leave", jsx(I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
     jsxs(Fragment, { children: [
       jsxs("label", { className: "input-field-label", children: ["Leave Type", jsxs("select", { className: "xin", value: add.type, onChange: (e) => setType(e.target.value), children: [
         jsx("option", { value: "", children: "Select Leave Type" }), jsx("option", { value: "annual", children: "Annual Leave" }), jsx("option", { value: "personal", children: "Personal/Carer's Leave" }), jsx("option", { value: "tradebreak", children: "Trade Break" })

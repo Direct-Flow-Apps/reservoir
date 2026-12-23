@@ -228,7 +228,7 @@ function VehicleService({ item, canEdit, onChange, onBack }) {
         return jsxs("div", { className: "vh-entry", children: [
           jsxs("div", { className: "lbd-row", children: [
             jsxs("button", { type: "button", className: "vh-entry-main", "aria-expanded": open, "aria-label": `${open ? "Collapse" : "Expand"} service ${dl}`, onClick: () => setOpenId(open ? null : e.id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: dl }) }), jsx(iconLibrary(open ? "ChevronDown" : "ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }),
-            canEdit ? lbdIconBtn("SquarePen", `Edit service ${dl}`, () => { setMsg(""); setForm({ entry: e }); }) : null
+            canEdit ? lbdIconBtn("PencilLine", `Edit service ${dl}`, () => { setMsg(""); setForm({ entry: e }); }) : null
           ] }),
           open ? jsxs("div", { className: "lbd-rows vh-sub", children: [
             lbdRow("Service Odometer Reading", vhNum(e.svcKm)),
@@ -290,7 +290,7 @@ function VehicleDetail({ item, staff, canEdit, onChange, sub, setSub, onBack }) 
   const copy = (key, text) => { try { navigator.clipboard && navigator.clipboard.writeText(String(text)); } catch (_) {} setCopied(key); setTimeout(() => setCopied((c) => c === key ? "" : c), 1500); };
   const cp = (key, label, value, rego) => lbdRow(label, copied === key ? "Copied" : value, { rego: rego && copied !== key, ...(value ? { onClick: () => copy(key, value), aria: "Copy" } : {}) });
   const save = () => { const { _id, ...d } = ed; onChange({ ...f, ...d }); setEd(null); };
-  const editBtn = (id, label) => canEdit && !ed ? lbdIconBtn("SquarePen", `Edit ${label}`, () => setEd({ _id: id, ...Object.fromEntries(VH_FIELDS[id].map(([k]) => [k, f[k] || ""])), ...(id === "details" && isVehicle ? { driver: driverName } : {}) })) : null;
+  const editBtn = (id, label) => canEdit && !ed ? lbdIconBtn("PencilLine", `Edit ${label}`, () => setEd({ _id: id, ...Object.fromEntries(VH_FIELDS[id].map(([k]) => [k, f[k] || ""])), ...(id === "details" && isVehicle ? { driver: driverName } : {}) })) : null;
   const tiles = jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setEd(null), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", onClick: save, children: "Confirm Edit" })] });
   const setD = (p) => setEd((d) => ({ ...d, ...p }));
   const fieldsFor = (id) => VH_FIELDS[id].filter((x) => x[2] !== "veh" || isVehicle).map(([k, l, t]) => t === "date" ? lbdDateField(l, ed[k], (v) => setD({ [k]: v })) : vhIn(ed, setD, k, l));

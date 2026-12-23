@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.23 v6",
+   "at": "2026-12-23T19:51",
+   "line": "Add Leave main header: Add Leave and Add Policy now open in the body card under a main header, with the header card staying as Leave Requests and The Hub; Policy screens: Add and Edit Policy fill the body card down to the bottom like every other right hand card; Edit icon: The edit icon is now the pencil with a line everywhere in the Little Black Dress; Archive policy: Edit Policy has an Archive button with a confirm or cancel popup in place of the delete bin"
+  },
+  {
    "v": "2026.12.23 v5",
    "at": "2026-12-23T19:35",
    "line": "Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line"
@@ -458,6 +463,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v13",
+   "at": "2026-12-23T19:51",
+   "line": "Add Leave main header: Add Leave and Add Policy now open in the body card under a main header, with the header card staying as Leave Requests and The Hub; Policy screens: Add and Edit Policy fill the body card down to the bottom like every other right hand card; Edit icon: The edit icon is now the pencil with a line everywhere in the Little Black Dress; Archive policy: Edit Policy has an Archive button with a confirm or cancel popup in place of the delete bin"
+  },
+  {
    "v": "2026.12.23 v12",
    "at": "2026-12-23T19:35",
    "line": "Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line"
@@ -836,6 +846,11 @@
   }
  ],
  "business": [
+  {
+   "v": "2026.12.23 v5",
+   "at": "2026-12-23T19:51",
+   "line": "Add Leave main header: Add Leave and Add Policy now open in the body card under a main header, with the header card staying as Leave Requests and The Hub; Policy screens: Add and Edit Policy fill the body card down to the bottom like every other right hand card; Edit icon: The edit icon is now the pencil with a line everywhere in the Little Black Dress; Archive policy: Edit Policy has an Archive button with a confirm or cancel popup in place of the delete bin"
+  },
   {
    "v": "2026.12.23 v4",
    "at": "2026-12-23T19:35",
