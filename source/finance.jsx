@@ -118,7 +118,7 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
   const shownAmt = amtFocus ? amtRaw : amtRaw !== "" && !isNaN(Number(amtRaw)) ? fmtMoney(Number(amtRaw)) : amtRaw;
   const actions = jsxs("div", { className: "xrow", children: [
         jsx("button", { type: "button", className: "abtn cancel", onClick: onCancel, children: "Cancel" }),
-        jsx("button", { type: "button", className: "abtn main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Add Expense" : "Confirm Changes" })
+        jsx("button", { type: "button", className: "abtn main-action", disabled: !ready, onClick: () => onConfirm(e, variableOcc ? (thisAmt === "" ? null : Number(thisAmt)) : void 0), children: isNew ? "Confirm Add" : "Confirm Edit" })
       ] });
   return jsxs("section", { className: "surface lbd-blank-card xexpform", "aria-label": isNew ? "Add New Expense" : "Edit Weekly Expense", children: [
     jsxs("h3", { className: "xh3", children: [jsx(isNew ? SxPlus : SxSquarePen, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), isNew ? "Add New Expense" : "Edit Weekly Expense"] }),

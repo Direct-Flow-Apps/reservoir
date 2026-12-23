@@ -1,9 +1,14 @@
 {
  "finance": [
   {
+   "v": "2026.12.23 v5",
+   "at": "2026-12-23T19:35",
+   "line": "Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line"
+  },
+  {
    "v": "2026.12.23 v4",
    "at": "2026-12-23T19:09",
-   "line": "Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile"
+   "line": "Calendar add button: Only Workplace Culture shows the add calendar entry button now, every other dashboard shows the calendar without it; Timesheet subheaders: The Submitted, Not Yet Submitted and Approved headings only show when a week holds more than one status; Leave history: Every month in Leave history starts collapsed instead of opening the latest month; The Hub tile: The Hub Documents tile and its card header are now called The Hub; Yearly and quarterly tasks: Two new choices in the task Frequency drop down, repeating every year or every three months on the same day; 1:2:1 tile: A new tile in Workplace Culture for monthly one to ones with the speech bubbles icon"
   },
   {
    "v": "2026.12.23 v3",
@@ -453,9 +458,14 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v12",
+   "at": "2026-12-23T19:35",
+   "line": "Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line"
+  },
+  {
    "v": "2026.12.23 v11",
    "at": "2026-12-23T19:09",
-   "line": "Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile"
+   "line": "Calendar add button: Only Workplace Culture shows the add calendar entry button now, every other dashboard shows the calendar without it; Timesheet subheaders: The Submitted, Not Yet Submitted and Approved headings only show when a week holds more than one status; Leave history: Every month in Leave history starts collapsed instead of opening the latest month; The Hub tile: The Hub Documents tile and its card header are now called The Hub; Yearly and quarterly tasks: Two new choices in the task Frequency drop down, repeating every year or every three months on the same day; 1:2:1 tile: A new tile in Workplace Culture for monthly one to ones with the speech bubbles icon"
   },
   {
    "v": "2026.12.23 v10",
@@ -826,6 +836,11 @@
   }
  ],
  "business": [
+  {
+   "v": "2026.12.23 v4",
+   "at": "2026-12-23T19:35",
+   "line": "Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line"
+  },
   {
    "v": "2026.12.23 v3",
    "at": "2026-12-23T12:18",

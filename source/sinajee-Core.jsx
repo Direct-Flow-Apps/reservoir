@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v11
+// sinajee-Core-2026.12.23-v12
+// log sinajee-Core-2026.12.23-v12: Add Leave: Workplace Culture Leave has an Add button in the header to add annual leave, personal leave or a trade break for the team, approved straight away; Confirm Add and Confirm Edit: Every add form shows Confirm Add and every edit form shows Confirm Edit instead of Add, Save or Confirm Changes; Add Leave and policy screens: Both now use the global form layout with the field gaps and the buttons at the bottom right; Version history: Every change now shows as its own point with an explanation line
 // log sinajee-Core-2026.12.23-v11: Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile
 // log sinajee-Core-2026.12.23-v10: The Hub: no section wrappers, subheadings follow the global row gap
 // log sinajee-Core-2026.12.23-v9: The Hub rows back to chevrons, no markers, subheading icons aligned; Workplace Culture Hub Documents tile
@@ -8086,7 +8087,7 @@ export function LbdComponentTasks({ tl }) {
     jsxs("div", { className: "xrow", children: [
       isNew ? null : jsx("button", { type: "button", className: "abtn archive", "aria-label": "Archive task", onClick: () => setDelAsk(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }),
       jsx("button", { type: "button", className: "abtn cancel", onClick: closeForm, children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: "Confirm Changes" })
+      jsx("button", { type: "button", className: "abtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: isNew ? "Confirm Add" : "Confirm Edit" })
     ] }),
     delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Task", children: [
       jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
@@ -9157,7 +9158,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd }) {
         jsxs("label", { className: "input-field-label", children: ["To", jsx("input", { type: "date", className: "xin", value: add.to, min: add.from, onChange: (e) => setAdd({ ...add, to: e.target.value }) })] })
       ] }),
       errLine,
-      jsxs("div", { className: "xrow", children: [btn("cancel", "Cancel", closeForm), btn("main-action", "Add entry", saveTrade, saving || !add.name || !add.from || !add.to || add.to < add.from)] })
+      jsxs("div", { className: "xrow", children: [btn("cancel", "Cancel", closeForm), btn("main-action", "Confirm Add", saveTrade, saving || !add.name || !add.from || !add.to || add.to < add.from)] })
     ] }) : add.kind === "" ? jsx("div", { className: "xrow", children: btn("cancel", "Cancel", closeForm) }) : jsxs(Fragment, { children: [
       jsxs("div", { className: "xcal-form", children: [
         jsxs("label", { className: "input-field-label xcal-f-name", children: ["Event Name", jsx("input", { className: "xin", autoFocus: true, maxLength: 80, value: add.title, onChange: (e) => setAdd({ ...add, title: e.target.value }) })] }),
@@ -9168,7 +9169,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd }) {
       jsxs("div", { className: "xrow", children: [
         add.id ? jsx("button", { type: "button", className: "abtn delete", "aria-label": "Delete entry", disabled: saving, onClick: () => { setAddErr(""); setDelAsk({ id: add.id, title: add.title, date: add.date }); }, children: jsx(I_Trash, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
         btn("cancel", "Cancel", closeForm),
-        btn("main-action", add.id ? "Save event" : "Add event", saveEvent, saving || !add.title.trim() || !add.date)
+        btn("main-action", add.id ? "Confirm Edit" : "Confirm Add", saveEvent, saving || !add.title.trim() || !add.date)
       ] })
     ] })
   ] }) : null;

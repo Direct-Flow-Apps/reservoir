@@ -1094,3 +1094,10 @@ button.lbd-row{cursor:pointer}
 .sx .xh3.hubk-policy .xhi{color:var(--lbd-dfp-orange);margin-left:-2px}
 .sx .xh3.hubk-guide .xhi{color:var(--lbd-bluebird);margin-left:-2px}
 .sx .xh3.hubk-sop .xhi{color:var(--lbd-critical-red);margin-left:-2px}
+
+/* Add and edit forms in a body card: fields sit directly in the card with the 8px form gap, two fields share a row in .xtwo, and the buttons go bottom right 15px under the last field. */
+.sx.sx .lbd-form{display:flex;flex-direction:column;gap:8px;font-size:var(--lbd-text-small)}
+.sx.sx .lbd-form .xtwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sx.sx .lbd-form-btns{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:15px}
+.sx.sx .lbd-form>.lbd-form-btns{margin-top:7px}
+.sx.sx .lbd-form-btns .abtn.delete{margin-right:auto}

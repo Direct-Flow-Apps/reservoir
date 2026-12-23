@@ -106,7 +106,7 @@ function VehicleRepairForm({ item, onBack, onSaved }) {
       ] }),
       jsxs("div", { className: "xtiles", children: [
         jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: onBack, children: "Cancel" }),
-        jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Save" })
+        jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Add" })
       ] })
     ] })
   ] });
@@ -203,7 +203,7 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
       ] }),
       jsxs("div", { className: "xtiles", children: [
         jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: () => onBack(), children: "Cancel" }),
-        jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Save" })
+        jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : editing ? "Confirm Edit" : "Confirm Add" })
       ] })
     ] }),
     ask ? vhDlg("Delete Document", iconLibrary("Trash2"), [`You are about to delete ${ask.d.name}.`, "This cannot be undone."], [jsx("button", { type: "button", key: "n", className: "abtn cancel", onClick: () => setAsk(null), children: "Cancel" }), jsx("button", { type: "button", key: "y", className: "abtn main-action", onClick: () => doDelete(ask.d), children: "Delete" })]) : null
@@ -291,7 +291,7 @@ function VehicleDetail({ item, staff, canEdit, onChange, sub, setSub, onBack }) 
   const cp = (key, label, value, rego) => lbdRow(label, copied === key ? "Copied" : value, { rego: rego && copied !== key, ...(value ? { onClick: () => copy(key, value), aria: "Copy" } : {}) });
   const save = () => { const { _id, ...d } = ed; onChange({ ...f, ...d }); setEd(null); };
   const editBtn = (id, label) => canEdit && !ed ? lbdIconBtn("SquarePen", `Edit ${label}`, () => setEd({ _id: id, ...Object.fromEntries(VH_FIELDS[id].map(([k]) => [k, f[k] || ""])), ...(id === "details" && isVehicle ? { driver: driverName } : {}) })) : null;
-  const tiles = jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setEd(null), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", onClick: save, children: "Save" })] });
+  const tiles = jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setEd(null), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", onClick: save, children: "Confirm Edit" })] });
   const setD = (p) => setEd((d) => ({ ...d, ...p }));
   const fieldsFor = (id) => VH_FIELDS[id].filter((x) => x[2] !== "veh" || isVehicle).map(([k, l, t]) => t === "date" ? lbdDateField(l, ed[k], (v) => setD({ [k]: v })) : vhIn(ed, setD, k, l));
   const card = (id, I, title, view) => jsxs("div", { className: "vh-sec", "aria-label": title, children: [
@@ -436,7 +436,7 @@ function HoursPane() {
         jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Notifications follow these hours" }),
         jsxs("div", { className: "xtiles", children: [
           jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: cancel, children: "Cancel" }),
-          jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Save" })
+          jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Edit" })
         ] })
       ] })
     ] }) }) })
@@ -483,7 +483,7 @@ function TradeBreakPane() {
         jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || savedLine || "Set once a year" }),
         jsxs("div", { className: "xtiles", children: [
           jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: cancel, children: "Cancel" }),
-          jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Save" })
+          jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : saved ? "Confirm Edit" : "Confirm Add" })
         ] })
       ] })
     ] }) }) })

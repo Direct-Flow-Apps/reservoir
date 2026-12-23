@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w17";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w18";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9878,6 +9878,36 @@ async function timesheetRoutes(request, env, user, url) {
     return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
   }
 }
+// Approves one waiting leave request: the type is changed when asked, annual leave is split against the balance, the days go to Xero and the AroFlo calendar, and the request is marked approved. Returns { status, out } for the route to send.
+async function leaveApproveRow(env, user, row, wantType) {
+  let live = row;
+  const want = leaveTypeOf(wantType);
+  if (want && (want !== row.type || row.type === "unpaid")) {
+    if (row.split_of) return { status: 400, out: { error: "Change the leave type on the main request, not on the unpaid part" } };
+    await leaveReplan(env, row, want, row.from_date, row.to_date);
+    live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
+  }
+  if (live.type === "annual" && !live.split_of) {
+    await leaveRefreshBalances(env, row.email);
+    await leaveSplitAnnual(env, live);
+    live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
+  }
+  const pushed = leaveDaysOf(live) ? await leavePushDays(env, live) : await leavePushXero(env, live, { type: live.type, from: live.from_date, to: live.to_date });
+  if (pushed.fail) return { status: 502, out: { error: "Xero did not take the leave, so it is still waiting here", detail: pushed.fail } };
+  await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(pushed.id, leaveActor(user), row.id).run();
+  // The unpaid part of a split goes through with the main request.
+  let note = "";
+  const parts2 = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE split_of = ? AND status = 'pending'").bind(row.id).all()).results) || [];
+  for (const p of parts2) {
+    const out = await leavePushDays(env, p);
+    if (out.fail) { note = `The main leave is approved, but the unpaid part did not go to Xero and is still waiting. ${out.fail}`; continue; }
+    await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(out.id, leaveActor(user), p.id).run();
+  }
+  const aro = [await leaveAroAdd(env, live), ...(await Promise.all(parts2.map((p) => leaveAroAdd(env, p))))].map((x) => x.fail).filter(Boolean);
+  if (aro.length) note = `${note ? note + " " : ""}The leave is approved, but not every day went on the AroFlo calendar. ${aro[0]}`;
+  await leaveRefreshBalances(env, row.email);
+  return { status: 200, out: { ok: true, ...note ? { note } : {} } };
+}
 // All the /api/leave routes. Returns a Response, or null when the path is not a leave path.
 async function leaveRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/leave")) return null;
@@ -10002,6 +10032,33 @@ async function leaveRoutes(request, env, user, url) {
       }
       return reply(env, 200, { items, away: away.map((x) => leaveOut(x, dm)), worker: WORKER_BUILD });
     }
+    // The director adds leave for staff who cannot, or for a trade break. Each person gets a request that is approved at once, so the days go to Xero as annual leave. Trade break is annual leave marked with the reason Trade Break. No notice rule applies.
+    if (parts.length === 3 && parts[2] === "office-add" && method === "POST") {
+      if (!isApprover(user)) return reply(env, 403, { error: "forbidden" });
+      const b = await body();
+      const tradeBreak = b.type === "tradebreak";
+      const type = tradeBreak ? "annual" : leaveTypeOf(b.type);
+      if (!type || type === "compassionate") return reply(env, 400, { error: "Choose a leave type" });
+      if (!leaveIsoOk(b.from) || !leaveIsoOk(b.to) || b.to < b.from) return reply(env, 400, { error: "Check the dates" });
+      const emails = [...new Set((Array.isArray(b.emails) ? b.emails : []).map((x) => String(x || "").trim().toLowerCase()).filter(Boolean))].slice(0, 40);
+      if (!emails.length) return reply(env, 400, { error: "Choose a team member" });
+      const added = [];
+      for (const em of emails) {
+        const pay = await env.DB.prepare("SELECT employee_id, name FROM xero_payroll WHERE lower(email) = ? AND status = 'ACTIVE'").bind(em).first();
+        if (!pay) return reply(env, 400, { error: `${em} is not an active team member in payroll`, added });
+        const clash = await env.DB.prepare("SELECT id FROM xero_leave WHERE lower(email) = ? AND status IN ('pending', 'approved') AND from_date <= ? AND to_date >= ?").bind(em, b.to, b.from).first();
+        if (clash) return reply(env, 409, { error: `${pay.name} already has leave over some of those dates`, added });
+        const id = await leaveCreate(env, { email: em, name: pay.name || "", employeeId: pay.employee_id, type, from: b.from, to: b.to, reason: tradeBreak ? "Trade Break" : "Added by the director" });
+        const row = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(id).first();
+        const done = await leaveApproveRow(env, user, row, type);
+        if (done.status !== 200) {
+          await env.DB.prepare("DELETE FROM xero_leave WHERE id = ? OR split_of = ?").bind(id, id).run();
+          return reply(env, done.status, { ...done.out, error: `${pay.name}: ${done.out.error || "That did not go through"}`, added });
+        }
+        added.push(pay.name);
+      }
+      return reply(env, 200, { ok: true, added });
+    }
     if (parts.length === 4 && parts[3] === "decide" && method === "POST") {
       if (!isApprover(user)) return reply(env, 403, { error: "forbidden" });
       const row = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(parts[2]).first();
@@ -10018,33 +10075,8 @@ async function leaveRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true });
       }
       if (b.decision !== "approve") return reply(env, 400, { error: "bad decision" });
-      let live = row;
-      const want = leaveTypeOf(b.type);
-      if (want && (want !== row.type || row.type === "unpaid")) {
-        if (row.split_of) return reply(env, 400, { error: "Change the leave type on the main request, not on the unpaid part" });
-        await leaveReplan(env, row, want, row.from_date, row.to_date);
-        live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
-      }
-      if (live.type === "annual" && !live.split_of) {
-        await leaveRefreshBalances(env, row.email);
-        await leaveSplitAnnual(env, live);
-        live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
-      }
-      const pushed = leaveDaysOf(live) ? await leavePushDays(env, live) : await leavePushXero(env, live, { type: live.type, from: live.from_date, to: live.to_date });
-      if (pushed.fail) return reply(env, 502, { error: "Xero did not take the leave, so it is still waiting here", detail: pushed.fail });
-      await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(pushed.id, leaveActor(user), row.id).run();
-      // The unpaid part of a split goes through with the main request.
-      let note = "";
-      const parts2 = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE split_of = ? AND status = 'pending'").bind(row.id).all()).results) || [];
-      for (const p of parts2) {
-        const out = await leavePushDays(env, p);
-        if (out.fail) { note = `The main leave is approved, but the unpaid part did not go to Xero and is still waiting. ${out.fail}`; continue; }
-        await env.DB.prepare("UPDATE xero_leave SET status = 'approved', xero_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?").bind(out.id, leaveActor(user), p.id).run();
-      }
-      const aro = [await leaveAroAdd(env, live), ...(await Promise.all(parts2.map((p) => leaveAroAdd(env, p))))].map((x) => x.fail).filter(Boolean);
-      if (aro.length) note = `${note ? note + " " : ""}The leave is approved, but not every day went on the AroFlo calendar. ${aro[0]}`;
-      await leaveRefreshBalances(env, row.email);
-      return reply(env, 200, { ok: true, ...note ? { note } : {} });
+      const done = await leaveApproveRow(env, user, row, b.type);
+      return reply(env, done.status, done.out);
     }
     if (parts.length === 4 && parts[3] === "retype" && method === "POST") {
       if (!office) return reply(env, 403, { error: "forbidden" });
