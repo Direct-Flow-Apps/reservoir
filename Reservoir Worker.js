@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w26";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w27";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7577,10 +7577,28 @@ async function arofloBulkApply(env, ids, target) {
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bulk-type-apply") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
+    // BPC certificates. Pull: one stretch of the DFP Jobs mailbox per call. File: opens the newest saved certificate for a BPC number.
+    if (url.pathname === "/api/aroflo/bpc-cert-pull" && request.method === "POST") {
+      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
+      const ptName = String(body.type || "").trim().toLowerCase();
+      if (!ptName) return reply(env, 400, { error: "no project type" });
+      return reply(env, 200, { ...(await bpcCertPull(env, ptName, String(body.next || ""))), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/bpc-cert-file" && request.method === "GET") {
+      await bpcCertTable(env);
+      const bpc = String(url.searchParams.get("bpc") || "").replace(/\D/g, "");
+      const row = bpc ? await env.DB.prepare("SELECT file_name, item_id FROM bpc_certificates WHERE bpc = ? ORDER BY version DESC LIMIT 1").bind(bpc).first() : null;
+      if (!row || !row.item_id) return reply(env, 404, { error: "No certificate has been saved for this number" });
+      const dl = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${row.item_id}/content`, { redirect: "manual" });
+      const loc = dl.headers.get("Location");
+      const file = loc ? await fetch(loc) : dl;
+      if (!file.ok) return reply(env, 502, { error: "The certificate could not be downloaded" });
+      return new Response(file.body, { status: 200, headers: { ...cors(env), "Content-Type": "application/pdf", "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(row.file_name || "certificate.pdf")}` } });
+    }
     // AroFlo Bulk. Find: one stretch of the project list (open or closed) per call. Apply: change up to 8 projects, reading each before and after.
     if (url.pathname === "/api/aroflo/bulk-type-find" && request.method === "GET") {
       const st = String(url.searchParams.get("status") || "OPEN").toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
@@ -7990,30 +8008,15 @@ async function arofloRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendC ? pendC.n : 0, worker: WORKER_BUILD });
       }
       // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
-      // The Fit Off task of one project: its name, job number and status, read live from AroFlo. Read only.
-      if (mode === "pt-fitoff") {
-        const want = String(url.searchParams.get("id") || "").trim();
-        const row = want ? await env.DB.prepare("SELECT id FROM aroflo_projects WHERE id = ? OR number = ? LIMIT 1").bind(want, want).first() : null;
-        if (!row) return reply(env, 200, { ok: true, known: false, worker: WORKER_BUILD });
-        const tasks = [];
-        for (let pg = 1; pg <= 3; pg++) {
-          const rt = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(row.id)}&limit=100&page=${pg}`);
-          if (!rt.ok) return reply(env, 200, { ok: false, error: rt.status === 429 ? "AroFlo is limiting how fast it can be asked. Try again in a minute." : `AroFlo answered ${rt.status} for the tasks of that project.`, worker: WORKER_BUILD });
-          const list = arofloList(rt.json) || [];
-          tasks.push(...list);
-          if (list.length < 100) break;
-        }
-        const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, " ").trim();
-        const fits = tasks.filter((t) => /(^|[\s:-])fit off$/.test(norm(t && t.name))).map((t) => ({ name: String(t.name || "").trim(), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()) }));
-        return reply(env, 200, { ok: true, known: true, fits, worker: WORKER_BUILD });
-      }
       if (mode === "pt-detail" || mode === "pt-report") {
         const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
         if (!ptName) return reply(env, 400, { error: "no project type" });
         const ptScope = AROFLO_PT_SCOPE;
         if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || "")));
         const rows = (await env.DB.prepare(`SELECT id, number, name, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
-        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "", read: !!c.at }; });
+        await bpcCertTable(env);
+        const certs = new Map((((await env.DB.prepare("SELECT bpc, MAX(version) AS v FROM bpc_certificates GROUP BY bpc").all()).results) || []).map((r) => [String(r.bpc), r.v]));
+        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(c.bpc || "")) || 0 }; });
         return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
       }
       // Escape Homes report. Every Escape Homes project from the last six months, with the full site address and the BPC Certificate Number.
@@ -11096,10 +11099,89 @@ async function arofloProjectsRefresh(env, force) {
   const typeStats = { withType: Object.values(typeCount).reduce((a, b) => a + b, 0), names: Object.entries(typeCount).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} (${v})`) };
   return { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, typeStats, worker: WORKER_BUILD };
 }
-// Reads the BPC Certificate Number of up to 18 open projects of one project type that have not been read yet.
+// The Fit Off tasks of one project as the BPC screen keeps them. A task counts when its name ends in Fit Off (AroFlo names it "address: Fit Off"). keep is true for the only two statuses the screen lists: Completed, and In Progress with the substatus To Invoice.
+function arofloFitOffs(tasks) {
+  const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, " ").trim();
+  return (tasks || []).filter((t) => /(^|[\s:-])fit off$/.test(norm(t && t.name))).map((t) => {
+    const st = String(t.status || "").toUpperCase(), sub = String(t.substatus && t.substatus.name || "").replace(/^[-\s]+/, "").trim();
+    const toInvoice = st === "IN_PROGRESS" && /^to\s*invoice$/i.test(sub);
+    const text = st === "COMPLETED" ? "Completed" : toInvoice ? "To Invoice" : (sub || st.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()));
+    return { name: String(t.name || "").trim().slice(0, 160), jobNumber: t.jobNumber ?? "", status: text, keep: st === "COMPLETED" || toInvoice };
+  });
+}
+// Reads the BPC Certificate Number of up to 10 open projects of one project type that have not been read yet.
+// ---- BPC certificates. The VBA emails each Compliance Certificate to the DFP Jobs mailbox from noreply_vba360@bpc.vic.gov.au with the subject "Lodgement Completed". The PDF is named like 18654010_v1_-_ComplianceCertificate.pdf. A press of the mailbox button looks for the certificates of the lines still on the BPC list and saves each PDF, under its own file name, in OneDrive under Operations / BPC Certificates. ----
+const BPC_CERT_SENDER = "noreply_vba360@bpc.vic.gov.au";
+const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];
+const BPC_CERT_NAME = /^(\d+)_v(\d+)(?!\d).*compliance\s*certificate.*\.pdf$/i;
+async function bpcCertTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS bpc_certificates (bpc TEXT NOT NULL, version INTEGER NOT NULL, file_name TEXT, item_id TEXT, saved_at TEXT, msg_id TEXT, PRIMARY KEY (bpc, version))").run();
+}
+// The certificate numbers worth searching for: lines with a number whose Fit Off is Completed or To Invoice and that have no certificate saved yet. Lines with no Fit Off loaded are never searched.
+async function bpcCertWanted(env, ptName) {
+  const rows = (await env.DB.prepare(`SELECT custom FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}`).bind(ptName).all()).results || [];
+  const have = new Set(((await env.DB.prepare("SELECT DISTINCT bpc FROM bpc_certificates").all()).results || []).map((r) => String(r.bpc)));
+  const wanted = new Set();
+  for (const r of rows) {
+    let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; }
+    const n = String(c.bpc || "").trim();
+    if (n && Array.isArray(c.fit) && c.fit.some((f) => f && f.keep) && !have.has(n)) wanted.add(n);
+  }
+  return wanted;
+}
+// One stretch of the mailbox, newest first. Every Lodgement Completed email from the VBA carries its attachment names in the same answer, so no email is opened unless its PDF is one that is wanted. A call stops before Microsoft's call limit and hands back where it got to.
+async function bpcCertPull(env, ptName, nextUrl) {
+  await bpcCertTable(env);
+  const wanted = await bpcCertWanted(env, ptName);
+  const out = { ok: true, saved: [], failed: [], scanned: 0, next: "", left: wanted.size, limited: false, error: "" };
+  if (!wanted.size) return out;
+  const addr = mailAddress(env, MAILBOXES.find((b) => b.id === "jobs"));
+  const first = `/messages?$filter=${encodeURIComponent(`from/emailAddress/address eq '${BPC_CERT_SENDER}'`)}&$top=15&$select=id,subject,receivedDateTime&$expand=attachments($select=id,name,size)`;
+  const mine = `${GRAPH}/users/`;
+  let cur = first;
+  const given = String(nextUrl || "");
+  if (given.startsWith("/messages?$filter=")) cur = given;
+  else if (given.startsWith(mine) && decodeURIComponent(given.slice(mine.length)).toLowerCase().startsWith(addr.toLowerCase() + "/")) cur = given;
+  let budget = 40;
+  while (cur && wanted.size && budget > 4) {
+    const r = await mailGraph(env, addr, cur); budget--;
+    if (!r.ok) { out.limited = r.status === 429; out.error = mailWhy(r, false); out.next = cur; out.left = wanted.size; return out; }
+    const found = new Set();
+    let stopped = false;
+    for (const m of (r.json && r.json.value) || []) {
+      if (!/lodgement\s+completed/i.test(String(m.subject || ""))) continue;
+      for (const a of m.attachments || []) {
+        const mt = BPC_CERT_NAME.exec(String(a.name || ""));
+        if (!mt || !wanted.has(mt[1])) continue;
+        const ver = Number(mt[2]);
+        if (await env.DB.prepare("SELECT 1 AS x FROM bpc_certificates WHERE bpc = ? AND version = ?").bind(mt[1], ver).first()) { found.add(mt[1]); continue; }
+        if (budget < 3) { stopped = true; break; }
+        try {
+          const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}/attachments/${encodeURIComponent(a.id)}`); budget--;
+          if (!g.ok || !g.json || !g.json.contentBytes) throw new Error(g.ok ? "the attachment had no content" : mailWhy(g, false));
+          const bin = atob(g.json.contentBytes), bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const item = await uploadToSharePoint(env, BPC_CERT_SEGS, String(a.name), bytes, "application/pdf", true); budget--;
+          await env.DB.prepare("INSERT OR REPLACE INTO bpc_certificates (bpc, version, file_name, item_id, saved_at, msg_id) VALUES (?, ?, ?, ?, ?, ?)").bind(mt[1], ver, String(a.name), String(item && item.id || ""), new Date().toISOString(), String(m.id)).run();
+          out.saved.push({ bpc: mt[1], version: ver, name: String(a.name) });
+          found.add(mt[1]);
+        } catch (e) { out.failed.push({ bpc: mt[1], error: String(e && e.message || e).slice(0, 160) }); }
+      }
+      if (stopped) break;
+    }
+    if (stopped) { out.next = cur; break; }
+    out.scanned += ((r.json && r.json.value) || []).length;
+    for (const n of found) wanted.delete(n);
+    cur = (r.json && r.json["@odata.nextLink"]) || "";
+    out.next = cur;
+  }
+  if (cur && !wanted.size) out.next = "";
+  out.left = wanted.size;
+  return out;
+}
 async function arofloPtDetail(env, ptName, since) {
   const notReadQ = `${AROFLO_PT_SCOPE} AND (custom IS NULL OR COALESCE(json_extract(custom, '$.at'), '') < ?)`;
-    const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${notReadQ} LIMIT 18`).bind(ptName, since).all()).results || [];
+    const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${notReadQ} LIMIT 10`).bind(ptName, since).all()).results || [];
     let done = 0, failed = 0, limited = false, firstErr = "";
     for (let k = 0; k < rows.length && !limited; k += 3) {
       await Promise.all(rows.slice(k, k + 3).map(async (row) => {
@@ -11112,6 +11194,16 @@ async function arofloPtDetail(env, ptName, since) {
             const cf = (it && it.customField) || it || {};
             if (/bpc/i.test(String(cf.name || ""))) { const v = String(cf.value ?? it.value ?? "").trim(); if (v || out.bpc === undefined) out.bpc = v; }
           }
+          const tasks = [];
+          for (let pg = 1; pg <= 2; pg++) {
+            const rt = await arofloGet(env, "/tasks?projectId=" + encodeURIComponent(row.id) + "&limit=100&page=" + pg);
+            if (rt.status === 429) { limited = true; return; }
+            if (!rt.ok) { failed++; if (!firstErr) firstErr = `tasks for ${row.id} answered ${rt.status}`; return; }
+            const lt = arofloList(rt.json) || [];
+            tasks.push(...lt);
+            if (lt.length < 100) break;
+          }
+          out.fit = arofloFitOffs(tasks);
           out.at = new Date().toISOString();
           await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
           done++;
@@ -11130,7 +11222,7 @@ async function bpcPull(env) {
   const name = BPC_PROJECT_TYPE.toLowerCase();
   const since = new Date().toISOString();
   let pending = 1, last = -1, guard = 0, d = null;
-  while (pending > 0 && guard++ < 40) {
+  while (pending > 0 && guard++ < 80) {
     d = await arofloPtDetail(env, name, since);
     if (d.limited) return { ok: false, limited: true, pending: d.pending };
     if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) return { ok: false, error: `AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`, pending: d.pending };

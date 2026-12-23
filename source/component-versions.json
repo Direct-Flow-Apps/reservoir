@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "b5720ede1bb06fa47657cbad48e081b789c1d61d8bdb09793375a361f4bf7f9e",
-  "file": "Operations-2026.12.23-v11.js",
+  "hash": "4c6a1c08e7258e44723b736b3f6e08b743a37fec0762bec63ca56a870cc416d0",
+  "file": "Operations-2026.12.23-v12.js",
   "history": [
+   {
+    "v": "2026.12.23 v12",
+    "at": "2026-12-23T22:50",
+    "line": "BPC list: only lines with no Fit Off loaded, Fit Off Completed or Fit Off To Invoice are shown; BPC list: every line shows the Fit Off task number and name with the task status under the BPC number; BPC list: mailbox button searches the DFP Jobs mailbox for Lodgement Completed certificates and saves each PDF to OneDrive under Operations, BPC Certificates; BPC list: View button opens the newest saved certificate"
+   },
    {
     "v": "2026.12.23 v11",
     "at": "2026-12-23T22:11",

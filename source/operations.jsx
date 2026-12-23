@@ -2,7 +2,7 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from little-black-dress.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useEffect, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
@@ -65,8 +65,8 @@ const BPC_TYPE = "New Build: Escape";
 function BpcPane() {
   const [state, setState] = useState({ phase: "", items: null, error: "", note: "" });
   const [tick, setTick] = useState({ n: 0, pull: false });
-  const [fit, setFit] = useState({});
-  const busy = !!state.phase;
+  const [mail, setMail] = useState({ phase: "", note: "" });
+  const busy = !!state.phase || !!mail.phase;
   useEffect(() => {
     let live = true;
     let step = "";
@@ -82,7 +82,7 @@ function BpcPane() {
           ts = r.typeStats ? `AroFlo returned ${r.scanned} projects, ${r.typeStats.withType} with a project type.${r.typeStats.names.length ? " Types seen: " + r.typeStats.names.join(", ") + "." : ""}` : "";
           const since = encodeURIComponent(new Date().toISOString());
           let pending = 1, last = -1, guard = 0;
-          while (pending > 0 && guard++ < 40 && live) {
+          while (pending > 0 && guard++ < 80 && live) {
             setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
             step = "Reading the certificate numbers";
             const d = await arofloApi.suburbs([], "pt-detail&type=" + q + "&since=" + since);
@@ -103,31 +103,56 @@ function BpcPane() {
     })();
     return () => { live = false; };
   }, [tick]);
-  const showFit = async (x) => {
-    const key = x.id;
-    if (fit[key]) { setFit((f) => { const n = { ...f }; delete n[key]; return n; }); return; }
-    setFit((f) => ({ ...f, [key]: "Reading the Fit Off task" }));
-    let text;
+  // The mailbox button: looks in the DFP Jobs mailbox for the certificates of the lines still on the list, one stretch of the mailbox per call, and saves each PDF in OneDrive. It never runs by itself.
+  const pullMail = async () => {
     try {
-      const r = await arofloApi.suburbs([], "pt-fitoff&id=" + encodeURIComponent(x.id));
-      if (!r || r.ok === false) text = (r && r.error) || "AroFlo did not answer.";
-      else if (!r.fits || !r.fits.length) text = "No fit off loaded";
-      else text = r.fits.map((t) => `${t.name}, ${t.jobNumber}, ${t.status}`).join("; ");
-    } catch (e) { text = String(e && e.message || e).slice(0, 200); }
-    setFit((f) => (f[key] ? { ...f, [key]: text } : f));
+      let next = "", scanned = 0, failedN = 0, left = 0, guard = 0, err = "";
+      do {
+        setMail({ phase: "Searching the DFP Jobs mailbox" + (scanned ? `, ${scanned} emails read` : ""), note: "" });
+        const r = await profileApi("/api/aroflo/bpc-cert-pull", { method: "POST", body: JSON.stringify({ type: BPC_TYPE, next }) });
+        if (!r || r.ok === false) throw new Error((r && r.error) || "The mailbox did not answer.");
+        if (r.error) { err = r.error; if (r.limited) err = "Microsoft is limiting how fast it can be asked. Press the mailbox button again in a few minutes. " + err; break; }
+        scanned += r.scanned || 0; failedN += (r.failed || []).length; left = r.left || 0;
+        next = r.next || "";
+      } while (next && left > 0 && guard++ < 60);
+      const rep = await arofloApi.suburbs([], "pt-report&type=" + encodeURIComponent(BPC_TYPE));
+      setState((s) => ({ ...s, items: rep && rep.items ? rep.items : s.items, error: err ? "Mailbox search failed: " + err.slice(0, 300) : "" }));
+      setMail({ phase: "", note: failedN ? `${failedN} certificate${failedN === 1 ? "" : "s"} found but could not be saved.` : "" });
+    } catch (e) {
+      setMail({ phase: "", note: "" });
+      setState((s) => ({ ...s, error: "Mailbox search failed: " + String(e && e.message || e).slice(0, 300) }));
+    }
+  };
+  const viewCert = async (x) => {
+    try {
+      const res = await polFetch("/api/aroflo/bpc-cert-file?bpc=" + encodeURIComponent(x.bpc));
+      await viewDocument(`Compliance Certificate ${x.bpc}`, await res.blob());
+    } catch (e) {
+      setState((s) => ({ ...s, error: "The certificate could not be opened: " + String(e && e.message || e).slice(0, 200) }));
+    }
   };
   const items = state.items;
+  // Only three kinds of line are listed: no Fit Off task loaded, a Fit Off that is Completed, and a Fit Off that is To Invoice. A line not read since Fit Off reading began stays listed until the next refresh.
+  const shown = items ? items.filter((x) => !Array.isArray(x.fit) || !x.fit.length || x.fit.some((f) => f.keep)) : null;
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
-    jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => { setFit({}); setTick((t) => ({ n: t.n + 1, pull: true })); }, children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+    jsxs("span", { className: "bpc-actions", children: [jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Search the DFP Jobs mailbox for certificates now", disabled: busy, onClick: pullMail, children: jsx(iconLibrary("Mail"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })] })
   ] }) });
   const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": BPC_TYPE, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
     lbdSubhead(iconLibrary("ClipboardCheck"), BPC_TYPE),
     state.phase ? jsx("span", { className: "vh-hint", children: state.phase }) : null,
+    mail.phase ? jsx("span", { className: "vh-hint", children: mail.phase }) : null,
+    mail.note && !mail.phase ? jsx("span", { className: "vh-hint", children: mail.note }) : null,
     state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
     items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
     items && !items.length && !state.phase && state.note ? jsx("span", { className: "vh-hint", children: state.note }) : null,
-    items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || (x.read ? "No number" : "Not read"), { onClick: () => showFit(x), sub: fit[x.id] })) }) : null
+    shown && items.length && !shown.length && !state.phase ? jsx("span", { className: "vh-hint", children: "Nothing to show." }) : null,
+    shown && shown.length ? jsx("div", { className: "lbd-rows", children: shown.map((x) => {
+      const f = Array.isArray(x.fit) ? x.fit.find((t) => t.keep) || x.fit[0] : null;
+      const sub = !Array.isArray(x.fit) ? "Fit Off not read" : f ? `${f.jobNumber}, ${f.name}` : "No fit off loaded";
+      const view = x.cert ? jsxs("button", { type: "button", className: "bpc-view", "aria-label": `View the compliance certificate ${x.bpc}`, onClick: () => viewCert(x), children: [jsx(iconLibrary("Eye"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), "View"] }) : null;
+      return lbdRow(x.project || x.number || "Project", jsxs("span", { className: "bpc-val", children: [view, jsxs("span", { className: "bpc-num", children: [jsx("span", { children: x.bpc || (x.read ? "No number" : "Not read") }), f ? jsx("span", { children: f.status }) : null] })] }), { sub });
+    }) }) : null
   ] }) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }

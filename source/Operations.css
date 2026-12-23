@@ -33,3 +33,11 @@
 .sx.sx:where(.ops) .ops-stack>.st-card .vh-scroll{overflow:visible;flex:none;height:auto}
 .sx.sx:where(.ops) .ta-card .compact-row{min-height:28px;flex:none}
 .sx.sx:where(.ops) .ta-card .vh-scroll{overflow:visible}
+
+/* BPC Certificates: the View button sits left of the BPC number, and the Fit Off task status sits right under the number, both aligned right. */
+.sx .bpc-actions{display:flex;align-items:center;gap:14px}
+.sx .bpc-val{display:flex;align-items:center;gap:14px}
+.sx .bpc-num{display:flex;flex-direction:column;align-items:flex-end}
+.sx .bpc-num>:last-child:not(:first-child){font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
+.sx .bpc-view{white-space:nowrap;padding:4px 0;color:var(--accent);font-size:var(--lbd-text-small);display:flex;align-items:center;gap:3px}
+.sx .bpc-view .sx-icon{width:13px;height:13px}
