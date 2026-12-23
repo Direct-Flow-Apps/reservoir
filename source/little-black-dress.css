@@ -764,7 +764,7 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-upd-text.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd-text.wait{color:var(--lbd-dfp-orange)}
 .sx .lbd-upd-now{margin-left:auto;font-size:var(--lbd-text-base);color:var(--muted)}
-.sx .lbd-upd .xh3 .ibtn{margin-block:-4px;color:var(--lbd-dfp-orange)}
+.sx .lbd-upd .xh3 .ibtn{margin-block:-5px;color:var(--lbd-dfp-orange)}
 .sx .lbd-upd .ibtn.ok{color:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.ok{--rc:var(--lbd-chartreuse)}
 .sx .lbd-upd .xdt.wait{--rc:var(--lbd-dfp-orange);animation:var(--lbd-blink)}
@@ -1030,8 +1030,8 @@ button.lbd-row{cursor:pointer}
    ICON BUTTONS (one style, defined once): the small bordered square that holds one icon and does something (Add, Filter, Add Calendar Entry, Update Now).
    Every icon button in the app carries the class ibtn. Add .on for the filled, switched on look.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx:where(.dt,.cul,.biz,.ops,.sup,.qty) .ibtn,.sx:where(.fin) .ibtn{display:grid;place-items:center;width:var(--lbd-ibtn-size);height:var(--lbd-ibtn-size);padding:0;border-radius:var(--lbd-ibtn-radius);border:1px solid var(--lbd-grey-d14);color:var(--accent);flex:none}
-.sx.sx:where(.dt,.cul,.biz,.ops,.sup,.qty) .ibtn svg,.sx:where(.fin) .ibtn svg{width:var(--lbd-ibtn-glyph);height:var(--lbd-ibtn-glyph)}
+.sx.sx:where(.dt,.cul,.biz,.ops,.sup,.qty) .ibtn,.sx:where(.fin) .ibtn{display:inline-grid;place-items:center;width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;flex:none;cursor:pointer}
+.sx.sx:where(.dt,.cul,.biz,.ops,.sup,.qty) .ibtn svg,.sx:where(.fin) .ibtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:inherit}
 .sx.sx:where(.dt,.cul,.biz,.ops,.sup,.qty) .ibtn.on,.sx:where(.fin) .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 
 .sx.sx .abtn:disabled{opacity:.5;cursor:default}
@@ -1056,7 +1056,7 @@ button.lbd-row{cursor:pointer}
    # SECTION: RIGHT COLUMN PANES (every pane that opens in a dashboard's right hand column: a header card, an optional tiles card and a scrolling body card; written once, used by Operations and Business) #
    ################################################################################################## */
 .sx.sx:where(.ops,.biz,.sup,.qty) .qa-note{padding:var(--lbd-row-pad) 0 0}
-.sx.sx:where(.ops,.biz,.sup,.qty) .xh3 .ibtn{margin-left:auto;margin-block:-4px}
+.sx.sx:where(.ops,.biz,.sup,.qty) .xh3 .ibtn{margin-left:auto;margin-block:-5px}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-form{display:grid;gap:10px;margin-top:var(--lbd-row-pad)}
 .sx.sx:where(.ops,.biz,.sup,.qty) .vh-form .xtiles{justify-content:flex-end;margin-top:-10px} /* the 10px form gap counts toward the 15px above the buttons */
 .sx.sx:where(.ops,.sup,.qty) .lbd-blank-card>.xtiles{justify-content:flex-end;margin-top:0}
@@ -1083,3 +1083,4 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-day-card .card-heading{display:flex;align-items:center}
 .sx.sx .xcal-day-card .card-heading>:is(.ibtn,.xcal-today){margin-left:auto}
 .sx.sx .xcal-day-card .card-heading>.xcal-today+.ibtn{margin-left:8px}
+.sx.sx :is(.card-heading,.xh3) .ibtn{margin-block:-5px} /* the 34px button sits in the header without making it taller than the old 24px one */
