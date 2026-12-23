@@ -914,6 +914,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v6",
+   "at": "2026-12-23T21:00",
+   "line": "BPC Certificates: new Operations function tile screen listing open AroFlo projects of the project type New Build: Escape with their BPC certificate number; Daily Pull: the Worker pulls the AroFlo project list into its database at 7am every day and the screen reads only from the database; Refresh Button: temporary button in the header pulls the latest from AroFlo straight away"
+  },
+  {
    "v": "2026.12.23 v5",
    "at": "2026-12-23T12:18",
    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"

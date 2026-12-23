@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "7cd640f8b3224f6c564988ca30177d5c2013d54fbff8507914cfaa1de60e2eab",
-  "file": "Operations-2026.12.23-v5.js",
+  "hash": "08b4124c54653843c7a42e4dff2f047f38eabb7075a596c632df25aef7fde164",
+  "file": "Operations-2026.12.23-v6.js",
   "history": [
+   {
+    "v": "2026.12.23 v6",
+    "at": "2026-12-23T21:00",
+    "line": "BPC Certificates: new Operations function tile screen listing open AroFlo projects of the project type New Build: Escape with their BPC certificate number; Daily Pull: the Worker pulls the AroFlo project list into its database at 7am every day and the screen reads only from the database; Refresh Button: temporary button in the header pulls the latest from AroFlo straight away"
+   },
    {
     "v": "2026.12.23 v5",
     "at": "2026-12-23T12:18",

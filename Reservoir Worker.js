@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w18";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w19";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7877,52 +7877,11 @@ async function arofloRoutes(request, env, user, url) {
     // The 10 newest projects. Asks AroFlo for the project list, keeps the newest 10 (by a created or added date when the records have one, otherwise by the highest id), and shapes each for the card.
     // Open projects by suburb. AroFlo's project list has no suburb, only a full project record does. So the list is read in pages and kept in D1, then open projects without a suburb yet are read one by one in batches of 40 (a Worker can only make about 50 calls at a time), and the report is built from D1. After the first full run only new projects need reading.
     if (url.pathname === "/api/aroflo/suburbs") {
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_projects (id TEXT PRIMARY KEY, number TEXT, name TEXT, client TEXT, status TEXT, suburb TEXT, address TEXT, state TEXT, extra TEXT, seen TEXT)").run();
-      try { await env.DB.prepare("ALTER TABLE aroflo_projects ADD COLUMN custom TEXT").run(); } catch (e) { /* already there */ }
-      try { await env.DB.prepare("ALTER TABLE aroflo_projects ADD COLUMN created TEXT").run(); } catch (e) { /* already there */ }
-      try { await env.DB.prepare("ALTER TABLE aroflo_projects ADD COLUMN site TEXT").run(); } catch (e) { /* already there */ }
+      await arofloProjectsTable(env);
       const mode = String(url.searchParams.get("mode") || "report");
       const wantedAll = String(url.searchParams.get("s") || "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 12);
       const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
-      if (mode === "refresh") {
-        const pend0 = await env.DB.prepare(pendingQ).first();
-        const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first();
-        const stamp = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'aroflo.projects.refreshed'").first().catch(() => null);
-        const fresh = stamp && stamp.value && Date.now() - Number(stamp.value) < 30 * 60 * 1000;
-        if (fresh && have && have.n > 0 && !url.searchParams.get("force")) return reply(env, 200, { ok: true, cached: true, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD });
-        const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-        // AroFlo limits how fast it can be asked (429). Read gently, one page at a time, and wait and retry once if it says slow down.
-        const getSlow = async (path) => {
-          let r = await arofloGet(env, path);
-          if (r.status === 429) { await pause(2500); r = await arofloGet(env, path); }
-          return r;
-        };
-        const r1 = await getSlow("/projects");
-        const l1 = r1.ok ? arofloList(r1.json) : null;
-        if (!l1) {
-          if (have && have.n > 0) return reply(env, 200, { ok: true, throttled: r1.status === 429, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD });
-          return reply(env, 200, { ok: false, error: r1.status === 429 ? "AroFlo is limiting how fast it can be asked right now. Wait a few minutes and press Refresh." : `AroFlo answered ${r1.status} for the project list.`, worker: WORKER_BUILD });
-        }
-        const last = arofloLastPage(arofloMeta(r1.json), l1.length) || 1;
-        const all = [...l1];
-        let failed = 0, throttled = false, read = 1;
-        for (let pg = last; pg >= 2 && read < 30; pg--) {
-          const rp = await getSlow("/projects?page=" + pg);
-          if (rp.ok) { all.push(...(arofloList(rp.json) || [])); read++; } else { failed++; if (rp.status === 429) { throttled = true; break; } }
-          await pause(150);
-        }
-        const stmts = [];
-        for (const rec of all) {
-          const id = String((rec && (rec.id ?? rec.projectId ?? rec.ID)) ?? "");
-          if (!id) continue;
-          const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
-          stmts.push(env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET number = excluded.number, name = excluded.name, client = excluded.client, status = excluded.status, created = excluded.created, seen = excluded.seen").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null));
-        }
-        for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
-        if (!throttled && !failed) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('aroflo.projects.refreshed', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(Date.now()), user.name || "").run().catch(() => {});
-        const pend = await env.DB.prepare(pendingQ).first();
-        return reply(env, 200, { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, worker: WORKER_BUILD });
-      }
+      if (mode === "refresh") return reply(env, 200, await arofloProjectsRefresh(env, !!url.searchParams.get("force")));
       if (mode === "detail") {
         const rows = (await env.DB.prepare("SELECT id FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL LIMIT 40").all()).results || [];
         let done = 0, failed = 0;
@@ -7973,6 +7932,16 @@ async function arofloRoutes(request, env, user, url) {
         }
         const pendC = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND custom IS NULL AND LOWER(suburb) IN (${marks})`).bind(...wantedAll).first();
         return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendC ? pendC.n : 0, worker: WORKER_BUILD });
+      }
+      // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
+      if (mode === "pt-detail" || mode === "pt-report") {
+        const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
+        if (!ptName) return reply(env, 400, { error: "no project type" });
+        const ptScope = AROFLO_PT_SCOPE;
+        if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName));
+        const rows = (await env.DB.prepare(`SELECT id, number, name, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
+        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "" }; });
+        return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
       }
       // Escape Homes report. Every Escape Homes project from the last six months, with the full site address and the BPC Certificate Number.
       if (mode === "eh-detail" || mode === "eh-report") {
@@ -11004,6 +10973,103 @@ async function passkeyVerify(env, email, body) {
   return { ok: true };
 }
 
+// AroFlo project list kept in the Worker's own table so screens read from the database and AroFlo is only asked when the list is refreshed (the 7am daily pull, or the manual refresh button).
+const AROFLO_PT_SCOPE = "UPPER(status) = 'OPEN' AND LOWER(COALESCE(ptype, '')) = ?";
+async function arofloProjectsTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_projects (id TEXT PRIMARY KEY, number TEXT, name TEXT, client TEXT, status TEXT, suburb TEXT, address TEXT, state TEXT, extra TEXT, seen TEXT)").run();
+  for (const col of ["custom", "created", "site", "ptype"]) { try { await env.DB.prepare(`ALTER TABLE aroflo_projects ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
+}
+async function arofloProjectsRefresh(env, force) {
+  await arofloProjectsTable(env);
+  const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
+  const pend0 = await env.DB.prepare(pendingQ).first();
+  const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first();
+  const stamp = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'aroflo.projects.refreshed'").first().catch(() => null);
+  const fresh = stamp && stamp.value && Date.now() - Number(stamp.value) < 30 * 60 * 1000;
+  if (fresh && have && have.n > 0 && !force) return { ok: true, cached: true, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  // AroFlo limits how fast it can be asked (429). Read gently, one page at a time, and wait and retry once if it says slow down.
+  const getSlow = async (path) => {
+    let r = await arofloGet(env, path);
+    if (r.status === 429) { await pause(2500); r = await arofloGet(env, path); }
+    return r;
+  };
+  const r1 = await getSlow("/projects");
+  const l1 = r1.ok ? arofloList(r1.json) : null;
+  if (!l1) {
+    if (have && have.n > 0) return { ok: true, throttled: r1.status === 429, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD };
+    return { ok: false, error: r1.status === 429 ? "AroFlo is limiting how fast it can be asked right now. Wait a few minutes and press Refresh." : `AroFlo answered ${r1.status} for the project list.`, worker: WORKER_BUILD };
+  }
+  const last = arofloLastPage(arofloMeta(r1.json), l1.length) || 1;
+  const all = [...l1];
+  let failed = 0, throttled = false, read = 1;
+  for (let pg = last; pg >= 2 && read < 30; pg--) {
+    const rp = await getSlow("/projects?page=" + pg);
+    if (rp.ok) { all.push(...(arofloList(rp.json) || [])); read++; } else { failed++; if (rp.status === 429) { throttled = true; break; } }
+    await pause(150);
+  }
+  const stmts = [];
+  for (const rec of all) {
+    const id = String((rec && (rec.id ?? rec.projectId ?? rec.ID)) ?? "");
+    if (!id) continue;
+    const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
+    stmts.push(env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET number = excluded.number, name = excluded.name, client = excluded.client, status = excluded.status, created = excluded.created, ptype = excluded.ptype, seen = excluded.seen").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null));
+  }
+  for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
+  if (!throttled && !failed) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('aroflo.projects.refreshed', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(Date.now()), user.name || "").run().catch(() => {});
+  const pend = await env.DB.prepare(pendingQ).first();
+  return { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, worker: WORKER_BUILD };
+}
+// Reads the BPC Certificate Number of up to 18 open projects of one project type that have not been read yet.
+async function arofloPtDetail(env, ptName) {
+    const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE} AND custom IS NULL LIMIT 18`).bind(ptName).all()).results || [];
+    let done = 0, failed = 0, limited = false, firstErr = "";
+    for (let k = 0; k < rows.length && !limited; k += 3) {
+      await Promise.all(rows.slice(k, k + 3).map(async (row) => {
+        try {
+          const rc = await arofloGet(env, "/projects/" + encodeURIComponent(row.id) + "/customFields");
+          if (rc.status === 429) { limited = true; return; }
+          if (!rc.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${rc.status}`; return; }
+          const out = {};
+          for (const it of arofloList(rc.json) || []) {
+            const cf = (it && it.customField) || it || {};
+            if (/bpc/i.test(String(cf.name || ""))) out.bpc = String(cf.value ?? it.value ?? "").trim();
+          }
+          await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
+          done++;
+        } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
+      }));
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    const pendP = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE} AND custom IS NULL`).bind(ptName).first();
+    return { ok: true, done, failed, limited, firstErr, pending: pendP ? pendP.n : 0, worker: WORKER_BUILD };
+}
+// 7am every day (Melbourne, the first run between 7:00 and 9:00): refresh the AroFlo project list and read the BPC Certificate Number of every open project of the BPC Certificates project type, so the screen only ever reads the database.
+const BPC_PROJECT_TYPE = "New Build: Escape";
+async function bpcPull(env) {
+  const r = await arofloProjectsRefresh(env, true);
+  if (!r || r.ok === false) return { ok: false, error: (r && r.error) || "AroFlo did not answer" };
+  const name = BPC_PROJECT_TYPE.toLowerCase();
+  let pending = 1, last = -1, guard = 0, d = null;
+  while (pending > 0 && guard++ < 40) {
+    d = await arofloPtDetail(env, name);
+    if (d.limited) return { ok: false, limited: true, pending: d.pending };
+    if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) return { ok: false, error: `AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`, pending: d.pending };
+    pending = d.pending; last = d.pending;
+  }
+  return { ok: true };
+}
+async function bpcDaily(env) {
+  const now = tsMelbourne(new Date());
+  if (now.mins < 7 * 60 || now.mins >= 9 * 60) return;
+  await settingsTable(env);
+  const key = "bpc.pulled";
+  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
+  if (done && done.value === now.date) return;
+  const r = await bpcPull(env);
+  if (r.ok) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Worker', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(key, now.date).run();
+  else console.log("bpc daily pull failed", String(r.error || (r.limited ? "AroFlo limited the pull" : "")).slice(0, 200));
+}
 // One off test: Saturday 24 Oct 2026, first half hour tick at or after 3:30pm Melbourne sends Andrey a timesheet reminder push. Sends once only.
 // 7am every day: one notification per person, counting the emails in the DFP Jobs and Accounts inboxes that carry a category with that person's first name on it. Nobody with none gets nothing. Sent once a day, between 7:00 and 9:00 Melbourne time. Devices still follow their own notification hours.
 async function morningCountPush(env) {
@@ -12086,6 +12152,7 @@ export default {
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
     ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
+    ctx.waitUntil(bpcDaily(env).catch((e) => console.log("bpc daily failed", String(e && e.message || e))));
     if (event && event.cron === "*/30 * * * *") ctx.waitUntil(qualitySweep(env, "half hour").catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
     if (event && (event.cron === "*/30 * * * *" || event.cron === "*/15 * * * *")) return;
     ctx.waitUntil(leaveSync(env).catch((e) => console.log("leave sync failed", String(e && e.message || e))));

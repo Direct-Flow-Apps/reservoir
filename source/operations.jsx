@@ -2,7 +2,7 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from little-black-dress.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useEffect, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
@@ -15,7 +15,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 // The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["BPC Certificates", iconLibrary("ClipboardCheck")], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
+const TILES = [["Dashboard", I_Dash, "home"], ["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
@@ -60,10 +60,61 @@ function SuppliersPane() {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, tiles, body] });
 }
 
+// BPC CERTIFICATES: the BPC Certificates function tile. One card under the header with the open AroFlo projects of one project type, each row the project name and its BPC Certificate Number. The Worker pulls the list from AroFlo into its own table at 7am every day and this screen only reads that table. The refresh button in the header asks the Worker to pull again right now (temporary, until the daily pull is trusted).
+const BPC_TYPE = "New Build: Escape";
+function BpcPane() {
+  const [state, setState] = useState({ phase: "", items: null, error: "" });
+  const [tick, setTick] = useState({ n: 0, pull: false });
+  const busy = !!state.phase;
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const q = encodeURIComponent(BPC_TYPE);
+        if (tick.pull) {
+          setState((s) => ({ ...s, phase: "Reading the project list from AroFlo", error: "" }));
+          const r = await arofloApi.suburbs([], "refresh&force=1");
+          if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
+          let pending = 1, last = -1, guard = 0;
+          while (pending > 0 && guard++ < 40 && live) {
+            setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
+            const d = await arofloApi.suburbs([], "pt-detail&type=" + q);
+            if (!d || d.ok === false) throw new Error((d && d.error) || "AroFlo did not answer.");
+            if (d.limited) throw new Error(`AroFlo is limiting how fast it can be asked. ${d.pending} projects still to read. Press refresh again in a few minutes, it carries on where it stopped.`);
+            if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) throw new Error(`AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`);
+            pending = d.pending;
+            last = d.pending;
+          }
+        }
+        const rep = await arofloApi.suburbs([], "pt-report&type=" + q);
+        if (!rep || rep.ok === false) throw new Error((rep && rep.error) || "The list did not load.");
+        if (live) setState({ phase: "", items: rep.items || [], error: "" });
+      } catch (e) {
+        if (live) setState((s) => ({ phase: "", items: s.items, error: String(e && e.message || e).slice(0, 300) }));
+      }
+    })();
+    return () => { live = false; };
+  }, [tick]);
+  const items = state.items;
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
+    heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
+    jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+  ] }) });
+  const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": BPC_TYPE, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+    lbdSubhead(iconLibrary("ClipboardCheck"), BPC_TYPE),
+    state.phase ? jsx("span", { className: "vh-hint", children: state.phase }) : null,
+    state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
+    items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
+    items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || "No number")) }) : null
+  ] }) }) });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
+}
+
 function OperationsDashboard({ nav, bell, onAvatar }) {
   const title = COMPONENT;
   const [supOn, setSupOn] = useState(false);
   const [calOn, setCalOn] = useState(false);
+  const [bpcOn, setBpcOn] = useState(false);
   const [st, setSt] = useState(null);
   useEffect(() => { let live = true; profileApi("/api/operations/aroflo-statuses").then((r) => { if (live) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live) setSt(false); }); return () => { live = false; }; }, []);
 
@@ -90,7 +141,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.ops });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.ops });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !supOn && !calOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setSupOn(false); setCalOn(false); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !supOn && !calOn && !bpcOn : id === "bpc" ? bpcOn && !supOn && !calOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setSupOn(false); setCalOn(false); setBpcOn(false); } else if (id === "bpc") { setSupOn(false); setCalOn(false); setBpcOn(true); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
     jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
     jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setSupOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
@@ -121,7 +172,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }), teamCard] })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }), teamCard] })
     ] }) })] })
   ] });
 }
