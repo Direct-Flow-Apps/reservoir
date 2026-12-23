@@ -9,13 +9,12 @@
 .sx.sx:where(.cul) .xpick span.sel{color:var(--accent)}
 .sx.sx:where(.cul) .xpickbtn{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;min-width:0}
 .sx.sx:where(.cul) .xpickshield{position:fixed;inset:0;z-index:40}
-.sx.sx:where(.cul) .xpickmenu{position:absolute;top:calc(100% + 10px);right:0;z-index:41;min-width:220px;max-height:min(340px,60vh);overflow-y:auto;display:flex;flex-direction:column;padding:6px;border-radius:var(--lbd-rs-row-radius);background:var(--lbd-grey-menu);border:1px solid var(--lbd-white-10);box-shadow:0 12px 32px var(--lbd-black-50)}
+.sx.sx:where(.cul) .xpickmenu{position:absolute;top:calc(100% + 10px);right:0;z-index:41;min-width:220px;display:flex;flex-direction:column;padding:6px;border-radius:var(--lbd-rs-row-radius);background:var(--lbd-grey-menu);border:1px solid var(--lbd-white-10);box-shadow:0 12px 32px var(--lbd-black-50)}
 .sx.sx:where(.cul) .xpickmenu>button{background:none;border:0;text-align:left;font:inherit;font-size:var(--lbd-text-body);color:var(--muted);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .sx.sx:where(.cul) .xpickmenu>button:hover{background:var(--lbd-white-8)}
 .sx.sx:where(.cul) .xpickmenu>button.on{color:var(--accent)}
 .sx.sx:where(.cul) .xpickmenu>button.xpickflip{border-top:1px solid var(--lbd-row-divider);border-radius:0 0 8px 8px;margin-top:6px}
-.sx.sx:where(.cul) .xpickmenu{--accent:var(--lbd-accent-workplace-culture)}
-.sx.sx:where(.cul) .xpickmenu>button.xpickflip:not(.xfinal){color:var(--accent)}
+.sx.sx:where(.cul) .xpickmenu>button.xpickflip:not(.xfinal){--accent:var(--lbd-accent-workplace-culture);color:var(--accent)}
 
 /* Team Profiles: the scrolling body inside the one global card. The card gives the padding, the body adds none sideways. */
 .sx.sx:where(.cul) .xprofbody{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:0}

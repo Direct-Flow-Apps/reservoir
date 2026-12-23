@@ -451,9 +451,19 @@
   ]
  },
  "culture": {
-  "hash": "72081c2f9dddfc2135c7e9299d246dae04cbbf73923929ae5c4c33e1b903a950",
-  "file": "WorkplaceCulture-2026.12.23-v7.js",
+  "hash": "319a9a2a041c0c5fcb0af7c827b0021c77af05bbd4a49ff2eca96e6eccdf1b66",
+  "file": "WorkplaceCulture-2026.12.23-v9.js",
   "history": [
+   {
+    "v": "2026.12.23 v9",
+    "at": "2026-12-23T14:48",
+    "line": "core unchanged, stays Reservoir-2026.12.23-v7"
+   },
+   {
+    "v": "2026.12.23 v8",
+    "at": "2026-12-23T14:47",
+    "line": "core unchanged, stays Reservoir-2026.12.23-v7"
+   },
    {
     "v": "2026.12.23 v7",
     "at": "2026-12-23T14:42",
