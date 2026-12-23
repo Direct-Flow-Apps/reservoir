@@ -12,15 +12,6 @@
 .sx.sx:where(.ops) .sup-logo{display:flex;align-items:center;justify-content:center;height:26px}
 
 /* RECYCLED WATER pane: the six overview tiles in two rows of three with the label wrapping, and the R1 R2 R3 boxes on each property row (filled when the inspection is done, filled with dark text when booked). */
-.sx.sx:where(.ops) .rw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
-.sx.sx:where(.ops) .rw-tiles .vh-tile{aspect-ratio:auto;min-height:84px;padding:8px 4px;gap:2px}
-.sx.sx:where(.ops) .rw-tiles .vh-tile .sx-icon{width:20px;height:20px}
-.sx.sx:where(.ops) .rw-n{font-size:var(--lbd-text-base);color:var(--accent)}
-.sx.sx:where(.ops) .rw-label{white-space:normal;text-align:center;line-height:1.15;overflow:visible}
-.sx.sx:where(.ops) .rw-stages{display:flex;gap:4px;flex:none}
-.sx.sx:where(.ops) .rw-stage{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-small);border:1px solid var(--lbd-grey-l1);flex:none}
-.sx.sx:where(.ops) .rw-stage.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
-.sx.sx:where(.ops) .rw-stage.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 
 /* DASHBOARD: the four AroFlo status tiles in the right column body card. */
 .sx.sx:where(.ops) .st-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}

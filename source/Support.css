@@ -1,0 +1,14 @@
+/* ##################################################################################################
+   # SECTION: SUPPORT (only support.jsx reads this, loaded inside Support-date-vN.js)                  #
+   # Styles for Support functions only. Anything shared by more than one dashboard lives once in       #
+   # little-black-dress.css, never here.                                                                #
+   ################################################################################################## */
+.sx.sx:where(.sup) .rw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sx.sx:where(.sup) .rw-tiles .vh-tile{aspect-ratio:auto;min-height:84px;padding:8px 4px;gap:2px}
+.sx.sx:where(.sup) .rw-tiles .vh-tile .sx-icon{width:20px;height:20px}
+.sx.sx:where(.sup) .rw-n{font-size:var(--lbd-text-base);color:var(--accent)}
+.sx.sx:where(.sup) .rw-label{white-space:normal;text-align:center;line-height:1.15;overflow:visible}
+.sx.sx:where(.sup) .rw-stages{display:flex;gap:4px;flex:none}
+.sx.sx:where(.sup) .rw-stage{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-small);border:1px solid var(--lbd-grey-l1);flex:none}
+.sx.sx:where(.sup) .rw-stage.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
+.sx.sx:where(.sup) .rw-stage.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}

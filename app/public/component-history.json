@@ -784,6 +784,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v3",
+   "at": "2026-12-23T11:05",
+   "line": "Support and Quality components, old Quality screen removed"
+  },
+  {
    "v": "2026.12.23 v2",
    "at": "2026-12-23T10:17",
    "line": "core unchanged, stays Reservoir-2026.12.22-v17"
@@ -862,6 +867,20 @@
    "v": "2026.12.22 v1",
    "at": "2026-12-22T11:42",
    "line": "Operations dashboard for the Little Black Dress menu, DFP Orange accent"
+  }
+ ],
+ "support": [
+  {
+   "v": "2026.12.23 v1",
+   "at": "2026-12-23T11:05",
+   "line": "Support and Quality components, old Quality screen removed"
+  }
+ ],
+ "quality": [
+  {
+   "v": "2026.12.23 v1",
+   "at": "2026-12-23T11:05",
+   "line": "Support and Quality components, old Quality screen removed"
   }
  ]
 }

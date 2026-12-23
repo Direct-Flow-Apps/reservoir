@@ -799,9 +799,14 @@
   ]
  },
  "operations": {
-  "hash": "fe7eed4479696d7b1a6f0d0c625decb4f348920b072f98084efeb4af1507fa74",
-  "file": "Operations-2026.12.23-v2.js",
+  "hash": "d43a8efa3b6965b15cc52a5486e0f1f7718f05300cc92c378cccff0196df191d",
+  "file": "Operations-2026.12.23-v3.js",
   "history": [
+   {
+    "v": "2026.12.23 v3",
+    "at": "2026-12-23T11:05",
+    "line": "Support and Quality components, old Quality screen removed"
+   },
    {
     "v": "2026.12.23 v2",
     "at": "2026-12-23T10:17",
@@ -881,6 +886,28 @@
     "v": "2026.12.22 v1",
     "at": "2026-12-22T11:42",
     "line": "Operations dashboard for the Little Black Dress menu, DFP Orange accent"
+   }
+  ]
+ },
+ "support": {
+  "hash": "5baa5abe44a58d1ac9da0899514e4061edde750fb5b74ec65bf3ff49ac7e1167",
+  "file": "Support-2026.12.23-v1.js",
+  "history": [
+   {
+    "v": "2026.12.23 v1",
+    "at": "2026-12-23T11:05",
+    "line": "Support and Quality components, old Quality screen removed"
+   }
+  ]
+ },
+ "quality": {
+  "hash": "87b122164ea1816a01c3c1983b365eafe32139350795de6057f82d748de06f4f",
+  "file": "Quality-2026.12.23-v1.js",
+  "history": [
+   {
+    "v": "2026.12.23 v1",
+    "at": "2026-12-23T11:05",
+    "line": "Support and Quality components, old Quality screen removed"
    }
   ]
  }
