@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w22";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w23";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11025,7 +11025,7 @@ async function arofloProjectsRefresh(env, force) {
     stmts.push(env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET number = excluded.number, name = excluded.name, client = excluded.client, status = excluded.status, created = excluded.created, ptype = excluded.ptype, seen = excluded.seen").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null));
   }
   for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
-  if (!throttled && !failed) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('aroflo.projects.refreshed', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(Date.now()), user.name || "").run().catch(() => {});
+  if (!throttled && !failed) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('aroflo.projects.refreshed', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(Date.now()), "AroFlo refresh").run().catch(() => {});
   const pend = await env.DB.prepare(pendingQ).first();
   const typeCount = {};
   for (const rec of all) { const tn = rec && rec.projectType && rec.projectType.name ? String(rec.projectType.name) : ""; if (tn) typeCount[tn] = (typeCount[tn] || 0) + 1; }

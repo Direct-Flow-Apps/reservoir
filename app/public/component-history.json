@@ -914,6 +914,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v10",
+   "at": "2026-12-23T21:33",
+   "line": "BPC Certificates: the refresh no longer stops before reading the certificate numbers; BPC Certificates: the check line clears when refresh is pressed or the line is tapped"
+  },
+  {
    "v": "2026.12.23 v9",
    "at": "2026-12-23T21:26",
    "line": "BPC Certificates: a project that was never read says Not read instead of No number; BPC Certificates: tapping a row shows what AroFlo returns for that project and what is saved; BPC Certificates: a failed pull names the step that failed"

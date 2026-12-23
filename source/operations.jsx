@@ -116,7 +116,7 @@ function BpcPane() {
   const items = state.items;
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
-    jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+    jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => { setCheck(""); setTick((t) => ({ n: t.n + 1, pull: true })); }, children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })
   ] }) });
   const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": BPC_TYPE, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
     lbdSubhead(iconLibrary("ClipboardCheck"), BPC_TYPE),
@@ -124,7 +124,7 @@ function BpcPane() {
     state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
     items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
     items && !items.length && !state.phase && state.note ? jsx("span", { className: "vh-hint", children: state.note }) : null,
-    check ? jsx("span", { className: "vh-hint", children: check }) : null,
+    check ? jsx("button", { type: "button", className: "vh-hint", "aria-label": "Clear this check", onClick: () => setCheck(""), children: check }) : null,
     items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || (x.read ? "No number" : "Not read"), { onClick: () => runCheck(x.number || x.id) })) }) : null
   ] }) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });

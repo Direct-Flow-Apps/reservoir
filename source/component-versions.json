@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "9f074a7a48fdef1a6663cbfe2a4e58d2ea1bb755e3ee3dd335b053de9be5d47e",
-  "file": "Operations-2026.12.23-v9.js",
+  "hash": "6f1d7b3f8ebcd6dc631676247de2fe174df9ce272fd13d339b266b9ebcbc2319",
+  "file": "Operations-2026.12.23-v10.js",
   "history": [
+   {
+    "v": "2026.12.23 v10",
+    "at": "2026-12-23T21:33",
+    "line": "BPC Certificates: the refresh no longer stops before reading the certificate numbers; BPC Certificates: the check line clears when refresh is pressed or the line is tapped"
+   },
    {
     "v": "2026.12.23 v9",
     "at": "2026-12-23T21:26",
