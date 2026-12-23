@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w33";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w34";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11114,8 +11114,7 @@ function arofloFitOffs(tasks) {
   });
 }
 // Reads the BPC Certificate Number of up to 10 open or closed projects of one project type that have not been read yet.
-// ---- BPC certificates. The VBA emails each Compliance Certificate to the DFP Jobs mailbox from noreply_vba360@bpc.vic.gov.au with the subject "Lodgement Completed". The PDF is named like 18654010_v1_-_ComplianceCertificate.pdf. A press of the mailbox button looks for the certificates of the lines still on the BPC list and saves each PDF, under its own file name, in OneDrive under Operations / BPC Certificates. ----
-const BPC_CERT_SENDER = "noreply_vba360@bpc.vic.gov.au";
+// ---- BPC certificates. The VBA emails each Compliance Certificate to the DFP Jobs mailbox (the sender address has changed over time, so only the subject counts) with the subject "Lodgement Completed". The PDF is named like 18654010_v1_-_ComplianceCertificate.pdf. A press of the mailbox button looks for the certificates of the lines still on the BPC list and saves each PDF, under its own file name, in OneDrive under Operations / BPC Certificates. ----
 const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];
 // A certificate PDF is any attachment whose file name holds the BPC number on its own, with no other digit touching it. Nothing else in the name matters.
 const bpcCertHas = (name, n) => new RegExp("(^|\\D)" + n + "(\\D|$)").test(String(name || ""));
@@ -11141,7 +11140,7 @@ async function bpcCertPull(env, ptName, nextUrl) {
   const out = { ok: true, saved: [], failed: [], scanned: 0, next: "", left: wanted.size, limited: false, error: "" };
   if (!wanted.size) return out;
   const addr = mailAddress(env, MAILBOXES.find((b) => b.id === "jobs"));
-  const first = `/messages?$filter=${encodeURIComponent(`from/emailAddress/address eq '${BPC_CERT_SENDER}'`)}&$top=15&$select=id,subject,receivedDateTime&$expand=attachments($select=id,name,size)`;
+  const first = `/messages?$filter=${encodeURIComponent(`contains(subject, 'Lodgement Completed')`)}&$top=15&$select=id,subject,receivedDateTime&$expand=attachments($select=id,name,size)`;
   const mine = `${GRAPH}/users/`;
   let cur = first;
   const given = String(nextUrl || "");
