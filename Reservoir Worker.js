@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w24";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w25";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7990,14 +7990,22 @@ async function arofloRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendC ? pendC.n : 0, worker: WORKER_BUILD });
       }
       // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
-      // Read only check of one project: what AroFlo gives for its custom fields right now, and what Reservoir has saved for it. Changes nothing.
-      if (mode === "pt-check") {
+      // The Fit Off task of one project: its name, job number and status, read live from AroFlo. Read only.
+      if (mode === "pt-fitoff") {
         const want = String(url.searchParams.get("id") || "").trim();
-        const row = want ? await env.DB.prepare("SELECT id, number, name, custom FROM aroflo_projects WHERE id = ? OR number = ? LIMIT 1").bind(want, want).first() : null;
-        if (!row) return reply(env, 200, { ok: true, found: false, worker: WORKER_BUILD });
-        const rc = await arofloGet(env, "/projects/" + encodeURIComponent(row.id) + "/customFields");
-        const fields = rc.ok ? (arofloList(rc.json) || []).map((it) => { const cf = (it && it.customField) || it || {}; return { name: String(cf.name || ""), value: String(cf.value ?? (it && it.value) ?? "") }; }) : [];
-        return reply(env, 200, { ok: true, found: true, id: row.id, number: row.number, name: row.name, aroflo: { status: rc.status, ok: rc.ok, fields, text: rc.ok ? "" : String(rc.text || "").slice(0, 200) }, saved: row.custom || "", worker: WORKER_BUILD });
+        const row = want ? await env.DB.prepare("SELECT id FROM aroflo_projects WHERE id = ? OR number = ? LIMIT 1").bind(want, want).first() : null;
+        if (!row) return reply(env, 200, { ok: true, known: false, worker: WORKER_BUILD });
+        const tasks = [];
+        for (let pg = 1; pg <= 3; pg++) {
+          const rt = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(row.id)}&limit=100&page=${pg}`);
+          if (!rt.ok) return reply(env, 200, { ok: false, error: rt.status === 429 ? "AroFlo is limiting how fast it can be asked. Try again in a minute." : `AroFlo answered ${rt.status} for the tasks of that project.`, worker: WORKER_BUILD });
+          const list = arofloList(rt.json) || [];
+          tasks.push(...list);
+          if (list.length < 100) break;
+        }
+        const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, " ").trim();
+        const fits = tasks.filter((t) => norm(t && t.name) === "fit off").map((t) => ({ name: String(t.name || "").trim(), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()) }));
+        return reply(env, 200, { ok: true, known: true, fits, worker: WORKER_BUILD });
       }
       if (mode === "pt-detail" || mode === "pt-report") {
         const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();

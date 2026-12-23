@@ -65,7 +65,7 @@ const BPC_TYPE = "New Build: Escape";
 function BpcPane() {
   const [state, setState] = useState({ phase: "", items: null, error: "", note: "" });
   const [tick, setTick] = useState({ n: 0, pull: false });
-  const [check, setCheck] = useState("");
+  const [fit, setFit] = useState({});
   const busy = !!state.phase;
   useEffect(() => {
     let live = true;
@@ -103,20 +103,23 @@ function BpcPane() {
     })();
     return () => { live = false; };
   }, [tick]);
-  const runCheck = async (id) => {
-    setCheck("Checking AroFlo for this project");
+  const showFit = async (x) => {
+    const key = x.id;
+    if (fit[key]) { setFit((f) => { const n = { ...f }; delete n[key]; return n; }); return; }
+    setFit((f) => ({ ...f, [key]: "Reading the Fit Off task" }));
+    let text;
     try {
-      const r = await arofloApi.suburbs([], "pt-check&id=" + encodeURIComponent(id));
-      if (!r || !r.found) { setCheck("That project is not in the saved list."); return; }
-      const a = r.aroflo || {};
-      const f = (a.fields || []).map((z) => `${z.name}: ${z.value || "(blank)"}`).join("; ");
-      setCheck(`${r.name}. AroFlo answered ${a.status}. ${a.ok ? (f || "It returned no custom fields.") : a.text} Saved here: ${r.saved || "nothing"}`);
-    } catch (e) { setCheck("The check failed: " + String(e && e.message || e).slice(0, 200)); }
+      const r = await arofloApi.suburbs([], "pt-fitoff&id=" + encodeURIComponent(x.id));
+      if (!r || r.ok === false) text = (r && r.error) || "AroFlo did not answer.";
+      else if (!r.fits || !r.fits.length) text = "No fit off loaded";
+      else text = r.fits.map((t) => `${t.name}, ${t.jobNumber}, ${t.status}`).join("; ");
+    } catch (e) { text = String(e && e.message || e).slice(0, 200); }
+    setFit((f) => (f[key] ? { ...f, [key]: text } : f));
   };
   const items = state.items;
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
-    jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => { setCheck(""); setTick((t) => ({ n: t.n + 1, pull: true })); }, children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+    jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => { setFit({}); setTick((t) => ({ n: t.n + 1, pull: true })); }, children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })
   ] }) });
   const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": BPC_TYPE, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
     lbdSubhead(iconLibrary("ClipboardCheck"), BPC_TYPE),
@@ -124,8 +127,7 @@ function BpcPane() {
     state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
     items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
     items && !items.length && !state.phase && state.note ? jsx("span", { className: "vh-hint", children: state.note }) : null,
-    check ? jsx("button", { type: "button", className: "vh-hint", "aria-label": "Clear this check", onClick: () => setCheck(""), children: check }) : null,
-    items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || (x.read ? "No number" : "Not read"), { onClick: () => runCheck(x.number || x.id) })) }) : null
+    items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || (x.read ? "No number" : "Not read"), { onClick: () => showFit(x), sub: fit[x.id] })) }) : null
   ] }) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }

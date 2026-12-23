@@ -914,6 +914,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v11",
+   "at": "2026-12-23T22:11",
+   "line": "BPC Certificates: tapping a row shows its Fit Off task name, job number and status, or No fit off loaded; BPC Certificates: the diagnostic text on tapping a row is removed"
+  },
+  {
    "v": "2026.12.23 v10",
    "at": "2026-12-23T21:33",
    "line": "BPC Certificates: the refresh no longer stops before reading the certificate numbers; BPC Certificates: the check line clears when refresh is pressed or the line is tapped"

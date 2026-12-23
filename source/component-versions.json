@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "6f1d7b3f8ebcd6dc631676247de2fe174df9ce272fd13d339b266b9ebcbc2319",
-  "file": "Operations-2026.12.23-v10.js",
+  "hash": "b5720ede1bb06fa47657cbad48e081b789c1d61d8bdb09793375a361f4bf7f9e",
+  "file": "Operations-2026.12.23-v11.js",
   "history": [
+   {
+    "v": "2026.12.23 v11",
+    "at": "2026-12-23T22:11",
+    "line": "BPC Certificates: tapping a row shows its Fit Off task name, job number and status, or No fit off loaded; BPC Certificates: the diagnostic text on tapping a row is removed"
+   },
    {
     "v": "2026.12.23 v10",
     "at": "2026-12-23T21:33",
