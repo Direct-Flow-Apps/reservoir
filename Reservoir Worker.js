@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w21";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w22";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7934,13 +7934,22 @@ async function arofloRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendC ? pendC.n : 0, worker: WORKER_BUILD });
       }
       // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
+      // Read only check of one project: what AroFlo gives for its custom fields right now, and what Reservoir has saved for it. Changes nothing.
+      if (mode === "pt-check") {
+        const want = String(url.searchParams.get("id") || "").trim();
+        const row = want ? await env.DB.prepare("SELECT id, number, name, custom FROM aroflo_projects WHERE id = ? OR number = ? LIMIT 1").bind(want, want).first() : null;
+        if (!row) return reply(env, 200, { ok: true, found: false, worker: WORKER_BUILD });
+        const rc = await arofloGet(env, "/projects/" + encodeURIComponent(row.id) + "/customFields");
+        const fields = rc.ok ? (arofloList(rc.json) || []).map((it) => { const cf = (it && it.customField) || it || {}; return { name: String(cf.name || ""), value: String(cf.value ?? (it && it.value) ?? "") }; }) : [];
+        return reply(env, 200, { ok: true, found: true, id: row.id, number: row.number, name: row.name, aroflo: { status: rc.status, ok: rc.ok, fields, text: rc.ok ? "" : String(rc.text || "").slice(0, 200) }, saved: row.custom || "", worker: WORKER_BUILD });
+      }
       if (mode === "pt-detail" || mode === "pt-report") {
         const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
         if (!ptName) return reply(env, 400, { error: "no project type" });
         const ptScope = AROFLO_PT_SCOPE;
         if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || "")));
         const rows = (await env.DB.prepare(`SELECT id, number, name, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
-        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "" }; });
+        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, bpc: c.bpc || "", read: !!c.at }; });
         return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
       }
       // Escape Homes report. Every Escape Homes project from the last six months, with the full site address and the BPC Certificate Number.

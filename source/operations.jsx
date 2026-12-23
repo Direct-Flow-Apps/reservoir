@@ -65,15 +65,18 @@ const BPC_TYPE = "New Build: Escape";
 function BpcPane() {
   const [state, setState] = useState({ phase: "", items: null, error: "", note: "" });
   const [tick, setTick] = useState({ n: 0, pull: false });
+  const [check, setCheck] = useState("");
   const busy = !!state.phase;
   useEffect(() => {
     let live = true;
+    let step = "";
     (async () => {
       try {
         const q = encodeURIComponent(BPC_TYPE);
         let ts = "";
         if (tick.pull) {
           setState((s) => ({ ...s, phase: "Reading the project list from AroFlo", error: "" }));
+          step = "Reading the project list";
           const r = await arofloApi.suburbs([], "refresh&force=1");
           if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
           ts = r.typeStats ? `AroFlo returned ${r.scanned} projects, ${r.typeStats.withType} with a project type.${r.typeStats.names.length ? " Types seen: " + r.typeStats.names.join(", ") + "." : ""}` : "";
@@ -81,6 +84,7 @@ function BpcPane() {
           let pending = 1, last = -1, guard = 0;
           while (pending > 0 && guard++ < 40 && live) {
             setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
+            step = "Reading the certificate numbers";
             const d = await arofloApi.suburbs([], "pt-detail&type=" + q + "&since=" + since);
             if (!d || d.ok === false) throw new Error((d && d.error) || "AroFlo did not answer.");
             if (d.limited) throw new Error(`AroFlo is limiting how fast it can be asked. ${d.pending} projects still to read. Press refresh again in a few minutes, it carries on where it stopped.`);
@@ -89,15 +93,26 @@ function BpcPane() {
             last = d.pending;
           }
         }
+        step = "Loading the saved list";
         const rep = await arofloApi.suburbs([], "pt-report&type=" + q);
         if (!rep || rep.ok === false) throw new Error((rep && rep.error) || "The list did not load.");
         if (live) setState({ phase: "", items: rep.items || [], error: "", note: ts });
       } catch (e) {
-        if (live) setState((s) => ({ phase: "", items: s.items, error: String(e && e.message || e).slice(0, 300), note: "" }));
+        if (live) setState((s) => ({ phase: "", items: s.items, error: (step ? step + " failed: " : "") + String(e && e.message || e).slice(0, 300), note: "" }));
       }
     })();
     return () => { live = false; };
   }, [tick]);
+  const runCheck = async (id) => {
+    setCheck("Checking AroFlo for this project");
+    try {
+      const r = await arofloApi.suburbs([], "pt-check&id=" + encodeURIComponent(id));
+      if (!r || !r.found) { setCheck("That project is not in the saved list."); return; }
+      const a = r.aroflo || {};
+      const f = (a.fields || []).map((z) => `${z.name}: ${z.value || "(blank)"}`).join("; ");
+      setCheck(`${r.name}. AroFlo answered ${a.status}. ${a.ok ? (f || "It returned no custom fields.") : a.text} Saved here: ${r.saved || "nothing"}`);
+    } catch (e) { setCheck("The check failed: " + String(e && e.message || e).slice(0, 200)); }
+  };
   const items = state.items;
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
@@ -109,7 +124,8 @@ function BpcPane() {
     state.error ? jsx("span", { className: "vh-hint", children: state.error }) : null,
     items && !items.length && !state.phase ? jsx("span", { className: "vh-hint", children: "No open projects of this type." }) : null,
     items && !items.length && !state.phase && state.note ? jsx("span", { className: "vh-hint", children: state.note }) : null,
-    items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || "No number")) }) : null
+    check ? jsx("span", { className: "vh-hint", children: check }) : null,
+    items && items.length ? jsx("div", { className: "lbd-rows", children: items.map((x) => lbdRow(x.project || x.number || "Project", x.bpc || (x.read ? "No number" : "Not read"), { onClick: () => runCheck(x.number || x.id) })) }) : null
   ] }) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }

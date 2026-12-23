@@ -914,6 +914,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.23 v9",
+   "at": "2026-12-23T21:26",
+   "line": "BPC Certificates: a project that was never read says Not read instead of No number; BPC Certificates: tapping a row shows what AroFlo returns for that project and what is saved; BPC Certificates: a failed pull names the step that failed"
+  },
+  {
    "v": "2026.12.23 v8",
    "at": "2026-12-23T21:17",
    "line": "Full Pull: the refresh button reads every certificate number again each time instead of keeping the first read; Certificate Number: a blank BPC field no longer replaces a filled one"

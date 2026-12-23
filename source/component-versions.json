@@ -929,9 +929,14 @@
   ]
  },
  "operations": {
-  "hash": "9add7e6b8df7d7f38f317ba5e9bc8852affd3406a52f88168b5d25cf8fcd18cf",
-  "file": "Operations-2026.12.23-v8.js",
+  "hash": "9f074a7a48fdef1a6663cbfe2a4e58d2ea1bb755e3ee3dd335b053de9be5d47e",
+  "file": "Operations-2026.12.23-v9.js",
   "history": [
+   {
+    "v": "2026.12.23 v9",
+    "at": "2026-12-23T21:26",
+    "line": "BPC Certificates: a project that was never read says Not read instead of No number; BPC Certificates: tapping a row shows what AroFlo returns for that project and what is saved; BPC Certificates: a failed pull names the step that failed"
+   },
    {
     "v": "2026.12.23 v8",
     "at": "2026-12-23T21:17",
