@@ -451,9 +451,14 @@
   ]
  },
  "culture": {
-  "hash": "319a9a2a041c0c5fcb0af7c827b0021c77af05bbd4a49ff2eca96e6eccdf1b66",
-  "file": "WorkplaceCulture-2026.12.23-v9.js",
+  "hash": "58a1ffccc73a2b2f24f5fea57ea649240fc7920d992815b33aa35f9d48f53985",
+  "file": "WorkplaceCulture-2026.12.23-v10.js",
   "history": [
+   {
+    "v": "2026.12.23 v10",
+    "at": "2026-12-23T15:52",
+    "line": "The Hub rows back to chevrons, no markers, subheading icons aligned; Workplace Culture Hub Documents tile"
+   },
    {
     "v": "2026.12.23 v9",
     "at": "2026-12-23T14:48",

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v8
+// sinajee-Core-2026.12.23-v9
+// log sinajee-Core-2026.12.23-v9: The Hub rows back to chevrons, no markers, subheading icons aligned; Workplace Culture Hub Documents tile
 // log sinajee-Core-2026.12.23-v8: The Hub: document type colours on subheadings and circle markers, View button replaces the chevron
 // log sinajee-Core-2026.12.23-v7: PPE bag logo changes each working day, Policies add button in the header, Policy Library columns, no red on declined leave notes
 // log sinajee-Core-2026.12.23-v7: The Hub subheadings and circle markers take the document colour (policies DFP Orange, guides Bluebird, SOPs Critical Red), the chevron is replaced by a View button on the right
@@ -9249,12 +9250,9 @@ export function LbdHub() {
         err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
         ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
           const list = rows.filter((d) => d.kind === k);
-          return [jsxs("div", { className: `vh-sec hubk hubk-${k}`, children: [lbdSubhead(iconLibrary("checklist"), label), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("div", { className: "lbd-row", children: [
-            jsxs("button", { type: "button", className: "lbd-row-hit", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
-              jsx("span", { className: "hub-dot", "aria-hidden": "true" }),
-              jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) })
-            ] }),
-            jsx("button", { type: "button", className: "ibtn", "aria-label": `View ${d.title}`, onClick: () => open(d), children: jsx(iconLibrary("Eye"), { strokeWidth: 1.4 }) })
+          return [jsxs("div", { className: `vh-sec hubk hubk-${k}`, children: [lbdSubhead(iconLibrary("checklist"), label), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
+            jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
+            jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
           ] }, d.id)) })] }, k)];
         }))
       ] })
