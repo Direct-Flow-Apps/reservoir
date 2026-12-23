@@ -1116,3 +1116,17 @@ button.lbd-row{cursor:pointer}
 .sx.sx .lbd-drop small{font-size:var(--lbd-text-tiny);color:var(--muted)}
 .sx.sx .lbd-drop>svg{width:18px;height:18px;flex:none;color:var(--accent)}
 .sx.sx .lbd-drop-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
+
+/* Header selector (Team Profiles team member, BPC Certificates project type): a text button with an arrow that opens a small menu under the header. Used by more than one dashboard. */
+.sx.sx .xpick{position:relative;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--lbd-text-large);cursor:pointer;min-width:0}
+.sx.sx .xpick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.sx.sx .xpick .sx-icon{width:14px;height:14px;flex:none;transform:rotate(90deg)}
+.sx.sx .xpick span.sel{color:var(--accent)}
+.sx.sx .xpickbtn{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.sx.sx .xpickshield{position:fixed;inset:0;z-index:40}
+.sx.sx .xpickmenu{position:absolute;top:calc(100% + 10px);right:0;z-index:41;min-width:220px;display:flex;flex-direction:column;padding:6px;border-radius:var(--lbd-rs-row-radius);background:var(--lbd-grey-menu);border:1px solid var(--lbd-white-10);box-shadow:0 12px 32px var(--lbd-black-50)}
+.sx.sx .xpickmenu>button{background:none;border:0;text-align:left;font:inherit;font-size:var(--lbd-text-body);color:var(--muted);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.sx.sx .xpickmenu>button:hover{background:var(--lbd-white-8)}
+.sx.sx .xpickmenu>button.on{color:var(--accent)}
+.sx.sx .xpickmenu>button.xpickflip{border-top:1px solid var(--lbd-row-divider);border-radius:0 0 8px 8px;margin-top:6px}
+.sx.sx .xpickmenu>button.xpickflip:not(.xfinal){--accent:var(--lbd-accent-workplace-culture);color:var(--accent)}

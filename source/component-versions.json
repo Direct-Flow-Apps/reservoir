@@ -471,9 +471,14 @@
   ]
  },
  "culture": {
-  "hash": "0d70009f2d47b867d8b048c47fcb0d11722dba1ab4a3d0940e0c62fc761e7899",
-  "file": "WorkplaceCulture-2026.12.23-v14.js",
+  "hash": "48aaf94d72d7a23bdcc142b417c62ec70ecf151db0fe84b36575d27c04a3198b",
+  "file": "WorkplaceCulture-2026.12.23-v15.js",
   "history": [
+   {
+    "v": "2026.12.23 v15",
+    "at": "2026-12-23T23:44",
+    "line": "BPC Certificates project type: A selector in the header chooses New Build: Escape or New Build: Vest; BPC Certificates refresh and mail search: Only pull the project type chosen in the selector; Header selector style: The Team Profiles selector style now lives once in the global style sheet"
+   },
    {
     "v": "2026.12.23 v14",
     "at": "2026-12-23T20:31",
@@ -929,9 +934,14 @@
   ]
  },
  "operations": {
-  "hash": "4c6a1c08e7258e44723b736b3f6e08b743a37fec0762bec63ca56a870cc416d0",
-  "file": "Operations-2026.12.23-v12.js",
+  "hash": "05a238b51bbea9f0484a5936115f65a35815a4a05bd7f1e2147fda0f21e206a2",
+  "file": "Operations-2026.12.23-v13.js",
   "history": [
+   {
+    "v": "2026.12.23 v13",
+    "at": "2026-12-23T23:44",
+    "line": "BPC Certificates project type: A selector in the header chooses New Build: Escape or New Build: Vest; BPC Certificates refresh and mail search: Only pull the project type chosen in the selector; Header selector style: The Team Profiles selector style now lives once in the global style sheet"
+   },
    {
     "v": "2026.12.23 v12",
     "at": "2026-12-23T22:50",

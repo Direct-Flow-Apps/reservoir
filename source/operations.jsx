@@ -61,8 +61,10 @@ function SuppliersPane() {
 }
 
 // BPC CERTIFICATES: the BPC Certificates function tile. One card under the header with the open AroFlo projects of one project type, each row the project name and its BPC Certificate Number. The Worker pulls the list from AroFlo into its own table at 7am every day and this screen only reads that table. The refresh button in the header asks the Worker to pull again right now (temporary, until the daily pull is trusted).
-const BPC_TYPE = "New Build: Escape";
+const BPC_TYPES = ["New Build: Escape", "New Build: Vest"];
 function BpcPane() {
+  const [type, setType] = useState(BPC_TYPES[0]);
+  const [pickOpen, setPickOpen] = useState(false);
   const [state, setState] = useState({ phase: "", items: null, error: "", note: "" });
   const [tick, setTick] = useState({ n: 0, pull: false });
   const [mail, setMail] = useState({ phase: "", note: "" });
@@ -72,7 +74,7 @@ function BpcPane() {
     let step = "";
     (async () => {
       try {
-        const q = encodeURIComponent(BPC_TYPE);
+        const q = encodeURIComponent(type);
         let ts = "";
         if (tick.pull) {
           setState((s) => ({ ...s, phase: "Reading the project list from AroFlo", error: "" }));
@@ -109,13 +111,13 @@ function BpcPane() {
       let next = "", scanned = 0, failedN = 0, left = 0, guard = 0, err = "";
       do {
         setMail({ phase: "Searching the DFP Jobs mailbox" + (scanned ? `, ${scanned} emails read` : ""), note: "" });
-        const r = await profileApi("/api/aroflo/bpc-cert-pull", { method: "POST", body: JSON.stringify({ type: BPC_TYPE, next }) });
+        const r = await profileApi("/api/aroflo/bpc-cert-pull", { method: "POST", body: JSON.stringify({ type, next }) });
         if (!r || r.ok === false) throw new Error((r && r.error) || "The mailbox did not answer.");
         if (r.error) { err = r.error; if (r.limited) err = "Microsoft is limiting how fast it can be asked. Press the mailbox button again in a few minutes. " + err; break; }
         scanned += r.scanned || 0; failedN += (r.failed || []).length; left = r.left || 0;
         next = r.next || "";
       } while (next && left > 0 && guard++ < 60);
-      const rep = await arofloApi.suburbs([], "pt-report&type=" + encodeURIComponent(BPC_TYPE));
+      const rep = await arofloApi.suburbs([], "pt-report&type=" + encodeURIComponent(type));
       setState((s) => ({ ...s, items: rep && rep.items ? rep.items : s.items, error: err ? "Mailbox search failed: " + err.slice(0, 300) : "" }));
       setMail({ phase: "", note: failedN ? `${failedN} certificate${failedN === 1 ? "" : "s"} found but could not be saved.` : "" });
     } catch (e) {
@@ -134,12 +136,18 @@ function BpcPane() {
   const items = state.items;
   // Only three kinds of line are listed: no Fit Off task loaded, a Fit Off that is Completed, and a Fit Off that is To Invoice. A line not read since Fit Off reading began stays listed until the next refresh.
   const shown = items ? items.filter((x) => !Array.isArray(x.fit) || !x.fit.length || x.fit.some((f) => f.keep)) : null;
+  const choose = (t) => { setPickOpen(false); if (t === type) return; setType(t); setState({ phase: "", items: null, error: "", note: "" }); setMail({ phase: "", note: "" }); setTick((k) => ({ n: k.n + 1, pull: false })); };
+  const picker = jsxs("div", { className: "xpick", children: [
+    jsxs("button", { type: "button", className: "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select project type", disabled: busy, onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: "sel", children: type }), sxIcon("arrow")] }),
+    pickOpen ? jsx("div", { className: "xpickshield", onClick: () => setPickOpen(false) }) : null,
+    pickOpen ? jsx("div", { className: "xpickmenu", role: "listbox", children: BPC_TYPES.map((t) => jsx("button", { type: "button", role: "option", "aria-selected": t === type, className: t === type ? "on" : void 0, onClick: () => choose(t), children: t }, t)) }) : null
+  ] });
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
-    jsxs("span", { className: "bpc-actions", children: [jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Search the DFP Jobs mailbox for certificates now", disabled: busy, onClick: pullMail, children: jsx(iconLibrary("Mail"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })] })
+    jsxs("span", { className: "bpc-actions", children: [picker, jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Search the DFP Jobs mailbox for certificates now", disabled: busy, onClick: pullMail, children: jsx(iconLibrary("Mail"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Pull the latest from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })] })
   ] }) });
-  const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": BPC_TYPE, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
-    lbdSubhead(iconLibrary("ClipboardCheck"), BPC_TYPE),
+  const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": type, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+    lbdSubhead(iconLibrary("ClipboardCheck"), type),
     state.phase ? jsx("span", { className: "vh-hint", children: state.phase }) : null,
     mail.phase ? jsx("span", { className: "vh-hint", children: mail.phase }) : null,
     mail.note && !mail.phase ? jsx("span", { className: "vh-hint", children: mail.note }) : null,

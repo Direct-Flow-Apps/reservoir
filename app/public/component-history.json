@@ -468,6 +468,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v15",
+   "at": "2026-12-23T23:44",
+   "line": "BPC Certificates project type: A selector in the header chooses New Build: Escape or New Build: Vest; BPC Certificates refresh and mail search: Only pull the project type chosen in the selector; Header selector style: The Team Profiles selector style now lives once in the global style sheet"
+  },
+  {
    "v": "2026.12.23 v14",
    "at": "2026-12-23T20:31",
    "line": "Drop and Drag: one global dotted drop box style now used by every drop zone in the new look screens; Add and Edit Policy: policy file uses the global drop box and the View button sits first in the action buttons"
@@ -913,6 +918,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.23 v13",
+   "at": "2026-12-23T23:44",
+   "line": "BPC Certificates project type: A selector in the header chooses New Build: Escape or New Build: Vest; BPC Certificates refresh and mail search: Only pull the project type chosen in the selector; Header selector style: The Team Profiles selector style now lives once in the global style sheet"
+  },
   {
    "v": "2026.12.23 v12",
    "at": "2026-12-23T22:50",
