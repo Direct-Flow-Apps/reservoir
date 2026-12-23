@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w10";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w11";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2212,24 +2212,13 @@ async function policyAckTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS policy_ack_log (id INTEGER PRIMARY KEY AUTOINCREMENT, person_key TEXT NOT NULL, name TEXT, email TEXT, policy_id TEXT NOT NULL, policy_title TEXT, version INTEGER, opened_at TEXT, read_at TEXT, acked_at TEXT NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS policy_ack_person ON policy_ack_log (person_key, policy_id)").run();
 }
-let policyExpMoved = false;
 async function policyTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS policies (id TEXT PRIMARY KEY, title TEXT NOT NULL, item_id TEXT, file_name TEXT, needs_ack INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')), version INTEGER NOT NULL DEFAULT 1, folder TEXT)").run();
   if (!policyAckMade) { try { await env.DB.prepare("UPDATE policies SET needs_ack = 1 WHERE needs_ack <> 1").run(); policyAckMade = true; } catch (e) { /* tried again next time */ } }
   for (const col of ["version INTEGER NOT NULL DEFAULT 1", "folder TEXT", "docx_item_id TEXT", "docx_name TEXT", "body TEXT", "effective TEXT", "updated_on TEXT", "updated_src TEXT", "kind TEXT NOT NULL DEFAULT 'policy'"]) { try { await env.DB.prepare(`ALTER TABLE policies ADD COLUMN ${col}`).run(); } catch (e) { /* column already there */ } }
-  // Expectations moved from the Handbook into Policies, so its row becomes a policy. The rest of the old Handbook are Guides in The Hub. Safe to repeat.
-  if (!policyExpMoved) {
-    try {
-      await settingsTable(env);
-      const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'migr.expectations.policy'").first();
-      if (!done) {
-        await env.DB.prepare("UPDATE policies SET kind = 'policy' WHERE kind IN ('handbook', 'guide') AND lower(trim(title)) LIKE 'expectation%'").run();
-        await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('migr.expectations.policy', 'done', 'system', datetime('now')) ON CONFLICT(key) DO NOTHING").run();
-      }
-      await env.DB.prepare("UPDATE policies SET kind = 'guide' WHERE kind = 'handbook'").run();
-      policyExpMoved = true;
-    } catch (e) { /* tried again next time */ }
-  }
+  // Expectations moved from the Handbook into Policies, so its row is a policy. Any other old Handbook row is a Guide in The Hub. Matched anywhere in the title, folder or file name, so a hidden character at the front cannot hide it. Runs on every load, so it cannot be missed.
+  await env.DB.prepare("UPDATE policies SET kind = 'policy' WHERE COALESCE(kind, 'policy') <> 'policy' AND (lower(COALESCE(title, '')) LIKE '%expectation%' OR lower(COALESCE(folder, '')) LIKE '%expectation%' OR lower(COALESCE(file_name, '')) LIKE '%expectation%')").run();
+  await env.DB.prepare("UPDATE policies SET kind = 'guide' WHERE kind = 'handbook'").run();
 }
 // Plain text out of a .docx (a zip holding word/document.xml), for searching. No library: the zip index is read by hand and the one file inflated.
 async function docxText(bytes) {
