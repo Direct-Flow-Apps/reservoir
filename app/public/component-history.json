@@ -448,6 +448,16 @@
  ],
  "culture": [
   {
+   "v": "2026.12.23 v4",
+   "at": "2026-12-23T13:40",
+   "line": "PPE bag logo changes each working day, Policies add button in the header, Policy Library columns, no red on declined leave notes"
+  },
+  {
+   "v": "2026.12.23 v3",
+   "at": "2026-12-23T13:32",
+   "line": "core unchanged, stays Reservoir-2026.12.23-v6"
+  },
+  {
    "v": "2026.12.23 v2",
    "at": "2026-12-23T12:18",
    "line": "The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap"

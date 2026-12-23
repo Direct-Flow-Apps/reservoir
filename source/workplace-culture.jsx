@@ -156,10 +156,10 @@ function PolicyLibrary({ all, setAll, loadErr }) {
   const tool = (I, label, fn, key) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: busy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, key || label);
   const sub = (I, t, extra) => jsxs("h3", { className: "xh3", children: [jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), t, extra || null] });
   const isList = view === "list";
-  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("Company Policies"), children: jsx("div", { className: "card-heading", children: heading(isList ? ("Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? I_FileText : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": ("Company Policies"), children: jsxs("div", { className: "card-heading", children: [heading(isList ? ("Company Policies") : editId ? `Edit ${noun}` : `Add ${noun}`, jsx(isList ? I_FileText : editId ? I_SquarePen : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), isList ? tool(I_Plus, `Add ${noun}`, () => openEdit(null)) : null] }) });
   const note = msg ? jsx("p", { className: "xover", children: msg }) : null;
   const fileName = file ? file.name : current && current.hasFile !== false ? current.fileName || "Uploaded" : "Not chosen";
-  const listItems = [sub(I_FileText, "Policy Library", jsx("span", { className: "xph", children: tool(I_Plus, `Add ${noun}`, () => openEdit(null)) })),
+  const listItems = [sub(I_FileText, "Policy Library"),
     ...(all === null ? [] : list.length === 0 ? [jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "No policies yet" }) }) }, "none")] : [jsxs("div", { className: "lbd-row-heads", children: [
       jsx("div", { className: "lbd-row-col wide", children: noun }),
       jsx("div", { className: "lbd-row-col narrow", children: "Version" }),
@@ -337,7 +337,7 @@ function SxLeave({ items, loaded, decide, canEdit }) {
   const dayTile = (iso) => { const d = parseISO(iso); return jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
   const pastRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
     dayTile(r.from || r.date),
-    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${nameOf(r)}, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}` })] }),
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}` })] }),
     jsx("span", { className: "lbd-row-note", children: r.status === "approved" ? "Processed" : r.status === "declined" ? "Declined" : "Cancelled" })
   ] }) }, r.id);
   const monRow = (g) => {

@@ -451,9 +451,19 @@
   ]
  },
  "culture": {
-  "hash": "a2bc2de2eb053bfe27af2206cbcc5ec2450d2e5c2199ad841b824ef761a6e982",
-  "file": "WorkplaceCulture-2026.12.23-v2.js",
+  "hash": "dbc144aa68d253c53994cfd0675189f16e547f4643693a22729e6344877ad706",
+  "file": "WorkplaceCulture-2026.12.23-v4.js",
   "history": [
+   {
+    "v": "2026.12.23 v4",
+    "at": "2026-12-23T13:40",
+    "line": "PPE bag logo changes each working day, Policies add button in the header, Policy Library columns, no red on declined leave notes"
+   },
+   {
+    "v": "2026.12.23 v3",
+    "at": "2026-12-23T13:32",
+    "line": "core unchanged, stays Reservoir-2026.12.23-v6"
+   },
    {
     "v": "2026.12.23 v2",
     "at": "2026-12-23T12:18",

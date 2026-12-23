@@ -688,6 +688,8 @@ button.lbd-row{cursor:pointer}
 .sx .compact-rows>.compact-row:not(:first-child){border-top:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-col.wide{flex-grow:2}
 .sx .lbd-row-col.narrow{flex-grow:.7}
+.sx .xplist .lbd-row-col.wide{flex-grow:2.3}
+.sx .xplist .lbd-row-col.narrow{flex-grow:.4;justify-content:center}
 .sx .lbd-row-col>span{font-size:var(--lbd-row-main-font);color:var(--muted)}
 .sx .lbd-row-col:first-child>span{color:var(--ink)}
 

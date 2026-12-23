@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.23-v6
+// sinajee-Core-2026.12.23-v7
+// log sinajee-Core-2026.12.23-v7: PPE bag logo changes each working day, Policies add button in the header, Policy Library columns, no red on declined leave notes
 // log sinajee-Core-2026.12.23-v6: The Hub shows Policies, Guides and SOPs
 // log sinajee-Core-2026.12.23-v5: Hub header back button removed
 // log sinajee-Core-2026.12.23-v4: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
@@ -5978,13 +5979,14 @@ function FirstAidIcon({ size = 40, color = "#666666" }) {
 
 // The four pictograms that can sit in the middle of the PPE Bag badge: hard hat, safety glasses, ear muffs, boots. Each is the white drawing only, positioned from the centre of its original disc.
 
-// Which pictogram the badge shows. It moves on to the next one each time someone starts a sign in, and is remembered on the phone.
+// Which pictogram the badge shows. It moves on to the next of the four at midnight on each working day: Sunday night for Monday, Monday night for Tuesday, and so on to Thursday night for Friday. Friday night does not change it, so Saturday and Sunday show Friday's. Everyone sees the same one on the same day.
 var PPE_LOGO_COUNT = 4;
-var PPE_PICK_KEY = "reservoir-ppe-pick";
-
-var PPE_PICK = (() => { try { return (parseInt(localStorage.getItem(PPE_PICK_KEY), 10) || 0) % PPE_LOGO_COUNT; } catch (e) { return 0; } })();
-
-function ppeAdvancePick() { try { localStorage.setItem(PPE_PICK_KEY, String((PPE_PICK + 1) % PPE_LOGO_COUNT)); } catch (e) { /* only a convenience */ } }
+function ppePickToday() {
+  const t = new Date();
+  const day = Math.floor(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5);
+  const dow = (day + 3) % 7;
+  return (Math.floor((day + 3) / 7) * 5 + Math.min(dow, 4)) % PPE_LOGO_COUNT;
+}
 
 function HazardIcon({ size = 40 }) {
   const R = "#D9A300";
@@ -6003,8 +6005,8 @@ function HazardIcon({ size = 40 }) {
 }
 
 
-// The PPE bag picture. Four pictograms live in the icon library (PPEBag1 to PPEBag4). The one shown moves on to the next each time someone starts a sign in.
-export const ppeBagName = () => "PPEBag" + (PPE_PICK + 1);
+// The PPE bag picture. Four pictograms live in the icon library (PPEBag1 to PPEBag4). The one shown is worked out from today's date (see ppePickToday).
+export const ppeBagName = () => "PPEBag" + (ppePickToday() + 1);
 export function PpeBagIcon({ size = 40 }) { return jsx(iconLibrary(ppeBagName()), { size }); }
 
 // The safety boots drawing from the PPE bag badge, on its own so it takes the icon colour. Long side is the size given.
@@ -11478,7 +11480,6 @@ async function sessionBegin(account) {
 }
 
 async function startSignIn() {
-  ppeAdvancePick();
   rsvStart();
   const { app } = await loadMsal();
   const desk = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
