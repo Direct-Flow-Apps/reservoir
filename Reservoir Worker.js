@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w9";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w10";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2218,7 +2218,18 @@ async function policyTable(env) {
   if (!policyAckMade) { try { await env.DB.prepare("UPDATE policies SET needs_ack = 1 WHERE needs_ack <> 1").run(); policyAckMade = true; } catch (e) { /* tried again next time */ } }
   for (const col of ["version INTEGER NOT NULL DEFAULT 1", "folder TEXT", "docx_item_id TEXT", "docx_name TEXT", "body TEXT", "effective TEXT", "updated_on TEXT", "updated_src TEXT", "kind TEXT NOT NULL DEFAULT 'policy'"]) { try { await env.DB.prepare(`ALTER TABLE policies ADD COLUMN ${col}`).run(); } catch (e) { /* column already there */ } }
   // Expectations moved from the Handbook into Policies, so its row becomes a policy. The rest of the old Handbook are Guides in The Hub. Safe to repeat.
-  if (!policyExpMoved) { try { await env.DB.prepare("UPDATE policies SET kind = 'policy' WHERE kind = 'handbook' AND lower(title) = 'expectations'").run(); await env.DB.prepare("UPDATE policies SET kind = 'guide' WHERE kind = 'handbook'").run(); policyExpMoved = true; } catch (e) { /* tried again next time */ } }
+  if (!policyExpMoved) {
+    try {
+      await settingsTable(env);
+      const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'migr.expectations.policy'").first();
+      if (!done) {
+        await env.DB.prepare("UPDATE policies SET kind = 'policy' WHERE kind IN ('handbook', 'guide') AND lower(trim(title)) LIKE 'expectation%'").run();
+        await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('migr.expectations.policy', 'done', 'system', datetime('now')) ON CONFLICT(key) DO NOTHING").run();
+      }
+      await env.DB.prepare("UPDATE policies SET kind = 'guide' WHERE kind = 'handbook'").run();
+      policyExpMoved = true;
+    } catch (e) { /* tried again next time */ }
+  }
 }
 // Plain text out of a .docx (a zip holding word/document.xml), for searching. No library: the zip index is read by hand and the one file inflated.
 async function docxText(bytes) {
