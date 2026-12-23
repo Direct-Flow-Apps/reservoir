@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w16";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w17";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9264,6 +9264,21 @@ const isApprover = (user) => user.tier === "T1" && /^tayler\b/i.test(String(user
 const tsCanApprove = (user) => isApprover(user);
 const tsRowOut = (r) => ({ id: r.id, name: r.name || r.email, week: r.week_start, weekEnd: r.week_end, total: Number(r.total) || 0, days: (() => { try { return JSON.parse(r.days || "[]"); } catch (e) { return []; } })(), createdAt: r.created_at || "", error: r.last_error || "" });
 
+// Who no longer owes a timesheet. A week starts on a Monday. A person's last timesheet is the week their termination date (read from Xero) falls in; every week after it is not required. Someone already offboarded (INACTIVE in the team table) owes none.
+function tsPastTermination(termination, week) {
+  const t = String(termination || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(t) && String(week) > t;
+}
+async function tsLeavers(env) {
+  const out = new Map();
+  try {
+    const rows = ((await env.DB.prepare("SELECT lower(email) AS email, termination_date, status FROM dfp_xero WHERE email IS NOT NULL AND email <> '' AND ((termination_date IS NOT NULL AND termination_date <> '') OR upper(COALESCE(status, '')) = 'INACTIVE')").all()).results) || [];
+    for (const r of rows) out.set(String(r.email), { termination: String(r.termination_date || "").slice(0, 10), offboarded: String(r.status || "").toUpperCase() === "INACTIVE" });
+  } catch (e) { /* the team table is not there yet, nobody is left off */ }
+  return out;
+}
+const tsNotRequired = (leavers, email, week) => { const l = leavers.get(String(email || "").toLowerCase()); return !!l && (l.offboarded || tsPastTermination(l.termination, week)); };
+
 // The director's weekly view: one card per person for the week being paid, then a history of earlier pay periods.
 async function tsOfficeRoute(env, user) {
   await tsTables(env);
@@ -9281,6 +9296,7 @@ async function tsOfficeRoute(env, user) {
     .filter((p) => !/andrew\s+wowk/i.test(String(p.name || "")))
     .map((p) => ({ email: String(p.email).toLowerCase(), name: String(p.name || p.email), casual: /casual/i.test(String(p.employment_basis || "")) }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const leavers = await tsLeavers(env);
   const subs = ((await env.DB.prepare("SELECT * FROM timesheet_submissions WHERE status IN ('pending','sent') AND week_start >= ? ORDER BY created_at DESC").bind(tsAddDays(today, -200)).all()).results) || [];
   // Timesheets the team put in through Xero Me, as last pulled from Xero. Shown for anyone with nothing submitted in Reservoir that week, and only for weeks not yet filed.
   const xeroBy = new Map();
@@ -9359,6 +9375,7 @@ async function tsOfficeRoute(env, user) {
       if (r) used.add(r.id);
       const xr = !r && xeroBy.get(`${who.email}|${week}`);
       if (!r && !xr && who.casual) continue;
+      if (!r && !xr && tsNotRequired(leavers, who.email, week)) continue;
       cards.push({ ...withLeave(withDetail(xr ? xeroCard(xr, who) : card(r, who), week), week), name: who.name });
     }
     rows.filter((r) => !used.has(r.id)).forEach((r) => cards.push(withLeave(withDetail(card(r, { name: r.name || r.email, email: r.email }), week), week)));
@@ -9678,8 +9695,10 @@ async function tsMondayReminder(env) {
   const week = tsAddDays(now.date, -7);
   const people = ((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || [];
   const told = [];
+  const leavers = await tsLeavers(env);
   for (const who of people) {
     const email = String(who.email).toLowerCase();
+    if (tsNotRequired(leavers, email, week)) continue;
     if (await tsDuplicate(env, who.employee_id, email, week)) continue;
     const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, tsAppKey(week)).first();
     let period = null;
