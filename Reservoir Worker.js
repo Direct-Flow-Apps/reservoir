@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w25";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.23-w26";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8004,7 +8004,7 @@ async function arofloRoutes(request, env, user, url) {
           if (list.length < 100) break;
         }
         const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, " ").trim();
-        const fits = tasks.filter((t) => norm(t && t.name) === "fit off").map((t) => ({ name: String(t.name || "").trim(), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()) }));
+        const fits = tasks.filter((t) => /(^|[\s:-])fit off$/.test(norm(t && t.name))).map((t) => ({ name: String(t.name || "").trim(), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase()) }));
         return reply(env, 200, { ok: true, known: true, fits, worker: WORKER_BUILD });
       }
       if (mode === "pt-detail" || mode === "pt-report") {
