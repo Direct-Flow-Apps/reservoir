@@ -862,6 +862,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.24 v2",
+   "at": "2026-12-24T19:00",
+   "line": "x"
+  },
+  {
    "v": "2026.12.24 v1",
    "at": "2026-12-24T18:29",
    "line": "The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build"

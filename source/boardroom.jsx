@@ -15,7 +15,7 @@ const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-ico
 
 const SX_DATES = [["10", "Nov", "Team Meeting", "10:00 AM"], ["15", "Nov", "Training Session", "1:00 PM"], ["22", "Nov", "Company Event", "All Day"]];
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["DFP Hours", iconLibrary("Clock"), "hours"], ["Trade Break", iconLibrary("CalendarDays"), "trade"], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
+const TILES = [["Dashboard", I_Dash, "home"], ["DFP Hours", iconLibrary("Clock"), "hours"], ["Tile Three", I_Tile], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
@@ -431,7 +431,7 @@ function HoursPane() {
   const cancel = () => { setStart(base.start); setEnd(base.end); setMsg(""); setOk(false); };
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
     lbdPaneHead("DFP Hours", "Clock"),
-    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Business Hours", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Business Hours", children: jsx("div", { className: "vh-scroll", children: [jsxs("div", { className: "vh-sec", children: [
       lbdSubhead(iconLibrary("Clock"), "Business Hours"),
       jsxs("div", { className: "vh-form", children: [
         pick("Start", "start", start, setStart),
@@ -442,12 +442,12 @@ function HoursPane() {
           jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : "Confirm Edit" })
         ] })
       ] })
-    ] }) }) })
+    ] }), jsx(TradeBreakSection, {})] }) })
   ] });
 }
 
-// TRADE BREAK: the first and last day the business is closed over Christmas. Opens in the right hand column.
-function TradeBreakPane() {
+// BUSINESS CLOSED: the first and last day the business is closed over Christmas. A section of the DFP Hours pane, under the business hours.
+function TradeBreakSection() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [saved, setSaved] = useState(null);
@@ -476,20 +476,17 @@ function TradeBreakPane() {
   };
   const cancel = () => { setFrom(saved ? saved.from : ""); setTo(saved ? saved.to : ""); setMsg(""); setOk(false); };
   const savedLine = saved && saved.at ? `Last saved ${saved.at}${saved.by ? " by " + saved.by : ""}` : "";
-  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
-    lbdPaneHead("Trade Break", "CalendarDays"),
-    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Trade Break Dates", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
-      lbdSubhead(iconLibrary("CalendarDays"), "Business closed"),
-      jsxs("div", { className: "vh-form", children: [
-        lbdDateField("First day", from, (v) => { setFrom(v); setMsg(""); setOk(false); }, bad),
-        lbdDateField("Last day", to, (v) => { setTo(v); setMsg(""); setOk(false); }, bad),
-        jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || savedLine || "Set once a year" }),
-        jsxs("div", { className: "xtiles", children: [
-          jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: cancel, children: "Cancel" }),
-          jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : saved ? "Confirm Edit" : "Confirm Add" })
-        ] })
+  return jsxs("div", { className: "vh-sec", "aria-label": "Business Closed", children: [
+    lbdSubhead(iconLibrary("CalendarDays"), "Business closed"),
+    jsxs("div", { className: "vh-form", children: [
+      lbdDateField("First day", from, (v) => { setFrom(v); setMsg(""); setOk(false); }, bad),
+      lbdDateField("Last day", to, (v) => { setTo(v); setMsg(""); setOk(false); }, bad),
+      jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || savedLine || "Set once a year" }),
+      jsxs("div", { className: "xtiles", children: [
+        jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: cancel, children: "Cancel" }),
+        jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : saved ? "Confirm Edit" : "Confirm Add" })
       ] })
-    ] }) }) })
+    ] })
   ] });
 }
 
@@ -520,7 +517,7 @@ function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEd
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "trade" ? jsx(TradeBreakPane, {}) : pane === "vehicles" ? jsx(VehiclesPane, { fleet, setFleet, staff, canEdit: !!canEditFleet }) : [rightHead, rightBody, help] })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "vehicles" ? jsx(VehiclesPane, { fleet, setFleet, staff, canEdit: !!canEditFleet }) : [rightHead, rightBody, help] })
     ] }) })] })
   ] });
 }

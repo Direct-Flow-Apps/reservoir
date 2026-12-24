@@ -873,9 +873,14 @@
   ]
  },
  "boardroom": {
-  "hash": "a30fafe5e394de8cdcb98bc23274b28b7fa16bbe80a0dff3438f848de81d1753",
-  "file": "Boardroom-2026.12.24-v1.js",
+  "hash": "70665915b2806b370fb9506b15bea614e062f712d4645c700d331b65476989a1",
+  "file": "Boardroom-2026.12.24-v2.js",
   "history": [
+   {
+    "v": "2026.12.24 v2",
+    "at": "2026-12-24T19:00",
+    "line": "x"
+   },
    {
     "v": "2026.12.24 v1",
     "at": "2026-12-24T18:29",
