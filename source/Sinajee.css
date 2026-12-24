@@ -12,3 +12,4 @@
 .sx.sx.sjn .desktop-main>:nth-child(3){grid-area:1/2/4/3}
 .sx.sx.sjn .desktop-main>:nth-child(4){grid-area:auto}
 .sx.sx.sjn .desktop-main:not(.xopen)>:nth-child(3){min-height:0;max-height:none}
+.sx.sx.sjn .lbd-top-logo{border-right:0}

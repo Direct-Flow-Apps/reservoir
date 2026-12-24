@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v3",
+   "at": "2026-12-24T22:38",
+   "line": "Sinajee: scribbles (add and edit, component dropdown, Tayler and Andrey), Scribble List, squiggle icon, no line after the logo"
+  },
+  {
    "v": "2026.12.24 v2",
    "at": "2026-12-24T22:27",
    "line": "Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers"

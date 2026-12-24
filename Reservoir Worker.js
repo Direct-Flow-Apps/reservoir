@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w64";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w65";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9055,6 +9055,8 @@ async function todosTable(env) {
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN done_due TEXT").run(); } catch (e) {}
   // How many business days a task stays due before it counts as overdue. 0 means overdue the day after its date.
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN duration INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+  // Which Reservoir component a Sinajee scribble is for.
+  try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN for_component TEXT").run(); } catch (e) {}
   // One time (19.12.2026): done_on now holds the date and time a task was ticked, so the separate done_at column is folded into it and removed.
   try {
     const cols = ((await env.DB.prepare("PRAGMA table_info(reservoir_task_lists)").all()).results) || [];
@@ -9198,8 +9200,8 @@ async function deptTasksRoutes(request, env, user, url) {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   if (request.method === "GET" && !m[1]) {
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = ? AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(comp, new Date(Date.now() - 92 * 86400000).toISOString()).run();
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, duration, repeat, done, ord, by_name, created, done_by, done_on, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
-    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", duration: Number(r.duration) || 0, importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
+    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, done_by, done_on, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", duration: Number(r.duration) || 0, forComponent: r.for_component || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
     return reply(env, 200, { items, worker: WORKER_BUILD });
   }
   if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
@@ -9217,7 +9219,7 @@ async function deptTasksRoutes(request, env, user, url) {
   if (cur) {
     if (b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
     if (b.title != null) {
-      await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, duration = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), rp, ord, now, id).run();
+      await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, duration = ?, for_component = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, now, id).run();
       return reply(env, 200, { ok: true });
     }
     await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, b.done ? (cur.due || null) : null, now, id).run();
@@ -9225,7 +9227,7 @@ async function deptTasksRoutes(request, env, user, url) {
   }
   const title = String(b.title || "").trim().slice(0, 60);
   if (!title) return reply(env, 400, { error: "A title is needed" });
-  await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, comp, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
+  await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, comp, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
   return reply(env, 200, { ok: true });
 }
 async function noticesTable(env) {

@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "bb2028be16a8594fe01cf24122a48b83f17ef7ee7a471a12db5320801836d5fc",
-  "file": "Sinajee-2026.12.24-v2.js",
+  "hash": "753d9796db8dac044dc61a1c62fec6ad0a6eeddcc9414187dcef5a8e53adee14",
+  "file": "Sinajee-2026.12.24-v3.js",
   "history": [
+   {
+    "v": "2026.12.24 v3",
+    "at": "2026-12-24T22:38",
+    "line": "Sinajee: scribbles (add and edit, component dropdown, Tayler and Andrey), Scribble List, squiggle icon, no line after the logo"
+   },
    {
     "v": "2026.12.24 v2",
     "at": "2026-12-24T22:27",
