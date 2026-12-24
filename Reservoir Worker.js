@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w45";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w46";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11142,8 +11142,14 @@ async function passkeyVerify(env, email, body) {
 const AROFLO_PT_SCOPE = "UPPER(status) IN ('OPEN', 'CLOSED') AND LOWER(COALESCE(ptype, '')) = ?";
 async function arofloProjectsTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_projects (id TEXT PRIMARY KEY, number TEXT, name TEXT, client TEXT, status TEXT, suburb TEXT, address TEXT, state TEXT, extra TEXT, seen TEXT)").run();
-  for (const col of ["custom", "created", "site", "ptype"]) { try { await env.DB.prepare(`ALTER TABLE aroflo_projects ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
+  for (const col of AROFLO_PROJECT_COLUMNS) { try { await env.DB.prepare(`ALTER TABLE aroflo_projects ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
 }
+// Project Siphon phase 1. Every field AroFlo's API holds for a project, one column each, so the table can hold the whole project. custom, created, site and ptype were already used by BPC Certificates; the rest are new and stay empty until the pull fills them. The list call gives the first group, the single project call gives the second, and record keeps AroFlo's whole answer for the project as text.
+const AROFLO_PROJECT_COLUMNS = [
+  "custom", "created", "site", "ptype",
+  "client_id", "customer_order_number", "start_date", "end_date", "manager_id", "manager_name", "owner_id", "owner_name", "reference_number", "project_type_id", "substatus_id", "substatus_name",
+  "calculation_method", "client_access", "contact_id", "contact_name", "description", "estimated_completion_calculation", "include_no_stage", "location_id", "location_name", "progress_breakdown", "progress_summary", "quoted", "task_document_visibility", "stages", "record"
+];
 async function arofloProjectsRefresh(env, force, status) {
   await arofloProjectsTable(env);
   const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
