@@ -471,9 +471,14 @@
   ]
  },
  "culture": {
-  "hash": "48aaf94d72d7a23bdcc142b417c62ec70ecf151db0fe84b36575d27c04a3198b",
-  "file": "WorkplaceCulture-2026.12.23-v15.js",
+  "hash": "bd2cf55aba0e745ff25dda4f2fab1fd1b72cfa803e3469868f376e42a3fb31b9",
+  "file": "WorkplaceCulture-2026.12.24-v1.js",
   "history": [
+   {
+    "v": "2026.12.24 v1",
+    "at": "2026-12-24T19:09",
+    "line": "x"
+   },
    {
     "v": "2026.12.23 v15",
     "at": "2026-12-23T23:44",

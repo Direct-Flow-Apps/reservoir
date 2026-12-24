@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w52";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w53";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10246,6 +10246,32 @@ async function leaveApproveRow(env, user, row, wantType) {
   await leaveRefreshBalances(env, row.email);
   return { status: 200, out: { ok: true, ...note ? { note } : {} } };
 }
+// What an add for a team member would do before it is made: the hours they have in Xero right now, the hours the dates need, and how much would go as paid leave and how much as unpaid. The same sums the split uses at Approve.
+async function leaveCheck(env, email, kind, from, to) {
+  const pay = await env.DB.prepare("SELECT name FROM xero_payroll WHERE lower(email) = ? AND status = 'ACTIVE'").bind(email).first();
+  if (!pay) return { email, error: `${email} is not an active team member in payroll` };
+  await leaveRefreshBalances(env, email);
+  const bal = await leaveBalances(env, email);
+  const have = kind === "annual" ? bal.annualHours : bal.personalHours;
+  const haveHours = Number.isFinite(have) ? have : 0;
+  const DAY = await leaveDayHours(env, email);
+  const avail0 = await leaveAvail(env, email, kind, "", "9999");
+  const out = { email, name: pay.name || "", kind, balanceHours: Math.round(haveHours * 100) / 100, availableHours: avail0, heldHours: Math.round((haveHours - avail0) * 100) / 100, dayHours: DAY };
+  if (!from || !to) return out;
+  const clash = await env.DB.prepare("SELECT id FROM xero_leave WHERE lower(email) = ? AND status IN ('pending', 'approved') AND from_date <= ? AND to_date >= ?").bind(email, to, from).first();
+  if (clash) return { ...out, error: `${pay.name} already has leave over some of those dates` };
+  const work = leaveWorkDays(from, to);
+  let avail = avail0, paidH = 0, unpaidH = 0, paidDays = 0, unpaidDays = 0;
+  for (const date of work) {
+    const take = Math.round(Math.min(DAY, avail) * 100) / 100;
+    avail = Math.round((avail - take) * 100) / 100;
+    paidH += take;
+    unpaidH += Math.round((DAY - take) * 100) / 100;
+  }
+  paidH = Math.round(paidH * 100) / 100; unpaidH = Math.round(unpaidH * 100) / 100;
+  paidDays = Math.round((paidH / DAY) * 100) / 100; unpaidDays = Math.round((unpaidH / DAY) * 100) / 100;
+  return { ...out, workDays: work.length, needHours: Math.round(work.length * DAY * 100) / 100, paidHours: paidH, unpaidHours: unpaidH, paidDays, unpaidDays, enough: unpaidH === 0 };
+}
 // All the /api/leave routes. Returns a Response, or null when the path is not a leave path.
 async function leaveRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/leave")) return null;
@@ -10371,6 +10397,20 @@ async function leaveRoutes(request, env, user, url) {
       return reply(env, 200, { items, away: away.map((x) => leaveOut(x, dm)), worker: WORKER_BUILD });
     }
     // The director adds leave for staff who cannot, or for a trade break. Each person gets a request that is approved at once, so the days go to Xero as annual leave. Trade break is annual leave marked with the reason Trade Break. No notice rule applies.
+    if (parts.length === 3 && parts[2] === "office-check" && method === "POST") {
+      if (!isApprover(user)) return reply(env, 403, { error: "forbidden" });
+      const b = await body();
+      const tradeBreak = b.type === "tradebreak";
+      const kind = tradeBreak ? "annual" : leaveTypeOf(b.type);
+      if (kind !== "annual" && kind !== "personal") return reply(env, 400, { error: "Choose a leave type" });
+      const from = leaveIsoOk(b.from) ? b.from : "", to = leaveIsoOk(b.to) ? b.to : "";
+      if (from && to && to < from) return reply(env, 400, { error: "Check the dates" });
+      const emails = [...new Set((Array.isArray(b.emails) ? b.emails : []).map((x) => String(x || "").trim().toLowerCase()).filter(Boolean))].slice(0, 40);
+      if (!emails.length) return reply(env, 400, { error: "Choose a team member" });
+      const people = [];
+      for (const em of emails) people.push(await leaveCheck(env, em, kind, from, to));
+      return reply(env, 200, { ok: true, people });
+    }
     if (parts.length === 3 && parts[2] === "office-add" && method === "POST") {
       if (!isApprover(user)) return reply(env, 403, { error: "forbidden" });
       const b = await body();

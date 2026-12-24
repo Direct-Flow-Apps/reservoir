@@ -219,7 +219,23 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
   // Everyone is ticked for a trade break except Andrew and Tayler, until a tick is changed.
   const pickedNow = !add ? [] : add.picked || (staff || []).filter((x) => !/^(andrew|tayler)\b/i.test(x.name)).map((x) => x.email);
   const togglePick = (em) => setAdd((a) => ({ ...a, picked: pickedNow.includes(em) ? pickedNow.filter((x) => x !== em) : [...pickedNow, em] }));
-  const addReady = !!add && !!add.type && !!add.from && !!add.to && add.to >= add.from && (add.type === "tradebreak" ? pickedNow.length > 0 : !!add.who);
+  // Before anything is added the Worker works out what the dates would do to each person's leave balance: how much goes as paid leave and how much as unpaid. Confirm Add waits for that answer.
+  const [chk, setChk] = useState(null);
+  const chkDates = !!add && !!add.from && !!add.to && add.to >= add.from;
+  const chkKey = add && add.type && (add.type === "tradebreak" ? pickedNow.length && chkDates : add.who) ? JSON.stringify([add.type, add.type === "tradebreak" ? pickedNow : [add.who], chkDates ? add.from : "", chkDates ? add.to : ""]) : "";
+  useEffect(() => {
+    if (!chkKey) { setChk(null); return; }
+    let live = true;
+    const [type, emails, from, to] = JSON.parse(chkKey);
+    setChk({ key: chkKey, loading: true });
+    profileApi("/api/leave/office-check", { method: "POST", body: JSON.stringify({ type, emails, from, to }) }).then((j) => { if (live) setChk({ key: chkKey, people: (j && j.people) || [] }); }, (e) => { if (live) setChk({ key: chkKey, err: String(e && e.message || e).slice(0, 240) || "That could not be checked. Try again." }); });
+    return () => { live = false; };
+  }, [chkKey]);
+  const chkNow = chk && chk.key === chkKey ? chk : null;
+  const chkOk = !!chkNow && !chkNow.loading && !chkNow.err && (chkNow.people || []).length > 0 && chkNow.people.every((x) => !x.error);
+  const hrs = (n) => `${Math.round(n * 100) / 100} ${Math.round(n * 100) / 100 === 1 ? "hour" : "hours"}`;
+  const dys = (n) => `${Math.round(n * 100) / 100} ${Math.round(n * 100) / 100 === 1 ? "day" : "days"}`;
+  const addReady = !!add && !!add.type && !!add.from && !!add.to && add.to >= add.from && (add.type === "tradebreak" ? pickedNow.length > 0 : !!add.who) && chkOk;
   const addNow = async () => {
     if (!addReady || add.busy) return;
     setAdd({ ...add, busy: true, err: "" });
@@ -422,6 +438,32 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
         jsx(on ? I_CircleCheck : I_Circle, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }, x.email); }) }) : null,
       jsxs("div", { className: "xtwo", children: [dateBox("From Date", "from", void 0), dateBox("To Date", "to", add.from || void 0)] }),
+      add.type && chkKey ? jsx("div", { className: "lbd-rows", "aria-label": "Leave Check", children: (() => {
+        const L = add.type === "personal" ? "Personal/Carer's Leave" : "Annual Leave";
+        if (!chkNow || chkNow.loading) return jsx("div", { className: "xerr ok", children: "Checking leave balance" });
+        if (chkNow.err) return jsx("div", { className: "xerr", children: chkNow.err });
+        const ps = chkNow.people || [];
+        if (add.type === "tradebreak") {
+          const bad = ps.filter((x) => x.error), short = ps.filter((x) => !x.error && !x.enough);
+          return jsxs(Fragment, { children: [
+            ...bad.map((x) => jsx("div", { className: "xerr", children: x.error }, "e" + x.email)),
+            ...short.map((x) => jsx("div", { className: "xerr", children: `${preferredFull(x.name)}: ${hrs(x.paidHours)} annual leave and ${hrs(x.unpaidHours)} unpaid leave` }, "s" + x.email)),
+            !bad.length && !short.length ? jsx("div", { className: "xerr ok", children: "Everyone has enough annual leave" }) : null
+          ] });
+        }
+        const x = ps[0];
+        if (!x) return null;
+        if (x.error) return jsx("div", { className: "xerr", children: x.error });
+        return jsxs(Fragment, { children: [
+          jsx("div", { className: "xerr ok", children: `${L} balance: ${hrs(x.balanceHours)}${x.heldHours > 0 ? `, ${hrs(x.heldHours)} already waiting on other requests` : ""}` }),
+          x.needHours === void 0 ? null : jsx("div", { className: "xerr ok", children: `These dates need ${hrs(x.needHours)} (${dys(x.workDays)})` }),
+          x.needHours === void 0 ? null : x.enough ? jsx("div", { className: "xerr ok", children: "Enough leave. Ready to add." }) : jsxs(Fragment, { children: [
+            jsx("div", { className: "xerr", children: "Not enough leave for all of those dates. It will be added as:" }),
+            x.paidHours > 0 ? jsx("div", { className: "xerr", children: `${L}: ${hrs(x.paidHours)} (${dys(x.paidDays)})` }) : null,
+            jsx("div", { className: "xerr", children: `Unpaid Leave: ${hrs(x.unpaidHours)} (${dys(x.unpaidDays)})` })
+          ] })
+        ] });
+      })() }) : null,
       add.err ? jsx("div", { className: "xerr", children: add.err }) : null
     ] }),
     jsxs("div", { className: "lbd-form-btns", children: [
