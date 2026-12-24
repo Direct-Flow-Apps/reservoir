@@ -59,3 +59,4 @@
 .sx.sx.sjn .xnote{padding:8px 4px 4px 8px}
 .sx.sx.sjn .xnote .xnhrow{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
 .sx.sx.sjn .xnote .xnhrow .xnh{margin:0 !important}
+.sx.sx.sjn .shortcuts .tile svg:not(.sx-icon){width:30px;height:30px}

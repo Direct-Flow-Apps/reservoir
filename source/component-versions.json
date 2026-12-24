@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "83c220c09e78f936c05145d56bdb945457223432dbce8419789ad7663ac7cbee",
-  "file": "Sinajee-2026.12.24-v6.js",
+  "hash": "5984ce21750f6fa85e578cc5248649859d1bca179dbcb2bfadd2f88f9d3ff788",
+  "file": "Sinajee-2026.12.24-v7.js",
   "history": [
+   {
+    "v": "2026.12.24 v7",
+    "at": "2026-12-24T23:31",
+    "line": "Scribble count ring: one arc per component sized by its open scribbles; Scribble filter: pick a component to show only its scribbles, click the filled button to clear; Sinajee tiles: Cloudflare, GitHub, Redbark, Microsoft, Xero, AroFlo, ElevenLabs, Geoscape and Open-Meteo icons at 30 pixels"
+   },
    {
     "v": "2026.12.24 v6",
     "at": "2026-12-24T23:11",

@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v7",
+   "at": "2026-12-24T23:31",
+   "line": "Scribble count ring: one arc per component sized by its open scribbles; Scribble filter: pick a component to show only its scribbles, click the filled button to clear; Sinajee tiles: Cloudflare, GitHub, Redbark, Microsoft, Xero, AroFlo, ElevenLabs, Geoscape and Open-Meteo icons at 30 pixels"
+  },
+  {
    "v": "2026.12.24 v6",
    "at": "2026-12-24T23:11",
    "line": "Scribble filter: the filter button lists Show All then each component in alphabetical order and shows only that component's scribbles; Daily, weekly and monthly ordering: removed from Sinajee"
