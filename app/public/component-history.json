@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.24 v1",
+   "at": "2026-12-24T20:45",
+   "line": "Team Timesheets public holiday: public holidays show on the day in Team Timesheets as on each person's own timesheet"
+  },
+  {
    "v": "2026.12.23 v7",
    "at": "2026-12-23T20:31",
    "line": "Drop and Drag: one global dotted drop box style now used by every drop zone in the new look screens; Add and Edit Policy: policy file uses the global drop box and the View button sits first in the action buttons"

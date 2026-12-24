@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "b4a3d7dd3b88477e0e93a3850f3eee5d2609f53e3ed030ba658b492fa198a387",
-  "file": "Finance-2026.12.23-v7.js",
+  "hash": "800ce3736f00ef016e5225a32dd2c0001c84a526ba9957d572d73d5eb70f9622",
+  "file": "Finance-2026.12.24-v1.js",
   "history": [
+   {
+    "v": "2026.12.24 v1",
+    "at": "2026-12-24T20:45",
+    "line": "Team Timesheets public holiday: public holidays show on the day in Team Timesheets as on each person's own timesheet"
+   },
    {
     "v": "2026.12.23 v7",
     "at": "2026-12-23T20:31",

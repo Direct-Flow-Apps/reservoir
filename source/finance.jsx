@@ -718,7 +718,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     const band = (x, key, title) => jsx("div", { className: "lbd-item xtot", children: jsxs("div", { className: "lbd-row", children: [
       jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: "xstat", children: title }), jsx("small", { className: "xtotfig", children: (hasOt ? [["Ordinary", x.ord], ["< 2 Hours", x.a], ["> 2 Hours", x.b]] : [["Ordinary", x.ord]]).flatMap(([l, v], i) => [i ? jsx("i", { className: "xdot", "aria-hidden": "true" }, "d" + i) : null, jsxs("span", { children: [l + " ", jsx("span", { className: "xfig", children: xeroHours(v) })] }, "t" + i)]) })] })
     ] }) }, key);
-    const detail = (d) => d.leave ? `${d.leave.typeName} approved` : d.h <= 0 ? "No time yet" : d.entries.length ? d.entries.map((e) => String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}`).join(", ") + (d.brk > 0 ? `, ${d.brk} min break` : "") : "";
+    const detail = (d) => d.leave ? (d.leave.type === "holiday" ? `Public holiday, ${d.leave.typeName}` : `${d.leave.typeName} approved`) : d.h <= 0 ? "No time yet" : d.entries.length ? d.entries.map((e) => String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}`).join(", ") + (d.brk > 0 ? `, ${d.brk} min break` : "") : "";
     const rows = [];
     days.forEach((d) => {
       if (d.i === 6 && d.h <= 0) return;

@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w59";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w60";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3084,7 +3084,8 @@ const leavePlanOf = (r, dh) => {
   return leaveWorkDays(r.from_date, r.to_date).map((date) => ({ date, hours: dh || LEAVE_DAY_HOURS }));
 };
 // What staff see: a request that was switched to unpaid at the office still shows as what they asked for.
-const leaveShownType = (r) => (r.type === "unpaid" && r.asked_type ? r.asked_type : r.type);
+// The unpaid part of a split is shown as what it is, unpaid leave, so it never reads as annual leave on a timesheet.
+const leaveShownType = (r) => (r.type === "unpaid" && r.asked_type && !r.split_of ? r.asked_type : r.type);
 function leaveOut(r, dm) {
   const dh = leaveDayFrom(dm, r.email, r.name);
   const shown = leaveShownType(r);
@@ -9721,15 +9722,19 @@ async function tsOfficeRoute(env, user) {
   } catch (e) { /* the screen shows hours only */ }
   const withLeave = (c, week) => {
     const days = Array.from({ length: 7 }, (_, i) => (c.days && c.days[i]) || { ord: 0, ot15: 0, ot2: 0 });
-    let extra = 0;
+    let extra = 0, changed = false;
     for (let i = 0; i < 7; i++) {
       const d = days[i];
       const lv = leaveBy.get(`${String(c.email || "").toLowerCase()}|${tsAddDays(week, i)}`);
-      if (!lv || (Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) > 0) continue;
+      if ((Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) > 0) continue;
+      // A public holiday shows on the day the same way it does on the person's own timesheet, unless they took leave or worked that day.
+      const ph = i < 5 ? TS_HOLIDAYS[tsAddDays(week, i)] : "";
+      if (!lv && ph) { days[i] = { ...d, leave: { type: "holiday", typeName: ph, hours: 0 } }; changed = true; continue; }
+      if (!lv) continue;
       days[i] = { ...d, leave: lv };
       extra += lv.hours;
     }
-    return extra > 0 ? { ...c, days, leaveHours: Math.round(extra * 100) / 100 } : c;
+    return extra > 0 ? { ...c, days, leaveHours: Math.round(extra * 100) / 100 } : changed ? { ...c, days } : c;
   };
   const build = (week) => {
     const rows = byWeek.get(week) || [];
@@ -10460,7 +10465,7 @@ async function leaveRoutes(request, env, user, url) {
         if (clash) return reply(env, 409, { error: `${pay.name} already has leave over some of those dates`, added });
         const id = await leaveCreate(env, { email: em, name: pay.name || "", employeeId: pay.employee_id, type, from: b.from, to: b.to, reason: tradeBreak ? "Trade Break" : "Added by the director" });
         // The director may choose to add the whole range as unpaid leave instead of using the annual leave balance.
-        if (b.unpaidOnly && !tradeBreak) await env.DB.prepare("UPDATE xero_leave SET type = 'unpaid', type_name = ?, days = NULL, asked_type = ? WHERE id = ?").bind(LEAVE_LABELS.unpaid, type, id).run();
+        if (b.unpaidOnly && !tradeBreak) await env.DB.prepare("UPDATE xero_leave SET type = 'unpaid', type_name = ?, days = NULL, asked_type = NULL WHERE id = ?").bind(LEAVE_LABELS.unpaid, id).run();
         const row = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(id).first();
         const done = await leaveApproveRow(env, user, row, b.unpaidOnly && !tradeBreak ? "" : type, !!b.exhaust && !tradeBreak);
         if (done.status !== 200) {

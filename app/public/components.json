@@ -1,16 +1,8 @@
 {
- "finance": "Finance-2026.12.23-v7.js",
+ "finance": "Finance-2026.12.24-v1.js",
  "culture": "WorkplaceCulture-2026.12.24-v2.js",
  "core": "Reservoir-2026.12.24-v18",
- "affects": [
-  "finance",
-  "culture",
-  "boardroom",
-  "template",
-  "operations",
-  "support",
-  "quality"
- ],
+ "affects": [],
  "template": "DashboardTemplate-2026.12.23-v1.js",
  "operations": "Operations-2026.12.24-v3.js",
  "support": "Support-2026.12.23-v4.js",
