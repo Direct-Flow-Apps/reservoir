@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v5
+// sinajee-Core-2026.12.24-v6
+// log sinajee-Core-2026.12.24-v6: AroFlo Renovation Names: new Sandbox tile listing every project, open and closed, whose name holds - Renovation, with a Change button that removes the dash Renovation from each name, showing each new name first and reading each project again afterwards to prove it
 // log sinajee-Core-2026.12.24-v5: AroFlo Maintenance Names: a Change button removes the dash Maintenance from the name of every project listed, showing each new name first and reading each project again afterwards to prove the name changed
 // log sinajee-Core-2026.12.24-v4: AroFlo Maintenance: the tile now finds every project, open and closed, whose name holds - Renovation and whose project type is not Renovation, and changes each to Renovation with every project read again afterwards to prove it
 // log sinajee-Core-2026.12.24-v3: AroFlo Maintenance Names: new Sandbox tile listing every project, open and closed, whose name holds - Maintenance with its project type, read only; AroFlo Double Storey: new Sandbox tile listing every project, open and closed, still at project type New Build - Double Storey, read only
@@ -6111,7 +6112,8 @@ export var DEVELOPMENT_ROW_TILES = [
   { id: "aroflojob", label: "AroFlo\nJob" },
   { id: "arobulk", label: "AroFlo\nMaintenance" },
   { id: "aronames", label: "AroFlo\nMaintenance Names" },
-  { id: "arodouble", label: "AroFlo\nDouble Storey" }
+  { id: "arodouble", label: "AroFlo\nDouble Storey" },
+  { id: "aronamesren", label: "AroFlo\nRenovation Names" }
 ];
 
 export var PEOPLE_CULTURE_TILES = [
@@ -6832,6 +6834,7 @@ function AroFloJob({ onBack }) {
 const AROFLO_BULK_JOBS = {
   maintenance: { key: "maintenance", title: "AroFlo Maintenance", client: "All clients, open and closed, project name holds - Renovation", from: "Any project type except Renovation", to: "Renovation", none: "No projects need changing." },
   names: { key: "names", list: true, rename: true, title: "AroFlo Maintenance Names", client: "All clients, open and closed, project name holds - Maintenance", none: "No project name holds - Maintenance." },
+  renovationnames: { key: "renovationnames", list: true, rename: true, title: "AroFlo Renovation Names", client: "All clients, open and closed, project name holds - Renovation", none: "No project name holds - Renovation." },
   doublestorey: { key: "doublestorey", list: true, title: "AroFlo Double Storey", client: "All clients, open and closed, project type New Build - Double Storey", none: "No project is still New Build - Double Storey." }
 };
 function AroFloBulk({ onBack, job }) {
@@ -6906,7 +6909,7 @@ function AroFloBulk({ onBack, job }) {
         jsx(InfoRow, { compact: true, label: "Projects Found", value: String(found.items.length) }, "n")
       ] }),
       found && !found.items.length && !rep && jsx(SentNote, { children: job.none }),
-      found && found.items.length > 0 && !rep && (!job.list || job.rename) && jsx(ActionRow, { buttons: [{ label: phase ? "Working" : job.rename ? `Remove - Maintenance From ${found.items.length} Names` : `Change ${found.items.length} Projects`, aria: job.rename ? "Remove the dash Maintenance from the name of every project listed" : "Change the project type of every project listed", onClick: apply, disabled: !!phase }] }),
+      found && found.items.length > 0 && !rep && (!job.list || job.rename) && jsx(ActionRow, { buttons: [{ label: phase ? "Working" : job.rename ? `Remove ${job.key === "renovationnames" ? "- Renovation" : "- Maintenance"} From ${found.items.length} Names` : `Change ${found.items.length} Projects`, aria: job.rename ? "Remove the dash from the name of every project listed" : "Change the project type of every project listed", onClick: apply, disabled: !!phase }] }),
       found && found.items.length > 0 && !rep && jsx(SectionDivider, { label: job.list ? "Projects" : "Projects To Change" }),
       found && found.items.length > 0 && !rep && jsx(ViewCard, { children: found.items.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: label(x), value: `${x.type}, ${String(x.status).toLowerCase()}${x.newName ? ", new name " + x.newName : ""}` }, x.id)) }),
       rep && jsx(ViewCard, { children: [
@@ -7841,7 +7844,7 @@ function SandboxHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
   const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
-  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob" && t.id !== "arobulk" && t.id !== "aronames" && t.id !== "arodouble");
+  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob" && t.id !== "arobulk" && t.id !== "aronames" && t.id !== "arodouble" && t.id !== "aronamesren");
   return jsx(RxDAccentCtx.Provider, { value: SANDBOX_ACC, children: jsxs(RxDPage, { onBack: void 0, home: true, headline: "Sandbox", children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
@@ -10591,7 +10594,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arobulk" && ACCESS.developer || id === "aronames" && ACCESS.developer || id === "arodouble" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arobulk" && ACCESS.developer || id === "aronames" && ACCESS.developer || id === "arodouble" && ACCESS.developer || id === "aronamesren" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10618,6 +10621,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "arobulk" && ACCESS.developer) setScreen("arobulk");
     else if (id === "aronames" && ACCESS.developer) setScreen("aronames");
     else if (id === "arodouble" && ACCESS.developer) setScreen("arodouble");
+    else if (id === "aronamesren" && ACCESS.developer) setScreen("aronamesren");
     else if (id === "arostatus" && ACCESS.developer) setScreen("arostatus");
     else if (id === "arotimesheets" && ACCESS.developer) setScreen("arotimesheets");
     else if (id === "arobills" && ACCESS.developer) setScreen("arobills");
@@ -11128,6 +11132,8 @@ function ReservoirTeam({ auth }) {
     view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.maintenance });
   } else if (screen === "aronames" && ACCESS.developer) {
     view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.names });
+  } else if (screen === "aronamesren" && ACCESS.developer) {
+    view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.renovationnames });
   } else if (screen === "arodouble" && ACCESS.developer) {
     view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.doublestorey });
   } else if (screen === "arostatus" && ACCESS.developer) {
