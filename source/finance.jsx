@@ -694,10 +694,18 @@ function useFinanceTimesheets(on) {
     await load();
     setBusy("");
   };
-  return ACCESS.developer ? { data, busy, error, onApprove: approve } : void 0;
+  // Submits a person's week for them, the same Submit they press on their own timesheet.
+  const submitFor = async (email, week) => {
+    setBusy(email);
+    setError("");
+    try { await profileApi("/api/timesheets/office-submit", { method: "POST", body: JSON.stringify({ email, week }) }); } catch (e) { setError(String(e && e.message || e)); }
+    await load();
+    setBusy("");
+  };
+  return ACCESS.developer ? { data, busy, error, onApprove: approve, onSubmitFor: submitFor } : void 0;
 }
 
-function SxTimesheets({ data, busy, error, onApprove }) {
+function SxTimesheets({ data, busy, error, onApprove, onSubmitFor }) {
   const [pick, setPick] = useState(null);
   const ico = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
   const headCard = (label) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": label, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_Clock, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: label }) })] }) }) });
@@ -718,7 +726,7 @@ function SxTimesheets({ data, busy, error, onApprove }) {
     const band = (x, key, title) => jsx("div", { className: "lbd-item xtot", children: jsxs("div", { className: "lbd-row", children: [
       jsxs("span", { className: "lbd-row-text", children: [jsx("span", { className: "xstat", children: title }), jsx("small", { className: "xtotfig", children: (hasOt ? [["Ordinary", x.ord], ["< 2 Hours", x.a], ["> 2 Hours", x.b]] : [["Ordinary", x.ord]]).flatMap(([l, v], i) => [i ? jsx("i", { className: "xdot", "aria-hidden": "true" }, "d" + i) : null, jsxs("span", { children: [l + " ", jsx("span", { className: "xfig", children: xeroHours(v) })] }, "t" + i)]) })] })
     ] }) }, key);
-    const detail = (d) => d.leave ? (d.leave.type === "holiday" ? `Public holiday, ${d.leave.typeName}` : `${d.leave.typeName} approved`) : d.h <= 0 ? "No time yet" : d.entries.length ? d.entries.map((e) => String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}`).join(", ") + (d.brk > 0 ? `, ${d.brk} min break` : "") : "";
+    const detail = (d) => d.leave ? (d.leave.type === "holiday" ? `Public holiday, ${d.leave.typeName}` : d.leave.type === "trade_school" ? d.leave.typeName : `${d.leave.typeName} approved`) : d.h <= 0 ? "No time yet" : d.entries.length ? d.entries.map((e) => String(e.id).startsWith("xero-") ? `${xeroHours((e.end - e.start - d.brk) / 60)} hrs` : `${clock(e.start)} to ${clock(e.end)}`).join(", ") + (d.brk > 0 ? `, ${d.brk} min break` : "") : "";
     const rows = [];
     days.forEach((d) => {
       if (d.i === 6 && d.h <= 0) return;
@@ -748,7 +756,8 @@ function SxTimesheets({ data, busy, error, onApprove }) {
         error ? jsx("div", { className: "xerr", children: error }) : null,
         jsxs("div", { className: "xrbtns", children: [
           jsx("button", { type: "button", className: "abtn cancel", onClick: () => setPick(null), children: "Back" }),
-          c.state === "pending" ? jsx("button", { type: "button", className: "abtn main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null
+          c.state === "pending" ? jsx("button", { type: "button", className: "abtn main-action", disabled: !!busy, onClick: () => onApprove(c.id), children: "Approve" }) : null,
+          (c.state === "notsubmitted" || c.state === "xerodraft") && c.email && !String(c.id || "").startsWith("xero:") ? jsx("button", { type: "button", className: "abtn main-action", disabled: !!busy, onClick: () => onSubmitFor(c.email, w.week), children: "Submit" }) : null
         ] })
       ] })
     ] });

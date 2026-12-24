@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.24 v2",
+   "at": "2026-12-24T20:54",
+   "line": "Team Timesheets: reads each person's own timesheet and the office can submit a week for them"
+  },
+  {
    "v": "2026.12.24 v1",
    "at": "2026-12-24T20:45",
    "line": "Team Timesheets public holiday: public holidays show on the day in Team Timesheets as on each person's own timesheet"

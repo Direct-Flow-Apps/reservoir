@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w60";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w61";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9647,8 +9647,85 @@ async function tsLeavers(env) {
 const tsNotRequired = (leavers, email, week) => { const l = leavers.get(String(email || "").toLowerCase()); return !!l && (l.offboarded || tsPastTermination(l.termination, week)); };
 
 // The director's weekly view: one card per person for the week being paid, then a history of earlier pay periods.
+// ---- Every person's own timesheet is the one record. The system puts public holidays and approved leave into each unsubmitted week's draft, so Team Timesheets only ever reads the draft.
+const TS_LOCKED = (d) => !!d && (!!d.holiday || d.type === "trade_school" || d.type === "annual_leave" || d.type === "personal_leave");
+// Minutes a draft day counts for. A public holiday, trade school and leave count as a standard day (a casual is not paid the holiday), a worked day is its entries less the unpaid break.
+function tsDraftMins(d, std, casual) {
+  if (!d) return 0;
+  if (TS_LOCKED(d)) return casual && d.holiday && d.type !== "trade_school" && d.type !== "annual_leave" && d.type !== "personal_leave" ? 0 : Math.round(std * 60);
+  const work = (Array.isArray(d.entries) ? d.entries : []).reduce((t, e) => t + Math.max(0, (Number(e.end) || 0) - (Number(e.start) || 0)), 0);
+  return Math.max(0, work - (Number(d.breakMins) || 0));
+}
+// The same ordinary, under 2 hours and over 2 hours split the app uses.
+function tsSplitHours(m, saturday) {
+  const r = (x) => Math.round(x / 60 * 100) / 100;
+  if (saturday) return { ord: 0, ot15: r(Math.min(m, 120)), ot2: r(Math.max(m - 120, 0)) };
+  return { ord: r(Math.min(m, 456)), ot15: r(Math.min(Math.max(m - 456, 0), 120)), ot2: r(Math.max(m - 576, 0)) };
+}
+// Brings each unsubmitted draft into line with the holidays and approved leave. A day the person has put time into is never touched. This is what forces a week to draft.
+async function tsSyncDrafts(env, onlyEmail) {
+  await tsTables(env);
+  await timesheetDraftsTable(env);
+  await leaveTable(env);
+  await holidaysLoad(env);
+  const today = tsToday();
+  const thisMonday = tsAddDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const lastMonday = tsAddDays(thisMonday, -7);
+  const weeks = tsAddDays(lastMonday, 10) >= today ? [lastMonday, thisMonday] : [thisMonday];
+  const staff = (((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []);
+  const leavers = await tsLeavers(env);
+  const dm = await leaveDayMap(env);
+  const lrows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND to_date >= ? AND from_date <= ?").bind(lastMonday, tsAddDays(thisMonday, 6)).all()).results) || [];
+  const done = [];
+  for (const who of staff) {
+    const email = String(who.email).toLowerCase();
+    if (onlyEmail && email !== onlyEmail) continue;
+    const leaveOn = new Map();
+    for (const r of lrows) {
+      if (String(r.email || "").toLowerCase() !== email) continue;
+      for (const d of leavePlanOf(r, leaveDayFrom(dm, r.email, r.name))) {
+        const have = leaveOn.get(d.date), paid = r.type === "annual" || r.type === "personal";
+        if (!have || (paid && have.type !== "annual" && have.type !== "personal")) leaveOn.set(d.date, { type: r.type, typeName: r.type_name || LEAVE_LABELS[r.type] || "Leave" });
+      }
+    }
+    for (const monday of weeks) {
+      if (tsNotRequired(leavers, email, monday)) continue;
+      if (await tsDuplicate(env, who.employee_id, email, monday)) continue;
+      const key = tsAppKey(monday);
+      const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, key).first();
+      let period = null;
+      try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
+      if (period && period.status === "submitted") continue;
+      let changed = !row;
+      if (!period || typeof period !== "object") period = { key, status: "draft", days: [] };
+      if (period.status !== "draft") { period.status = "draft"; changed = true; }
+      if (!Array.isArray(period.days)) period.days = [];
+      while (period.days.length < 6) { period.days.push({ type: "work", holiday: null, entries: [], breakMins: 0 }); changed = true; }
+      for (let i = 0; i < 6; i++) {
+        const day = period.days[i];
+        const date = tsAddDays(monday, i);
+        const ph = i < 5 ? (TS_HOLIDAYS[date] || null) : null;
+        if ((day.holiday || null) !== ph) { day.holiday = ph; changed = true; }
+        if ((Array.isArray(day.entries) && day.entries.length) || day.breakMins || day.type === "trade_school") continue;
+        const lv = !ph && i < 5 ? leaveOn.get(date) : null;
+        let type = "work", note = "";
+        if (lv && lv.type === "annual") { type = "annual_leave"; note = "Annual leave approved"; }
+        else if (lv && lv.type === "personal") { type = "personal_leave"; note = "Personal leave approved"; }
+        else if (lv) note = `${lv.typeName} approved`;
+        if (day.type !== type) { day.type = type; changed = true; }
+        if ((day.leaveNote || "") !== note) { if (note) day.leaveNote = note; else delete day.leaveNote; changed = true; }
+      }
+      if (changed) {
+        await env.DB.prepare("INSERT INTO timesheet_drafts (email, week_start, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(email, week_start) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(email, key, JSON.stringify(period), new Date().toISOString()).run();
+        done.push(`${who.name} ${monday}`);
+      }
+    }
+  }
+  return done;
+}
 async function tsOfficeRoute(env, user) {
   await tsTables(env);
+  await tsSyncDrafts(env);
   const today = tsToday();
   const t = new Date(`${today}T00:00:00Z`);
   const thisMonday = tsAddDays(today, -((t.getUTCDay() + 6) % 7));
@@ -9688,7 +9765,7 @@ async function tsOfficeRoute(env, user) {
   const draftBy = new Map();
   try {
     await timesheetDraftsTable(env);
-    const keys = [...new Set([...byWeek.keys(), ...[...xeroBy.keys()].map((k) => k.split("|")[1]), lastMonday].map(tsAppKey))];
+    const keys = [...new Set([...byWeek.keys(), ...[...xeroBy.keys()].map((k) => k.split("|")[1]), lastMonday, thisMonday].map(tsAppKey))];
     const ds = ((await env.DB.prepare(`SELECT email, week_start, data FROM timesheet_drafts WHERE week_start IN (${keys.map(() => "?").join(",")})`).bind(...keys).all()).results) || [];
     for (const d of ds) { try { draftBy.set(`${String(d.email).toLowerCase()}|${d.week_start}`, JSON.parse(d.data)); } catch (e) { /* a damaged draft is skipped */ } }
   } catch (e) { /* the screen shows hours only */ }
@@ -9704,37 +9781,35 @@ async function tsOfficeRoute(env, user) {
     const auto = r.decided_by === "auto" ? "Automatic approval" : r.decided_by === "auto trade school" ? "Five days trade school, automatic approval" : "";
     return { id: out.id, name: out.name, email: r.email, state, total: out.total, days: out.days, auto, error: out.error, at: r.created_at || "" };
   };
-  // Approved leave of every type, split pieces included, by person and day, so the director sees the leave day on that person's timesheet. Leave is sent to Xero as no hours, so it is added here for display only.
-  const leaveBy = new Map();
-  try {
-    await leaveTable(env);
-    const dm = await leaveDayMap(env);
-    const lrows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND to_date >= ?").bind(tsAddDays(today, -200)).all()).results) || [];
-    for (const r of lrows) {
-      const shown = leaveShownType(r);
-      const label = shown === r.type ? (r.type_name || LEAVE_LABELS[r.type] || "Leave") : (LEAVE_LABELS[shown] || "Leave");
-      for (const d of leavePlanOf(r, leaveDayFrom(dm, r.email, r.name))) {
-        const k = `${String(r.email).toLowerCase()}|${d.date}`;
-        const have = leaveBy.get(k);
-        if (have) have.hours = Math.round((have.hours + (Number(d.hours) || 0)) * 100) / 100; else leaveBy.set(k, { type: shown, typeName: label, hours: Number(d.hours) || 0 });
-      }
-    }
-  } catch (e) { /* the screen shows hours only */ }
+  // The card is read straight from the person's own draft: holiday, leave type, trade school and the hours they have put in. A submitted or approved week keeps the hours it was sent with and only shows the holiday and leave types beside them.
+  let dm = null;
+  try { dm = await leaveDayMap(env); } catch (e) { dm = null; }
+  const casualOf = new Map(staff.map((p) => [p.email, p.casual]));
   const withLeave = (c, week) => {
-    const days = Array.from({ length: 7 }, (_, i) => (c.days && c.days[i]) || { ord: 0, ot15: 0, ot2: 0 });
-    let extra = 0, changed = false;
-    for (let i = 0; i < 7; i++) {
-      const d = days[i];
-      const lv = leaveBy.get(`${String(c.email || "").toLowerCase()}|${tsAddDays(week, i)}`);
-      if ((Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0) > 0) continue;
-      // A public holiday shows on the day the same way it does on the person's own timesheet, unless they took leave or worked that day.
-      const ph = i < 5 ? TS_HOLIDAYS[tsAddDays(week, i)] : "";
-      if (!lv && ph) { days[i] = { ...d, leave: { type: "holiday", typeName: ph, hours: 0 } }; changed = true; continue; }
-      if (!lv) continue;
-      days[i] = { ...d, leave: lv };
-      extra += lv.hours;
-    }
-    return extra > 0 ? { ...c, days, leaveHours: Math.round(extra * 100) / 100 } : changed ? { ...c, days } : c;
+    const per = draftBy.get(`${String(c.email || "").toLowerCase()}|${tsAppKey(week)}`);
+    if (!per || !Array.isArray(per.days)) return c;
+    const email = String(c.email || "").toLowerCase(), casual = !!casualOf.get(email), std = leaveDayFrom(dm, email, c.name);
+    const own = c.state === "notsubmitted";
+    let total = 0, extra = 0;
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const pd = per.days[i] || null, base = (!own && c.days && c.days[i]) || { ord: 0, ot15: 0, ot2: 0 };
+      const locked = TS_LOCKED(pd);
+      const note = pd && pd.leaveNote ? String(pd.leaveNote).replace(/ approved$/i, "") : "";
+      const lvInfo = pd && pd.holiday ? { type: "holiday", typeName: pd.holiday } : pd && pd.type === "annual_leave" ? { type: "annual", typeName: "Annual Leave" } : pd && pd.type === "personal_leave" ? { type: "personal", typeName: "Personal Leave" } : pd && pd.type === "trade_school" ? { type: "trade_school", typeName: "Trade School" } : note ? { type: "other", typeName: note } : null;
+      const entries = pd && Array.isArray(pd.entries) ? pd.entries.map((e) => ({ id: String(e.id || ""), start: Number(e.start) || 0, end: Number(e.end) || 0 })) : [];
+      if (own) {
+        const m = tsDraftMins(pd, std, casual);
+        if (locked && lvInfo) { const h = Math.round(m / 60 * 100) / 100; extra += h; return { ord: 0, ot15: 0, ot2: 0, entries, breakMins: Number(pd.breakMins) || 0, leave: { ...lvInfo, hours: h } }; }
+        const sp = tsSplitHours(m, i === 5);
+        total += sp.ord + sp.ot15 + sp.ot2;
+        return { ...sp, entries, breakMins: pd ? Number(pd.breakMins) || 0 : 0, ...(lvInfo ? { leave: { ...lvInfo, hours: 0 } } : {}) };
+      }
+      const worked = (Number(base.ord) || 0) + (Number(base.ot15) || 0) + (Number(base.ot2) || 0) > 0;
+      if (!worked && lvInfo) { const h = locked ? Math.round(tsDraftMins(pd, std, casual) / 60 * 100) / 100 : 0; extra += h; return { ...base, leave: { ...lvInfo, hours: h } }; }
+      return base;
+    });
+    if (own) return { ...c, state: total + extra > 0 ? "xerodraft" : "notsubmitted", total: Math.round(total * 100) / 100, days, leaveHours: Math.round(extra * 100) / 100, at: per.submittedAt || "" };
+    return extra > 0 ? { ...c, days, leaveHours: Math.round(extra * 100) / 100 } : { ...c, days };
   };
   const build = (week) => {
     const rows = byWeek.get(week) || [];
@@ -10118,6 +10193,39 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
     await tsClearReminder(env, email);
     return reply(env, 200, { ok: true, state: "pending", worker: WORKER_BUILD });
   }
+  // The director submits a person's week for them. It runs the person's own Submit with the hours in their own draft, then marks that draft submitted so their screen matches.
+  if (parts[2] === "office-submit" && parts.length === 3 && request.method === "POST") {
+    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
+    const b = await request.json().catch(() => null) || {};
+    const target = String(b.email || "").trim().toLowerCase(), week = String(b.week || "");
+    const bad = tsWeekProblem(week);
+    if (bad) return reply(env, 400, { error: bad });
+    const who = target ? await env.DB.prepare("SELECT name, employment_basis FROM xero_payroll WHERE lower(email) = ?").bind(target).first() : null;
+    if (!who) return reply(env, 404, { error: "That person is not in the Xero payroll list." });
+    await timesheetDraftsTable(env);
+    await tsSyncDrafts(env, target);
+    const key = tsAppKey(week);
+    const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(target, key).first();
+    let period = null; try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
+    if (!period || !Array.isArray(period.days)) return reply(env, 409, { error: "That person has no timesheet for that week to submit." });
+    if (period.status === "submitted") return reply(env, 409, { error: "That week has already been submitted." });
+    const dm = await leaveDayMap(env);
+    const std = leaveDayFrom(dm, target, who.name), casual = /casual/i.test(String(who.employment_basis || ""));
+    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const d = period.days[i];
+      if (!d || d.type === "annual_leave" || d.type === "personal_leave") return { ord: 0, ot15: 0, ot2: 0 };
+      const { ord, ot15, ot2 } = tsSplitHours(tsDraftMins(d, std, casual), i === 5 && !TS_LOCKED(d));
+      return { ord, ot15, ot2 };
+    });
+    const dayTypes = Array.from({ length: 7 }, (_, i) => (period.days[i] && period.days[i].type) || "work");
+    const res = await tsSubmitRoutes(new Request(url.origin + "/api/timesheets/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ week, days, dayTypes }) }), env, { email: target, name: who.name || "", tier: "T5" }, url, ["api", "timesheets", "submit"]);
+    if (res.status !== 200) return res;
+    const out = await res.clone().json().catch(() => ({}));
+    period.status = "submitted"; period.submittedAt = new Date().toISOString(); period.approval = out.state === "pending" ? "pending" : "sent"; period.xeroStatus = out.xeroStatus || ""; period.note = out.note || "";
+    await env.DB.prepare("INSERT INTO timesheet_drafts (email, week_start, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(email, week_start) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(target, key, JSON.stringify(period), period.submittedAt).run();
+    return res;
+  }
   if (parts[2] === "auto-run" && parts.length === 3 && request.method === "POST") {
     if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
     const actions = await tsAutoRun(rawEnv);
@@ -10198,7 +10306,7 @@ async function timesheetRoutes(request, env, user, url) {
       try { await payslipTables(env); const fr = await env.DB.prepare("SELECT MAX(period_end) AS e FROM payslip_runs WHERE filed = 1").first(); filedEnd = fr && fr.e ? String(fr.e).slice(0, 10) : ""; } catch (e) { filedEnd = ""; }
       return reply(env, 200, { items, syncedAt: synced, filedEnd, worker: WORKER_BUILD });
     }
-    if (["submit", "inbox", "notices", "approve", "office", "auto-run"].includes(parts[2])) {
+    if (["submit", "inbox", "notices", "approve", "office", "office-submit", "auto-run"].includes(parts[2])) {
       const out = await tsSubmitRoutes(request, env, user, url, parts);
       if (out) return out;
     }
@@ -10207,6 +10315,7 @@ async function timesheetRoutes(request, env, user, url) {
       const email = String(user.email || "").trim().toLowerCase();
       if (!email) return reply(env, 400, { error: "No email on your sign in" });
       await timesheetDraftsTable(env);
+      try { await tsSyncDrafts(env, email); } catch (e) { console.log("draft sync failed", String(e && e.message || e).slice(0, 160)); }
       const rows = ((await env.DB.prepare("SELECT week_start, data, updated_at FROM timesheet_drafts WHERE email = ? ORDER BY week_start DESC LIMIT 60").bind(email).all()).results) || [];
       const weeks = [];
       for (const r of rows) {
@@ -12688,6 +12797,7 @@ export default {
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
+    ctx.waitUntil(tsSyncDrafts(env).catch((e) => console.log("draft sync failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
     ctx.waitUntil(dailyOpsAlert(env).catch((e) => console.log("daily ops alert failed", String(e && e.message || e))));

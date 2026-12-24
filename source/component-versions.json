@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "800ce3736f00ef016e5225a32dd2c0001c84a526ba9957d572d73d5eb70f9622",
-  "file": "Finance-2026.12.24-v1.js",
+  "hash": "383de715975ecaf778942f1cbedbe6de4a119ec20902affc35be80c1423d3a75",
+  "file": "Finance-2026.12.24-v2.js",
   "history": [
+   {
+    "v": "2026.12.24 v2",
+    "at": "2026-12-24T20:54",
+    "line": "Team Timesheets: reads each person's own timesheet and the office can submit a week for them"
+   },
    {
     "v": "2026.12.24 v1",
     "at": "2026-12-24T20:45",
