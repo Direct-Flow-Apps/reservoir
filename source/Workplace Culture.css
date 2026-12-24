@@ -79,4 +79,3 @@
 .sx.sx:where(.cul) .abtn.armed{background:var(--lbd-critical-red);color:var(--lbd-snowball)}
 
 /* Upcoming Leave: the staff member name shows in the component accent colour. */
-.sx.sx:where(.cul) .lbd-row-text small .xname{color:var(--accent)}

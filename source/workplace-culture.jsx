@@ -372,9 +372,10 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
     ] });
   };
   const dayTile = (iso) => { const d = parseISO(iso); return jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
+  // The leave type shows in its own calendar colour.
+  const typeHue = (r) => r.leaveType === "annual" ? "var(--lbd-ev-annual)" : r.leaveType === "personal" ? "var(--lbd-ev-personal)" : void 0;
   const pastRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-    dayTile(r.from || r.date),
-    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}` })] }),
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsxs("small", { children: [jsx("span", { style: { color: typeHue(r) }, children: leaveLabel(r) }), `, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`] })] }),
     jsx("span", { className: "lbd-row-note", children: r.status === "approved" ? "Processed" : r.status === "declined" ? "Declined" : "Cancelled" })
   ] }) }, r.id);
   const monRow = (g) => {
@@ -391,7 +392,7 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }), canEdit ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }) });
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
-  const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsxs("small", { children: [jsx("span", { className: "xname", children: nameOf(r) }), `, ${rangeOf(r)}`] })] }), jsx("span", { className: "lbd-row-note", style: { color: statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
+  const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsxs("small", { children: [jsx("span", { style: { color: typeHue(r) }, children: leaveLabel(r) }), `, ${rangeOf(r)}`] })] }), jsx("span", { className: "lbd-row-note", style: { color: typeHue(r) || statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
   // One card: Pending Requests (only when something is waiting), Upcoming Leave (only when there is some) and History. A request that is open shows alone. A lone subheader stays locked to the card, outside the scrolling list.
   const pendHead = jsxs("h3", { className: "xh3", children: [ico(I_Leave), "Pending Requests"] }, "ph");
   const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [jsx(I_CalendarDays, { className: "sx-icon xhi xup", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Upcoming Leave"] }, "uh");

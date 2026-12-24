@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w61";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w63";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9737,7 +9737,6 @@ async function tsOfficeRoute(env, user) {
     filedEnd = (r && r.e) ? String(r.e).slice(0, 10) : "";
   } catch (e) { filedEnd = ""; }
   const staff = (((await env.DB.prepare("SELECT employee_id, email, name, employment_basis FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || [])
-    .filter((p) => !/andrew\s+wowk/i.test(String(p.name || "")))
     .map((p) => ({ email: String(p.email).toLowerCase(), name: String(p.name || p.email), casual: /casual/i.test(String(p.employment_basis || "")) }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const leavers = await tsLeavers(env);
@@ -10063,10 +10062,15 @@ async function tsAutoRun(env) {
   const lastMonday = tsAddDays(thisMonday, -7);
   const weeks = tsAddDays(lastMonday, 10) >= now.date ? [lastMonday, thisMonday] : [thisMonday];
   const out = [];
-  const people = (((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []).filter((p) => TS_AUTO_NAMES.some((re) => re.test(String(p.name || ""))));
+  const people = (((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []);
+  try { await tsSyncDrafts(env); } catch (e) { out.push(`draft sync failed. ${String(e && e.message || e).slice(0, 120)}`); }
+  const leavers = await tsLeavers(env);
   for (const who of people) {
     const email = String(who.email).toLowerCase();
+    const isAuto = TS_AUTO_NAMES.some((re) => re.test(String(who.name || "")));
     for (const monday of weeks) {
+    // Anyone else joins the Friday 6pm submission only when every day of their week was put in by the system: public holiday, approved leave or trade school, and nothing typed by the person.
+    if (!isAuto && tsNotRequired(leavers, email, monday)) continue;
     const sunday = tsAddDays(monday, 6);
     const note = (m) => out.push(`${who.name}${monday === thisMonday ? "" : ` (week of ${monday})`}: ${m}`);
     const already = await tsDuplicate(env, who.employee_id, email, monday);
@@ -10075,12 +10079,18 @@ async function tsAutoRun(env) {
     const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, key).first();
     let period = null;
     try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
-    if (period && period.status === "submitted") { note("left alone, already submitted in Reservoir"); continue; }
+    if (period && period.status === "submitted") { if (isAuto) note("left alone, already submitted in Reservoir"); continue; }
+    if (!isAuto) {
+      const ds = period && Array.isArray(period.days) ? period.days : [];
+      const system = (d) => !!d && !(Array.isArray(d.entries) && d.entries.length) && !d.breakMins && (!!d.holiday || d.type === "annual_leave" || d.type === "personal_leave" || d.type === "trade_school" || !!d.leaveNote);
+      const quiet = (d) => !d || (!(Array.isArray(d.entries) && d.entries.length) && !d.breakMins);
+      if (ds.length < 5 || !ds.slice(0, 5).every(system) || !ds.slice(5).every(quiet)) continue;
+    }
     if (!period) period = { key, status: "draft", days: [] };
     while (period.days.length < 6) { const i = period.days.length; period.days.push({ type: "work", holiday: TS_HOLIDAYS[tsAddDays(monday, i)] || null, entries: [], breakMins: 0 }); }
     const leave = ((await env.DB.prepare("SELECT from_date, to_date, type FROM xero_leave WHERE email = ? AND status = 'approved' AND to_date >= ? AND from_date <= ?").bind(email, monday, sunday).all()).results) || [];
     let changed = !row;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (isAuto ? 5 : 0); i++) {
       const date = tsAddDays(monday, i);
       const closed = date < now.date || (date === now.date && now.mins >= 16 * 60 + 30);
       const day = period.days[i];
@@ -10106,7 +10116,17 @@ async function tsAutoRun(env) {
       return e ? Math.max(0, Math.round(((e.end - e.start - (d.breakMins || 0)) / 60) * 100) / 100) : 0;
     });
     const days = hours.map((h) => ({ ord: h, ot15: 0, ot2: 0 }));
-    if (tsTotal(days) <= 0) { note("nothing to submit, no working hours this week"); continue; }
+    if (tsTotal(days) <= 0) {
+      if (isAuto) { note("nothing to submit, no working hours this week"); continue; }
+      // A week of leave only has nothing to send to Xero, the leave applications already pay it. The week is marked submitted.
+      period.status = "submitted";
+      period.submittedAt = new Date().toISOString();
+      period.approval = "sent";
+      period.xeroStatus = "";
+      await env.DB.prepare("INSERT INTO timesheet_drafts (email, week_start, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(email, week_start) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(email, key, JSON.stringify(period), period.submittedAt).run();
+      note("whole week is leave, marked submitted, nothing to send to Xero");
+      continue;
+    }
     const sub = { id: crypto.randomUUID(), email, name: who.name || "", employee_id: who.employee_id, week_start: monday, week_end: sunday, days: JSON.stringify(days), total: tsTotal(days), created_at: new Date().toISOString() };
     const res = await tsPushXero(env, sub);
     if (res.fail) { note(`could not send to Xero. ${res.fail}`); continue; }

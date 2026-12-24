@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.24 v3",
+   "at": "2026-12-24T20:57",
+   "line": "Subheader gap: a subheader that comes after a row always gets 20 above it, and the Closed Weeks icon is muted grey"
+  },
+  {
    "v": "2026.12.24 v2",
    "at": "2026-12-24T20:54",
    "line": "Team Timesheets: reads each person's own timesheet and the office can submit a week for them"
@@ -477,6 +482,11 @@
   }
  ],
  "culture": [
+  {
+   "v": "2026.12.24 v3",
+   "at": "2026-12-24T21:07",
+   "line": "Holiday lock: Andrey can see Reservoir as well as Tayler; Subheader gap: a subheader after a row always gets 20 above it; Leave requests: upcoming and history rows show the team name first, the leave type in its colour and no date tile"
+  },
   {
    "v": "2026.12.24 v2",
    "at": "2026-12-24T19:46",

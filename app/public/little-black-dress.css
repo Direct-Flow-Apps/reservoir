@@ -659,7 +659,7 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-rows>:is(.lbd-row,.lbd-item){border-bottom:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item):first-child{border-top:1px solid var(--lbd-row-divider)}
 /* A subheader that comes after rows (a second subheader in the card) gets --lbd-sub-top-next (20) above it; a subheader that opens the card keeps --lbd-sub-top (12). */
-.sx .lbd-rows~.xh3{margin-top:var(--lbd-sub-top-next)}
+.sx :is(.lbd-rows,.lbd-item,.lbd-row)~.xh3{margin-top:var(--lbd-sub-top-next)}
 .sx .lbd-row-body{padding:0}
 .sx .lbd-row-text{display:grid;flex:1;min-width:0}
 .sx .lbd-row-text>*{min-width:0;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -744,7 +744,6 @@ button.lbd-row{cursor:pointer}
 .sx .xslide{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1)}
 .sx .xslide.open{grid-template-rows:1fr}
 .sx .xslide>div{overflow:hidden;min-height:0}
-.sx .xexpc .xclh{margin-top:var(--lbd-sub-top)}
 .sx .xexpc .xelist{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 

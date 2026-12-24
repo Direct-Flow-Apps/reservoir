@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v19
+// sinajee-Core-2026.12.24-v20
+// log sinajee-Core-2026.12.24-v20: Holiday lock: Andrey can see Reservoir as well as Tayler; Subheader gap: a subheader after a row always gets 20 above it
 // log sinajee-Core-2026.12.24-v19: Date fields: choosing a date in the picker closes it straight away; typing is left alone
 // log sinajee-Core-2026.12.24-v18: The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build
 // log sinajee-Core-2026.12.24-v17: Siphon Stage 3: new Sandbox tile beside Siphon Stage 2; Read Table shows the tasks in the new AroFlo tasks table, its columns and the first 20 rows; Populate Table reads the AroFlo task list then every task in full and fills the table
@@ -12450,7 +12451,7 @@ function ReservoirApp() {
   if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
   if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
   if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
-  if (HOLIDAY_LOCKOUT && auth.status === "in" && String(auth.name || "").split(" ")[0] !== "Tayler") return jsx(ComingSoon, {});
+  if (HOLIDAY_LOCKOUT && auth.status === "in" && !["Tayler", "Andrey"].includes(String(auth.name || "").split(" ")[0])) return jsx(ComingSoon, {});
   const viewing = auth.status === "in" && auth.tier === "T1" && viewAs ? viewAs : null;
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;

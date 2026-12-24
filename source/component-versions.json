@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "383de715975ecaf778942f1cbedbe6de4a119ec20902affc35be80c1423d3a75",
-  "file": "Finance-2026.12.24-v2.js",
+  "hash": "6f8ad0728a7523d4fcafc566d69676c7497368ce0d4f9335cb325990cfae9647",
+  "file": "Finance-2026.12.24-v3.js",
   "history": [
+   {
+    "v": "2026.12.24 v3",
+    "at": "2026-12-24T20:57",
+    "line": "Subheader gap: a subheader that comes after a row always gets 20 above it, and the Closed Weeks icon is muted grey"
+   },
    {
     "v": "2026.12.24 v2",
     "at": "2026-12-24T20:54",
@@ -481,9 +486,14 @@
   ]
  },
  "culture": {
-  "hash": "2f7ea140f2d5504863de0d970ae15555e1eff94f397e38cd2f4e3f8372a7e519",
-  "file": "WorkplaceCulture-2026.12.24-v2.js",
+  "hash": "2a274716be9c5bfe8135479c0a08bff9625aa3b5b8edfbdfff48d2f585da7162",
+  "file": "WorkplaceCulture-2026.12.24-v3.js",
   "history": [
+   {
+    "v": "2026.12.24 v3",
+    "at": "2026-12-24T21:07",
+    "line": "Holiday lock: Andrey can see Reservoir as well as Tayler; Subheader gap: a subheader after a row always gets 20 above it; Leave requests: upcoming and history rows show the team name first, the leave type in its colour and no date tile"
+   },
    {
     "v": "2026.12.24 v2",
     "at": "2026-12-24T19:46",
