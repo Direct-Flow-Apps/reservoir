@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v8
+// sinajee-Core-2026.12.24-v9
+// log sinajee-Core-2026.12.24-v9: AroFlo Close Linked: new Sandbox tile that checks 10 open projects of client Linked Building at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it; AroFlo Close: now shares the same screen
 // log sinajee-Core-2026.12.24-v8: AroFlo Close: new Sandbox tile that checks 10 open Maintenance projects at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it; AroFlo Renovation Names, AroFlo Maintenance Names and AroFlo Double Storey: tiles and functions removed
 // log sinajee-Core-2026.12.24-v7: AroFlo Close: new Sandbox tile that checks 10 open Maintenance projects at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it; AroFlo Renovation Names: tile and function removed
 // log sinajee-Core-2026.12.24-v6: AroFlo Renovation Names: new Sandbox tile listing every project, open and closed, whose name holds - Renovation, with a Change button that removes the dash Renovation from each name, showing each new name first and reading each project again afterwards to prove it
@@ -2503,11 +2504,11 @@ export var arofloApi = {
   bulkApply(job, ids, target) {
     return profileApi("/api/aroflo/bulk-type-apply", { method: "POST", body: JSON.stringify({ job, ids, target }) });
   },
-  closeCheck(from) {
-    return profileApi(`/api/aroflo/close-check?from=${from}`);
+  closeCheck(job, from) {
+    return profileApi(`/api/aroflo/close-check?job=${job}&from=${from}`);
   },
-  closeApply(ids) {
-    return profileApi("/api/aroflo/close-apply", { method: "POST", body: JSON.stringify({ ids }) });
+  closeApply(job, ids) {
+    return profileApi("/api/aroflo/close-apply", { method: "POST", body: JSON.stringify({ job, ids }) });
   },
   job(number, coll) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: "1", number, client: "Levonix Homes", address: "60 Mindil St, Armstrong Creek VIC 3217", notes: [{ text: "Sample note from AroFlo. Gas test passed.", by: "Mitch Saba", when: "2026-10-27" }], documents: [{ name: "Sample tax invoice.pdf", when: "2026-10-26" }], haveNotes: true, haveDocs: true, steps: ["Preview sample"] });
@@ -6119,7 +6120,8 @@ export var DEVELOPMENT_ROW_TILES = [
   { id: "aroflopush", label: "AroFlo\nPush" },
   { id: "aroflojob", label: "AroFlo\nJob" },
   { id: "arobulk", label: "AroFlo\nMaintenance" },
-  { id: "aroclose", label: "AroFlo\nClose" }
+  { id: "aroclose", label: "AroFlo\nClose" },
+  { id: "arocloselinked", label: "AroFlo\nClose Linked" }
 ];
 
 export var PEOPLE_CULTURE_TILES = [
@@ -6926,7 +6928,11 @@ function AroFloBulk({ onBack, job }) {
 }
 
 // AroFlo Close. Each press checks the next 10 open projects of type Maintenance and lists the ones where every task is Completed. The Close button sets the listed projects to Closed, reading each project and its tasks again first and the project again afterwards to prove it.
-function AroFloClose({ onBack }) {
+const AROFLO_CLOSE_JOBS = {
+  maintenance: { key: "maintenance", title: "AroFlo Close", row: ["Project Type", "Maintenance"], checking: "Checking the next 10 maintenance projects", done: "Every open maintenance project has been checked.", aria: "Check the next 10 open maintenance projects" },
+  linked: { key: "linked", title: "AroFlo Close Linked", row: ["Client", "Linked Building"], checking: "Checking the next 10 Linked Building projects", done: "Every open Linked Building project has been checked.", aria: "Check the next 10 open Linked Building projects" }
+};
+function AroFloClose({ onBack, job }) {
   const [phase, setPhase] = useState("");
   const [err, setErr] = useState("");
   const [items, setItems] = useState([]);
@@ -6938,9 +6944,9 @@ function AroFloClose({ onBack }) {
     if (phase || finished) return;
     setErr("");
     setRep(null);
-    setPhase("Checking the next 10 maintenance projects");
+    setPhase(job.checking);
     try {
-      const r = await arofloApi.closeCheck(next);
+      const r = await arofloApi.closeCheck(job.key, next);
       if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
       setItems((cur) => { const seen = {}; return cur.concat(r.items || []).filter((x) => x.id && !seen[x.id] && (seen[x.id] = true)); });
       setChecked((c) => c + (r.checked || 0));
@@ -6961,7 +6967,7 @@ function AroFloClose({ onBack }) {
       while (at < todo.length) {
         const chunk = todo.slice(at, at + 5);
         setPhase(`Closing the projects, ${at} of ${todo.length} done`);
-        const r = await arofloApi.closeApply(chunk.map((x) => x.id));
+        const r = await arofloApi.closeApply(job.key, chunk.map((x) => x.id));
         if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
         let limited = false;
         for (const x of r.results || []) { const it = chunk.find((c) => c.id === x.id); if (x.ok) done.push(it); else { bad.push({ it, why: x.why }); if (x.limited) limited = true; } }
@@ -6980,19 +6986,19 @@ function AroFloClose({ onBack }) {
   };
   const label = (x) => `${x.number ? x.number + " " : ""}${x.name}`;
   return jsxs("div", { children: [
-    jsx(TopBar, { title: "AroFlo Close", onBack }),
+    jsx(TopBar, { title: job.title, onBack }),
     jsxs("div", { style: PAGE_BODY, children: [
       phase && jsx(SentNote, { children: phase }),
       err && jsx(SentNote, { children: err }),
       jsx(ViewCard, { children: [
-        jsx(InfoRow, { compact: true, first: true, label: "Project Type", value: "Maintenance" }, "t"),
+        jsx(InfoRow, { compact: true, first: true, label: job.row[0], value: job.row[1] }, "t"),
         jsx(InfoRow, { compact: true, label: "Status", value: "Open, every task Completed" }, "s"),
         jsx(InfoRow, { compact: true, label: "Projects Checked", value: String(checked) }, "c"),
         jsx(InfoRow, { compact: true, label: "Ready To Close", value: String(items.length) }, "n")
       ] }),
-      finished && jsx(SentNote, { children: "Every open maintenance project has been checked." }),
+      finished && jsx(SentNote, { children: job.done }),
       jsx(ActionRow, { buttons: [
-        { label: phase ? "Working" : "Check Next 10", aria: "Check the next 10 open maintenance projects", onClick: check, disabled: !!phase || finished },
+        { label: phase ? "Working" : "Check Next 10", aria: job.aria, onClick: check, disabled: !!phase || finished },
         ...(items.length ? [{ label: phase ? "Working" : `Close ${items.length} ${items.length === 1 ? "Project" : "Projects"}`, aria: "Set every project listed to closed", onClick: close, disabled: !!phase }] : [])
       ] }),
       items.length > 0 && jsx(SectionDivider, { label: "Projects To Close" }),
@@ -7929,7 +7935,7 @@ function SandboxHome({ onPick }) {
   const [loginAsOpen, setLoginAsOpen] = useState(false);
   const [logoMakerOpen, setLogoMakerOpen] = useState(false);
   const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
-  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob" && t.id !== "arobulk" && t.id !== "aroclose");
+  const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob" && t.id !== "arobulk" && t.id !== "aroclose" && t.id !== "arocloselinked");
   return jsx(RxDAccentCtx.Provider, { value: SANDBOX_ACC, children: jsxs(RxDPage, { onBack: void 0, home: true, headline: "Sandbox", children: [
     loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
     logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
@@ -10679,7 +10685,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arobulk" && ACCESS.developer || id === "aroclose" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arobulk" && ACCESS.developer || id === "aroclose" && ACCESS.developer || id === "arocloselinked" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.business || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10705,6 +10711,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "aroflojob" && ACCESS.developer) setScreen("aroflojob");
     else if (id === "arobulk" && ACCESS.developer) setScreen("arobulk");
     else if (id === "aroclose" && ACCESS.developer) setScreen("aroclose");
+    else if (id === "arocloselinked" && ACCESS.developer) setScreen("arocloselinked");
     else if (id === "arostatus" && ACCESS.developer) setScreen("arostatus");
     else if (id === "arotimesheets" && ACCESS.developer) setScreen("arotimesheets");
     else if (id === "arobills" && ACCESS.developer) setScreen("arobills");
@@ -11214,7 +11221,9 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "arobulk" && ACCESS.developer) {
     view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.maintenance });
   } else if (screen === "aroclose" && ACCESS.developer) {
-    view = jsx(AroFloClose, { onBack: goHome });
+    view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.maintenance });
+  } else if (screen === "arocloselinked" && ACCESS.developer) {
+    view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.linked });
   } else if (screen === "arostatus" && ACCESS.developer) {
     view = jsx(AroFloStatus, { onBack: goHome });
   } else if (screen === "arotimesheets" && ACCESS.developer) {

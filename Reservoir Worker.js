@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w42";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w43";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7594,9 +7594,15 @@ async function arofloAllTasks(env, projectId) {
   }
   return { ok: false, error: `${projectId} has more than 500 tasks, so it was left alone` };
 }
+// Which open projects each AroFlo Close tile looks at: maintenance is every project of type Maintenance, linked is every project whose client is Linked Building.
+const CLOSE_JOBS = {
+  maintenance: (rec) => bulkTypeName(rec) === "maintenance",
+  linked: (rec) => /linked\s*building/i.test(String(rec && rec.client && rec.client.name || ""))
+};
+const closeJob = (key) => CLOSE_JOBS[String(key || "maintenance")] || CLOSE_JOBS.maintenance;
 const closeReady = (tasks) => tasks.length > 0 && tasks.every((s) => s === "COMPLETED");
-// Checks the next 10 open projects of type Maintenance, counting from the start of the open list (from is how many maintenance projects are already passed).
-async function arofloCloseCheck(env, from) {
+// Checks the next 10 open projects the job looks at, counting from the start of the open list (from is how many of them are already passed).
+async function arofloCloseCheck(env, from, job) {
   const items = [];
   let seen = 0, checked = 0, done = false, err = "";
   for (let page = 1; page <= 40 && checked < 10 && !err; page++) {
@@ -7605,7 +7611,7 @@ async function arofloCloseCheck(env, from) {
     if (!r.ok) { err = `AroFlo answered ${r.status} for page ${page} of the open projects.`; break; }
     const list = arofloList(r.json) || [];
     for (const rec of list) {
-      if (bulkTypeName(rec) !== "maintenance") continue;
+      if (!job(rec)) continue;
       if (seen++ < from) continue;
       if (checked >= 10) break;
       const t = await arofloAllTasks(env, rec.id);
@@ -7620,7 +7626,7 @@ async function arofloCloseCheck(env, from) {
   if (!err && checked < 10) done = true;
   return { ok: !err, error: err, items, checked, next: from + checked, done };
 }
-async function arofloCloseApply(env, ids) {
+async function arofloCloseApply(env, ids, job) {
   const out = [];
   for (const id of ids) {
     const enc = encodeURIComponent(id);
@@ -7628,7 +7634,7 @@ async function arofloCloseApply(env, ids) {
       const g = await arofloGet(env, "/projects/" + enc);
       const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
       if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
-      if (String(rec.status || "").toUpperCase() !== "OPEN" || bulkTypeName(rec) !== "maintenance") { out.push({ id, ok: false, why: "It is no longer open maintenance, so it was left alone" }); continue; }
+      if (String(rec.status || "").toUpperCase() !== "OPEN" || !job(rec)) { out.push({ id, ok: false, why: "It is no longer an open project of this kind, so it was left alone" }); continue; }
       const t = await arofloAllTasks(env, id);
       if (!t.ok) { out.push({ id, ok: false, limited: t.limited, why: t.error }); if (t.limited) break; continue; }
       if (!closeReady(t.tasks)) { out.push({ id, ok: false, why: "A task is no longer completed, so it was left alone" }); continue; }
@@ -7682,13 +7688,13 @@ async function arofloRoutes(request, env, user, url) {
       return reply(env, 200, { ok: true, results: await arofloBulkApply(env, bj, ids, target), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/aroflo/close-check" && request.method === "GET") {
-      return reply(env, 200, { ...(await arofloCloseCheck(env, Math.max(0, Number(url.searchParams.get("from") || 0) | 0))), worker: WORKER_BUILD });
+      return reply(env, 200, { ...(await arofloCloseCheck(env, Math.max(0, Number(url.searchParams.get("from") || 0) | 0), closeJob(url.searchParams.get("job")))), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/aroflo/close-apply" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
       const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[A-Za-z0-9_.-]{1,60}$/.test(x)).slice(0, 5);
       if (!ids.length) return reply(env, 400, { error: "Nothing to close" });
-      return reply(env, 200, { ok: true, results: await arofloCloseApply(env, ids), worker: WORKER_BUILD });
+      return reply(env, 200, { ok: true, results: await arofloCloseApply(env, ids, closeJob(body.job)), worker: WORKER_BUILD });
     }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
