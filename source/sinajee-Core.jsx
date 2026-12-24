@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v3
+// sinajee-Core-2026.12.24-v4
+// log sinajee-Core-2026.12.24-v4: AroFlo Maintenance: the tile now finds every project, open and closed, whose name holds - Renovation and whose project type is not Renovation, and changes each to Renovation with every project read again afterwards to prove it
 // log sinajee-Core-2026.12.24-v3: AroFlo Maintenance Names: new Sandbox tile listing every project, open and closed, whose name holds - Maintenance with its project type, read only; AroFlo Double Storey: new Sandbox tile listing every project, open and closed, still at project type New Build - Double Storey, read only
 // log sinajee-Core-2026.12.24-v2: AroFlo Maintenance: the Sandbox AroFlo Bulk tile is now AroFlo Maintenance, listing every project, open and closed, whose type is New Build Double Storey and whose name ends in - Maintenance, and changing each to Maintenance with every project read again afterwards to prove it; AroFlo Bulk Levonix: tile and code removed
 // log sinajee-Core-2026.12.24-v1: AroFlo Bulk Levonix: The Sandbox AroFlo Bulk Vest tile is now AroFlo Bulk Levonix, changing every Levonix Homes project, open and closed, from New Build to New Build: Levonix, reading each project again afterwards to prove the change
@@ -6828,7 +6829,7 @@ function AroFloJob({ onBack }) {
 // AroFlo Maintenance. Finds every project, open and closed, whose project type is New Build Double Storey and whose name ends in - Maintenance, lists them, and on confirmation changes each to Maintenance in AroFlo. Every project is read again afterwards to prove the change.
 // The bulk project type change. The Worker holds the same job by key and does the matching.
 const AROFLO_BULK_JOBS = {
-  maintenance: { key: "maintenance", title: "AroFlo Maintenance", client: "All clients, open and closed, project name ends in - Maintenance", from: "New Build - Double Storey", to: "Maintenance", none: "No projects need changing." },
+  maintenance: { key: "maintenance", title: "AroFlo Maintenance", client: "All clients, open and closed, project name holds - Renovation", from: "Any project type except Renovation", to: "Renovation", none: "No projects need changing." },
   names: { key: "names", list: true, title: "AroFlo Maintenance Names", client: "All clients, open and closed, project name holds - Maintenance", none: "No project name holds - Maintenance." },
   doublestorey: { key: "doublestorey", list: true, title: "AroFlo Double Storey", client: "All clients, open and closed, project type New Build - Double Storey", none: "No project is still New Build - Double Storey." }
 };
