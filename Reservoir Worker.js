@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w44";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w45";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7587,7 +7587,9 @@ async function arofloAllTasks(env, projectId) {
     for (const it of list) {
       let t = it;
       if (t.status === undefined && it.id) { const d = await arofloGet(env, `/tasks/${encodeURIComponent(it.id)}`); if (d.ok && d.json) t = d.json.data && !Array.isArray(d.json.data) ? d.json.data : d.json; }
-      tasks.push(String(t.status || "").toUpperCase());
+      let cd = t.completionDate === undefined && it.id ? undefined : t.completionDate;
+      if (cd === undefined && it.id) { const d = await arofloGet(env, `/tasks/${encodeURIComponent(it.id)}`); if (d.ok && d.json) { const dt = d.json.data && !Array.isArray(d.json.data) ? d.json.data : d.json; cd = dt.completionDate; } }
+      tasks.push({ st: String(t.status || "").toUpperCase(), done: cd ? Date.parse(cd) || null : null });
     }
     if (list.length < 100) return { ok: true, tasks };
     await new Promise((x) => setTimeout(x, 120));
@@ -7596,11 +7598,14 @@ async function arofloAllTasks(env, projectId) {
 }
 // Which open projects each AroFlo Close tile looks at: maintenance is every project of type Maintenance, cctv is every project whose project type name holds Vest and CCTV Only, however its spaces and dashes are written.
 const CLOSE_JOBS = {
-  maintenance: (rec) => bulkTypeName(rec) === "maintenance",
-  cctv: (rec) => { const t = bulkTypeName(rec).replace(/[^a-z0-9]/g, ""); return t.includes("vest") && t.includes("cctvonly"); }
+  maintenance: { test: (rec) => bulkTypeName(rec) === "maintenance", by: 0 },
+  // cctv also needs every task completed on or before 31 October 2026, Melbourne time (the end of that day is 13:00 UTC), so November and December completions stay open.
+  cctv: { test: (rec) => { const t = bulkTypeName(rec).replace(/[^a-z0-9]/g, ""); return t.includes("vest") && t.includes("cctvonly"); }, by: Date.parse("2026-10-31T13:00:00Z") }
 };
 const closeJob = (key) => CLOSE_JOBS[String(key || "maintenance")] || CLOSE_JOBS.maintenance;
-const closeReady = (tasks) => tasks.length > 0 && tasks.every((s) => s === "COMPLETED");
+// A project is ready when it has tasks and every one is Completed. A job with a by date also needs every task to carry a completion time on or before it, so a task with no time is never ready.
+const closeReady = (tasks, by) => tasks.length > 0 && tasks.every((t) => t.st === "COMPLETED" && (!by || (t.done !== null && t.done < by)));
+const closeLast = (tasks) => { const d = tasks.map((t) => t.done).filter((v) => v !== null); return d.length ? new Date(Math.max(...d) + 11 * 3600000).toISOString().slice(0, 10) : ""; };
 // Checks the next 10 open projects the job looks at, counting from the start of the open list (from is how many of them are already passed).
 async function arofloCloseCheck(env, from, job) {
   const items = [];
@@ -7611,13 +7616,13 @@ async function arofloCloseCheck(env, from, job) {
     if (!r.ok) { err = `AroFlo answered ${r.status} for page ${page} of the open projects.`; break; }
     const list = arofloList(r.json) || [];
     for (const rec of list) {
-      if (!job(rec)) continue;
+      if (!job.test(rec)) continue;
       if (seen++ < from) continue;
       if (checked >= 10) break;
       const t = await arofloAllTasks(env, rec.id);
       if (!t.ok) { err = t.error; break; }
       checked++;
-      if (closeReady(t.tasks)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), type: String(rec.projectType && rec.projectType.name || ""), tasks: t.tasks.length });
+      if (closeReady(t.tasks, job.by)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), type: String(rec.projectType && rec.projectType.name || ""), tasks: t.tasks.length, last: job.by ? closeLast(t.tasks) : "" });
       await new Promise((x) => setTimeout(x, 120));
     }
     if (!err && list.length < 100 && checked < 10) done = true;
@@ -7634,10 +7639,10 @@ async function arofloCloseApply(env, ids, job) {
       const g = await arofloGet(env, "/projects/" + enc);
       const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
       if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
-      if (String(rec.status || "").toUpperCase() !== "OPEN" || !job(rec)) { out.push({ id, ok: false, why: "It is no longer an open project of this kind, so it was left alone" }); continue; }
+      if (String(rec.status || "").toUpperCase() !== "OPEN" || !job.test(rec)) { out.push({ id, ok: false, why: "It is no longer an open project of this kind, so it was left alone" }); continue; }
       const t = await arofloAllTasks(env, id);
       if (!t.ok) { out.push({ id, ok: false, limited: t.limited, why: t.error }); if (t.limited) break; continue; }
-      if (!closeReady(t.tasks)) { out.push({ id, ok: false, why: "A task is no longer completed, so it was left alone" }); continue; }
+      if (!closeReady(t.tasks, job.by)) { out.push({ id, ok: false, why: "A task is no longer completed in time, so it was left alone" }); continue; }
       const res = await fetch(AROFLO_BASE + "/projects/" + enc, { method: "PATCH", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ status: "CLOSED" }) });
       if (res.status === 429) { out.push({ id, ok: false, limited: true, why: "AroFlo is limiting how fast it can be asked" }); break; }
       if (!res.ok) { out.push({ id, ok: false, why: `AroFlo refused the change (${res.status}). ${(await res.text()).slice(0, 140)}` }); continue; }

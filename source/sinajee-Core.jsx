@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v10
+// sinajee-Core-2026.12.24-v11
+// log sinajee-Core-2026.12.24-v11: AroFlo Close CCTV: a project is now only listed when every task is Completed and every task was completed on or before 31.10.2026 (Melbourne time), so projects with November or December completions stay open; each row shows the last completion date; a task with no completion date is never listed
 // log sinajee-Core-2026.12.24-v10: AroFlo Close CCTV: the AroFlo Close Linked tile now checks 10 open projects of project type Vestbuild CCTV Only at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it
 // log sinajee-Core-2026.12.24-v9: AroFlo Close Linked: new Sandbox tile that checks 10 open projects of client Linked Building at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it; AroFlo Close: now shares the same screen
 // log sinajee-Core-2026.12.24-v8: AroFlo Close: new Sandbox tile that checks 10 open Maintenance projects at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it; AroFlo Renovation Names, AroFlo Maintenance Names and AroFlo Double Storey: tiles and functions removed
@@ -6931,7 +6932,7 @@ function AroFloBulk({ onBack, job }) {
 // AroFlo Close. Each press checks the next 10 open projects of type Maintenance and lists the ones where every task is Completed. The Close button sets the listed projects to Closed, reading each project and its tasks again first and the project again afterwards to prove it.
 const AROFLO_CLOSE_JOBS = {
   maintenance: { key: "maintenance", title: "AroFlo Close", row: ["Project Type", "Maintenance"], checking: "Checking the next 10 maintenance projects", done: "Every open maintenance project has been checked.", aria: "Check the next 10 open maintenance projects" },
-  cctv: { key: "cctv", title: "AroFlo Close CCTV", row: ["Project Type", "Vestbuild CCTV Only"], checking: "Checking the next 10 Vestbuild CCTV Only projects", done: "Every open Vestbuild CCTV Only project has been checked.", aria: "Check the next 10 open Vestbuild CCTV Only projects" }
+  cctv: { key: "cctv", title: "AroFlo Close CCTV", row: ["Project Type", "Vestbuild CCTV Only"], by: "31.10.2026", checking: "Checking the next 10 Vestbuild CCTV Only projects", done: "Every open Vestbuild CCTV Only project has been checked.", aria: "Check the next 10 open Vestbuild CCTV Only projects" }
 };
 function AroFloClose({ onBack, job }) {
   const [phase, setPhase] = useState("");
@@ -6994,6 +6995,7 @@ function AroFloClose({ onBack, job }) {
       jsx(ViewCard, { children: [
         jsx(InfoRow, { compact: true, first: true, label: job.row[0], value: job.row[1] }, "t"),
         jsx(InfoRow, { compact: true, label: "Status", value: "Open, every task Completed" }, "s"),
+        job.by && jsx(InfoRow, { compact: true, label: "Completed On Or Before", value: job.by }, "by"),
         jsx(InfoRow, { compact: true, label: "Projects Checked", value: String(checked) }, "c"),
         jsx(InfoRow, { compact: true, label: "Ready To Close", value: String(items.length) }, "n")
       ] }),
@@ -7003,7 +7005,7 @@ function AroFloClose({ onBack, job }) {
         ...(items.length ? [{ label: phase ? "Working" : `Close ${items.length} ${items.length === 1 ? "Project" : "Projects"}`, aria: "Set every project listed to closed", onClick: close, disabled: !!phase }] : [])
       ] }),
       items.length > 0 && jsx(SectionDivider, { label: "Projects To Close" }),
-      items.length > 0 && jsx(ViewCard, { children: items.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: label(x), value: `${x.type ? x.type + ", " : ""}${x.tasks} ${x.tasks === 1 ? "task" : "tasks"}, all completed` }, x.id)) }),
+      items.length > 0 && jsx(ViewCard, { children: items.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: label(x), value: `${x.type ? x.type + ", " : ""}${x.tasks} ${x.tasks === 1 ? "task" : "tasks"}, all completed${x.last ? ", last " + x.last.split("-").reverse().join(".") : ""}` }, x.id)) }),
       rep && jsx(SectionDivider, { label: "Result" }),
       rep && jsx(ViewCard, { children: [
         jsx(InfoRow, { compact: true, first: true, label: "Closed And Proven", value: String(rep.done.length) }, "d"),
