@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "ada5e122e228da7152f0c19ddb9df39925ce7a95eb299ac62e021315a700346a",
-  "file": "Sinajee-2026.12.24-v4.js",
+  "hash": "c78e0e525d538b9377aa2d7f95bfb4e6b5bbfcbc45a636d57a75e515cff3c4e3",
+  "file": "Sinajee-2026.12.24-v5.js",
   "history": [
+   {
+    "v": "2026.12.24 v5",
+    "at": "2026-12-24T23:05",
+    "line": "Scribble lists: Workspace Scribbles and Completed Scribbles only, with checkbox, component name, chevron and edit inside Details; Scribble count ring: shows the total open scribbles in a plain full ring"
+   },
    {
     "v": "2026.12.24 v4",
     "at": "2026-12-24T22:44",
