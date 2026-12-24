@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w47";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w48";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7654,13 +7654,16 @@ async function arofloCloseApply(env, ids, job) {
   return out;
 }
 // Project Siphon phase 2. siphonRead counts the projects in the table, its columns and how many columns hold a value in at least one row. siphonComplete reads the next few projects already in the table from AroFlo, one call each, and fills only the cells that are empty, so nothing already held is overwritten and no project is added.
+// The table always reads in project number order (numbers as numbers, then id for a tie).
+const SIPHON_ORDER = "ORDER BY CAST(number AS INTEGER), number, id";
 async function arofloSiphonRead(env) {
   await arofloProjectsTable(env);
   const cols = ((await env.DB.prepare("SELECT name FROM pragma_table_info('aroflo_projects')").all()).results || []).map((c) => String(c.name)).filter((n) => /^[a-z_]+$/.test(n));
   const sums = cols.map((c, i) => `SUM(CASE WHEN ${c} IS NOT NULL AND ${c} != '' THEN 1 ELSE 0 END) AS c${i}`).join(", ");
   const row = await env.DB.prepare(`SELECT COUNT(*) AS n, ${sums} FROM aroflo_projects`).first();
   const filled = cols.filter((c, i) => Number(row && row["c" + i] || 0) > 0).length;
-  return { projects: Number(row && row.n || 0), columns: cols.length, filled };
+  const first = ((await env.DB.prepare(`SELECT ${cols.join(", ")} FROM aroflo_projects ${SIPHON_ORDER} LIMIT 20`).all()).results || []).map((r) => cols.map((c) => { const v = r[c]; return v === null || v === undefined ? "" : String(v).slice(0, 300); }));
+  return { projects: Number(row && row.n || 0), columns: cols.length, filled, names: cols, rows: first };
 }
 const siphonText = (v) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const siphonName = (u) => u ? [u.givenName, u.familyName].filter(Boolean).join(" ") || String(u.name || "") : "";
@@ -7680,11 +7683,11 @@ function siphonColumns(r) {
     quoted: siphonText(r.quoted), task_document_visibility: siphonText(r.taskDocumentVisibility), stages: Array.isArray(r.stages) ? JSON.stringify(r.stages) : "", record: JSON.stringify(r)
   };
 }
-// from is how many projects of the table (ordered by id) are already done. 8 projects a call keeps each call short and well inside AroFlo's limits.
+// from is how many projects of the table (in project number order) are already done. 8 projects a call keeps each call short and well inside AroFlo's limits.
 async function arofloSiphonComplete(env, from) {
   await arofloProjectsTable(env);
   const total = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first()).n || 0);
-  const rows = (await env.DB.prepare("SELECT id FROM aroflo_projects ORDER BY id LIMIT 8 OFFSET ?").bind(from).all()).results || [];
+  const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects ${SIPHON_ORDER} LIMIT 8 OFFSET ?`).bind(from).all()).results || [];
   let cells = 0, limited = false;
   const problems = [];
   let did = 0;

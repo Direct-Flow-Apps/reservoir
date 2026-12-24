@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v12
+// sinajee-Core-2026.12.24-v13
+// log sinajee-Core-2026.12.24-v13: Siphon Stage 2: Read Table shows the first 20 rows with every column; Table Order: the table always reads and completes in project number order
 // log sinajee-Core-2026.12.24-v12: Siphon Stage 2: new Sandbox tile on its own row (charcoal with a chartreuse label); Read Table shows the projects in the AroFlo projects table, its total columns and how many columns hold a value; Complete Table reads each project already in the table from AroFlo, 8 at a time, and fills only its empty columns without adding projects or overwriting anything
 // log sinajee-Core-2026.12.24-v11: AroFlo Close CCTV: a project is now only listed when every task is Completed and every task was completed on or before 31.10.2026 (Melbourne time), so projects with November or December completions stay open; each row shows the last completion date; a task with no completion date is never listed
 // log sinajee-Core-2026.12.24-v10: AroFlo Close CCTV: the AroFlo Close Linked tile now checks 10 open projects of project type Vestbuild CCTV Only at a time, lists those where every task is Completed and sets them to Closed, reading each project and its tasks again first and the project again afterwards to prove it
@@ -7041,7 +7042,7 @@ function SiphonStage2({ onBack }) {
     try {
       const r = await arofloApi.siphonRead();
       if (!r || r.ok === false) throw new Error((r && r.error) || "The table did not answer.");
-      setStat({ projects: r.projects, columns: r.columns, filled: r.filled });
+      setStat({ projects: r.projects, columns: r.columns, filled: r.filled, names: r.names || [], rows: r.rows || [] });
     } catch (e) {
       setErr(String(e && e.message || e).slice(0, 300));
     }
@@ -7066,7 +7067,7 @@ function SiphonStage2({ onBack }) {
         if (r.done) break;
       }
       const f = await arofloApi.siphonRead();
-      if (f && f.ok !== false) setStat({ projects: f.projects, columns: f.columns, filled: f.filled });
+      if (f && f.ok !== false) setStat({ projects: f.projects, columns: f.columns, filled: f.filled, names: f.names || [], rows: f.rows || [] });
     } catch (e) {
       setErr(String(e && e.message || e).slice(0, 300));
     }
@@ -7082,6 +7083,10 @@ function SiphonStage2({ onBack }) {
         jsx(InfoRow, { compact: true, label: "Total Columns", value: String(stat.columns) }, "c"),
         jsx(InfoRow, { compact: true, label: "Columns With A Value", value: String(stat.filled) }, "f")
       ] }),
+      stat && stat.rows && stat.rows.length > 0 && jsx("div", { style: { overflowX: "auto", margin: "0 0 15px", background: "#fff", borderRadius: 12 }, children: jsxs("table", { style: { borderCollapse: "collapse", fontSize: 11, whiteSpace: "nowrap" }, children: [
+        jsx("thead", { children: jsx("tr", { children: stat.names.map((n) => jsx("th", { style: { textAlign: "left", fontWeight: 400, color: "#8A8A8A", padding: "8px 10px", borderBottom: "1px solid #E4E4E4" }, children: n }, n)) }) }),
+        jsx("tbody", { children: stat.rows.map((r, i) => jsx("tr", { children: r.map((v, j) => jsx("td", { style: { padding: "6px 10px", borderBottom: i === stat.rows.length - 1 ? "none" : "1px solid #E4E4E4", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis" }, title: v, children: v }, j)) }, i)) })
+      ] }) }),
       prog && jsx(ViewCard, { children: [
         jsx(InfoRow, { compact: true, first: true, label: "Projects Completed", value: `${prog.next} of ${prog.total}` }, "d"),
         jsx(InfoRow, { compact: true, label: "Cells Filled", value: String(prog.cells) }, "n"),
