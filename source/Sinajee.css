@@ -3,3 +3,12 @@
    # Styles for Sinajee functions only. Anything shared by more than one dashboard lives once in       #
    # little-black-dress.css, never here.                                                               #
    ################################################################################################## */
+
+/* Function tiles: sixteen, four rows of four, where the other dashboards draw six. The quick links card is not on this dashboard. Each tile keeps the function tile shape (width 125% of height, the same ratio as the quick link tiles), so the rows follow the column width and the dashboard header bar sits above them. */
+.sx.sjn{--lbd-ft-columns:4}
+.sx.sx.sjn .shortcuts{grid-template-rows:none;grid-auto-rows:auto;height:auto}
+.sx.sx.sjn .shortcuts .tile{aspect-ratio:var(--lbd-ql-tile-ratio)}
+.sx.sx.sjn .desktop-main>.column:has(>.dashboard-header-bar){grid-template-rows:auto auto} /* two rows only: with no quick links card, a third empty row would add a gap under the tiles */
+.sx.sx.sjn .desktop-main>:nth-child(3){grid-area:1/2/4/3}
+.sx.sx.sjn .desktop-main>:nth-child(4){grid-area:auto}
+.sx.sx.sjn .desktop-main:not(.xopen)>:nth-child(3){min-height:0;max-height:none}

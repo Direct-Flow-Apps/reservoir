@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "649fc922b19d66d9b44f03dd2503fcab36495e0fcd28f6cfa4296e3d969875f6",
-  "file": "Sinajee-2026.12.24-v1.js",
+  "hash": "bb2028be16a8594fe01cf24122a48b83f17ef7ee7a471a12db5320801836d5fc",
+  "file": "Sinajee-2026.12.24-v2.js",
   "history": [
+   {
+    "v": "2026.12.24 v2",
+    "at": "2026-12-24T22:27",
+    "line": "Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers"
+   },
    {
     "v": "2026.12.24 v1",
     "at": "2026-12-24T22:04",

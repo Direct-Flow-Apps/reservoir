@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v22
+// sinajee-Core-2026.12.24-v23
+// log sinajee-Core-2026.12.24-v23: Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers
 // log sinajee-Core-2026.12.24-v22: Sinajee: new developer only component in the hamburger menu, a copy of the Dashboard Template in Driftwood with its own task list; Sinajee icon: the Sinajee S in charcoal and Driftwood added to the icon library; Driftwood: new named colour 998A7B in the Little Black Dress
 // log sinajee-Core-2026.12.24-v21: Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture
 // log sinajee-Core-2026.12.24-v20: Holiday lock: Andrey can see Reservoir as well as Tayler; Subheader gap: a subheader after a row always gets 20 above it
@@ -9451,19 +9452,19 @@ export function lbdUpdReopen() {
 // CLICK IN FEATURE: UPDATES. Everything behind the Updates icon in the top bar lives here and nowhere else: whether the Updates screen is open, the icon and its flashing dot (LbdTopBar reads them from here), the click, the screen that takes over the right column, and the name, version and key of the dashboard it is in (read from the dashboard the core loaded). A dashboard holds one empty slot and nothing else: the right column slot (LbdUpdatesSlot). The top bar shows the icon on its own.
 var lbdUpdOpen = false;
 var lbdUpdSubs = new Set();
-function lbdUpdSet(v) {
+export function lbdUpdSet(v) {
   if (lbdUpdOpen === v) return;
   lbdUpdOpen = v;
   lbdUpdSubs.forEach((f) => f(v));
 }
-function useLbdUpdatesOpen() {
+export function useLbdUpdatesOpen() {
   const [o, setO] = useState(() => { if (lbdUpdReopen()) lbdUpdOpen = true; return lbdUpdOpen; });
   useEffect(() => { lbdUpdSubs.add(setO); setO(lbdUpdOpen); return () => { lbdUpdSubs.delete(setO); }; }, []);
   return o;
 }
 // What each dashboard is called on the Updates screen, and the name its tasks are kept under. The only dashboard specific lines in the click in features; the file version is read from the file the core loaded.
 var LBD_DASH = { finance: { name: "Finance", tasks: "finance" }, culture: { name: "Workplace Culture", tasks: "culture" }, template: { name: "Dashboard Template", tasks: "Dashboard Template" }, sinajee: { name: "Sinajee", tasks: "Sinajee" }, boardroom: { name: "The Boardroom", tasks: "Business" }, operations: { name: "Operations", tasks: "Operations" }, support: { name: "Support", tasks: "Support" }, quality: { name: "Quality", tasks: "Quality" } };
-function lbdDashVersion(key) {
+export function lbdDashVersion(key) {
   const d = LBD_DASH[key] || { name: String(key) };
   const m = /-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(loadedComponentFiles[key] || "");
   return m ? `${d.name} ${m[1]}.${m[2]}.${m[3]} v${m[4]}` : d.name;

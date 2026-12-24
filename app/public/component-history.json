@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v2",
+   "at": "2026-12-24T22:27",
+   "line": "Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers"
+  },
+  {
    "v": "2026.12.24 v1",
    "at": "2026-12-24T22:04",
    "line": "Sinajee: new developer only component in the hamburger menu, a copy of the Dashboard Template in Driftwood with its own task list; Sinajee icon: the Sinajee S in charcoal and Driftwood added to the icon library; Driftwood: new named colour 998A7B in the Little Black Dress"
