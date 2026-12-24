@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w35";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w36";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7531,14 +7531,13 @@ async function labourReport(env) {
   const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN labour IS NULL THEN 1 ELSE 0 END) AS p FROM labour_tasks").first();
   return { ok: true, tasks: c ? c.n || 0 : 0, pending: c ? c.p || 0 : 0, jobsWithLabour: jobs.length, noHours: jobs.reduce((a, j) => a + j.missingHours, 0), people: perPerson, signs, jobs: jobs.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60).map((j) => ({ id: j.id, name: j.name, stage: j.stage, date: j.date, crew: j.crew, total: j.total, people: j.people })), worker: WORKER_BUILD };
 }
-// AroFlo Bulk. A job names a client, the project types to change from and the project type to change to. Escape Homes: New Build or New Build Double Storey become New Build: Escape. Levonix Homes: New Build becomes New Build: Levonix. Reads live from AroFlo, open and closed, and re-reads every project after the change to prove it.
+// AroFlo Bulk (AroFlo Maintenance). A job names the project types to change from, the project type to change to and the ending the project name must have. Maintenance: any client, open and closed, project type New Build Double Storey and a project name that ends in space dash space Maintenance become project type Maintenance. Reads live from AroFlo and re-reads every project after the change to prove it.
 const BULK_JOBS = {
-  escape: { client: /escape homes/i, from: ["new build", "new build - double storey", "new build - double story"], to: "new build: escape" },
-  levonix: { client: /levonix homes/i, from: ["new build"], to: "new build: levonix" }
+  maintenance: { nameEnd: /\s-\s*maintenance\s*$/i, from: ["new build - double storey", "new build - double story"], to: "maintenance" }
 };
-const bulkJob = (key) => BULK_JOBS[String(key || "escape")] || BULK_JOBS.escape;
+const bulkJob = (key) => BULK_JOBS[String(key || "maintenance")] || BULK_JOBS.maintenance;
 const bulkTypeName = (rec) => String(rec && rec.projectType && rec.projectType.name || "").toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
-const bulkMatches = (job, rec) => job.client.test(String(rec && rec.client && rec.client.name || "")) && job.from.includes(bulkTypeName(rec));
+const bulkMatches = (job, rec) => job.nameEnd.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) && job.from.includes(bulkTypeName(rec));
 async function arofloBulkFind(env, job, status, from) {
   const items = [];
   let target = "", page = from, scanned = 0, stop = false, err = "";
