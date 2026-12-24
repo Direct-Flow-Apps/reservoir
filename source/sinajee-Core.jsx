@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v4
+// sinajee-Core-2026.12.24-v5
+// log sinajee-Core-2026.12.24-v5: AroFlo Maintenance Names: a Change button removes the dash Maintenance from the name of every project listed, showing each new name first and reading each project again afterwards to prove the name changed
 // log sinajee-Core-2026.12.24-v4: AroFlo Maintenance: the tile now finds every project, open and closed, whose name holds - Renovation and whose project type is not Renovation, and changes each to Renovation with every project read again afterwards to prove it
 // log sinajee-Core-2026.12.24-v3: AroFlo Maintenance Names: new Sandbox tile listing every project, open and closed, whose name holds - Maintenance with its project type, read only; AroFlo Double Storey: new Sandbox tile listing every project, open and closed, still at project type New Build - Double Storey, read only
 // log sinajee-Core-2026.12.24-v2: AroFlo Maintenance: the Sandbox AroFlo Bulk tile is now AroFlo Maintenance, listing every project, open and closed, whose type is New Build Double Storey and whose name ends in - Maintenance, and changing each to Maintenance with every project read again afterwards to prove it; AroFlo Bulk Levonix: tile and code removed
@@ -6830,7 +6831,7 @@ function AroFloJob({ onBack }) {
 // The bulk project type change. The Worker holds the same job by key and does the matching.
 const AROFLO_BULK_JOBS = {
   maintenance: { key: "maintenance", title: "AroFlo Maintenance", client: "All clients, open and closed, project name holds - Renovation", from: "Any project type except Renovation", to: "Renovation", none: "No projects need changing." },
-  names: { key: "names", list: true, title: "AroFlo Maintenance Names", client: "All clients, open and closed, project name holds - Maintenance", none: "No project name holds - Maintenance." },
+  names: { key: "names", list: true, rename: true, title: "AroFlo Maintenance Names", client: "All clients, open and closed, project name holds - Maintenance", none: "No project name holds - Maintenance." },
   doublestorey: { key: "doublestorey", list: true, title: "AroFlo Double Storey", client: "All clients, open and closed, project type New Build - Double Storey", none: "No project is still New Build - Double Storey." }
 };
 function AroFloBulk({ onBack, job }) {
@@ -6878,7 +6879,7 @@ function AroFloBulk({ onBack, job }) {
       let at = 0;
       while (at < todo.length) {
         const chunk = todo.slice(at, at + 8);
-        setPhase(`Changing the project type, ${at} of ${todo.length} done`);
+        setPhase(`${job.rename ? "Changing the project names" : "Changing the project type"}, ${at} of ${todo.length} done`);
         const r = await arofloApi.bulkApply(job.key, chunk.map((x) => x.id), found.target);
         if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
         let limited = false;
@@ -6905,9 +6906,9 @@ function AroFloBulk({ onBack, job }) {
         jsx(InfoRow, { compact: true, label: "Projects Found", value: String(found.items.length) }, "n")
       ] }),
       found && !found.items.length && !rep && jsx(SentNote, { children: job.none }),
-      found && found.items.length > 0 && !rep && !job.list && jsx(ActionRow, { buttons: [{ label: phase ? "Working" : `Change ${found.items.length} Projects`, aria: "Change the project type of every project listed", onClick: apply, disabled: !!phase }] }),
+      found && found.items.length > 0 && !rep && (!job.list || job.rename) && jsx(ActionRow, { buttons: [{ label: phase ? "Working" : job.rename ? `Remove - Maintenance From ${found.items.length} Names` : `Change ${found.items.length} Projects`, aria: job.rename ? "Remove the dash Maintenance from the name of every project listed" : "Change the project type of every project listed", onClick: apply, disabled: !!phase }] }),
       found && found.items.length > 0 && !rep && jsx(SectionDivider, { label: job.list ? "Projects" : "Projects To Change" }),
-      found && found.items.length > 0 && !rep && jsx(ViewCard, { children: found.items.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: label(x), value: `${x.type}, ${String(x.status).toLowerCase()}` }, x.id)) }),
+      found && found.items.length > 0 && !rep && jsx(ViewCard, { children: found.items.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: label(x), value: `${x.type}, ${String(x.status).toLowerCase()}${x.newName ? ", new name " + x.newName : ""}` }, x.id)) }),
       rep && jsx(ViewCard, { children: [
         jsx(InfoRow, { compact: true, first: true, label: "Changed And Proven", value: String(rep.done.length) }, "d"),
         jsx(InfoRow, { compact: true, label: "Not Changed", value: String(rep.bad.length) }, "b")
