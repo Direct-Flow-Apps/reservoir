@@ -138,15 +138,11 @@ function useComponentTasks(component) {
     put(id, { done: false });
     if (drop && !PREVIEW_BYPASS_AUTH) workerApi(itemPath(drop.id), { method: "DELETE" }).catch((e) => { console.error(`${component} task save failed`, e); load(); });
   };
-  const order = (changes) => {
-    setTasks((list) => list.map((x) => { const c = changes.find((y) => y.id === x.id); return c ? { ...x, ord: c.ord } : x; }));
-    changes.forEach((c) => { const old = ref.current.find((x) => x.id === c.id); if (old) put(c.id, bodyOf({ ...old, ord: c.ord })); });
-  };
   const archive = (id) => {
     setTasks((list) => list.filter((x) => x.id !== id));
     put(id, { archive: true });
   };
-  return { tasks, add, edit, toggle, untick, order, archive, reload: load };
+  return { tasks, add, edit, toggle, untick, archive, reload: load };
 }
 
 const TL_I = {};
@@ -164,8 +160,7 @@ function useLbdTaskLists(component, decorate) {
   }, []);
   const [focus, setFocus] = useState("all");
   const [taskAdd, setTaskAdd] = useState(false);
-  const [orderKind, setOrderKind] = useState("");
-  const [dragO, setDragO] = useState(null);
+  const [compFilter, setCompFilter] = useState("");
   const [nt, setNt] = useState({ title: "", due: "", comp: "", note: "", rep: "", who: "" });
   const [, setBreakTick] = useState(0);
   useEffect(() => {
@@ -181,16 +176,13 @@ function useLbdTaskLists(component, decorate) {
   const tickHold = tickHoldFn.held;
   const [detId, setDetId] = useState(null);
   const store = useComponentTasks(component);
-  const fApi = { people, tasks: decorate ? decorate(store.tasks) : store.tasks, group: String(component).replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
+  const fApi = { people, tasks: decorate ? decorate(store.tasks) : store.tasks, group: String(component).replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()), onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onAdd: store.add };
   const fTasks = fApi.tasks;
   useEffect(() => { setDetId(null); }, [focus]);
   const tdy = todayISO();
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
   const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
-  const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
-  const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
-  const fTotal = (fTasks ? fTasks.filter((t) => !t.done || tickHold.includes(t.id)) : fOpen).slice().sort(byTitle);
-  const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
+  const fTotal = (fTasks ? fTasks.filter((t) => (!t.done || tickHold.includes(t.id)) && (!compFilter || t.forComponent === compFilter)) : fOpen).slice().sort(byTitle);
   const tickTask = (t) => { setDetId(null); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
   const untickTask = (t) => { fApi.onUntick(t.id); };
   const fDoneToday = (fTasks || []).filter((t) => t.done && !tickHold.includes(t.id));
@@ -206,43 +198,8 @@ function useLbdTaskLists(component, decorate) {
     if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
     closeForm();
   };
-  const focusList = fTasks ? (focus === "done" ? fDoneToday : orderKind ? dailyList : fTotal) : [];
-  const dailyView = !!fTasks && !!orderKind && focus === "all";
-  const dragStart = (e, t, idx) => {
-    e.preventDefault();
-    const box = e.currentTarget.closest(".xtasklist");
-    if (!box) return;
-    const rects = Array.from(box.querySelectorAll("[data-xo]")).map((r) => r.getBoundingClientRect());
-    if (!rects[idx]) return;
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
-    setDragO({ id: t.id, from: idx, to: idx, y0: e.clientY, dy: 0, mids: rects.map((r) => r.top + r.height / 2), h: rects[idx].height });
-  };
-  const dragMove = (e) => {
-    if (!dragO) return;
-    const dy = e.clientY - dragO.y0;
-    const cy = dragO.mids[dragO.from] + dy;
-    let to = dragO.from, best = Infinity;
-    dragO.mids.forEach((m, i) => { const d = Math.abs(m - cy); if (d < best) { best = d; to = i; } });
-    setDragO({ ...dragO, dy, to });
-  };
-  const dragEnd = () => {
-    const d = dragO;
-    setDragO(null);
-    if (!d || d.to === d.from || !fApi || !fApi.onOrder) return;
-    const ids = dailyList.map((x) => x.id);
-    const [m] = ids.splice(d.from, 1);
-    ids.splice(d.to, 0, m);
-    const changes = [];
-    ids.forEach((id, k) => { const x = dailyList.find((y) => y.id === id); if (x && Number(x.ord) !== k + 1) changes.push({ id, ord: k + 1 }); });
-    if (changes.length) fApi.onOrder(changes);
-  };
-  const rowShift = (i) => {
-    if (!dragO) return void 0;
-    if (i === dragO.from) return { transform: `translateY(${dragO.dy}px)` };
-    const sh = dragO.from < dragO.to && i > dragO.from && i <= dragO.to ? -dragO.h : dragO.from > dragO.to && i >= dragO.to && i < dragO.from ? dragO.h : 0;
-    return { transform: `translateY(${sh}px)`, transition: "transform 180ms ease" };
-  };
-  return { focus, setFocus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fDoneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask };
+  const focusList = fTasks ? (focus === "done" ? fDoneToday : fTotal) : [];
+  return { focus, setFocus, taskAdd, setTaskAdd, compFilter, setCompFilter, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpen, fDoneToday, focusList, tdy, tickTask, untickTask, startEdit, closeForm, addTask };
 }
 
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
@@ -262,9 +219,9 @@ function LbdTodaysFocus({ tl }) {
 
 // SECTION 2, COMPONENT TASKS: the task card itself: the three lists, ticking and unticking, the add and edit form, archive, the daily, weekly and monthly order with drag to reorder.
 function LbdComponentTasks({ tl }) {
-  const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
+  const { focus, taskAdd, setTaskAdd, compFilter, setCompFilter, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, focusList, tdy, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
   const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
-  const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks"), I_Grip = iconLibrary("Grip");
+  const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
   const enterConfirm = (e) => { if (e.key === "Enter" && nt.title.trim()) { e.preventDefault(); addTask(); } };
   const editForm = (isNew) => jsxs(Fragment, { children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? I_Plus : I_PencilLine, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Scribble" : "Edit Scribble" }) })] }) }),
@@ -306,14 +263,14 @@ function LbdComponentTasks({ tl }) {
   return jsxs("section", { className: "surface lbd-blank-card" + (editId || taskAdd ? " xtedit" : ""), "aria-label": focus === "done" ? "Completed scribbles" : "Workspace scribbles", children: [
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
-        jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "done" ? "Completed Scribbles" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Scribbles` : "Scribbles" }) })] }),
-        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "ibtn", "aria-label": "Add scribble", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", comp: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), orderKind ? jsx("button", { type: "button", className: "ibtn on", "aria-label": "Clear the daily, weekly or monthly filter", onClick: () => { setDragO(null); setOrderKind(""); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) }) : jsxs("span", { className: "xfsel", children: [jsx("span", { className: "ibtn", "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Put daily, weekly or monthly scribbles in order", ref: (el) => { if (el) el.selectedIndex = -1; }, onChange: (e) => { setDragO(null); setOrderKind(e.target.value); }, children: [jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })] })] })] }) : null
+        jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "done" ? "Completed Scribbles" : compFilter ? `${compFilter} Scribbles` : "Scribbles" }) })] }),
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "ibtn", "aria-label": "Add scribble", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", comp: "", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), jsxs("span", { className: "xfsel", children: [jsx("span", { className: "ibtn" + (compFilter ? " on" : ""), "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Filter scribbles by component", value: compFilter, onChange: (e) => { setCompFilter(e.target.value); }, children: [jsx("option", { value: "", children: "Show All" }), ...COMPONENTS.slice().sort((x, y) => x.localeCompare(y)).map((c) => jsx("option", { value: c, children: c }, c))] })] })] }) : null
       ] }),
-      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (!dailyView && focus === "all" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
-        focus === "all" && !dailyView ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
-        focus === "all" && !dailyView ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue", children: t.forComponent || "" }, "d")] : focus === "done" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.title }) }, "n"), t.doneBy ? jsx("small", { className: "lbd-row-note xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : [jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o"), jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue xhd", children: t.forComponent || "" }, "d")],
-        dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : focus === "all" ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
-      ] }, t.id), ...(focus === "all" && !dailyView && detId === t.id ? [jsxs("div", { className: "xnote", children: [jsxs("div", { className: "xnhrow", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_PencilLine, { className: "sx-icon" }) })] }), String(t.note || "").trim() ? jsx("p", { children: t.note }) : null] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "done" ? "Nothing completed yet" : "No scribbles yet" })
+      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (focus === "all" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask", children: [
+        focus === "all" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
+        focus === "all" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue", children: t.forComponent || "" }, "d")] : focus === "done" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.title }) }, "n"), t.doneBy ? jsx("small", { className: "lbd-row-note xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : [jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o"), jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue xhd", children: t.forComponent || "" }, "d")],
+        focus === "all" ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
+      ] }, t.id), ...(focus === "all" && detId === t.id ? [jsxs("div", { className: "xnote", children: [jsxs("div", { className: "xnhrow", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_PencilLine, { className: "sx-icon" }) })] }), String(t.note || "").trim() ? jsx("p", { children: t.note }) : null] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "done" ? "Nothing completed yet" : "No scribbles yet" })
     ] });
 }
 

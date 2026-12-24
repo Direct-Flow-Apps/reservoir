@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v6",
+   "at": "2026-12-24T23:11",
+   "line": "Scribble filter: the filter button lists Show All then each component in alphabetical order and shows only that component's scribbles; Daily, weekly and monthly ordering: removed from Sinajee"
+  },
+  {
    "v": "2026.12.24 v5",
    "at": "2026-12-24T23:05",
    "line": "Scribble lists: Workspace Scribbles and Completed Scribbles only, with checkbox, component name, chevron and edit inside Details; Scribble count ring: shows the total open scribbles in a plain full ring"

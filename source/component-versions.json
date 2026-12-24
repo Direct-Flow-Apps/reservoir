@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "c78e0e525d538b9377aa2d7f95bfb4e6b5bbfcbc45a636d57a75e515cff3c4e3",
-  "file": "Sinajee-2026.12.24-v5.js",
+  "hash": "83c220c09e78f936c05145d56bdb945457223432dbce8419789ad7663ac7cbee",
+  "file": "Sinajee-2026.12.24-v6.js",
   "history": [
+   {
+    "v": "2026.12.24 v6",
+    "at": "2026-12-24T23:11",
+    "line": "Scribble filter: the filter button lists Show All then each component in alphabetical order and shows only that component's scribbles; Daily, weekly and monthly ordering: removed from Sinajee"
+   },
    {
     "v": "2026.12.24 v5",
     "at": "2026-12-24T23:05",
