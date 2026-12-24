@@ -60,7 +60,6 @@
 /* Team Profiles tiles label: one size smaller than the Quick Links label (13), so 12. Colour as the tile labels. */
 :root{--cul-tp-tile-label-font:calc(var(--lbd-ql-font) - 1px)}
 .sx.sx:where(.cul) .xproftile .xproftilelabel{font-size:var(--cul-tp-tile-label-font);color:var(--lbd-snowball)}
-.sx.sx:where(.cul) .xhi.xup{color:var(--lbd-chartreuse)}
 .sx.sx:where(.cul) .xhi.xred{color:var(--lbd-critical-red)}
 /* Add Leave: the chosen team member and the leave balance show in the component accent colour. */
 .sx.sx:where(.cul) .lbd-form .xin.xhue{color:var(--accent)}

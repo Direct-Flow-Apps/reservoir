@@ -486,9 +486,14 @@
   ]
  },
  "culture": {
-  "hash": "2a274716be9c5bfe8135479c0a08bff9625aa3b5b8edfbdfff48d2f585da7162",
-  "file": "WorkplaceCulture-2026.12.24-v3.js",
+  "hash": "d5ab2e2476537770ce4030b0163e38d99b3103113343e56031d6d7a43d765707",
+  "file": "WorkplaceCulture-2026.12.24-v4.js",
   "history": [
+   {
+    "v": "2026.12.24 v4",
+    "at": "2026-12-24T21:34",
+    "line": "Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture"
+   },
    {
     "v": "2026.12.24 v3",
     "at": "2026-12-24T21:07",
@@ -1130,9 +1135,14 @@
   ]
  },
  "support": {
-  "hash": "c1ba46145973c52c4282a824ab17047ee9e33ce5133a3620c0cbd36e60179517",
-  "file": "Support-2026.12.23-v4.js",
+  "hash": "2a50875cf63d3972f9d12a4c3980f843fa0b6e6e468c47b527a1e04701314ec9",
+  "file": "Support-2026.12.24-v1.js",
   "history": [
+   {
+    "v": "2026.12.24 v1",
+    "at": "2026-12-24T21:34",
+    "line": "Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture"
+   },
    {
     "v": "2026.12.23 v4",
     "at": "2026-12-23T12:18",

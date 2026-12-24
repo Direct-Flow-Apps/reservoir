@@ -483,6 +483,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.24 v4",
+   "at": "2026-12-24T21:34",
+   "line": "Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture"
+  },
+  {
    "v": "2026.12.24 v3",
    "at": "2026-12-24T21:07",
    "line": "Holiday lock: Andrey can see Reservoir as well as Tayler; Subheader gap: a subheader after a row always gets 20 above it; Leave requests: upcoming and history rows show the team name first, the leave type in its colour and no date tile"
@@ -1110,6 +1115,11 @@
   }
  ],
  "support": [
+  {
+   "v": "2026.12.24 v1",
+   "at": "2026-12-24T21:34",
+   "line": "Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture"
+  },
   {
    "v": "2026.12.23 v4",
    "at": "2026-12-23T12:18",
