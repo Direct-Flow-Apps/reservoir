@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v9",
+   "at": "2026-12-24T23:50",
+   "line": "Traccar tile: the Traccar logo in its blue sits on the tile after Open-Meteo; Tracking: added to the scribble component list"
+  },
+  {
    "v": "2026.12.24 v8",
    "at": "2026-12-24T23:42",
    "line": "Right hand header: stays visible when the add scribble form is open; Weir: added to the component list; Function tiles: every icon sits inside an invisible 30 by 30 box above the label; Core ring colour: Core scribbles use driftwood; DFP orange: Sinajee points at driftwood unless it is a component colour"

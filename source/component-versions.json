@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "b09ca61c5c6bd481f544088a8e1e7550f58b8a9ca92cb1339374a83b83180b63",
-  "file": "Sinajee-2026.12.24-v8.js",
+  "hash": "363f63a8346904ab1e29f8f19d8edfba9d3600b477c1c9f1549cf68ded88e71a",
+  "file": "Sinajee-2026.12.24-v9.js",
   "history": [
+   {
+    "v": "2026.12.24 v9",
+    "at": "2026-12-24T23:50",
+    "line": "Traccar tile: the Traccar logo in its blue sits on the tile after Open-Meteo; Tracking: added to the scribble component list"
+   },
    {
     "v": "2026.12.24 v8",
     "at": "2026-12-24T23:42",

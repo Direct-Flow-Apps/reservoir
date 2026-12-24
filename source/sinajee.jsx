@@ -11,7 +11,7 @@ const COMPONENT = "The Wall";
 const WORKSPACE = "Sinajee";
 const DASH_KEY = "sinajee";
 // Every Reservoir component a scribble can be for.
-const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Operations", "Support", "Quality", "Dashboard Template", "Sinajee", "Weir"];
+const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Operations", "Support", "Quality", "Dashboard Template", "Sinajee", "Weir", "Tracking"];
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -306,7 +306,8 @@ const I_OpenMeteo = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg"
 const I_Cloudflare = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "3.15 -6.95 250 250", "aria-hidden": "true", className: props && props.className, children: [jsx("circle", { cx: "128.15", cy: "118.05", r: "125", fill: "#FFFFFF", fillOpacity: "0.12" }), jsx("path", { fill: "#F38020", fillRule: "evenodd", d: CLOUDFLARE_DARK }), jsx("path", { fill: "#FAAE40", fillRule: "evenodd", d: CLOUDFLARE_LIGHT })] });
 const I_GitHub = (props) => jsx("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "13.5 8.6 452.9 452.9", "aria-hidden": "true", className: props && props.className, children: jsx("path", { fill: "#FFFFFF", fillRule: "evenodd", d: GITHUB_PATH }) });
 const TILE_NUMBERS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen"];
-const TILES = [["Dashboard", I_Dash, true], ["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ...TILE_NUMBERS.slice(9).map((n) => ["Tile " + n, I_Tile])];
+const I_Traccar = (props) => jsx("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "18 18 220 220", "aria-hidden": "true", className: props && props.className, children: jsx("path", { fill: "#2067E6", fillRule: "evenodd", d: "M111.0 237.3C74.2 230.1 45.4 208.8 29.5 177.1C-0.4 117.6 29.8 44.6 93.0 23.6C156.0 2.7 222.8 41.1 236.2 106.0C238.9 119.0 238.3 143.5 235.1 155.5C224.3 194.8 194.5 224.6 155.4 235.1C147.6 237.2 117.9 238.7 111.0 237.3ZM108.3 184.2C110.9 183.0 113.0 181.9 113.0 181.6C113.0 181.3 75.3 115.3 74.4 114.1C72.9 112.2 62.0 123.7 58.4 130.8C54.4 138.6 54.1 155.5 57.8 163.4C66.6 182.7 90.1 192.3 108.3 184.2ZM122.9 141.9C130.9 139.1 131.0 127.3 123.1 124.0C111.8 119.4 104.2 136.7 115.3 141.5C119.2 143.2 119.0 143.2 122.9 141.9ZM160.9 127.0C164.4 126.5 167.5 125.9 167.7 125.6C168.7 124.6 164.0 111.4 161.2 107.0C158.2 102.4 151.3 95.0 149.9 95.0C149.2 95.0 140.3 105.9 138.7 108.6C138.3 109.2 139.6 111.4 141.4 113.3C144.3 116.4 146.8 121.4 148.6 127.7C148.8 128.5 150.0 128.8 151.7 128.5C153.2 128.2 157.4 127.6 160.9 127.0ZM198.6 122.4C207.8 121.4 207.7 121.6 205.2 111.4C202.8 101.9 198.0 90.8 192.9 83.3C189.5 78.3 175.2 63.0 173.9 63.0C173.5 63.0 170.6 66.4 167.5 70.5L161.7 78.0 L168.3 84.5C178.2 94.3 184.3 106.0 187.5 121.3C188.0 123.7 188.5 124.1 190.3 123.7C191.5 123.4 195.3 122.8 198.6 122.4Z" }) });
+const TILES = [["Dashboard", I_Dash, true], ["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ...TILE_NUMBERS.slice(10).map((n) => ["Tile " + n, I_Tile])];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 function SinajeeDashboard({ nav, bell }) {
