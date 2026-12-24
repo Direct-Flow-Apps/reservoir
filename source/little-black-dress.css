@@ -1100,6 +1100,7 @@ button.lbd-row{cursor:pointer}
 .sx.sx .lbd-form .xtwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .sx.sx .lbd-form-btns{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:15px}
 .sx.sx .lbd-form>.lbd-form-btns{margin-top:7px}
+.sx.sx .lbd-form .lbd-rows{flex:none}
 .sx.sx .lbd-form-btns .abtn.delete{margin-right:auto}
 
 /* ------------------------------------------------------------------------------------------------

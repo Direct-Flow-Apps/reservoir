@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v18
+// sinajee-Core-2026.12.24-v19
+// log sinajee-Core-2026.12.24-v19: Date fields: choosing a date in the picker closes it straight away; typing is left alone
 // log sinajee-Core-2026.12.24-v18: The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build
 // log sinajee-Core-2026.12.24-v17: Siphon Stage 3: new Sandbox tile beside Siphon Stage 2; Read Table shows the tasks in the new AroFlo tasks table, its columns and the first 20 rows; Populate Table reads the AroFlo task list then every task in full and fills the table
 // log sinajee-Core-2026.12.24-v16: Find Lost: new Siphon Stage 2 button that counts the project numbers from 3 to 780 against the table and lists every number missing
@@ -2192,6 +2193,16 @@ function leaveSimClash(name, from, to, exceptId) {
   return leaveSim.items.some((x) => x.name === name && x.id !== exceptId && (x.status === "pending" || x.status === "approved") && x.from <= to && x.to >= from);
 }
 
+// Every date field: choosing a date in the picker closes it straight away (the field is let go). Typing a date with the keyboard is left alone.
+if (typeof document !== "undefined" && !window.__lbdDatePick) {
+  window.__lbdDatePick = true;
+  let lastKey = 0;
+  document.addEventListener("keydown", () => { lastKey = Date.now(); }, true);
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t && t.tagName === "INPUT" && t.type === "date" && Date.now() - lastKey > 800 && t.value) { try { t.blur(); } catch (x) {} }
+  }, true);
+}
 export var leaveApi = {
   me() {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/me");

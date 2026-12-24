@@ -468,6 +468,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.24 v2",
+   "at": "2026-12-24T19:46",
+   "line": "Date pickers close on pick: a date picked from the calendar closes the picker straight away; Add Leave check: Add Leave shows leave hours and balance and suggestions when leave is short; Add Leave suggestions: a third suggestion uses up the annual leave balance and makes the rest unpaid; Upcoming Leave names: staff names show in the accent colour"
+  },
+  {
    "v": "2026.12.24 v1",
    "at": "2026-12-24T19:09",
    "line": "x"

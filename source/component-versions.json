@@ -471,9 +471,14 @@
   ]
  },
  "culture": {
-  "hash": "bd2cf55aba0e745ff25dda4f2fab1fd1b72cfa803e3469868f376e42a3fb31b9",
-  "file": "WorkplaceCulture-2026.12.24-v1.js",
+  "hash": "2f7ea140f2d5504863de0d970ae15555e1eff94f397e38cd2f4e3f8372a7e519",
+  "file": "WorkplaceCulture-2026.12.24-v2.js",
   "history": [
+   {
+    "v": "2026.12.24 v2",
+    "at": "2026-12-24T19:46",
+    "line": "Date pickers close on pick: a date picked from the calendar closes the picker straight away; Add Leave check: Add Leave shows leave hours and balance and suggestions when leave is short; Add Leave suggestions: a third suggestion uses up the annual leave balance and makes the rest unpaid; Upcoming Leave names: staff names show in the accent colour"
+   },
    {
     "v": "2026.12.24 v1",
     "at": "2026-12-24T19:09",

@@ -235,12 +235,14 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
   const chkOk = !!chkNow && !chkNow.loading && !chkNow.err && (chkNow.people || []).length > 0 && chkNow.people.every((x) => !x.error);
   const hrs = (n) => `${Math.round(n * 100) / 100} ${Math.round(n * 100) / 100 === 1 ? "hour" : "hours"}`;
   const dys = (n) => `${Math.round(n * 100) / 100} ${Math.round(n * 100) / 100 === 1 ? "day" : "days"}`;
-  const addReady = !!add && !!add.type && !!add.from && !!add.to && add.to >= add.from && (add.type === "tradebreak" ? pickedNow.length > 0 : !!add.who) && chkOk;
+  const needChoice = !!chkNow && chkOk && add.type !== "tradebreak" && chkNow.people[0] && chkNow.people[0].needHours !== void 0 && !chkNow.people[0].enough;
+  const choiceNow = add && add.choiceKey === chkKey ? add.choice : "";
+  const addReady = !!add && !!add.type && !!add.from && !!add.to && add.to >= add.from && (add.type === "tradebreak" ? pickedNow.length > 0 : !!add.who) && chkOk && (!needChoice || !!choiceNow);
   const addNow = async () => {
     if (!addReady || add.busy) return;
     setAdd({ ...add, busy: true, err: "" });
     try {
-      await profileApi("/api/leave/office-add", { method: "POST", body: JSON.stringify({ type: add.type, emails: add.type === "tradebreak" ? pickedNow : [add.who], from: add.from, to: add.to }) });
+      await profileApi("/api/leave/office-add", { method: "POST", body: JSON.stringify({ type: add.type, emails: add.type === "tradebreak" ? pickedNow : [add.who], from: add.from, to: add.to, unpaidOnly: choiceNow === "unpaid", exhaust: choiceNow === "exhaust" }) });
       setAdd(null);
       if (reload) await reload();
     } catch (e) { setAdd((a) => ({ ...a, busy: false, err: String(e && e.message || e).slice(0, 240) || "That did not go through. Try again." })); }
@@ -389,7 +391,7 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }), canEdit ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }) });
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
-  const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsx("small", { children: `${nameOf(r)}, ${rangeOf(r)}` })] }), jsx("span", { className: "lbd-row-note", style: { color: statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
+  const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [dayTile(r.from), jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: leaveLabel(r) }), jsxs("small", { children: [jsx("span", { className: "xname", children: nameOf(r) }), `, ${rangeOf(r)}`] })] }), jsx("span", { className: "lbd-row-note", style: { color: statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
   // One card: Pending Requests (only when something is waiting), Upcoming Leave (only when there is some) and History. A request that is open shows alone. A lone subheader stays locked to the card, outside the scrolling list.
   const pendHead = jsxs("h3", { className: "xh3", children: [ico(I_Leave), "Pending Requests"] }, "ph");
   const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [jsx(I_CalendarDays, { className: "sx-icon xhi xup", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Upcoming Leave"] }, "uh");
@@ -429,7 +431,8 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
       jsxs("label", { className: "input-field-label", children: ["Leave Type", jsxs("select", { className: "xin", value: add.type, onChange: (e) => setType(e.target.value), children: [
         jsx("option", { value: "", children: "Select Leave Type" }), jsx("option", { value: "annual", children: "Annual Leave" }), jsx("option", { value: "personal", children: "Personal/Carer's Leave" }), jsx("option", { value: "tradebreak", children: "Trade Break" })
       ] })] }),
-      add.type && add.type !== "tradebreak" ? jsxs("label", { className: "input-field-label", children: ["Team Member", jsxs("select", { className: "xin", value: add.who, onChange: (e) => { const v = e.target.value; setAdd((a) => ({ ...a, who: v })); }, children: [
+      jsxs("div", { className: "xtwo", children: [dateBox("From Date", "from", void 0), dateBox("To Date", "to", add.from || void 0)] }),
+      add.type && add.type !== "tradebreak" ? jsxs("label", { className: "input-field-label", children: ["Team Member", jsxs("select", { className: "xin" + (add.who ? " xhue" : ""), value: add.who, onChange: (e) => { const v = e.target.value; setAdd((a) => ({ ...a, who: v })); }, children: [
         jsx("option", { value: "", children: "Select Team Member" }),
         ...(staff || []).map((x) => jsx("option", { value: x.email, children: preferredFull(x.name) }, x.email))
       ] })] }) : null,
@@ -437,30 +440,37 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: preferredFull(x.name) }) }),
         jsx(on ? I_CircleCheck : I_Circle, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }, x.email); }) }) : null,
-      jsxs("div", { className: "xtwo", children: [dateBox("From Date", "from", void 0), dateBox("To Date", "to", add.from || void 0)] }),
-      add.type && chkKey ? jsx("div", { className: "lbd-rows", "aria-label": "Leave Check", children: (() => {
+      add.type && chkKey ? jsx(Fragment, { children: (() => {
         const L = add.type === "personal" ? "Personal/Carer's Leave" : "Annual Leave";
-        if (!chkNow || chkNow.loading) return jsx("div", { className: "xerr ok", children: "Checking leave balance" });
+        const ro = (label, value, acc) => jsxs("label", { className: "input-field-label", children: [label, jsx("input", { className: "xin" + (acc ? " xhue" : ""), readOnly: true, tabIndex: -1, "aria-label": label, value })] });
+        const hd = (n, d) => `${hrs(n)} (${dys(d)})`;
+        if (!chkNow || chkNow.loading) return jsx("div", { className: "xtwo", children: [ro("Total Leave Hours", "Checking"), ro(`${L} Balance`, "Checking")] });
         if (chkNow.err) return jsx("div", { className: "xerr", children: chkNow.err });
         const ps = chkNow.people || [];
         if (add.type === "tradebreak") {
           const bad = ps.filter((x) => x.error), short = ps.filter((x) => !x.error && !x.enough);
           return jsxs(Fragment, { children: [
             ...bad.map((x) => jsx("div", { className: "xerr", children: x.error }, "e" + x.email)),
-            ...short.map((x) => jsx("div", { className: "xerr", children: `${preferredFull(x.name)}: ${hrs(x.paidHours)} annual leave and ${hrs(x.unpaidHours)} unpaid leave` }, "s" + x.email)),
-            !bad.length && !short.length ? jsx("div", { className: "xerr ok", children: "Everyone has enough annual leave" }) : null
+            short.length ? jsx("div", { className: "xerr", children: "Not enough annual leave for those dates" }) : null,
+            ...short.map((x) => ro(preferredFull(x.name), `${hrs(x.paidHours)} annual leave, ${hrs(x.unpaidHours)} unpaid leave`)),
+            !bad.length && !short.length ? ro("Annual Leave", "Everyone has enough") : null
           ] });
         }
         const x = ps[0];
         if (!x) return null;
         if (x.error) return jsx("div", { className: "xerr", children: x.error });
         return jsxs(Fragment, { children: [
-          jsx("div", { className: "xerr ok", children: `${L} balance: ${hrs(x.balanceHours)}${x.heldHours > 0 ? `, ${hrs(x.heldHours)} already waiting on other requests` : ""}` }),
-          x.needHours === void 0 ? null : jsx("div", { className: "xerr ok", children: `These dates need ${hrs(x.needHours)} (${dys(x.workDays)})` }),
-          x.needHours === void 0 ? null : x.enough ? jsx("div", { className: "xerr ok", children: "Enough leave. Ready to add." }) : jsxs(Fragment, { children: [
-            jsx("div", { className: "xerr", children: "Not enough leave for all of those dates. It will be added as:" }),
-            x.paidHours > 0 ? jsx("div", { className: "xerr", children: `${L}: ${hrs(x.paidHours)} (${dys(x.paidDays)})` }) : null,
-            jsx("div", { className: "xerr", children: `Unpaid Leave: ${hrs(x.unpaidHours)} (${dys(x.unpaidDays)})` })
+          jsx("div", { className: "xtwo", children: [ro("Total Leave Hours", x.needHours === void 0 ? "Select dates" : hd(x.needHours, x.workDays)), ro(`${L} Balance`, hd(x.balanceHours, x.balanceHours / (x.dayHours || 7.6)), true)] }),
+          x.needHours === void 0 || x.enough ? null : jsxs(Fragment, { children: [
+            jsxs("h3", { className: "xh3 xsub", children: [jsx(I_Leave, { className: "sx-icon xhi xred", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Insufficient Leave Suggestions"] }),
+            jsx("div", { className: "lbd-rows", children: [
+              x.paidDays >= 1 ? [`split`, `${L} ${hd(x.paidHours, x.paidDays)}, Unpaid Leave ${dys(x.unpaidDays)}`] : null,
+              x.exhaustPaidHours > x.paidHours && x.exhaustUnpaidHours > 0 ? [`exhaust`, `${L} ${hrs(x.exhaustPaidHours)}, Unpaid Leave ${hrs(x.exhaustUnpaidHours)}`] : null,
+              [`unpaid`, `Unpaid Leave ${hd(x.needHours, x.workDays)}`]
+            ].filter(Boolean).map(([k, text]) => { const on = choiceNow === k; const pick = () => setAdd((a) => ({ ...a, choice: k, choiceKey: chkKey })); return jsxs("div", { className: "lbd-row", onClick: pick, children: [
+              jsx("button", { type: "button", className: "xchk" + (on ? " on" : ""), role: "checkbox", "aria-checked": on, "aria-label": text, onClick: (e) => { e.stopPropagation(); pick(); }, children: on ? jsx(I_Check, {}) : null }),
+              jsx("span", { className: "lbd-row-text", children: jsx("span", { children: text }) })
+            ] }, k); }) })
           ] })
         ] });
       })() }) : null,

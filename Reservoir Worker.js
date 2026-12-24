@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w53";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w57";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3174,19 +3174,22 @@ async function leaveReplan(env, row, kind, from, to) {
   return { ok: true, split: unpaid.length > 0 };
 }
 // At Approve, annual leave is checked against the balance Xero holds right now. If the hours are there nothing changes. If they are not, the hours the person has are approved as annual leave and the rest of each day goes as unpaid leave, a second request that is approved with it. With no annual hours at all the whole request becomes unpaid.
-async function leaveSplitAnnual(env, row) {
+async function leaveSplitAnnual(env, row, exhaust) {
   const work = leaveWorkDays(row.from_date, row.to_date);
   if (!work.length) return;
   const DAY = await leaveDayHours(env, row.email);
   let avail = await leaveAvail(env, row.email, "annual", row.id, row.created_at);
   const need = leavePlanOf(row, DAY);
   const paid = [], unpaid = [];
+  // Full days only: a day is paid annual leave when the balance covers all of its hours, otherwise the whole day (and every day after it) is unpaid.
+  // When the director chose to use up the balance, the last paid day takes whatever hours are left and the rest of that day, and every day after it, is unpaid.
   for (const d of need) {
-    const take = Math.round(Math.min(d.hours, avail) * 100) / 100;
-    avail = Math.round((avail - take) * 100) / 100;
-    if (take > 0) paid.push({ date: d.date, hours: take });
-    const left = Math.round((d.hours - take) * 100) / 100;
-    if (left > 0) unpaid.push({ date: d.date, hours: left });
+    if (exhaust && avail > 0 && avail < d.hours) {
+      paid.push({ date: d.date, hours: Math.round(avail * 100) / 100 });
+      unpaid.push({ date: d.date, hours: Math.round((d.hours - avail) * 100) / 100 });
+      avail = 0;
+    } else if (avail >= d.hours && d.hours > 0) { avail = Math.round((avail - d.hours) * 100) / 100; paid.push({ date: d.date, hours: d.hours }); }
+    else { avail = 0; if (d.hours > 0) unpaid.push({ date: d.date, hours: d.hours }); }
   }
   if (!unpaid.length) return;
   if (!paid.length) {
@@ -9720,14 +9723,13 @@ async function tsOfficeRoute(env, user) {
     return { week, weekEnd: tsAddDays(week, 6), payDate: tsAddDays(week, 10), cards };
   };
   const weeks = new Set(byWeek.keys());
-  const xeroWeeks = new Set();
-  for (const k of xeroBy.keys()) { const w = k.split("|")[1]; if (w <= thisMonday && !filed(w)) { weeks.add(w); xeroWeeks.add(w); } }
+  for (const k of xeroBy.keys()) { const w = k.split("|")[1]; if (w <= thisMonday && !filed(w)) weeks.add(w); }
   weeks.add(lastMonday);
+  weeks.add(thisMonday); // the current week always shows, whatever has been filed or submitted
   const active = [], history = [];
   [...weeks].sort().reverse().forEach((w) => {
     if (w > thisMonday) return;
     if (filed(w)) return; // once a pay run is filed its weeks leave this screen
-    if (w === thisMonday && !byWeek.has(w) && !xeroWeeks.has(w)) return;
     active.push(build(w));
   });
   return reply(env, 200, { active, history, filedEnd, worker: WORKER_BUILD });
@@ -10217,7 +10219,7 @@ async function timesheetRoutes(request, env, user, url) {
   }
 }
 // Approves one waiting leave request: the type is changed when asked, annual leave is split against the balance, the days go to Xero and the AroFlo calendar, and the request is marked approved. Returns { status, out } for the route to send.
-async function leaveApproveRow(env, user, row, wantType) {
+async function leaveApproveRow(env, user, row, wantType, exhaust) {
   let live = row;
   const want = leaveTypeOf(wantType);
   if (want && (want !== row.type || row.type === "unpaid")) {
@@ -10227,7 +10229,7 @@ async function leaveApproveRow(env, user, row, wantType) {
   }
   if (live.type === "annual" && !live.split_of) {
     await leaveRefreshBalances(env, row.email);
-    await leaveSplitAnnual(env, live);
+    await leaveSplitAnnual(env, live, exhaust);
     live = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(row.id).first();
   }
   const pushed = leaveDaysOf(live) ? await leavePushDays(env, live) : await leavePushXero(env, live, { type: live.type, from: live.from_date, to: live.to_date });
@@ -10262,15 +10264,19 @@ async function leaveCheck(env, email, kind, from, to) {
   if (clash) return { ...out, error: `${pay.name} already has leave over some of those dates` };
   const work = leaveWorkDays(from, to);
   let avail = avail0, paidH = 0, unpaidH = 0, paidDays = 0, unpaidDays = 0;
+  // Full days only, the same rule as the split at Approve (annual leave).
   for (const date of work) {
-    const take = Math.round(Math.min(DAY, avail) * 100) / 100;
-    avail = Math.round((avail - take) * 100) / 100;
+    const full = kind === "annual";
+    const take = full ? (avail >= DAY ? DAY : 0) : Math.round(Math.min(DAY, avail) * 100) / 100;
+    avail = full && !take ? 0 : Math.round((avail - take) * 100) / 100;
     paidH += take;
     unpaidH += Math.round((DAY - take) * 100) / 100;
   }
   paidH = Math.round(paidH * 100) / 100; unpaidH = Math.round(unpaidH * 100) / 100;
   paidDays = Math.round((paidH / DAY) * 100) / 100; unpaidDays = Math.round((unpaidH / DAY) * 100) / 100;
-  return { ...out, workDays: work.length, needHours: Math.round(work.length * DAY * 100) / 100, paidHours: paidH, unpaidHours: unpaidH, paidDays, unpaidDays, enough: unpaidH === 0 };
+  const needAll = Math.round(work.length * DAY * 100) / 100;
+  const exPaid = kind === "annual" ? Math.round(Math.min(avail0, needAll) * 100) / 100 : paidH;
+  return { ...out, exhaustPaidHours: exPaid, exhaustUnpaidHours: Math.round((needAll - exPaid) * 100) / 100, workDays: work.length, needHours: needAll, paidHours: paidH, unpaidHours: unpaidH, paidDays, unpaidDays, enough: unpaidH === 0 };
 }
 // All the /api/leave routes. Returns a Response, or null when the path is not a leave path.
 async function leaveRoutes(request, env, user, url) {
@@ -10427,8 +10433,10 @@ async function leaveRoutes(request, env, user, url) {
         const clash = await env.DB.prepare("SELECT id FROM xero_leave WHERE lower(email) = ? AND status IN ('pending', 'approved') AND from_date <= ? AND to_date >= ?").bind(em, b.to, b.from).first();
         if (clash) return reply(env, 409, { error: `${pay.name} already has leave over some of those dates`, added });
         const id = await leaveCreate(env, { email: em, name: pay.name || "", employeeId: pay.employee_id, type, from: b.from, to: b.to, reason: tradeBreak ? "Trade Break" : "Added by the director" });
+        // The director may choose to add the whole range as unpaid leave instead of using the annual leave balance.
+        if (b.unpaidOnly && !tradeBreak) await env.DB.prepare("UPDATE xero_leave SET type = 'unpaid', type_name = ?, days = NULL, asked_type = ? WHERE id = ?").bind(LEAVE_LABELS.unpaid, type, id).run();
         const row = await env.DB.prepare("SELECT * FROM xero_leave WHERE id = ?").bind(id).first();
-        const done = await leaveApproveRow(env, user, row, type);
+        const done = await leaveApproveRow(env, user, row, b.unpaidOnly && !tradeBreak ? "" : type, !!b.exhaust && !tradeBreak);
         if (done.status !== 200) {
           await env.DB.prepare("DELETE FROM xero_leave WHERE id = ? OR split_of = ?").bind(id, id).run();
           return reply(env, done.status, { ...done.out, error: `${pay.name}: ${done.out.error || "That did not go through"}`, added });
