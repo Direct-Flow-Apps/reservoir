@@ -25,21 +25,21 @@ function SinajeeTopBar({ nav, bell }) {
   const unread = bell && bell.unreadCount || 0;
   const icon = (name) => jsx(iconLibrary(name), { className: "sx-icon" });
   const pick = (id) => { setMore(false); if (id !== CID.sinajee) nav.onPick(id); };
-  const moreRow = (it) => jsxs("div", { className: "lbd-top-row", children: [jsx("span", { className: "lbd-top-rowname", children: it.label }), jsx("button", { type: "button", className: "lbd-top-rowicon", disabled: !!it.noClick, "aria-label": it.label, onClick: () => pick(it.id), children: it.icon(false) })] }, it.id);
-  return jsxs("header", { className: "lbd-topbar", children: [
-    jsx("div", { className: "lbd-top-logo", children: jsx(iconLibrary("Sinajee"), { size: 34 }) }),
-    jsx("p", { className: "lbd-top-brand", children: "Sinajee" }),
-    jsxs("div", { className: "lbd-top-actions", children: [
-      jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }),
-      jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
-      ACCESS.developer ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
+  const moreRow = (it) => jsxs("div", { className: "sjn-top-row", children: [jsx("span", { className: "sjn-top-rowname", children: it.label }), jsx("button", { type: "button", className: "sjn-top-rowicon", disabled: !!it.noClick, "aria-label": it.label, onClick: () => pick(it.id), children: it.icon(false) })] }, it.id);
+  return jsxs("header", { className: "sjn-topbar", children: [
+    jsx("div", { className: "sjn-top-logo", children: jsx(iconLibrary("Sinajee"), { size: 34 }) }),
+    jsx("p", { className: "sjn-top-brand", children: "Sinajee" }),
+    jsxs("div", { className: "sjn-top-actions", children: [
+      jsxs("button", { type: "button", className: "sjn-top-btn sjn-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }),
+      jsxs("button", { type: "button", className: "sjn-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "sjn-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
+      ACCESS.developer ? jsx("button", { type: "button", className: "sjn-top-btn sjn-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
     ] }),
-    jsxs("div", { className: "lbd-top-alerts", "aria-hidden": "true", children: [
+    jsxs("div", { className: "sjn-top-alerts", "aria-hidden": "true", children: [
       jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u"),
       jsx("div", { className: "btn", children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b"),
       ACCESS.developer ? jsx("div", { className: "btn more" }, "m") : null
     ] }),
-    more ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "lbd-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
+    more ? [jsx("div", { className: "sjn-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "sjn-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
   ] });
 }
 

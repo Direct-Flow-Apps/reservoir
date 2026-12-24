@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "753d9796db8dac044dc61a1c62fec6ad0a6eeddcc9414187dcef5a8e53adee14",
-  "file": "Sinajee-2026.12.24-v3.js",
+  "hash": "ada5e122e228da7152f0c19ddb9df39925ce7a95eb299ac62e021315a700346a",
+  "file": "Sinajee-2026.12.24-v4.js",
   "history": [
+   {
+    "v": "2026.12.24 v4",
+    "at": "2026-12-24T22:44",
+    "line": "Sinajee: own style sheet with Driftwood accent, Calibri font, own top bar and card styles"
+   },
    {
     "v": "2026.12.24 v3",
     "at": "2026-12-24T22:38",
