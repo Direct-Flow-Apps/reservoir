@@ -818,9 +818,9 @@ button.lbd-row{cursor:pointer}
    SECTION: THE TASKS CARD (Add Task and Edit Task): how the card takes over the right column, the
    fields, the two column rows and the buttons row. The form itself is built once in the core.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main:has(.xtedit)::before,.sx:where(.fin) .desktop-main:has(.xtedit)::before{content:"";grid-area:1/2/3/3;min-height:467px;pointer-events:none}
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main:has(.xtedit)>:nth-child(3),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(3){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden;contain:size}
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main:has(.xtedit)>:nth-child(4),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(4){visibility:hidden}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty) .desktop-main:has(.xtedit)::before,.sx:where(.fin) .desktop-main:has(.xtedit)::before{content:"";grid-area:1/2/3/3;min-height:467px;pointer-events:none}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty) .desktop-main:has(.xtedit)>:nth-child(3),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(3){grid-area:1/2/4/3;min-height:0;max-height:none;overflow:hidden;contain:size}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty) .desktop-main:has(.xtedit)>:nth-child(4),.sx:where(.fin) .desktop-main:has(.xtedit)>:nth-child(4){visibility:hidden}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .xfsel,.sx:where(.fin) .xfsel{position:relative;display:block;width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);margin-block:-5px}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .xfsel-pick,.sx:where(.fin) .xfsel-pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .xtedit .card-heading,.sx:where(.fin) .xtedit .card-heading{margin-bottom:4px}

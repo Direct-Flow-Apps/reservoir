@@ -11,7 +11,7 @@ const COMPONENT = "The Wall";
 const WORKSPACE = "Sinajee";
 const DASH_KEY = "sinajee";
 // Every Reservoir component a scribble can be for.
-const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Operations", "Support", "Quality", "Dashboard Template", "Sinajee"];
+const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Operations", "Support", "Quality", "Dashboard Template", "Sinajee", "Weir"];
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -207,7 +207,7 @@ function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, fOpen, fDoneToday } = tl;
   // The counts hold still while tasks are ticked: Due Today is what was due today (still open plus already completed), Workspace Tasks is every task in the workspace (open plus completed today). Only Completed Today moves. The ring fills with Completed Today out of Due Today, and the number in the ring is how many are still due today, counting down as each is ticked.
   const ringBg = (() => {
-    const colorOf = { "Core": "var(--lbd-amethyst)", "Finance": "var(--lbd-accent-finance)", "Workplace Culture": "var(--lbd-accent-workplace-culture)", "The Boardroom": "var(--lbd-accent-boardroom)", "Operations": "var(--lbd-accent-operations)", "Support": "var(--lbd-accent-support)", "Quality": "var(--lbd-accent-quality)", "Dashboard Template": "var(--lbd-accent-dashboard-template)", "Sinajee": "var(--lbd-accent-sinajee)" };
+    const colorOf = { "Core": "var(--lbd-driftwood)", "Finance": "var(--lbd-accent-finance)", "Workplace Culture": "var(--lbd-accent-workplace-culture)", "The Boardroom": "var(--lbd-accent-boardroom)", "Operations": "var(--lbd-accent-operations)", "Support": "var(--lbd-accent-support)", "Quality": "var(--lbd-accent-quality)", "Dashboard Template": "var(--lbd-accent-dashboard-template)", "Sinajee": "var(--lbd-accent-sinajee)" };
     const track = "var(--lbd-grey-d13)";
     const counts = [...COMPONENTS, ""].map((c) => ({ c, n: fOpen.filter((t) => (t.forComponent || "") === c).length })).filter((x) => x.n > 0);
     if (!counts.length) return track;
@@ -315,7 +315,7 @@ function SinajeeDashboard({ nav, bell }) {
   const header = jsx(SinajeeTopBar, { nav, bell });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.sinajee });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label)) });
+  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, children: [jsx("span", { className: "sjbox", children: jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("span", { children: label })] }, label)) });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Stuff 'n' Things", children: jsx("div", { className: "card-heading", children: heading("Stuff 'n' Things", sxIcon("calendar")) }) });
   const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Stuff 'n' Things" });
   const help = jsx("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Blank card" });

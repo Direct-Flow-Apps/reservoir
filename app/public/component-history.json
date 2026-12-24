@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v8",
+   "at": "2026-12-24T23:42",
+   "line": "Right hand header: stays visible when the add scribble form is open; Weir: added to the component list; Function tiles: every icon sits inside an invisible 30 by 30 box above the label; Core ring colour: Core scribbles use driftwood; DFP orange: Sinajee points at driftwood unless it is a component colour"
+  },
+  {
    "v": "2026.12.24 v7",
    "at": "2026-12-24T23:31",
    "line": "Scribble count ring: one arc per component sized by its open scribbles; Scribble filter: pick a component to show only its scribbles, click the filled button to clear; Sinajee tiles: Cloudflare, GitHub, Redbark, Microsoft, Xero, AroFlo, ElevenLabs, Geoscape and Open-Meteo icons at 30 pixels"

@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "5984ce21750f6fa85e578cc5248649859d1bca179dbcb2bfadd2f88f9d3ff788",
-  "file": "Sinajee-2026.12.24-v7.js",
+  "hash": "b09ca61c5c6bd481f544088a8e1e7550f58b8a9ca92cb1339374a83b83180b63",
+  "file": "Sinajee-2026.12.24-v8.js",
   "history": [
+   {
+    "v": "2026.12.24 v8",
+    "at": "2026-12-24T23:42",
+    "line": "Right hand header: stays visible when the add scribble form is open; Weir: added to the component list; Function tiles: every icon sits inside an invisible 30 by 30 box above the label; Core ring colour: Core scribbles use driftwood; DFP orange: Sinajee points at driftwood unless it is a component colour"
+   },
    {
     "v": "2026.12.24 v7",
     "at": "2026-12-24T23:31",
