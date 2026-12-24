@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w43";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w44";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7594,10 +7594,10 @@ async function arofloAllTasks(env, projectId) {
   }
   return { ok: false, error: `${projectId} has more than 500 tasks, so it was left alone` };
 }
-// Which open projects each AroFlo Close tile looks at: maintenance is every project of type Maintenance, linked is every project whose client is Linked Building.
+// Which open projects each AroFlo Close tile looks at: maintenance is every project of type Maintenance, cctv is every project whose project type name holds Vest and CCTV Only, however its spaces and dashes are written.
 const CLOSE_JOBS = {
   maintenance: (rec) => bulkTypeName(rec) === "maintenance",
-  linked: (rec) => /linked\s*building/i.test(String(rec && rec.client && rec.client.name || ""))
+  cctv: (rec) => { const t = bulkTypeName(rec).replace(/[^a-z0-9]/g, ""); return t.includes("vest") && t.includes("cctvonly"); }
 };
 const closeJob = (key) => CLOSE_JOBS[String(key || "maintenance")] || CLOSE_JOBS.maintenance;
 const closeReady = (tasks) => tasks.length > 0 && tasks.every((s) => s === "COMPLETED");
@@ -7617,7 +7617,7 @@ async function arofloCloseCheck(env, from, job) {
       const t = await arofloAllTasks(env, rec.id);
       if (!t.ok) { err = t.error; break; }
       checked++;
-      if (closeReady(t.tasks)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), tasks: t.tasks.length });
+      if (closeReady(t.tasks)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), type: String(rec.projectType && rec.projectType.name || ""), tasks: t.tasks.length });
       await new Promise((x) => setTimeout(x, 120));
     }
     if (!err && list.length < 100 && checked < 10) done = true;
