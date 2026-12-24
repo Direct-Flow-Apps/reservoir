@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w36";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w37";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7533,11 +7533,14 @@ async function labourReport(env) {
 }
 // AroFlo Bulk (AroFlo Maintenance). A job names the project types to change from, the project type to change to and the ending the project name must have. Maintenance: any client, open and closed, project type New Build Double Storey and a project name that ends in space dash space Maintenance become project type Maintenance. Reads live from AroFlo and re-reads every project after the change to prove it.
 const BULK_JOBS = {
-  maintenance: { nameEnd: /\s-\s*maintenance\s*$/i, from: ["new build - double storey", "new build - double story"], to: "maintenance" }
+  maintenance: { nameEnd: /\s-\s*maintenance\s*$/i, from: ["new build - double storey", "new build - double story"], to: "maintenance" },
+  // Read only lists, nothing in them can be changed. names: every project whose name holds space dash Maintenance anywhere, with its project type. doublestorey: every project whose type is New Build Double Storey.
+  names: { list: true, test: (rec) => /\s-\s*maintenance/i.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) },
+  doublestorey: { list: true, test: (rec) => ["new build - double storey", "new build - double story"].includes(bulkTypeName(rec)) }
 };
 const bulkJob = (key) => BULK_JOBS[String(key || "maintenance")] || BULK_JOBS.maintenance;
 const bulkTypeName = (rec) => String(rec && rec.projectType && rec.projectType.name || "").toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
-const bulkMatches = (job, rec) => job.nameEnd.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) && job.from.includes(bulkTypeName(rec));
+const bulkMatches = (job, rec) => job.test ? job.test(rec) : job.nameEnd.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) && job.from.includes(bulkTypeName(rec));
 async function arofloBulkFind(env, job, status, from) {
   const items = [];
   let target = "", page = from, scanned = 0, stop = false, err = "";
@@ -7549,7 +7552,7 @@ async function arofloBulkFind(env, job, status, from) {
     scanned += list.length;
     for (const rec of list) {
       if (!target && bulkTypeName(rec) === job.to && rec.projectType && rec.projectType.id) target = String(rec.projectType.id);
-      if (bulkMatches(job, rec)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), status: String(rec.status || status), type: String(rec.projectType.name) });
+      if (bulkMatches(job, rec)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), status: String(rec.status || status), type: String(rec.projectType && rec.projectType.name || "No project type") });
     }
     if (list.length < 100) { stop = true; page = 0; break; }
     await new Promise((x) => setTimeout(x, 120));
@@ -7558,6 +7561,7 @@ async function arofloBulkFind(env, job, status, from) {
 }
 async function arofloBulkApply(env, job, ids, target) {
   const out = [];
+  if (job.list) return ids.map((id) => ({ id, ok: false, why: "This list is read only" }));
   for (const id of ids) {
     const enc = encodeURIComponent(id);
     try {
