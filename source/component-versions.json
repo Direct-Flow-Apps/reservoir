@@ -872,10 +872,15 @@
    }
   ]
  },
- "business": {
-  "hash": "e387e68fa2f66a1013f73d24cf1b5f1201ed5ae8674427f2dbf1883f59a81e5c",
-  "file": "Business-2026.12.23-v6.js",
+ "boardroom": {
+  "hash": "a30fafe5e394de8cdcb98bc23274b28b7fa16bbe80a0dff3438f848de81d1753",
+  "file": "Boardroom-2026.12.24-v1.js",
   "history": [
+   {
+    "v": "2026.12.24 v1",
+    "at": "2026-12-24T18:29",
+    "line": "The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build"
+   },
    {
     "v": "2026.12.23 v6",
     "at": "2026-12-23T20:31",

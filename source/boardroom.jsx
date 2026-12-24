@@ -1,13 +1,13 @@
-// business
-// Business dashboard: its own file, built to its own JS file (Business-date-vN.js) that the core loads when the Business menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture and the Dashboard Template. It is a copy of the Dashboard Template made 20.12.2026, so it starts as a flat dashboard with no sub screens and no functions. It draws no styles of its own: every style comes from little-black-dress.css. Only Core (and React) are imported.
+// boardroom
+// The Boardroom dashboard: its own file, built to its own JS file (Boardroom-date-vN.js) that the core loads when the Boardroom menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture and the Dashboard Template. It is a copy of the Dashboard Template made 20.12.2026, so it starts as a flat dashboard with no sub screens and no functions. It draws no styles of its own: every style comes from little-black-dress.css. Only Core (and React) are imported.
 import { useEffect, useRef, useState } from "react";
-import BIZ_CSS from "./Business.css";
+import BOARDROOM_CSS from "./Boardroom.css";
 import { jsx, jsxs, ACCESS, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch } from "./sinajee-Core.jsx";
 
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
 
 // The name of this dashboard, shown in its header bar.
-const COMPONENT = "Business";
+const COMPONENT = "The Boardroom";
 
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 
@@ -493,13 +493,13 @@ function TradeBreakPane() {
   ] });
 }
 
-function BusinessDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEditFleet }) {
+function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEditFleet }) {
   const title = COMPONENT;
   const [calOn, setCalOn] = useState(false);
   const [pane, setPane] = useState(null);
 
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.biz });
-  const navBar = jsx(LbdMenuBar, { nav, self: CID.biz });
+  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.boardroom });
+  const navBar = jsx(LbdMenuBar, { nav, self: CID.boardroom });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !calOn && !pane : id === pane; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setCalOn(false); setPane(null); } else if (id) { setCalOn(false); setPane(id); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
   const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
@@ -513,8 +513,8 @@ function BusinessDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEdi
     jsx("p", { children: "Find answers, submit a request or contact support." }),
     jsxs("button", { type: "button", className: "rc-btn", children: ["Get Support ", sxIcon("arrow")] })
   ] });
-  return jsxs("div", { className: "sx biz lbd-screen-background", children: [
-    jsx("style", { children: BIZ_CSS }),
+  return jsxs("div", { className: "sx boardroom lbd-screen-background", children: [
+    jsx("style", { children: BOARDROOM_CSS }),
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
@@ -525,4 +525,4 @@ function BusinessDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEdi
   ] });
 }
 
-Object.assign(RSV, { BusinessDashboard });
+Object.assign(RSV, { BoardroomDashboard });

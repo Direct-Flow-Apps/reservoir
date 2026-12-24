@@ -1,5 +1,5 @@
 // quality
-// Quality dashboard: its own file, built to its own JS file (Quality-date-vN.js) that the core loads when the Quality menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Business, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
+// Quality dashboard: its own file, built to its own JS file (Quality-date-vN.js) that the core loads when the Quality menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import QTY_CSS from "./Quality.css";
 import { jsx, jsxs, ACCESS, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi } from "./sinajee-Core.jsx";

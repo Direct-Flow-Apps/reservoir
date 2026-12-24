@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v17
+// sinajee-Core-2026.12.24-v18
+// log sinajee-Core-2026.12.24-v18: The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build
 // log sinajee-Core-2026.12.24-v17: Siphon Stage 3: new Sandbox tile beside Siphon Stage 2; Read Table shows the tasks in the new AroFlo tasks table, its columns and the first 20 rows; Populate Table reads the AroFlo task list then every task in full and fills the table
 // log sinajee-Core-2026.12.24-v16: Find Lost: new Siphon Stage 2 button that counts the project numbers from 3 to 780 against the table and lists every number missing
 // log sinajee-Core-2026.12.24-v15: Finish Table: Complete Table removed; Finish Table reads every AroFlo project, adds any not in the table and rewrites every cell that differs from AroFlo, waiting a minute and carrying on when AroFlo slows down
@@ -375,7 +376,7 @@ export var CID = {
   home: "home",
   operations: "operations",
   business: "business",
-  biz: "biz",
+  boardroom: "boardroom",
   ops: "ops",
   support: "support",
   finance: "finance",
@@ -391,7 +392,7 @@ export var CID = {
 };
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.biz, CID.ops, CID.support, CID.quality];
+var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality];
 var DARK_GROUND = "#1b1c20";
 
 export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
@@ -5317,7 +5318,7 @@ export function DeptBar({ id, bottom = 3, inset = 8 }) {
 }
 
 // The menu names no accent colour. It names the component, and the colour is that component's accent in the Accent Colors section of little-black-dress.css (--lbd-accent-<component>).
-var MENU_COMPONENT = { [CID.finance]: "--lbd-accent-finance", [CID.dt]: "--lbd-accent-dashboard-template", [CID.culture]: "--lbd-accent-workplace-culture", [CID.biz]: "--lbd-accent-business", [CID.ops]: "--lbd-accent-operations", [CID.support]: "--lbd-accent-support", [CID.quality]: "--lbd-accent-quality" };
+var MENU_COMPONENT = { [CID.finance]: "--lbd-accent-finance", [CID.dt]: "--lbd-accent-dashboard-template", [CID.culture]: "--lbd-accent-workplace-culture", [CID.boardroom]: "--lbd-accent-boardroom", [CID.ops]: "--lbd-accent-operations", [CID.support]: "--lbd-accent-support", [CID.quality]: "--lbd-accent-quality" };
 export function navAccentColour(id) {
   return id === CID.development || id === CID.sandbox || id === CID.devlist ? DEV_GREEN : id === CID.operations ? RXD_OPS_ACCENT.main : id === CID.business ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(${MENU_COMPONENT[id]})` : C.orange;
 }
@@ -9215,9 +9216,9 @@ const NavLogo = ({ id, on, size = 26, cold }) => jsx("img", { alt: "", src: NAV_
 var FOOTER_ITEMS = [
   { id: CID.home, label: "Home", Icon: BsHouseFill },
   { id: CID.operations, label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
-  { id: CID.business, label: "Business", Icon: BsBuildingsFill, business: true, secret: true },
-  // The Business dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it; the old Reservoir menus keep CID.business above.
-  { id: CID.biz, label: "Business", Icon: BsBuildingsFill, business: true },
+  { id: CID.business, label: "The Boardroom", Icon: BsBuildingsFill, business: true, secret: true },
+  // The Boardroom dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it; the old Reservoir menus keep CID.business above.
+  { id: CID.boardroom, label: "The Boardroom", Icon: BsBuildingsFill, business: true },
   // The Operations dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it; the old Reservoir menus keep CID.operations above.
   { id: CID.ops, label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
   // The Support dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it.
@@ -9311,7 +9312,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
 // Who sees which menu item: the master list FOOTER_ITEMS tags each item (developer, senior, business, mail); this picks the dashboard menu items and drops the ones the person does not have the tag for. main is the row of icons, more is the rest (used by each dashboard's own More panel).
 function lbdMenuItems({ developer, senior, business, mail, onPick }) {
   const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
-  return { onPick, main: pick([CID.home, CID.ops, CID.quality, CID.support, CID.biz, CID.culture, CID.finance]), more: [...pick([CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
+  return { onPick, main: pick([CID.home, CID.ops, CID.quality, CID.support, CID.boardroom, CID.culture, CID.finance]), more: [...pick([CID.onedrive, CID.dt]), { id: "admin", label: "Administration", noClick: true, icon: (on) => jsx(NavLogo, { id: "admin", on }) }, ...pick([CID.development, CID.sandbox, CID.devlist])] };
 }
 
 // THE LINE RULE. A dashboard's menu icon gets a line under it whenever any function tile in that dashboard has a badge above zero, on every screen, until the badges clear. This is the only place the badge counts are worked out. The tiles read the same numbers, so a tile badge and the line can never disagree.
@@ -9349,7 +9350,7 @@ function lbdBadgeTotal(group) {
 }
 
 // The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
-var MENU_ICON = { [CID.home]: "Hub", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.biz]: "briefcase", [CID.ops]: "cogs", [CID.support]: "UserRoundCog", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
+var MENU_ICON = { [CID.home]: "Hub", [CID.operations]: "cogs", [CID.business]: "briefcase", [CID.boardroom]: "briefcase", [CID.ops]: "cogs", [CID.support]: "UserRoundCog", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
@@ -9406,7 +9407,7 @@ function useLbdUpdatesOpen() {
   return o;
 }
 // What each dashboard is called on the Updates screen, and the name its tasks are kept under. The only dashboard specific lines in the click in features; the file version is read from the file the core loaded.
-var LBD_DASH = { finance: { name: "Finance", tasks: "finance" }, culture: { name: "Workplace Culture", tasks: "culture" }, template: { name: "Dashboard Template", tasks: "Dashboard Template" }, business: { name: "Business", tasks: "Business" }, operations: { name: "Operations", tasks: "Operations" }, support: { name: "Support", tasks: "Support" }, quality: { name: "Quality", tasks: "Quality" } };
+var LBD_DASH = { finance: { name: "Finance", tasks: "finance" }, culture: { name: "Workplace Culture", tasks: "culture" }, template: { name: "Dashboard Template", tasks: "Dashboard Template" }, boardroom: { name: "The Boardroom", tasks: "Business" }, operations: { name: "Operations", tasks: "Operations" }, support: { name: "Support", tasks: "Support" }, quality: { name: "Quality", tasks: "Quality" } };
 function lbdDashVersion(key) {
   const d = LBD_DASH[key] || { name: String(key) };
   const m = /-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(loadedComponentFiles[key] || "");
@@ -10895,9 +10896,9 @@ function ReservoirTeam({ auth }) {
       setHomeScreen(CID.quality);
       setScreen(CID.quality);
     }
-    else if (id === CID.biz && ACCESS.business) {
-      setHomeScreen(CID.biz);
-      setScreen(CID.biz);
+    else if (id === CID.boardroom && ACCESS.business) {
+      setHomeScreen(CID.boardroom);
+      setScreen(CID.boardroom);
     }
     else if (id === CID.business && ACCESS.business) {
       setHomeScreen(CID.business);
@@ -11080,9 +11081,9 @@ function ReservoirTeam({ auth }) {
   LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
   DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = ACCESS.senior ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
-  DEPT_ALERT[CID.biz] = DEPT_ALERT[CID.business];
+  DEPT_ALERT[CID.boardroom] = DEPT_ALERT[CID.business];
   DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
-  DEPT_SINCE[CID.biz] = DEPT_SINCE[CID.business];
+  DEPT_SINCE[CID.boardroom] = DEPT_SINCE[CID.business];
   DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
   const critDue = ACCESS.senior && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
   let view = null;
@@ -11120,8 +11121,8 @@ function ReservoirTeam({ auth }) {
     } });
   } else if (screen === CID.culture && ACCESS.developer) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.biz && ACCESS.business) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "business", exportName: "BusinessDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS) } }) });
+  } else if (screen === CID.boardroom && ACCESS.business) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS) } }) });
   } else if (screen === CID.ops && ACCESS.senior) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.support && ACCESS.senior) {
@@ -11668,7 +11669,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== CID.finance && screen !== CID.dt && screen !== CID.culture && screen !== CID.biz && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
+            desktop && showFooter && screen !== CID.finance && screen !== CID.dt && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, business: ACCESS.business, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.business), onSignOut: () => setConfirmOut(true) }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(

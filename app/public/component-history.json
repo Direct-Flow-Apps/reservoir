@@ -860,7 +860,12 @@
    "line": "Dashboard Template own file: it comes out of the core and has its own version numbers and deployed file, like Finance and Workplace Culture"
   }
  ],
- "business": [
+ "boardroom": [
+  {
+   "v": "2026.12.24 v1",
+   "at": "2026-12-24T18:29",
+   "line": "The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build"
+  },
   {
    "v": "2026.12.23 v6",
    "at": "2026-12-23T20:31",
