@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v15
+// sinajee-Core-2026.12.24-v16
+// log sinajee-Core-2026.12.24-v16: Find Lost: new Siphon Stage 2 button that counts the project numbers from 3 to 780 against the table and lists every number missing
 // log sinajee-Core-2026.12.24-v15: Finish Table: Complete Table removed; Finish Table reads every AroFlo project, adds any not in the table and rewrites every cell that differs from AroFlo, waiting a minute and carrying on when AroFlo slows down
 // log sinajee-Core-2026.12.24-v14: Siphon Stage 2: Finish Table button adds every AroFlo project not in the table and fills its columns
 // log sinajee-Core-2026.12.24-v13: Siphon Stage 2: Read Table shows the first 20 rows with every column; Table Order: the table always reads and completes in project number order
@@ -2515,6 +2516,9 @@ export var arofloApi = {
   },
   siphonRead() {
     return profileApi("/api/aroflo/siphon-read");
+  },
+  siphonGaps() {
+    return profileApi("/api/aroflo/siphon-gaps");
   },
   siphonSync(ids) {
     return profileApi("/api/aroflo/siphon-sync", { method: "POST", body: JSON.stringify({ ids }) });
@@ -7040,6 +7044,7 @@ function SiphonStage2({ onBack }) {
   const [err, setErr] = useState("");
   const [stat, setStat] = useState(null);
   const [prog, setProg] = useState(null);
+  const [lost, setLost] = useState(null);
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const show = (r) => setStat({ projects: r.projects, columns: r.columns, filled: r.filled, names: r.names || [], rows: r.rows || [] });
   const read = async () => {
@@ -7050,6 +7055,20 @@ function SiphonStage2({ onBack }) {
       const r = await arofloApi.siphonRead();
       if (!r || r.ok === false) throw new Error((r && r.error) || "The table did not answer.");
       show(r);
+    } catch (e) {
+      setErr(String(e && e.message || e).slice(0, 300));
+    }
+    setPhase("");
+  };
+  const findLost = async () => {
+    if (phase) return;
+    setErr("");
+    setLost(null);
+    setPhase("Counting the project numbers");
+    try {
+      const r = await arofloApi.siphonGaps();
+      if (!r || r.ok === false) throw new Error((r && r.error) || "The table did not answer.");
+      setLost(r);
     } catch (e) {
       setErr(String(e && e.message || e).slice(0, 300));
     }
@@ -7114,8 +7133,14 @@ function SiphonStage2({ onBack }) {
         jsx(InfoRow, { compact: true, label: "Not Read", value: String(prog.problems.length) }, "b")
       ] }),
       prog && prog.problems.length > 0 && jsx(ViewCard, { children: prog.problems.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: "Project", value: x }, "x" + i)) }),
+      lost && jsx(ViewCard, { children: [
+        jsx(InfoRow, { compact: true, first: true, label: "Numbers Checked", value: `${lost.from} to ${lost.to}` }, "lr"),
+        jsx(InfoRow, { compact: true, label: "Projects In The Table", value: String(lost.inTable) }, "lt"),
+        jsx(InfoRow, { compact: true, label: "Numbers Missing", value: lost.missing.length ? lost.missing.join(", ") : "None" }, "lm")
+      ] }),
       jsx(ActionRow, { buttons: [
         { label: phase ? "Working" : "Read Table", aria: "Read the AroFlo projects table", onClick: read, disabled: !!phase },
+        { label: phase ? "Working" : "Find Lost", aria: "List every project number from 3 to 780 that is not in the table", onClick: findLost, disabled: !!phase },
         { label: phase ? "Working" : "Finish Table", aria: "Add every AroFlo project not in the table and bring every cell in line with AroFlo", onClick: finish, disabled: !!phase }
       ] })
     ] })

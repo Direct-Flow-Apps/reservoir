@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w50";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w51";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7707,6 +7707,15 @@ async function arofloSiphonSync(env, ids) {
   }
   return { ok: !limited, limited, error: limited ? "AroFlo is limiting how fast it can be asked." : "", did, cells, problems };
 }
+// Find Lost. Counts the project numbers from 3 to 780 one by one against the table and lists every number that is not in it.
+async function arofloSiphonGaps(env) {
+  await arofloProjectsTable(env);
+  const rows = (await env.DB.prepare("SELECT number FROM aroflo_projects").all()).results || [];
+  const have = new Set(rows.map((r) => String(r.number || "").trim()));
+  const missing = [];
+  for (let n = 3; n <= 780; n++) if (!have.has(String(n))) missing.push(n);
+  return { from: 3, to: 780, inTable: rows.length, missing };
+}
 // Finish Table. One page (100 projects) of AroFlo's project list per call; any project not yet in the table is added with its list details. Every id on the page is handed back so the screen can sync each project's cells with AroFlo.
 async function arofloSiphonFinish(env, page) {
   await arofloProjectsTable(env);
@@ -7784,6 +7793,9 @@ async function arofloRoutes(request, env, user, url) {
     if (url.pathname === "/api/aroflo/siphon-finish" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
       return reply(env, 200, { ...(await arofloSiphonFinish(env, body.page)), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/siphon-gaps" && request.method === "GET") {
+      return reply(env, 200, { ok: true, ...(await arofloSiphonGaps(env)), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/aroflo/siphon-sync" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
