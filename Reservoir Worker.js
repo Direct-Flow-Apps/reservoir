@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w58";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w59";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3197,9 +3197,22 @@ async function leaveSplitAnnual(env, row, exhaust) {
     return;
   }
   await env.DB.prepare("DELETE FROM xero_leave WHERE split_of = ? AND status = 'pending'").bind(row.id).run();
-  await env.DB.prepare("UPDATE xero_leave SET type = 'annual', type_name = ?, days = ?, asked_type = 'annual' WHERE id = ?").bind(LEAVE_LABELS.annual, JSON.stringify(paid), row.id).run();
+  // The annual request is only the paid days, so its dates are the first and last paid day, not the range that was entered.
+  await env.DB.prepare("UPDATE xero_leave SET type = 'annual', type_name = ?, days = ?, asked_type = 'annual', from_date = ?, to_date = ? WHERE id = ?").bind(LEAVE_LABELS.annual, JSON.stringify(paid), paid[0].date, paid[paid.length - 1].date, row.id).run();
   const id = `lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, from_date, to_date, status, source, asked_type, days, split_of, created_at) VALUES (?, ?, ?, ?, 'unpaid', ?, ?, ?, 'pending', 'reservoir', 'annual', ?, ?, ?)").bind(id, row.email, row.name || "", row.employee_id || null, LEAVE_LABELS.unpaid, unpaid[0].date, unpaid[unpaid.length - 1].date, JSON.stringify(unpaid), row.id, row.created_at).run();
+}
+// Requests that were split before the dates were corrected still carry the whole range that was entered. Each one is set to the first and last day it really holds. Safe to run again: a request that is already right is left alone.
+async function leaveRepairSplitRanges(env) {
+  const rows = ((await env.DB.prepare("SELECT r.id, r.days, r.from_date, r.to_date FROM xero_leave r WHERE r.split_of IS NULL AND r.days IS NOT NULL AND EXISTS (SELECT 1 FROM xero_leave c WHERE c.split_of = r.id)").all()).results) || [];
+  for (const r of rows) {
+    let d;
+    try { d = JSON.parse(r.days); } catch (e) { continue; }
+    if (!Array.isArray(d) || !d.length) continue;
+    const dates = d.map((x) => x && x.date).filter(Boolean).sort();
+    if (!dates.length) continue;
+    if (dates[0] !== r.from_date || dates[dates.length - 1] !== r.to_date) await env.DB.prepare("UPDATE xero_leave SET from_date = ?, to_date = ? WHERE id = ?").bind(dates[0], dates[dates.length - 1], r.id).run();
+  }
 }
 async function leaveCreate(env, o) {
   const id = `lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
@@ -10374,6 +10387,7 @@ async function leaveRoutes(request, env, user, url) {
     }
     if (parts.length === 3 && parts[2] === "office" && method === "GET") {
       if (!office) return reply(env, 403, { error: "forbidden" });
+      await leaveRepairSplitRanges(env);
       const recent = melbourneDay(Date.now() - 30 * 86400000);
       const rows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'pending' OR cancel_requested = 1 OR edit_requested = 1 OR (status IN ('approved', 'declined', 'cancelled') AND source = 'reservoir' AND decided_at >= ?) OR (status = 'approved' AND source = 'xero' AND to_date >= ?) ORDER BY from_date ASC").bind(recent, "2026-07-01").all()).results) || [];
       const away = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND from_date <= ? AND to_date >= ?").bind(today, today).all()).results) || [];
