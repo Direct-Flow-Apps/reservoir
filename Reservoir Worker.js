@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w48";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w49";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7684,10 +7684,11 @@ function siphonColumns(r) {
   };
 }
 // from is how many projects of the table (in project number order) are already done. 8 projects a call keeps each call short and well inside AroFlo's limits.
-async function arofloSiphonComplete(env, from) {
+async function arofloSiphonComplete(env, from, ids) {
   await arofloProjectsTable(env);
-  const total = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first()).n || 0);
-  const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects ${SIPHON_ORDER} LIMIT 8 OFFSET ?`).bind(from).all()).results || [];
+  const only = Array.isArray(ids) ? ids.map(String).filter((x) => /^[A-Za-z0-9_-]+$/.test(x)).slice(0, 8) : null;
+  const total = only ? only.length : Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first()).n || 0);
+  const rows = only ? only.map((id) => ({ id })) : (await env.DB.prepare(`SELECT id FROM aroflo_projects ${SIPHON_ORDER} LIMIT 8 OFFSET ?`).bind(from).all()).results || [];
   let cells = 0, limited = false;
   const problems = [];
   let did = 0;
@@ -7702,6 +7703,7 @@ async function arofloSiphonComplete(env, from) {
     const names = Object.keys(vals).filter((c) => AROFLO_PROJECT_COLUMNS.includes(c) || ["number", "name", "client", "status", "suburb", "address", "state"].includes(c));
     const sets = names.map((c) => `${c} = CASE WHEN ${c} IS NULL OR ${c} = '' THEN ? ELSE ${c} END`).join(", ");
     const before = await env.DB.prepare(`SELECT ${names.join(", ")} FROM aroflo_projects WHERE id = ?`).bind(id).first();
+    if (!before) { problems.push(`${id}: not in the table`); did++; continue; }
     await env.DB.prepare(`UPDATE aroflo_projects SET ${sets} WHERE id = ?`).bind(...names.map((c) => vals[c]), id).run();
     cells += names.filter((c) => (before[c] === null || before[c] === "") && vals[c] !== "").length;
     did++;
@@ -7710,10 +7712,32 @@ async function arofloSiphonComplete(env, from) {
   const next = from + did;
   return { ok: !limited, limited, error: limited ? "AroFlo is limiting how fast it can be asked. Press Complete Table again in a few minutes and it carries on from where it stopped." : "", total, next, done: !limited && next >= total, cells, problems };
 }
+// Finish Table. One page (100 projects) of AroFlo's project list per call; any project not yet in the table is added with its list details and its id is handed back so the screen can complete it. Projects already in the table are left exactly as they are.
+async function arofloSiphonFinish(env, page) {
+  await arofloProjectsTable(env);
+  const pg = Math.max(1, Number(page) | 0);
+  let r = await arofloGet(env, "/projects?limit=100&page=" + pg);
+  if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, "/projects?limit=100&page=" + pg); }
+  if (r.status === 429) return { ok: false, limited: true, error: "AroFlo is limiting how fast it can be asked. Press Finish Table again in a few minutes and it carries on from where it stopped.", page: pg };
+  const list = r.ok ? arofloList(r.json) : null;
+  if (!list) return { ok: false, limited: false, error: `AroFlo answered ${r.status} for page ${pg} of the project list.`, page: pg };
+  const last = arofloLastPage(arofloMeta(r.json), list.length) || 1;
+  const added = [];
+  for (const rec of list) {
+    const id = String((rec && (rec.id ?? rec.projectId ?? rec.ID)) ?? "");
+    if (!id) continue;
+    const have = await env.DB.prepare("SELECT id FROM aroflo_projects WHERE id = ?").bind(id).first();
+    if (have) continue;
+    const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
+    await env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO NOTHING").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null).run();
+    added.push(id);
+  }
+  return { ok: true, limited: false, error: "", page: pg, last, found: list.length, added };
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/siphon-complete") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/siphon-complete" || url.pathname === "/api/aroflo/siphon-finish") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -7761,9 +7785,13 @@ async function arofloRoutes(request, env, user, url) {
     if (url.pathname === "/api/aroflo/siphon-read" && request.method === "GET") {
       return reply(env, 200, { ok: true, ...(await arofloSiphonRead(env)), worker: WORKER_BUILD });
     }
+    if (url.pathname === "/api/aroflo/siphon-finish" && request.method === "POST") {
+      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
+      return reply(env, 200, { ...(await arofloSiphonFinish(env, body.page)), worker: WORKER_BUILD });
+    }
     if (url.pathname === "/api/aroflo/siphon-complete" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-      return reply(env, 200, { ...(await arofloSiphonComplete(env, Math.max(0, Number(body.from || 0) | 0))), worker: WORKER_BUILD });
+      return reply(env, 200, { ...(await arofloSiphonComplete(env, Math.max(0, Number(body.from || 0) | 0), body.ids)), worker: WORKER_BUILD });
     }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v13
+// sinajee-Core-2026.12.24-v14
+// log sinajee-Core-2026.12.24-v14: Siphon Stage 2: Finish Table button adds every AroFlo project not in the table and fills its columns
 // log sinajee-Core-2026.12.24-v13: Siphon Stage 2: Read Table shows the first 20 rows with every column; Table Order: the table always reads and completes in project number order
 // log sinajee-Core-2026.12.24-v12: Siphon Stage 2: new Sandbox tile on its own row (charcoal with a chartreuse label); Read Table shows the projects in the AroFlo projects table, its total columns and how many columns hold a value; Complete Table reads each project already in the table from AroFlo, 8 at a time, and fills only its empty columns without adding projects or overwriting anything
 // log sinajee-Core-2026.12.24-v11: AroFlo Close CCTV: a project is now only listed when every task is Completed and every task was completed on or before 31.10.2026 (Melbourne time), so projects with November or December completions stay open; each row shows the last completion date; a task with no completion date is never listed
@@ -2514,8 +2515,11 @@ export var arofloApi = {
   siphonRead() {
     return profileApi("/api/aroflo/siphon-read");
   },
-  siphonComplete(from) {
-    return profileApi("/api/aroflo/siphon-complete", { method: "POST", body: JSON.stringify({ from }) });
+  siphonComplete(from, ids) {
+    return profileApi("/api/aroflo/siphon-complete", { method: "POST", body: JSON.stringify(ids ? { from, ids } : { from }) });
+  },
+  siphonFinish(page) {
+    return profileApi("/api/aroflo/siphon-finish", { method: "POST", body: JSON.stringify({ page }) });
   },
   closeApply(job, ids) {
     return profileApi("/api/aroflo/close-apply", { method: "POST", body: JSON.stringify({ job, ids }) });
@@ -7073,6 +7077,39 @@ function SiphonStage2({ onBack }) {
     }
     setPhase("");
   };
+  // Finish Table: reads AroFlo's project list one page at a time, adds every project that is not in the table, then fills the new projects' columns 8 at a time.
+  const finish = async () => {
+    if (phase) return;
+    setErr("");
+    setProg(null);
+    let added = [], cells = 0, problems = [];
+    try {
+      let pg = 1, last = 1;
+      while (pg <= last) {
+        setPhase(`Finding new projects, page ${pg} of ${last}`);
+        const r = await arofloApi.siphonFinish(pg);
+        if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
+        last = r.last || last;
+        added = added.concat(r.added || []);
+        pg++;
+      }
+      for (let k = 0; k < added.length; k += 8) {
+        setPhase(`Completing the new projects, ${k} of ${added.length} done`);
+        const r = await arofloApi.siphonComplete(0, added.slice(k, k + 8));
+        if (!r || r.ok === false && !r.limited) throw new Error((r && r.error) || "AroFlo did not answer.");
+        cells += r.cells || 0;
+        problems = problems.concat(r.problems || []);
+        if (r.limited) throw new Error(r.error);
+      }
+      setProg({ total: added.length, next: added.length, cells, problems, done: true, added: added.length });
+      const f = await arofloApi.siphonRead();
+      if (f && f.ok !== false) setStat({ projects: f.projects, columns: f.columns, filled: f.filled, names: f.names || [], rows: f.rows || [] });
+    } catch (e) {
+      setProg(added.length ? { total: added.length, next: 0, cells, problems, done: false, added: added.length } : null);
+      setErr(String(e && e.message || e).slice(0, 300) + (added.length ? ` ${added.length} new projects were added. Press Complete Table to fill them.` : ""));
+    }
+    setPhase("");
+  };
   return jsxs("div", { children: [
     jsx(TopBar, { title: "Siphon Stage 2", onBack }),
     jsxs("div", { style: PAGE_BODY, children: [
@@ -7088,14 +7125,16 @@ function SiphonStage2({ onBack }) {
         jsx("tbody", { children: stat.rows.map((r, i) => jsx("tr", { children: r.map((v, j) => jsx("td", { style: { padding: "6px 10px", borderBottom: i === stat.rows.length - 1 ? "none" : "1px solid #E4E4E4", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis" }, title: v, children: v }, j)) }, i)) })
       ] }) }),
       prog && jsx(ViewCard, { children: [
-        jsx(InfoRow, { compact: true, first: true, label: "Projects Completed", value: `${prog.next} of ${prog.total}` }, "d"),
+        prog.added !== undefined && jsx(InfoRow, { compact: true, first: true, label: "New Projects Added", value: String(prog.added) }, "a"),
+        jsx(InfoRow, { compact: true, first: prog.added === undefined, label: "Projects Completed", value: `${prog.next} of ${prog.total}` }, "d"),
         jsx(InfoRow, { compact: true, label: "Cells Filled", value: String(prog.cells) }, "n"),
         jsx(InfoRow, { compact: true, label: "Not Read", value: String(prog.problems.length) }, "b")
       ] }),
       prog && prog.problems.length > 0 && jsx(ViewCard, { children: prog.problems.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: "Project", value: x }, "x" + i)) }),
       jsx(ActionRow, { buttons: [
         { label: phase ? "Working" : "Read Table", aria: "Read the AroFlo projects table", onClick: read, disabled: !!phase },
-        { label: phase ? "Working" : "Complete Table", aria: "Fill the empty columns of every project in the table from AroFlo", onClick: complete, disabled: !!phase }
+        { label: phase ? "Working" : "Complete Table", aria: "Fill the empty columns of every project in the table from AroFlo", onClick: complete, disabled: !!phase },
+        { label: phase ? "Working" : "Finish Table", aria: "Add every AroFlo project that is not in the table and fill its columns", onClick: finish, disabled: !!phase }
       ] })
     ] })
   ] });
