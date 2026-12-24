@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w51";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w52";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7656,14 +7656,17 @@ async function arofloCloseApply(env, ids, job) {
 // Project Siphon phase 2. siphonRead counts the projects in the table, its columns and how many columns hold a value in at least one row. siphonComplete reads the next few projects already in the table from AroFlo, one call each, and fills only the cells that are empty, so nothing already held is overwritten and no project is added.
 // The table always reads in project number order (numbers as numbers, then id for a tie).
 const SIPHON_ORDER = "ORDER BY CAST(number AS INTEGER), number, id";
+async function siphonReadTable(env, table, order) {
+  const cols = ((await env.DB.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results || []).map((c) => String(c.name)).filter((n) => /^[a-z_]+$/.test(n));
+  const sums = cols.map((c, i) => `SUM(CASE WHEN ${c} IS NOT NULL AND ${c} != '' THEN 1 ELSE 0 END) AS c${i}`).join(", ");
+  const row = await env.DB.prepare(`SELECT COUNT(*) AS n, ${sums} FROM ${table}`).first();
+  const filled = cols.filter((c, i) => Number(row && row["c" + i] || 0) > 0).length;
+  const first = ((await env.DB.prepare(`SELECT ${cols.join(", ")} FROM ${table} ${order} LIMIT 20`).all()).results || []).map((r) => cols.map((c) => { const v = r[c]; return v === null || v === undefined ? "" : String(v).slice(0, 300); }));
+  return { projects: Number(row && row.n || 0), columns: cols.length, filled, names: cols, rows: first };
+}
 async function arofloSiphonRead(env) {
   await arofloProjectsTable(env);
-  const cols = ((await env.DB.prepare("SELECT name FROM pragma_table_info('aroflo_projects')").all()).results || []).map((c) => String(c.name)).filter((n) => /^[a-z_]+$/.test(n));
-  const sums = cols.map((c, i) => `SUM(CASE WHEN ${c} IS NOT NULL AND ${c} != '' THEN 1 ELSE 0 END) AS c${i}`).join(", ");
-  const row = await env.DB.prepare(`SELECT COUNT(*) AS n, ${sums} FROM aroflo_projects`).first();
-  const filled = cols.filter((c, i) => Number(row && row["c" + i] || 0) > 0).length;
-  const first = ((await env.DB.prepare(`SELECT ${cols.join(", ")} FROM aroflo_projects ${SIPHON_ORDER} LIMIT 20`).all()).results || []).map((r) => cols.map((c) => { const v = r[c]; return v === null || v === undefined ? "" : String(v).slice(0, 300); }));
-  return { projects: Number(row && row.n || 0), columns: cols.length, filled, names: cols, rows: first };
+  return siphonReadTable(env, "aroflo_projects", SIPHON_ORDER);
 }
 const siphonText = (v) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const siphonName = (u) => u ? [u.givenName, u.familyName].filter(Boolean).join(" ") || String(u.name || "") : "";
@@ -7739,10 +7742,100 @@ async function arofloSiphonFinish(env, page) {
   }
   return { ok: true, limited: false, error: "", page: pg, last, found: list.length, added, ids };
 }
+// Project Siphon stage 3. The AroFlo tasks table: every field AroFlo's API holds for a task, one column each, filled from the task list and then from each task read in full. record holds the whole task and marks it as read.
+const AROFLO_TASK_COLUMNS = [
+  "job_number", "name", "status", "substatus_id", "substatus_name", "task_type_id", "task_type_name", "project_id", "project_name", "project_number", "client_id", "client_name", "owner_id", "owner_name",
+  "customer_order_number", "description", "due_date", "entered_by", "entered_by_phone", "requested_date_time", "completion_date", "invoiced", "location_id", "location_name", "location_text",
+  "periodic_template_id", "priority_id", "priority_name", "reference_number", "reported_by", "reported_by_user", "task_email_address", "transaction_terms", "counts", "schedule", "resources",
+  "timestamp_created", "timestamp_updated", "gps_latitude", "gps_longitude", "primary_asset_id", "sales_person", "read_task", "read_task_date_time", "link_processed", "link_processed_date", "task_resources", "seen", "record"
+];
+const TASK_ORDER = "ORDER BY CAST(job_number AS INTEGER), id";
+async function arofloTasksTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_tasks (id TEXT PRIMARY KEY)").run();
+  for (const col of AROFLO_TASK_COLUMNS) { try { await env.DB.prepare(`ALTER TABLE aroflo_tasks ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
+}
+// One AroFlo task record (list item or full record) turned into the table's columns. Only the fields the record actually carries are returned, so a list item never blanks what a full read filled.
+function taskColumns(r) {
+  const o = {};
+  const put = (k, v) => { if (v !== undefined) o[k] = siphonText(v); };
+  const sub = (key, map) => { if (r[key] === undefined) return; const x = r[key] && typeof r[key] === "object" ? r[key] : {}; for (const [col, f] of Object.entries(map)) o[col] = siphonText(typeof f === "function" ? f(x) : x[f]); };
+  put("job_number", r.jobNumber); put("name", r.name); put("status", r.status); put("customer_order_number", r.customerOrderNumber); put("description", r.description);
+  put("due_date", r.dueDate); put("entered_by", r.enteredBy); put("entered_by_phone", r.enteredByPhone); put("requested_date_time", r.requestedDateTime); put("completion_date", r.completionDate);
+  put("invoiced", r.invoiced); put("location_text", r.locationText); put("periodic_template_id", r.periodicTemplateId); put("reference_number", r.referenceNumber); put("reported_by", r.reportedBy);
+  put("task_email_address", r.taskEmailAddress); put("timestamp_created", r.timestampCreated); put("timestamp_updated", r.timestampUpdated); put("gps_latitude", r.gpslatitude); put("gps_longitude", r.gpslongitude);
+  put("primary_asset_id", r.primaryAssetId); put("sales_person", r.salesPerson); put("read_task", r.readTask); put("read_task_date_time", r.readTaskDateTime); put("link_processed", r.linkProcessed);
+  put("link_processed_date", r.linkProcessedDate); put("task_resources", r.taskResources); put("counts", r.counts); put("schedule", r.schedule); put("resources", r.resources);
+  put("transaction_terms", r.transactionTerms);
+  sub("substatus", { substatus_id: "id", substatus_name: "name" });
+  sub("taskType", { task_type_id: "id", task_type_name: "name" });
+  sub("project", { project_id: "id", project_name: "name", project_number: "projectNumber" });
+  sub("client", { client_id: "id", client_name: "name" });
+  sub("owner", { owner_id: "id", owner_name: "name" });
+  sub("priority", { priority_id: "id", priority_name: (x) => x.shortDescription || x.description || "" });
+  sub("reportedByUser", { reported_by_user: siphonName });
+  if (r.location !== undefined) {
+    const x = r.location && typeof r.location === "object" ? r.location : null;
+    o.location_id = siphonText(x && x.id);
+    o.location_name = x ? [x.address1, x.address2, x.suburb, x.state, x.postCode].filter(Boolean).join(", ") : siphonText(r.location);
+  }
+  return o;
+}
+// Task list, one page (100 tasks) of one status per call. Each task is added to the table or has its list columns refreshed; nothing a full read filled is touched.
+async function arofloTasksList(env, status, page) {
+  await arofloTasksTable(env);
+  const st = [-1, 0, 1, 2, 3, 4].includes(Number(status)) ? Number(status) : null;
+  if (st === null) return { ok: false, limited: false, error: "Unknown task status." };
+  const pg = Math.max(1, Number(page) | 0);
+  const path = `/tasks?status=${st}&sortBy=jobnumber&ascending=true&limit=100&page=${pg}`;
+  let r = await arofloGet(env, path);
+  if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, path); }
+  if (r.status === 429) return { ok: false, limited: true, error: "AroFlo is limiting how fast it can be asked." };
+  const list = r.ok ? arofloList(r.json) : null;
+  if (!list) return { ok: false, limited: false, error: `AroFlo answered ${r.status} for page ${pg} of the task list.` };
+  const stmts = [];
+  for (const rec of list) {
+    const id = String((rec && (rec.id ?? rec.taskId)) ?? "");
+    if (!id) continue;
+    const cols = taskColumns(rec);
+    const names = Object.keys(cols);
+    stmts.push(env.DB.prepare(`INSERT INTO aroflo_tasks (id, seen, ${names.join(", ")}) VALUES (?, datetime('now'), ${names.map(() => "?").join(", ")}) ON CONFLICT(id) DO UPDATE SET seen = excluded.seen${names.map((c) => `, ${c} = excluded.${c}`).join("")}`).bind(id, ...names.map((c) => cols[c])));
+  }
+  for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
+  return { ok: true, limited: false, error: "", found: list.length, more: list.length >= 100 };
+}
+// Task detail, up to 8 tasks not yet read in full per call. A task is read in full when its record column holds the whole AroFlo record.
+async function arofloTasksDetail(env) {
+  await arofloTasksTable(env);
+  const rows = (await env.DB.prepare(`SELECT id FROM aroflo_tasks WHERE record IS NULL OR record = '' ${TASK_ORDER} LIMIT 8`).all()).results || [];
+  let limited = false, did = 0;
+  const problems = [];
+  for (const row of rows) {
+    const id = String(row.id);
+    let g = await arofloGet(env, "/tasks/" + encodeURIComponent(id));
+    if (g.status === 429) { await new Promise((x) => setTimeout(x, 2500)); g = await arofloGet(env, "/tasks/" + encodeURIComponent(id)); }
+    if (g.status === 429) { limited = true; break; }
+    const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
+    if (!rec) {
+      problems.push(`${id}: AroFlo answered ${g.status}`);
+      await env.DB.prepare("UPDATE aroflo_tasks SET record = ? WHERE id = ?").bind(JSON.stringify({ unreadable: g.status }), id).run();
+      did++;
+      continue;
+    }
+    const cols = taskColumns(rec);
+    cols.record = JSON.stringify(rec);
+    const names = Object.keys(cols);
+    await env.DB.prepare(`UPDATE aroflo_tasks SET ${names.map((c) => c + " = ?").join(", ")} WHERE id = ?`).bind(...names.map((c) => cols[c]), id).run();
+    did++;
+    await new Promise((x) => setTimeout(x, 120));
+  }
+  const left = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_tasks WHERE record IS NULL OR record = ''").first()).n || 0);
+  const total = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_tasks").first()).n || 0);
+  return { ok: !limited, limited, error: limited ? "AroFlo is limiting how fast it can be asked." : "", did, left, total, problems };
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/siphon-sync" || url.pathname === "/api/aroflo/siphon-finish") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/siphon-sync" || url.pathname === "/api/aroflo/tasks-list" || url.pathname === "/api/aroflo/tasks-detail" || url.pathname === "/api/aroflo/siphon-finish") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -7793,6 +7886,17 @@ async function arofloRoutes(request, env, user, url) {
     if (url.pathname === "/api/aroflo/siphon-finish" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
       return reply(env, 200, { ...(await arofloSiphonFinish(env, body.page)), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/tasks-read" && request.method === "GET") {
+      await arofloTasksTable(env);
+      return reply(env, 200, { ok: true, ...(await siphonReadTable(env, "aroflo_tasks", TASK_ORDER)), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/tasks-list" && request.method === "POST") {
+      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
+      return reply(env, 200, { ...(await arofloTasksList(env, body.status, body.page)), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/tasks-detail" && request.method === "POST") {
+      return reply(env, 200, { ...(await arofloTasksDetail(env)), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/aroflo/siphon-gaps" && request.method === "GET") {
       return reply(env, 200, { ok: true, ...(await arofloSiphonGaps(env)), worker: WORKER_BUILD });
