@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w40";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w42";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7534,10 +7534,6 @@ async function labourReport(env) {
 // AroFlo Bulk (AroFlo Maintenance). A job names the project types to change from, the project type to change to and the ending the project name must have. The maintenance job (the AroFlo Maintenance tile) now does Renovation: any client, open and closed, a project name that holds space dash space Renovation and a project type other than Renovation become project type Renovation. Reads live from AroFlo and re-reads every project after the change to prove it.
 const BULK_JOBS = {
   maintenance: { to: "renovation", test: (rec) => /\s-\s*renovation/i.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) && bulkTypeName(rec) !== "renovation" },
-  // Lists. names: every project whose name holds space dash Maintenance anywhere, with its project type; its Change button removes the dash Maintenance from the name (rename). doublestorey is read only. doublestorey: every project whose type is New Build Double Storey.
-  names: { list: true, rename: (name) => String(name || "").replace(/\s*[-\u2013\u2014]\s*maintenance\b/i, "").replace(/\s+/g, " ").trim(), test: (rec) => /\s-\s*maintenance/i.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) },
-  renovationnames: { list: true, rename: (name) => String(name || "").replace(/\s*[-\u2013\u2014]\s*renovation\b/i, "").replace(/\s+/g, " ").trim(), test: (rec) => /\s-\s*renovation/i.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) },
-  doublestorey: { list: true, test: (rec) => ["new build - double storey", "new build - double story"].includes(bulkTypeName(rec)) }
 };
 const bulkJob = (key) => BULK_JOBS[String(key || "maintenance")] || BULK_JOBS.maintenance;
 const bulkTypeName = (rec) => String(rec && rec.projectType && rec.projectType.name || "").toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
@@ -7553,7 +7549,7 @@ async function arofloBulkFind(env, job, status, from) {
     scanned += list.length;
     for (const rec of list) {
       if (!target && bulkTypeName(rec) === job.to && rec.projectType && rec.projectType.id) target = String(rec.projectType.id);
-      if (bulkMatches(job, rec)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), status: String(rec.status || status), type: String(rec.projectType && rec.projectType.name || "No project type"), newName: job.rename ? job.rename(rec.name) : "" });
+      if (bulkMatches(job, rec)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), status: String(rec.status || status), type: String(rec.projectType && rec.projectType.name || "No project type") });
     }
     if (list.length < 100) { stop = true; page = 0; break; }
     await new Promise((x) => setTimeout(x, 120));
@@ -7562,27 +7558,6 @@ async function arofloBulkFind(env, job, status, from) {
 }
 async function arofloBulkApply(env, job, ids, target) {
   const out = [];
-  if (job.list && !job.rename) return ids.map((id) => ({ id, ok: false, why: "This list is read only" }));
-  if (job.rename) {
-    for (const id of ids) {
-      const enc = encodeURIComponent(id);
-      try {
-        const g = await arofloGet(env, "/projects/" + enc);
-        const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
-        if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
-        if (!bulkMatches(job, rec)) { out.push({ id, ok: false, why: "It no longer matches, so it was left alone" }); continue; }
-        const nn = job.rename(rec.name);
-        if (nn.length < 4) { out.push({ id, ok: false, why: "The name would be shorter than 4 characters, so it was left alone" }); continue; }
-        const res = await fetch(AROFLO_BASE + "/projects/" + enc, { method: "PATCH", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ name: nn }) });
-        if (res.status === 429) { out.push({ id, ok: false, limited: true, why: "AroFlo is limiting how fast it can be asked" }); break; }
-        if (!res.ok) { out.push({ id, ok: false, why: `AroFlo refused the change (${res.status}). ${(await res.text()).slice(0, 140)}` }); continue; }
-        const v = await arofloGet(env, "/projects/" + enc);
-        const rv = v.ok && v.json ? (v.json.data && !Array.isArray(v.json.data) ? v.json.data : v.json) : null;
-        out.push(rv && String(rv.name || "").trim() === nn ? { id, ok: true } : { id, ok: false, why: `AroFlo answered ${res.status} but the name reads back as ${rv ? rv.name : "nothing"}` });
-      } catch (e) { out.push({ id, ok: false, why: String(e && e.message || e).slice(0, 140) }); }
-    }
-    return out;
-  }
   for (const id of ids) {
     const enc = encodeURIComponent(id);
     try {
@@ -7601,10 +7576,76 @@ async function arofloBulkApply(env, job, ids, target) {
   }
   return out;
 }
+// AroFlo Close. The tasks of one project, every page, each with its status. A task whose status the list leaves out is read on its own. ok is false when AroFlo limited the call or refused it.
+async function arofloAllTasks(env, projectId) {
+  const tasks = [];
+  for (let pg = 1; pg <= 5; pg++) {
+    let r = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(projectId)}&limit=100&page=${pg}`);
+    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(projectId)}&limit=100&page=${pg}`); }
+    if (!r.ok) return { ok: false, limited: r.status === 429, error: `AroFlo answered ${r.status} for the tasks of ${projectId}` };
+    const list = arofloList(r.json) || [];
+    for (const it of list) {
+      let t = it;
+      if (t.status === undefined && it.id) { const d = await arofloGet(env, `/tasks/${encodeURIComponent(it.id)}`); if (d.ok && d.json) t = d.json.data && !Array.isArray(d.json.data) ? d.json.data : d.json; }
+      tasks.push(String(t.status || "").toUpperCase());
+    }
+    if (list.length < 100) return { ok: true, tasks };
+    await new Promise((x) => setTimeout(x, 120));
+  }
+  return { ok: false, error: `${projectId} has more than 500 tasks, so it was left alone` };
+}
+const closeReady = (tasks) => tasks.length > 0 && tasks.every((s) => s === "COMPLETED");
+// Checks the next 10 open projects of type Maintenance, counting from the start of the open list (from is how many maintenance projects are already passed).
+async function arofloCloseCheck(env, from) {
+  const items = [];
+  let seen = 0, checked = 0, done = false, err = "";
+  for (let page = 1; page <= 40 && checked < 10 && !err; page++) {
+    let r = await arofloGet(env, `/projects?status=OPEN&limit=100&page=${page}`);
+    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, `/projects?status=OPEN&limit=100&page=${page}`); }
+    if (!r.ok) { err = `AroFlo answered ${r.status} for page ${page} of the open projects.`; break; }
+    const list = arofloList(r.json) || [];
+    for (const rec of list) {
+      if (bulkTypeName(rec) !== "maintenance") continue;
+      if (seen++ < from) continue;
+      if (checked >= 10) break;
+      const t = await arofloAllTasks(env, rec.id);
+      if (!t.ok) { err = t.error; break; }
+      checked++;
+      if (closeReady(t.tasks)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), tasks: t.tasks.length });
+      await new Promise((x) => setTimeout(x, 120));
+    }
+    if (!err && list.length < 100 && checked < 10) done = true;
+    if (list.length < 100) break;
+  }
+  if (!err && checked < 10) done = true;
+  return { ok: !err, error: err, items, checked, next: from + checked, done };
+}
+async function arofloCloseApply(env, ids) {
+  const out = [];
+  for (const id of ids) {
+    const enc = encodeURIComponent(id);
+    try {
+      const g = await arofloGet(env, "/projects/" + enc);
+      const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
+      if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
+      if (String(rec.status || "").toUpperCase() !== "OPEN" || bulkTypeName(rec) !== "maintenance") { out.push({ id, ok: false, why: "It is no longer open maintenance, so it was left alone" }); continue; }
+      const t = await arofloAllTasks(env, id);
+      if (!t.ok) { out.push({ id, ok: false, limited: t.limited, why: t.error }); if (t.limited) break; continue; }
+      if (!closeReady(t.tasks)) { out.push({ id, ok: false, why: "A task is no longer completed, so it was left alone" }); continue; }
+      const res = await fetch(AROFLO_BASE + "/projects/" + enc, { method: "PATCH", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ status: "CLOSED" }) });
+      if (res.status === 429) { out.push({ id, ok: false, limited: true, why: "AroFlo is limiting how fast it can be asked" }); break; }
+      if (!res.ok) { out.push({ id, ok: false, why: `AroFlo refused the change (${res.status}). ${(await res.text()).slice(0, 140)}` }); continue; }
+      const v = await arofloGet(env, "/projects/" + enc);
+      const rv = v.ok && v.json ? (v.json.data && !Array.isArray(v.json.data) ? v.json.data : v.json) : null;
+      out.push(rv && String(rv.status || "").toUpperCase() === "CLOSED" ? { id, ok: true } : { id, ok: false, why: `AroFlo answered ${res.status} but the status reads back as ${rv ? rv.status : "nothing"}` });
+    } catch (e) { out.push({ id, ok: false, why: String(e && e.message || e).slice(0, 140) }); }
+  }
+  return out;
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -7637,8 +7678,17 @@ async function arofloRoutes(request, env, user, url) {
       const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[A-Za-z0-9_.-]{1,60}$/.test(x)).slice(0, 8);
       const target = String(body.target || "");
       const bj = bulkJob(body.job);
-      if (!ids.length || (!bj.rename && !/^[A-Za-z0-9_.-]{1,60}$/.test(target))) return reply(env, 400, { error: "Nothing to change" });
+      if (!ids.length || !/^[A-Za-z0-9_.-]{1,60}$/.test(target)) return reply(env, 400, { error: "Nothing to change" });
       return reply(env, 200, { ok: true, results: await arofloBulkApply(env, bj, ids, target), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/close-check" && request.method === "GET") {
+      return reply(env, 200, { ...(await arofloCloseCheck(env, Math.max(0, Number(url.searchParams.get("from") || 0) | 0))), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/close-apply" && request.method === "POST") {
+      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[A-Za-z0-9_.-]{1,60}$/.test(x)).slice(0, 5);
+      if (!ids.length) return reply(env, 400, { error: "Nothing to close" });
+      return reply(env, 200, { ok: true, results: await arofloCloseApply(env, ids), worker: WORKER_BUILD });
     }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
