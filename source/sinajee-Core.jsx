@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.24-v23
+// sinajee-Core-2026.12.25-v1
+// log sinajee-Core-2026.12.25-v1: Phone footer: only Home, Notifications and Tasks are on the phone footer, every other component is for the computer
 // log sinajee-Core-2026.12.24-v23: Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers
 // log sinajee-Core-2026.12.24-v22: Sinajee: new developer only component in the hamburger menu, a copy of the Dashboard Template in Driftwood with its own task list; Sinajee icon: the Sinajee S in charcoal and Driftwood added to the icon library; Driftwood: new named colour 998A7B in the Little Black Dress
 // log sinajee-Core-2026.12.24-v21: Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture
@@ -9913,6 +9914,9 @@ function footerWithShield(btns, shield) {
   return a;
 }
 
+// The phone footer holds only Home and Tasks, with the notification bell between them (footerWithShield puts the bell in the middle). Every other component is built for the computer and is not on the phone.
+var PHONE_FOOTER_IDS = [CID.home, CID.tasks];
+
 function FooterBar({ active, onPick, company, developer, senior, business, mail, rx, unreadCount, onBell, onAvatar, accent }) {
   return jsx(
     "nav",
@@ -9927,7 +9931,7 @@ function FooterBar({ active, onPick, company, developer, senior, business, mail,
         ...rx ? { borderTop: 0, borderRadius: 0, boxShadow: "none" } : { borderTop: `1px solid ${C.dark}` },
         paddingBottom: rx ? 28 : 24
       },
-      children: jsxs("div", { style: { position: "relative", display: "flex", gap: rx ? 12 : 8, height: rx ? 54 : 56, alignItems: "center", ...rx ? { flex: "1 1 auto", justifyContent: "center", margin: "0 16px", borderRadius: 7, backgroundColor: RXD.white, backgroundImage: "linear-gradient(180deg, #FBFBFB 0%, #EDEDED 100%)", border: "1px solid rgba(0,0,0,0.05)", boxSizing: "border-box", boxShadow: `${RXD_SHADOW}, inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.05)` } : {} }, children: [...footerWithShield([...FOOTER_ITEMS.filter((f) => !f.secret && (!f.desktop || f.phone)).filter((f) => (!f.developer || developer) && (!f.senior || senior) && (!f.business || business) && (!f.mail || mail)).flatMap(({ id, label, Icon: Icon2 }) => {
+      children: jsxs("div", { style: { position: "relative", display: "flex", gap: rx ? 12 : 8, height: rx ? 54 : 56, alignItems: "center", ...rx ? { flex: "1 1 auto", justifyContent: "center", margin: "0 16px", borderRadius: 7, backgroundColor: RXD.white, backgroundImage: "linear-gradient(180deg, #FBFBFB 0%, #EDEDED 100%)", border: "1px solid rgba(0,0,0,0.05)", boxSizing: "border-box", boxShadow: `${RXD_SHADOW}, inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.05)` } : {} }, children: [...footerWithShield([...PHONE_FOOTER_IDS.map((fid) => FOOTER_ITEMS.find((f) => f.id === fid)).flatMap(({ id, label, Icon: Icon2 }) => {
         const on = active === id;
         return [jsx(
           "button",
