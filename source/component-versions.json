@@ -1180,5 +1180,16 @@
     "line": "Support and Quality components, old Quality screen removed"
    }
   ]
+ },
+ "sinajee": {
+  "hash": "649fc922b19d66d9b44f03dd2503fcab36495e0fcd28f6cfa4296e3d969875f6",
+  "file": "Sinajee-2026.12.24-v1.js",
+  "history": [
+   {
+    "v": "2026.12.24 v1",
+    "at": "2026-12-24T22:04",
+    "line": "Sinajee: new developer only component in the hamburger menu, a copy of the Dashboard Template in Driftwood with its own task list; Sinajee icon: the Sinajee S in charcoal and Driftwood added to the icon library; Driftwood: new named colour 998A7B in the Little Black Dress"
+   }
+  ]
  }
 }
