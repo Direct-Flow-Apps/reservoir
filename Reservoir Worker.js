@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w57";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w58";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3285,21 +3285,33 @@ async function leavePushDays(env, row) {
   if (!typeId) return { fail: `Xero has no ${LEAVE_LABELS[row.type] || "matching"} leave type for this person.` };
   const days = leaveDaysOf(row) || [];
   const DAY = await leaveDayHours(env, row.email);
+  // One Xero application for each run of full days: working days that follow each other (weekends in between do not break a run, a public holiday or a part day does) go across as one date range. A part day goes across on its own.
+  const isFull = (d) => Math.abs(Number(d.hours) - DAY) <= 0.001;
+  const nextWork = (a, b) => { for (let t = tsAddDays(a, 1); t < b; t = tsAddDays(t, 1)) { const wd = new Date(`${t}T00:00:00Z`).getUTCDay(); if (wd !== 0 && wd !== 6) return false; } return true; };
+  const runs = [];
   for (const d of days) {
     if (d.xeroId) continue;
-    const monday = tsAddDays(d.date, -((new Date(`${d.date}T00:00:00Z`).getUTCDay() + 6) % 7));
-    const app = { EmployeeID: employeeId, LeaveTypeID: typeId, Title: LEAVE_LABELS[row.type] || "Leave", Description: "Requested in Reservoir", StartDate: `${d.date}T00:00:00`, EndDate: `${d.date}T00:00:00`, PayOutType: "DEFAULT" };
-    if (Math.abs(Number(d.hours) - DAY) > 0.001) app.LeavePeriods = [{ PayPeriodStartDate: `${monday}T00:00:00`, PayPeriodEndDate: `${tsAddDays(monday, 6)}T00:00:00`, NumberOfUnits: Number(d.hours) }];
+    const last = runs[runs.length - 1];
+    if (last && isFull(d) && isFull(last[last.length - 1]) && last[last.length - 1].date < d.date && nextWork(last[last.length - 1].date, d.date)) last.push(d);
+    else runs.push([d]);
+  }
+  for (const run of runs) {
+    const first = run[0], end = run[run.length - 1];
+    const label = run.length > 1 ? `${first.date} to ${end.date}` : first.date;
+    const monday = tsAddDays(first.date, -((new Date(`${first.date}T00:00:00Z`).getUTCDay() + 6) % 7));
+    const app = { EmployeeID: employeeId, LeaveTypeID: typeId, Title: LEAVE_LABELS[row.type] || "Leave", Description: "Requested in Reservoir", StartDate: `${first.date}T00:00:00`, EndDate: `${end.date}T00:00:00`, PayOutType: "DEFAULT" };
+    if (run.length === 1 && !isFull(first)) app.LeavePeriods = [{ PayPeriodStartDate: `${monday}T00:00:00`, PayPeriodEndDate: `${tsAddDays(monday, 6)}T00:00:00`, NumberOfUnits: Number(first.hours) }];
     const res = await xeroFetch(env, "payroll.xro/1.0/LeaveApplications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([app]) });
-    if (!res.ok) return { fail: `${d.date}: ${await xeroWhy(res)}`, days };
+    if (!res.ok) return { fail: `${label}: ${await xeroWhy(res)}`, days };
     let j;
     try { j = await res.json(); } catch (e) { j = {}; }
     const made = (j.LeaveApplications || [])[0];
-    if (!made) return { fail: `${d.date}: Xero answered but sent back no leave application.`, days };
+    if (!made) return { fail: `${label}: Xero answered but sent back no leave application.`, days };
     const errs = (made.ValidationErrors || []).map((x) => x.Message).filter(Boolean);
-    if (errs.length) return { fail: `${d.date}: Xero refused it: ${errs.join(" ")}`, days };
-    d.xeroId = made.LeaveApplicationID || "";
-    if (d.xeroId) await env.DB.prepare("INSERT OR REPLACE INTO xero_leave_apps (xero_id, leave_id) VALUES (?, ?)").bind(d.xeroId, row.id).run();
+    if (errs.length) return { fail: `${label}: Xero refused it: ${errs.join(" ")}`, days };
+    const xid = made.LeaveApplicationID || "";
+    run.forEach((d) => { d.xeroId = xid; });
+    if (xid) await env.DB.prepare("INSERT OR REPLACE INTO xero_leave_apps (xero_id, leave_id) VALUES (?, ?)").bind(xid, row.id).run();
     await env.DB.prepare("UPDATE xero_leave SET days = ? WHERE id = ?").bind(JSON.stringify(days), row.id).run();
   }
   return { id: (days.find((d) => d.xeroId) || {}).xeroId || "", days };
