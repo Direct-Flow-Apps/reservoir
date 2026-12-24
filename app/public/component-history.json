@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.24 v10",
+   "at": "2026-12-24T23:55",
+   "line": "Traccar icon: the cut out marks inside the blue are white; Icons section: every Sinajee icon sits together in one labelled section at the top of the Sinajee file"
+  },
+  {
    "v": "2026.12.24 v9",
    "at": "2026-12-24T23:50",
    "line": "Traccar tile: the Traccar logo in its blue sits on the tile after Open-Meteo; Tracking: added to the scribble component list"

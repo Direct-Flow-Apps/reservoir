@@ -1182,9 +1182,14 @@
   ]
  },
  "sinajee": {
-  "hash": "363f63a8346904ab1e29f8f19d8edfba9d3600b477c1c9f1549cf68ded88e71a",
-  "file": "Sinajee-2026.12.24-v9.js",
+  "hash": "ac2eb212ae5ed3c2273891a80522806284f81e0dfb678dd6c29cf5a31fd8bd8a",
+  "file": "Sinajee-2026.12.24-v10.js",
   "history": [
+   {
+    "v": "2026.12.24 v10",
+    "at": "2026-12-24T23:55",
+    "line": "Traccar icon: the cut out marks inside the blue are white; Icons section: every Sinajee icon sits together in one labelled section at the top of the Sinajee file"
+   },
    {
     "v": "2026.12.24 v9",
     "at": "2026-12-24T23:50",
