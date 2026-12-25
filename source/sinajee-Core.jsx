@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v8
+// sinajee-Core-2026.12.25-v9
+// log sinajee-Core-2026.12.25-v9: My Tasks screen: the Tasks icon in the footer and the Tasks card on the phone Dashboard open Today's Focus and the list of tasks assigned to the person signed in, ticked off in place; Calendar screen: the calendar is taller with the events card squeezed, the month always shows six rows, Show Key Dates sits above it and Key Dates takes over the whole screen; Calendar hint: Hit the calendar button to return to today sits under the events card; Old Task List: the empty DFP Team workspace is removed once by the Worker
 // log sinajee-Core-2026.12.25-v8: Dashboard tiles: Profile and Leave sit above the Vehicles, Requests, Receipts and Timesheets tiles, six function tiles in three rows; Tile colours: Profile and Leave icons are Bumblebee, Timesheets icon and badge are Chartreuse; Screen accents: Personal is Bumblebee, Calendar is Driftwood and Tasks is Bluebird, and the square round the footer icon follows the screen accent; Today card: The date sits straight under the Today subheader in the header font with Public holiday and unavailable underneath; Weather card: Temperature and the UV gauge sit in the Weather card above Safety
 // log sinajee-Core-2026.12.25-v7: Phone footer: a Calendar icon is added and the icon of the screen you are on has an orange square round it; Phone Dashboard: Today and Tasks cards (Today shows dots for what is on, Tasks shows the Today's Focus ring), Shortcuts with Vehicles, Requests, Receipts and Timesheets, and Safety and Weather above the footer; Phone Calendar: the full month calendar opens from the footer Calendar icon; Phone tiles: every tile is the same size
 // log sinajee-Core-2026.12.25-v6: Phone Dashboard card gaps: every gap is 10 and the footer stays 30 from the bottom; Phone footer: the first icon is the Dashboard icon; Phone Shortcuts: the Shortcuts card is back at the bottom with its Shortcuts subheader; Phone calendar events card: the grey row lines are removed
@@ -8432,6 +8433,40 @@ export function PhoneFooter({ active, accent, onPick }) {
   return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("personal", "Personal", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
 }
 
+// PHONE TASKS. The Tasks screen on the phone, its own copy of the two Little Black Dress task cards (Today's Focus and the task list) in the LBD Phone style. It reads the My Tasks workspace through the one shared task function (useLbdTaskLists) and shows only the tasks assigned to the person signed in. Ticking and unticking use the shared function too.
+const PHONE_TASK_COMPONENT = "My Tasks";
+const taskIsMine = (t) => { const n = String(t.assignedTo || "").trim(); return !!n && (n === SEED_USER_NAME || n.split(/\s+/)[0] === SIGNED_IN_AS); };
+const taskMine = (list) => list.filter(taskIsMine);
+function PhoneTasks({ tl }) {
+  const { focus, setFocus, fOpen, fOpenToday, fDoneToday, focusList, tdy, tickHold, tickTask, untickTask } = tl;
+  const dueTotal = fOpenToday.length + fDoneToday.length;
+  const ringPct = dueTotal ? Math.min(100, Math.round(fDoneToday.length / dueTotal * 100)) : 0;
+  const title = focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : "My Tasks";
+  const empty = focus === "today" ? "Nothing due today" : focus === "done" ? "Nothing completed today" : "No tasks";
+  const dueText = (t) => !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.due, t.duration) >= tdy ? (taskDaysLeft(t.due, t.duration, tdy) === 0 ? "Last Day" : `${taskDaysLeft(t.due, t.duration, tdy)} ${taskDaysLeft(t.due, t.duration, tdy) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.due));
+  const I_Check = tlIcon("Check");
+  const check = (t) => focus === "done" || tickHold.includes(t.id)
+    ? jsx("button", { type: "button", className: "lbdp-chk on", role: "checkbox", "aria-checked": true, "aria-label": focus === "done" ? `Mark ${t.title} not done` : `${t.title} done`, onClick: focus === "done" ? () => untickTask(t) : void 0, children: jsx(I_Check, {}) })
+    : jsx("button", { type: "button", className: "lbdp-chk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) });
+  return [
+    jsxs("section", { className: "surface lbd-blank-card lbdp-focus", "aria-label": "Today's Focus", children: [
+      jsxs("div", { className: "xh3", children: [jsx(tlIcon("target"), { className: "xhi" }), "Today\u2019s Focus"] }),
+      jsxs("div", { className: "lbdp-focus-body", children: [
+        jsx("div", { className: "lbdp-focus-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%, var(--lbd-tf-ring-track) 0)` }, "aria-label": `${fOpenToday.length} due today still to do`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
+        jsx("div", { className: "lbdp-focus-list", children: [["all", fOpen.length + fDoneToday.length, "My Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "lbdp-focus-item", "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "lbdp-focus-num", children: n }), jsx("span", { children: l }), jsx(tlIcon("arrow"), { className: "sx-icon" })] })) })
+      ] })
+    ] }, "focus"),
+    jsxs("section", { className: "surface lbd-blank-card lbdp-tasklist", "aria-label": title, children: [
+      jsxs("div", { className: "xh3", children: [jsx(tlIcon("Tasks"), { className: "xhi" }), title] }),
+      focusList.length ? jsx("div", { className: "lbd-rows", children: focusList.map((t) => jsxs("div", { className: "lbd-row", children: [
+        check(t),
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t.label || t.title }) }),
+        focus === "done" ? null : jsx("small", { className: "lbd-row-note" + (t.due && taskDeadline(t.due, t.duration) < tdy ? " over" : ""), children: dueText(t) })
+      ] }, t.id)) }) : jsx("h2", { className: "xempty", children: empty })
+    ] }, "list")
+  ];
+}
+
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
 // The tiles Personal opens. A tile whose id is another card (records) opens that card instead of a screen.
 const PHONE_TILES = {
@@ -8455,9 +8490,10 @@ const PHONE_CARD_TITLES = { personal: ["Personal", "UserRound"], records: ["Reco
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
-export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave, tasks }) {
+export function PhoneHome({ onPick, counts, unread, onBell, hasLeave }) {
   const bell = { unreadCount: unread, onBell };
   const wx = useLocalWeather();
+  const tl = useLbdTaskLists(PHONE_TASK_COMPONENT, taskMine);
   const [view, setView] = useState("home");
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
@@ -8479,12 +8515,11 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave, 
   const weather = card("Weather", "CloudSun", [temp, uv]);
   // The six shortcuts are loose tiles, three rows of two, beside the Tasks card. They share the width of that column, and the tile ratio gives their height. Leave only shows for someone who has leave. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
   const shortcuts = jsx("div", { className: "lbdp-shortcuts", children: [tile(["myfile", "Profile", "UserRound"], "bumblebee"), tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : null, tile(["timesheets", "Timesheets", "Clock"], "chartreuse")] });
-  // Tasks: only whether there are any. Today's Focus ring with what is still to do in the middle (the ring fills with what was ticked off today), and a tap opens the Tasks screen.
-  const today = todayISO();
-  const dueOpen = (tasks || []).filter((t) => !t.done && t.due && taskNextDay(t.due) <= today).length;
-  const dueDone = (tasks || []).filter((t) => t.done && String(t.doneOn || "").slice(0, 10) === today).length;
+  // Tasks: only whether there are any. Today's Focus ring with what is still to do in the middle (the ring fills with what was ticked off today), and a tap opens the Tasks screen. The tasks are the My Tasks assigned to the person signed in.
+  const dueOpen = tl.fOpenToday.length;
+  const dueDone = tl.fDoneToday.length;
   const ringPct = dueOpen + dueDone ? Math.round(dueDone / (dueOpen + dueDone) * 100) : 0;
-  const taskCard = jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card lbdp-tasks-card", "aria-label": dueOpen ? `Tasks, ${dueOpen} due today` : "Tasks, none due today", onClick: () => onFooter("tasks"), children: [
+  const taskCard = jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card lbdp-tasks-card", "aria-label": dueOpen ? `Tasks, ${dueOpen} due today` : "Tasks, none due today", onClick: () => pick("tasks"), children: [
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary("Tasks"), { className: "xhi" }), "Tasks"] }),
     dueOpen + dueDone ? jsx("div", { className: "lbdp-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%, var(--lbd-grey-d13) 0)` }, children: jsx("div", { children: dueOpen }) }) : jsx("h2", { className: "xempty", children: "No tasks due" })
   ] });
@@ -8493,12 +8528,13 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave, 
   else if (PHONE_TILES[view]) {
     const [title, icon] = PHONE_CARD_TITLES[view];
     upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave).map((t) => tile(t))) });
-  } else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
+  } else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: PhoneTasks({ tl }) });
+  else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
   else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair", children: [shortcuts, taskCard] }) });
-  const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "personal" || id === "hub") setView(id); else if (id === "email") onPick("myemail"); else onFooter(id); };
-  // The screen's accent colour: Personal (and Records) is Bumblebee like Team Profiles, Calendar is Driftwood, the rest keep DFP Orange.
-  const accent = view === "personal" || view === "records" ? "bumblebee" : view === "calendar" ? "driftwood" : "";
-  return jsx(PhoneTemplate, { title: view === "calendar" ? "Calendar" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "personal" || view === "records" ? "personal" : view === "calendar" ? "calendar" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsxs("div", { className: "lbdp-pair", children: [jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey), jsxs("div", { className: "lbdp-stack", children: [weather, safety] })] }, "today")] : [jsx(Fragment, { children: upper }, "upper")] });
+  const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "personal" || id === "hub" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
+  // The screen's accent colour: Personal (and Records) is Bumblebee like Team Profiles, Calendar is Driftwood, Tasks is Bluebird, the rest keep DFP Orange.
+  const accent = view === "personal" || view === "records" ? "bumblebee" : view === "calendar" ? "driftwood" : view === "tasks" ? "bluebird" : "";
+  return jsx(PhoneTemplate, { title: view === "calendar" ? "Calendar" : view === "tasks" ? "Tasks" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "personal" || view === "records" ? "personal" : view === "calendar" ? "calendar" : view === "tasks" ? "tasks" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsxs("div", { className: "lbdp-pair", children: [jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey), jsxs("div", { className: "lbdp-stack", children: [weather, safety] })] }, "today")] : [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 // =====================================================================================================
@@ -9711,10 +9747,10 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   const SLOTS = ["annual", "personal", "trade", "event", "holiday"];
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  // On the phone the month always draws six weeks, so the card never changes height. A month of five weeks fills the top row and leaves the spare week blank at the bottom; a month of four weeks (a February starting on a Monday) has one blank week at the top, between the day names and the first week, and one at the bottom.
+  // On the phone the month always draws six weeks, so the card never changes height. The spare weeks are left blank at the top, straight under the days of the week: a month of five weeks has one blank week on top, a month of four weeks (a February starting on a Monday) has one blank week on top and one at the bottom.
   const needed = Math.ceil((lead + days) / 7);
   const weeks = phone ? 6 : needed;
-  const blankLead = phone && needed === 4 ? 7 : 0;
+  const blankLead = phone && needed < 6 ? 7 : 0;
   const move = (n) => setFirst(new Date(first.getFullYear(), first.getMonth() + (years ? n * 12 : n), 1));
   const monShort = (m) => MON_FULL[m.getMonth()].slice(0, 3);
   const last = new Date(first.getFullYear(), first.getMonth() + 11, 1);
@@ -9810,6 +9846,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
         jsx("button", { type: "button", className: "xcal-toggle", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!keys); }, children: keys ? "Show Calendar" : "Show Key Dates" })
       ] })
     ] }) }),
+    phone ? jsx("button", { type: "button", className: "lbdp-cal-note lbdp-cal-toggle", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!keys); }, children: keys ? "Show Calendar" : "Show Key Dates" }) : null,
     keys ? (() => { const kr = keyRows(); return jsx("section", { className: "rc-body surface lbd-blank-card xcal-keys", "aria-label": "Key Dates", children: [jsxs("h3", { className: "xh3", children: [jsx(tlIcon("calendar"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Key Dates"] }), jsx("div", { className: "xelist", children: kr.length ? jsx("div", { className: "lbd-rows", children: kr.map(keyRow) }) : jsx("div", { className: "xempty", children: "No key dates in the next 6 months" }) })] }); })() : null,
     keys ? null : formCard || jsxs("section", { className: "rc-body surface lbd-blank-card xcal", "aria-label": "Calendar", children: [
       jsxs("div", { className: "xcal-head", children: [
@@ -9823,7 +9860,8 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
       jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(!phone && (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear())) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior && !phone ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
-    ] })
+    ] }),
+    phone && !keys ? jsx("p", { className: "lbdp-cal-note", children: "Hit the calendar button to return to today." }) : null
   ] });
 }
 // The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).
@@ -11286,7 +11324,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(PhoneHome, { onPick: (id) => {
       setHomeScreen("menu");
       onMenuTile(id);
-    }, onFooter: (id) => onFooter(CID.tasks), unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, tasks: todoList });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable });
   } else if (screen === "menu") {
     view = jsx(Menu, { onPick: (id) => {
       setHomeScreen("menu");

@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.24-w65";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.25-w66";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9181,6 +9181,17 @@ async function deptTasksTable(env) {
     try {
       const res = await env.DB.prepare("UPDATE reservoir_task_lists SET assigned_to = '' WHERE component IS NOT NULL AND component <> '' AND COALESCE(assigned_to, '') <> ''").run();
       await migMark(env, "dashboard_tasks_unassigned_v1", `${(res.meta && res.meta.changes) || 0} tasks set to not assigned`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time: the DFP Team workspace of the old Task List goes, because the My Tasks workspace (the My Tasks component) replaces it. It is only removed when it holds no open tasks; its completed tasks go with it, the same as deleting a workspace from the Task List. If it still has open tasks it stays and this is tried again on the next start.
+  if (!(await migDone(env, "dfp_team_workspace_removed_v1"))) {
+    try {
+      const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservoir_task_lists WHERE ws = 'DFP Team' AND done = 0 AND archived = 0").first();
+      if (!open || !open.n) {
+        await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE ws = 'DFP Team' AND done = 1").run();
+        const res = await env.DB.prepare("DELETE FROM todo_workspaces WHERE name = 'DFP Team'").run();
+        await migMark(env, "dfp_team_workspace_removed_v1", `${(res.meta && res.meta.changes) || 0} workspace removed`);
+      }
     } catch (e) { /* tried again on the next start */ }
   }
   deptTasksReady = true;

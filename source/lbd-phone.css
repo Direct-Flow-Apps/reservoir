@@ -21,6 +21,10 @@
   --lbdp-text-base: 13px;
   --lbdp-text-body: 14px;
   --lbdp-text-large: 15px;
+  /* Today's Focus on the Tasks screen: the sizes the core card has on the laptop dashboard (1440 wide) */
+  --lbdp-focus-ring: 92px;
+  --lbdp-focus-number: 30px;
+  --lbdp-focus-gap: 28px;
   /* Cards */
   --lbdp-card-gap: 10px;
   --lbdp-card-x: 12px;
@@ -57,7 +61,7 @@
   --lbdp-header-font: 22px;
   /* Calendar and the Hub */
   --lbdp-dot-size: 9px;                   /* the calendar day dots, a quarter smaller than 12 */
-  --lbdp-calendar-min-height: 226px;
+  --lbdp-calendar-height: 359px;
   --lbdp-hub-min-height: 200px;
   --lbdp-row-pad: 10px;
 }
@@ -191,6 +195,7 @@
 /* A screen can point its accent (header swoosh, subheader icons, tile icons) at another colour. The class sits on the main area and the footer; the top bar keeps DFP Orange. */
 .lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
 .lbdp .lbdp-accent-driftwood { --accent: var(--lbd-driftwood); }
+.lbdp .lbdp-accent-bluebird { --accent: var(--lbd-bluebird); }
 .lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile.tile-chartreuse svg { color: var(--lbd-chartreuse); }
@@ -198,7 +203,7 @@
 .lbdp .tile .count { position: absolute; right: 5.6cqw; top: 4.9cqw; min-width: 14cqw; height: 14cqw; padding: 0 2.5cqw; border-radius: 7cqw; background: var(--accent); color: var(--lbd-espresso); font-size: 8.4cqw; line-height: 14cqw; }
 
 /* CALENDAR. The month, with the dots for who is away, and the day card under it. */
-.lbdp .xcal { display: flex; flex-direction: column; flex: 1 1 auto; gap: 8px; min-height: var(--lbdp-calendar-min-height); }
+.lbdp .xcal { display: flex; flex-direction: column; flex: none; gap: 8px; height: var(--lbdp-calendar-height); }   /* the calendar card is a fixed height, the day card takes the rest */
 .lbdp .xcal-head { display: flex; align-items: center; justify-content: space-between; flex: none; gap: 8px; margin-top: var(--lbdp-sub-top); }
 .lbdp .xcal-title { margin: 0; padding: 4px 10px; border-radius: 8px; font-size: var(--lbdp-text-base); color: var(--lbd-eggshell); }
 .lbdp .xcal-nav { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; color: var(--accent); }
@@ -230,6 +235,23 @@
 .lbdp .lbdp-today-card { aspect-ratio: 1; align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
 /* Today: one dot for each kind of thing on the day. Tasks: Today's Focus ring with what is still to do in the middle. */
 .lbdp .lbdp-tasks-card { --accent: var(--lbd-bluebird); aspect-ratio: auto; height: calc((200% - var(--lbdp-tile-gap)) / 3); }   /* Tasks points its accent at Bluebird. The card sits at the bottom of the column and is as tall as the bottom two rows of function tiles (the original four slots), not the new top row */
+/* TASKS SCREEN. Today's Focus (the ring and the three lists) over the task list, the list scrolls and ticks off with a square tick box. */
+.lbdp .lbdp-focus { flex: none; }
+.lbdp .lbdp-focus-body { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-focus-gap); }   /* the same sizes as Today's Focus in the core on the laptop dashboard (see the tokens at the top of the file) */
+.lbdp .lbdp-focus-ring { display: grid; place-items: center; flex: none; width: var(--lbdp-focus-ring); aspect-ratio: 1; border-radius: 50%; }
+.lbdp .lbdp-focus-ring > div { display: grid; align-content: center; justify-items: center; width: var(--lbd-tf-ring-hole-size); height: var(--lbd-tf-ring-hole-size); border-radius: 50%; background: var(--lbd-tf-ring-hole); }
+.lbdp .lbdp-focus-ring strong { font-size: var(--lbdp-focus-number); font-weight: inherit; }
+.lbdp .lbdp-focus-list { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.lbdp .lbdp-focus-item { display: flex; align-items: center; gap: var(--lbd-tf-row-gap); width: 100%; min-width: 0; padding: var(--lbd-tf-row-padding); padding-right: 5px; font-size: var(--lbd-tf-row-font); color: var(--ink); text-align: left; }
+.lbdp .lbdp-focus-item + .lbdp-focus-item { border-top: var(--lbd-tf-row-line); }
+.lbdp .lbdp-focus-num { flex: none; min-width: var(--lbd-tf-number-width); text-align: center; color: var(--muted); }
+.lbdp .lbdp-focus-item:nth-child(2) .lbdp-focus-num { color: var(--accent); }
+.lbdp .lbdp-focus-item .sx-icon { flex: none; width: var(--lbd-tf-chevron); height: var(--lbd-tf-chevron); margin-left: auto; transform: rotate(90deg); }
+.lbdp .lbdp-tasklist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.lbdp .lbdp-chk { display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border: 1px solid var(--lbd-grey-d14); border-radius: 5px; background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
+.lbdp .lbdp-chk.on { background: var(--accent); border-color: var(--accent); }
+.lbdp .lbdp-chk svg { width: 12px; height: 12px; stroke-width: 2; }
+.lbdp .lbd-row-note.over { color: var(--lbd-critical-red); }
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; }   /* straight under the subheader, on its left edge */
 .lbdp .lbdp-date { font-size: var(--lbdp-header-font); letter-spacing: -0.04em; line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
 .lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
@@ -238,7 +260,12 @@
 .lbdp .lbdp-dots .xcal-dot { width: 16px; height: 16px; }
 .lbdp .lbdp-ring { align-self: center; margin: auto 0; display: grid; place-items: center; width: 92px; aspect-ratio: 1; border-radius: 50%; }
 .lbdp .lbdp-ring > div { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: var(--lbdp-card-bg); font-size: var(--lbdp-text-large); color: var(--ink); }
-.lbdp .xcal-day-card { flex: none; height: var(--lbdp-low-height); overflow: auto; }
+/* Two lines of plain text on the background (no card), in the same size as the month and year: Show Key Dates above the calendar, the hint under the day card. */
+.lbdp .lbdp-cal-note { flex: none; margin: 0; padding: 0; border: 0; background: none; text-align: center; font-size: var(--lbdp-text-base); line-height: 1.2; color: var(--muted); }
+.lbdp .lbdp-cal-toggle { color: var(--accent); }
+.lbdp .xcal-keys { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }   /* Key Dates takes over the calendar and the day card, and scrolls when it is long */
+.lbdp .xcal-keys .xelist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.lbdp .xcal-day-card { flex: 1 1 auto; min-height: var(--lbdp-low-height); overflow: auto; }
 .lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; overflow-y: auto; }
 .lbdp .xcal-today { margin-block: -5px; color: var(--ink); }
 .lbdp .date-tile { display: grid; justify-items: center; align-content: center; flex: none; width: 34px; height: 34px; padding: 0; background: var(--lbdp-tile-bg); border: var(--lbdp-tile-border); border-radius: var(--lbdp-tile-radius); box-shadow: var(--lbdp-tile-shadow); }
