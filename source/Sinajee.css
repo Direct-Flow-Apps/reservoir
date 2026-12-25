@@ -1,5 +1,5 @@
 /* SINAJEE: its own style sheet. The accent, the font, the top bar and the cards live here so changing the Little Black Dress never moves Sinajee. */
-.sx.sjn{--lbd-driftwood:#998A7B;--lbd-accent-sinajee:var(--lbd-driftwood);--lbd-dfp-orange:var(--lbd-driftwood);--lbd-font-family:Calibri,Carlito,'Segoe UI',sans-serif}
+.sx.sjn{--lbd-accent-sinajee:var(--lbd-driftwood);--lbd-dfp-orange:var(--lbd-driftwood);--lbd-font-family:Calibri,Carlito,'Segoe UI',sans-serif}
 .sx.sx.sjn{--accent:var(--lbd-accent-sinajee)}
 .sx.sjn{--sjn-top-line:var(--lbd-grey-d10);--sjn-top-curve:15px;--sjn-top-shadow:0 7px 15px var(--lbd-shadow-soft)}
 .sx.sx.sjn .sjn-topbar{position:relative;font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);display:flex;align-items:center;min-height:58px;padding:7px 2.6%;gap:clamp(13px,2.2vw,35px);margin:0 0 34px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--sjn-top-line);border-radius:var(--sjn-top-curve);box-shadow:var(--sjn-top-shadow)}
@@ -52,6 +52,12 @@
 .sx.sjn{--lbd-ft-columns:4}
 .sx.sx.sjn .shortcuts{grid-template-rows:none;grid-auto-rows:auto;height:auto}
 .sx.sx.sjn .shortcuts .tile{aspect-ratio:var(--lbd-ql-tile-ratio)}
+.sx.sx.sjn .desktop-main>.xcompcol.xcompcol{grid-area:1/3/4/4;display:flex;flex-direction:column;gap:var(--lbd-tile-gap);min-height:0}
+.sx.sx.sjn .xcompcol>.rc-body{flex:1;min-height:0}
+.sx.sx.sjn .shortcuts.xcomp{--lbd-ft-columns:11;flex:none;align-content:start}
+.sx.sx.sjn .shortcuts.xcomp .tile{aspect-ratio:1;padding:0;justify-content:center}
+.sx.sx.sjn .shortcuts.xcomp .tile .sjbox{width:18px;height:18px}
+.sx.sx.sjn .shortcuts.xcomp .tile .sjbox svg{max-width:18px;max-height:18px} /* the eleven component tiles under Reservoir Components: eleven in one row, icon only */
 .sx.sx.sjn .desktop-main>.column:has(>.dashboard-header-bar){grid-template-rows:auto auto} /* two rows only: with no quick links card, a third empty row would add a gap under the tiles */
 .sx.sx.sjn .desktop-main>:nth-child(3){grid-area:1/2/4/3}
 .sx.sx.sjn .desktop-main>:nth-child(4){grid-area:auto}

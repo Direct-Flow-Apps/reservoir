@@ -1155,6 +1155,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.25 v2",
+   "at": "2026-12-25T12:09",
+   "line": "Public holidays skip: A daily task that falls due on a public holiday, weekend or trade break is due on the next working day; Reservoir icon: The Hub icon is now the Reservoir icon; Steel colour: Steel is added to the Little Black Dress colours; Driftwood colour: Driftwood is now a Little Black Dress colour and the Dashboard Template accent; Component tiles: Sinajee shows the Reservoir component tiles with their icons"
+  },
+  {
    "v": "2026.12.25 v1",
    "at": "2026-12-25T07:57",
    "line": "Weir tile: Tile Fifteen is now Weir with the Weir logo"

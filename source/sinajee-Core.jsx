@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v1
+// sinajee-Core-2026.12.25-v2
+// log sinajee-Core-2026.12.25-v2: Public holidays skip: A daily task that falls due on a public holiday, weekend or trade break is due on the next working day; Reservoir icon: The Hub icon is now the Reservoir icon; Steel colour: Steel is added to the Little Black Dress colours; Driftwood colour: Driftwood is now a Little Black Dress colour and the Dashboard Template accent; Component tiles: Sinajee shows the Reservoir component tiles with their icons
 // log sinajee-Core-2026.12.25-v1: Phone footer: only Home, Notifications and Tasks are on the phone footer, every other component is for the computer
 // log sinajee-Core-2026.12.24-v23: Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers
 // log sinajee-Core-2026.12.24-v22: Sinajee: new developer only component in the hamburger menu, a copy of the Dashboard Template in Driftwood with its own task list; Sinajee icon: the Sinajee S in charcoal and Driftwood added to the icon library; Driftwood: new named colour 998A7B in the Little Black Dress
@@ -8303,6 +8304,13 @@ function taskBizDay(iso) {
   const g = parseISO(iso).getDay();
   return g !== 0 && g !== 6 && !publicHolidayName(iso) && !(TASK_BREAK.from && iso >= TASK_BREAK.from && iso <= TASK_BREAK.to);
 }
+// A task that falls due on a day nobody works (weekend, public holiday, trade break) is due on the next working day instead. A daily task whose days all fall in a closed stretch therefore shows once, on the first day back.
+export function taskNextDay(iso) {
+  if (!iso) return iso;
+  let d = parseISO(iso);
+  for (let i = 0; i < 400 && !taskBizDay(isoKeyOf(d)); i++) d = addDays(d, 1);
+  return isoKeyOf(d);
+}
 // The last day of the task's window: its date plus the duration in business days. A duration of 0 is the date itself.
 export function taskDeadline(due, duration) {
   const n = Math.floor(Number(duration) || 0);
@@ -8439,11 +8447,11 @@ export function useLbdTaskLists(component, decorate) {
   useEffect(() => { setDetId(null); }, [focus]);
   const tdy = todayISO();
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
-  const fOpenToday = fOpen.filter((t) => t.due && t.due <= tdy);
+  const fOpenToday = fOpen.filter((t) => t.due && taskNextDay(t.due) <= tdy);
   const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
   const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
   const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
-  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.due <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && taskNextDay(t.due) <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
   const fTotal = fOpen.slice().sort(byTitle);
   const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
@@ -9407,7 +9415,7 @@ function lbdBadgeTotal(group) {
 }
 
 // The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
-var MENU_ICON = { [CID.home]: "Hub", [CID.operations]: "DoubleCog", [CID.business]: "briefcase", [CID.boardroom]: "briefcase", [CID.ops]: "DoubleCog", [CID.support]: "UserRoundCog", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard", [CID.sinajee]: "Sinajee" };
+var MENU_ICON = { [CID.home]: "Reservoir", [CID.operations]: "DoubleCog", [CID.business]: "briefcase", [CID.boardroom]: "briefcase", [CID.ops]: "DoubleCog", [CID.support]: "UserRoundCog", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard", [CID.sinajee]: "Sinajee" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
@@ -12077,7 +12085,7 @@ var HOLIDAY_LOCKOUT = true;
 
 function ComingSoon() {
   return jsx("div", { className: "sx lbd-hold", children: jsxs("div", { className: "lbd-hold-col", children: [
-    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Hub"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
+    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Reservoir"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
     jsxs("section", { className: "surface lbd-blank-card lbd-hold-msg", children: [
       jsx("p", { children: "The brand new Reservoir is coming 05.01.2027." }),
       jsx("p", { children: "In the meantime, if you need anything from Reservoir, please reach out to Tayler via Teams." })

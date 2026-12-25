@@ -9,7 +9,7 @@ import { jsx, jsxs, CID, RSV, ACCESS, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerA
 // ICONS: every icon Sinajee uses lives in this one section, nothing else in this file draws or imports an icon.
 // =====================================================================
 // Library icons: asked for by name from the shared icon library.
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
+const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir");
 const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
@@ -31,8 +31,8 @@ const I_OpenMeteo = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg"
 const I_Cloudflare = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "3.15 -6.95 250 250", "aria-hidden": "true", className: props && props.className, children: [jsx("circle", { cx: "128.15", cy: "118.05", r: "125", fill: "#FFFFFF", fillOpacity: "0.12" }), jsx("path", { fill: "#F38020", fillRule: "evenodd", d: CLOUDFLARE_DARK }), jsx("path", { fill: "#FAAE40", fillRule: "evenodd", d: CLOUDFLARE_LIGHT })] });
 const I_GitHub = (props) => jsx("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "13.5 8.6 452.9 452.9", "aria-hidden": "true", className: props && props.className, children: jsx("path", { fill: "#FFFFFF", fillRule: "evenodd", d: GITHUB_PATH }) });
 const I_Traccar = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "18 18 220 220", "aria-hidden": "true", className: props && props.className, children: [jsx("path", { fill: "#2067E6", d: "M111.0 237.3C74.2 230.1 45.4 208.8 29.5 177.1C-0.4 117.6 29.8 44.6 93.0 23.6C156.0 2.7 222.8 41.1 236.2 106.0C238.9 119.0 238.3 143.5 235.1 155.5C224.3 194.8 194.5 224.6 155.4 235.1C147.6 237.2 117.9 238.7 111.0 237.3Z" }), jsx("path", { fill: "#FFFFFF", fillRule: "evenodd", d: "M108.3 184.2C110.9 183.0 113.0 181.9 113.0 181.6C113.0 181.3 75.3 115.3 74.4 114.1C72.9 112.2 62.0 123.7 58.4 130.8C54.4 138.6 54.1 155.5 57.8 163.4C66.6 182.7 90.1 192.3 108.3 184.2ZM122.9 141.9C130.9 139.1 131.0 127.3 123.1 124.0C111.8 119.4 104.2 136.7 115.3 141.5C119.2 143.2 119.0 143.2 122.9 141.9ZM160.9 127.0C164.4 126.5 167.5 125.9 167.7 125.6C168.7 124.6 164.0 111.4 161.2 107.0C158.2 102.4 151.3 95.0 149.9 95.0C149.2 95.0 140.3 105.9 138.7 108.6C138.3 109.2 139.6 111.4 141.4 113.3C144.3 116.4 146.8 121.4 148.6 127.7C148.8 128.5 150.0 128.8 151.7 128.5C153.2 128.2 157.4 127.6 160.9 127.0ZM198.6 122.4C207.8 121.4 207.7 121.6 205.2 111.4C202.8 101.9 198.0 90.8 192.9 83.3C189.5 78.3 175.2 63.0 173.9 63.0C173.5 63.0 170.6 66.4 167.5 70.5L161.7 78.0 L168.3 84.5C178.2 94.3 184.3 106.0 187.5 121.3C188.0 123.7 188.5 124.1 190.3 123.7C191.5 123.4 195.3 122.8 198.6 122.4Z" })] });
-// Weir's own logo: the envelope with the W fold, drawn in the logo's orange (the same shape the Weir app uses).
-const I_Weir = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "#E5734D", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: props && props.className, children: [jsx("rect", { x: 1.5, y: 4, width: 21, height: 16, rx: 3.5 }), jsx("path", { d: "M2.5 8.5 L8 13.5 L12 9.5 L16 13.5 L21.5 8.5" })] });
+// Weir's own logo: the envelope with the W fold, orange outline with a white fill (the same shape the Weir app uses).
+const I_Weir = (props) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "#E5734D", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", className: props && props.className, children: [jsx("rect", { x: 1.5, y: 4, width: 21, height: 16, rx: 3.5, fill: "#FFFFFF" }), jsx("path", { d: "M2.5 8.5 L8 13.5 L12 9.5 L16 13.5 L21.5 8.5" })] });
 // ===================================================================== end of ICONS
 
 // The name of this dashboard, shown in its header bar. The task workspace and the Updates screen know it as Sinajee.
@@ -40,7 +40,15 @@ const COMPONENT = "The Wall";
 const WORKSPACE = "Sinajee";
 const DASH_KEY = "sinajee";
 // Every Reservoir component a scribble can be for.
-const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Operations", "Support", "Quality", "Dashboard Template", "Sinajee", "Weir", "Tracking"];
+const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Operations", "Support", "Quality", "Dashboard Template", "Weir", "Tracking", "Home", "Personal"];
+// The component dropdown lists them A to Z.
+const COMPONENTS_AZ = [...COMPONENTS].sort((x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" }));
+// The icon of every component, shown on its tile under Reservoir Components.
+const COMPONENT_ICON = {
+  "Core": iconLibrary("HeartPulse"), "Finance": iconLibrary("finance"), "Workplace Culture": iconLibrary("people"), "The Boardroom": iconLibrary("briefcase"),
+  "Operations": iconLibrary("DoubleCog"), "Support": iconLibrary("UserRoundCog"), "Quality": iconLibrary("ShieldTick"),
+  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir"), "Personal": iconLibrary("PersonBoundingBox")
+};
 
 
 // ##################################################################################################
@@ -234,7 +242,7 @@ function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, fOpen, fDoneToday } = tl;
   // The counts hold still while tasks are ticked: Due Today is what was due today (still open plus already completed), Workspace Tasks is every task in the workspace (open plus completed today). Only Completed Today moves. The ring fills with Completed Today out of Due Today, and the number in the ring is how many are still due today, counting down as each is ticked.
   const ringBg = (() => {
-    const colorOf = { "Core": "var(--lbd-driftwood)", "Finance": "var(--lbd-accent-finance)", "Workplace Culture": "var(--lbd-accent-workplace-culture)", "The Boardroom": "var(--lbd-accent-boardroom)", "Operations": "var(--lbd-accent-operations)", "Support": "var(--lbd-accent-support)", "Quality": "var(--lbd-accent-quality)", "Dashboard Template": "var(--lbd-accent-dashboard-template)", "Sinajee": "var(--lbd-accent-sinajee)" };
+    const colorOf = { "Core": "var(--lbd-driftwood)", "Finance": "var(--lbd-accent-finance)", "Workplace Culture": "var(--lbd-accent-workplace-culture)", "The Boardroom": "var(--lbd-accent-boardroom)", "Operations": "var(--lbd-accent-operations)", "Support": "var(--lbd-accent-support)", "Quality": "var(--lbd-accent-quality)", "Dashboard Template": "var(--lbd-accent-dashboard-template)" };
     const track = "var(--lbd-grey-d13)";
     const counts = [...COMPONENTS, ""].map((c) => ({ c, n: fOpen.filter((t) => (t.forComponent || "") === c).length })).filter((x) => x.n > 0);
     if (!counts.length) return track;
@@ -269,7 +277,7 @@ function LbdComponentTasks({ tl }) {
       ] })] }),
       jsxs("label", { className: "input-field-label", children: ["Component", jsxs("select", { className: "xin", value: nt.comp || "", onChange: (e) => setNt({ ...nt, comp: e.target.value }), children: [
         jsx("option", { value: "", children: "Select Component" }),
-        ...COMPONENTS.map((n) => jsx("option", { value: n, children: n }, n))
+        ...COMPONENTS_AZ.map((n) => jsx("option", { value: n, children: n }, n))
       ] })] })
     ] }),
     jsxs("div", { className: "xtwo", children: [
@@ -314,7 +322,10 @@ function SinajeeTasks() {
 }
 
 const TILE_NUMBERS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen"];
-const TILES = [["Dashboard", I_Dash, true], ["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ...TILE_NUMBERS.slice(10, 14).map((n) => ["Tile " + n, I_Tile]), ["Weir", I_Weir]];
+// The sixteen function tiles: Dashboard, a blank tile, Components and Weir first, then the rest in their old order.
+const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["", null], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
+const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ...TILE_NUMBERS.slice(10, 12).map((n) => ["Tile " + n, I_Tile])];
+const TILES = [...TILES_TOP, ...TILES_REST];
 const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 function SinajeeDashboard({ nav, bell }) {
@@ -323,17 +334,25 @@ function SinajeeDashboard({ nav, bell }) {
   const header = jsx(SinajeeTopBar, { nav, bell });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.sinajee });
   const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, on]) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, children: [jsx("span", { className: "sjbox", children: jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("span", { children: label })] }, label)) });
+  const [view, setView] = useState("dashboard");
+  const [pick, setPick] = useState("");
+  const tileGrid = (list, label) => jsx("section", { className: "shortcuts", "aria-label": label, children: list.map(([label, Icon, key], i) => jsxs("button", { type: "button", className: key && key === view ? "tile on" : "tile", "aria-current": key && key === view ? "page" : void 0, "aria-label": label || "Blank tile", onClick: key ? () => setView(key) : void 0, children: [jsx("span", { className: "sjbox", children: Icon ? jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) : null }), jsx("span", { children: label })] }, i)) });
+  const tiles = tileGrid(TILES, title);
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Stuff 'n' Things", children: jsx("div", { className: "card-heading", children: heading("Stuff 'n' Things", sxIcon("calendar")) }) });
   const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Stuff 'n' Things" });
   const help = jsx("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Blank card" });
+  const compHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reservoir Components", children: jsx("div", { className: "card-heading", children: heading("Reservoir Components", jsx(I_Reservoir, { className: "sx-icon" })) }) });
+  const compTiles = jsx("section", { className: "shortcuts xcomp", "aria-label": "Components", children: Object.keys(COMPONENT_ICON).map((n) => jsx("button", { type: "button", className: pick === n ? "tile on" : "tile", "aria-label": n, "aria-pressed": pick === n, title: n, onClick: () => setPick(n), children: jsx("span", { className: "sjbox", children: jsx(COMPONENT_ICON[n], { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) }, n)) });
+  const compBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": pick || "Component" });
+  const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
+  const rightCards = view === "components" ? [compCol] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
       navBar,
       jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles] }),
       jsxs("div", { className: "column xf", children: [jsx(SinajeeTasks, {})] }),
-      jsx(LbdUpdatesSlot, { children: [rightHead, rightBody, help] })
+      jsx(LbdUpdatesSlot, { children: rightCards })
     ] }) })] })
   ] });
 }

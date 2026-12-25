@@ -39,6 +39,10 @@
   --lbd-dfp-og-navy: #1F1A50;
   /* DFP OG Light Blue: the sky blue droplet of the original Direct Flow logo, the Boardroom accent */
   --lbd-dfp-og-light-blue: #6FCEE4;
+  /* Steel: a light cool metallic silver. */
+  --lbd-steel: #C4CAD2;
+  /* Driftwood: a warm grey brown. Sinajee's colour, and the Dashboard Template accent. */
+  --lbd-driftwood: #998A7B;
 
   /* EVENT COLOURS: the four dots of the DFP Calendar and the dot on each row of the day card. Each points to a named colour above. */
   --lbd-ev-annual: var(--lbd-chartreuse);
@@ -98,7 +102,7 @@
    # action buttons read var(--accent), and a JSX that needs the colour itself reads its own name.    #
    ################################################################################################## */
 :root {
-  --lbd-accent-dashboard-template: var(--lbd-bumblebee);
+  --lbd-accent-dashboard-template: var(--lbd-driftwood);
   --lbd-accent-finance: var(--lbd-chartreuse);
   --lbd-accent-workplace-culture: var(--lbd-bumblebee);
   --lbd-accent-updates: var(--lbd-amethyst);
