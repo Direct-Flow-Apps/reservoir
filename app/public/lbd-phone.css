@@ -43,7 +43,7 @@
   --lbdp-tile-font: var(--lbdp-text-tiny);
   --lbdp-tile-icon: 20px;
   --lbdp-tile-icon-only: 57cqw;            /* an icon that carries its own wording: no label, the icon takes the tile */
-  --lbdp-tile-inner-gap: 7px;
+  --lbdp-tile-inner-gap: 5px;
   --lbdp-tile-padding: 8px 6px;
   --lbdp-tile-bg: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%);
   --lbdp-tile-border: 1px solid var(--lbd-grey-d11);
@@ -187,7 +187,7 @@
 .lbdp .tile .count { position: absolute; right: 5.6cqw; top: 4.9cqw; min-width: 14cqw; height: 14cqw; padding: 0 2.5cqw; border-radius: 7cqw; background: var(--accent); color: var(--lbd-espresso); font-size: 8.4cqw; line-height: 14cqw; }
 /* A readout tile (temperature, UV): the figure in the accent, the name under it. Not tappable. */
 .lbdp .tile-readout { gap: 4px; cursor: default; }
-.lbdp .tile-wx { grid-column: span 2; display: grid; }
+.lbdp .tile-readout svg { width: 16px; height: 16px; }   /* the sky picture is smaller than a tile icon so the tile keeps its size */
 .lbdp .tile-readout-value { font-size: var(--lbdp-text-large); color: var(--accent); }
 
 /* CALENDAR. The month, with the dots for who is away, and the day card under it. */
@@ -216,6 +216,17 @@
 .lbdp .xcal-mon small { font-size: var(--lbdp-text-small); color: var(--muted); }
 /* The Shortcuts card sits on the footer and keeps its own height. */
 .lbdp .lbdp-shortcuts { flex: none; }
+/* Two cards side by side, each half the width. Today and Tasks are square. */
+.lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
+.lbdp .lbdp-pair > * { min-width: 0; }
+.lbdp .lbdp-pair-square > * { aspect-ratio: 1; }
+.lbdp .lbdp-today-card { display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
+.lbdp .lbdp-today-card .xempty { flex: 1; }
+/* Today: one dot for each kind of thing on the day. Tasks: Today's Focus ring with what is still to do in the middle. */
+.lbdp .lbdp-dots { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.lbdp .lbdp-dots .xcal-dot { width: 16px; height: 16px; }
+.lbdp .lbdp-ring { align-self: center; margin: auto 0; display: grid; place-items: center; width: 92px; aspect-ratio: 1; border-radius: 50%; }
+.lbdp .lbdp-ring > div { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: var(--lbdp-card-bg); font-size: var(--lbdp-text-large); color: var(--ink); }
 .lbdp .xcal-day-card { flex: none; height: var(--lbdp-low-height); overflow: auto; }
 .lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; overflow-y: auto; }
 .lbdp .xcal-today { margin-block: -5px; color: var(--ink); }
@@ -250,9 +261,9 @@
 
 /* FOOTER. The menu: Home and Tasks in one card at the bottom of the screen. */
 .lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) 3.6% var(--lbdp-footer-bottom); }
-.lbdp-footer-card { display: flex; justify-content: center; align-items: center; gap: 22px; background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
-.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: none; padding: 14px 10px; color: var(--muted); }
-.lbdp .lbdp-footer-btn.on { color: var(--lbd-eggshell); }
+.lbdp-footer-card { display: flex; justify-content: space-around; align-items: center; padding: 4px 0; background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
+.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
+.lbdp .lbdp-footer-btn.on { color: var(--lbd-eggshell); border-color: var(--lbd-dfp-orange); }
 .lbdp .lbdp-footer-btn .sx-icon { width: 24px; height: 24px; }
-.lbdp .lbdp-footer-mark { display: grid; place-items: center; flex: none; padding: 14px 10px; }
+.lbdp .lbdp-footer-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid transparent; }
 .lbdp .lbdp-footer-mark .sx-icon { width: 24px; height: 24px; }
