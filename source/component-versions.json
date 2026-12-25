@@ -486,9 +486,14 @@
   ]
  },
  "culture": {
-  "hash": "5eb1c2182647278b0d16dd081f478f8746297457bbea7892bb9114d4f18700cc",
-  "file": "WorkplaceCulture-2026.12.25-v1.js",
+  "hash": "af82dd44d729d65000af416871ef59637667b4183036acc6bb8e4213b79c3d45",
+  "file": "WorkplaceCulture-2026.12.25-v2.js",
   "history": [
+   {
+    "v": "2026.12.25 v2",
+    "at": "2026-12-25T21:31",
+    "line": "Calendar bar: Today, Key Dates or Calendar and My Days buttons in one card above the calendar on the phone; My Days shows only the signed in person's leave and trade school; the hint line is gone; Key Dates: public holiday names show the short form on every screen; Today's Focus rows: 35px high, the selected row shows the accent colour on number, words and chevron; Phone footer: the selected icon sits in an accent rectangle like the desktop menu"
+   },
    {
     "v": "2026.12.25 v1",
     "at": "2026-12-25T21:02",

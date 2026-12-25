@@ -25,6 +25,7 @@
   --lbdp-focus-ring: 92px;
   --lbdp-focus-number: 30px;
   --lbdp-focus-gap: 28px;
+  --lbdp-focus-row: 35px;                  /* the height of My Tasks, Due Today and Completed Today in Today's Focus */
   --lbdp-focus-nudge: 2px;                /* the digits sit a little right of their number box, so the ring moves right by this much to be centred on the digits */
   /* Cards */
   --lbdp-card-gap: 10px;
@@ -246,10 +247,11 @@
 .lbdp .lbdp-focus-ring > div { display: grid; align-content: center; justify-items: center; width: var(--lbd-tf-ring-hole-size); height: var(--lbd-tf-ring-hole-size); border-radius: 50%; background: var(--lbd-tf-ring-hole); }
 .lbdp .lbdp-focus-ring strong { font-size: var(--lbdp-focus-number); font-weight: inherit; }
 .lbdp .lbdp-focus-list { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
-.lbdp .lbdp-focus-item { display: flex; align-items: center; gap: var(--lbd-tf-row-gap); width: 100%; min-width: 0; padding: var(--lbd-tf-row-padding); padding-right: calc(var(--lbd-icon-btn) / 2 - var(--lbd-tf-chevron) / 2); font-size: var(--lbdp-text-large); color: var(--ink); text-align: left; }
+.lbdp .lbdp-focus-item { box-sizing: border-box; height: var(--lbdp-focus-row); display: flex; align-items: center; gap: var(--lbd-tf-row-gap); width: 100%; min-width: 0; padding: var(--lbd-tf-row-padding); padding-right: calc(var(--lbd-icon-btn) / 2 - var(--lbd-tf-chevron) / 2); font-size: var(--lbdp-text-large); color: var(--ink); text-align: left; }
 .lbdp .lbdp-focus-item + .lbdp-focus-item { border-top: var(--lbd-tf-row-line); }
 .lbdp .lbdp-focus-num { flex: none; min-width: var(--lbd-tf-number-width); text-align: center; color: var(--muted); }
-.lbdp .lbdp-focus-item:nth-child(2) .lbdp-focus-num { color: var(--accent); }
+.lbdp .lbdp-focus-item[aria-pressed="true"] { color: var(--accent); }   /* the row shown below the card: number, words and chevron in the accent colour */
+.lbdp .lbdp-focus-item[aria-pressed="true"] .lbdp-focus-num { color: inherit; }
 /* the chevron sits centred under the middle of the 34px add button above it */
 .lbdp .lbdp-focus-item .sx-icon { flex: none; width: var(--lbd-tf-chevron); height: var(--lbd-tf-chevron); margin-left: auto; transform: rotate(90deg); }
 .lbdp .lbdp-tasklist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
@@ -292,9 +294,10 @@
 .lbdp .lbdp-dots .xcal-dot { width: 16px; height: 16px; }
 .lbdp .lbdp-ring { align-self: center; margin: auto 0; display: grid; place-items: center; width: 92px; aspect-ratio: 1; border-radius: 50%; }
 .lbdp .lbdp-ring > div { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: var(--lbdp-card-bg); font-size: var(--lbdp-text-large); color: var(--ink); }
-/* Two lines of plain text on the background (no card), in the same size as the month and year: Show Key Dates above the calendar, the hint under the day card. */
-.lbdp .lbdp-cal-note { flex: none; margin: 0; padding: 0; border: 0; background: none; text-align: center; font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
-.lbdp .lbdp-cal-toggle { color: var(--accent); }
+/* The calendar bar: one card, the same height as the footer, broken into three buttons (Today, Key Dates or Calendar, My Days). The selected one takes the accent rectangle like the footer. */
+.lbdp .lbdp-cal-bar { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 10px; background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
+.lbdp .lbdp-cal-btn { flex: 1 1 0; min-width: 0; height: 44px; padding: 0 4px; border: 0; border-radius: var(--lbd-action-radius); background: none; font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
+.lbdp .lbdp-cal-btn.on { background: var(--accent); color: var(--lbd-espresso); }
 .lbdp .xcal-keys { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }   /* Key Dates takes over the calendar and the day card, and scrolls when it is long */
 .lbdp .xcal-keys .xelist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .lbdp .xcal-day-card { flex: 1 1 auto; min-height: var(--lbdp-low-height); overflow: auto; }
@@ -336,9 +339,9 @@
 
 /* FOOTER. The menu: Home and Tasks in one card at the bottom of the screen. */
 .lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) 3.6% var(--lbdp-footer-bottom); }
-.lbdp-footer-card { display: flex; justify-content: space-around; align-items: center; padding: 4px 0; background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
-.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
-.lbdp .lbdp-footer-btn.on { color: var(--lbd-eggshell); border-color: var(--accent); }
+.lbdp-footer-card { display: flex; justify-content: space-between; align-items: center; gap: 2px; padding: 4px 10px; background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
+.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */
+.lbdp .lbdp-footer-btn.on { background: var(--accent); color: var(--lbd-espresso); }   /* the selected one: accent rectangle, espresso icon */
 .lbdp .lbdp-footer-btn .sx-icon { width: 24px; height: 24px; }
-.lbdp .lbdp-footer-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid transparent; }
+.lbdp .lbdp-footer-mark { display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: 44px; }
 .lbdp .lbdp-footer-mark .sx-icon { width: 24px; height: 24px; }

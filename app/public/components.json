@@ -1,7 +1,7 @@
 {
  "finance": "Finance-2026.12.24-v3.js",
- "culture": "WorkplaceCulture-2026.12.25-v1.js",
- "core": "Reservoir-2026.12.25-v11",
+ "culture": "WorkplaceCulture-2026.12.25-v2.js",
+ "core": "Reservoir-2026.12.25-v12",
  "affects": [
   "finance",
   "culture",
