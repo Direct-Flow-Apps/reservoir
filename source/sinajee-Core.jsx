@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v7
+// sinajee-Core-2026.12.25-v8
+// log sinajee-Core-2026.12.25-v8: Dashboard tiles: Profile and Leave sit above the Vehicles, Requests, Receipts and Timesheets tiles, six function tiles in three rows; Tile colours: Profile and Leave icons are Bumblebee, Timesheets icon and badge are Chartreuse; Screen accents: Personal is Bumblebee, Calendar is Driftwood and Tasks is Bluebird, and the square round the footer icon follows the screen accent; Today card: The date sits straight under the Today subheader in the header font with Public holiday and unavailable underneath; Weather card: Temperature and the UV gauge sit in the Weather card above Safety
 // log sinajee-Core-2026.12.25-v7: Phone footer: a Calendar icon is added and the icon of the screen you are on has an orange square round it; Phone Dashboard: Today and Tasks cards (Today shows dots for what is on, Tasks shows the Today's Focus ring), Shortcuts with Vehicles, Requests, Receipts and Timesheets, and Safety and Weather above the footer; Phone Calendar: the full month calendar opens from the footer Calendar icon; Phone tiles: every tile is the same size
 // log sinajee-Core-2026.12.25-v6: Phone Dashboard card gaps: every gap is 10 and the footer stays 30 from the bottom; Phone footer: the first icon is the Dashboard icon; Phone Shortcuts: the Shortcuts card is back at the bottom with its Shortcuts subheader; Phone calendar events card: the grey row lines are removed
 // log sinajee-Core-2026.12.25-v5: Phone Dashboard: renamed from Team Home Screen, every gap 14 and the Shortcuts row without a card; Phone top bar: Reservoir logo, name at 20, icons at 22, Hub beside the notifications bell; Phone footer: Reservoir icon in place of Hub; Phone weather tile: the current Reservoir weather and UV tile
@@ -8414,21 +8415,21 @@ export function useComponentTasks(component) {
 // =====================================================================================================
 // PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar, the header bar with the screen name, the cards, and the footer. There is no menu bar on the phone: the footer is the menu (Home, Notifications, Tasks). The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
 // =====================================================================================================
-export function PhoneTemplate({ title, bell, hub, footer, children }) {
+export function PhoneTemplate({ title, bell, hub, footer, accent, children }) {
   const header = jsxs("section", { className: "lbdp-header", children: [jsx("span", { className: "lbdp-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   return jsxs("div", { className: "lbdp", children: [
     jsxs("div", { className: "lbdp-shell", children: [
       jsx(LbdTopBar, { nav: { main: [], more: [], onPick: () => {} }, bell, hub, self: "phone", phone: true }),
-      jsxs("main", { className: "lbdp-main", children: [header, jsx("div", { className: "lbdp-cards", children })] })
+      jsxs("main", { className: "lbdp-main" + (accent ? " lbdp-accent-" + accent : ""), children: [header, jsx("div", { className: "lbdp-cards", children })] })
     ] }),
     footer
   ] });
 }
 
-// The phone footer: Dashboard, Personal, Calendar, Tasks, Email and the Reservoir icon (on its own, no button yet; it will open Reservoir on site, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has an orange square round it. The Hub button sits in the top bar.
-export function PhoneFooter({ active, onPick }) {
+// The phone footer: Dashboard, Personal, Calendar, Tasks, Email and the Reservoir icon (on its own, no button yet; it will open Reservoir on site, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has a square round it in the screen's accent colour (orange on the Dashboard). The Hub button sits in the top bar.
+export function PhoneFooter({ active, accent, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { size: 24, strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("personal", "Personal", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
+  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("personal", "Personal", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
@@ -8460,7 +8461,7 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave, 
   const [view, setView] = useState("home");
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
-  const tile = ([id, label, icon]) => jsxs("button", { type: "button", className: "tile", "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id]) setView(id); else onPick(id); }, children: [
+  const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id]) setView(id); else onPick(id); }, children: [
     jsx(iconLibrary(icon), { className: PHONE_ICON_ONLY.includes(id) ? "sx-icon tile-icon-only" : "sx-icon" }),
     PHONE_ICON_ONLY.includes(id) ? null : jsx("span", { children: label }),
     counts[id] > 0 ? jsx("span", { className: "count", children: counts[id] }) : null
@@ -8470,19 +8471,20 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave, 
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
     jsx("div", { className: "quick-grid", children: tiles })
   ] });
-  // Not tappable: today's temperature with the sky in the tile's own picture, and the UV index.
+  // Not tappable: today's temperature with the sky in the tile's own picture, and the UV gauge (arc, number, word).
   const readout = (label, aria, ...children) => jsxs("div", { className: "tile tile-readout", "aria-label": `${label} ${aria}`, children }, label);
-  const temp = readout("Temperature", wx ? `${wx.temp} degrees` : "not available", wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day, size: 16 }) : null, jsx("span", { className: "tile-readout-value", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" }));
-  const uv = readout("UV", wx ? String(wx.uv) : "not available", jsx("span", { className: "tile-readout-value", children: wx ? String(Math.round(wx.uv * 10) / 10) : "--" }), jsx("span", { children: "UV" }));
+  const temp = readout("Temperature", wx ? `${Math.round(wx.temp)} degrees` : "not available", wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day, size: 16 }) : null, jsx("span", { className: "tile-readout-value", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" }));
+  const uv = readout("UV", wx ? `${wx.uv}, ${uvWord(wx.uv)}` : "not available", jsx(UvGauge, { value: wx ? wx.uv : 0, number: wx ? String(wx.uv) : "--", word: wx ? void 0 : "UV" }));
   const safety = card("Safety", "ShieldTick", [tile(["injuryreport", "First Aid", "FirstAid"]), tile(["ppe", "PPE Bag", "PPEBag1"])]);
   const weather = card("Weather", "CloudSun", [temp, uv]);
-  const shortcuts = card("Shortcuts", "link", [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["timesheets", "Timesheets", "Clock"])], "lbdp-shortcuts");
+  // The six shortcuts are loose tiles, three rows of two, beside the Tasks card. They share the width of that column, and the tile ratio gives their height. Leave only shows for someone who has leave. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
+  const shortcuts = jsx("div", { className: "lbdp-shortcuts", children: [tile(["myfile", "Profile", "UserRound"], "bumblebee"), tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : null, tile(["timesheets", "Timesheets", "Clock"], "chartreuse")] });
   // Tasks: only whether there are any. Today's Focus ring with what is still to do in the middle (the ring fills with what was ticked off today), and a tap opens the Tasks screen.
   const today = todayISO();
   const dueOpen = (tasks || []).filter((t) => !t.done && t.due && taskNextDay(t.due) <= today).length;
   const dueDone = (tasks || []).filter((t) => t.done && String(t.doneOn || "").slice(0, 10) === today).length;
   const ringPct = dueOpen + dueDone ? Math.round(dueDone / (dueOpen + dueDone) * 100) : 0;
-  const taskCard = jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card", "aria-label": dueOpen ? `Tasks, ${dueOpen} due today` : "Tasks, none due today", onClick: () => onFooter("tasks"), children: [
+  const taskCard = jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card lbdp-tasks-card", "aria-label": dueOpen ? `Tasks, ${dueOpen} due today` : "Tasks, none due today", onClick: () => onFooter("tasks"), children: [
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary("Tasks"), { className: "xhi" }), "Tasks"] }),
     dueOpen + dueDone ? jsx("div", { className: "lbdp-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%, var(--lbd-grey-d13) 0)` }, children: jsx("div", { children: dueOpen }) }) : jsx("h2", { className: "xempty", children: "No tasks due" })
   ] });
@@ -8490,11 +8492,13 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave, 
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (PHONE_TILES[view]) {
     const [title, icon] = PHONE_CARD_TITLES[view];
-    upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave).map(tile)) });
+    upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave).map((t) => tile(t))) });
   } else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
-  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-square", children: [jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey), taskCard] }) });
+  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair", children: [shortcuts, taskCard] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "personal" || id === "hub") setView(id); else if (id === "email") onPick("myemail"); else onFooter(id); };
-  return jsx(PhoneTemplate, { title: view === "calendar" ? "Calendar" : "Dashboard", bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { active: view === "home" ? "home" : view === "personal" || view === "records" ? "personal" : view === "calendar" ? "calendar" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsx(Fragment, { children: shortcuts }, "shortcuts"), jsx("div", { className: "lbdp-pair", children: [safety, weather] }, "safety")] : [jsx(Fragment, { children: upper }, "upper")] });
+  // The screen's accent colour: Personal (and Records) is Bumblebee like Team Profiles, Calendar is Driftwood, the rest keep DFP Orange.
+  const accent = view === "personal" || view === "records" ? "bumblebee" : view === "calendar" ? "driftwood" : "";
+  return jsx(PhoneTemplate, { title: view === "calendar" ? "Calendar" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "personal" || view === "records" ? "personal" : view === "calendar" ? "calendar" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsxs("div", { className: "lbdp-pair", children: [jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey), jsxs("div", { className: "lbdp-stack", children: [weather, safety] })] }, "today")] : [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 // =====================================================================================================
@@ -8989,10 +8993,6 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
     const kind = wxKind(wxCode);
     const dayNow = wxDay !== false;
     const sky = wxSky(kind, dayNow);
-    const v = Math.max(0, Number(uvVal) || 0);
-    const frac = Math.min(v / 11, 1);
-    const ang = Math.PI * (1 - frac);
-    const kx = 27 + 22 * Math.cos(ang), ky = 27 - 22 * Math.sin(ang);
     return jsxs("div", { role: "img", "aria-label": aria || label, style: { gridColumn: "1 / -1", width: "calc(50% + 72px)", height: SZ, borderRadius: 7, background: `linear-gradient(160deg, ${sky[0]} 0%, ${sky[1]} 100%)`, boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.22), 0 4px 10px rgba(0,0,0,0.22)`, color: RXD.white, display: "flex", alignItems: "center", overflow: "hidden", boxSizing: "border-box", padding: "0 8px 0 2px", gap: 2, fontFamily: ALLER_FONT, fontWeight: 400, justifySelf: "center" }, children: [
       jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }, children: [
         jsx("div", { style: { display: "flex", flex: "none" }, children: jsx(WxArt, { kind, day: dayNow, size: 32 }) }),
@@ -9001,15 +9001,7 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
         ] })
       ] }),
       jsxs("div", { style: { flex: "none", width: 58, height: 44, borderRadius: 7, backgroundColor: "rgba(255,255,255,0.20)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.28)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: "2px 0" }, children: [
-        jsxs("div", { style: { position: "relative", width: 46, height: 27 }, children: [
-          jsxs("svg", { width: 46, height: 27, viewBox: "0 0 54 31", style: { position: "absolute", left: 0, top: 0, overflow: "visible" }, children: [
-            jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", stroke: "rgba(253,253,253,0.35)", strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: "100 100" }),
-            frac > 0 ? jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", style: { stroke: uvSpec(v) }, strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: `${Math.max(frac * 100, 3)} 100` }) : null,
-            jsx("circle", { cx: kx, cy: ky, r: 4.2, style: { fill: uvSpec(v) } })
-          ] }),
-          jsx("div", { style: { position: "absolute", left: 0, right: 0, bottom: -1, textAlign: "center", fontSize: 16, lineHeight: 1, textShadow: "0 1px 3px rgba(0,0,0,0.3)" }, children: uvBig })
-        ] }),
-        jsx("div", { style: { fontSize: 9, lineHeight: 1, whiteSpace: "nowrap", color: "rgba(255,255,255,0.95)" }, children: uvWord(v) })
+        jsx(UvGauge, { value: uvVal, number: uvBig })
       ] })
     ] });
   }
@@ -9278,6 +9270,25 @@ export function GamesIcon({ size = 28 }) {
 function uvSpec(v) { return v < 3 ? "#1E9E4E" : v < 6 ? "#F2C21B" : v < 8 ? "#F36C34" : v < 11 ? DANGER_RED : "#8E3FB5"; }
 
 function uvWord(v) { return v < 3 ? "Low" : v < 6 ? "Moderate" : v < 8 ? "High" : v < 11 ? "Very high" : "Extreme"; }
+
+// The UV gauge: an arc that fills with the index and changes colour with it, the number in the middle and the word underneath (Low, Moderate, High). Used by the weather tile on the Reservoir dashboards and in the phone Dashboard header. Light text, made for a dark or sky coloured background.
+function UvGauge({ value, number, word }) {
+  const v = Math.max(0, Number(value) || 0);
+  const frac = Math.min(v / 11, 1);
+  const ang = Math.PI * (1 - frac);
+  const kx = 27 + 22 * Math.cos(ang), ky = 27 - 22 * Math.sin(ang);
+  return jsxs(Fragment, { children: [
+    jsxs("div", { style: { position: "relative", width: 46, height: 27 }, children: [
+      jsxs("svg", { width: 46, height: 27, viewBox: "0 0 54 31", style: { position: "absolute", left: 0, top: 0, overflow: "visible" }, children: [
+        jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", stroke: "rgba(253,253,253,0.35)", strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: "100 100" }),
+        frac > 0 ? jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", style: { stroke: uvSpec(v) }, strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: `${Math.max(frac * 100, 3)} 100` }) : null,
+        jsx("circle", { cx: kx, cy: ky, r: 4.2, style: { fill: uvSpec(v) } })
+      ] }),
+      jsx("div", { style: { position: "absolute", left: 0, right: 0, bottom: -1, textAlign: "center", fontSize: 16, lineHeight: 1, textShadow: "0 1px 3px rgba(0,0,0,0.3)" }, children: number })
+    ] }),
+    jsx("div", { style: { fontSize: 9, lineHeight: 1, whiteSpace: "nowrap", color: "rgba(255,255,255,0.95)" }, children: word || uvWord(v) })
+  ] });
+}
 
 function Menu({ onPick, tileIds, attention, timesheetsDue: due, senior, business, vehicleAlert, requestAlert, hasLeave = true, salaried = false }) {
   const { gamesPlayable } = RSV;
@@ -9777,11 +9788,21 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
       ] })
     ] })
   ] }) : null;
-  // The Today card on the phone Dashboard: a dot for each kind of thing on today, or "No events today". A tap opens the calendar.
-  if (todayCard) return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
-    jsxs("div", { className: "xh3", children: [sxIcon("calendar", "xhi"), "Today"] }),
-    rows.length ? jsx("div", { className: "lbdp-dots", children: SLOTS.filter((k) => sit[k].length).map((k) => jsx("i", { className: "xcal-dot " + k }, k)) }) : jsx("h2", { className: "xempty", children: "No events today" })
-  ] });
+  // The Today card on the phone Dashboard: today's date big, "Public holiday" in the holiday yellow, how many are away, and a dot for each other kind of thing on today. A tap opens the calendar.
+  if (todayCard) {
+    const away = sit.annual.length + sit.personal.length + sit.trade.length;
+    const dots = SLOTS.filter((k) => k !== "holiday" && sit[k].length);
+    return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
+      jsxs("div", { className: "xh3", children: [sxIcon("calendar", "xhi"), "Today"] }),
+      jsxs("div", { className: "lbdp-today", children: [
+        jsx("span", { className: "lbdp-date", children: todayISO().split("-").reverse().join(".") }),
+        sit.holiday.length ? jsx("span", { className: "lbdp-today-note holiday", children: "Public holiday" }) : null,
+        away ? jsx("span", { className: "lbdp-today-note", children: `${away} unavailable` }) : null,
+        dots.length ? jsx("div", { className: "lbdp-dots", children: dots.map((k) => jsx("i", { className: "xcal-dot " + k }, k)) }) : null,
+        rows.length ? null : jsx("span", { className: "lbdp-today-note", children: "No events today" })
+      ] })
+    ] });
+  }
   return jsxs(Fragment, { children: [
     noHead ? null : jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsxs("div", { className: "card-heading", children: [
       jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "DFP Calendar" })] }),
