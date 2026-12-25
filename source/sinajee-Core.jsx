@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v13
+// sinajee-Core-2026.12.25-v14
+// log sinajee-Core-2026.12.25-v14: Phone style sheet: Every phone size and style is now one setting in the phone style sheet, set out by section, with no duplicates and nothing covered over; Icon sizes: Top bar icons 22, function tile icons 24 (the safety tiles too), footer icons 24 and main header icons 20 on the longest side, the header icon centred on the first capital letter; Task messages: My Tasks says You have no tasks, Due Today says No tasks due today, Completed Today says Nothing to complete today or No tasks completed today, centred in the card on the phone and the dashboards
 // log sinajee-Core-2026.12.25-v13: Phone buttons: input fields and Cancel and Main Action buttons are 40px high; Calendar: the Today, Key Dates and My Days card is removed and its space is shared between the calendar and the day card
 // log sinajee-Core-2026.12.25-v12: Calendar bar: Today, Key Dates or Calendar and My Days buttons in one card above the calendar on the phone; My Days shows only the signed in person's leave and trade school; the hint line is gone; Key Dates: public holiday names show the short form on every screen; Today's Focus rows: 35px high, the selected row shows the accent colour on number, words and chevron; Phone footer: the selected icon sits in an accent rectangle like the desktop menu
 // log sinajee-Core-2026.12.25-v11: Profile: the phone footer Personal icon, its screen and its card are now named Profile; Profile tile: the Dashboard Profile tile opens the same Profile screen as the footer icon; Profile header: the header reads Profile instead of Dashboard on that screen; Task List: the Tasks screen header reads Task List and the footer Tasks icon always returns to Due Today; Add and edit task: team members add and edit their own tasks on a full screen form; Headers: every phone card heading is a main header with the icon centred to the letters; Key Dates: date tiles take the colour of their day type
@@ -8436,10 +8437,12 @@ export function PhoneTemplate({ title, bell, hub, footer, accent, children }) {
 
 // The phone footer: Dashboard, Personal, Calendar, Tasks, Email and the Reservoir icon (on its own, no button yet; it will open Reservoir on site, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has a square round it in the screen's accent colour (orange on the Dashboard). The Hub button sits in the top bar.
 export function PhoneFooter({ active, accent, onPick }) {
-  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { size: 24, strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
+  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { className: "sx-icon", strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
   return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
 }
 
+// TASK EMPTY MESSAGES: what a task list says when it has nothing to show, one copy for the desktop dashboards and the phone. Completed Today says Nothing to complete today when nothing was due today at all, and No tasks completed today when tasks are due and none is done yet.
+const lbdTaskEmpty = (focus, openToday, doneToday) => focus === "today" ? "No tasks due today" : focus === "done" ? (openToday + doneToday ? "No tasks completed today" : "Nothing to complete today") : "You have no tasks";
 // PHONE TASKS. The Tasks screen on the phone, its own copy of the two Little Black Dress task cards (Today's Focus and the task list) in the LBD Phone style. It reads the My Tasks workspace through the one shared task function (useLbdTaskLists) and shows only the tasks assigned to the person signed in. Ticking and unticking use the shared function too.
 const PHONE_TASK_COMPONENT = "My Tasks";
 const taskIsMine = (t) => { const n = String(t.assignedTo || "").trim(); return !!n && (n === SEED_USER_NAME || n.split(/\s+/)[0] === SIGNED_IN_AS); };
@@ -8451,7 +8454,7 @@ function PhoneTasks({ tl }) {
   const dueTotal = fOpenToday.length + fDoneToday.length;
   const ringPct = dueTotal ? Math.min(100, Math.round(fDoneToday.length / dueTotal * 100)) : 0;
   const title = focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : "My Tasks";
-  const empty = focus === "today" ? "Nothing due today" : focus === "done" ? "Nothing completed today" : "No tasks";
+  const empty = lbdTaskEmpty(focus, fOpenToday.length, fDoneToday.length);
   const dueText = (t) => !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.due, t.duration) >= tdy ? (taskDaysLeft(t.due, t.duration, tdy) === 0 ? "Last Day" : `${taskDaysLeft(t.due, t.duration, tdy)} ${taskDaysLeft(t.due, t.duration, tdy) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.due));
   const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_Pencil = tlIcon("PencilLine"), I_Calendar = tlIcon("CalendarDays");
   const openAdd = () => { setEditId(null); setNt({ title: "", due: "", dur: "0", note: "", rep: "", who: SEED_USER_NAME }); setTaskAdd(true); };
@@ -8533,7 +8536,7 @@ export function PhoneHome({ onPick, counts, unread, onBell, hasLeave }) {
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
   const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id]) setView(id); else onPick(id); }, children: [
-    jsx(iconLibrary(icon), { className: PHONE_ICON_ONLY.includes(id) ? "sx-icon tile-icon-only" : "sx-icon" }),
+    jsx(iconLibrary(icon), { className: "sx-icon" }),
     PHONE_ICON_ONLY.includes(id) ? null : jsx("span", { children: label }),
     counts[id] > 0 ? jsx("span", { className: "count", children: counts[id] }) : null
   ] }, id);
@@ -8554,9 +8557,9 @@ export function PhoneHome({ onPick, counts, unread, onBell, hasLeave }) {
   const dueOpen = tl.fOpenToday.length;
   const dueDone = tl.fDoneToday.length;
   const ringPct = dueOpen + dueDone ? Math.round(dueDone / (dueOpen + dueDone) * 100) : 0;
-  const taskCard = jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card lbdp-tasks-card", "aria-label": dueOpen ? `Tasks, ${dueOpen} due today` : "Tasks, none due today", onClick: () => pick("tasks"), children: [
+  const taskCard = jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-tasks-card", "aria-label": dueOpen ? `Tasks, ${dueOpen} due today` : "Tasks, none due today", onClick: () => pick("tasks"), children: [
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary("Tasks"), { className: "xhi" }), "Tasks"] }),
-    dueOpen + dueDone ? jsx("div", { className: "lbdp-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%, var(--lbd-grey-d13) 0)` }, children: jsx("div", { children: dueOpen }) }) : jsx("h2", { className: "xempty", children: "No tasks due" })
+    dueOpen + dueDone ? jsx("div", { className: "lbdp-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%, var(--lbd-grey-d13) 0)` }, children: jsx("div", { children: dueOpen }) }) : jsx("h2", { className: "xempty", children: "No tasks due today" })
   ] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
@@ -8729,7 +8732,7 @@ export function LbdTodaysFocus({ tl }) {
 
 // SECTION 2, COMPONENT TASKS: the task card itself: the three lists, ticking and unticking, the add and edit form, archive, the daily, weekly and monthly order with drag to reorder.
 export function LbdComponentTasks({ tl }) {
-  const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, doneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
+  const { focus, taskAdd, setTaskAdd, orderKind, setOrderKind, dragO, setDragO, nt, setNt, editId, setEditId, delAsk, setDelAsk, detId, setDetId, tickHold, fApi, fOpenToday, fDoneToday, focusList, dailyView, tdy, rowShift, dragStart, dragMove, dragEnd, tickTask, untickTask, startEdit, closeForm, addTask } = tl;
   const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
   const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_CalendarDays = tlIcon("CalendarDays"), I_Archive = tlIcon("Archive"), I_Filter = tlIcon("Funnel"), I_PencilLine = tlIcon("PencilLine"), I_Tasks = tlIcon("Tasks"), I_Grip = tlIcon("Grip");
   const enterConfirm = (e) => { if (e.key === "Enter" && nt.title.trim()) { e.preventDefault(); addTask(); } };
@@ -8779,7 +8782,7 @@ export function LbdComponentTasks({ tl }) {
         focus === "today" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && taskDeadline(t.due, t.duration) < tdy ? " xover" : ""), children: !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.due, t.duration) >= tdy ? (taskDaysLeft(t.due, t.duration, tdy) === 0 ? "Last Day" : `${taskDaysLeft(t.due, t.duration, tdy)} ${taskDaysLeft(t.due, t.duration, tdy) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.due)) }, "d")] : focus === "done" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "lbd-row-note xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "lbd-row-text", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
         focus === "all" ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_PencilLine, { className: "sx-icon" }) })) : null,
         focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
-      ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: focus === "today" ? (doneToday ? "All tasks completed" : "No tasks due today") : focus === "done" ? "Nothing completed today" : `No ${String(fApi.group).toLowerCase()} tasks` })
+      ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: lbdTaskEmpty(focus, fOpenToday.length, fDoneToday.length) })
     ] });
 }
 export const ALLER_FONT = "Aller, Carlito, Calibri, 'Segoe UI', sans-serif";
@@ -9424,7 +9427,7 @@ const WEIR_GLYPH_URI = "url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAA
 
 const WeirGlyph = ({ color = "currentColor" }) => jsx("span", { "aria-hidden": "true", style: { display: "block", width: 22, height: 15.4, backgroundColor: color, WebkitMaskImage: WEIR_GLYPH_URI, maskImage: WEIR_GLYPH_URI, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" } });
 
-const WeirEnvelope = ({ size = 22, strokeWidth = 2, color = "currentColor", style }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, "aria-hidden": "true", children: [
+const WeirEnvelope = ({ size = 22, strokeWidth = 2, color = "currentColor", style, className }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, className, "aria-hidden": "true", children: [
   jsx("rect", { x: 1.5, y: 4, width: 21, height: 16, rx: 3.5 }),
   jsx("path", { d: "M2.5 8.5 L8 13.5 L12 9.5 L16 13.5 L21.5 8.5" })
 ] });
@@ -9863,10 +9866,10 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   if (todayCard) {
     const away = sit.annual.length + sit.personal.length + sit.trade.length;
     const dots = SLOTS.filter((k) => k !== "holiday" && sit[k].length);
-    return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-today-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
+    return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-square-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
       jsxs("div", { className: "xh3", children: [sxIcon("calendar", "xhi"), "Today"] }),
       jsxs("div", { className: "lbdp-today", children: [
-        jsx("span", { className: "lbdp-date", children: todayISO().split("-").reverse().join(".") }),
+        jsx("span", { className: "lbdp-today-date", children: todayISO().split("-").reverse().join(".") }),
         sit.holiday.length ? jsx("span", { className: "lbdp-today-note holiday", children: "Public holiday" }) : null,
         away ? jsx("span", { className: "lbdp-today-note", children: `${away} unavailable` }) : null,
         dots.length ? jsx("div", { className: "lbdp-dots", children: dots.map((k) => jsx("i", { className: "xcal-dot " + k }, k)) }) : null,
@@ -9950,7 +9953,7 @@ export function LbdHub() {
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "The Hub" })] })] }) }, "hh"),
     jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Documents", children: jsxs("div", { className: "vh-scroll", children: [
       jsxs("div", { className: "vh-sec", children: [
-        jsx("input", { className: "xin lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
+        jsx("input", { className: "lbdp-field lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
         err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
         ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
           const list = rows.filter((d) => d.kind === k);
