@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v3
+// sinajee-Core-2026.12.25-v4
+// log sinajee-Core-2026.12.25-v4: Team Home Shortcuts: First Aid and PPE Bag show as their icon alone, no label; Phone calendar: always six rows with Home resetting to today; Phone footer: Home, Personal, Tasks, Email and Hub; Updates icon: purple in the phone top bar when an update is waiting
 // log sinajee-Core-2026.12.25-v3: Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one
 // log sinajee-Core-2026.12.25-v2: Public holidays skip: A daily task that falls due on a public holiday, weekend or trade break is due on the next working day; Reservoir icon: The Hub icon is now the Reservoir icon; Steel colour: Steel is added to the Little Black Dress colours; Driftwood colour: Driftwood is now a Little Black Dress colour and the Dashboard Template accent; Component tiles: Sinajee shows the Reservoir component tiles with their icons
 // log sinajee-Core-2026.12.25-v1: Phone footer: only Home, Notifications and Tasks are on the phone footer, every other component is for the computer
@@ -8421,19 +8422,13 @@ export function PhoneTemplate({ title, bell, footer, children }) {
   ] });
 }
 
-// The phone footer: Home and Tasks in one card, fixed to the bottom of the screen. The icon of the screen you are on is lit.
+// The phone footer: Home, Personal, Tasks, Email and Hub in one card, fixed to the bottom of the screen. The icon of the screen you are on is lit.
 export function PhoneFooter({ active, onPick }) {
-  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Home", "home"), item("tasks", "Tasks", "Tasks")] }) });
+  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { size: 24, strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
+  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Home", "home"), item("personal", "Personal", "UserRound"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), item("hub", "Hub", "resources")] }) });
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
-const PHONE_CATEGORIES = [
-  ["personal", "Personal", "PersonBoundingBox"],
-  ["safety", "Safety", "ShieldTick"],
-  ["hub", "Hub", "resources"],
-  ["dfp", "DFP", "Reservoir"]
-];
 // The tiles each shortcut opens. A tile whose id is another shortcut (records) opens that card instead of a screen. Test and Tag opens Requests.
 const PHONE_TILES = {
   personal: [
@@ -8462,15 +8457,20 @@ const PHONE_TILES = {
     ["receipts", "Receipts", "Receipt"]
   ]
 };
-const PHONE_CARD_TITLES = { personal: ["Personal", "PersonBoundingBox"], records: ["Records", "Archive"], safety: ["Safety", "ShieldTick"], dfp: ["DFP", "Reservoir"] };
+const PHONE_CARD_TITLES = { personal: ["Personal", "UserRound"], records: ["Records", "Archive"], safety: ["Safety", "ShieldTick"], dfp: ["DFP", "Reservoir"] };
+
+// Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
+const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
 export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }) {
   const bell = { unreadCount: unread, onBell };
   const wx = useLocalWeather();
   const [view, setView] = useState("home");
+  // Tapping Home counts up, which gives the calendar a new key, so it opens again on today.
+  const [calKey, setCalKey] = useState(0);
   const tile = ([id, label, icon]) => jsxs("button", { type: "button", className: "tile", "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id] || id === "hub") setView(id); else onPick(id === "testtag" ? "makerequest" : id); }, children: [
-    jsx(iconLibrary(icon), { className: "sx-icon" }),
-    jsx("span", { children: label }),
+    jsx(iconLibrary(icon), { className: PHONE_ICON_ONLY.includes(id) ? "sx-icon tile-icon-only" : "sx-icon" }),
+    PHONE_ICON_ONLY.includes(id) ? null : jsx("span", { children: label }),
     counts[id] > 0 ? jsx("span", { className: "count", children: counts[id] }) : null
   ] }, id);
   const readout = (value, label) => jsxs("div", { className: "tile tile-readout", "aria-label": `${label} ${value}`, children: [jsx("span", { className: "tile-readout-value", children: value }), jsx("span", { children: label })] }, label);
@@ -8478,7 +8478,10 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
     jsx("div", { className: "quick-grid", children: [...tiles.map(tile), ...(extra || [])] })
   ] });
-  const shortcuts = card("Shortcuts", "link", PHONE_CATEGORIES, null, "lbdp-low");
+  // The Shortcuts card has no heading: First Aid, one wide Weather and UV tile, and PPE Bag (both icon only).
+  const wxCell = (value, label) => jsxs("span", { className: "tile-readout-cell", children: [jsx("span", { className: "tile-readout-value", children: value }), jsx("span", { children: label })] }, label);
+  const weather = jsxs("div", { className: "tile tile-readout tile-wide", "aria-label": "Weather and UV", children: [wxCell(wx && wx.temp !== void 0 ? `${Math.round(wx.temp)}°` : "-", "Temp"), wxCell(wx && wx.uv !== void 0 ? String(Math.round(wx.uv)) : "-", "UV")] }, "weather");
+  const shortcuts = jsx("section", { className: "quick-links surface lbd-blank-card lbdp-shortcuts", "aria-label": "Shortcuts", children: jsx("div", { className: "quick-grid", children: [tile(["injuryreport", "First Aid", "FirstAid"]), weather, tile(["ppe", "PPE Bag", "PPEBag1"])] }) });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (PHONE_TILES[view]) {
@@ -8486,9 +8489,9 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }
     const tiles = PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave);
     const extra = view === "safety" ? [readout(wx && wx.temp !== void 0 ? `${Math.round(wx.temp)}°` : "-", "Temp"), readout(wx && wx.uv !== void 0 ? String(Math.round(wx.uv)) : "-", "UV")] : null;
     upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, tiles, extra) });
-  } else upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, readOnly: true }) });
-  const pick = (id) => { if (id === "home") setView("home"); else onFooter(id); };
-  return jsx(PhoneTemplate, { title: "Team Home Screen", bell, footer: jsx(PhoneFooter, { active: view === "home" ? "home" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper"), jsx(Fragment, { children: shortcuts }, "shortcuts")] });
+  } else upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
+  const pick = (id) => { if (id === "home") { setView("home"); setCalKey((k) => k + 1); } else if (id === "personal" || id === "hub") setView(id); else if (id === "email") onPick("myemail"); else onFooter(id); };
+  return jsx(PhoneTemplate, { title: "Team Home Screen", bell, footer: jsx(PhoneFooter, { active: view === "home" ? "home" : view === "hub" ? "hub" : view === "personal" || view === "records" ? "personal" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper"), jsx(Fragment, { children: shortcuts }, "shortcuts")] });
 }
 
 // =====================================================================================================
@@ -9415,6 +9418,8 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phon
   const dashKey = useContext(LbdDashCtx);
   const updOpen = useLbdUpdatesOpen();
   const updWaiting = useLbdUpdateWaiting(dashKey, lbdDashVersion(dashKey));
+  // On the phone there is no Updates screen: the icon turns purple when a newer core is live, and one tap updates the app.
+  const phoneUpdWaiting = useLbdUpdateState(null, "").core;
   const unread = bell && bell.unreadCount || 0;
   const icon = (name) => jsx(iconLibrary(name), { className: "sx-icon" });
   const pick = (id) => { setMore(false); setFound(null); if (id === self) { if (onHome) onHome(); } else nav.onPick(id); };
@@ -9433,6 +9438,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phon
     jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
     phone ? null : jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
+      phone ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (phoneUpdWaiting ? " wait" : ""), disabled: !phoneUpdWaiting, onClick: () => UPDATE_STATE.reload(), "aria-label": phoneUpdWaiting ? "Update waiting, tap to update" : "Up to date", children: icon("updates") }) : null,
       LBD_DASH[dashKey] && !phone ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }) : null,
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
       phone ? null : jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
@@ -9566,7 +9572,7 @@ export function lbdDashVersion(key) {
 // The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
 export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
 // CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. Only Workplace Culture passes canAdd, so the Add button for calendar entries sits there and nowhere else. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
-export function LbdCalendar({ leave: leaveIn, canAdd, noHead, readOnly }) {
+export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone }) {
   // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
   const [ownLeave, setOwnLeave] = useState([]);
   useEffect(() => {
@@ -9690,7 +9696,10 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, readOnly }) {
   const SLOTS = ["annual", "personal", "trade", "event", "holiday"];
   const lead = (first.getDay() + 6) % 7;
   const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const weeks = Math.ceil((lead + days) / 7);
+  // On the phone the month always draws six weeks, so the card never changes height. A month of five weeks fills the top row and leaves the spare week blank at the bottom; a month of four weeks (a February starting on a Monday) has one blank week at the top, between the day names and the first week, and one at the bottom.
+  const needed = Math.ceil((lead + days) / 7);
+  const weeks = phone ? 6 : needed;
+  const blankLead = phone && needed === 4 ? 7 : 0;
   const move = (n) => setFirst(new Date(first.getFullYear(), first.getMonth() + (years ? n * 12 : n), 1));
   const monShort = (m) => MON_FULL[m.getMonth()].slice(0, 3);
   const last = new Date(first.getFullYear(), first.getMonth() + 11, 1);
@@ -9700,7 +9709,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, readOnly }) {
     return jsxs("button", { type: "button", className: "xcal-mon" + (cur ? " today" : ""), "aria-label": `${MON_FULL[m.getMonth()]} ${m.getFullYear()}`, onClick: () => { setFirst(m); setYears(false); }, children: [jsx("span", { children: MON_FULL[m.getMonth()] }), jsx("small", { children: m.getFullYear() })] }, i);
   });
   const cells = Array.from({ length: weeks * 7 }, (_, i) => {
-    const n = i - lead + 1;
+    const n = i - blankLead - lead + 1;
     if (n < 1 || n > days) return jsx("div", { className: "xcal-day off" }, i);
     const iso = key(new Date(first.getFullYear(), first.getMonth(), n));
     const it = dayItems(iso);
@@ -9717,7 +9726,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, readOnly }) {
     jsx("span", { className: "xcal-dot event", "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL.event }) }),
     jsx("span", { className: "lbd-row-note", children: x.name }),
-    ACCESS.senior && !readOnly ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
+    ACCESS.senior && !phone ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
   ] }, "event" + x.id)) : [jsxs("div", { className: "lbd-row", children: [
     jsx("span", { className: "xcal-dot " + k, "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL[k] }) }),
@@ -9782,7 +9791,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, readOnly }) {
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior && !readOnly ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(!phone && (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear())) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior && !phone ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
     ] })
   ] });
