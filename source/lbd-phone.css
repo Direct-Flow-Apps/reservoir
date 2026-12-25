@@ -44,6 +44,7 @@
   --lbdp-head-icon: 22px;
   --lbdp-head-icon-shift: 2px;            /* the icon sits centred on the full height of the letters (capitals to descenders), which is lower than the middle of the line */
   --lbdp-cal-top: 12px;                   /* the month and year row of the calendar */
+  --lbdp-field-h: 40px;                   /* every input field and every Cancel and Main Action button on the phone */
   --lbdp-area-h: 134px;                   /* the Details box on the task form */
   /* Tiles */
   --lbdp-tile-gap: 8px;
@@ -66,7 +67,7 @@
   --lbdp-header-font: 22px;
   /* Calendar and the Hub */
   --lbdp-dot-size: 9px;                   /* the calendar day dots, a quarter smaller than 12 */
-  --lbdp-calendar-height: 359px;
+  --lbdp-calendar-height: 391px;
   --lbdp-hub-min-height: 200px;
   --lbdp-row-pad: 10px;
 }
@@ -266,8 +267,8 @@
 .lbdp .lbdp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .lbdp .lbdp-label { display: grid; gap: 4px; min-width: 0; font-size: var(--lbdp-text-large); color: var(--muted); text-indent: 12px; }
 .lbdp .lbdp-label > * { text-indent: 0; }
-.lbdp .lbdp-field { display: block; width: 100%; min-width: 0; box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--lbd-grey-d12); border-radius: 10px; background: var(--lbd-grey-d5); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
-.lbdp select.lbdp-field { padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 19px, calc(100% - 12px) 19px; background-size: 5px 5px; background-repeat: no-repeat; }
+.lbdp .lbdp-field { display: block; width: 100%; min-width: 0; box-sizing: border-box; height: var(--lbdp-field-h); min-height: var(--lbdp-field-h); padding: 0 12px; border: 1px solid var(--lbd-grey-d12); border-radius: 10px; background: var(--lbd-grey-d5); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
+.lbdp select.lbdp-field { padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) calc(var(--lbdp-field-h) / 2 - 3px), calc(100% - 12px) calc(var(--lbdp-field-h) / 2 - 3px); background-size: 5px 5px; background-repeat: no-repeat; }
 .lbdp .lbdp-field:focus { border-color: var(--accent); }
 .lbdp textarea.lbdp-area { height: var(--lbdp-area-h); min-height: 0; padding: 10px 12px; resize: none; line-height: 1.35; }   /* the Details box is half the height it had when it filled the screen */
 .lbdp .lbdp-date { position: relative; display: block; min-width: 0; }
@@ -279,7 +280,7 @@
 .lbdp .lbdp-date-text.ph { color: var(--muted); }
 .lbdp .lbdp-date-icon { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--muted); pointer-events: none; }
 .lbdp .lbdp-btns { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 3px 8px 0; }   /* the global action buttons, right aligned, straight under the last field; the 12px form gap and 3px make the 15px above them */
-.lbdp .lbdp-btn { display: grid; place-items: center; flex: none; width: calc(var(--lbd-icon-btn) * 2); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-eggshell); font: inherit; font-size: var(--lbdp-text-large); white-space: nowrap; }
+.lbdp .lbdp-btn { display: grid; place-items: center; flex: none; width: calc(var(--lbd-icon-btn) * 2); height: var(--lbdp-field-h); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-eggshell); font: inherit; font-size: var(--lbdp-text-large); white-space: nowrap; }
 .lbdp .lbdp-btn.main { width: calc(var(--lbd-icon-btn) * 4); background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
 .lbdp .lbdp-btn:disabled { opacity: .5; }
 .lbdp .lbdp-chk { display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border: 1px solid var(--lbd-grey-d14); border-radius: 5px; background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
@@ -294,12 +295,6 @@
 .lbdp .lbdp-dots .xcal-dot { width: 16px; height: 16px; }
 .lbdp .lbdp-ring { align-self: center; margin: auto 0; display: grid; place-items: center; width: 92px; aspect-ratio: 1; border-radius: 50%; }
 .lbdp .lbdp-ring > div { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 50%; background: var(--lbdp-card-bg); font-size: var(--lbdp-text-large); color: var(--ink); }
-/* The calendar bar: one card, the same height as the footer, broken into three buttons (Today, Key Dates or Calendar, My Days). The selected one takes the accent rectangle like the footer. */
-.lbdp .lbdp-cal-bar { flex: none; display: flex; align-items: center; gap: 2px; padding: 4px 10px; background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
-.lbdp .lbdp-cal-btn { flex: 1 1 0; min-width: 0; height: 44px; padding: 0 4px; border: 0; border-radius: var(--lbd-action-radius); background: none; font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
-.lbdp .lbdp-cal-btn.on { background: var(--accent); color: var(--lbd-espresso); }
-.lbdp .xcal-keys { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }   /* Key Dates takes over the calendar and the day card, and scrolls when it is long */
-.lbdp .xcal-keys .xelist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .lbdp .xcal-day-card { flex: 1 1 auto; min-height: var(--lbdp-low-height); overflow: auto; }
 .lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; overflow-y: auto; }
 .lbdp .xcal-today { margin-block: -5px; color: var(--ink); }

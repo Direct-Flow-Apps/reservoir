@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v12
+// sinajee-Core-2026.12.25-v13
+// log sinajee-Core-2026.12.25-v13: Phone buttons: input fields and Cancel and Main Action buttons are 40px high; Calendar: the Today, Key Dates and My Days card is removed and its space is shared between the calendar and the day card
 // log sinajee-Core-2026.12.25-v12: Calendar bar: Today, Key Dates or Calendar and My Days buttons in one card above the calendar on the phone; My Days shows only the signed in person's leave and trade school; the hint line is gone; Key Dates: public holiday names show the short form on every screen; Today's Focus rows: 35px high, the selected row shows the accent colour on number, words and chevron; Phone footer: the selected icon sits in an accent rectangle like the desktop menu
 // log sinajee-Core-2026.12.25-v11: Profile: the phone footer Personal icon, its screen and its card are now named Profile; Profile tile: the Dashboard Profile tile opens the same Profile screen as the footer icon; Profile header: the header reads Profile instead of Dashboard on that screen; Task List: the Tasks screen header reads Task List and the footer Tasks icon always returns to Due Today; Add and edit task: team members add and edit their own tasks on a full screen form; Headers: every phone card heading is a main header with the icon centred to the letters; Key Dates: date tiles take the colour of their day type
 // log sinajee-Core-2026.12.25-v10: Phone Tasks: team members add and edit their own tasks, never anyone else's; Phone Tasks: Today's Focus ring centred between the card edge and the row numbers; Phone headers: every card heading is a main header again (font 20, icon 22); Worker: My Tasks open to every team member for their own tasks only
@@ -9682,15 +9683,6 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   const [trade, setTrade] = useState([]);
   const [apprentices, setApprentices] = useState([]);
   const [keys, setKeys] = useState(false);
-  // My Days: Key Dates cut down to the person signed in (their own leave and trade school), on the phone.
-  const [mine, setMine] = useState(false);
-  const [mineLeave, setMineLeave] = useState([]);
-  useEffect(() => {
-    if (!phone) return void 0;
-    let live = true;
-    leaveApi.me().then((d) => { if (live) setMineLeave((d && Array.isArray(d.items) ? d.items : []).map((x) => ({ ...x, kind: "leave", by: x.name }))); }, (e) => console.error("My days load failed", e));
-    return () => { live = false; };
-  }, []);
   const loadEvents = () => profileApi("/api/events").then((j) => setEvents(j && Array.isArray(j.events) ? j.events : [])).catch((e) => console.error("Events load failed", e));
   const loadTrade = () => profileApi("/api/trade-school").then((j) => setTrade(j && Array.isArray(j.entries) ? j.entries : [])).catch((e) => console.error("Trade school load failed", e));
   useEffect(() => {
@@ -9762,19 +9754,19 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     const end = key(endDate);
     const out = [];
     const first1 = (x) => String(preferredFull(x.byName || x.by) || "").split(/\s+/)[0];
-    (mine ? mineLeave : leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.to >= t0 && r.from <= end).forEach((r) => {
+    (leave || []).filter((r) => r.kind === "leave" && r.status === "approved" && r.from && r.to && r.to >= t0 && r.from <= end).forEach((r) => {
       const t = r.leaveType || r.type;
       const k = t === "annual" ? "annual" : t === "trade_school" ? "trade" : "personal";
       out.push({ k, date: r.from > t0 ? r.from : t0, title: k === "trade" ? `${first1(r)} Trade School` : `${first1(r)}'s ${leaveLabel(r)}`, from: r.from, to: r.to });
     });
-    trade.filter((x) => x.to >= t0 && x.from <= end && (!mine || String(x.name || "").split(/\s+/)[0] === SIGNED_IN_AS)).forEach((x) => out.push({ k: "trade", date: x.from > t0 ? x.from : t0, title: `${String(x.name || "").split(/\s+/)[0]} Trade School`, from: x.from, to: x.to }));
-    events.filter((e) => !mine && e.date >= t0 && e.date <= end).forEach((e) => out.push({ k: "event", date: e.date, title: e.title, from: e.date, to: e.date }));
+    trade.filter((x) => x.to >= t0 && x.from <= end ).forEach((x) => out.push({ k: "trade", date: x.from > t0 ? x.from : t0, title: `${String(x.name || "").split(/\s+/)[0]} Trade School`, from: x.from, to: x.to }));
+    events.filter((e) => e.date >= t0 && e.date <= end).forEach((e) => out.push({ k: "event", date: e.date, title: e.title, from: e.date, to: e.date }));
     for (let i = 0; ; i++) {
       const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       if (dt > endDate) break;
       const iso = key(dt);
       const h = publicHolidayName(iso);
-      if (h && !mine) out.push({ k: "holiday", date: iso, title: h, from: iso, to: iso });
+      if (h) out.push({ k: "holiday", date: iso, title: h, from: iso, to: iso });
     }
     return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "en-AU"));
   };
@@ -9889,12 +9881,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
         jsx("button", { type: "button", className: "xcal-toggle", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!keys); }, children: keys ? "Show Calendar" : "Show Key Dates" })
       ] })
     ] }) }),
-    phone ? jsxs("div", { className: "lbdp-cal-bar", children: [
-      jsx("button", { type: "button", className: "lbdp-cal-btn", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(false); setMine(false); setYears(false); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); setSel(todayISO()); }, children: "Today" }),
-      jsx("button", { type: "button", className: "lbdp-cal-btn" + (keys && !mine ? " on" : ""), "aria-pressed": keys && !mine, onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setMine(false); setKeys(!(keys && !mine)); }, children: keys && !mine ? "Calendar" : "Key Dates" }),
-      jsx("button", { type: "button", className: "lbdp-cal-btn" + (mine ? " on" : ""), "aria-pressed": mine, onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!mine); setMine(!mine); }, children: "My Days" })
-    ] }) : null,
-    keys ? (() => { const kr = keyRows(); return jsx("section", { className: "rc-body surface lbd-blank-card xcal-keys", "aria-label": mine ? "My Days" : "Key Dates", children: [jsxs("h3", { className: "xh3", children: [jsx(tlIcon("calendar"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), mine ? "My Days" : "Key Dates"] }), jsx("div", { className: "xelist", children: kr.length ? jsx("div", { className: "lbd-rows", children: kr.map(keyRow) }) : jsx("div", { className: "xempty", children: mine ? "No days of yours in the next 6 months" : "No key dates in the next 6 months" }) })] }); })() : null,
+    keys ? (() => { const kr = keyRows(); return jsx("section", { className: "rc-body surface lbd-blank-card xcal-keys", "aria-label": "Key Dates", children: [jsxs("h3", { className: "xh3", children: [jsx(tlIcon("calendar"), { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Key Dates"] }), jsx("div", { className: "xelist", children: kr.length ? jsx("div", { className: "lbd-rows", children: kr.map(keyRow) }) : jsx("div", { className: "xempty", children: "No key dates in the next 6 months" }) })] }); })() : null,
     keys ? null : formCard || jsxs("section", { className: "rc-body surface lbd-blank-card xcal", "aria-label": "Calendar", children: [
       jsxs("div", { className: "xcal-head", children: [
         jsx("button", { type: "button", className: "xcal-nav", "aria-label": years ? "Previous twelve months" : "Previous month", onClick: () => move(-1), children: jsx(I_L, { strokeWidth: 1.4 }) }),
