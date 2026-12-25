@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v5
+// sinajee-Core-2026.12.25-v6
+// log sinajee-Core-2026.12.25-v6: Phone Dashboard card gaps: every gap is 10 and the footer stays 30 from the bottom; Phone footer: the first icon is the Dashboard icon; Phone Shortcuts: the Shortcuts card is back at the bottom with its Shortcuts subheader; Phone calendar events card: the grey row lines are removed
 // log sinajee-Core-2026.12.25-v5: Phone Dashboard: renamed from Team Home Screen, every gap 14 and the Shortcuts row without a card; Phone top bar: Reservoir logo, name at 20, icons at 22, Hub beside the notifications bell; Phone footer: Reservoir icon in place of Hub; Phone weather tile: the current Reservoir weather and UV tile
 // log sinajee-Core-2026.12.25-v4: Team Home Shortcuts: First Aid and PPE Bag show as their icon alone, no label; Phone calendar: always six rows with Home resetting to today; Phone footer: Home, Personal, Tasks, Email and Hub; Updates icon: purple in the phone top bar when an update is waiting
 // log sinajee-Core-2026.12.25-v3: Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one
@@ -8426,7 +8427,7 @@ export function PhoneTemplate({ title, bell, hub, footer, children }) {
 // The phone footer: Home, Personal, Tasks, Email and the Reservoir icon (on its own, no button yet; it will open Reservoir on site, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on is lit. The Hub button sits in the top bar.
 export function PhoneFooter({ active, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { size: 24, strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Home", "home"), item("personal", "Personal", "UserRound"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
+  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("personal", "Personal", "UserRound"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
@@ -8479,10 +8480,13 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
     jsx("div", { className: "quick-grid", children: [...tiles.map(tile), ...(extra || [])] })
   ] });
-  // The Shortcuts card has no heading: First Aid, one wide Weather and UV tile, and PPE Bag (both icon only).
+  // The Shortcuts card: its own heading, then First Aid, one wide Weather and UV tile, and PPE Bag (First Aid and PPE icon only).
   // The weather and UV tile is the current Reservoir weather tile (RxDTile fun "wx"), set to fill two tile widths.
   const weather = jsx("div", { className: "tile-wx", children: jsx(RxDTile, { fun: "wx", wide: true, wxCode: wx ? wx.code : void 0, wxDay: wx ? wx.day : true, uvVal: wx ? wx.uv : 0, big: wx ? `${wx.temp}\u00b0` : "--", uvBig: wx ? String(Math.round(wx.uv * 10) / 10) : "--", aria: wx ? `Weather ${wx.temp} degrees, UV index ${wx.uv}` : "Weather" }) }, "weather");
-  const shortcuts = jsx("section", { className: "lbdp-shortcuts", "aria-label": "Shortcuts", children: jsx("div", { className: "quick-grid", children: [tile(["injuryreport", "First Aid", "FirstAid"]), weather, tile(["ppe", "PPE Bag", "PPEBag1"])] }) });
+  const shortcuts = jsxs("section", { className: "quick-links surface lbd-blank-card lbdp-shortcuts", "aria-label": "Shortcuts", children: [
+    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("link"), { className: "xhi" }), "Shortcuts"] }),
+    jsx("div", { className: "quick-grid", children: [tile(["injuryreport", "First Aid", "FirstAid"]), weather, tile(["ppe", "PPE Bag", "PPEBag1"])] })
+  ] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (PHONE_TILES[view]) {

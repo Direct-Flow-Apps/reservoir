@@ -22,7 +22,7 @@
   --lbdp-text-body: 14px;
   --lbdp-text-large: 15px;
   /* Cards */
-  --lbdp-card-gap: 14px;
+  --lbdp-card-gap: 10px;
   --lbdp-card-x: 12px;
   --lbdp-card-bottom: 15px;
   --lbdp-footer-bottom: 30px;
@@ -214,9 +214,8 @@
 .lbdp .xcal-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1 1 0; min-height: 0; }
 .lbdp .xcal-mon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: 4px; border: 1px solid var(--lbd-row-divider); border-radius: 8px; font-size: var(--lbdp-text-base); }
 .lbdp .xcal-mon small { font-size: var(--lbdp-text-small); color: var(--muted); }
-/* The Shortcuts row has no card: three tiles across the full row, the same gap between them as between cards. */
+/* The Shortcuts card sits on the footer and keeps its own height. */
 .lbdp .lbdp-shortcuts { flex: none; }
-.lbdp .lbdp-shortcuts .quick-grid { grid-template-columns: repeat(4, 1fr); gap: var(--lbdp-tile-gap); }
 .lbdp .xcal-day-card { flex: none; height: var(--lbdp-low-height); overflow: auto; }
 .lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; overflow-y: auto; }
 .lbdp .xcal-today { margin-block: -5px; color: var(--ink); }
@@ -226,7 +225,7 @@
 
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. */
 .lbdp .lbd-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-text-body); color: var(--ink); }
-.lbdp .lbd-rows > :is(.lbd-row, .lbd-item) { border-bottom: 1px solid var(--lbd-row-divider); }
+.lbdp .lbd-rows:not(.xcal-day-card .lbd-rows) > :is(.lbd-row, .lbd-item) { border-bottom: 1px solid var(--lbd-row-divider); }
 .lbdp .lbd-row-text { display: grid; flex: 1 1 0; min-width: 0; }
 .lbdp .lbd-row-text > * { min-width: 0; font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbdp .lbd-row-text > :first-child { font-size: var(--lbdp-text-body); color: var(--ink); }
