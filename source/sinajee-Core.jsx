@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v9
+// sinajee-Core-2026.12.25-v10
+// log sinajee-Core-2026.12.25-v10: Phone Tasks: team members add and edit their own tasks, never anyone else's; Phone Tasks: Today's Focus ring centred between the card edge and the row numbers; Phone headers: every card heading is a main header again (font 20, icon 22); Worker: My Tasks open to every team member for their own tasks only
 // log sinajee-Core-2026.12.25-v9: My Tasks screen: the Tasks icon in the footer and the Tasks card on the phone Dashboard open Today's Focus and the list of tasks assigned to the person signed in, ticked off in place; Calendar screen: the calendar is taller with the events card squeezed, the month always shows six rows, Show Key Dates sits above it and Key Dates takes over the whole screen; Calendar hint: Hit the calendar button to return to today sits under the events card; Old Task List: the empty DFP Team workspace is removed once by the Worker
 // log sinajee-Core-2026.12.25-v8: Dashboard tiles: Profile and Leave sit above the Vehicles, Requests, Receipts and Timesheets tiles, six function tiles in three rows; Tile colours: Profile and Leave icons are Bumblebee, Timesheets icon and badge are Chartreuse; Screen accents: Personal is Bumblebee, Calendar is Driftwood and Tasks is Bluebird, and the square round the footer icon follows the screen accent; Today card: The date sits straight under the Today subheader in the header font with Public holiday and unavailable underneath; Weather card: Temperature and the UV gauge sit in the Weather card above Safety
 // log sinajee-Core-2026.12.25-v7: Phone footer: a Calendar icon is added and the icon of the screen you are on has an orange square round it; Phone Dashboard: Today and Tasks cards (Today shows dots for what is on, Tasks shows the Today's Focus ring), Shortcuts with Vehicles, Requests, Receipts and Timesheets, and Safety and Weather above the footer; Phone Calendar: the full month calendar opens from the footer Calendar icon; Phone tiles: every tile is the same size
@@ -8438,13 +8439,37 @@ const PHONE_TASK_COMPONENT = "My Tasks";
 const taskIsMine = (t) => { const n = String(t.assignedTo || "").trim(); return !!n && (n === SEED_USER_NAME || n.split(/\s+/)[0] === SIGNED_IN_AS); };
 const taskMine = (list) => list.filter(taskIsMine);
 function PhoneTasks({ tl }) {
-  const { focus, setFocus, fOpen, fOpenToday, fDoneToday, focusList, tdy, tickHold, tickTask, untickTask } = tl;
+  const { focus, setFocus, fOpen, fOpenToday, fDoneToday, focusList, tdy, tickHold, tickTask, untickTask, taskAdd, setTaskAdd, editId, setEditId, nt, setNt, startEdit, closeForm, addTask } = tl;
+  const formOpen = !!(taskAdd || editId);
+  const isNew = !editId;
   const dueTotal = fOpenToday.length + fDoneToday.length;
   const ringPct = dueTotal ? Math.min(100, Math.round(fDoneToday.length / dueTotal * 100)) : 0;
   const title = focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : "My Tasks";
   const empty = focus === "today" ? "Nothing due today" : focus === "done" ? "Nothing completed today" : "No tasks";
   const dueText = (t) => !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.due, t.duration) >= tdy ? (taskDaysLeft(t.due, t.duration, tdy) === 0 ? "Last Day" : `${taskDaysLeft(t.due, t.duration, tdy)} ${taskDaysLeft(t.due, t.duration, tdy) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.due));
-  const I_Check = tlIcon("Check");
+  const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_Pencil = tlIcon("PencilLine"), I_Calendar = tlIcon("CalendarDays");
+  const openAdd = () => { setEditId(null); setNt({ title: "", due: "", dur: "0", note: "", rep: "", who: SEED_USER_NAME }); setTaskAdd(true); };
+  const enterConfirm = (e) => { if (e.key === "Enter" && nt.title.trim()) { e.preventDefault(); addTask(); } };
+  // The add and edit form: a person adds and edits only their own tasks, so there is no Assigned To field and every task is given to the person signed in.
+  const form = jsxs("div", { className: "lbdp-form", children: [
+    jsxs("label", { className: "lbdp-label", children: ["Task Name", jsx("input", { className: "lbdp-field", autoFocus: true, value: nt.title, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
+    jsxs("label", { className: "lbdp-label", children: ["Details", jsx("textarea", { className: "lbdp-field lbdp-area", value: nt.note, onChange: (e) => setNt({ ...nt, note: e.target.value }) })] }),
+    jsxs("div", { className: "lbdp-two", children: [
+      jsxs("div", { className: "lbdp-label", children: [isNew ? "Start Date" : "Date", jsxs("div", { className: "lbdp-date", children: [
+        jsx("input", { className: "lbdp-field", "aria-label": "Due date", type: "date", value: nt.due, onChange: (e) => setNt({ ...nt, due: e.target.value }) }),
+        jsx("span", { className: "lbdp-date-text" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
+        jsx(I_Calendar, { className: "lbdp-date-icon", strokeWidth: 1.4 })
+      ] })] }),
+      jsxs("label", { className: "lbdp-label", children: ["Task Duration", jsx("input", { className: "lbdp-field", "aria-label": "Task duration in business days", type: "number", inputMode: "numeric", min: 0, max: 400, step: 1, value: nt.dur, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, dur: e.target.value }) })] })
+    ] }),
+    jsxs("label", { className: "lbdp-label", children: ["Frequency", jsxs("select", { className: "lbdp-field", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
+      jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" }), jsx("option", { value: "quarterly", children: "Quarterly" }), jsx("option", { value: "yearly", children: "Yearly" })
+    ] })] }),
+    jsxs("div", { className: "lbdp-btns", children: [
+      jsx("button", { type: "button", className: "lbdp-btn", onClick: closeForm, children: "Cancel" }),
+      jsx("button", { type: "button", className: "lbdp-btn main", disabled: !nt.title.trim(), onClick: addTask, children: isNew ? "Confirm Add" : "Confirm Edit" })
+    ] })
+  ] });
   const check = (t) => focus === "done" || tickHold.includes(t.id)
     ? jsx("button", { type: "button", className: "lbdp-chk on", role: "checkbox", "aria-checked": true, "aria-label": focus === "done" ? `Mark ${t.title} not done` : `${t.title} done`, onClick: focus === "done" ? () => untickTask(t) : void 0, children: jsx(I_Check, {}) })
     : jsx("button", { type: "button", className: "lbdp-chk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) });
@@ -8457,11 +8482,12 @@ function PhoneTasks({ tl }) {
       ] })
     ] }, "focus"),
     jsxs("section", { className: "surface lbd-blank-card lbdp-tasklist", "aria-label": title, children: [
-      jsxs("div", { className: "xh3", children: [jsx(tlIcon("Tasks"), { className: "xhi" }), title] }),
-      focusList.length ? jsx("div", { className: "lbd-rows", children: focusList.map((t) => jsxs("div", { className: "lbd-row", children: [
+      jsxs("div", { className: "xh3", children: [jsx(formOpen ? (isNew ? I_Plus : I_Pencil) : tlIcon("Tasks"), { className: "xhi" }), formOpen ? (isNew ? "Add Task" : "Edit Task") : title, !formOpen && focus === "all" ? jsx("button", { type: "button", className: "lbdp-add", "aria-label": "Add task", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }),
+      formOpen ? form : focusList.length ? jsx("div", { className: "lbd-rows", children: focusList.map((t) => jsxs("div", { className: "lbd-row", children: [
         check(t),
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t.label || t.title }) }),
-        focus === "done" ? null : jsx("small", { className: "lbd-row-note" + (t.due && taskDeadline(t.due, t.duration) < tdy ? " over" : ""), children: dueText(t) })
+        focus === "done" ? null : jsx("small", { className: "lbd-row-note" + (t.due && taskDeadline(t.due, t.duration) < tdy ? " over" : ""), children: dueText(t) }),
+        focus === "all" ? jsx("button", { type: "button", className: "lbdp-edit", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_Pencil, { className: "sx-icon" }) }) : null
       ] }, t.id)) }) : jsx("h2", { className: "xempty", children: empty })
     ] }, "list")
   ];

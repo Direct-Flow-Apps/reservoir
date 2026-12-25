@@ -921,7 +921,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.25-w66";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.25-w67";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9204,7 +9204,11 @@ async function deptTasksRoutes(request, env, user, url) {
   if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/.test(comp)) return reply(env, 400, { error: "bad component" });
   if (comp.toLowerCase() === "finance") comp = "Finance";
   const m = [m0[0], m0[2]];
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  // The My Tasks list is the one list every team member uses: they see, add, edit and tick only the tasks assigned to themselves. Every other list is T1 and T2 only.
+  const staff = user.tier !== "T1" && user.tier !== "T2";
+  if (staff && comp !== "My Tasks") return reply(env, 403, { error: "forbidden" });
+  const myFull = String(user.name || "").trim();
+  const isMine = (who) => !!myFull && String(who || "").trim().toLowerCase() === myFull.toLowerCase();
   await deptTasksTable(env);
   const me = String(user.name || "").trim().split(/\s+/)[0];
   const now = new Date().toISOString();
@@ -9212,25 +9216,28 @@ async function deptTasksRoutes(request, env, user, url) {
   if (request.method === "GET" && !m[1]) {
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = ? AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(comp, new Date(Date.now() - 92 * 86400000).toISOString()).run();
     const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, done_by, done_on, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
-    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", duration: Number(r.duration) || 0, forComponent: r.for_component || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
+    const items = rows.filter((r) => !staff || isMine(r.assigned_to)).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", duration: Number(r.duration) || 0, forComponent: r.for_component || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
     return reply(env, 200, { items, worker: WORKER_BUILD });
   }
   if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
   const id = m[1];
   if (request.method === "DELETE") {
+    if (staff) return reply(env, 403, { error: "forbidden" });
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).run();
     return reply(env, 200, { ok: true });
   }
   if (request.method !== "PUT") return reply(env, 405, { error: "method not allowed" });
   let b; try { b = await request.json(); } catch (e) { b = null; }
   if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
-  const cur = await env.DB.prepare("SELECT id, due FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).first();
+  const cur = await env.DB.prepare("SELECT id, due, assigned_to FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).first();
+  if (staff && cur && !isMine(cur.assigned_to)) return reply(env, 403, { error: "forbidden" });
+  const assignee = staff ? myFull : String(b.assignedTo || "").slice(0, 80);
   const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
   const ord = Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0)));
   if (cur) {
-    if (b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
+    if (b.archive === true) { if (staff) return reply(env, 403, { error: "forbidden" }); await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
     if (b.title != null) {
-      await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, duration = ?, for_component = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, now, id).run();
+      await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, duration = ?, for_component = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), assignee, String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, now, id).run();
       return reply(env, 200, { ok: true });
     }
     await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, b.done ? (cur.due || null) : null, now, id).run();
@@ -9238,7 +9245,7 @@ async function deptTasksRoutes(request, env, user, url) {
   }
   const title = String(b.title || "").trim().slice(0, 60);
   if (!title) return reply(env, 400, { error: "A title is needed" });
-  await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, comp, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
+  await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, comp, title, String(b.note || "").slice(0, 2000), assignee, String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
   return reply(env, 200, { ok: true });
 }
 async function noticesTable(env) {
