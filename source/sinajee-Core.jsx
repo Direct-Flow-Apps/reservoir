@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v4
+// sinajee-Core-2026.12.25-v5
+// log sinajee-Core-2026.12.25-v5: Phone Dashboard: renamed from Team Home Screen, every gap 14 and the Shortcuts row without a card; Phone top bar: Reservoir logo, name at 20, icons at 22, Hub beside the notifications bell; Phone footer: Reservoir icon in place of Hub; Phone weather tile: the current Reservoir weather and UV tile
 // log sinajee-Core-2026.12.25-v4: Team Home Shortcuts: First Aid and PPE Bag show as their icon alone, no label; Phone calendar: always six rows with Home resetting to today; Phone footer: Home, Personal, Tasks, Email and Hub; Updates icon: purple in the phone top bar when an update is waiting
 // log sinajee-Core-2026.12.25-v3: Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one
 // log sinajee-Core-2026.12.25-v2: Public holidays skip: A daily task that falls due on a public holiday, weekend or trade break is due on the next working day; Reservoir icon: The Hub icon is now the Reservoir icon; Steel colour: Steel is added to the Little Black Dress colours; Driftwood colour: Driftwood is now a Little Black Dress colour and the Dashboard Template accent; Component tiles: Sinajee shows the Reservoir component tiles with their icons
@@ -8411,21 +8412,21 @@ export function useComponentTasks(component) {
 // =====================================================================================================
 // PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar, the header bar with the screen name, the cards, and the footer. There is no menu bar on the phone: the footer is the menu (Home, Notifications, Tasks). The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
 // =====================================================================================================
-export function PhoneTemplate({ title, bell, footer, children }) {
+export function PhoneTemplate({ title, bell, hub, footer, children }) {
   const header = jsxs("section", { className: "lbdp-header", children: [jsx("span", { className: "lbdp-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   return jsxs("div", { className: "lbdp", children: [
     jsxs("div", { className: "lbdp-shell", children: [
-      jsx(LbdTopBar, { nav: { main: [], more: [], onPick: () => {} }, bell, self: "phone", phone: true }),
+      jsx(LbdTopBar, { nav: { main: [], more: [], onPick: () => {} }, bell, hub, self: "phone", phone: true }),
       jsxs("main", { className: "lbdp-main", children: [header, jsx("div", { className: "lbdp-cards", children })] })
     ] }),
     footer
   ] });
 }
 
-// The phone footer: Home, Personal, Tasks, Email and Hub in one card, fixed to the bottom of the screen. The icon of the screen you are on is lit.
+// The phone footer: Home, Personal, Tasks, Email and the Reservoir icon (on its own, no button yet; it will open Reservoir on site, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on is lit. The Hub button sits in the top bar.
 export function PhoneFooter({ active, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { size: 24, strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Home", "home"), item("personal", "Personal", "UserRound"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), item("hub", "Hub", "resources")] }) });
+  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Home", "home"), item("personal", "Personal", "UserRound"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
@@ -8479,9 +8480,9 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }
     jsx("div", { className: "quick-grid", children: [...tiles.map(tile), ...(extra || [])] })
   ] });
   // The Shortcuts card has no heading: First Aid, one wide Weather and UV tile, and PPE Bag (both icon only).
-  const wxCell = (value, label) => jsxs("span", { className: "tile-readout-cell", children: [jsx("span", { className: "tile-readout-value", children: value }), jsx("span", { children: label })] }, label);
-  const weather = jsxs("div", { className: "tile tile-readout tile-wide", "aria-label": "Weather and UV", children: [wxCell(wx && wx.temp !== void 0 ? `${Math.round(wx.temp)}°` : "-", "Temp"), wxCell(wx && wx.uv !== void 0 ? String(Math.round(wx.uv)) : "-", "UV")] }, "weather");
-  const shortcuts = jsx("section", { className: "quick-links surface lbd-blank-card lbdp-shortcuts", "aria-label": "Shortcuts", children: jsx("div", { className: "quick-grid", children: [tile(["injuryreport", "First Aid", "FirstAid"]), weather, tile(["ppe", "PPE Bag", "PPEBag1"])] }) });
+  // The weather and UV tile is the current Reservoir weather tile (RxDTile fun "wx"), set to fill two tile widths.
+  const weather = jsx("div", { className: "tile-wx", children: jsx(RxDTile, { fun: "wx", wide: true, wxCode: wx ? wx.code : void 0, wxDay: wx ? wx.day : true, uvVal: wx ? wx.uv : 0, big: wx ? `${wx.temp}\u00b0` : "--", uvBig: wx ? String(Math.round(wx.uv * 10) / 10) : "--", aria: wx ? `Weather ${wx.temp} degrees, UV index ${wx.uv}` : "Weather" }) }, "weather");
+  const shortcuts = jsx("section", { className: "lbdp-shortcuts", "aria-label": "Shortcuts", children: jsx("div", { className: "quick-grid", children: [tile(["injuryreport", "First Aid", "FirstAid"]), weather, tile(["ppe", "PPE Bag", "PPEBag1"])] }) });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (PHONE_TILES[view]) {
@@ -8491,7 +8492,7 @@ export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }
     upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, tiles, extra) });
   } else upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
   const pick = (id) => { if (id === "home") { setView("home"); setCalKey((k) => k + 1); } else if (id === "personal" || id === "hub") setView(id); else if (id === "email") onPick("myemail"); else onFooter(id); };
-  return jsx(PhoneTemplate, { title: "Team Home Screen", bell, footer: jsx(PhoneFooter, { active: view === "home" ? "home" : view === "hub" ? "hub" : view === "personal" || view === "records" ? "personal" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper"), jsx(Fragment, { children: shortcuts }, "shortcuts")] });
+  return jsx(PhoneTemplate, { title: "Dashboard", bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { active: view === "home" ? "home" : view === "personal" || view === "records" ? "personal" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper"), jsx(Fragment, { children: shortcuts }, "shortcuts")] });
 }
 
 // =====================================================================================================
@@ -8974,7 +8975,7 @@ function WxArt({ kind, day, size }) {
 
 var RxDDarkCtx = createContext(false);
 
-function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, Icon, iconSize, onClick, aria, badge, badgeAria, tone, unavailable: unavailableIn, dim, blank, quiet, still, tid, outline, big, bigColor, stack, fun, wxCode, uvVal, wxDay, uvBig, fg: fgIn, lift: liftIn }) {
+function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, Icon, iconSize, onClick, aria, badge, badgeAria, tone, unavailable: unavailableIn, dim, blank, quiet, still, tid, outline, big, bigColor, stack, fun, wxCode, uvVal, wxDay, uvBig, wide, fg: fgIn, lift: liftIn }) {
   const unavailable = unavailableIn || tid === "drivertools" || tid === "hazard" || !!(tid && OFF_TILES.includes(tid));
   const dimIcon = tid === "hazard";
   const onDark = useContext(RxDDarkCtx);
@@ -8990,7 +8991,7 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
     const frac = Math.min(v / 11, 1);
     const ang = Math.PI * (1 - frac);
     const kx = 27 + 22 * Math.cos(ang), ky = 27 - 22 * Math.sin(ang);
-    return jsxs("div", { role: "img", "aria-label": aria || label, style: { gridColumn: "1 / -1", width: "calc(50% + 72px)", height: SZ, borderRadius: 7, background: `linear-gradient(160deg, ${sky[0]} 0%, ${sky[1]} 100%)`, boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.22), 0 4px 10px rgba(0,0,0,0.22)`, color: RXD.white, display: "flex", alignItems: "center", overflow: "hidden", boxSizing: "border-box", padding: "0 8px 0 2px", gap: 2, fontFamily: ALLER_FONT, fontWeight: 400, justifySelf: "center" }, children: [
+    return jsxs("div", { role: "img", "aria-label": aria || label, style: { gridColumn: wide ? "auto" : "1 / -1", width: wide ? "100%" : "calc(50% + 72px)", height: wide ? "100%" : SZ, borderRadius: 7, background: `linear-gradient(160deg, ${sky[0]} 0%, ${sky[1]} 100%)`, boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.22), 0 4px 10px rgba(0,0,0,0.22)`, color: RXD.white, display: "flex", alignItems: "center", overflow: "hidden", boxSizing: "border-box", padding: "0 8px 0 2px", gap: 2, fontFamily: ALLER_FONT, fontWeight: 400, justifySelf: "center" }, children: [
       jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }, children: [
         jsx("div", { style: { display: "flex", flex: "none" }, children: jsx(WxArt, { kind, day: dayNow, size: 32 }) }),
         jsxs("div", { style: { flex: "none", display: "flex", flexDirection: "column", justifyContent: "center", textShadow: "0 1px 4px rgba(0,30,80,0.45)" }, children: [
@@ -9412,7 +9413,7 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 // ##################################################################################################
 
 // self: the menu name of the dashboard it sits in (picking it calls onHome). extraSearch(q, go): more search results as [label, action] pairs.
-export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phone }) {
+export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phone, hub }) {
   const [more, setMore] = useState(false);
   const [found, setFound] = useState(null);
   const dashKey = useContext(LbdDashCtx);
@@ -9434,13 +9435,14 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phon
     setFound(hits);
   };
   const header = jsxs("header", { className: "lbd-topbar", children: [
-    jsx("button", { type: "button", className: "lbd-top-logo", onClick: () => pick(self), "aria-label": "Home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
+    jsx("button", { type: "button", className: "lbd-top-logo", onClick: () => pick(self), "aria-label": "Home", children: phone ? jsx(iconLibrary("Reservoir"), { className: "lbd-top-mark" }) : jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
     jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
     phone ? null : jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
       phone ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (phoneUpdWaiting ? " wait" : ""), disabled: !phoneUpdWaiting, onClick: () => UPDATE_STATE.reload(), "aria-label": phoneUpdWaiting ? "Update waiting, tap to update" : "Up to date", children: icon("updates") }) : null,
       LBD_DASH[dashKey] && !phone ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }) : null,
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
+      phone && hub ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-hub" + (hub.active ? " on" : ""), onClick: hub.onHub, "aria-label": "Hub", children: icon("resources") }) : null,
       phone ? null : jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
       ACCESS.developer && !phone ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
     ] }),
