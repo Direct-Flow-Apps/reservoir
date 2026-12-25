@@ -130,8 +130,8 @@ if (mode === "live") {
     if (coreNew) fs.writeFileSync(ccf, JSON.stringify(coreNew, null, 1) + "\n");
     await buildComponents();
     console.log(coreName + ".js", (fs.statSync(path.join(out, coreName + ".js")).size / 1e6).toFixed(2) + " MB");
-    // The Little Black Dress style sheet is its own served file, not part of the bundle: a style change never needs a new bundle or version number.
-    fs.copyFileSync(path.join(src, "little-black-dress.css"), path.join(out, "little-black-dress.css"));
+    // The two Little Black Dress style sheets (LBD Desktop for dashboards, LBD Phone for phone screens) are their own served files, not part of the bundle: a style change never needs a new bundle or version number.
+    ["lbd-desktop.css", "lbd-phone.css"].forEach((f) => fs.copyFileSync(path.join(src, f), path.join(out, f)));
     // A live build keeps this bundle and the one before it in the served folder and removes every older one, so old versions are never left public.
     if (mode === "live") {
       const all = fs.readdirSync(out).filter((f) => /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+\.js$/.test(f) && f !== coreName + ".js");

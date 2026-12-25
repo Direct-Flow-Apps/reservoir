@@ -1,7 +1,7 @@
 /* ##################################################################################################
    # SECTION: SUPPORT (only support.jsx reads this, loaded inside Support-date-vN.js)                  #
    # Styles for Support functions only. Anything shared by more than one dashboard lives once in       #
-   # little-black-dress.css, never here.                                                                #
+   # lbd-desktop.css, never here.                                                                #
    ################################################################################################## */
 .sx.sx:where(.sup) .rw-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 .sx.sx:where(.sup) .rw-tiles .vh-tile{aspect-ratio:auto;min-height:84px;padding:8px 4px;gap:2px}

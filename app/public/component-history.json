@@ -897,6 +897,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.25 v1",
+   "at": "2026-12-25T13:23",
+   "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+  },
+  {
    "v": "2026.12.24 v2",
    "at": "2026-12-24T19:00",
    "line": "x"
@@ -963,6 +968,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.25 v1",
+   "at": "2026-12-25T13:23",
+   "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+  },
   {
    "v": "2026.12.24 v3",
    "at": "2026-12-24T10:35",
@@ -1116,6 +1126,11 @@
  ],
  "support": [
   {
+   "v": "2026.12.25 v1",
+   "at": "2026-12-25T13:23",
+   "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+  },
+  {
    "v": "2026.12.24 v1",
    "at": "2026-12-24T21:34",
    "line": "Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture"
@@ -1143,6 +1158,11 @@
  ],
  "quality": [
   {
+   "v": "2026.12.25 v1",
+   "at": "2026-12-25T13:23",
+   "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+  },
+  {
    "v": "2026.12.23 v2",
    "at": "2026-12-23T11:53",
    "line": "Resources card shared in the core with Hub, calendar date tile, calendar type placeholder, icon buttons, task filter alignment"
@@ -1154,6 +1174,11 @@
   }
  ],
  "sinajee": [
+  {
+   "v": "2026.12.25 v3",
+   "at": "2026-12-25T13:23",
+   "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+  },
   {
    "v": "2026.12.25 v2",
    "at": "2026-12-25T12:09",

@@ -546,6 +546,8 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-top-logo img{width:34px;height:34px;border-radius:0;display:block}
 .sx.sx .lbd-top-brand{margin:0 auto 0 calc(clamp(13px,2.2vw,35px) / -2);font-size:var(--lbd-brand-font);white-space:nowrap;letter-spacing:-.035em}
 .sx.sx .lbd-top-search{display:flex;align-items:center;gap:9px;border:1px solid var(--lbd-grey-d12);border-radius:24px;padding:0 12px;background:var(--lbd-grey-d5);width:32%}
+.sx.sx .lbd-top-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;padding:9px 0}
+.sx.sx .lbd-top-search input::placeholder{color:var(--lbd-muted-gray);opacity:1}
 .sx.sx .lbd-top-actions{display:flex;align-items:center;gap:14px;flex:none}
 .sx.sx .lbd-top-btn{position:relative;padding:6px;display:grid;place-items:center}
 /* The top bar icons (Updates, bell, more) are the same size as the menu bar icons: 26 */

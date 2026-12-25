@@ -908,9 +908,14 @@
   ]
  },
  "boardroom": {
-  "hash": "70665915b2806b370fb9506b15bea614e062f712d4645c700d331b65476989a1",
-  "file": "Boardroom-2026.12.24-v2.js",
+  "hash": "4198fee69421ceebcff7b8bf6a266e22e0109923763bc9aaabbba5eac2438b55",
+  "file": "Boardroom-2026.12.25-v1.js",
   "history": [
+   {
+    "v": "2026.12.25 v1",
+    "at": "2026-12-25T13:23",
+    "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+   },
    {
     "v": "2026.12.24 v2",
     "at": "2026-12-24T19:00",
@@ -979,9 +984,14 @@
   ]
  },
  "operations": {
-  "hash": "e3271d972ba7c46753279eb23071d7ef7fe3c6be19b9e053f26a4bd03853e33d",
-  "file": "Operations-2026.12.24-v3.js",
+  "hash": "167afb4dd31eee7f37ce76a558b8d2adff86cd5846b3d156a1bb5f9cbad3d9ee",
+  "file": "Operations-2026.12.25-v1.js",
   "history": [
+   {
+    "v": "2026.12.25 v1",
+    "at": "2026-12-25T13:23",
+    "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+   },
    {
     "v": "2026.12.24 v3",
     "at": "2026-12-24T10:35",
@@ -1135,9 +1145,14 @@
   ]
  },
  "support": {
-  "hash": "2a50875cf63d3972f9d12a4c3980f843fa0b6e6e468c47b527a1e04701314ec9",
-  "file": "Support-2026.12.24-v1.js",
+  "hash": "bf36df73ee2ef5491a2e991129bbb83b7b85635809339e3ca2ace55c3d71207c",
+  "file": "Support-2026.12.25-v1.js",
   "history": [
+   {
+    "v": "2026.12.25 v1",
+    "at": "2026-12-25T13:23",
+    "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+   },
    {
     "v": "2026.12.24 v1",
     "at": "2026-12-24T21:34",
@@ -1166,9 +1181,14 @@
   ]
  },
  "quality": {
-  "hash": "d32f8fdfe94ba456b41cac55deebb5f120c636457722c37a0538b8454902aab6",
-  "file": "Quality-2026.12.23-v2.js",
+  "hash": "7ca3359c537898f5fb761b96ec2cf7d93a2279625e883af9d39a93e3bd5661a8",
+  "file": "Quality-2026.12.25-v1.js",
   "history": [
+   {
+    "v": "2026.12.25 v1",
+    "at": "2026-12-25T13:23",
+    "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+   },
    {
     "v": "2026.12.23 v2",
     "at": "2026-12-23T11:53",
@@ -1182,9 +1202,14 @@
   ]
  },
  "sinajee": {
-  "hash": "c6830c3162b325c8f5b3b407bbd064b8c8f0a002fdb52a0e0ed56d4524e54fd3",
-  "file": "Sinajee-2026.12.25-v2.js",
+  "hash": "39e5ff0aaa2b55d28b8d7f6cc22282d2df5f41216e49da02703a616a6a228ace",
+  "file": "Sinajee-2026.12.25-v3.js",
   "history": [
+   {
+    "v": "2026.12.25 v3",
+    "at": "2026-12-25T13:23",
+    "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
+   },
    {
     "v": "2026.12.25 v2",
     "at": "2026-12-25T12:09",

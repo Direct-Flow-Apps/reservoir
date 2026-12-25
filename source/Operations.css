@@ -1,7 +1,7 @@
 /* ##################################################################################################
    # SECTION: OPERATIONS (only operations.jsx reads this, loaded inside Operations-date-vN.js)         #
    # Styles for Operations functions only. Anything shared by more than one dashboard lives once in     #
-   # little-black-dress.css, never here.                                                                #
+   # lbd-desktop.css, never here.                                                                #
    ################################################################################################## */
 
 /* Quick Links: the VBA 360 and Teleca tiles. The logo sits in a box as tall as the other tile icons (so every label lines up with the Calendar label) and as wide as the logo needs, and the logo keeps its own proportions inside the box. */

@@ -1,7 +1,7 @@
 /* ###################################################################
    # SECTION: THE BOARDROOM (only boardroom.jsx reads this, loaded inside the Boardroom bundle)
    # Styles for Boardroom functions only. Anything shared by more than one dashboard lives once in
-   # little-black-dress.css, never here.
+   # lbd-desktop.css, never here.
    ###################################################################
 
 /* VEHICLES pane (right hand column): the document actions, hint and options. */

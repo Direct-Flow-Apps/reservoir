@@ -45,7 +45,7 @@
 /* ##################################################################################################
    # SECTION: SINAJEE (only sinajee.jsx reads this, loaded inside Sinajee-date-vN.js)                  #
    # Styles for Sinajee functions only. Anything shared by more than one dashboard lives once in       #
-   # little-black-dress.css, never here.                                                               #
+   # lbd-desktop.css, never here.                                                               #
    ################################################################################################## */
 
 /* Function tiles: sixteen, four rows of four, where the other dashboards draw six. The quick links card is not on this dashboard. Each tile keeps the function tile shape (width 125% of height, the same ratio as the quick link tiles), so the rows follow the column width and the dashboard header bar sits above them. */

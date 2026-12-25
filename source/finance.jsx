@@ -1,5 +1,5 @@
 // finance
-// Finance dashboard: its own file, built to its own JS file (Finance-date-vN.js) that the core loads when the Finance menu item is opened. It reads only two things: the core (Core, through the import below and the RSV registry it is mounted from) and the Finance section of little-black-dress.css. It holds no styles of its own and reads no other dashboard, so a change here or to another dashboard cannot reach across.
+// Finance dashboard: its own file, built to its own JS file (Finance-date-vN.js) that the core loads when the Finance menu item is opened. It reads only two things: the core (Core, through the import below and the RSV registry it is mounted from) and the Finance section of lbd-desktop.css. It holds no styles of its own and reads no other dashboard, so a change here or to another dashboard cannot reach across.
 // It holds the dashboard itself, the Timesheets, Payroll, Expenses and Receipts panes that open in its right hand column, and the expense date rules those panes need.
 
 import { Fragment, useEffect, useRef, useState } from "react";

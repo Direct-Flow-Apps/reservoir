@@ -11,7 +11,10 @@
 /reservoir-design.css
   Cache-Control: no-cache
 
-/little-black-dress.css
+/lbd-desktop.css
+  Cache-Control: no-cache
+
+/lbd-phone.css
   Cache-Control: no-cache
 
 /sinajee-idea/*

@@ -1,5 +1,5 @@
 // workplace-culture
-// Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of little-black-dress.css. It never reads another dashboard.
+// Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of lbd-desktop.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
 import { ppeBagName, ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
@@ -55,7 +55,7 @@ function TenureTiles({ iso, label = "Time with DFP", startH = 7, startM = 30, en
   ] });
 }
 
-// The drop and drag box: drop a file on it or click it to pick one. It hands the file to onFile. Its style is the global Drop and Drag section (.lbd-drop) in little-black-dress.css.
+// The drop and drag box: drop a file on it or click it to pick one. It hands the file to onFile. Its style is the global Drop and Drag section (.lbd-drop) in lbd-desktop.css.
 const DOC_ACCEPT = ".pdf,.doc,.docx,image/*,application/pdf";
 const EXTRA_DOC_TYPES = [["cv", "CV"], ["details", "Employee Details"], ["tfn", "Tax File Number Declaration"], ["super", "Superannuation Form"], ["template", "Contract Template"], ["other", "Other"]];
 function DocDrop({ label, hint, aria, onFile, busy, accept }) {

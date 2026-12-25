@@ -1,7 +1,7 @@
 /* ##################################################################################################
    # SECTION: QUALITY (only quality.jsx reads this, loaded inside Quality-date-vN.js)                  #
    # Styles for Quality functions only. Anything shared by more than one dashboard lives once in       #
-   # little-black-dress.css, never here.                                                                #
+   # lbd-desktop.css, never here.                                                                #
    ################################################################################################## */
 .sx.sx:where(.qty) .qa-avatar{width:40px;height:40px;object-fit:contain;border-radius:var(--lbd-ibtn-radius);flex:none}
 .sx.sx:where(.qty) .qa-actions{margin:0 0 var(--lbd-row-pad)}

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v2
+// sinajee-Core-2026.12.25-v3
+// log sinajee-Core-2026.12.25-v3: Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one
 // log sinajee-Core-2026.12.25-v2: Public holidays skip: A daily task that falls due on a public holiday, weekend or trade break is due on the next working day; Reservoir icon: The Hub icon is now the Reservoir icon; Steel colour: Steel is added to the Little Black Dress colours; Driftwood colour: Driftwood is now a Little Black Dress colour and the Dashboard Template accent; Component tiles: Sinajee shows the Reservoir component tiles with their icons
 // log sinajee-Core-2026.12.25-v1: Phone footer: only Home, Notifications and Tasks are on the phone footer, every other component is for the computer
 // log sinajee-Core-2026.12.24-v23: Sinajee: own top bar, own task cards, The Wall header, Stuff 'n' Things blank cards; Core: exports for the Updates helpers
@@ -311,7 +312,7 @@ export var CARD_ROW_HEIGHT = 48;
 
 export var CARD_HEIGHTS = { single: 48, oneAndHalf: 72, double: 96 };
 
-// Critical Red lives once, in little-black-dress.css. This points at it.
+// Critical Red lives once, in lbd-desktop.css. This points at it.
 export var DANGER_RED = "var(--lbd-critical-red)";
 
 export var DEV_GREEN = "#A8CE38";
@@ -5335,7 +5336,7 @@ export function DeptBar({ id, bottom = 3, inset = 8 }) {
   return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: navAccentColour(id), pointerEvents: "none" } }) : null;
 }
 
-// The menu names no accent colour. It names the component, and the colour is that component's accent in the Accent Colors section of little-black-dress.css (--lbd-accent-<component>).
+// The menu names no accent colour. It names the component, and the colour is that component's accent in the Accent Colors section of lbd-desktop.css (--lbd-accent-<component>).
 var MENU_COMPONENT = { [CID.finance]: "--lbd-accent-finance", [CID.dt]: "--lbd-accent-dashboard-template", [CID.sinajee]: "--lbd-accent-sinajee", [CID.culture]: "--lbd-accent-workplace-culture", [CID.boardroom]: "--lbd-accent-boardroom", [CID.ops]: "--lbd-accent-operations", [CID.support]: "--lbd-accent-support", [CID.quality]: "--lbd-accent-quality" };
 export function navAccentColour(id) {
   return id === CID.development || id === CID.sandbox || id === CID.devlist ? DEV_GREEN : id === CID.operations ? RXD_OPS_ACCENT.main : id === CID.business ? RXD_BIZ_ACCENT.main : MENU_COMPONENT[id] ? `var(${MENU_COMPONENT[id]})` : C.orange;
@@ -8407,6 +8408,90 @@ export function useComponentTasks(component) {
 }
 
 // =====================================================================================================
+// PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar, the header bar with the screen name, the cards, and the footer. There is no menu bar on the phone: the footer is the menu (Home, Notifications, Tasks). The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
+// =====================================================================================================
+export function PhoneTemplate({ title, bell, footer, children }) {
+  const header = jsxs("section", { className: "lbdp-header", children: [jsx("span", { className: "lbdp-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
+  return jsxs("div", { className: "lbdp", children: [
+    jsxs("div", { className: "lbdp-shell", children: [
+      jsx(LbdTopBar, { nav: { main: [], more: [], onPick: () => {} }, bell, self: "phone", phone: true }),
+      jsxs("main", { className: "lbdp-main", children: [header, jsx("div", { className: "lbdp-cards", children })] })
+    ] }),
+    footer
+  ] });
+}
+
+// The phone footer: Home and Tasks in one card, fixed to the bottom of the screen. The icon of the screen you are on is lit.
+export function PhoneFooter({ active, onPick }) {
+  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
+  return jsx("nav", { className: "lbdp-footer", "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Home", "home"), item("tasks", "Tasks", "Tasks")] }) });
+}
+
+// RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
+const PHONE_CATEGORIES = [
+  ["personal", "Personal", "PersonBoundingBox"],
+  ["safety", "Safety", "ShieldTick"],
+  ["hub", "Hub", "resources"],
+  ["dfp", "DFP", "Reservoir"]
+];
+// The tiles each shortcut opens. A tile whose id is another shortcut (records) opens that card instead of a screen. Test and Tag opens Requests.
+const PHONE_TILES = {
+  personal: [
+    ["myfile", "Profile", "PersonBoundingBox"],
+    ["paydetails", "Contract", "FileSignature"],
+    ["payslips", "Payslips", "FileText"],
+    ["leave", "Leave", "Leave"],
+    ["records", "Records", "Archive"],
+    ["timesheets", "Timesheets", "Clock"],
+    ["myincentives", "Incentives", "Coins"]
+  ],
+  records: [
+    ["mylicences", "Licences", "ClipboardCheck"],
+    ["myquals", "Compliance", "FileText"],
+    ["mytraining", "Training", "BookOpen"]
+  ],
+  safety: [
+    ["ppe", "PPE Bag", "PPEBag1"],
+    ["injuryreport", "Report Injury", "FirstAid"],
+    ["testtag", "Test and Tag", "TestTag"]
+  ],
+  dfp: [
+    ["myemail", "Email", "Mail"],
+    ["vehiclereport", "Vehicles", "Car"],
+    ["makerequest", "Requests", "MessagesSquare"],
+    ["receipts", "Receipts", "Receipt"]
+  ]
+};
+const PHONE_CARD_TITLES = { personal: ["Personal", "PersonBoundingBox"], records: ["Records", "Archive"], safety: ["Safety", "ShieldTick"], dfp: ["DFP", "Reservoir"] };
+
+export function PhoneHome({ onPick, onFooter, counts, unread, onBell, hasLeave }) {
+  const bell = { unreadCount: unread, onBell };
+  const wx = useLocalWeather();
+  const [view, setView] = useState("home");
+  const tile = ([id, label, icon]) => jsxs("button", { type: "button", className: "tile", "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id] || id === "hub") setView(id); else onPick(id === "testtag" ? "makerequest" : id); }, children: [
+    jsx(iconLibrary(icon), { className: "sx-icon" }),
+    jsx("span", { children: label }),
+    counts[id] > 0 ? jsx("span", { className: "count", children: counts[id] }) : null
+  ] }, id);
+  const readout = (value, label) => jsxs("div", { className: "tile tile-readout", "aria-label": `${label} ${value}`, children: [jsx("span", { className: "tile-readout-value", children: value }), jsx("span", { children: label })] }, label);
+  const card = (title, icon, tiles, extra, cls) => jsxs("section", { className: "quick-links surface lbd-blank-card" + (cls ? " " + cls : ""), "aria-label": title, children: [
+    jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
+    jsx("div", { className: "quick-grid", children: [...tiles.map(tile), ...(extra || [])] })
+  ] });
+  const shortcuts = card("Shortcuts", "link", PHONE_CATEGORIES, null, "lbdp-low");
+  let upper;
+  if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
+  else if (PHONE_TILES[view]) {
+    const [title, icon] = PHONE_CARD_TITLES[view];
+    const tiles = PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave);
+    const extra = view === "safety" ? [readout(wx && wx.temp !== void 0 ? `${Math.round(wx.temp)}°` : "-", "Temp"), readout(wx && wx.uv !== void 0 ? String(Math.round(wx.uv)) : "-", "UV")] : null;
+    upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, tiles, extra) });
+  } else upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, readOnly: true }) });
+  const pick = (id) => { if (id === "home") setView("home"); else onFooter(id); };
+  return jsx(PhoneTemplate, { title: "Team Home Screen", bell, footer: jsx(PhoneFooter, { active: view === "home" ? "home" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper"), jsx(Fragment, { children: shortcuts }, "shortcuts")] });
+}
+
+// =====================================================================================================
 // LITTLE BLACK DRESS TASK LISTS. Every dashboard shows its workspace tasks with these two cards and nothing else: a dashboard only drops them in with its own component name. All the code behind them lives here, in two sections, one per card, over the one task data function above (useComponentTasks) and the one checkbox function (useCheckHold). Nothing about how the cards work is kept in a dashboard file; a dashboard keeps only how it looks.
 // =====================================================================================================
 const TL_I = {};
@@ -9319,12 +9404,12 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
 // # TOP BAR                                                                                          #
 // # The bar across the top of every Little Black Dress dashboard (DFP logo, Reservoir, search, bell, #
 // # avatar, and the hamburger for developers), written once. A dashboard drops it in and holds no    #
-// # top bar code. Its look is the one TOP BAR section of little-black-dress.css. Opening the         #
+// # top bar code. Its look is the one TOP BAR section of lbd-desktop.css. Opening the         #
 // # hamburger takes no room in the row, so nothing moves.                                            #
 // ##################################################################################################
 
 // self: the menu name of the dashboard it sits in (picking it calls onHome). extraSearch(q, go): more search results as [label, action] pairs.
-export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
+export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phone }) {
   const [more, setMore] = useState(false);
   const [found, setFound] = useState(null);
   const dashKey = useContext(LbdDashCtx);
@@ -9346,18 +9431,18 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
   const header = jsxs("header", { className: "lbd-topbar", children: [
     jsx("button", { type: "button", className: "lbd-top-logo", onClick: () => pick(self), "aria-label": "Home", children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }),
     jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
-    jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
+    phone ? null : jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
-      LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }) : null,
+      LBD_DASH[dashKey] && !phone ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }) : null,
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
-      jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
-      ACCESS.developer ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
+      phone ? null : jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
+      ACCESS.developer && !phone ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
     ] }),
     jsxs("div", { className: "lbd-top-alerts", "aria-hidden": "true", children: [
-      LBD_DASH[dashKey] ? jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u") : null,
+      LBD_DASH[dashKey] && !phone ? jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u") : null,
       jsx("div", { className: "btn", children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b"),
-      jsx("div", { className: "av" }, "a"),
-      ACCESS.developer ? jsx("div", { className: "btn more" }, "m") : null
+      phone ? null : jsx("div", { className: "av" }, "a"),
+      ACCESS.developer && !phone ? jsx("div", { className: "btn more" }, "m") : null
     ] }),
     more ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "lbd-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
   ] });
@@ -9369,7 +9454,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
 // # LITTLE BLACK DRESS MENU BAR                                                                      #
 // # The one menu bar every Little Black Dress dashboard drops in, written once. A dashboard asks for #
 // # it by its own menu name and holds no menu code. Its look is the one LITTLE BLACK DRESS MENU BAR  #
-// # section of little-black-dress.css; the icon each menu item shows is the "menu icon" line in that #
+// # section of lbd-desktop.css; the icon each menu item shows is the "menu icon" line in that #
 // # component's own section of the same file (the four menu items with no component of their own    #
 // # are in the menu bar section). Nothing is copied from the old per dashboard menus.                       #
 // ##################################################################################################
@@ -9481,7 +9566,7 @@ export function lbdDashVersion(key) {
 // The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
 export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
 // CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. Only Workplace Culture passes canAdd, so the Add button for calendar entries sits there and nowhere else. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
-export function LbdCalendar({ leave: leaveIn, canAdd }) {
+export function LbdCalendar({ leave: leaveIn, canAdd, noHead, readOnly }) {
   // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
   const [ownLeave, setOwnLeave] = useState([]);
   useEffect(() => {
@@ -9632,7 +9717,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd }) {
     jsx("span", { className: "xcal-dot event", "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL.event }) }),
     jsx("span", { className: "lbd-row-note", children: x.name }),
-    ACCESS.senior ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
+    ACCESS.senior && !readOnly ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
   ] }, "event" + x.id)) : [jsxs("div", { className: "lbd-row", children: [
     jsx("span", { className: "xcal-dot " + k, "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL[k] }) }),
@@ -9680,7 +9765,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd }) {
     ] })
   ] }) : null;
   return jsxs(Fragment, { children: [
-    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsxs("div", { className: "card-heading", children: [
+    noHead ? null : jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsxs("div", { className: "card-heading", children: [
       jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "DFP Calendar" })] }),
       jsxs("div", { className: "xcal-hact", children: [
         jsx("button", { type: "button", className: "xcal-toggle", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!keys); }, children: keys ? "Show Calendar" : "Show Key Dates" })
@@ -9697,7 +9782,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd }) {
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear()) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior && !readOnly ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
     ] })
   ] });
@@ -11097,7 +11182,8 @@ function ReservoirTeam({ auth }) {
   }, []);
   const [secret, setSecret] = useState(null);
   RXD_SECRET.open = !desktop && ACCESS.developer ? (rect) => setSecret({ rect }) : null;
-  const showFooter = !appRoot && screen !== "signin" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+  const phoneHome = !desktop && screen === "menu";
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
   const navRef = useRef({ key: screenKey, outgoing: null });
   const screenRef = useRef(null);
@@ -11157,6 +11243,11 @@ function ReservoirTeam({ auth }) {
   let view = null;
   if (screen === "signin") {
     view = jsx(SignIn, { onSignIn: startSignIn });
+  } else if (screen === "menu" && phoneHome) {
+    view = jsx(PhoneHome, { onPick: (id) => {
+      setHomeScreen("menu");
+      onMenuTile(id);
+    }, onFooter: (id) => onFooter(CID.tasks), unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable });
   } else if (screen === "menu") {
     view = jsx(Menu, { onPick: (id) => {
       setHomeScreen("menu");
@@ -11820,8 +11911,8 @@ function ReservoirTeam({ auth }) {
                               WebkitOverflowScrolling: "touch",
                               display: "flex",
                               flexDirection: "column",
-                              backgroundColor: DARK_SCREENS.includes(screenKey) ? DARK_GROUND : C.bg,
-                              ...(DARK_SCREENS.includes(screenKey) ? {} : ICON_BG_STYLE),
+                              backgroundColor: DARK_SCREENS.includes(screenKey) || phoneHome ? DARK_GROUND : C.bg,
+                              ...(DARK_SCREENS.includes(screenKey) || phoneHome ? {} : ICON_BG_STYLE),
                               animation: outgoingView ? `dfp-slide-in ${SCREEN_FADE_MS}ms ease ${SCREEN_OUT_MS}ms both` : "none"
                             },
                             ref: screenRef,
@@ -11829,7 +11920,7 @@ function ReservoirTeam({ auth }) {
                           },
                           screenKey
                         ),
-                        CHROME.owner && !CHROME.hide && !(landscapeNow && !desktop) && (CHROME.kind === "signout" ? !desktop || !!appRoot : CHROME.onBack) && jsx("button", {
+                        CHROME.owner && !CHROME.hide && !phoneHome && !(landscapeNow && !desktop) && (CHROME.kind === "signout" ? !desktop || !!appRoot : CHROME.onBack) && jsx("button", {
                           type: "button",
                           onClick: () => CHROME.kind === "signout" ? desktop && !appRoot ? void 0 : setConfirmOut(true) : CHROME.onBack && CHROME.onBack(),
                           "aria-label": CHROME.kind === "signout" ? desktop && !appRoot ? "Home" : "Sign out" : appRoot && (CHROME.onBack === appRootBack || (CHROME.onBack && CHROME.onBack.root)) ? "Sign out" : "Back",
