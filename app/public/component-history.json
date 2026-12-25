@@ -483,6 +483,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.25 v1",
+   "at": "2026-12-25T21:02",
+   "line": "Holidays: additional days show only what the day is for in the brackets, for example Additional day (Boxing Day)"
+  },
+  {
    "v": "2026.12.24 v4",
    "at": "2026-12-24T21:34",
    "line": "Task Duration: tasks have a duration in business days, stay in Due Today and show days left before going overdue; Leave colours: personal and carer's leave, paid or unpaid, shows in Bluebird and the Upcoming Leave icon follows the component accent; Operations icon: the old double cog is the Operations menu icon; Test and Tag: new icon in the library and third quick link on Support and Workplace Culture"

@@ -487,6 +487,8 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
 
 
 // Public Holidays. One list kept in the database: the dates are confirmed or still waiting to be confirmed, and only confirmed dates count in leave, timesheets and pay.
+// An additional day is stored with the reason spelled out ("Additional day (Boxing Day falls on a Saturday)"). On screen only what the day is for stays in the brackets.
+const holidayShort = (name) => String(name || "").replace(/^(Additional day) \((.+?) falls on a (?:Saturday|Sunday)\)$/i, "$1 ($2)");
 function SxHolidays({ onChanged }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState("");
@@ -520,9 +522,9 @@ function SxHolidays({ onChanged }) {
     const waiting = h.status !== "confirmed";
     return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
       jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
-      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: h.name }), jsx("small", { children: h.replaces ? `${DAY[d.getDay()]}, replaces ${fmtDMY(parseISO(h.replaces))}` : DAY[d.getDay()] })] }),
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: holidayShort(h.name) }), jsx("small", { children: h.replaces ? `${DAY[d.getDay()]}, replaces ${fmtDMY(parseISO(h.replaces))}` : DAY[d.getDay()] })] }),
       jsx("span", { className: "lbd-row-note" + (waiting ? " late" : ""), children: waiting ? "Unconfirmed" : "Confirmed" }),
-      waiting ? jsx("button", { type: "button", className: "abtn tick", "aria-label": `Confirm ${h.name}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_CircleCheck, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
+      waiting ? jsx("button", { type: "button", className: "abtn tick", "aria-label": `Confirm ${holidayShort(h.name)}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_CircleCheck, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
     ] }) }, h.date);
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Public Holidays", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Public Holidays" }) })] }) }) });
@@ -536,7 +538,7 @@ function SxHolidays({ onChanged }) {
   ] });
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Confirm Holiday", children: [
     jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Confirm Holiday" })] }),
-    jsx("p", { children: `${ask.h.name}, ${fmtDMY(parseISO(ask.h.date))}. Once confirmed it counts in leave, timesheets and pay.` }),
+    jsx("p", { children: `${holidayShort(ask.h.name)}, ${fmtDMY(parseISO(ask.h.date))}. Once confirmed it counts in leave, timesheets and pay.` }),
     jsxs("div", { className: "xtiles", children: [
       jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAsk(null), children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const h = ask.h; setAsk(null); confirmDate(h); }, children: "Confirm" })

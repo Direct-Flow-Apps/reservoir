@@ -43,6 +43,7 @@
   --lbdp-head-icon: 22px;
   --lbdp-head-icon-shift: 2px;            /* the icon sits centred on the full height of the letters (capitals to descenders), which is lower than the middle of the line */
   --lbdp-cal-top: 12px;                   /* the month and year row of the calendar */
+  --lbdp-area-h: 134px;                   /* the Details box on the task form */
   /* Tiles */
   --lbdp-tile-gap: 8px;
   --lbdp-tile-radius: 12px;
@@ -245,10 +246,11 @@
 .lbdp .lbdp-focus-ring > div { display: grid; align-content: center; justify-items: center; width: var(--lbd-tf-ring-hole-size); height: var(--lbd-tf-ring-hole-size); border-radius: 50%; background: var(--lbd-tf-ring-hole); }
 .lbdp .lbdp-focus-ring strong { font-size: var(--lbdp-focus-number); font-weight: inherit; }
 .lbdp .lbdp-focus-list { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
-.lbdp .lbdp-focus-item { display: flex; align-items: center; gap: var(--lbd-tf-row-gap); width: 100%; min-width: 0; padding: var(--lbd-tf-row-padding); padding-right: 5px; font-size: var(--lbdp-text-large); color: var(--ink); text-align: left; }
+.lbdp .lbdp-focus-item { display: flex; align-items: center; gap: var(--lbd-tf-row-gap); width: 100%; min-width: 0; padding: var(--lbd-tf-row-padding); padding-right: calc(var(--lbd-icon-btn) / 2 - var(--lbd-tf-chevron) / 2); font-size: var(--lbdp-text-large); color: var(--ink); text-align: left; }
 .lbdp .lbdp-focus-item + .lbdp-focus-item { border-top: var(--lbd-tf-row-line); }
 .lbdp .lbdp-focus-num { flex: none; min-width: var(--lbd-tf-number-width); text-align: center; color: var(--muted); }
 .lbdp .lbdp-focus-item:nth-child(2) .lbdp-focus-num { color: var(--accent); }
+/* the chevron sits centred under the middle of the 34px add button above it */
 .lbdp .lbdp-focus-item .sx-icon { flex: none; width: var(--lbd-tf-chevron); height: var(--lbd-tf-chevron); margin-left: auto; transform: rotate(90deg); }
 .lbdp .lbdp-tasklist { flex: 1 1 0; min-height: 0; overflow-y: auto; }
 .lbdp .lbdp-tasklist .lbd-row, .lbdp .lbdp-tasklist .lbd-row-text > :first-child, .lbdp .lbdp-tasklist .lbd-row-note { font-size: var(--lbdp-text-large); }   /* everything on the Tasks screen is 15 */
@@ -262,11 +264,10 @@
 .lbdp .lbdp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .lbdp .lbdp-label { display: grid; gap: 4px; min-width: 0; font-size: var(--lbdp-text-large); color: var(--muted); text-indent: 12px; }
 .lbdp .lbdp-label > * { text-indent: 0; }
-.lbdp .lbdp-label:has(> textarea) { flex: 1 1 auto; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
 .lbdp .lbdp-field { display: block; width: 100%; min-width: 0; box-sizing: border-box; height: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--lbd-grey-d12); border-radius: 10px; background: var(--lbd-grey-d5); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
 .lbdp select.lbdp-field { padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) 19px, calc(100% - 12px) 19px; background-size: 5px 5px; background-repeat: no-repeat; }
 .lbdp .lbdp-field:focus { border-color: var(--accent); }
-.lbdp textarea.lbdp-area { height: 100%; min-height: 96px; padding: 10px 12px; resize: none; line-height: 1.35; }
+.lbdp textarea.lbdp-area { height: var(--lbdp-area-h); min-height: 0; padding: 10px 12px; resize: none; line-height: 1.35; }   /* the Details box is half the height it had when it filled the screen */
 .lbdp .lbdp-date { position: relative; display: block; min-width: 0; }
 .lbdp .lbdp-date .lbdp-field { color: transparent; }
 .lbdp .lbdp-date .lbdp-field::-webkit-datetime-edit { opacity: 0; }
@@ -275,9 +276,9 @@
 .lbdp .lbdp-date-text { position: absolute; left: 12px; top: 0; bottom: 0; display: flex; align-items: center; font-size: var(--lbdp-text-large); color: var(--ink); pointer-events: none; }
 .lbdp .lbdp-date-text.ph { color: var(--muted); }
 .lbdp .lbdp-date-icon { position: absolute; right: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--muted); pointer-events: none; }
-.lbdp .lbdp-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 3px; }   /* the 12px form gap counts toward the 15px above the buttons */
-.lbdp .lbdp-btn { display: grid; place-items: center; height: 44px; padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-eggshell); font: inherit; font-size: var(--lbdp-text-large); white-space: nowrap; }
-.lbdp .lbdp-btn.main { background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
+.lbdp .lbdp-btns { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 3px 8px 0; }   /* the global action buttons, right aligned, straight under the last field; the 12px form gap and 3px make the 15px above them */
+.lbdp .lbdp-btn { display: grid; place-items: center; flex: none; width: calc(var(--lbd-icon-btn) * 2); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-eggshell); font: inherit; font-size: var(--lbdp-text-large); white-space: nowrap; }
+.lbdp .lbdp-btn.main { width: calc(var(--lbd-icon-btn) * 4); background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
 .lbdp .lbdp-btn:disabled { opacity: .5; }
 .lbdp .lbdp-chk { display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border: 1px solid var(--lbd-grey-d14); border-radius: 5px; background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
 .lbdp .lbdp-chk.on { background: var(--accent); border-color: var(--accent); }
