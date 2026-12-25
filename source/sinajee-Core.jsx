@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.25-v10
+// sinajee-Core-2026.12.25-v11
+// log sinajee-Core-2026.12.25-v11: Profile: the phone footer Personal icon, its screen and its card are now named Profile; Profile tile: the Dashboard Profile tile opens the same Profile screen as the footer icon; Profile header: the header reads Profile instead of Dashboard on that screen; Task List: the Tasks screen header reads Task List and the footer Tasks icon always returns to Due Today; Add and edit task: team members add and edit their own tasks on a full screen form; Headers: every phone card heading is a main header with the icon centred to the letters; Key Dates: date tiles take the colour of their day type
 // log sinajee-Core-2026.12.25-v10: Phone Tasks: team members add and edit their own tasks, never anyone else's; Phone Tasks: Today's Focus ring centred between the card edge and the row numbers; Phone headers: every card heading is a main header again (font 20, icon 22); Worker: My Tasks open to every team member for their own tasks only
 // log sinajee-Core-2026.12.25-v9: My Tasks screen: the Tasks icon in the footer and the Tasks card on the phone Dashboard open Today's Focus and the list of tasks assigned to the person signed in, ticked off in place; Calendar screen: the calendar is taller with the events card squeezed, the month always shows six rows, Show Key Dates sits above it and Key Dates takes over the whole screen; Calendar hint: Hit the calendar button to return to today sits under the events card; Old Task List: the empty DFP Team workspace is removed once by the Worker
 // log sinajee-Core-2026.12.25-v8: Dashboard tiles: Profile and Leave sit above the Vehicles, Requests, Receipts and Timesheets tiles, six function tiles in three rows; Tile colours: Profile and Leave icons are Bumblebee, Timesheets icon and badge are Chartreuse; Screen accents: Personal is Bumblebee, Calendar is Driftwood and Tasks is Bluebird, and the square round the footer icon follows the screen accent; Today card: The date sits straight under the Today subheader in the header font with Public holiday and unavailable underneath; Weather card: Temperature and the UV gauge sit in the Weather card above Safety
@@ -8431,7 +8432,7 @@ export function PhoneTemplate({ title, bell, hub, footer, accent, children }) {
 // The phone footer: Dashboard, Personal, Calendar, Tasks, Email and the Reservoir icon (on its own, no button yet; it will open Reservoir on site, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has a square round it in the screen's accent colour (orange on the Dashboard). The Hub button sits in the top bar.
 export function PhoneFooter({ active, accent, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { size: 24, strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("personal", "Personal", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
+  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("span", { className: "lbdp-footer-mark", "aria-label": "Reservoir", children: jsx(iconLibrary("Reservoir"), { className: "sx-icon" }) })] }) });
 }
 
 // PHONE TASKS. The Tasks screen on the phone, its own copy of the two Little Black Dress task cards (Today's Focus and the task list) in the LBD Phone style. It reads the My Tasks workspace through the one shared task function (useLbdTaskLists) and shows only the tasks assigned to the person signed in. Ticking and unticking use the shared function too.
@@ -8460,11 +8461,10 @@ function PhoneTasks({ tl }) {
         jsx("span", { className: "lbdp-date-text" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
         jsx(I_Calendar, { className: "lbdp-date-icon", strokeWidth: 1.4 })
       ] })] }),
-      jsxs("label", { className: "lbdp-label", children: ["Task Duration", jsx("input", { className: "lbdp-field", "aria-label": "Task duration in business days", type: "number", inputMode: "numeric", min: 0, max: 400, step: 1, value: nt.dur, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, dur: e.target.value }) })] })
+      jsxs("label", { className: "lbdp-label", children: ["Frequency", jsxs("select", { className: "lbdp-field", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
+        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" }), jsx("option", { value: "quarterly", children: "Quarterly" }), jsx("option", { value: "yearly", children: "Yearly" })
+      ] })] })
     ] }),
-    jsxs("label", { className: "lbdp-label", children: ["Frequency", jsxs("select", { className: "lbdp-field", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
-      jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" }), jsx("option", { value: "quarterly", children: "Quarterly" }), jsx("option", { value: "yearly", children: "Yearly" })
-    ] })] }),
     jsxs("div", { className: "lbdp-btns", children: [
       jsx("button", { type: "button", className: "lbdp-btn", onClick: closeForm, children: "Cancel" }),
       jsx("button", { type: "button", className: "lbdp-btn main", disabled: !nt.title.trim(), onClick: addTask, children: isNew ? "Confirm Add" : "Confirm Edit" })
@@ -8473,17 +8473,21 @@ function PhoneTasks({ tl }) {
   const check = (t) => focus === "done" || tickHold.includes(t.id)
     ? jsx("button", { type: "button", className: "lbdp-chk on", role: "checkbox", "aria-checked": true, "aria-label": focus === "done" ? `Mark ${t.title} not done` : `${t.title} done`, onClick: focus === "done" ? () => untickTask(t) : void 0, children: jsx(I_Check, {}) })
     : jsx("button", { type: "button", className: "lbdp-chk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.title} done`, onClick: () => tickTask(t) });
+  if (formOpen) return [jsxs("section", { className: "surface lbd-blank-card lbdp-tasklist lbdp-formcard", "aria-label": isNew ? "Add Task" : "Edit Task", children: [
+    jsxs("div", { className: "xh3", children: [jsx(isNew ? I_Plus : I_Pencil, { className: "xhi" }), isNew ? "Add Task" : "Edit Task"] }),
+    form
+  ] }, "form")];
   return [
     jsxs("section", { className: "surface lbd-blank-card lbdp-focus", "aria-label": "Today's Focus", children: [
-      jsxs("div", { className: "xh3", children: [jsx(tlIcon("target"), { className: "xhi" }), "Today\u2019s Focus"] }),
+      jsxs("div", { className: "xh3", children: [jsx(tlIcon("target"), { className: "xhi" }), "Today\u2019s Focus", jsx("button", { type: "button", className: "lbdp-add", "aria-label": "Add task", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) })] }),
       jsxs("div", { className: "lbdp-focus-body", children: [
         jsx("div", { className: "lbdp-focus-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%, var(--lbd-tf-ring-track) 0)` }, "aria-label": `${fOpenToday.length} due today still to do`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
         jsx("div", { className: "lbdp-focus-list", children: [["all", fOpen.length + fDoneToday.length, "My Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "lbdp-focus-item", "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "lbdp-focus-num", children: n }), jsx("span", { children: l }), jsx(tlIcon("arrow"), { className: "sx-icon" })] })) })
       ] })
     ] }, "focus"),
     jsxs("section", { className: "surface lbd-blank-card lbdp-tasklist", "aria-label": title, children: [
-      jsxs("div", { className: "xh3", children: [jsx(formOpen ? (isNew ? I_Plus : I_Pencil) : tlIcon("Tasks"), { className: "xhi" }), formOpen ? (isNew ? "Add Task" : "Edit Task") : title, !formOpen && focus === "all" ? jsx("button", { type: "button", className: "lbdp-add", "aria-label": "Add task", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }),
-      formOpen ? form : focusList.length ? jsx("div", { className: "lbd-rows", children: focusList.map((t) => jsxs("div", { className: "lbd-row", children: [
+      jsxs("div", { className: "xh3", children: [jsx(tlIcon("Tasks"), { className: "xhi" }), title] }),
+      focusList.length ? jsx("div", { className: "lbd-rows", children: focusList.map((t) => jsxs("div", { className: "lbd-row", children: [
         check(t),
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t.label || t.title }) }),
         focus === "done" ? null : jsx("small", { className: "lbd-row-note" + (t.due && taskDeadline(t.due, t.duration) < tdy ? " over" : ""), children: dueText(t) }),
@@ -8494,9 +8498,9 @@ function PhoneTasks({ tl }) {
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Personal, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
-// The tiles Personal opens. A tile whose id is another card (records) opens that card instead of a screen.
+// The tiles Profile opens. A tile whose id is another card (records) opens that card instead of a screen.
 const PHONE_TILES = {
-  personal: [
+  profile: [
     ["myfile", "Profile", "PersonBoundingBox"],
     ["paydetails", "Contract", "FileSignature"],
     ["payslips", "Payslips", "FileText"],
@@ -8511,7 +8515,7 @@ const PHONE_TILES = {
     ["mytraining", "Training", "BookOpen"]
   ]
 };
-const PHONE_CARD_TITLES = { personal: ["Personal", "UserRound"], records: ["Records", "Archive"] };
+const PHONE_CARD_TITLES = { profile: ["Profile", "UserRound"], records: ["Records", "Archive"] };
 
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
@@ -8540,7 +8544,7 @@ export function PhoneHome({ onPick, counts, unread, onBell, hasLeave }) {
   const safety = card("Safety", "ShieldTick", [tile(["injuryreport", "First Aid", "FirstAid"]), tile(["ppe", "PPE Bag", "PPEBag1"])]);
   const weather = card("Weather", "CloudSun", [temp, uv]);
   // The six shortcuts are loose tiles, three rows of two, beside the Tasks card. They share the width of that column, and the tile ratio gives their height. Leave only shows for someone who has leave. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
-  const shortcuts = jsx("div", { className: "lbdp-shortcuts", children: [tile(["myfile", "Profile", "UserRound"], "bumblebee"), tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : null, tile(["timesheets", "Timesheets", "Clock"], "chartreuse")] });
+  const shortcuts = jsx("div", { className: "lbdp-shortcuts", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : null, tile(["timesheets", "Timesheets", "Clock"], "chartreuse")] });
   // Tasks: only whether there are any. Today's Focus ring with what is still to do in the middle (the ring fills with what was ticked off today), and a tap opens the Tasks screen. The tasks are the My Tasks assigned to the person signed in.
   const dueOpen = tl.fOpenToday.length;
   const dueDone = tl.fDoneToday.length;
@@ -8557,10 +8561,10 @@ export function PhoneHome({ onPick, counts, unread, onBell, hasLeave }) {
   } else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: PhoneTasks({ tl }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
   else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair", children: [shortcuts, taskCard] }) });
-  const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "personal" || id === "hub" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
+  const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "tasks") { tl.closeForm(); tl.setFocus("today"); setView(id); } else if (id === "profile" || id === "hub") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Personal (and Records) is Bumblebee like Team Profiles, Calendar is Driftwood, Tasks is Bluebird, the rest keep DFP Orange.
-  const accent = view === "personal" || view === "records" ? "bumblebee" : view === "calendar" ? "driftwood" : view === "tasks" ? "bluebird" : "";
-  return jsx(PhoneTemplate, { title: view === "calendar" ? "Calendar" : view === "tasks" ? "Tasks" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "personal" || view === "records" ? "personal" : view === "calendar" ? "calendar" : view === "tasks" ? "tasks" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsxs("div", { className: "lbdp-pair", children: [jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey), jsxs("div", { className: "lbdp-stack", children: [weather, safety] })] }, "today")] : [jsx(Fragment, { children: upper }, "upper")] });
+  const accent = view === "profile" || view === "records" ? "bumblebee" : view === "calendar" ? "driftwood" : view === "tasks" ? "bluebird" : "";
+  return jsx(PhoneTemplate, { title: view === "calendar" ? "Calendar" : view === "tasks" ? "Task List" : view === "profile" || view === "records" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" || view === "records" ? "profile" : view === "calendar" ? "calendar" : view === "tasks" ? "tasks" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsxs("div", { className: "lbdp-pair", children: [jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey), jsxs("div", { className: "lbdp-stack", children: [weather, safety] })] }, "today")] : [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 // =====================================================================================================
