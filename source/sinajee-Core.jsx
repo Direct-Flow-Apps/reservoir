@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v2
+// sinajee-Core-2026.12.27-v3
+// log sinajee-Core-2026.12.27-v3: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
 // log sinajee-Core-2026.12.27-v2: Icon Only Tile: a tile with no label, such as First Aid, PPE Bag, Test and Tag or a supplier logo, now sizes its icon automatically to the height of an icon and label together, on the phone and on a computer
 // log sinajee-Core-2026.12.27-v1: Business Phone: the phone is its own file; The phone screens, top bar and footer moved out of the core into their own file, loaded when Reservoir opens on a phone and from More on a computer; Phone Tasks removed: The Tasks icon is gone from the phone footer and the phone task list and Today's Focus are deleted; Phone Dashboard: the Tasks card is an empty card; The card keeps its size and position with nothing in it
 // log sinajee-Core-2026.12.26-v7: Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support
@@ -1595,13 +1596,13 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   if (todayCard) {
     const away = sit.annual.length + sit.personal.length + sit.trade.length;
     const dots = SLOTS.filter((k) => k !== "holiday" && sit[k].length);
-    return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-square-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
+    return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-today-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
       jsxs("div", { className: "xh3", children: [sxIcon("calendar", "xhi"), "Today"] }),
       jsxs("div", { className: "lbdp-today", children: [
         jsx("span", { className: "lbdp-today-date", children: todayISO().split("-").reverse().join(".") }),
         sit.holiday.length ? jsx("span", { className: "lbdp-today-note holiday", children: "Public holiday" }) : null,
         away ? jsx("span", { className: "lbdp-today-note", children: `${away} unavailable` }) : null,
-        dots.length ? jsx("div", { className: "lbdp-dots", children: dots.map((k) => jsx("i", { className: "xcal-dot " + k }, k)) }) : null,
+        dots.length ? jsx("div", { className: "lbdp-dots", children: dots.map((k) => jsx("i", { className: "lbdp-dot " + k }, k)) }) : null,
         rows.length ? null : jsx("span", { className: "lbdp-today-note", children: "No events today" })
       ] })
     ] });
@@ -1853,15 +1854,15 @@ export function LbdHub() {
   const q = query.trim().toLowerCase();
   const rows = (docs || []).filter((d) => !q || d.title.toLowerCase().includes(q) || hits[d.id] !== void 0).sort((a, b) => a.title.localeCompare(b.title));
   const sxi = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
-  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
+  return jsxs("div", { className: "vh-col", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "The Hub" })] })] }) }, "hh"),
-    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Documents", children: jsxs("div", { className: "vh-scroll", children: [
-      jsxs("div", { className: "vh-sec", children: [
+    jsx("section", { className: "surface lbd-blank-card vh-body", "aria-label": "Documents", children: jsxs("div", { className: "vh-scroll", children: [
+      jsxs("div", { children: [
         jsx("input", { className: "lbdp-field lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
         err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
-        ...(docs === null ? [jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
+        ...(docs === null ? [jsx("div", { className: "lbd-row-text", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
           const list = rows.filter((d) => d.kind === k);
-          return [jsx(Fragment, { children: lbdSubhead(iconLibrary("checklist"), label, null, `hubk-${k}`) }, `${k}-head`), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
+          return [jsx(Fragment, { children: lbdSubhead(iconLibrary("checklist"), label, null, `hubk-${k}`) }, `${k}-head`), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
             jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
             jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
           ] }, d.id)) }, `${k}-rows`)];
@@ -1869,6 +1870,34 @@ export function LbdHub() {
       ] })
     ] }) }, "hb")
   ] });
+}
+// COMPANY DETAILS, the phone screen behind the DFP tile on the Dashboard. One card of global subheaders and rows (the header bar above it reads Company Details). It is handed its sections as data: each row has a label and a value, and may carry a link (call or map) and a secret flag (the value stays dots until the eye is tapped). Every row can be copied.
+export function LbdCompany({ sections }) {
+  const [shown, setShown] = useState({});
+  const [copied, setCopied] = useState("");
+  const copy = (key, value) => {
+    try { navigator.clipboard && navigator.clipboard.writeText(value); } catch (e) {}
+    setCopied(key);
+    setTimeout(() => setCopied((c) => c === key ? "" : c), 1500);
+  };
+  const row = (s, r) => {
+    const key = s.title + r.label, hidden = r.secret && !shown[key];
+    return jsxs("div", { className: "lbd-row", children: [
+      jsxs("span", { className: "lbd-row-text", children: [
+        jsx("span", { children: copied === key ? "Copied" : hidden ? "\u2022".repeat(10) : r.value || NOT_RECORDED }),
+        jsx("span", { children: r.label })
+      ] }),
+      jsxs("span", { className: "lbd-row-tools", children: [
+        r.secret ? lbdIconBtn(shown[key] ? "EyeOff" : "Eye", `${shown[key] ? "Hide" : "Show"} ${r.label}`, () => setShown({ ...shown, [key]: !shown[key] })) : null,
+        r.href ? lbdIconBtn(r.kind === "call" ? "Phone" : "MapPin", r.kind === "call" ? `Call ${r.label}` : `Open ${r.label} in maps`, () => { if (/^https?:/.test(r.href)) window.open(r.href, "_blank", "noreferrer"); else window.location.href = r.href; }) : null,
+        r.value ? lbdIconBtn("Copy", `Copy ${r.label}`, () => copy(key, r.value)) : null
+      ] })
+    ] }, r.label);
+  };
+  return jsx("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": "Company Details", children: sections.map((s) => jsxs(Fragment, { children: [
+    lbdSubhead(iconLibrary(s.icon), s.title),
+    jsx("div", { className: "lbd-rows", children: s.rows.map((r) => row(s, r)) })
+  ] }, s.key)) });
 }
 export function LbdUpdatesSlot({ children }) {
   const key = useContext(LbdDashCtx);
@@ -2352,7 +2381,6 @@ export function useDesktop() {
 }
 
 export var MENU_TILES = [
-  { id: "company", label: "Company Details" },
   { id: "staff", label: "Team Members" },
   { id: "fleet", label: "Fleet" },
   { id: "ohs", label: "OH&S" },
@@ -2431,7 +2459,6 @@ export var LICENCE_ROW_TILES = [
 ];
 
 export var CULTURE_ROW_TILES = [
-  { id: "company", label: "DFP", Icon: BsBuildings },
   { id: "policies", label: "Policies", Icon: BsFileText },
   { id: "paydetails", label: "Contract", Icon: BsFilePersonOutline }
 ];
@@ -5844,7 +5871,7 @@ export function useLiveTick() {
   return n;
 }
 
-var secretsLoad = () => workerApi("/api/secrets");
+export var secretsLoad = () => workerApi("/api/secrets");
 
 var partnersLoad = () => workerApi("/api/partners");
 
@@ -5999,7 +6026,6 @@ export var COMPANY = {
   licence: "108068",
   emails: [
     { label: "New Builds", value: "dfpjobs@directflow.com.au" },
-    { label: "Maintenance", value: "maintenance@directflow.com.au" },
     { label: "Accounts", value: "accounts@directflow.com.au" }
   ],
   workcover: {
@@ -9837,7 +9863,7 @@ function accessTileGroups() {
   const take = (list) => list.filter((t) => t && t.id && t.label !== "" && !t.blank && !seen[t.id] && (seen[t.id] = 1)).map((t) => [t.id, String(t.label).replace(/\n/g, " ")]);
   const groups = [
     ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
-    ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "company", label: "Company Details" }, { id: "incentives", label: "Incentives" }])],
+    ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "incentives", label: "Incentives" }])],
     ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
     ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "sendnotice"), ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
     ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
@@ -10196,7 +10222,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = hasAccess("Access1") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -11202,7 +11228,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && hasAccess("Access1") || id === "toolsedit" && hasAccess("Access2") || id === "teamtoolsedit" && hasAccess("Access2") || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && hasAccess("Access1") || id === "toolsedit" && hasAccess("Access2") || id === "teamtoolsedit" && hasAccess("Access2") || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -11251,7 +11277,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "teamsuper" && hasAccess("Access1")) setScreen("teamsuper");
     else if (id === "teamprofile" && hasAccess("Access1")) setScreen("teamprofile");
     else if (id === "policies") setScreen("all");
-    else if (id === "company") setScreen("company");
     else if (id === "number1300") setScreen("number1300");
     else if (id === "ohs") setScreen("ohs");
     else if (id === "vba") setScreen("vba");
@@ -11644,14 +11669,6 @@ function ReservoirTeam({ auth }) {
           setScreen("vehiclehistory");
         },
         onBack: () => setScreen("vehiclehistory")
-      }
-    );
-  } else if (screen === "company") {
-    view = jsx(
-      CompanyDetails,
-      {
-        company,
-        onBack: goHome
       }
     );
   } else if (screen === "all") {

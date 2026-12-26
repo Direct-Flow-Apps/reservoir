@@ -1423,9 +1423,14 @@
   ]
  },
  "phone": {
-  "hash": "b64f2d1f892cba2f7f372c5d7398df62e51c20aa6c2112fc608462bbf000d4f7",
-  "file": "BusinessPhone-2026.12.27-v1.js",
+  "hash": "88b9a1f88a08e79a857152767a307477fe52cd6fa150917a53813546439ffb19",
+  "file": "BusinessPhone-2026.12.27-v2.js",
   "history": [
+   {
+    "v": "2026.12.27 v2",
+    "at": "2026-12-27T10:54",
+    "line": "Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style"
+   },
    {
     "v": "2026.12.27 v1",
     "at": "2026-12-27T10:16",

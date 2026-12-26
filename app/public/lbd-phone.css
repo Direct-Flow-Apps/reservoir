@@ -150,6 +150,8 @@
   --lbdp-row-text-font: var(--lbdp-text-small);
   --lbdp-row-text-flex: 1 1 0;
   --lbdp-row-line: 1px solid var(--lbd-row-divider);
+  --lbdp-row-tools-gap: 8px;
+  --lbdp-scroll-card-min: 200px;
 
   /* The Hub */
   --lbdp-hub-min-height: 200px;
@@ -299,8 +301,8 @@
 .lbdp .tile svg { color: var(--accent); }
 /* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
 .lbdp .tile:not(.tile-readout) > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
-.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(.count))) { padding-block: 0; }
-.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(.count))) svg { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
+.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(img):not(.count))) { padding-block: 0; }
+.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
 .lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile.tile-chartreuse svg { color: var(--lbd-chartreuse); }
@@ -313,17 +315,26 @@
 .lbdp .lbdp-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); align-self: end; }
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
-.lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }   /* cards one above the other in half the width */
+.lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-tile-gap); }   /* cards one above the other in half the width */
+.lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
+.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one shortcut tile */
+.lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the empty card keeps its place and the Today card takes all the room above it */
+.lbdp .tile-logo { grid-column: 1; }
+.lbdp .tile-logo + .tile { grid-column: 1; }
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
-.lbdp .lbdp-square-card { aspect-ratio: 1; }   /* the Today card */
-.lbdp .lbdp-blank-card { height: calc((200% - var(--lbdp-tile-gap)) / 3); }   /* The empty card beside the shortcut tiles. It is as tall as the bottom two rows of function tiles (the original four slots), not the new top row */
+.lbdp .lbdp-today-card { flex: 1 1 0; min-height: 0; }   /* the Today card fills the gap between the header bar and the empty card */
+.lbdp .lbdp-blank-card { height: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* The empty card beside the shortcut tiles: as tall as the bottom two rows of function tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
 .lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
 .lbdp .lbdp-today-note.holiday { color: var(--lbd-ev-holiday); }
 .lbdp .lbdp-dots { display: flex; align-items: center; gap: var(--lbdp-dot-key-gap); }
-.lbdp .lbdp-dots .xcal-dot { width: var(--lbdp-dot-key); height: var(--lbdp-dot-key); }
+.lbdp .lbdp-dot { display: block; flex: none; width: var(--lbdp-dot-key); height: var(--lbdp-dot-key); border-radius: 50%; }
+.lbdp .lbdp-dot.annual { background: var(--lbd-ev-annual); }
+.lbdp .lbdp-dot.personal { background: var(--lbd-ev-personal); }
+.lbdp .lbdp-dot.event { background: var(--lbd-ev-event); }
+.lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
 
 /* CALENDAR. The month, with the dots for who is away, and the day card under it. */
 .lbdp .xcal { display: flex; flex-direction: column; flex: none; gap: var(--lbdp-cal-gap); height: var(--lbdp-calendar-height); }   /* the calendar card is a fixed height, the day card takes the rest */
@@ -373,6 +384,11 @@
 .lbdp .lbd-row-text > :first-child { font-size: var(--lbdp-row-font); color: var(--ink); }
 .lbdp .lbd-row-note { flex: none; margin-left: auto; font-size: var(--lbdp-row-note-font); color: var(--lbd-muted-gray); white-space: nowrap; }
 .lbdp .lbd-row > .sx-icon:last-child { margin-left: auto; }
+.lbdp .lbd-row-tools { display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); flex: none; margin-left: auto; }   /* the buttons at the right of a row */
+.lbdp .ibtn { display: inline-grid; place-items: center; width: var(--lbd-icon-btn); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-snowball); flex: none; cursor: pointer; }   /* the global icon button */
+.lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
+.lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
+.lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); overflow-y: auto; }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* THE HUB. The documents card: a search box, then the policies, guides and SOPs, scrolling inside the card. */
 .lbdp .vh-col { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--lbdp-hub-gap); }

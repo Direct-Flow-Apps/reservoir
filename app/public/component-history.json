@@ -1392,6 +1392,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v2",
+   "at": "2026-12-27T10:54",
+   "line": "Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style"
+  },
+  {
    "v": "2026.12.27 v1",
    "at": "2026-12-27T10:16",
    "line": "Business Phone: the phone is its own file; The phone screens, top bar and footer moved out of the core into their own file, loaded when Reservoir opens on a phone and from More on a computer; Phone Tasks removed: The Tasks icon is gone from the phone footer and the phone task list and Today's Focus are deleted; Phone Dashboard: the Tasks card is an empty card; The card keeps its size and position with nothing in it"

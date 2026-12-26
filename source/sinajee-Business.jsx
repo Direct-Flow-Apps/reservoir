@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.26-v2
+// sinajee-Business-2026.12.27-v1
+// log sinajee-Business-2026.12.27-v1: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
 // log sinajee-Business-2026.12.26-v2: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
 // log sinajee-Business-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
 // log sinajee-Business-2026.12.24-v1: The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build
@@ -27,7 +28,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { hasAccess, accessLevelOf, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop, nowStamp, CARD_SPACE, CHROME, DOW, Download, GamesIcon, ICON_BG_STYLE, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PEOPLE_CHANGES_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpNote, RxDTpTile, ServiceConfirm, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, fleetLabel, launchStatus, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
+import { hasAccess, accessLevelOf, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop, nowStamp, CARD_SPACE, CHROME, DOW, Download, GamesIcon, ICON_BG_STYLE, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PEOPLE_CHANGES_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpNote, RxDTpTile, ServiceConfirm, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, fleetLabel, launchStatus, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
 
 
 
@@ -129,41 +130,6 @@ function SectionScreen({ title, company, canEdit, onChange, onBack, render }) {
         children: render(company, common)
       }
     )
-  ] });
-}
-
-function CompanyDetails({ company: c, onBack }) {
-  const col = { display: "flex", flexDirection: "column", gap: RXD_GAP };
-  const words = String(c.tradingName || "").split(" ");
-  const last = words.pop();
-  const head = `${words.join(" ")} *${last}*`.trim();
-  return jsxs(RxDPage, { onBack, headline: "Company\n*Details*", children: [
-    jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-      jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-      jsxs("div", { style: { position: "relative" }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: c.shortName }),
-        jsx(RxDHead, { text: head, accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } }),
-        jsx("div", { style: { fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.04em", wordSpacing: "-0.12em", color: RXD.white, marginTop: 14 }, children: fmtPhone(c.phone) }),
-        jsx("div", { style: { fontSize: 14, color: RXD.pale, marginTop: 8, lineHeight: 1.3 }, children: c.address })
-      ] })
-    ] }, "hero"),
-    jsx(RxDCard, { label: "Company", headline: "Business *Names*", children: jsxs("div", { style: col, children: [
-      jsx(RxDFRow, { first: true, label: "Legal Name", value: c.legalName, kind: "copy" }, "legal"),
-      jsx(RxDFRow, { label: "Trading Name", value: c.tradingName, kind: "copy" }, "trading"),
-      jsx(RxDFRow, { label: "Short Name", value: c.shortName, kind: "copy" }, "short")
-    ] }) }, "names"),
-    jsx(RxDCard, { label: "Company", headline: "Contact *Details*", children: jsxs("div", { style: col, children: [
-      jsx(RxDFRow, { first: true, label: "Address", value: c.address, kind: "map", href: mapsHref(c.address) }, "address"),
-      jsx(RxDFRow, { label: "1300 Number", value: c.phone, kind: "call", href: `tel:${String(c.phone).replace(/\s/g, "")}` }, "phone"),
-      hasAccess("Access2") ? jsx(RxDFRow, { label: "1300 Caller ID", value: c.callerId, kind: "copy", note: c.callerNote }, "caller") : null,
-      ...c.emails.map((e, n) => jsx(RxDFRow, { label: e.label, value: e.value, kind: "copy" }, "email" + n))
-    ].filter(Boolean) }) }, "contact"),
-    jsx(RxDCard, { label: "Company", headline: "Business *Numbers*", children: jsxs("div", { style: col, children: [
-      jsx(RxDFRow, { first: true, label: "ABN", value: c.abn, kind: "copy" }, "abn"),
-      jsx(RxDFRow, { label: "ACN", value: c.acn, kind: "copy" }, "acn"),
-      hasAccess("Access1") ? jsx(RxDSecretRow, { label: "Director ID", value: c.directorId }, "director") : null,
-      hasAccess("Access2") ? jsx(RxDSecretRow, { label: "Plumbing Licence Number", value: c.licence }, "licence") : null
-    ].filter(Boolean) }) }, "business")
   ] });
 }
 
@@ -2410,4 +2376,4 @@ function PayslipScreen({ id, onBack, jobTitle }) {
 }
 
 
-Object.assign(RSV, { PayslipList, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, AssessScreen, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });
+Object.assign(RSV, { PayslipList, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, AssessScreen, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen, GamesScreen, gamesPlayable });

@@ -357,9 +357,9 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-ql-icon-only: calc(var(--lbd-ql-icon-ratio) + var(--lbd-ft-gap) + var(--lbd-ql-font) * var(--lbd-label-line));   /* a link tile */
 }
 .sx .tile > span:not(.count) { line-height: var(--lbd-label-line); }
-.sx .tile:not(:has(> :not(svg):not(.count))) svg { width: var(--lbd-ft-icon-only); height: var(--lbd-ft-icon-only); flex: none; }
-.sx.sx .quick-grid .tile:not(:has(> :not(svg):not(.count))) svg { width: var(--lbd-ql-icon-only); height: var(--lbd-ql-icon-only); }
-.sx .tile:not(:has(> :not(svg):not(.count))) { padding-block: 0; }
+.sx .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbd-ft-icon-only); height: var(--lbd-ft-icon-only); flex: none; }
+.sx.sx .quick-grid .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbd-ql-icon-only); height: var(--lbd-ql-icon-only); }
+.sx .tile:not(:has(> :not(svg):not(img):not(.count))) { padding-block: 0; }
 /* Label: the tile name and the small line under it */
 :root {
   --lbd-ql-font: var(--lbd-text-base);        /* link tile name */
