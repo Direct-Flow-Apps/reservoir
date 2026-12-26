@@ -135,6 +135,15 @@
 @media (prefers-reduced-motion:reduce){:root{--lbd-blink:none}}
 
 /* ##################################################################################################
+   # SECTION: FONT (Aller, the DFP font. The three official font files are in the fonts folder next   #
+   # to this style sheet: Light, Regular and Bold. Aller is the family name every font rule points at.#
+   # Nothing in the code builds or embeds the font.)                                                  #
+   ################################################################################################## */
+@font-face{font-family:Aller;font-weight:300;font-style:normal;font-display:swap;src:url("fonts/Aller_Std_Lt.ttf") format("truetype")}
+@font-face{font-family:Aller;font-weight:400;font-style:normal;font-display:swap;src:url("fonts/Aller_Std_Rg.ttf") format("truetype")}
+@font-face{font-family:Aller;font-weight:700;font-style:normal;font-display:swap;src:url("fonts/Aller_Std_Bd.ttf") format("truetype")}
+
+/* ##################################################################################################
    # SECTION: LITTLE BLACK DRESS CORE (global styles, read by every component)                       #
    ################################################################################################## */
 
