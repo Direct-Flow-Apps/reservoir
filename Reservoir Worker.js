@@ -555,27 +555,11 @@ async function receiptRecordsTable(env) {
   } catch (e) { /* tried again on the next start */ }
   // One time (26.12.2026): Chad's and Tayler's weeks of 21.12.2026 were submitted with the public holiday counted as hours, so each goes back to draft to be submitted again. Only Reservoir's record changes, nothing in Xero is touched. What was removed is kept in the flag.
   try {
-    if (!(await migDone(env, "timesheet_rewind_20261221"))) {
-      await tsTables(env);
-      await timesheetDraftsTable(env);
-      const week = "2026-12-21";
-      const people = ((await env.DB.prepare("SELECT lower(email) AS email FROM xero_payroll WHERE lower(name) LIKE 'chad lyons%' OR lower(name) LIKE 'tayler reid%'").all()).results) || [];
-      const removed = [];
-      for (const who of people) {
-        const subs = ((await env.DB.prepare("SELECT id, status, xero_status, total FROM timesheet_submissions WHERE lower(email) = ? AND week_start = ?").bind(who.email, week).all()).results) || [];
-        removed.push(...subs.map((r) => `${who.email} ${r.id} ${r.status} ${r.xero_status || ""} ${r.total}`));
-        await env.DB.prepare("DELETE FROM timesheet_submissions WHERE lower(email) = ? AND week_start = ?").bind(who.email, week).run();
-        const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(who.email, week).first();
-        if (!row) continue;
-        let period = null;
-        try { period = JSON.parse(row.data); } catch (e) { period = null; }
-        if (!period || typeof period !== "object") continue;
-        period.status = "draft";
-        for (const k of ["submittedAt", "approval", "xeroStatus", "note"]) delete period[k];
-        await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), who.email, week).run();
-      }
-      await migMark(env, "timesheet_rewind_20261221", removed.join("; ") || "nothing was submitted");
-    }
+    if (!(await migDone(env, "timesheet_rewind_20261221"))) await migMark(env, "timesheet_rewind_20261221", await tsRewindWeek(env, "2026-12-21", ["chad lyons%", "tayler reid%"]));
+  } catch (e) { /* tried again on the next start */ }
+  // One time (26.12.2026): the same for Tyler Willey's week of 21.12.2026, who was meant by the request and was left out of the one above.
+  try {
+    if (!(await migDone(env, "timesheet_rewind_tyler_20261221"))) await migMark(env, "timesheet_rewind_tyler_20261221", await tsRewindWeek(env, "2026-12-21", ["tyler willey%"]));
   } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
@@ -961,7 +945,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w70";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w71";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8836,6 +8820,27 @@ function tsAllTradeSchool(dayTypes, days) {
     if (dayTypes[i] !== "trade_school" || d.ord !== 7.6 || d.ot15 !== 0 || d.ot2 !== 0) return false;
   }
   return days[5].ord + days[5].ot15 + days[5].ot2 + days[6].ord + days[6].ot15 + days[6].ot2 === 0;
+}
+// Puts the named people's submitted week back to draft: their submission is removed and their own draft is marked a draft again. Only Reservoir's record changes, nothing in Xero is touched. Returns a line saying what was removed.
+async function tsRewindWeek(env, week, namesLike) {
+  await tsTables(env);
+  await timesheetDraftsTable(env);
+  const people = ((await env.DB.prepare(`SELECT lower(email) AS email FROM xero_payroll WHERE ${namesLike.map(() => "lower(name) LIKE ?").join(" OR ")}`).bind(...namesLike).all()).results) || [];
+  const removed = [];
+  for (const who of people) {
+    const subs = ((await env.DB.prepare("SELECT id, status, xero_status, total FROM timesheet_submissions WHERE lower(email) = ? AND week_start = ?").bind(who.email, week).all()).results) || [];
+    removed.push(...subs.map((r) => `${who.email} ${r.id} ${r.status} ${r.xero_status || ""} ${r.total}`));
+    await env.DB.prepare("DELETE FROM timesheet_submissions WHERE lower(email) = ? AND week_start = ?").bind(who.email, week).run();
+    const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(who.email, week).first();
+    if (!row) continue;
+    let period = null;
+    try { period = JSON.parse(row.data); } catch (e) { period = null; }
+    if (!period || typeof period !== "object") continue;
+    period.status = "draft";
+    for (const k of ["submittedAt", "approval", "xeroStatus", "note"]) delete period[k];
+    await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), who.email, week).run();
+  }
+  return removed.join("; ") || "nothing was submitted";
 }
 // A week where every weekday is a public holiday or approved leave, with no other hours, is Xero's already: it holds the leave and the holidays itself. Such a week is approved without anyone looking at it and nothing is sent.
 async function tsAutomaticWeek(env, email, week, days, dayTypes) {
