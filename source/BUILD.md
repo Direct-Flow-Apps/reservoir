@@ -39,6 +39,9 @@ dashboard-template.jsx, finance.jsx and workplace-culture.jsx each hold one whol
 
 Finance fetches its own data. finance.jsx loads and saves its own tasks (/api/dept-tasks/finance), expenses (/api/budget, /api/budget/bills), receipts (/api/receipt-records) and staff names (/api/xero/staff). The core holds none of it and passes Finance only the menu and the bell. Finance still imports the core's shared tools (React, session, workerApi, profileApi).
 
+## Business Phone is its own JS file
+business-phone.jsx is the phone version of Reservoir Business (phones only, tablets and iPads open the dashboards). It holds the phone top bar, header bar, footer menu and every phone screen, and imports only React and sinajee-Core.jsx for the shared functions (calendar, hub, icons, session). It builds to BusinessPhone-YYYY.MM.DD-vN.js, manifest key "phone", registers BusinessPhone in RSV and draws no styles of its own: every phone style is in lbd-phone.css. The core mounts it with LoadedComponent when Reservoir opens on a phone, and as the Phone screen (Access1 and above) from the More menu of the dashboard top bar on a computer.
+
 ## Finance is its own JS file (first separate component)
 
 finance.jsx and workplace-culture.jsx are no longer inside the Reservoir bundle. build.js builds each on its own (buildComponents in build.js) into Finance-YYYY.MM.DD-vN.js and WorkplaceCulture-YYYY.MM.DD-vN.js, written next to the bundle in app/public.

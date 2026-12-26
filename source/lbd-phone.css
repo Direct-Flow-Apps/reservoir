@@ -36,11 +36,7 @@
   --lbdp-icon-footer: 24px;                /* the footer */
   --lbdp-icon-default: 23px;               /* an icon that no component above gives a size to */
   --lbdp-icon-nav: 18px;                   /* the calendar month arrows */
-  --lbdp-icon-add: 17px;                   /* the add button */
-  --lbdp-icon-edit: 16px;                  /* the pencil on a task row */
   --lbdp-icon-row: 16px;                   /* the chevron at the end of a row */
-  --lbdp-icon-date: 16px;                  /* the calendar in a date field */
-  --lbdp-icon-tick: 12px;                  /* the tick in a tick box */
   --lbdp-icon-weather: 16px;               /* the sky picture on the Temperature tile */
   --lbdp-gauge-width: 46px;                /* the UV gauge on the UV tile */
   --lbdp-gauge-height: 27px;
@@ -116,8 +112,6 @@
   --lbdp-count-font: 8.4cqw;
 
   /* Dashboard */
-  --lbdp-ring-size: 92px;                  /* the ring on the Tasks card and the ring in Today's Focus */
-  --lbdp-ring-hole: 70px;                  /* the dark centre of the ring on the Tasks card */
   --lbdp-today-gap: 8px;
   --lbdp-dot-key: 16px;                    /* the dots on the Today card */
   --lbdp-dot-key-gap: 10px;
@@ -136,20 +130,7 @@
   --lbdp-dot-gap: 4px;
   --lbdp-date-tile: var(--lbd-icon-btn);   /* the date tile in a row */
 
-  /* Today's Focus on the Tasks screen: the sizes the core card has on the laptop dashboard (1440 wide) */
-  --lbdp-focus-number: 30px;
-  --lbdp-focus-gap: 28px;
-  --lbdp-focus-row: 35px;                  /* the height of My Tasks, Due Today and Completed Today in Today's Focus */
-  --lbdp-focus-nudge: 2px;                 /* the digits sit a little right of their number box, so the ring moves right by this much to be centred on the digits */
 
-  /* Add button, pencil and tick box on the Tasks screen */
-  --lbdp-add-size: var(--lbd-icon-btn);
-  --lbdp-add-lift: -6px;
-  --lbdp-edit-size: 24px;
-  --lbdp-edit-gap: 8px;
-  --lbdp-tick-size: 18px;
-  --lbdp-tick-radius: 5px;
-  --lbdp-tick-stroke: 2;
 
   /* Forms */
   --lbdp-field-h: 40px;                    /* every input field and every Cancel and Main Action button on the phone */
@@ -157,14 +138,6 @@
   --lbdp-field-radius: 10px;
   --lbdp-field-bg: var(--lbd-grey-d5);
   --lbdp-field-border: 1px solid var(--lbd-grey-d12);
-  --lbdp-select-room: 30px;                /* the room at the right of a dropdown for its arrow */
-  --lbdp-area-h: 134px;                    /* the Details box on the task form */
-  --lbdp-area-pad: 10px 12px;
-  --lbdp-form-gap: 12px;
-  --lbdp-form-two-gap: 10px;
-  --lbdp-label-gap: 4px;
-  --lbdp-btns-gap: 8px;                    /* between Cancel and Main Action */
-  --lbdp-btns-pad: 3px 8px 0;              /* with the form gap this makes 15px under the last field */
 
   /* Rows */
   --lbdp-row-pad: 10px;
@@ -216,8 +189,6 @@
 
 /* A screen can point its accent (screen header swoosh, header icons, tile icons) at another colour. The class sits on the main area and the footer; the top bar keeps DFP Orange. */
 .lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
-.lbdp .lbdp-accent-driftwood { --accent: var(--lbd-driftwood); }
-.lbdp .lbdp-accent-bluebird { --accent: var(--lbd-bluebird); }
 
 /* ICONS. The size of every icon, set once. A component points at its own token; an icon with none takes the default. */
 .lbdp .sx-icon { display: inline-block; flex: none; width: var(--lbdp-icon-default); height: var(--lbdp-icon-default); vertical-align: middle; }
@@ -226,11 +197,7 @@
 .lbdp .tile svg { width: var(--lbdp-icon-tile); height: var(--lbdp-icon-tile); }
 .lbdp :is(.lbdp-footer-btn, .lbdp-footer-mark) .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
 .lbdp .xcal-nav svg { width: var(--lbdp-icon-nav); height: var(--lbdp-icon-nav); }
-.lbdp .lbdp-add svg { width: var(--lbdp-icon-add); height: var(--lbdp-icon-add); }
-.lbdp .lbdp-edit svg { width: var(--lbdp-icon-edit); height: var(--lbdp-icon-edit); }
 .lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
-.lbdp .lbdp-date-icon { width: var(--lbdp-icon-date); height: var(--lbdp-icon-date); }
-.lbdp .lbdp-chk svg { width: var(--lbdp-icon-tick); height: var(--lbdp-icon-tick); stroke-width: var(--lbdp-tick-stroke); }
 .lbdp .tile-readout > svg { width: var(--lbdp-icon-weather); height: var(--lbdp-icon-weather); }
 .lbdp .tile-readout div > svg { width: var(--lbdp-gauge-width); height: var(--lbdp-gauge-height); }
 
@@ -263,7 +230,7 @@
 .lbdp .lbd-top-alerts span { display: block; height: var(--lbdp-alert-height); border-radius: calc(var(--lbdp-alert-height) / 2); }
 .lbdp .lbd-top-alerts span.bell { background: var(--accent); }
 
-/* SCREEN HEADER. The screen name (Dashboard, Profile, Calendar, Task List) on the dark bar, with the swoosh. */
+/* SCREEN HEADER. The screen name (Dashboard, Profile, Calendar) on the dark bar, with the swoosh. */
 .lbdp-header {
   position: relative;
   overflow: hidden;
@@ -336,23 +303,21 @@
 .lbdp .tile-readout { gap: var(--lbdp-readout-gap); cursor: default; }
 .lbdp .tile-readout-value { font-size: var(--lbdp-text-large); }
 
-/* DASHBOARD. Shortcuts (six loose tiles, three rows of two) beside the Tasks card; the Today and Tasks cards in half the width. */
+/* DASHBOARD. Shortcuts (six loose tiles, three rows of two) beside an empty card; the Today card and the empty card in half the width. */
 .lbdp .lbdp-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); align-self: end; }
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
 .lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }   /* cards one above the other in half the width */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
 .lbdp .lbdp-square-card { aspect-ratio: 1; }   /* the Today card */
-.lbdp .lbdp-tasks-card { --accent: var(--lbd-bluebird); height: calc((200% - var(--lbdp-tile-gap)) / 3); }   /* Tasks points its accent at Bluebird. The card is as tall as the bottom two rows of function tiles (the original four slots), not the new top row */
-/* Today: one dot for each kind of thing on the day, and the date. Tasks: the ring with what is still to do in the middle. */
+.lbdp .lbdp-blank-card { height: calc((200% - var(--lbdp-tile-gap)) / 3); }   /* The empty card beside the shortcut tiles. It is as tall as the bottom two rows of function tiles (the original four slots), not the new top row */
+/* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
 .lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
 .lbdp .lbdp-today-note.holiday { color: var(--lbd-ev-holiday); }
 .lbdp .lbdp-dots { display: flex; align-items: center; gap: var(--lbdp-dot-key-gap); }
 .lbdp .lbdp-dots .xcal-dot { width: var(--lbdp-dot-key); height: var(--lbdp-dot-key); }
-.lbdp .lbdp-ring { align-self: center; margin: auto 0; display: grid; place-items: center; width: var(--lbdp-ring-size); aspect-ratio: 1; border-radius: 50%; }
-.lbdp .lbdp-ring > div { display: grid; place-items: center; width: var(--lbdp-ring-hole); height: var(--lbdp-ring-hole); border-radius: 50%; background: var(--lbdp-card-bg); font-size: var(--lbdp-text-large); color: var(--ink); }
 
 /* CALENDAR. The month, with the dots for who is away, and the day card under it. */
 .lbdp .xcal { display: flex; flex-direction: column; flex: none; gap: var(--lbdp-cal-gap); height: var(--lbdp-calendar-height); }   /* the calendar card is a fixed height, the day card takes the rest */
@@ -390,50 +355,9 @@
 .lbdp .date-tile.kd-event :is(strong, small) { color: var(--lbd-ev-event); }
 .lbdp .date-tile.kd-trade :is(strong, small) { color: var(--lbd-ev-trade); }
 
-/* TASKS. Today's Focus (the ring and the three lists) over the task list, the list scrolls and ticks off with a square tick box. Everything on the Tasks screen is 15. */
-.lbdp .lbdp-focus { flex: none; }
-.lbdp .lbdp-focus-body { display: flex; align-items: center; gap: calc((var(--lbdp-focus-gap) + var(--lbdp-card-x)) / 2 - var(--lbdp-focus-nudge)); }   /* the ring sits in the middle of the space between the card edge and the row numbers: the numbers keep their place, the gap and the ring margin split that space evenly */
-.lbdp .lbdp-focus-ring { display: grid; place-items: center; flex: none; margin-left: calc((var(--lbdp-focus-gap) - var(--lbdp-card-x)) / 2 + var(--lbdp-focus-nudge)); width: var(--lbdp-ring-size); aspect-ratio: 1; border-radius: 50%; }
-.lbdp .lbdp-focus-ring > div { display: grid; align-content: center; justify-items: center; width: var(--lbd-tf-ring-hole-size); height: var(--lbd-tf-ring-hole-size); border-radius: 50%; background: var(--lbd-tf-ring-hole); }
-.lbdp .lbdp-focus-ring strong { font-size: var(--lbdp-focus-number); font-weight: inherit; }
-.lbdp .lbdp-focus-list { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
-.lbdp .lbdp-focus-item { height: var(--lbdp-focus-row); display: flex; align-items: center; gap: var(--lbd-tf-row-gap); width: 100%; min-width: 0; padding: var(--lbd-tf-row-padding); padding-right: calc(var(--lbd-icon-btn) / 2 - var(--lbd-tf-chevron) / 2); font-size: var(--lbdp-text-large); color: var(--ink); text-align: left; }   /* the chevron sits centred under the middle of the add button above it */
-.lbdp .lbdp-focus-item + .lbdp-focus-item { border-top: var(--lbd-tf-row-line); }
-.lbdp .lbdp-focus-num { flex: none; min-width: var(--lbd-tf-number-width); text-align: center; color: var(--muted); }
-.lbdp .lbdp-focus-item[aria-pressed="true"] { color: var(--accent); }   /* the row shown below the card: number, words and chevron in the accent colour */
-.lbdp .lbdp-focus-item[aria-pressed="true"] .lbdp-focus-num { color: inherit; }
-.lbdp .lbdp-focus-item .sx-icon { width: var(--lbd-tf-chevron); height: var(--lbd-tf-chevron); margin-left: auto; transform: rotate(90deg); }
-/* The task list is a column, so the empty message fills the card under the heading and sits in the middle of it, the same as the Tasks card on the Dashboard. */
-.lbdp .lbdp-tasklist { --lbdp-row-font: var(--lbdp-text-large); --lbdp-row-note-font: var(--lbdp-text-large); flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
-.lbdp .lbdp-add { display: grid; place-items: center; width: var(--lbdp-add-size); height: var(--lbdp-add-size); margin: var(--lbdp-add-lift) 0; margin-left: auto; padding: 0; border-radius: var(--lbd-action-radius); border: var(--lbdp-tile-border); background: var(--lbdp-tile-bg); box-shadow: var(--lbdp-tile-shadow); color: var(--lbd-snowball); }
-.lbdp .lbdp-edit { display: grid; place-items: center; flex: none; width: var(--lbdp-edit-size); height: var(--lbdp-edit-size); padding: 0; margin-left: var(--lbdp-edit-gap); color: var(--lbd-snowball); }
-.lbdp .lbdp-chk { display: grid; place-items: center; flex: none; width: var(--lbdp-tick-size); height: var(--lbdp-tick-size); padding: 0; border: 1px solid var(--lbd-grey-d14); border-radius: var(--lbdp-tick-radius); background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
-.lbdp .lbdp-chk.on { background: var(--accent); border-color: var(--accent); }
-.lbdp .lbd-row-note.over { color: var(--lbd-critical-red); }
-
-/* FORMS. Add and edit a task: a person adds and edits only their own tasks. The form takes over the whole screen. */
-.lbdp .lbdp-formcard { display: flex; flex-direction: column; }
-.lbdp .lbdp-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--lbdp-form-gap); font-size: var(--lbdp-text-large); }
-.lbdp .lbdp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-form-two-gap); }
-.lbdp .lbdp-label { display: grid; gap: var(--lbdp-label-gap); min-width: 0; font-size: var(--lbdp-text-large); color: var(--muted); text-indent: var(--lbdp-field-pad); }
-.lbdp .lbdp-label > * { text-indent: 0; }
+/* INPUT FIELD. The text box on the phone (the search box in The Hub). */
 .lbdp .lbdp-field { display: block; width: 100%; min-width: 0; height: var(--lbdp-field-h); min-height: var(--lbdp-field-h); padding: 0 var(--lbdp-field-pad); border: var(--lbdp-field-border); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
 .lbdp .lbdp-field:focus { border-color: var(--accent); }
-.lbdp select.lbdp-field { padding-right: var(--lbdp-select-room); background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 17px) calc(var(--lbdp-field-h) / 2 - 3px), calc(100% - 12px) calc(var(--lbdp-field-h) / 2 - 3px); background-size: 5px 5px; background-repeat: no-repeat; }
-.lbdp textarea.lbdp-area { height: var(--lbdp-area-h); min-height: 0; padding: var(--lbdp-area-pad); resize: none; line-height: 1.35; }
-.lbdp .lbdp-date { position: relative; display: block; min-width: 0; }
-.lbdp .lbdp-date .lbdp-field { color: transparent; }
-.lbdp .lbdp-date .lbdp-field::-webkit-datetime-edit { opacity: 0; }
-.lbdp .lbdp-date .lbdp-field::-webkit-date-and-time-value { opacity: 0; min-width: 0; }
-.lbdp .lbdp-date .lbdp-field::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.lbdp .lbdp-date-text { position: absolute; left: var(--lbdp-field-pad); top: 0; bottom: 0; display: flex; align-items: center; font-size: var(--lbdp-text-large); color: var(--ink); pointer-events: none; }
-.lbdp .lbdp-date-text.ph { color: var(--muted); }
-.lbdp .lbdp-date-icon { position: absolute; right: var(--lbdp-field-pad); top: 50%; margin-top: calc(var(--lbdp-icon-date) / -2); color: var(--muted); pointer-events: none; }
-/* The global action buttons: right aligned, straight under the last field. Cancel is two button widths, Main Action four. */
-.lbdp .lbdp-btns { display: flex; align-items: center; justify-content: flex-end; gap: var(--lbdp-btns-gap); padding: var(--lbdp-btns-pad); }
-.lbdp .lbdp-btn { display: grid; place-items: center; flex: none; width: calc(var(--lbd-icon-btn) * 2); height: var(--lbdp-field-h); padding: 0; border-radius: var(--lbd-action-radius); border: var(--lbdp-tile-border); background: var(--lbdp-tile-bg); box-shadow: var(--lbdp-tile-shadow); color: var(--lbd-eggshell); font: inherit; font-size: var(--lbdp-text-large); white-space: nowrap; }
-.lbdp .lbdp-btn.main { width: calc(var(--lbd-icon-btn) * 4); background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
-.lbdp .lbdp-btn:disabled { opacity: .5; }
 
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. A card that needs another look sets the row tokens on itself. */
 .lbdp .lbd-row { display: flex; align-items: center; gap: var(--lbdp-row-gap); width: 100%; min-width: 0; min-height: var(--lbdp-row-min); padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-row-font); color: var(--ink); }
@@ -456,7 +380,7 @@
 .lbdp .xh3.hubk-guide .xhi { margin-left: -2px; color: var(--lbd-bluebird); }
 .lbdp .xh3.hubk-sop .xhi { margin-left: -2px; color: var(--lbd-critical-red); }
 
-/* FOOTER. The menu: Dashboard, Profile, Calendar, Tasks, Email and the Reservoir mark in one card at the bottom of the screen. */
+/* FOOTER. The menu: Dashboard, Profile, Calendar, Email and the Reservoir mark in one card at the bottom of the screen. */
 .lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); }
 .lbdp-footer-card { display: flex; justify-content: space-between; align-items: center; gap: var(--lbdp-footer-gap); padding: var(--lbdp-footer-pad); background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
 .lbdp :is(.lbdp-footer-btn, .lbdp-footer-mark) { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }

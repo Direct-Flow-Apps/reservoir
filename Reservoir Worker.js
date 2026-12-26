@@ -945,7 +945,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w72";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w73";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9215,6 +9215,13 @@ async function deptTasksTable(env) {
       }
     } catch (e) { /* tried again on the next start */ }
   }
+  // One time: the old My Tasks workspace (the phone's task list) goes with all its tasks. The phone no longer has a task list.
+  if (!(await migDone(env, "my_tasks_workspace_removed_v1"))) {
+    try {
+      const res = await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = 'My Tasks'").run();
+      await migMark(env, "my_tasks_workspace_removed_v1", `${(res.meta && res.meta.changes) || 0} tasks removed`);
+    } catch (e) { /* tried again on the next start */ }
+  }
   deptTasksReady = true;
 }
 async function deptTasksRoutes(request, env, user, url) {
@@ -9225,11 +9232,8 @@ async function deptTasksRoutes(request, env, user, url) {
   if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/.test(comp)) return reply(env, 400, { error: "bad component" });
   if (comp.toLowerCase() === "finance") comp = "Finance";
   const m = [m0[0], m0[2]];
-  // The My Tasks list is the one list every team member uses: they see, add, edit and tick only the tasks assigned to themselves. Every other list is Access2 and above.
-  const staff = !hasAccess(user, "Access2");
-  if (staff && comp !== "My Tasks") return reply(env, 403, { error: "forbidden" });
-  const myFull = String(user.name || "").trim();
-  const isMine = (who) => !!myFull && String(who || "").trim().toLowerCase() === myFull.toLowerCase();
+  // Every task list is Access2 and above.
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   await deptTasksTable(env);
   const me = String(user.name || "").trim().split(/\s+/)[0];
   const now = new Date().toISOString();
@@ -9237,13 +9241,12 @@ async function deptTasksRoutes(request, env, user, url) {
   if (request.method === "GET" && !m[1]) {
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = ? AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(comp, new Date(Date.now() - 92 * 86400000).toISOString()).run();
     const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, done_by, done_on, done_due FROM reservoir_task_lists WHERE component = ? AND archived = 0 ORDER BY created DESC, rowid DESC").bind(comp).all()).results) || [];
-    const items = rows.filter((r) => !staff || isMine(r.assigned_to)).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", duration: Number(r.duration) || 0, forComponent: r.for_component || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: comp, due: r.due || "", duration: Number(r.duration) || 0, forComponent: r.for_component || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "", doneDue: r.done ? (r.done_due || "") : "" }; });
     return reply(env, 200, { items, worker: WORKER_BUILD });
   }
   if (!m[1] || !/^[A-Za-z0-9_-]{1,64}$/.test(m[1])) return reply(env, 400, { error: "bad id" });
   const id = m[1];
   if (request.method === "DELETE") {
-    if (staff) return reply(env, 403, { error: "forbidden" });
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).run();
     return reply(env, 200, { ok: true });
   }
@@ -9251,12 +9254,11 @@ async function deptTasksRoutes(request, env, user, url) {
   let b; try { b = await request.json(); } catch (e) { b = null; }
   if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
   const cur = await env.DB.prepare("SELECT id, due, assigned_to FROM reservoir_task_lists WHERE id = ? AND component = ?").bind(id, comp).first();
-  if (staff && cur && !isMine(cur.assigned_to)) return reply(env, 403, { error: "forbidden" });
-  const assignee = staff ? myFull : String(b.assignedTo || "").slice(0, 80);
+  const assignee = String(b.assignedTo || "").slice(0, 80);
   const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
   const ord = Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0)));
   if (cur) {
-    if (b.archive === true) { if (staff) return reply(env, 403, { error: "forbidden" }); await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
+    if (b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
     if (b.title != null) {
       await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, duration = ?, for_component = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), assignee, String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, now, id).run();
       return reply(env, 200, { ok: true });

@@ -1421,5 +1421,16 @@
     "line": "Sinajee: new developer only component in the hamburger menu, a copy of the Dashboard Template in Driftwood with its own task list; Sinajee icon: the Sinajee S in charcoal and Driftwood added to the icon library; Driftwood: new named colour 998A7B in the Little Black Dress"
    }
   ]
+ },
+ "phone": {
+  "hash": "b64f2d1f892cba2f7f372c5d7398df62e51c20aa6c2112fc608462bbf000d4f7",
+  "file": "BusinessPhone-2026.12.27-v1.js",
+  "history": [
+   {
+    "v": "2026.12.27 v1",
+    "at": "2026-12-27T10:16",
+    "line": "Business Phone: the phone is its own file; The phone screens, top bar and footer moved out of the core into their own file, loaded when Reservoir opens on a phone and from More on a computer; Phone Tasks removed: The Tasks icon is gone from the phone footer and the phone task list and Today's Focus are deleted; Phone Dashboard: the Tasks card is an empty card; The card keeps its size and position with nothing in it"
+   }
+  ]
  }
 }
