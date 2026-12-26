@@ -79,12 +79,14 @@ async function schemaOnce(env, name, fn) {
 
 // Device sessions. One Microsoft sign in on a device starts a session that the app holds itself. It lasts 30 days from the last use and every use renews it. Only a hash of the token is kept here.
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+// Every device session started before this moment is ended once, so each device signs in with Microsoft again and holds the Access level names.
+const SESSIONS_VALID_FROM = Date.UTC(2026, 11, 26, 6, 15);
 let sessionTableDone = false;
 async function sessionTable(env) {
   if (sessionTableDone) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS device_sessions (hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, tier TEXT NOT NULL, ua TEXT, created INTEGER NOT NULL, last_used INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS device_sessions_email ON device_sessions (email)").run();
-  await env.DB.prepare(`UPDATE device_sessions SET ${RENAME_OLD_LEVELS}`).run();
+  await schemaOnce(env, "end_old_sessions", () => env.DB.prepare("DELETE FROM device_sessions WHERE created < ?").bind(SESSIONS_VALID_FROM).run());
   sessionTableDone = true;
 }
 async function sessionHash(token) {
@@ -935,7 +937,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w68";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w69";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
