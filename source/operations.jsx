@@ -2,21 +2,16 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useEffect, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdPage, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument } from "./sinajee-Core.jsx";
 
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
+const I_Tile = iconLibrary("Square");
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
 
-const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
-
-
-
 // The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
-const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
+const TILES = [["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
 
 // SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
 const SUP_LIST = [
@@ -174,7 +169,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const [st, setSt] = useState(null);
   useEffect(() => { let live = true; profileApi("/api/operations/aroflo-statuses").then((r) => { if (live) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live) setSt(false); }); return () => { live = false; }; }, []);
 
-  // Team availability: who is in today. Leave comes from the same office leave list the DFP Calendar reads, trade school from the calendar's trade school list. Public holidays and weekends count as in, the same as the calendar.
+  // Team availability: who is in today. Leave comes from the same office leave list the Calendar reads, trade school from the calendar's trade school list. Public holidays and weekends count as in, the same as the calendar.
   const [av, setAv] = useState(null);
   useEffect(() => {
     let live = true;
@@ -196,12 +191,13 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.ops });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.ops });
-  const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !supOn && !calOn && !bpcOn : id === "bpc" ? bpcOn && !supOn && !calOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") { setSupOn(false); setCalOn(false); setBpcOn(false); } else if (id === "bpc") { setSupOn(false); setCalOn(false); setBpcOn(true); } }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
-  const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
-    jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setSupOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
-  ] });
+  const leftColumn = lbdLeftColumn({
+    title,
+    tiles: TILES,
+    active: supOn || calOn ? null : bpcOn ? "bpc" : "home",
+    onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); },
+    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setSupOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")]
+  });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
   const ST_TILES = [["returnClient", "Return Trip", "Client"], ["returnDfp", "Return Trip", "DFP"], ["waitingClient", "Waiting for", "Client"], ["waitingDfp", "Waiting for", "DFP"], ["reschedule", "Reschedule", "Required"]];
   const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card vh-body st-card", "aria-label": "AroFlo Statuses", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
@@ -223,13 +219,13 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   ] }) }) });
   return jsxs("div", { className: "sx ops lbd-screen-background", children: [
     jsx("style", { children: OPS_CSS }),
-    jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
+    lbdPage(header, [
       navBar,
-      jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
+      leftColumn,
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
       jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }), teamCard] })
-    ] }) })] })
+    ])
   ] });
 }
 

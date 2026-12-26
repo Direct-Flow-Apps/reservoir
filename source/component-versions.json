@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "efc5d6ca26e14fccbb7c59b08133e550ecedbaaefabd734d8375b92dc28597a3",
-  "file": "Finance-2026.12.26-v1.js",
+  "hash": "8265d4dc5692f1c8f681e7e9c593f0fde45d9ee4410b65c14ae5a44aaf097551",
+  "file": "Finance-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T11:23",
@@ -491,9 +496,14 @@
   ]
  },
  "culture": {
-  "hash": "0faaa8f2ada24ba88af90e636773dbc5f05596dc99ab5acffde28f4b7f4c30cc",
-  "file": "WorkplaceCulture-2026.12.26-v1.js",
+  "hash": "62a3b3252c85c8b98da12cd905373cb2d36c71530cb041f6e0dc18677c136bb3",
+  "file": "WorkplaceCulture-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T11:23",
@@ -857,9 +867,14 @@
   ]
  },
  "template": {
-  "hash": "d7255eeb771b478c52654c42f58edcbb5be85b985180644fcdb3534aee42897e",
-  "file": "DashboardTemplate-2026.12.23-v1.js",
+  "hash": "c6598296442122a956191c4a02c284b7186c99bef972b8faefc8e50be8b12736",
+  "file": "DashboardTemplate-2026.12.26-v1.js",
   "history": [
+   {
+    "v": "2026.12.26 v1",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.23 v1",
     "at": "2026-12-23T11:53",
@@ -928,9 +943,14 @@
   ]
  },
  "boardroom": {
-  "hash": "f6ba148bf54899791078fc7ac6dd352ff27a64e58f5f7f56d218da76b307ee21",
-  "file": "Boardroom-2026.12.26-v1.js",
+  "hash": "fea4b7bfd6f1c5b079d9392c8741c7ebbb7056f3d8bdc16b992d069727886d97",
+  "file": "Boardroom-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T11:23",
@@ -1009,9 +1029,14 @@
   ]
  },
  "operations": {
-  "hash": "167afb4dd31eee7f37ce76a558b8d2adff86cd5846b3d156a1bb5f9cbad3d9ee",
-  "file": "Operations-2026.12.25-v1.js",
+  "hash": "34b903938efdb9b069b51498a8eca1b261cdfada26892c61a16609187667b8a6",
+  "file": "Operations-2026.12.26-v1.js",
   "history": [
+   {
+    "v": "2026.12.26 v1",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.25 v1",
     "at": "2026-12-25T13:23",
@@ -1170,9 +1195,14 @@
   ]
  },
  "support": {
-  "hash": "bf36df73ee2ef5491a2e991129bbb83b7b85635809339e3ca2ace55c3d71207c",
-  "file": "Support-2026.12.25-v1.js",
+  "hash": "32ce750c65444680ac47df1011671bd3beb1a8497dcf4534fd9f702824cdddf5",
+  "file": "Support-2026.12.26-v1.js",
   "history": [
+   {
+    "v": "2026.12.26 v1",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.25 v1",
     "at": "2026-12-25T13:23",
@@ -1206,9 +1236,14 @@
   ]
  },
  "quality": {
-  "hash": "7ca3359c537898f5fb761b96ec2cf7d93a2279625e883af9d39a93e3bd5661a8",
-  "file": "Quality-2026.12.25-v1.js",
+  "hash": "b1886eeb363aa7bb6baa4c825621184a30d4a6e7a322033b78be70a1773ecaa3",
+  "file": "Quality-2026.12.26-v1.js",
   "history": [
+   {
+    "v": "2026.12.26 v1",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.25 v1",
     "at": "2026-12-25T13:23",
@@ -1227,9 +1262,14 @@
   ]
  },
  "sinajee": {
-  "hash": "87a4e944a786a4e23bf1f23c2663a229de926018d62c139061dd5c5c8701c8ab",
-  "file": "Sinajee-2026.12.26-v2.js",
+  "hash": "662f7c645afd877e0e77f323d6dfb56be1aa123c46e7dcc12fd90c18c08485f9",
+  "file": "Sinajee-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T13:47",
+    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T12:28",

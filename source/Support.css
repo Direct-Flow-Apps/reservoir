@@ -12,11 +12,3 @@
 .sx.sx:where(.sup) .rw-stage{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-small);border:1px solid var(--lbd-grey-l1);flex:none}
 .sx.sx:where(.sup) .rw-stage.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
 .sx.sx:where(.sup) .rw-stage.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
-.sx.sx:where(.sup) .xppelogo{width:30px;height:30px;flex:none}
-.sx.sx:where(.sup) .xppefields,.sx.sx:where(.sup) .xppeedit{display:flex;flex-direction:column;gap:8px}
-.sx.sx:where(.sup) .xppeedit{padding:0 0 var(--lbd-card-bottom,12px)}
-.sx.sx:where(.sup) .xppetiles{justify-content:flex-end;margin-top:8px}
-.sx.sx:where(.sup) .xppecard>.xppetiles{margin-top:var(--lbd-ql-gap,8px)}
-.sx.sx:where(.sup) .xppebtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.sx.sx:where(.sup) .xppechev{width:18px;height:18px;flex:none;color:var(--accent);transition:transform .15s}
-.sx.sx:where(.sup) .xppechev.on{transform:rotate(180deg)}

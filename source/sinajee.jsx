@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, ACCESS, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, preferredFull, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, ACCESS, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, preferredFull, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -10,7 +10,6 @@ import { jsx, jsxs, CID, RSV, ACCESS, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerA
 // =====================================================================
 // Library icons: asked for by name from the shared icon library.
 const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir");
-const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
 
@@ -326,18 +325,16 @@ const TILE_NUMBERS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Ei
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["", null], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
 const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ...TILE_NUMBERS.slice(10, 12).map((n) => ["Tile " + n, I_Tile])];
 const TILES = [...TILES_TOP, ...TILES_REST];
-const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 
 function SinajeeDashboard({ nav, bell }) {
   const title = COMPONENT;
 
   const header = jsx(SinajeeTopBar, { nav, bell });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.sinajee });
-  const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   const [view, setView] = useState("dashboard");
   const [pick, setPick] = useState("");
   const tileGrid = (list, label) => jsx("section", { className: "shortcuts", "aria-label": label, children: list.map(([label, Icon, key], i) => jsxs("button", { type: "button", className: key && key === view ? "tile on" : "tile", "aria-current": key && key === view ? "page" : void 0, "aria-label": label || "Blank tile", onClick: key ? () => setView(key) : void 0, children: [jsx("span", { className: "sjbox", children: Icon ? jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) : null }), jsx("span", { children: label })] }, i)) });
-  const tiles = tileGrid(TILES, title);
+  const leftColumn = lbdLeftColumn({ title, row: tileGrid(TILES, title) });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Stuff 'n' Things", children: jsx("div", { className: "card-heading", children: heading("Stuff 'n' Things", sxIcon("calendar")) }) });
   const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Stuff 'n' Things" });
   const help = jsx("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Blank card" });
@@ -348,12 +345,12 @@ function SinajeeDashboard({ nav, bell }) {
   const rightCards = view === "components" ? [compCol] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
-    jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
+    lbdPage(header, [
       navBar,
-      jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles] }),
+      leftColumn,
       jsxs("div", { className: "column xf", children: [jsx(SinajeeTasks, {})] }),
       jsx(LbdUpdatesSlot, { children: rightCards })
-    ] }) })] })
+    ])
   ] });
 }
 

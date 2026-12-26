@@ -21,7 +21,7 @@
   --lbd-bumblebee: #FFC20E;
   /* Muted gray: the muted grey colour, kept as its own named colour. */
   --lbd-muted-gray: #b9b9bf;
-  /* Calendar day outline: the outline of each day square in the DFP Calendar. */
+  /* Calendar day outline: the outline of each day square in the Calendar. */
   --lbd-calendar-day-outline: #85858d;
   /* Eggshell: the main text colour of the app (every label, row, figure and word unless a rule says otherwise). */
   --lbd-eggshell: #ebebee;
@@ -44,7 +44,7 @@
   /* Driftwood: a warm grey brown. Sinajee's colour, and the Dashboard Template accent. */
   --lbd-driftwood: #998A7B;
 
-  /* EVENT COLOURS: the four dots of the DFP Calendar and the dot on each row of the day card. Each points to a named colour above. */
+  /* EVENT COLOURS: the four dots of the Calendar and the dot on each row of the day card. Each points to a named colour above. */
   --lbd-ev-annual: var(--lbd-chartreuse);
   --lbd-ev-personal: var(--lbd-bluebird);
   --lbd-ev-holiday: var(--lbd-bumblebee);
@@ -296,11 +296,13 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 /* Icon: size, colour (the accent) and where it sits (icon above the label, both centred in the tile) */
 :root {
   --lbd-ft-icon: 32px;                        /* icon, long side */
+  --lbd-ft-stroke: 1.2;                       /* icon line weight, the same for every function tile icon */
   --lbd-ft-gap: 7px;                          /* gap between the icon and the label */
   --lbd-ft-padding: 8px 3px;
 }
 .sx .tile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--lbd-ft-gap);padding:var(--lbd-ft-padding);text-align:center}
 .sx .tile svg{width:var(--lbd-ft-icon);height:var(--lbd-ft-icon);color:var(--accent)}
+.sx .shortcuts .tile svg{stroke-width:var(--lbd-ft-stroke)}
 /* Label: the tile name and the small line under it */
 :root {
   --lbd-ft-font: var(--lbd-text-body);        /* function tile name */
@@ -947,6 +949,17 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .xin{border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .abtn.main-action{background:var(--lbd-critical-red);border-color:var(--lbd-critical-red);color:var(--lbd-snowball)}
+
+/* PPE EDITOR: the Little Black Dress PPE editor (LbdPpeEditor in the core), the same on every dashboard that shows it. */
+.sx.sx .xppelogo{width:30px;height:30px;flex:none}
+.sx.sx .xppefields,.sx.sx .xppeedit{display:flex;flex-direction:column;gap:8px}
+.sx.sx .xppeedit{padding:0 0 var(--lbd-card-bottom)}
+.sx.sx .xppetiles{justify-content:flex-end;margin-top:8px}
+.sx.sx .xppecard>.xppetiles{margin-top:var(--lbd-ql-gap)}
+.sx.sx .xppebtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sx.sx .xppechev{width:18px;height:18px;flex:none;color:var(--accent);transition:transform .15s}
+.sx.sx .xppechev.on{transform:rotate(180deg)}
+.sx.sx .abtn.armed{background:var(--lbd-critical-red);color:var(--lbd-snowball)}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
@@ -958,7 +971,7 @@ button.lbd-row{cursor:pointer}
 .sx:where(.dt,.cul,.fin,.boardroom,.ops,.sup,.qty,.sjn) :where(.desktop-main .lbd-blank-card:not(.lbd-rhead,.xdlgbox),.desktop-main>.resources)>:where(.xelist,.xtasklist,.card-rows,.task-content,.quick-grid,.dfp-accounts-grid,.compact-rows,.lbd-rows,.xempty,.xexpbody,.xprofbody,.xcal-grid){flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
 
 /* ==========================================================================
-   DFP CALENDAR (Workplace Culture, the body card on the right of the dashboard)
+   CALENDAR (Workplace Culture, the body card on the right of the dashboard)
    A month grid that only shows: public holidays and approved leave on their days. Chevron left goes back a month, chevron right forward.
    ========================================================================== */
 .sx.sx .xcal{gap:8px}

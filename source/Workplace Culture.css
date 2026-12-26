@@ -66,15 +66,5 @@
 
 .sx.sx:where(.cul) .xproftile.on{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint),var(--lbd-grey-d11)),color-mix(in srgb,var(--accent) var(--lbd-ql-on-tint-end),var(--lbd-grey-d5)) 80%);border:var(--lbd-ql-on-border-width) solid var(--accent)}
 
-/* PPE editor (behind the PPE Bag quick link) */
-.sx.sx:where(.cul) .xppelogo{width:30px;height:30px;flex:none}
-.sx.sx:where(.cul) .xppefields,.sx.sx:where(.cul) .xppeedit{display:flex;flex-direction:column;gap:8px}
-.sx.sx:where(.cul) .xppeedit{padding:0 0 var(--lbd-card-bottom,12px)}
-.sx.sx:where(.cul) .xppetiles{justify-content:flex-end;margin-top:8px}
-.sx.sx:where(.cul) .xppecard>.xppetiles{margin-top:var(--lbd-ql-gap,8px)}
-.sx.sx:where(.cul) .xppebtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.sx.sx:where(.cul) .xppechev{width:18px;height:18px;flex:none;color:var(--accent);transition:transform .15s}
-.sx.sx:where(.cul) .xppechev.on{transform:rotate(180deg)}
-.sx.sx:where(.cul) .abtn.armed{background:var(--lbd-critical-red);color:var(--lbd-snowball)}
 
 /* Upcoming Leave: the staff member name shows in the component accent colour. */

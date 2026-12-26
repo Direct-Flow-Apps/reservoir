@@ -2,25 +2,19 @@
 // Quality dashboard: its own file, built to its own JS file (Quality-date-vN.js) that the core loads when the Quality menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import QTY_CSS from "./Quality.css";
-import { jsx, jsxs, ACCESS, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi } from "./sinajee-Core.jsx";
+import { jsx, jsxs, ACCESS, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
 
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard");
+const I_Tile = iconLibrary("Square");
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Quality";
 
-const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
-
-
-
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
-const TILES = [["Dashboard", I_Dash, "home"], ["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
-const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
+const TILES = [["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
 
 // QUALITY ASSURANCE: the whole Quality tile as one pane in the right hand column. It reads and writes the same Quality data as before (/api/quality/*, filled from AroFlo, audits done in Andrew's tool): the lists of jobs, the job details, start and skip, add by job number, scores and the last sweep.
 const I_Check = iconLibrary("checklist"), I_Back = iconLibrary("ChevronLeft"), I_Chev = iconLibrary("ChevronRight"), I_Plus = iconLibrary("Plus"), I_Play = iconLibrary("Play"), I_Skip = iconLibrary("SkipForward"), I_Users = iconLibrary("Users"), I_Gauge = iconLibrary("Gauge"), I_Refresh = iconLibrary("RefreshCw"), I_Briefcase = iconLibrary("briefcase"), I_Alert = iconLibrary("TriangleAlert");
-const qaIco = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
-const qaH = (I, t) => jsxs("h3", { className: "xh3", children: [qaIco(I), t] });
+const qaH = (I, t) => jsxs("h3", { className: "xh3", children: [lbdIco(I), t] });
 const qaDmy = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ""; };
 const qaStamp = (iso) => { const d = new Date(iso); if (Number.isNaN(d.getTime())) return ""; const p = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(d).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}${String(p.dayPeriod || "").toLowerCase()}`; };
 const qaPosition = () => new Promise((resolve) => { if (!navigator.geolocation) { resolve(null); return; } navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), () => resolve(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }); });
@@ -224,21 +218,22 @@ function QualityDashboard({ nav, bell, onAvatar }) {
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.quality });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.quality });
-  const dashboardHeaderBar = jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-  const tiles = jsx("section", { className: "shortcuts", "aria-label": title, children: TILES.map(([label, Icon, id]) => { const on = id === "home" ? !calOn : false; return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": label, onClick: () => { if (id === "home") setCalOn(false); }, children: [jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, label); }) });
-  const quick = jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
-    jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
-    jsx("div", { className: "quick-grid", children: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => setCalOn(!calOn), children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")] })
-  ] });
+  const leftColumn = lbdLeftColumn({
+    title,
+    tiles: TILES,
+    active: calOn ? null : "home",
+    onPick: () => setCalOn(false),
+    quick: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => setCalOn(!calOn), children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")]
+  });
   return jsxs("div", { className: "sx qty lbd-screen-background", children: [
     jsx("style", { children: QTY_CSS }),
-    jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children: [
+    lbdPage(header, [
       navBar,
-      jsxs("div", { className: "column", children: [dashboardHeaderBar, tiles, quick] }),
+      leftColumn,
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
       jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : jsx(QualityPane, {}) })
-    ] }) })] })
+    ])
   ] });
 }
 

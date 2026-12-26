@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.26-v3
+// sinajee-Core-2026.12.26-v4
+// log sinajee-Core-2026.12.26-v4: Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture
 // log sinajee-Core-2026.12.26-v3: Name avatars: a person without an avatar file now shows no avatar, the live name text fallback and its font waiting code are deleted, onboarding will make an avatar for everyone; Vehicle registration plates: the wider letter spacing on the plate is deleted; Letter spacing: one token, lbd-aller-spacing, sits beside the font family and every piece of text in the app reads it, all other letter spacings are deleted
 // log sinajee-Core-2026.12.26-v2: Aller font files: the three official Aller font files (Light, Regular and Bold) are real files in the fonts folder and the style sheet loads them, the font is no longer built from code in the core
 // log sinajee-Core-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
@@ -1679,9 +1680,11 @@ export function lbdDashVersion(key) {
   const m = /-(\d{4})\.(\d{2})\.(\d{2})-v(\d+)\.js$/.exec(loadedComponentFiles[key] || "");
   return m ? `${d.name} ${m[1]}.${m[2]}.${m[3]} v${m[4]}` : d.name;
 }
+// Empty tiles for a Quick Links row: lbdBlankQuick(count) gives that many.
+export const lbdBlankQuick = (count) => Array.from({ length: count }, (_, n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + (n + 1)));
 // The two empty tiles that end every dashboard's Quick Links row (the row holds two tiles of its own, then these).
-export const LBD_BLANK_QUICK = [1, 2].map((n) => jsx("button", { type: "button", className: "tile blank", disabled: true, tabIndex: -1, "aria-hidden": "true" }, "blank" + n));
-// CLICK IN FEATURE: DFP CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. Only Workplace Culture passes canAdd, so the Add button for calendar entries sits there and nowhere else. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
+export const LBD_BLANK_QUICK = lbdBlankQuick(2);
+// CLICK IN FEATURE: CALENDAR. The calendar lives here and nowhere else. A dashboard only plugs it into its right column: <LbdCalendar leave={approved leave list} />. Only Workplace Culture passes canAdd, so the Add button for calendar entries sits there and nowhere else. It draws the header card, the calendar card and the day card, and it reads and saves the DFP events itself (the add tile in the header is for the office only). Every day shows four fixed dots in a two by two grid, in the colours of the Event Colours section of the Little Black Dress: annual leave top left, personal leave top right, public holiday bottom left, DFP event bottom right. A slot with nothing in it stays blank so the grid never moves. Tapping a day shows what is on it in the day card, which always starts on today. Tapping the month title shows twelve months, tapping a month opens it.
 export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, onOpen }) {
   // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
   const [ownLeave, setOwnLeave] = useState([]);
@@ -1899,8 +1902,8 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     ] });
   }
   return jsxs(Fragment, { children: [
-    noHead ? null : jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "DFP Calendar", children: jsxs("div", { className: "card-heading", children: [
-      jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "DFP Calendar" })] }),
+    noHead ? null : jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Calendar", children: jsxs("div", { className: "card-heading", children: [
+      jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: "Calendar" })] }),
       jsxs("div", { className: "xcal-hact", children: [
         jsx("button", { type: "button", className: "xcal-toggle", onClick: () => { setAdd(null); setDelAsk(null); setAddErr(""); setKeys(!keys); }, children: keys ? "Show Calendar" : "Show Key Dates" })
       ] })
@@ -1922,6 +1925,113 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   ] });
 }
 // The right column slot: when Updates is open it takes the whole right column, otherwise the dashboard's own right column shows. Any other tile on the dashboard closes it, and while it is open the function tiles show unselected (the style sheet reads the lbd-updates-open class on the page).
+// DASHBOARD FRAME: the parts every dashboard is built from, written once here. A dashboard asks for them and carries none of its own: the icon by name, the card heading, the page, the left column (header bar, function tiles, Quick Links). Their looks are in lbd-desktop.css.
+export const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
+export const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
+export const lbdHeaderBar = (title) => jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
+// The function tile row. The Dashboard tile is first and is the same on every dashboard; the dashboard passes its own tiles as [label, icon, id, options] (options: count for the badge, aria for the screen reader label, blank for an empty place holder). active is the id of the tile that is on, onPick(id) is called when a tile with an id is clicked.
+export const lbdFunctionTiles = (title, tiles, active, onPick) => jsx("section", { className: "shortcuts", "aria-label": title, children: [["Dashboard", iconLibrary("LayoutDashboard"), "home"], ...tiles].map(([label, Icon, id, o = {}], i) => {
+  if (o.blank) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, "blank" + i);
+  const on = id === active;
+  return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": o.aria || label, onClick: id && onPick ? () => onPick(id) : void 0, children: [o.count > 0 ? jsx("span", { className: "count", children: o.count }) : null, jsx(Icon, {}), jsx("span", { children: label })] }, label);
+}) });
+// The Quick Links card: its frame and heading, round the tiles the dashboard passes in.
+export const lbdQuickLinks = (tiles) => jsxs("section", { className: "quick-links surface lbd-blank-card", "aria-label": "Quick Links", children: [
+  jsx("div", { className: "card-heading", children: heading("Quick Links", sxIcon("link")) }),
+  jsx("div", { className: "quick-grid", children: tiles })
+] });
+// The left column: header bar, function tiles, Quick Links. A dashboard with its own tile row passes it as row, one without Quick Links leaves quick out.
+export const lbdLeftColumn = ({ title, tiles, active, onPick, quick, row }) => jsxs("div", { className: "column", children: [lbdHeaderBar(title), row || lbdFunctionTiles(title, tiles, active, onPick), quick ? lbdQuickLinks(quick) : null] });
+// The page: the top bar, then the menu bar and the columns the dashboard passes in as children.
+export const lbdPage = (header, children) => jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children }) })] });
+// LITTLE BLACK DRESS PPE EDITOR. The one PPE editor, written once here: a dashboard plugs it into its right column (<LbdPpeEditor />) behind its PPE Bag quick link. It is where the business side decides what goes in the PPE Bag; what the team ticks and orders from is the PPE Bag on the Team Home Screen, which reads this list. Senior staff add, rename and delete the DFP provided PPE items and send a reset so everyone with a bag ticks it again.
+export function LbdPpeEditor() {
+  const [state, setState] = useState({ status: "loading", items: [], why: "" });
+  const [openId, setOpenId] = useState(null);
+  const [name, setName] = useState("");
+  const [sizes, setSizes] = useState("");
+  const [addName, setAddName] = useState("");
+  const [addSizes, setAddSizes] = useState("");
+  const [askDel, setAskDel] = useState(false);
+  const [askReset, setAskReset] = useState(false);
+  const [msg, setMsg] = useState({ text: "", ok: false });
+  const [busy, setBusy] = useState(false);
+  const call = async (body) => {
+    const r = await profileApi("/api/ppe/items", body ? { method: "POST", body: JSON.stringify(body) } : void 0);
+    if (!r || r.error || !Array.isArray(r.items)) throw new Error(r && r.error || "That did not save. Try again.");
+    return r;
+  };
+  useEffect(() => {
+    let off = false;
+    call().then((d) => { if (!off) setState({ status: "ok", items: d.items, why: "" }); }).catch((e) => { if (!off) setState({ status: "failed", items: [], why: e.message || "Could not read the PPE list." }); });
+    return () => { off = true; };
+  }, []);
+  const run = async (body, after) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg({ text: "", ok: false });
+    try {
+      const d = await call(body);
+      setState({ status: "ok", items: d.items, why: "" });
+      if (after) after();
+    } catch (e) { setMsg({ text: e.message || "That did not save. Try again.", ok: false }); }
+    setBusy(false);
+  };
+  const pushAudit = async () => {
+    setAskReset(false);
+    setBusy(true);
+    setMsg({ text: "", ok: false });
+    try {
+      const r = await profileApi("/api/ppe/audit", { method: "POST", body: "{}" });
+      if (!r || !r.ok) throw new Error(r && r.error || "That did not go through. Try again.");
+      setMsg({ text: "Reset sent. Everyone with a bag ticks it again.", ok: true });
+    } catch (e) { setMsg({ text: e.message || "That did not go through. Try again.", ok: false }); }
+    setBusy(false);
+  };
+  const open = (x) => { setOpenId(x.id); setName(x.label); setSizes((x.sizes || []).join(", ")); setAskDel(false); setMsg({ text: "", ok: false }); };
+  const items = state.items;
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "PPE Bag", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(ppeBagName()), { className: "sx-logo xppelogo" }), jsx("h2", { children: "PPE Bag" })] }), jsx("button", { type: "button", className: "lbd-rhead-link", disabled: busy, onClick: () => setAskReset(true), children: "Reset Bags" })] }) });
+  const addCard = jsxs("section", { className: "surface lbd-blank-card xppecard", "aria-label": "Add PPE", children: [
+    jsx("div", { className: "card-heading", children: heading("Add PPE", jsx(iconLibrary("Plus"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
+    jsxs("div", { className: "xppefields", children: [
+      jsx("input", { className: "xin", "aria-label": "Item name", placeholder: "Item name", maxLength: 80, value: addName, onChange: (e) => setAddName(e.target.value) }),
+      jsx("input", { className: "xin", "aria-label": "Sizes, optional", placeholder: "Sizes, optional. Separate with commas", maxLength: 120, value: addSizes, onChange: (e) => setAddSizes(e.target.value) })
+    ] }),
+    jsx("div", { className: "xtiles xppetiles", children: jsx("button", { type: "button", className: "abtn main-action", "aria-label": "Add item", disabled: busy || !addName.trim(), onClick: () => run({ action: "add", label: addName.trim(), sizes: addSizes }, () => { setAddName(""); setAddSizes(""); }), children: jsx(iconLibrary("Check"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) })
+  ] });
+  const itemRow = (x) => jsxs("div", { className: "lbd-item", children: [
+    jsx("div", { className: "lbd-row", children: jsxs("button", { type: "button", className: "xppebtn", "aria-expanded": openId === x.id, "aria-label": `Edit ${x.label}`, onClick: () => openId === x.id ? setOpenId(null) : open(x), children: [
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: x.label }), x.sizes && x.sizes.length ? jsx("small", { children: x.sizes.join(", ") }) : null] }),
+      jsx(iconLibrary("ChevronDown"), { className: "xppechev" + (openId === x.id ? " on" : ""), strokeWidth: 1.2, absoluteStrokeWidth: true })
+    ] }) }),
+    openId === x.id ? jsxs("div", { className: "xppeedit", children: [
+      jsx("input", { className: "xin", "aria-label": "Item name", maxLength: 80, value: name, onChange: (e) => setName(e.target.value) }),
+      jsx("input", { className: "xin", "aria-label": "Sizes", placeholder: "Sizes, optional. Separate with commas", maxLength: 120, value: sizes, onChange: (e) => setSizes(e.target.value) }),
+      jsxs("div", { className: "xtiles xppetiles", children: [
+        jsx("button", { type: "button", className: "abtn cancel" + (askDel ? " armed" : ""), "aria-label": askDel ? "Tap again to delete" : "Delete", disabled: busy, onClick: () => askDel ? run({ action: "delete", id: x.id }, () => setOpenId(null)) : setAskDel(true), children: jsx(iconLibrary("Trash2"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
+        jsx("button", { type: "button", className: "abtn main-action", "aria-label": "Save item", disabled: busy || !name.trim(), onClick: () => run({ action: "edit", id: x.id, label: name.trim(), sizes }, () => setOpenId(null)), children: jsx(iconLibrary("Check"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+      ] })
+    ] }) : null
+  ] }, x.id);
+  const listCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "DFP Provided PPE", children: [
+    jsx("div", { className: "xelist", children: [
+      jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("ClipboardCheck")), `DFP Provided PPE, ${items.length} items`] }, "h"),
+      jsx("div", { className: "lbd-rows", children: items.map(itemRow) }, "r"),
+      state.status === "loading" ? jsx("div", { className: "xempty", children: "Loading" }, "l") : null,
+      state.status === "failed" ? jsx("div", { className: "xerr", children: state.why }, "f") : null,
+      msg.text ? jsx("div", { className: "xerr" + (msg.ok ? " ok" : ""), children: msg.text }, "m") : null
+    ] })
+  ] });
+  const dlg = askReset ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Reset PPE Bags", children: [
+    jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("X"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Reset PPE Bags" })] }),
+    jsx("p", { children: "Everyone who has had a handover has to tick their bag again." }),
+    jsxs("div", { className: "xtiles", children: [
+      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAskReset(false), children: "Cancel" }),
+      jsx("button", { type: "button", className: "abtn main-action", onClick: pushAudit, children: "Reset" })
+    ] })
+  ] }) }) : null;
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, addCard, listCard, dlg] });
+}
 // RIGHT COLUMN PANE PARTS: the small parts every pane in a dashboard right hand column is built from (subheader, labelled field, date field, one row, icon button). One copy here; the dashboard components use these and carry none of their own.
 export const lbdIco = (I) => jsx(I, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true });
 export const lbdSubhead = (I, t, extra, cls) => jsxs("h3", { className: cls ? `xh3 ${cls}` : "xh3", children: [lbdIco(I), t, extra || null] });
