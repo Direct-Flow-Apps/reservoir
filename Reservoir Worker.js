@@ -945,7 +945,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w71";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w72";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8874,8 +8874,9 @@ async function tsPushXero(env, sub) {
   const days = JSON.parse(sub.days);
   if (!picked.ordinaryItem) return { fail: "Xero has no ordinary earnings rate for this person." };
   // Salaried people are sent too, as an approved timesheet at their set hours, so Xero holds the hours. Check the draft pay run in Xero before posting that the salary line is unchanged.
-  // Public holidays and approved leave are already in Xero, so a public holiday day is never sent. Reservoir keeps its hours for the screen only.
-  const isHoliday = days.map((d, i) => i < 5 && !!TS_HOLIDAYS[tsAddDays(sub.week_start, i)]);
+  // Public holidays and approved leave are already in Xero, so a public holiday day is never sent. Reservoir keeps its hours for the screen only. The two on a fixed 40 hours are the exception: their holiday is an ordinary day and is sent.
+  const flat = tsIsFlat(sub.name);
+  const isHoliday = days.map((d, i) => i < 5 && !flat && !!TS_HOLIDAYS[tsAddDays(sub.week_start, i)]);
   const rest = days.map((d, i) => isHoliday[i] ? { ord: 0, ot15: 0, ot2: 0 } : d);
   const sum = (k) => rest.reduce((a, d) => a + d[k], 0);
   const lines = [];
@@ -9846,9 +9847,9 @@ async function tsOfficeRoute(env, user) {
         total += sp.ord + sp.ot15 + sp.ot2;
         return { ...sp, entries, breakMins: pd ? Number(pd.breakMins) || 0 : 0, ...(lvInfo ? { leave: { ...lvInfo, hours: 0 } } : {}) };
       }
-      // A public holiday day keeps the hours it was submitted with, but it is shown as the holiday, the same as leave, and is not counted as worked.
+      // A public holiday day keeps the hours it was submitted with, but it is shown as the holiday, the same as leave, and is not counted as worked. The two on a fixed 40 hours are counted as worked.
       const sent = (Number(base.ord) || 0) + (Number(base.ot15) || 0) + (Number(base.ot2) || 0);
-      if (lvInfo && (sent <= 0 || (pd && pd.holiday))) {
+      if (lvInfo && (sent <= 0 || (pd && pd.holiday && !tsIsFlat(c.name)))) {
         const h = sent > 0 ? sent : locked ? Math.round(tsDraftMins(pd, std, casual) / 60 * 100) / 100 : 0;
         extra += h;
         held += sent;
@@ -9889,9 +9890,12 @@ async function tsOfficeRoute(env, user) {
 }
 
 // ---- Automatic timesheets for the two people on a fixed 40 hours (Tayler and Andrew). Runs from the scheduled trigger and from a manual run.
-// Each weekday from 4:30pm the day is filled in as 8 hours starting at the business start time set in the Hours tile, unless it is a public holiday or approved leave. From 6pm Friday the week is submitted and sent to Xero as approved.
+// Each weekday from 4:30pm the day is filled in as 8 hours starting at the business start time set in the Hours tile, public holidays included. Tayler's approved leave days are left as leave, Andrew has no leave days. From 6pm Friday the week is submitted and sent to Xero as approved, 40 hours for Andrew and for Tayler when he has no leave.
 // Anyone who has already done their week by hand, or whose week is already in Xero, is left alone. Keep this holiday list in step with VIC_HOLIDAYS_COMMON_2026 in the app.
 const TS_AUTO_NAMES = [/^tayler\b/i, /^andrew\b/i];
+// Both are on a fixed 40 hours and ignore public holidays: a holiday is an ordinary 8 hour day for them, in Reservoir and in Xero. Andrew also ignores leave. Tayler's approved leave days carry the leave and no hours.
+const tsIsFlat = (name) => TS_AUTO_NAMES.some((re) => re.test(String(name || "")));
+const tsIgnoresLeave = (name) => /^andrew\b/i.test(String(name || ""));
 // The one list of public holidays. It lives in the public_holidays table. Only confirmed dates are in TS_HOLIDAYS, so a date that is still waiting to be confirmed never counts in leave, timesheets or pay.
 const TS_HOLIDAYS = {};
 let holidaysMade = false, holidaysAt = 0;
@@ -10116,7 +10120,8 @@ async function tsAutoRun(env) {
   const leavers = await tsLeavers(env);
   for (const who of people) {
     const email = String(who.email).toLowerCase();
-    const isAuto = TS_AUTO_NAMES.some((re) => re.test(String(who.name || "")));
+    const isAuto = tsIsFlat(who.name);
+    const ignoresLeave = tsIgnoresLeave(who.name);
     for (const monday of weeks) {
     // Anyone else joins the Friday 6pm submission only when every day of their week was put in by the system: public holiday, approved leave or trade school, and nothing typed by the person.
     if (!isAuto && tsNotRequired(leavers, email, monday)) continue;
@@ -10144,8 +10149,7 @@ async function tsAutoRun(env) {
       const closed = date < now.date || (date === now.date && now.mins >= 16 * 60 + 30);
       const day = period.days[i];
       if (!closed || day.type !== "work" || (day.entries || []).length || day.breakMins) continue;
-      if (TS_HOLIDAYS[date]) { if (!day.holiday) { day.holiday = TS_HOLIDAYS[date]; changed = true; } continue; }
-      const l = leave.find((x) => x.from_date <= date && x.to_date >= date);
+      const l = ignoresLeave ? null : leave.find((x) => x.from_date <= date && x.to_date >= date);
       if (l) { day.type = l.type === "personal" ? "personal_leave" : "annual_leave"; changed = true; continue; }
       day.entries = [{ id: `auto-${date}`, start: autoStart, end: autoStart + TS_AUTO_HOURS * 60 }];
       day.breakMins = 0;
@@ -10159,7 +10163,9 @@ async function tsAutoRun(env) {
     if (!submitNow) continue;
     const hours = [0, 1, 2, 3, 4, 5, 6].map((i) => {
       const d = period.days[i];
-      if (!d || d.type === "annual_leave" || d.type === "personal_leave") return 0;
+      const onLeave = !!d && (d.type === "annual_leave" || d.type === "personal_leave");
+      if (isAuto && i < 5) return onLeave && !ignoresLeave ? 0 : TS_AUTO_HOURS;
+      if (!d || onLeave) return 0;
       if (d.holiday) return TS_AUTO_HOURS;
       const e = (d.entries || [])[0];
       return e ? Math.max(0, Math.round(((e.end - e.start - (d.breakMins || 0)) / 60) * 100) / 100) : 0;
