@@ -150,6 +150,8 @@
 :root {
   /* Font family: one font for the whole app, Aller (the DFP font) */
   --lbd-font-family: Aller, Carlito, Calibri, 'Segoe UI', sans-serif;
+  /* Letter spacing: one spacing for every piece of text, read from the same place as the font family. An em follows each text's own size. */
+  --lbd-aller-spacing: -.04em;
 
   /* Dashboard header (the word Finance, Workplace Culture, etc.) */
   --lbd-dashboard-header-font: 32px;
@@ -239,6 +241,7 @@
 /* DEFAULT TEXT: every piece of text in the app is font family Aller in Eggshell, unless a rule gives something its own font or colour.
    --ink and --muted are the names the rules read for text colour; both are Eggshell. */
 .sx{font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);--ink:var(--lbd-eggshell);--muted:var(--lbd-muted-gray)}
+:is(.sx,.lbdp),:is(.sx,.lbdp) *,:is(.sx,.lbdp) *::before,:is(.sx,.lbdp) *::after{letter-spacing:var(--lbd-aller-spacing)}
 
 /* SCREEN BACKGROUND: the dark glow behind every dashboard screen (greys d9, d5, d1). It fills the whole viewable screen (full height, scrolls inside). A component puts the class lbd-screen-background on its outer wrapper and holds nothing else about the background. */
 .sx.lbd-screen-background{height:100%;overflow-y:auto;box-sizing:border-box;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%)}
@@ -380,7 +383,6 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-dh-gap: 9px;
   --lbd-dh-text-inset: 15px;                  /* gap between the card edge area and the name */
   --lbd-dh-bar-width: 6px;                    /* clear bar left of the name (carries no colour) */
-  --lbd-dh-letter-spacing: -.04em;
   --lbd-dh-line-height: 1.12;
   /* Swoosh: anchored to the bottom right corner of the card (how far left = width, how far up = height).
      Its colour is the dashboard's accent (var(--accent), set once in the Colors section). */
@@ -395,7 +397,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-dh-min-height-phone: 0px;
   --lbd-dh-padding-phone: 14px;
 }
-.sx h1{font-size:var(--lbd-dashboard-header-font);letter-spacing:var(--lbd-dh-letter-spacing);line-height:var(--lbd-dh-line-height)}
+.sx h1{font-size:var(--lbd-dashboard-header-font);line-height:var(--lbd-dh-line-height)}
 .sx .dashboard-header-bar{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:var(--lbd-dh-gap);height:var(--lbd-dh-height);padding:var(--lbd-dh-padding);background:var(--lbd-blank-card-bg);border:var(--lbd-blank-card-border);border-radius:var(--lbd-blank-card-curve);box-shadow:var(--lbd-blank-card-shadow)}
 .sx .dashboard-header-bar>div{padding-left:var(--lbd-dh-text-inset);border-left:var(--lbd-dh-bar-width) solid transparent}
 .sx .dashboard-header-bar p{color:var(--muted);margin-top:6px;font-size:var(--lbd-text-body);line-height:1.35}
@@ -556,7 +558,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-topbar .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .sx.sx .lbd-top-logo{display:grid;place-items:center;padding:3px 7px 3px 4px;border-right:1px solid var(--lbd-grey-d11)}
 .sx.sx .lbd-top-logo img{width:34px;height:34px;border-radius:0;display:block}
-.sx.sx .lbd-top-brand{margin:0 auto 0 calc(clamp(13px,2.2vw,35px) / -2);font-size:var(--lbd-brand-font);white-space:nowrap;letter-spacing:-.035em}
+.sx.sx .lbd-top-brand{margin:0 auto 0 calc(clamp(13px,2.2vw,35px) / -2);font-size:var(--lbd-brand-font);white-space:nowrap}
 .sx.sx .lbd-top-search{display:flex;align-items:center;gap:9px;border:1px solid var(--lbd-grey-d12);border-radius:24px;padding:0 12px;background:var(--lbd-grey-d5);width:32%}
 .sx.sx .lbd-top-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;padding:9px 0}
 .sx.sx .lbd-top-search input::placeholder{color:var(--lbd-muted-gray);opacity:1}
@@ -645,7 +647,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
    15 from the last thing in the card to the bottom of the card. The icon takes the component's accent.
    Values: --lbd-main-font, --lbd-main-icon, --lbd-main-top, --lbd-main-under, --lbd-main-bottom
    ------------------------------------------------------------------------------------------------ */
-.sx h2{font-size:var(--lbd-main-font);letter-spacing:-.025em;line-height:1.2}
+.sx h2{font-size:var(--lbd-main-font);line-height:1.2}
 .sx .card-heading,.sx .heading-label{display:flex;align-items:center;gap:9px}
 .sx .card-heading{justify-content:space-between;margin-bottom:var(--lbd-main-under)}
 .sx .heading-label>.sx-icon{color:var(--accent);width:var(--lbd-main-icon);height:var(--lbd-main-icon)}
@@ -1059,7 +1061,6 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xrbtns .abtn.delete{margin-right:auto}
 
 /* A vehicle registration number is shown with its characters spaced out wherever it appears. */
-.sx .lbd-rego{letter-spacing:1.5px}
 
 /* HOLIDAY LOCKOUT: the coming soon screen everyone but Tayler sees while Reservoir is being rebuilt. */
 .sx.lbd-hold{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:radial-gradient(120% 90% at 50% 0%,var(--lbd-grey-d4),var(--lbd-grey-d1))}
@@ -1151,5 +1152,3 @@ button.lbd-row{cursor:pointer}
 
 /* STAFF AVATAR: the square picture of a person's name (Andrew.svg, Zac.svg and so on in the icon library). Every avatar has the DFP Dark Gray outline and 5px corners. A person with no picture gets their first name in Aller on Grey L12. */
 .lbd-avatar{display:block;flex-shrink:0;box-sizing:border-box;border:1px solid var(--lbd-dfp-dark-gray);border-radius:5px}
-.lbd-avatar-name{display:flex;align-items:center;justify-content:center;overflow:hidden;background-color:var(--lbd-grey-l12)}
-.lbd-avatar-name span{font-family:var(--lbd-font-family);font-weight:400;line-height:1;color:var(--lbd-dfp-dark-gray);white-space:nowrap;letter-spacing:-0.055em}

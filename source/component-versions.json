@@ -1227,9 +1227,14 @@
   ]
  },
  "sinajee": {
-  "hash": "6541b960cd457c4243e9bbd866050b010c41bb1dbeffc5453a0e85b5c9f438bb",
-  "file": "Sinajee-2026.12.26-v1.js",
+  "hash": "87a4e944a786a4e23bf1f23c2663a229de926018d62c139061dd5c5c8701c8ab",
+  "file": "Sinajee-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T12:28",
+    "line": "Name avatars: a person without an avatar file now shows no avatar, the live name text fallback and its font waiting code are deleted, onboarding will make an avatar for everyone; Vehicle registration plates: the wider letter spacing on the plate is deleted; Letter spacing: one token, lbd-aller-spacing, sits beside the font family and every piece of text in the app reads it, all other letter spacings are deleted"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T11:23",

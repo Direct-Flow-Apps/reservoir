@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.26-v2
+// sinajee-Core-2026.12.26-v3
+// log sinajee-Core-2026.12.26-v3: Name avatars: a person without an avatar file now shows no avatar, the live name text fallback and its font waiting code are deleted, onboarding will make an avatar for everyone; Vehicle registration plates: the wider letter spacing on the plate is deleted; Letter spacing: one token, lbd-aller-spacing, sits beside the font family and every piece of text in the app reads it, all other letter spacings are deleted
 // log sinajee-Core-2026.12.26-v2: Aller font files: the three official Aller font files (Light, Regular and Bold) are real files in the fonts folder and the style sheet loads them, the font is no longer built from code in the core
 // log sinajee-Core-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
 // log sinajee-Core-2026.12.25-v14: Phone style sheet: Every phone size and style is now one setting in the phone style sheet, set out by section, with no duplicates and nothing covered over; Icon sizes: Top bar icons 22, function tile icons 24 (the safety tiles too), footer icons 24 and main header icons 20 on the longest side, the header icon centred on the first capital letter; Task messages: My Tasks says You have no tasks, Due Today says No tasks due today, Completed Today says Nothing to complete today or No tasks completed today, centred in the card on the phone and the dashboards
@@ -1436,25 +1437,12 @@ function useAllerAvatar() {
   return ok;
 }
 
-// A person's avatar: their own picture when there is one, otherwise their first name in Aller Bold on the same square with 5 rounded corners.
+// A person's avatar: the SVG file named after them. Onboarding makes one for every person, so there is no other avatar.
 export function StaffAvatar({ name, size = 45 }) {
-  const ready = useAllerAvatar();
-  const ref = useRef(null);
-  const [fit, setFit] = useState(1);
-  const first = String(name || "").trim().split(/\s+/)[0] || "";
   const pic = avatarFor(name);
-  useLayoutEffect(() => {
-    if (pic || !ref.current) return;
-    const w = ref.current.scrollWidth;
-    setFit(w > size * 0.82 ? size * 0.82 / w : 1);
-  }, [first, size, ready, pic]);
-  if (pic) return jsx(iconLibrary(pic), { size, className: "lbd-avatar", "aria-hidden": "true" });
-  return jsx("div", { "aria-hidden": "true", className: "lbd-avatar lbd-avatar-name", style: { width: size, height: size }, children: jsx("span", { ref, style: { fontSize: size * 0.184 / 0.731 * fit }, children: first }) });
+  if (!pic) return null;
+  return jsx(iconLibrary(pic), { size, className: "lbd-avatar", "aria-hidden": "true" });
 }
-
-
-
-
 
 export var SEED_USER_NAME = "";
 

@@ -28,8 +28,6 @@
   --lbdp-text-base: 13px;
   --lbdp-text-body: 14px;
   --lbdp-text-large: 15px;
-  --lbdp-tracking: -0.04em;                /* the letter spacing of the big words: the screen header, the day number */
-  --lbdp-brand-tracking: -0.035em;
 
   /* Icons, the long side of every icon. No icon is wider or higher than its size. */
   --lbdp-icon-top: 22px;                   /* the top bar buttons */
@@ -253,7 +251,7 @@
 }
 .lbdp .lbd-top-logo { display: grid; place-items: center; padding: var(--lbdp-top-logo-pad); }
 .lbdp .lbd-top-logo :is(img, .lbd-top-mark) { display: block; width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
-.lbdp .lbd-top-brand { margin: 0 auto 0 -1px; font-size: var(--lbdp-brand-font); white-space: nowrap; letter-spacing: var(--lbdp-brand-tracking); }
+.lbdp .lbd-top-brand { margin: 0 auto 0 -1px; font-size: var(--lbdp-brand-font); white-space: nowrap; }
 .lbdp .lbd-top-actions { display: flex; align-items: center; gap: var(--lbdp-top-actions-gap); flex: none; }
 .lbdp .lbd-top-btn { position: relative; display: grid; place-items: center; padding: var(--lbdp-top-btn-pad); }
 .lbdp .lbd-top-hub.on { color: var(--lbd-eggshell); }
@@ -283,7 +281,7 @@
   box-shadow: var(--lbdp-card-shadow);
 }
 .lbdp-header > div { padding-left: var(--lbdp-header-indent); border-left: var(--lbdp-header-edge) solid transparent; }
-.lbdp-header h1 { font-size: var(--lbdp-header-font); letter-spacing: var(--lbdp-tracking); line-height: var(--lbdp-header-line); }
+.lbdp-header h1 { font-size: var(--lbdp-header-font); line-height: var(--lbdp-header-line); }
 .lbdp-swoosh { position: absolute; right: 0; bottom: 0; width: var(--lbdp-swoosh-width); height: var(--lbdp-swoosh-height); z-index: -1; pointer-events: none; background: var(--accent); mask: var(--lbd-dh-swoosh-mask) 0 0 / 100% 100% no-repeat; }
 
 /* CARDS. Every card is a blank card: the card look, then the padding. */
@@ -348,7 +346,7 @@
 .lbdp .lbdp-tasks-card { --accent: var(--lbd-bluebird); height: calc((200% - var(--lbdp-tile-gap)) / 3); }   /* Tasks points its accent at Bluebird. The card is as tall as the bottom two rows of function tiles (the original four slots), not the new top row */
 /* Today: one dot for each kind of thing on the day, and the date. Tasks: the ring with what is still to do in the middle. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
-.lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); letter-spacing: var(--lbdp-tracking); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
+.lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
 .lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
 .lbdp .lbdp-today-note.holiday { color: var(--lbd-ev-holiday); }
 .lbdp .lbdp-dots { display: flex; align-items: center; gap: var(--lbdp-dot-key-gap); }
