@@ -2,15 +2,13 @@
 // The Boardroom dashboard: its own file, built to its own JS file (Boardroom-date-vN.js) that the core loads when the Boardroom menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture and the Dashboard Template. It is a copy of the Dashboard Template made 20.12.2026, so it starts as a flat dashboard with no sub screens and no functions. It draws no styles of its own: every style comes from lbd-desktop.css. Only Core (and React) are imported.
 import { useEffect, useRef, useState } from "react";
 import BOARDROOM_CSS from "./Boardroom.css";
-import { jsx, jsxs, ACCESS, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch } from "./sinajee-Core.jsx";
-
-const I_Tile = iconLibrary("Square");
+import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "The Boardroom";
 
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
-const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], ["Tile Three", I_Tile], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Tile Four", I_Tile], ["Tile Five", I_Tile]];
+const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], [], ["Vehicles", iconLibrary("Car"), "vehicles"]];
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
 const vhIn = (d, set, key, label, o = {}) => lbdField(label, jsx("input", { className: "xin" + (key === "rego" ? " lbd-rego" : ""), "aria-label": label, value: d[key] || "", inputMode: o.digits ? "numeric" : void 0, onChange: (e) => set({ [key]: o.digits ? e.target.value.replace(/\D/g, "") : e.target.value }) }));
@@ -126,7 +124,6 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
   const [ask, setAsk] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const canDelete = !!ACCESS.boardroom;
   const ready = !!date && Number(svcKm) > 0 && !!nextDate && Number(nextKm) > 0 && !!(svcFile || existingService);
   const shown = (file, kind) => { const n = { name: RSV.asPdfName(file.name) }; return !date ? n.name : kind === "service" ? RSV.serviceFileName(date, item, n) : RSV.extraFileName(date, n, []); };
   const save = async () => {
@@ -190,11 +187,11 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
         lbdField("Notes", jsx("textarea", { className: "xin xtxt", "aria-label": "Notes", value: notes, onChange: (e) => setNotes(e.target.value) })),
         lbdDateField("Next Service Due", nextDate, setNextDate, tried && !nextDate),
         lbdField("Next Service Odometer (km)", jsx("input", { className: "xin", style: tried && !(Number(nextKm) > 0) ? { borderColor: "var(--lbd-critical-red)" } : void 0, "aria-label": "Next service odometer in kilometres", inputMode: "numeric", value: nextKm, onChange: (e) => setNextKm(e.target.value.replace(/\D/g, "")) })),
-        jsx(VhDrop, { label: RSV.SVC_DOC_LABEL, hint: "Drag and drop a file here", bad: tried && !(svcFile || existingService), onFiles: (fl) => setSvcFile(fl[0]), children: existingService ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("Eye", `View ${existingService.name}`, () => vhDocOpen(existingService, setMsg)), canDelete && existingService.itemId ? lbdIconBtn("Trash2", `Delete ${existingService.name}`, () => askDelete(existingService)) : null] }) : null }),
+        jsx(VhDrop, { label: RSV.SVC_DOC_LABEL, hint: "Drag and drop a file here", bad: tried && !(svcFile || existingService), onFiles: (fl) => setSvcFile(fl[0]), children: existingService ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("Eye", `View ${existingService.name}`, () => vhDocOpen(existingService, setMsg)), existingService.itemId ? lbdIconBtn("Trash2", `Delete ${existingService.name}`, () => askDelete(existingService)) : null] }) : null }),
         svcFile ? jsx(VhFileRow, { name: shown(svcFile, "service"), onRemove: () => setSvcFile(null) }) : null,
         svcFile ? jsx(VhSwitch, { on: xeroOn, set: setXeroOn }) : null,
         jsx(VhDrop, { label: "Additional Documents", hint: "Drag and drop files here", many: true, onFiles: (fl) => setExtras((l) => [...l, ...fl]) }),
-        existingExtras.map((d) => jsx(VhFileRow, { name: d.name, onView: () => vhDocOpen(d, setMsg), onDelete: canDelete && d.itemId ? () => askDelete(d) : void 0 }, d.id)),
+        existingExtras.map((d) => jsx(VhFileRow, { name: d.name, onView: () => vhDocOpen(d, setMsg), onDelete: d.itemId ? () => askDelete(d) : void 0 }, d.id)),
         extras.map((f, i) => jsx(VhFileRow, { name: shown(f, "extra"), onRemove: () => setExtras((l) => l.filter((_, j) => j !== i)) }, `n${i}`)),
         msg ? jsx("span", { role: "alert", className: "late", children: msg }) : null
       ] }),
@@ -207,7 +204,7 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
   ] });
 }
 
-function VehicleService({ item, canEdit, onChange, onBack }) {
+function VehicleService({ item, onChange, onBack }) {
   const [form, setForm] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [msg, setMsg] = useState("");
@@ -217,7 +214,7 @@ function VehicleService({ item, canEdit, onChange, onBack }) {
   return jsxs("div", { className: "dates xf xovw xovt", children: [
     vhHead(fleetLabel(item), onBack),
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Service History", children: [
-      lbdSubhead(iconLibrary("cogs"), "Service History", canEdit ? lbdIconBtn("Plus", "Add service", () => { setMsg(""); setForm({ entry: null }); }) : null),
+      lbdSubhead(iconLibrary("cogs"), "Service History", lbdIconBtn("Plus", "Add service", () => { setMsg(""); setForm({ entry: null }); })),
       msg ? jsx("span", { role: "alert", className: "late vh-msg", children: msg }) : null,
       entries.length ? jsx("div", { className: "lbd-rows", children: entries.map((e) => {
         const docs = RSV.entryDocs(e), svc = docs.find(RSV.isServiceDoc), others = docs.filter((d) => !RSV.isServiceDoc(d));
@@ -225,7 +222,7 @@ function VehicleService({ item, canEdit, onChange, onBack }) {
         return jsxs("div", { className: "vh-entry", children: [
           jsxs("div", { className: "lbd-row", children: [
             jsxs("button", { type: "button", className: "vh-entry-main", "aria-expanded": open, "aria-label": `${open ? "Collapse" : "Expand"} service ${dl}`, onClick: () => setOpenId(open ? null : e.id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: dl }) }), jsx(iconLibrary(open ? "ChevronDown" : "ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }),
-            canEdit ? lbdIconBtn("PencilLine", `Edit service ${dl}`, () => { setMsg(""); setForm({ entry: e }); }) : null
+            lbdIconBtn("PencilLine", `Edit service ${dl}`, () => { setMsg(""); setForm({ entry: e }); })
           ] }),
           open ? jsxs("div", { className: "lbd-rows vh-sub", children: [
             lbdRow("Service Odometer Reading", vhNum(e.svcKm)),
@@ -272,7 +269,7 @@ function VehicleRepairs({ item, reloadKey, onAdd }) {
   ] });
 }
 
-function VehicleDetail({ item, staff, canEdit, onChange, sub, setSub, onBack }) {
+function VehicleDetail({ item, staff, onChange, sub, setSub, onBack }) {
   const f = item;
   const isVehicle = f.group === "Vehicles";
   const [ed, setEd] = useState(null);
@@ -282,12 +279,12 @@ function VehicleDetail({ item, staff, canEdit, onChange, sub, setSub, onBack }) 
   const driverName = fullDriverName(f.driver, staff);
   const driverStaff = staff.find((p) => p.name === driverName);
   const garaged = driverStaff && driverStaff.address ? driverStaff.address : "";
-  if (sub === "service") return jsx(VehicleService, { item: f, canEdit, onChange, onBack: () => setSub(null) });
+  if (sub === "service") return jsx(VehicleService, { item: f, onChange, onBack: () => setSub(null) });
   if (sub === "repair") return jsx(VehicleRepairForm, { item: f, onBack: () => setSub(null), onSaved: (m) => { setSub(null); setRepairKey((k) => k + 1); setDone(m); } });
   const copy = (key, text) => { try { navigator.clipboard && navigator.clipboard.writeText(String(text)); } catch (_) {} setCopied(key); setTimeout(() => setCopied((c) => c === key ? "" : c), 1500); };
   const cp = (key, label, value, rego) => lbdRow(label, copied === key ? "Copied" : value, { rego: rego && copied !== key, ...(value ? { onClick: () => copy(key, value), aria: "Copy" } : {}) });
   const save = () => { const { _id, ...d } = ed; onChange({ ...f, ...d }); setEd(null); };
-  const editBtn = (id, label) => canEdit && !ed ? lbdIconBtn("PencilLine", `Edit ${label}`, () => setEd({ _id: id, ...Object.fromEntries(VH_FIELDS[id].map(([k]) => [k, f[k] || ""])), ...(id === "details" && isVehicle ? { driver: driverName } : {}) })) : null;
+  const editBtn = (id, label) => !ed ? lbdIconBtn("PencilLine", `Edit ${label}`, () => setEd({ _id: id, ...Object.fromEntries(VH_FIELDS[id].map(([k]) => [k, f[k] || ""])), ...(id === "details" && isVehicle ? { driver: driverName } : {}) })) : null;
   const tiles = jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setEd(null), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", onClick: save, children: "Confirm Edit" })] });
   const setD = (p) => setEd((d) => ({ ...d, ...p }));
   const fieldsFor = (id) => VH_FIELDS[id].filter((x) => x[2] !== "veh" || isVehicle).map(([k, l, t]) => t === "date" ? lbdDateField(l, ed[k], (v) => setD({ [k]: v })) : vhIn(ed, setD, k, l));
@@ -324,13 +321,13 @@ function VehicleDetail({ item, staff, canEdit, onChange, sub, setSub, onBack }) 
         f.serviceEmail ? cp("semail", "Email", f.serviceEmail) : null,
         lbdRow("Service History", "", { blank: true, onClick: () => setSub("service"), icon: iconLibrary("ChevronRight"), aria: "Open" })
       ].filter(Boolean)),
-      canEdit ? jsx(VehicleRepairs, { item: f, reloadKey: repairKey, onAdd: () => setSub("repair") }) : null
+      jsx(VehicleRepairs, { item: f, reloadKey: repairKey, onAdd: () => setSub("repair") })
     ] }),
     done ? vhDlg("Repair Saved", iconLibrary("cogs"), done, [jsx("button", { type: "button", key: "g", className: "abtn main-action", onClick: () => setDone(""), children: "Got it" })]) : null
   ] });
 }
 
-function VehiclesPane({ fleet, setFleet, staff, canEdit }) {
+function VehiclesPane({ fleet, setFleet, staff }) {
   const [sel, setSel] = useState(null);
   const [sub, setSub] = useState(null);
   // The director's car (the Volkswagen, DFP1) is not listed here.
@@ -341,7 +338,7 @@ function VehiclesPane({ fleet, setFleet, staff, canEdit }) {
   const driverOf = (f) => preferredFull(fullDriverName(f.driver, staff || []));
   const firstName = (f) => String(driverOf(f) || "").split(" ")[0];
   const onChange = (u) => setFleet((all) => all.map((x) => x.id === u.id ? u : x));
-  if (cur && sub) return jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], canEdit, onChange, sub, setSub, onBack: () => setSub(null) });
+  if (cur && sub) return jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], onChange, sub, setSub, onBack: () => setSub(null) });
   const tiles = jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": "Vehicles", children: jsx("div", { className: "vh-tiles", children: list.map((f) => jsxs("button", { type: "button", className: "vh-tile" + (cur && cur.id === f.id ? " on" : ""), "aria-pressed": !!cur && cur.id === f.id, "aria-label": fleetLabel(f), onClick: () => setSel(f.id), children: [
     jsx("span", { className: "lbd-rego", children: f.rego || NOT_RECORDED }),
     jsx("span", { className: "vh-tile-sub", children: firstName(f) || "Unassigned" })
@@ -349,7 +346,7 @@ function VehiclesPane({ fleet, setFleet, staff, canEdit }) {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
     vhHead("Vehicles"),
     tiles,
-    cur ? jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], canEdit, onChange, sub, setSub }) : jsx("section", { className: "rc-body surface lbd-blank-card vh-body", children: jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) })
+    cur ? jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], onChange, sub, setSub }) : jsx("section", { className: "rc-body surface lbd-blank-card vh-body", children: jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) })
   ] });
 }
 
@@ -484,7 +481,7 @@ function TradeBreakSection() {
   ] });
 }
 
-function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEditFleet }) {
+function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff }) {
   const title = COMPONENT;
   const [calOn, setCalOn] = useState(false);
   const [pane, setPane] = useState(null);
@@ -509,7 +506,7 @@ function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, canEd
       leftColumn,
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "vehicles" ? jsx(VehiclesPane, { fleet, setFleet, staff, canEdit: !!canEditFleet }) : [rightHead, rightBody, help] })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "vehicles" ? jsx(VehiclesPane, { fleet, setFleet, staff }) : [rightHead, rightBody, help] })
     ])
   ] });
 }

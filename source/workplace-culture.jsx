@@ -2,7 +2,7 @@
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of lbd-desktop.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
-import { holidayShort, ppeBagName, ACCESS, EDIT_ACCESS, MON_FULL, SIGNED_IN_AS, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage, LbdPpeEditor } from "./sinajee-Core.jsx";
+import { lbdActionBtn, holidayShort, ppeBagName, MON_FULL, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage, LbdPpeEditor } from "./sinajee-Core.jsx";
 
 const I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
 
@@ -182,7 +182,6 @@ function useCultureLeave(onChanged) {
   const [items, setItems] = useState(null);
   const load = () => leaveApi.office().then((d) => setItems(RSV.leaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")), (e) => { console.error("Leave load failed", e); setItems((c) => c || []); });
   useEffect(() => {
-    if (!ACCESS.developer) return void 0;
     load();
     const bump = () => { if (rsvFront()) load(); };
     const timer = setInterval(bump, 60000);
@@ -191,10 +190,10 @@ function useCultureLeave(onChanged) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
   }, []);
   const decide = (r, action, note) => leaveApi.decide(r, action, note).then(async (res) => { await load(); if (onChanged) onChanged(); return res; });
-  return ACCESS.developer ? { items: items || [], loaded: items !== null, decide, reload: load, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } : void 0;
+  return { items: items || [], loaded: items !== null, decide, reload: load };
 }
 
-function SxLeave({ items, loaded, decide, canEdit, reload }) {
+function SxLeave({ items, loaded, decide, reload }) {
   const [sel, setSel] = useState("");
   const [ask, setAsk] = useState(null);
   const [busyId, setBusyId] = useState("");
@@ -241,7 +240,6 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
       if (reload) await reload();
     } catch (e) { setAdd((a) => ({ ...a, busy: false, err: String(e && e.message || e).slice(0, 240) || "That did not go through. Try again." })); }
   };
-  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "abtn" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const rangeOf = (r) => r.from === r.to ? fmtDMY(parseISO(r.from)) : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}`;
   const nameOf = (r) => preferredFull(r.byName || r.by);
   const waiting = items.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit"));
@@ -359,7 +357,7 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
     const noWord = kind === "new" ? "Decline" : "Keep Leave";
     const noAction = kind === "new" ? "decline" : "keep";
     return jsxs("div", { className: "xrbtns", children: [
-      kind === "new" ? tile("delete", `Delete leave request from ${nameOf(r)}`, I_Trash, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
+      kind === "new" ? lbdActionBtn("delete", `Delete leave request from ${nameOf(r)}`, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
       jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSel(""), children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn decline", "aria-label": `${noWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (busy) return; if (kind === "new") confirmNote("Decline", r, (text) => run(r, "decline", text.trim()), I_Ban); else confirm(noWord, r, () => run(r, noAction), I_Ban); }, children: "Decline" }),
       jsx("button", { type: "button", className: "abtn approve", "aria-label": `${yesWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (!busy) confirm(yesWord, r, () => run(r, yesAction), I_CircleCheck); }, children: "Approve" })
@@ -383,7 +381,7 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
       jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: g.rows.map(pastRow) }) }) }) })
     ] }, g.key);
   };
-  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }), canEdit ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] }) });
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }), jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) })] }) });
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
   const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsxs("small", { children: [jsx("span", { style: { color: typeHue(r) }, children: leaveLabel(r) }), `, ${rangeOf(r)}`] })] }), jsx("span", { className: "lbd-row-note", style: { color: typeHue(r) || statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
@@ -403,7 +401,7 @@ function SxLeave({ items, loaded, decide, canEdit, reload }) {
       selRec ? null : (waiting.length || upcoming.length ? histHead : null),
       selRec ? null : groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: loaded ? "Nothing has been decided yet" : "Loading" }, "he")
     ] }),
-    selRec && canEdit ? waitBtns(selRec) : null
+    selRec ? waitBtns(selRec) : null
   ] });
   const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card" + (ask.note ? " xdecline" : ""), role: "dialog", "aria-label": ask.title, children: [
     jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
@@ -756,7 +754,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const leftColumn = lbdLeftColumn({
     title,
-    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, id === "leave" ? (lvApi ? { count: counts && counts.leave, aria: counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label } : { blank: true }) : void 0]),
+    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, id === "leave" ? { count: counts && counts.leave, aria: counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label } : void 0]),
     active: lvOn ? "leave" : profOn ? "profiles" : libKind === "policy" ? "policies" : !polOn && !holOn && !ppeOn ? "home" : null,
     onPick: (id) => {
       if (id === "home") { setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setPpeOn(false); }
@@ -764,7 +762,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); }
       else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); }
     },
-    quick: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: ACCESS.senior ? () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); } : void 0, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo", }) }, l)),
+    quick: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); }, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo", }) }, l)),
       jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
   });
   const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
@@ -813,10 +811,10 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       jsx(LbdResources, {}),
       jsx(LbdUpdatesSlot, { children: [
         polOn ? jsx(PolicyLibrary, { all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
-        lvOn && lvApi ? jsx(SxLeave, { ...lvApi }) : null,
+        lvOn ? jsx(SxLeave, { ...lvApi }) : null,
         holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
         ppeOn ? jsx(LbdPpeEditor, {}) : null,
-        polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi ? lvApi.items : [], canAdd: true })
+        polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
       ] })
     ]),
     docDialog,

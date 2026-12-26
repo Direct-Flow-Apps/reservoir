@@ -2,14 +2,14 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, ACCESS, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, preferredFull, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, preferredFull, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
 // ICONS: every icon Sinajee uses lives in this one section, nothing else in this file draws or imports an icon.
 // =====================================================================
 // Library icons: asked for by name from the shared icon library.
-const I_Tile = iconLibrary("Square"), I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir");
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
 
@@ -66,12 +66,12 @@ function SinajeeTopBar({ nav, bell }) {
     jsxs("div", { className: "sjn-top-actions", children: [
       jsxs("button", { type: "button", className: "sjn-top-btn sjn-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: sxIcon("updates") }),
       jsxs("button", { type: "button", className: "sjn-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [sxIcon("bell"), unread > 0 ? jsx("span", { className: "sjn-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
-      ACCESS.developer ? jsx("button", { type: "button", className: "sjn-top-btn sjn-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") }) : null
+      jsx("button", { type: "button", className: "sjn-top-btn sjn-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") })
     ] }),
     jsxs("div", { className: "sjn-top-alerts", "aria-hidden": "true", children: [
       jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u"),
       jsx("div", { className: "btn", children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b"),
-      ACCESS.developer ? jsx("div", { className: "btn more" }, "m") : null
+      jsx("div", { className: "btn more" }, "m")
     ] }),
     more ? [jsx("div", { className: "sjn-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "sjn-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
   ] });
@@ -187,7 +187,7 @@ function useLbdTaskLists(component, decorate) {
   // Who a task can be given to: the people whose status is Active in the Xero staff table, names only. Read here once for every dashboard, never kept in a dashboard and never a fixed list.
   const [people, setPeople] = useState([]);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !ACCESS.senior) return void 0;
+    if (PREVIEW_BYPASS_AUTH) return void 0;
     let live = true;
     profileApi("/api/team/names").then((j) => { if (live && j && Array.isArray(j.names)) setPeople(j.names); }).catch((e) => console.error("Team names load failed", e));
     return () => { live = false; };
@@ -320,10 +320,9 @@ function SinajeeTasks() {
   return jsxs(Fragment, { children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
 }
 
-const TILE_NUMBERS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen"];
 // The sixteen function tiles: Dashboard, a blank tile, Components and Weir first, then the rest in their old order.
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["", null], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
-const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ...TILE_NUMBERS.slice(10, 12).map((n) => ["Tile " + n, I_Tile])];
+const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["", null], ["", null]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
 function SinajeeDashboard({ nav, bell }) {

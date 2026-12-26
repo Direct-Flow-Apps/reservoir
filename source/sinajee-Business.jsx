@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.26-v1
+// sinajee-Business-2026.12.26-v2
+// log sinajee-Business-2026.12.26-v2: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
 // log sinajee-Business-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
 // log sinajee-Business-2026.12.24-v1: The Boardroom: the Business dashboard renamed The Boardroom in the menu, header, files, styles and build
 // log sinajee-Business-2026.12.23-v1: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
@@ -26,7 +27,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ACCESS, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop, nowStamp, CARD_SPACE, CHROME, DOW, Download, GamesIcon, ICON_BG_STYLE, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PEOPLE_CHANGES_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpNote, RxDTpTile, ServiceConfirm, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, fleetLabel, launchStatus, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
+import { hasAccess, accessLevelOf, ALLER_FONT, ActionRow, AddressField, BUSINESS_ROW_TILES, BsCheck, BsCopy, BsEye, BsEyeSlash, BsPeopleFill, BsPlusSquare, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_TEXT, COL_12, ChevronsRight, DIALOG, DialogFrame, EditField, FONT, ICON, IconButton, InfoRow, LineHeader, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSecretRow, RxDSplitHead, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, SplitRow, TYPE, TopBar, ViewCard, WEIGHT, ageFrom, byShown, cardStyle, expiryTag, fmtDMY, fmtPhone, joinedCard, jsx, jsxs, mapsHref, openCardPhoto, parseISO, pickFile, preferredFull, properCase, rowOf, staffTextRow, tenureText, trainingRow, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, normName, profileApi, todayISO, useDesktop, nowStamp, CARD_SPACE, CHROME, DOW, Download, GamesIcon, ICON_BG_STYLE, LEAVE_TYPES, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PEOPLE_CHANGES_TILES, PREVIEW_BYPASS_AUTH, PeopleTiles, RXD_CULT_ACCENT, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpNote, RxDTpTile, ServiceConfirm, XERO_LEAVE_TYPES, accessApi, auditStamp, buildReceiptRecord, fleetLabel, launchStatus, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
 
 
 
@@ -154,14 +155,14 @@ function CompanyDetails({ company: c, onBack }) {
     jsx(RxDCard, { label: "Company", headline: "Contact *Details*", children: jsxs("div", { style: col, children: [
       jsx(RxDFRow, { first: true, label: "Address", value: c.address, kind: "map", href: mapsHref(c.address) }, "address"),
       jsx(RxDFRow, { label: "1300 Number", value: c.phone, kind: "call", href: `tel:${String(c.phone).replace(/\s/g, "")}` }, "phone"),
-      ACCESS.senior ? jsx(RxDFRow, { label: "1300 Caller ID", value: c.callerId, kind: "copy", note: c.callerNote }, "caller") : null,
+      hasAccess("Access2") ? jsx(RxDFRow, { label: "1300 Caller ID", value: c.callerId, kind: "copy", note: c.callerNote }, "caller") : null,
       ...c.emails.map((e, n) => jsx(RxDFRow, { label: e.label, value: e.value, kind: "copy" }, "email" + n))
     ].filter(Boolean) }) }, "contact"),
     jsx(RxDCard, { label: "Company", headline: "Business *Numbers*", children: jsxs("div", { style: col, children: [
       jsx(RxDFRow, { first: true, label: "ABN", value: c.abn, kind: "copy" }, "abn"),
       jsx(RxDFRow, { label: "ACN", value: c.acn, kind: "copy" }, "acn"),
-      ACCESS.boardroom ? jsx(RxDSecretRow, { label: "Director ID", value: c.directorId }, "director") : null,
-      ACCESS.senior ? jsx(RxDSecretRow, { label: "Plumbing Licence Number", value: c.licence }, "licence") : null
+      hasAccess("Access1") ? jsx(RxDSecretRow, { label: "Director ID", value: c.directorId }, "director") : null,
+      hasAccess("Access2") ? jsx(RxDSecretRow, { label: "Plumbing Licence Number", value: c.licence }, "licence") : null
     ].filter(Boolean) }) }, "business")
   ] });
 }
@@ -321,7 +322,7 @@ ${text("Strengths", notes.strengths)}${text("Gaps to work on, top three", notes.
   return true;
 }
 
-// T1 only. One row per saved assessment for this person, date and type only, with a view tile that opens the PDF.
+// Access1 and above. One row per saved assessment for this person, date and type only, with a view tile that opens the PDF.
 function StaffAssessments({ name }) {
   const [rows, setRows] = useState(null);
   const [msg, setMsg] = useState("");
@@ -346,7 +347,7 @@ function StaffAssessments({ name }) {
       if (!openAssessmentPdf(r.assessment)) setMsg("Allow pop ups for this site to open the PDF");
     } catch (e) { setMsg("Could not open that assessment"); }
   };
-  return jsxs(RxDCard, { label: "T1 only", headline: "*Assessments*", children: [
+  return jsxs(RxDCard, { label: `${accessLevelOf("Access1").name} only`, headline: "*Assessments*", children: [
     rows === null ? jsx(RxDFRow, { first: true, label: "Assessments", value: "Loading" }) : rows.length === 0 ? jsx(RxDFRow, { first: true, label: "Assessments", value: NOT_RECORDED }) : jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: rows.map((x, i) => jsx(RxDFRow, { first: i === 0, label: x.atype === "annual" ? "Annual Assessment" : "Probationary Assessment", value: dmyAssess(x.adate), onOpen: () => view(x.id) }, x.id)) }),
     msg ? jsx("div", { style: { marginTop: RXD_GAP, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: DANGER_RED }, children: msg }) : null
   ] });
@@ -371,7 +372,7 @@ function StaffMember({ person, canEdit, onChange, onBack, note }) {
         jsx(RxDFRow, { label: "Phone Number", value: q.emMobile ? fmtPhone(q.emMobile) : NOT_RECORDED, ...q.emMobile ? { kind: "call", href: tel(q.emMobile) } : {} }, "em"),
         jsx(RxDFRow, { label: "Email", value: nr(q.emEmail), ...q.emEmail ? { kind: "email", href: `mailto:${q.emEmail}` } : {} }, "ee")
       ] }) }, "emergency"),
-      ACCESS.boardroom ? jsx(StaffAssessments, { name: q.name }, "assess") : null
+      hasAccess("Access1") ? jsx(StaffAssessments, { name: q.name }, "assess") : null
     ].filter(Boolean) });
   }
   const common = { company: person, canEdit, editingId, setEditingId, onChange, divider: true };
@@ -867,7 +868,7 @@ function PartnerDetail({ partner, canEdit, onChange, onDelete, onBack }) {
   ] });
 }
 
-// Assess. Probationary and annual assessments, filled in by T1 on the desktop. Ratings are tick boxes 1 to 5 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
+// Assess. Probationary and annual assessments, filled in by Access1 and above on the desktop. Ratings are tick boxes 1 to 5 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
 var ASSESS_SCALE = ["Does Not Meet Expectations", "Below Expectations", "Meets Expectations", "Above Expectations", "Well Above Expectations"];
 var ASSESS_AREAS = [
   { id: "a", title: "Technical skill and quality of work", sub: "Plumbers and apprentices. Apprentices are rated against their year level.", items: ["Work complies with the plumbing code and regulations", "Hot water installations to code, including clearances and tempering", "Clearances from windows, doors and fixings correct", "Insulation, fixings and finish are complete", "Reads plans and job scope and works to them", "Rework or defects found on inspection, number and seriousness", "Understands the stage: rough in, fit off, appliances"] },
@@ -973,8 +974,8 @@ function AssessScreen({ onBack }) {
 }
 
 function BusinessHome({ onPick, onBack, attention }) {
-  const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(ACCESS.boardroom ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
-  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(ACCESS.developer ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "sendnotice" || t.id === "incentives").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
+  const bizEls = [...BUSINESS_ROW_TILES.map((t) => jsx(MenuTile, { label: t.label, onClick: () => onPick(t.id), aria: t.label }, t.id)), jsx(MenuTile, { tid: "staff", label: "DFP Team", Icon: BsPeopleFill, oneLine: true, onClick: () => onPick("staff"), aria: "DFP Team" }, "staff"), ...(hasAccess("Access1") ? [jsx(MenuTile, { label: "Assess", onClick: () => onPick("assess"), aria: "Assess staff" }, "assess")] : [])];
+  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(hasAccess("Access1") ? [jsx(MenuTile, { label: "Labour", onClick: () => onPick("labourreport"), aria: "Labour report" }, "labourreport"), ...PEOPLE_CULTURE_TILES.filter((t) => t.id === "accessadmin" || t.id === "sendnotice" || t.id === "incentives").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id))] : [])];
   const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
   return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsxs(RxDPage, { onBack, home: true, headline: "The Boardroom\n*Home* Screen", children: [
     jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [
@@ -1187,7 +1188,7 @@ function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onProcess
     return () => { alive = false; };
   }, []);
   // Only a director, and only until the go live lock is on. If the lock status cannot be read the button stays hidden.
-  const canRemove = !!ACCESS.developer && !!launch && !launch.requestsLocked;
+  const canRemove = !!hasAccess("Access1") && !!launch && !launch.requestsLocked;
   const ppeStep = (r, status) => {
     setProcNote("");
     Promise.resolve(onProcessPpe(r, status)).catch((e) => setProcNote(`Could not update that PPE order. ${String(e && e.message || e).slice(0, 160)}`));

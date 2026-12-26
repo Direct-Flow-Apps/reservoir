@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.26-v4
+// sinajee-Core-2026.12.26-v5
+// log sinajee-Core-2026.12.26-v5: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
 // log sinajee-Core-2026.12.26-v4: Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture
 // log sinajee-Core-2026.12.26-v3: Name avatars: a person without an avatar file now shows no avatar, the live name text fallback and its font waiting code are deleted, onboarding will make an avatar for everyone; Vehicle registration plates: the wider letter spacing on the plate is deleted; Letter spacing: one token, lbd-aller-spacing, sits beside the font family and every piece of text in the app reads it, all other letter spacings are deleted
 // log sinajee-Core-2026.12.26-v2: Aller font files: the three official Aller font files (Light, Regular and Bold) are real files in the fonts folder and the style sheet loads them, the font is no longer built from code in the core
@@ -661,38 +662,24 @@ export async function profileApi(path, init) {
   return res.json();
 }
 
-var ACCESS_LEVELS = {
-  T1: {
-    canEdit: true,
-    senior: true,
-    boardroom: true,
-    developer: true,
-    ackPolicies: true,
-    tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firstaid", "ppeorders", "partners", "suppliers", "documents", "number1300", "expenses", "teamrequests", "timesheets", "policies", "appdetails"]
-  },
-  T2: {
-    canEdit: true,
-    senior: true,
-    boardroom: false,
-    developer: false,
-    ackPolicies: true,
-    tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firstaid", "ppeorders", "partners", "suppliers", "number1300", "teamrequests", "timesheets", "policies"]
-  },
-  T3: {
-    canEdit: false,
-    senior: false,
-    boardroom: false,
-    developer: false,
-    ackPolicies: true,
-    tiles: ["timesheets", "policies"]
-  }
-};
+// ---- Access levels. The one list of levels for the whole app. value is the name of the app role on the Reservoir enterprise app in Entra, rank 0 is the highest, and tiles are the tiles of the old Reservoir menus that the level sees. Anything that needs access names the lowest level it needs and hasAccess decides who passes. The Worker holds its own list of value, name and rank, and the two lists must match. ----
+var SENIOR_TILES = ["staff", "fleet", "machinery", "ohs", "injuries", "firstaid", "ppeorders", "partners", "suppliers", "documents", "number1300", "expenses", "teamrequests", "timesheets", "policies", "appdetails"];
 
-ACCESS_LEVELS.T4 = { ...ACCESS_LEVELS.T3 };
+export var ACCESS_LEVELS = [
+  { value: "Access0", name: "Sinajee Development", rank: 0, tiles: SENIOR_TILES },
+  { value: "Access1", name: "Senior Team", rank: 1, tiles: SENIOR_TILES },
+  { value: "Access2", name: "Mid Team", rank: 2, tiles: ["staff", "fleet", "machinery", "ohs", "injuries", "firstaid", "ppeorders", "partners", "suppliers", "number1300", "teamrequests", "timesheets", "policies"] },
+  { value: "Access3", name: "General Team", rank: 3, tiles: ["timesheets", "policies"] }
+];
 
-ACCESS_LEVELS.T5 = { ...ACCESS_LEVELS.T3, tiles: ["timesheets"] };
+var LOWEST_ACCESS = ACCESS_LEVELS[ACCESS_LEVELS.length - 1];
 
-export var ACCESS = ACCESS_LEVELS.T3;
+export var ACCESS = LOWEST_ACCESS;
+
+export var accessLevelOf = (value) => ACCESS_LEVELS.find((l) => l.value === value);
+
+// True when the signed in person (or the level given) is at the lowest level named, or above it.
+export var hasAccess = (lowest, level = ACCESS) => !!level && level.rank <= accessLevelOf(lowest).rank;
 
 export var SIGNED_IN_AS = "";
 
@@ -1220,7 +1207,7 @@ export function useLbdTaskLists(component, decorate) {
   // Who a task can be given to: the people whose status is Active in the Xero staff table, names only. Read here once for every dashboard, never kept in a dashboard and never a fixed list.
   const [people, setPeople] = useState([]);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !ACCESS.senior) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !hasAccess("Access2")) return void 0;
     let live = true;
     profileApi("/api/team/names").then((j) => { if (live && j && Array.isArray(j.names)) setPeople(j.names); }).catch((e) => console.error("Team names load failed", e));
     return () => { live = false; };
@@ -1553,13 +1540,13 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phon
       jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
       phone && hub ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-hub" + (hub.active ? " on" : ""), onClick: hub.onHub, "aria-label": "Hub", children: icon("resources") }) : null,
       phone ? null : jsx("button", { type: "button", className: "lbd-top-avatar", onClick: () => onAvatar && onAvatar(), "aria-label": "Profile", children: jsx(StaffAvatar, { name: SEED_USER_NAME || "Tayler", size: 38 }) }),
-      ACCESS.developer && !phone ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
+      hasAccess("Access1") && !phone ? jsx("button", { type: "button", className: "lbd-top-btn lbd-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: icon("more") }) : null
     ] }),
     jsxs("div", { className: "lbd-top-alerts", "aria-hidden": "true", children: [
       LBD_DASH[dashKey] && !phone ? jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u") : null,
       jsx("div", { className: "btn", children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b"),
       phone ? null : jsx("div", { className: "av" }, "a"),
-      ACCESS.developer && !phone ? jsx("div", { className: "btn more" }, "m") : null
+      hasAccess("Access1") && !phone ? jsx("div", { className: "btn more" }, "m") : null
     ] }),
     more ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMore(false) }, "s"), jsx("div", { className: "lbd-top-panel", role: "menu", children: nav.more.map(moreRow) }, "p")] : null
   ] });
@@ -1576,9 +1563,9 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch, phon
 // # are in the menu bar section). Nothing is copied from the old per dashboard menus.                       #
 // ##################################################################################################
 
-// Who sees which menu item: the master list FOOTER_ITEMS tags each item (developer, senior, boardroom, mail); this picks the dashboard menu items and drops the ones the person does not have the tag for. main is the row of icons, more is the rest (used by each dashboard's own More panel).
-function lbdMenuItems({ developer, senior, boardroom, mail, onPick }) {
-  const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.boardroom || boardroom) && (!f.mail || mail)).map((f) => ({ id: f.id, label: f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
+// Who sees which menu item: the master list FOOTER_ITEMS gives each item the lowest level that sees it; this picks the dashboard menu items and drops the ones above the person's level. main is the row of icons, more is the rest (used by each dashboard's own More panel).
+function lbdMenuItems({ onPick }) {
+  const pick = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.lowest || hasAccess(f.lowest))).map((f) => ({ id: f.id, label: f.label, icon: (on) => NAV_LOGOS[f.id] ? jsx(NavLogo, { id: f.id, on }) : jsx(f.Icon, { size: 18, strokeWidth: ICON.stroke, color: "currentColor" }) }));
   return { onPick, main: pick([CID.ops, CID.quality, CID.support, CID.boardroom, CID.culture, CID.finance]), more: pick([CID.sinajee, CID.dt]) };
 }
 
@@ -1689,7 +1676,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
   const [ownLeave, setOwnLeave] = useState([]);
   useEffect(() => {
-    if (leaveIn !== void 0 || !ACCESS.developer) return void 0;
+    if (leaveIn !== void 0 || !hasAccess("Access1")) return void 0;
     let live = true;
     leaveApi.office().then((d) => { if (live) setOwnLeave(lbdLeaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")); }, (e) => console.error("Calendar leave load failed", e));
     return () => { live = false; };
@@ -1721,7 +1708,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   }, []);
   // The add form loads the apprentices the first time Trade School is picked.
   useEffect(() => {
-    if (!add || add.kind !== "trade" || apprentices.length || !ACCESS.senior) return;
+    if (!add || add.kind !== "trade" || apprentices.length || !hasAccess("Access2")) return;
     profileApi("/api/trade-school/apprentices").then((j) => setApprentices(j && Array.isArray(j.names) ? j.names : [])).catch((e) => console.error("Apprentices load failed", e));
   }, [add && add.kind]);
   const saveTrade = async () => {
@@ -1839,7 +1826,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     jsx("span", { className: "xcal-dot event", "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL.event }) }),
     jsx("span", { className: "lbd-row-note", children: x.name }),
-    ACCESS.senior && !phone ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
+    hasAccess("Access2") && !phone ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
   ] }, "event" + x.id)) : [jsxs("div", { className: "lbd-row", children: [
     jsx("span", { className: "xcal-dot " + k, "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL[k] }) }),
@@ -1919,7 +1906,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(!phone && (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear())) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && ACCESS.senior && !phone ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(!phone && (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear())) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && hasAccess("Access2") && !phone ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
     ] }),
   ] });
@@ -1929,9 +1916,10 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
 export const sxIcon = (name, cls) => jsx(iconLibrary(name), { className: cls || "sx-icon" });
 export const heading = (label, icon) => jsxs("div", { className: "heading-label", children: [icon, jsx("h2", { children: label })] });
 export const lbdHeaderBar = (title) => jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
-// The function tile row. The Dashboard tile is first and is the same on every dashboard; the dashboard passes its own tiles as [label, icon, id, options] (options: count for the badge, aria for the screen reader label, blank for an empty place holder). active is the id of the tile that is on, onPick(id) is called when a tile with an id is clicked.
-export const lbdFunctionTiles = (title, tiles, active, onPick) => jsx("section", { className: "shortcuts", "aria-label": title, children: [["Dashboard", iconLibrary("LayoutDashboard"), "home"], ...tiles].map(([label, Icon, id, o = {}], i) => {
-  if (o.blank) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, "blank" + i);
+// The function tile row, written once here for every dashboard. The Dashboard tile is always first, then five tile places. A dashboard passes only the tiles it has, as [label, icon, id, options] (options: count for the badge, aria for the screen reader label); a place the dashboard leaves out, or fills with an empty entry [], shows blank. active is the id of the tile that is on, onPick(id) is called when a tile with an id is clicked.
+var FUNCTION_TILE_PLACES = 5;
+export const lbdFunctionTiles = (title, tiles, active, onPick) => jsx("section", { className: "shortcuts", "aria-label": title, children: [["Dashboard", iconLibrary("LayoutDashboard"), "home"], ...tiles, ...Array.from({ length: Math.max(0, FUNCTION_TILE_PLACES - tiles.length) }, () => [])].map(([label, Icon, id, o = {}], i) => {
+  if (!Icon) return jsx("button", { type: "button", className: "tile blank", disabled: true, "aria-hidden": "true", tabIndex: -1 }, "blank" + i);
   const on = id === active;
   return jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": o.aria || label, onClick: id && onPick ? () => onPick(id) : void 0, children: [o.count > 0 ? jsx("span", { className: "count", children: o.count }) : null, jsx(Icon, {}), jsx("span", { children: label })] }, label);
 }) });
@@ -2041,6 +2029,9 @@ export const lbdDateField = (label, value, onChange, bad) => lbdField(label, jsx
   jsx("span", { className: "xdtxt" + (value ? "" : " ph"), children: value ? fmtDMY(parseISO(value)) : "Select Date" }),
   jsx(iconLibrary("CalendarDays"), { className: "xdico", strokeWidth: 1.4 })
 ] }));
+// The global icon action buttons. Each kind is one class in the style sheet (.abtn.delete and so on) and one icon from the icon library, and the line weight comes from the style sheet. Screens build these here and never type the button themselves.
+var LBD_ACTION_ICONS = { delete: "Trash2", view: "Eye", repeat: "RefreshCw", manual: "CircleCheck" };
+export const lbdActionBtn = (kind, label, onClick, disabled) => jsx("button", { type: "button", className: "abtn " + kind, "aria-label": label, disabled, onClick, children: jsx(iconLibrary(LBD_ACTION_ICONS[kind])) }, label);
 export const lbdIconBtn = (I, label, onClick, cls) => jsx("button", { type: "button", className: "ibtn" + (cls ? " " + cls : ""), "aria-label": label, title: label, onClick, children: jsx(iconLibrary(I), { strokeWidth: 1.2, absoluteStrokeWidth: true }) });
 export const lbdRow = (label, value, o = {}) => jsxs(o.onClick ? "button" : "div", { type: o.onClick ? "button" : void 0, className: "lbd-row", onClick: o.onClick, "aria-label": o.onClick ? `${label}${o.aria ? ", " + o.aria : ""}` : void 0, children: [
   jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: label }), o.sub ? jsx("span", { className: o.subLate ? "late" : "", children: o.sub }) : null] }),
@@ -2265,22 +2256,22 @@ const NavLogo = ({ id, on, size = 26, cold }) => jsx("img", { alt: "", src: NAV_
 
 var FOOTER_ITEMS = [
   { id: CID.home, label: "Home", Icon: BsHouseFill },
-  { id: CID.operations, label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
-  { id: CID.business, label: "The Boardroom", Icon: BsBuildingsFill, boardroom: true, secret: true },
+  { id: CID.operations, label: "Operations", Icon: (p) => jsx(DoubleCog, p), lowest: "Access2" },
+  { id: CID.business, label: "The Boardroom", Icon: BsBuildingsFill, lowest: "Access1", secret: true },
   // The Boardroom dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it; the old Reservoir menus keep CID.business above.
-  { id: CID.boardroom, label: "The Boardroom", Icon: BsBuildingsFill, boardroom: true },
+  { id: CID.boardroom, label: "The Boardroom", Icon: BsBuildingsFill, lowest: "Access1" },
   // The Operations dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it; the old Reservoir menus keep CID.operations above.
-  { id: CID.ops, label: "Operations", Icon: (p) => jsx(DoubleCog, p), senior: true },
+  { id: CID.ops, label: "Operations", Icon: (p) => jsx(DoubleCog, p), lowest: "Access2" },
   // The Support dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it.
-  { id: CID.support, label: "Support", Icon: (p) => jsx(iconLibrary("UserRoundCog"), p), senior: true },
+  { id: CID.support, label: "Support", Icon: (p) => jsx(iconLibrary("UserRoundCog"), p), lowest: "Access2" },
   // The Quality dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it.
-  { id: CID.quality, label: "Quality", Icon: (p) => jsx(iconLibrary("ShieldTick"), p), senior: true },
-  { id: CID.culture, label: "Workplace Culture", Icon: BsPeopleFill, developer: true, desktop: true },
-  { id: CID.finance, label: "Finance", Icon: BsBank, developer: true, desktop: true },
-  { id: CID.dt, label: "Dashboard Template", Icon: (p) => jsx(L_LayoutDash, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: "currentColor" }), developer: true, desktop: true },
-  // The Sinajee dashboard. Only the hamburger of the Little Black Dress top bar lists it, and only the developer sees it.
-  { id: CID.sinajee, label: "Sinajee", Icon: (p) => jsx(iconLibrary("Sinajee"), p), developer: true },
-  { id: CID.weir, label: "Weir", Icon: WeirEnvelope, mail: true },
+  { id: CID.quality, label: "Quality", Icon: (p) => jsx(iconLibrary("ShieldTick"), p), lowest: "Access2" },
+  { id: CID.culture, label: "Workplace Culture", Icon: BsPeopleFill, lowest: "Access1", desktop: true },
+  { id: CID.finance, label: "Finance", Icon: BsBank, lowest: "Access1", desktop: true },
+  { id: CID.dt, label: "Dashboard Template", Icon: (p) => jsx(L_LayoutDash, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: "currentColor" }), lowest: "Access0", desktop: true },
+  // The Sinajee dashboard. Only the hamburger of the Little Black Dress top bar lists it, and only Access0 sees it.
+  { id: CID.sinajee, label: "Sinajee", Icon: (p) => jsx(iconLibrary("Sinajee"), p), lowest: "Access0" },
+  { id: CID.weir, label: "Weir", Icon: WeirEnvelope, lowest: "Access2" },
   { id: CID.tasks, label: "Tasks", Icon: BsListCheck }
 ];
 
@@ -2530,13 +2521,13 @@ async function headSave(orig, text) {
   catch (e) { voiceSet({ note: "The header change did not save." }); }
 }
 
-// Wraps a card headline. Staff just see the text. T1 gets the editor.
+// Wraps a card headline. Staff just see the text. Access1 and above get the editor.
 function HeadEdit({ orig, render }) {
   useVoice();
   const children = render(typeof orig === "string" ? headText(orig) : orig);
   const hold = useRef(null);
   useEffect(() => { if (VOICE.heads === null && !VOICE.headsLoading) { VOICE.headsLoading = true; headsLoad(); } }, []);
-  if (!ACCESS.developer || typeof orig !== "string") return children;
+  if (!hasAccess("Access1") || typeof orig !== "string") return children;
   const open = () => voiceSet({ edit: { orig, text: headText(orig) } });
   return jsx("div", { onContextMenu: (e) => { e.preventDefault(); open(); }, onTouchStart: () => { hold.current = setTimeout(open, 550); }, onTouchEnd: () => clearTimeout(hold.current), onTouchMove: () => clearTimeout(hold.current), style: { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }, children });
 }
@@ -2640,7 +2631,7 @@ export var PEOPLE_CULTURE_TILES = [
   { id: "sendnotice", label: "Send Notice", Icon: BsBell }
 ];
 
-// ---- Access (T1 only). Change a person's T level in Entra and switch single tiles off for them. ----
+// ---- Access (Access1 and above). Change a person's access level in Entra and switch single tiles off for them. ----
 var OFF_TILES = [];
 
 export var BUSINESS_ROW_TILES = [
@@ -2881,9 +2872,9 @@ const DevListIcon = (p) => jsxs("svg", { width: p.size || 18, height: p.size || 
 
 // The Development, Sandbox and Dev List items of the old Reservoir side menu. The Little Black Dress menu does not list them.
 FOOTER_ITEMS.push(
-  { id: CID.development, label: "Development", Icon: BsBracesAsterisk, developer: true, secret: true },
-  { id: CID.sandbox, label: "Sandbox", Icon: (p) => jsx(L_Cog, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: DEV_GREEN }), developer: true, secret: true },
-  { id: CID.devlist, label: "Dev List", Icon: DevListIcon, senior: true, desktop: true }
+  { id: CID.development, label: "Development", Icon: BsBracesAsterisk, lowest: "Access1", secret: true },
+  { id: CID.sandbox, label: "Sandbox", Icon: (p) => jsx(L_Cog, { size: p.size || 18, strokeWidth: p.strokeWidth || ICON.stroke, color: DEV_GREEN }), lowest: "Access1", secret: true },
+  { id: CID.devlist, label: "Dev List", Icon: DevListIcon, lowest: "Access2", desktop: true }
 );
 
 
@@ -2979,7 +2970,7 @@ function VoiceSpeaker({ fill }) {
   useEffect(() => { voiceStop(); }, [key && key.join("/")]);
   if (!key) return null;
   const guide = voiceGuideFor(key);
-  const canEdit = !!ACCESS.developer;
+  const canEdit = !!hasAccess("Access1");
   if (!guide && !canEdit) return null;
   const on = v.phase === "playing" || v.phase === "paused" || v.phase === "loading";
   const open = (e) => { if (!canEdit) return; e.preventDefault(); setMenu({ x: Math.max(8, Math.min((e.clientX || 20), window.innerWidth - 226)), y: Math.max(8, Math.min((e.clientY || 60) + 8, window.innerHeight - 60)) }); };
@@ -3016,7 +3007,7 @@ function VoiceHold({ label, child, inert }) {
   const name = String(label || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
   if (!home || !name) return child;
   const key = [home, name];
-  if (!ACCESS.developer) return React.cloneElement(child, { onClickCapture: () => { VOICE.pending = key; } });
+  if (!hasAccess("Access1")) return React.cloneElement(child, { onClickCapture: () => { VOICE.pending = key; } });
   return jsxs(Fragment, { children: [
     React.cloneElement(child, {
       onContextMenu: (e) => { e.preventDefault(); setMenu({ x: Math.max(8, Math.min(e.clientX || 20, window.innerWidth - 226)), y: Math.max(8, Math.min((e.clientY || 60) + 8, window.innerHeight - 60)) }); },
@@ -3387,7 +3378,7 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
       badge > 0 ? menuBadge(badge, badgeAria) : null
     ] })
   ] });
-  return (still || unavailable) && !ACCESS.developer ? tileEl : jsx(VoiceHold, { label: label || aria, child: tileEl, inert: !!(still || unavailable) });
+  return (still || unavailable) && !hasAccess("Access1") ? tileEl : jsx(VoiceHold, { label: label || aria, child: tileEl, inert: !!(still || unavailable) });
 }
 
 export function RxDGrid({ onGreen, children, offset = 0, cols = 4, quiet, noPad, squeeze }) {
@@ -3598,14 +3589,14 @@ function UvGauge({ value, number, word }) {
   ] });
 }
 
-function Menu({ onPick, tileIds, attention, timesheetsDue: due, senior, boardroom, vehicleAlert, requestAlert, hasLeave = true, salaried = false }) {
+function Menu({ onPick, tileIds, attention, timesheetsDue: due, vehicleAlert, requestAlert, hasLeave = true, salaried = false }) {
   const { gamesPlayable } = RSV;
   const wx = useLocalWeather();
   const gamesWaiting = gamesPlayable();
   const bell = useContext(BellCtx);
   useChrome(null, "signout");
   const desktopNow = useDesktop();
-  const tiles = senior ? [] : MENU_TILES.filter((t) => tileIds.includes(t.id) && !TOP_ROW_TILES.some((r) => r.id === t.id) && !CULTURE_ROW_TILES.some((r) => r.id === t.id) && !LICENCE_ROW_TILES.some((r) => r.id === t.id) && !(boardroom && BUSINESS_ROW_TILES.some((r) => r.id === t.id)) && !(ACCESS.developer && DEVELOPMENT_ROW_TILES.some((r) => r.id === t.id)));
+  const tiles = hasAccess("Access2") ? [] : MENU_TILES.filter((t) => tileIds.includes(t.id) && !TOP_ROW_TILES.some((r) => r.id === t.id) && !CULTURE_ROW_TILES.some((r) => r.id === t.id) && !LICENCE_ROW_TILES.some((r) => r.id === t.id) && !(hasAccess("Access1") && BUSINESS_ROW_TILES.some((r) => r.id === t.id)) && !(hasAccess("Access1") && DEVELOPMENT_ROW_TILES.some((r) => r.id === t.id)));
   const alertOf = (id) => id === "vehiclereport" ? vehicleAlert : id === "makerequest" ? requestAlert : 0;
   const asTile = ({ id, label, Icon: Icon2, column, labelColor, aria: ariaIn, unavailable }) => jsx(MenuTile, { tid: id, label, Icon: Icon2, column, unavailable, tone: tileTone(labelColor), badge: alertOf(id), badgeAria: `${alertOf(id)} ${id === "timesheets" ? "to submit" : "to check"}`, aria: alertOf(id) > 0 ? `${label}, ${alertOf(id)} ${id === "timesheets" ? "to submit" : "to check"}` : ariaIn || label, onClick: () => onPick(id) }, id);
   const personal = SEED_USER_NAME ? asTile({ ...LICENCE_ROW_TILES[0], id: "personal", label: "", aria: "Personal Home Screen", Icon: ({ size }) => jsx(StaffAvatar, { name: SEED_USER_NAME, size: 40 }) }) : asTile({ ...LICENCE_ROW_TILES[0], id: "personal", label: "Personal" });
@@ -4786,7 +4777,6 @@ var PUSH_FAILED = false;
   } catch (e) { /* ignore */ }
 })();
 
-export var MY_TIER = "";
 
 var pushIsAndroid = () => /Android/i.test(navigator.userAgent || "");
 
@@ -4823,7 +4813,7 @@ export async function pushRegistration() {
   return reg;
 }
 
-// The tier sets the push hours: T3 and below 7:00am to 4:30pm weekdays, T2 6:00am to 6:00pm, T1 all hours.
+// The access level sets the push hours: Access3 7:00am to 4:30pm weekdays, Access2 6:00am to 6:00pm, Access1 and above all hours.
 function pushTierMode() { return "default"; }
 
 function usePush() {
@@ -4997,7 +4987,7 @@ function NotificationsScreen({ notices, onBack, onOpen, onDone, onRead, onDelete
   const tone = RXD.spareGreen;
   return jsxs(RxDPage, { onBack, headline: "Your\n*Notifications*", children: [
     plain ? jsx(RxDTsNote, { children: plain }) : null,
-    isOn && (MY_TIER === "T1" || MY_TIER === "T2") ? jsx(RxDCard, { label: "Push", headline: "Notification *Hours*", ruleColor: tone, accentColor: tone, corner: jsxs("span", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flexShrink: 0 }, children: [
+    isOn && hasAccess("Access2") ? jsx(RxDCard, { label: "Push", headline: "Notification *Hours*", ruleColor: tone, accentColor: tone, corner: jsxs("span", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flexShrink: 0 }, children: [
       jsx(BsShieldFillCheck, { size: 30, color: RXD.spareGreen }),
       jsxs("select", { "aria-label": "Change notification hours", value: push.mode === "0600-1800" || push.mode === "24" ? push.mode : "default", onChange: (e) => e.target.value && push.changeHours(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
         jsx("option", { value: "default", children: "Business hours, Monday to Friday" }, "d"),
@@ -5805,7 +5795,7 @@ export function to12(h24) {
   return { h12, ampm };
 }
 
-// View As. A director (T1) can run the whole app as another person from the Development tab. VIEW_AS holds that person ({ name, email, tier }) or null.
+// View As. A director (Access1 and above) can run the whole app as another person from the Development tab. VIEW_AS holds that person ({ name, email, tier }) or null.
 // While it is set, every request to the Worker carries an X-View-As header (see the fetch wrapper near ReservoirApp) and the Worker runs it as that person, read only except for Leave.
 export var VIEW_AS = null;
 
@@ -5818,11 +5808,11 @@ function startViewAs(person) {
 }
 
 function viewAsTierFor(name) {
-  try { return (JSON.parse(localStorage.getItem(VIEW_AS_TIER_KEY) || "{}"))[name] || "T3"; } catch (e) { return "T3"; }
+  try { return (JSON.parse(localStorage.getItem(VIEW_AS_TIER_KEY) || "{}"))[name] || LOWEST_ACCESS.value; } catch (e) { return LOWEST_ACCESS.value; }
 }
 
 // Everyone acknowledges the policies except Andrew, the director.
-export var ackRequired = () => ACCESS.ackPolicies !== false && SIGNED_IN_AS !== "Andrew";
+export var ackRequired = () => SIGNED_IN_AS !== "Andrew";
 
 export var EDIT_ACCESS = [];
 
@@ -8245,7 +8235,7 @@ function RxDRcRow({ r, first, showBy }) {
   const [resend, setResend] = useState("");
   const [why, setWhy] = useState(false);
   const hasWhy = r.status === "declined" && !!r.declineNote;
-  const canResend = !!ACCESS.boardroom && !VIEW_AS && r.receiptType === "reimbursement" && r.status === "paid";
+  const canResend = !!hasAccess("Access1") && !VIEW_AS && r.receiptType === "reimbursement" && r.status === "paid";
   const doResend = async () => {
     setResend("busy");
     setErr("");
@@ -8837,7 +8827,7 @@ function LoginAsPicker({ onClose }) {
   const shownName = staffShown;
   const current = (rows || []).filter((x) => (x.status === "ACTIVE" || !x.status) && x.name).sort((a, b) => shownName(a).localeCompare(shownName(b)));
   const longest = current.reduce((n, e) => Math.max(n, shownName(e).length), 0);
-  // The list never waits on access levels. The person's level is looked up only when they are chosen, and if Entra cannot answer, the level last used for that person (T3 if none) is used so Login As still opens.
+  // The list never waits on access levels. The person's level is looked up only when they are chosen, and if Entra cannot answer, the level last used for that person (Access3 if none) is used so Login As still opens.
   const choose = async (key) => {
     const person = current.find((e) => (e.id || e.name) === key);
     if (!person || !person.email || picking) return;
@@ -10083,7 +10073,7 @@ export function auditStamp(at) {
 
 export var accessApi = {
   people() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, roles: ["T1", "T2", "T3", "T4", "T5"], people: [{ id: "a1", name: "Tayler", email: "tayler@directflow.com.au", tier: "T1", direct: "T1", viaGroup: "", me: true, tilesOff: 0 }, { id: "a2", name: "Mitch", email: "mitch@directflow.com.au", tier: "T3", direct: "T3", viaGroup: "", me: false, tilesOff: 2 }, { id: "a3", name: "Casual Cass", email: "cass@directflow.com.au", tier: "", direct: "", viaGroup: "", me: false, tilesOff: 0 }] });
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, roles: ACCESS_LEVELS.map((l) => l.value), people: [{ id: "a1", name: "Tayler", email: "tayler@directflow.com.au", tier: "Access0", direct: "Access0", viaGroup: "", me: true, tilesOff: 0 }, { id: "a2", name: "Mitch", email: "mitch@directflow.com.au", tier: "Access3", direct: "Access3", viaGroup: "", me: false, tilesOff: 2 }, { id: "a3", name: "Casual Cass", email: "cass@directflow.com.au", tier: "", direct: "", viaGroup: "", me: false, tilesOff: 0 }] });
     return profileApi("/api/access/people");
   },
   setTier(userId, tier) {
@@ -10295,8 +10285,8 @@ function DevelopmentHome({ onPick }) {
     return () => { live = false; };
   }, []);
   return jsxs("div", { style: SCREEN_COL, children: [jsx(TopBar, { title: `Development ${ver}${workerNo ? " Worker " + workerNo : ""}` }), jsxs("div", { style: HOME_BODY, children: [
-    loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
-    logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
+    loginAsOpen && hasAccess("Access1") && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
+    logoMakerOpen && hasAccess("Access1") && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
     jsx("div", { style: { flexGrow: 1, minHeight: 20 } }),
     jsxs("div", { style: COL_12, children: [
       jsx(XeroCard, { onOpenStaff: () => onPick("xerostaff") }),
@@ -10317,10 +10307,10 @@ function SandboxHome({ onPick }) {
   const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
   const tiles = DEVELOPMENT_ROW_TILES.filter((t) => mine || t.id !== "aroflo" && t.id !== "arostatus" && t.id !== "arotimesheets" && t.id !== "arobills" && t.id !== "linktest" && t.id !== "loginas" && t.id !== "logomaker" && t.id !== "xeroprobe" && t.id !== "aroflopush" && t.id !== "aroflojob" && t.id !== "arobulk" && t.id !== "aroclose" && t.id !== "aroclosecctv");
   return jsx(RxDAccentCtx.Provider, { value: SANDBOX_ACC, children: jsxs(RxDPage, { onBack: void 0, home: true, headline: "Sandbox", children: [
-    loginAsOpen && ACCESS.developer && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
-    logoMakerOpen && ACCESS.developer && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
+    loginAsOpen && hasAccess("Access1") && jsx(LoginAsPicker, { onClose: () => setLoginAsOpen(false) }),
+    logoMakerOpen && hasAccess("Access1") && jsx(LogoMaker, { onClose: () => setLogoMakerOpen(false) }),
     jsx("div", { style: { padding: "24px 16px 32px", maxWidth: 520, margin: "0 auto", width: "100%", boxSizing: "border-box" }, children: jsx(RxDGrid, { cols: useDesktop() ? 6 : 4, quiet: true, children: tiles.map((t) => jsx(RxDTile, { bg: DEV_GREEN, fg: "#2B2B2B", lift: "0 8px 16px rgba(0,0,0,0.65)", label: t.label, onClick: () => t.id === "loginas" ? setLoginAsOpen(true) : t.id === "logomaker" ? setLogoMakerOpen(true) : onPick(t.id), aria: t.label }, t.id)) }) }),
-    ACCESS.developer && jsx("div", { style: { padding: "0 16px 32px", maxWidth: 520, margin: "0 auto", width: "100%", boxSizing: "border-box" }, children: jsx(RxDGrid, { cols: useDesktop() ? 6 : 4, quiet: true, children: SIPHON_ROW_TILES.map((t) => jsx(RxDTile, { bg: "#414247", fg: DEV_GREEN, lift: "0 8px 16px rgba(0,0,0,0.65)", label: t.label, onClick: () => onPick(t.id), aria: t.label.replace("\n", " ") }, t.id)) }) })
+    hasAccess("Access1") && jsx("div", { style: { padding: "0 16px 32px", maxWidth: 520, margin: "0 auto", width: "100%", boxSizing: "border-box" }, children: jsx(RxDGrid, { cols: useDesktop() ? 6 : 4, quiet: true, children: SIPHON_ROW_TILES.map((t) => jsx(RxDTile, { bg: "#414247", fg: DEV_GREEN, lift: "0 8px 16px rgba(0,0,0,0.65)", label: t.label, onClick: () => onPick(t.id), aria: t.label.replace("\n", " ") }, t.id)) }) })
   ] }) });
 }
 
@@ -10347,7 +10337,7 @@ var HOME_BODY = { padding: "24px 16px 32px", display: "flex", flexDirection: "co
 // PART 2B. The old side nav, footer bar and ReservoirTeam, the old Team Home screen.
 // =====================================================================================================
 
-function SideNav({ active, onPick, company, developer, senior, boardroom, mail, onSignOut }) {
+function SideNav({ active, onPick, company, onSignOut }) {
   const [mxMenu, setMxMenu] = useState(null);
   const runMx = (c) => { setMxMenu(null); if (active !== CID.weir) onPick(CID.weir); mxCmd(c); };
   const navItem = ({ id, label, Icon: Icon0 }) => {
@@ -10360,7 +10350,7 @@ function SideNav({ active, onPick, company, developer, senior, boardroom, mail, 
         jsx(DeptBar, { id, bottom: 2, inset: 10 })
       ] }, id);
   };
-  const navGroup = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.developer || developer) && (!f.senior || senior) && (!f.boardroom || boardroom) && (!f.mail || mail)).map(navItem);
+  const navGroup = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.lowest || hasAccess(f.lowest))).map(navItem);
   const navRule = (k) => jsx("div", { "aria-hidden": "true", style: { height: 1, background: C.line, margin: "6px 10px" } }, k);
   return jsxs("nav", { "aria-label": "Main menu", style: { flex: "0 0 210px", width: 210, boxSizing: "border-box", backgroundColor: C.white, borderRight: `1px solid ${C.dark}`, display: "flex", flexDirection: "column", padding: "20px 12px", gap: 6, overflowY: "auto" }, children: [
     jsx("div", { style: { height: 54, margin: "-20px -12px 8px", padding: "0 22px", display: "flex", alignItems: "center", boxSizing: "border-box", fontFamily: TOP_HEADER.fontFamily, letterSpacing: TOP_HEADER.letterSpacing, fontSize: TOP_HEADER.titleSize, fontWeight: TOP_HEADER.titleWeight, color: C.text, borderBottom: `1px solid ${C.line}` }, children: window.RSV_API ? "Sandbox" : "Reservoir" }),
@@ -10411,7 +10401,7 @@ function footerWithShield(btns, shield) {
 // The CURRENT RESERVOIR phone footer (not the Little Black Dress one, which is PhoneFooter in PART 1): it holds only Home, Notifications and Tasks, that is Home and Tasks with the notification bell between them (footerWithShield puts the bell in the middle). Every other component is built for the computer and is not on the phone.
 var PHONE_FOOTER_IDS = [CID.home, CID.tasks];
 
-function FooterBar({ active, onPick, company, developer, senior, boardroom, mail, rx, unreadCount, onBell, onAvatar, accent }) {
+function FooterBar({ active, onPick, company, rx, unreadCount, onBell, onAvatar, accent }) {
   return jsx(
     "nav",
     {
@@ -10473,7 +10463,7 @@ function seedPeriods() {
 
 function ReservoirTeam({ auth }) {
   const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, CompanyDetails, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
-  const xeroBack = ACCESS.developer && /[?&]xero=/.test(window.location.search);
+  const xeroBack = hasAccess("Access1") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
   const [holPending, setHolPending] = useState(0);
@@ -10817,7 +10807,7 @@ function ReservoirTeam({ auth }) {
   const [mailFolder, setMailFolder] = useState("");
   const [mailReload, setMailReload] = useState(0);
   const [, setOffTick] = useState(0);
-  useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && ACCESS_LEVELS[r.temp.tier] && !VIEW_AS) ACCESS = ACCESS_LEVELS[r.temp.tier]; setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && accessLevelOf(r.temp.tier) && !VIEW_AS) ACCESS = accessLevelOf(r.temp.tier); setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
   const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve().then(() => setNotices((c) => [...noticesApi.simList().filter((n) => !c.some((x) => x.id === n.id)), ...c])) : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
   useEffect(() => {
     if (!auth.signedIn) return void 0;
@@ -10935,13 +10925,13 @@ function ReservoirTeam({ auth }) {
     if (live && sig === todoSig.current) return;
     todoSig.current = sig;
     let ws = r && r.workspaces || {};
-    if (!live && Object.keys(ws).length === 0 && ACCESS.senior) {
+    if (!live && Object.keys(ws).length === 0 && hasAccess("Access2")) {
       ws = todoGroupSeed();
       Object.keys(ws).forEach((g) => todoWorkspaceSave(g, ws[g]).catch((e) => console.error("Workspace save failed", e)));
     }
     let items = (r && r.items) || [];
     // The first ideas for the Dev List, made once. The flag stays so a deleted task is not made again.
-    if (!live && ACCESS.senior && !PREVIEW_BYPASS_AUTH) {
+    if (!live && hasAccess("Access2") && !PREVIEW_BYPASS_AUTH) {
       let done = false;
       try { done = localStorage.getItem("rx-seed-notifications") === "1"; } catch (e) { done = true; }
       if (!done) {
@@ -10956,7 +10946,7 @@ function ReservoirTeam({ auth }) {
       }
     }
     // Dev List tidy up, made once: the audit wording task goes into the existing Notifications workspace and the lowercase copy is removed, the accounts payable sweep review task is added, and a Backbone workspace holds the idea of a small backbone with separately versioned components.
-    if (!live && ACCESS.senior && !PREVIEW_BYPASS_AUTH) {
+    if (!live && hasAccess("Access2") && !PREVIEW_BYPASS_AUTH) {
       let done2 = false;
       try { done2 = localStorage.getItem("rx-seed-dev-2") === "1"; } catch (e) { done2 = true; }
       if (!done2) {
@@ -10981,7 +10971,7 @@ function ReservoirTeam({ auth }) {
     setTodoList(items);
   }).catch((e) => console.error("Tasks load failed", e));
   useEffect(() => {
-    if (auth.signedIn && ACCESS.senior && !PREVIEW_BYPASS_AUTH) { loadSecrets(); loadPartners(); }
+    if (auth.signedIn && hasAccess("Access2") && !PREVIEW_BYPASS_AUTH) { loadSecrets(); loadPartners(); }
     if (auth.signedIn && !PREVIEW_BYPASS_AUTH) { loadTodos(); }
   }, []);
   // While the Task List is on screen, read it again every few seconds so changes made by someone else show up straight away.
@@ -11096,7 +11086,7 @@ function ReservoirTeam({ auth }) {
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
   const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
-  const requestsLive = !!ACCESS.senior;
+  const requestsLive = !!hasAccess("Access2");
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
     let alive = true;
@@ -11110,7 +11100,7 @@ function ReservoirTeam({ auth }) {
         }
       } catch (e) { console.error("Profile load failed", e); }
       try {
-        if (ACCESS.canEdit) {
+        if (hasAccess("Access2")) {
           const all = await profileApi("/api/profile/all");
           if (alive) setStaff((list) => list.map((x) => {
             const row = (all.people || []).find((q) => normName(q.name) === normName(x.name));
@@ -11128,14 +11118,14 @@ function ReservoirTeam({ auth }) {
   // Whether a pay run is waiting to be ticked off. Read on every screen, because the Finance menu line depends on it.
   const [corePay, setCorePay] = useState(null);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !ACCESS.developer) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access1")) return void 0;
     let alive = true;
     profileApi("/api/support/payroll").then((j) => { if (alive) setCorePay(j && j.ok ? j : { ok: false }); }, () => { if (alive) setCorePay({ ok: false }); });
     return () => { alive = false; };
   }, [auth.signedIn, liveTick]);
   // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(ACCESS.senior || screen === "receipts")) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(hasAccess("Access2") || screen === "receipts")) return void 0;
     let alive = true;
     profileApi("/api/receipt-records").then((d) => {
       if (!alive) return;
@@ -11144,11 +11134,11 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...mine, ...list.filter((x) => x.kind !== "receipt" || !x.server && !ids.has(x.id))]);
     }, (e) => console.error("Receipt history load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, ACCESS.senior ? "all" : screen, ACCESS.senior || screen === "receipts" ? liveTick : 0]);
+  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || screen === "receipts" ? liveTick : 0]);
   // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
   const reqSyncRef = useRef({});
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !ACCESS.senior && !["menu", "makerequest", "teamrequests"].includes(screen)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access2") && !["menu", "makerequest", "teamrequests"].includes(screen)) return void 0;
     let alive = true;
     profileApi("/api/requests").then((d) => {
       if (!alive) return;
@@ -11161,7 +11151,7 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...got, ...list.filter((x) => x.kind !== "request" || !ids.has(x.id) && !x.server)]);
     }, (e) => console.error("Requests load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, ACCESS.senior ? "all" : screen, ACCESS.senior || ["menu", "makerequest", "teamrequests"].includes(screen) ? liveTick : 0]);
+  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || ["menu", "makerequest", "teamrequests"].includes(screen) ? liveTick : 0]);
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return;
     const seen = reqSyncRef.current;
@@ -11181,7 +11171,7 @@ function ReservoirTeam({ auth }) {
   }, [requests, auth.signedIn]);
   // The office sees every PPE order. Others see only their own, on the PPE screen.
   useEffect(() => {
-    if (!auth.signedIn || !ACCESS.canEdit || profileScreen !== "teamrequests" && profileScreen !== "ppeorders") return void 0;
+    if (!auth.signedIn || !hasAccess("Access2") || profileScreen !== "teamrequests" && profileScreen !== "ppeorders") return void 0;
     let alive = true;
     (async () => {
       try {
@@ -11196,7 +11186,7 @@ function ReservoirTeam({ auth }) {
     setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
   }, (e) => console.error("Leave load failed", e));
   useEffect(() => {
-    if (!auth.signedIn || !ACCESS.canEdit) return void 0;
+    if (!auth.signedIn || !hasAccess("Access2")) return void 0;
     loadOfficeLeave();
     return void 0;
   }, [auth.signedIn, screen, liveTick]);
@@ -11237,7 +11227,7 @@ function ReservoirTeam({ auth }) {
   }, [auth.signedIn]);
   const staffTitlesDone = useRef(false);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !ACCESS.boardroom) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access1")) return void 0;
     if (screen !== "staff" && screen !== "staffmember") return void 0;
     if (staffTitlesDone.current) return void 0;
     staffTitlesDone.current = true;
@@ -11309,7 +11299,7 @@ function ReservoirTeam({ auth }) {
     if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
     const alias = { policies: "all", profile: "myfile" };
     const sc = alias[L] || L;
-    const gated = { incentives: ACCESS.developer };
+    const gated = { incentives: hasAccess("Access1") };
     if (!/^[a-z]+$/.test(sc) || sc === "notices" || (sc in gated && !gated[sc])) { openNotices(); return; }
     setMailFolder("");
     setScreen(sc);
@@ -11423,42 +11413,42 @@ function ReservoirTeam({ auth }) {
     if (id === "home") {
       setHomeScreen("menu");
       setScreen("menu");
-    } else if (id === "development" && ACCESS.developer) {
+    } else if (id === "development" && hasAccess("Access1")) {
       setHomeScreen(CID.development);
       setScreen(CID.development);
-    } else if (id === "sandbox" && ACCESS.developer) {
+    } else if (id === "sandbox" && hasAccess("Access1")) {
       setHomeScreen(CID.sandbox);
       setScreen(CID.sandbox);
     }
-    else if ((id === CID.culture || id === CID.finance || id === CID.dt || id === CID.sinajee) && ACCESS.developer) {
+    else if ((id === CID.culture || id === CID.finance) && hasAccess("Access1") || (id === CID.dt || id === CID.sinajee) && hasAccess("Access0")) {
       setHomeScreen(id);
       setScreen(id);
     }
-    else if (id === "operations" && ACCESS.senior) {
+    else if (id === "operations" && hasAccess("Access2")) {
       setHomeScreen(CID.operations);
       setScreen(CID.operations);
     }
-    else if (id === CID.ops && ACCESS.senior) {
+    else if (id === CID.ops && hasAccess("Access2")) {
       setHomeScreen(CID.ops);
       setScreen(CID.ops);
     }
-    else if (id === CID.support && ACCESS.senior) {
+    else if (id === CID.support && hasAccess("Access2")) {
       setHomeScreen(CID.support);
       setScreen(CID.support);
     }
-    else if (id === CID.quality && ACCESS.senior) {
+    else if (id === CID.quality && hasAccess("Access2")) {
       setHomeScreen(CID.quality);
       setScreen(CID.quality);
     }
-    else if (id === CID.boardroom && ACCESS.boardroom) {
+    else if (id === CID.boardroom && hasAccess("Access1")) {
       setHomeScreen(CID.boardroom);
       setScreen(CID.boardroom);
     }
-    else if (id === CID.business && ACCESS.boardroom) {
+    else if (id === CID.business && hasAccess("Access1")) {
       setHomeScreen(CID.business);
       setScreen(CID.business);
     }
-    else if (id === CID.weir && (ACCESS.developer || ACCESS.senior || ACCESS.boardroom)) {
+    else if (id === CID.weir && hasAccess("Access2")) {
       setMailBox(""); setMailFolder(""); setMailReload((n) => n + 1);
       setScreen("emailbox");
     }
@@ -11466,7 +11456,7 @@ function ReservoirTeam({ auth }) {
       setTodoHome((n) => n + 1);
       setScreen(CID.tasks);
     }
-    else if (id === "devlist" && ACCESS.senior) {
+    else if (id === "devlist" && hasAccess("Access2")) {
       setTodoHome((n) => n + 1);
       setScreen(CID.devlist);
     }
@@ -11474,7 +11464,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && ACCESS.developer || id === "toolsedit" && ACCESS.senior || id === "teamtoolsedit" && ACCESS.senior || id === "ppeedit" && ACCESS.senior || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && ACCESS.senior || id === "aroflo" && ACCESS.developer || id === "aroflojob" && ACCESS.developer || id === "arobulk" && ACCESS.developer || id === "aroclose" && ACCESS.developer || id === "aroclosecctv" && ACCESS.developer || id === "siphon2" && ACCESS.developer || id === "siphon3" && ACCESS.developer || id === "arostatus" && ACCESS.developer || id === "arotimesheets" && ACCESS.developer || id === "linktest" || id === "arobills" && ACCESS.developer || id === "labourreport" && ACCESS.developer || id === "assess" && ACCESS.boardroom || id === "aroflopush" && ACCESS.developer || id === "xeroprobe" && ACCESS.developer || id === "xerostaff" && ACCESS.developer || id === "xeropayslips" && ACCESS.developer || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && ACCESS.developer || id === "iconlibrary" && ACCESS.developer || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "materialorder" || id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && hasAccess("Access1") || id === "toolsedit" && hasAccess("Access2") || id === "teamtoolsedit" && hasAccess("Access2") || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "company" || id === "samios" || id === "harris" || id === "vba" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -11496,32 +11486,32 @@ function ReservoirTeam({ auth }) {
     else if (id === "mylicences") setScreen("mylicences");
     else if (id === "myquals") setScreen("myquals");
     else if (id === "mytraining") setScreen("mytraining");
-    else if (id === "aroflo" && ACCESS.developer) setScreen("aroflo");
-    else if (id === "aroflojob" && ACCESS.developer) setScreen("aroflojob");
-    else if (id === "arobulk" && ACCESS.developer) setScreen("arobulk");
-    else if (id === "aroclose" && ACCESS.developer) setScreen("aroclose");
-    else if (id === "aroclosecctv" && ACCESS.developer) setScreen("aroclosecctv");
-    else if (id === "siphon2" && ACCESS.developer) setScreen("siphon2");
-    else if (id === "siphon3" && ACCESS.developer) setScreen("siphon3");
-    else if (id === "arostatus" && ACCESS.developer) setScreen("arostatus");
-    else if (id === "arotimesheets" && ACCESS.developer) setScreen("arotimesheets");
-    else if (id === "arobills" && ACCESS.developer) setScreen("arobills");
-    else if (id === "linktest" && ACCESS.developer) setScreen("linktest");
-    else if (id === "labourreport" && ACCESS.developer) setScreen("labourreport");
-    else if (id === "assess" && ACCESS.boardroom) setScreen("assess");
-    else if (id === "aroflopush" && ACCESS.developer) setScreen("aroflopush");
-    else if (id === "xeroprobe" && ACCESS.developer) setScreen("xeroprobe");
-    else if (id === "accessadmin" && ACCESS.developer) setScreen("accessadmin");
-    else if (id === "sendnotice" && ACCESS.developer) setScreen("sendnotice");
-    else if (id === "incentives" && ACCESS.developer) setScreen("incentives");
+    else if (id === "aroflo" && hasAccess("Access1")) setScreen("aroflo");
+    else if (id === "aroflojob" && hasAccess("Access1")) setScreen("aroflojob");
+    else if (id === "arobulk" && hasAccess("Access1")) setScreen("arobulk");
+    else if (id === "aroclose" && hasAccess("Access1")) setScreen("aroclose");
+    else if (id === "aroclosecctv" && hasAccess("Access1")) setScreen("aroclosecctv");
+    else if (id === "siphon2" && hasAccess("Access1")) setScreen("siphon2");
+    else if (id === "siphon3" && hasAccess("Access1")) setScreen("siphon3");
+    else if (id === "arostatus" && hasAccess("Access1")) setScreen("arostatus");
+    else if (id === "arotimesheets" && hasAccess("Access1")) setScreen("arotimesheets");
+    else if (id === "arobills" && hasAccess("Access1")) setScreen("arobills");
+    else if (id === "linktest" && hasAccess("Access1")) setScreen("linktest");
+    else if (id === "labourreport" && hasAccess("Access1")) setScreen("labourreport");
+    else if (id === "assess" && hasAccess("Access1")) setScreen("assess");
+    else if (id === "aroflopush" && hasAccess("Access1")) setScreen("aroflopush");
+    else if (id === "xeroprobe" && hasAccess("Access1")) setScreen("xeroprobe");
+    else if (id === "accessadmin" && hasAccess("Access1")) setScreen("accessadmin");
+    else if (id === "sendnotice" && hasAccess("Access1")) setScreen("sendnotice");
+    else if (id === "incentives" && hasAccess("Access1")) setScreen("incentives");
     else if (id === "materialorder") setScreen("materialorder");
     else if (id === "myincentives") setScreen("myincentives");
-    else if (id === "toolsedit" && ACCESS.senior) setScreen("toolsedit");
-    else if (id === "teamtoolsedit" && ACCESS.senior) setScreen("teamtoolsedit");
-    else if (id === "xerostaff" && ACCESS.developer) setScreen("xerostaff");
-    else if (id === "teambank" && ACCESS.developer) setScreen("teambank");
-    else if (id === "teamsuper" && ACCESS.developer) setScreen("teamsuper");
-    else if (id === "teamprofile" && ACCESS.developer) setScreen("teamprofile");
+    else if (id === "toolsedit" && hasAccess("Access2")) setScreen("toolsedit");
+    else if (id === "teamtoolsedit" && hasAccess("Access2")) setScreen("teamtoolsedit");
+    else if (id === "xerostaff" && hasAccess("Access1")) setScreen("xerostaff");
+    else if (id === "teambank" && hasAccess("Access1")) setScreen("teambank");
+    else if (id === "teamsuper" && hasAccess("Access1")) setScreen("teamsuper");
+    else if (id === "teamprofile" && hasAccess("Access1")) setScreen("teamprofile");
     else if (id === "policies") setScreen("all");
     else if (id === "company") setScreen("company");
     else if (id === "number1300") setScreen("number1300");
@@ -11545,9 +11535,9 @@ function ReservoirTeam({ auth }) {
     else if (id === "appdetails") setScreen("appdetails");
     else if (id === "iconlibrary") setScreen("iconlibrary");
   };
-  const devSide = !!ACCESS.developer && ["appdetails", "iconlibrary"].includes(screen);
-  const devOnly = !!ACCESS.developer && ["development", "xerostaff"].includes(screen);
-  const footerActive = screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : ACCESS.developer && screen === CID.dt ? CID.dt : ACCESS.developer && screen === CID.sinajee ? CID.sinajee : ACCESS.developer && screen === CID.culture ? CID.culture : ACCESS.developer && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
+  const devSide = !!hasAccess("Access1") && ["appdetails", "iconlibrary"].includes(screen);
+  const devOnly = !!hasAccess("Access1") && ["development", "xerostaff"].includes(screen);
+  const footerActive = screen === "emailbox" ? CID.weir : screen === "myemail" ? CID.home : devSide ? CID.sandbox : devOnly ? CID.development : screen === CID.devlist ? CID.devlist : screen === "menu" || screen === "personal" ? CID.home : hasAccess("Access1") && screen === CID.dt ? CID.dt : hasAccess("Access1") && screen === CID.sinajee ? CID.sinajee : hasAccess("Access1") && screen === CID.culture ? CID.culture : hasAccess("Access1") && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.operations ? CID.operations : screen === CID.business ? CID.business : screen === CID.development ? CID.development : screen === CID.tasks ? CID.tasks : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -11579,7 +11569,7 @@ function ReservoirTeam({ auth }) {
     };
   }, []);
   const [secret, setSecret] = useState(null);
-  RXD_SECRET.open = !desktop && ACCESS.developer ? (rect) => setSecret({ rect }) : null;
+  RXD_SECRET.open = !desktop && hasAccess("Access1") ? (rect) => setSecret({ rect }) : null;
   const phoneHome = !desktop && screen === "menu";
   const showFooter = !appRoot && screen !== "signin" && !phoneHome && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
@@ -11630,14 +11620,14 @@ function ReservoirTeam({ auth }) {
     if (next && !PREVIEW_BYPASS_AUTH) todoItemSave(next).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
     if (!PREVIEW_BYPASS_AUTH && old) workerApi(`/api/todos/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ done: !old.done }) }).catch((e) => { console.error("Action item save failed", e); loadTodos(); });
   };
-  LBD_TILE_BADGES = ACCESS.senior || ACCESS.developer ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
-  DEPT_ALERT = ACCESS.senior ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
-  DEPT_SINCE = ACCESS.senior ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
+  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
+  DEPT_ALERT = hasAccess("Access2") ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
+  DEPT_SINCE = hasAccess("Access2") ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
   DEPT_ALERT[CID.boardroom] = DEPT_ALERT[CID.business];
   DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
   DEPT_SINCE[CID.boardroom] = DEPT_SINCE[CID.business];
   DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
-  const critDue = ACCESS.senior && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
+  const critDue = hasAccess("Access2") && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
   let view = null;
   if (screen === "signin") {
     view = jsx(SignIn, { onSignIn: startSignIn });
@@ -11650,53 +11640,53 @@ function ReservoirTeam({ auth }) {
     view = jsx(Menu, { onPick: (id) => {
       setHomeScreen("menu");
       onMenuTile(id);
-    }, tileIds: ACCESS.tiles, attention: requestsAttention(requests, fleet), timesheetsDue: timesheetsDue(periods, clock), vehicleAlert: vehicleDriverAlerts(fleet, staff), requestAlert: requesterAlerts(requests), senior: ACCESS.senior, boardroom: ACCESS.boardroom, hasLeave: leaveAvailable, salaried: isSalaried });
+    }, tileIds: ACCESS.tiles, attention: requestsAttention(requests, fleet), timesheetsDue: timesheetsDue(periods, clock), vehicleAlert: vehicleDriverAlerts(fleet, staff), requestAlert: requesterAlerts(requests), hasLeave: leaveAvailable, salaried: isSalaried });
   } else if (screen === "personal") {
     view = jsx(PersonalHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, onPick: (id) => {
       setHomeScreen("personal");
       onMenuTile(id);
     }, hasLeave: leaveAvailable, salaried: isSalaried });
-  } else if (screen === CID.operations && ACCESS.senior) {
+  } else if (screen === CID.operations && hasAccess("Access2")) {
     view = jsx(OperationsHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, onPick: (id) => {
       setHomeScreen(CID.operations);
       onMenuTile(id);
-    }, attention: requestsAttention(requests, fleet), ppeWaiting: requests.filter((r) => r.kind === "ppe" && r.status === "requested").length, boardroom: ACCESS.boardroom, tileIds: ACCESS.tiles });
-  } else if (screen === CID.business && ACCESS.boardroom) {
+    }, attention: requestsAttention(requests, fleet), ppeWaiting: requests.filter((r) => r.kind === "ppe" && r.status === "requested").length, boardroom: hasAccess("Access1"), tileIds: ACCESS.tiles });
+  } else if (screen === CID.business && hasAccess("Access1")) {
     view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, attention: requestsAttention(requests, fleet), onPick: (id) => {
       setHomeScreen(CID.business);
       onMenuTile(id);
     } });
-  } else if (screen === CID.development && ACCESS.developer) {
+  } else if (screen === CID.development && hasAccess("Access1")) {
     view = jsx(DevelopmentHome, { onPick: (id) => {
       setHomeScreen(CID.development);
       onMenuTile(id);
     } });
-  } else if (screen === CID.sandbox && ACCESS.developer) {
+  } else if (screen === CID.sandbox && hasAccess("Access1")) {
     view = jsx(SandboxHome, { onPick: (id) => {
       setHomeScreen(CID.sandbox);
       onMenuTile(id);
     } });
-  } else if (screen === CID.culture && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.boardroom && ACCESS.boardroom) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS) } }) });
-  } else if (screen === CID.ops && ACCESS.senior) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.support && ACCESS.senior) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.quality && ACCESS.senior) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "quality", exportName: "QualityDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.dt && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "template", exportName: "DashboardTemplate", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.sinajee && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === "teambank" && ACCESS.developer) {
+  } else if (screen === CID.culture && hasAccess("Access1")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === CID.boardroom && hasAccess("Access1")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS) } }) });
+  } else if (screen === CID.ops && hasAccess("Access2")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === CID.support && hasAccess("Access2")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === CID.quality && hasAccess("Access2")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "quality", exportName: "QualityDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === CID.dt && hasAccess("Access0")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "template", exportName: "DashboardTemplate", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === CID.sinajee && hasAccess("Access0")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === "teambank" && hasAccess("Access1")) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "teamsuper" && ACCESS.developer) {
+  } else if (screen === "teamsuper" && hasAccess("Access1")) {
     view = jsx(ChangesInbox, { sections: ["super"], title: "Superannuation", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "teamprofile" && ACCESS.developer) {
+  } else if (screen === "teamprofile" && hasAccess("Access1")) {
     view = jsx(ChangesInbox, { sections: PROFILE_CHANGE_SECTIONS, title: "Profile", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "xerostaff" && ACCESS.developer) {
+  } else if (screen === "xerostaff" && hasAccess("Access1")) {
     view = jsx(XeroStaffScreen, { onBack: () => setScreen(CID.development) });
   } else if (screen === "number1300") {
     view = jsx(TelecaScreen, { company, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), onChange: changeCompany, onBack: goHome });
@@ -11986,75 +11976,75 @@ function ReservoirTeam({ auth }) {
     );
   } else if (screen === "notices") {
     view = jsx(NotificationsScreen, { notices, onBack: goHome, onDelete: (n) => { setNotices((c) => c.filter((x) => x.id !== n.id)); noticesApi.remove(n.id).catch(() => loadNotices()); }, onOpen: (link) => openPushRef.current(link, ""), onRead: (n) => noticesApi.read(n.id).then(() => setNotices((c) => c.map((x) => x.id === n.id ? { ...x, read: true } : x)), () => {}), onReadAll: (clear) => noticesApi.readAll(clear).then(() => setNotices((c) => c.map((n) => n.todo && !clear ? n : { ...n, read: true, done: n.todo ? true : n.done })), () => {}), onDone: (n) => PREVIEW_BYPASS_AUTH ? setNotices((c) => c.map((x) => x.id === n.id ? { ...x, done: true, doneBy: "Tayler" } : x)) : noticesApi.done(n.id).then(loadNotices, () => {}), onViewPhoto: (n) => openCardPhoto(n.data.photo, `${n.data.label}, ${String(n.data.name || "").split(" ")[0]}`).catch(() => {}), onReset: (n, note) => noticesApi.resetCard(n, note).then(loadNotices, (e) => console.error("Reset failed", e)) });
-  } else if (screen === "aroflo" && ACCESS.developer) {
+  } else if (screen === "aroflo" && hasAccess("Access1")) {
     view = jsx(AroFloHome, { onBack: goHome, onOpenProjects: () => setScreen("aroprojects"), onOpenSuburbs: () => setScreen("arosuburbs"), onOpenEscape: () => setScreen("aroescape"), onOpenLevonix: () => setScreen("arolevonix"), onOpenArvee: () => setScreen("aroarvee"), onOpenWyndham: () => setScreen("arowyndham") });
 
-  } else if (screen === "accessadmin" && ACCESS.developer) {
+  } else if (screen === "accessadmin" && hasAccess("Access1")) {
     view = jsx(AccessScreen, { onBack: goHome });
   } else if (screen === "materialorder") {
     view = jsx(MaterialOrderScreen, { onBack: goHome, onMail: () => setScreen("emailbox") });
-  } else if (screen === "toolsedit" && ACCESS.senior) {
+  } else if (screen === "toolsedit" && hasAccess("Access2")) {
     view = jsx(ToolsEditorScreen, { onBack: goHome });
-  } else if (screen === "teamtoolsedit" && ACCESS.senior) {
+  } else if (screen === "teamtoolsedit" && hasAccess("Access2")) {
     view = jsx(TeamToolsEditorScreen, { onBack: goHome });
-  } else if (screen === "incentives" && ACCESS.developer) {
+  } else if (screen === "incentives" && hasAccess("Access1")) {
     view = jsx(IncentivesScreen, { onBack: goHome });
   } else if (screen === "myincentives") {
     view = jsx(MyIncentivesScreen, { onBack: goHome });
-  } else if (screen === "sendnotice" && ACCESS.developer) {
+  } else if (screen === "sendnotice" && hasAccess("Access1")) {
     view = jsx(SendNoticeScreen, { onBack: goHome });
   } else if (screen === "myemail") {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
-  } else if (screen === CID.finance && ACCESS.developer) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+  } else if (screen === CID.finance && hasAccess("Access1")) {
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "emailbox") {
     view = jsx(EmailBox, { key: "bizmail" + mailReload, initial: mailBox || (mailKept() || {}).id || (rsvStart() === "mail" ? "jobs" : ""), initialFolder: mailFolder || (mailKept() || {}).folder || "", onBack: goHome });
-  } else if (screen === "xeroprobe" && ACCESS.developer) {
+  } else if (screen === "xeroprobe" && hasAccess("Access1")) {
     view = jsx(XeroProbe, { onBack: goHome });
-  } else if (screen === "aroflopush" && ACCESS.developer) {
+  } else if (screen === "aroflopush" && hasAccess("Access1")) {
     view = jsx(AroFloPush, { onBack: goHome });
-  } else if (screen === "aroflojob" && ACCESS.developer) {
+  } else if (screen === "aroflojob" && hasAccess("Access1")) {
     view = jsx(AroFloJob, { onBack: goHome });
-  } else if (screen === "arobulk" && ACCESS.developer) {
+  } else if (screen === "arobulk" && hasAccess("Access1")) {
     view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.maintenance });
-  } else if (screen === "aroclose" && ACCESS.developer) {
+  } else if (screen === "aroclose" && hasAccess("Access1")) {
     view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.maintenance });
-  } else if (screen === "aroclosecctv" && ACCESS.developer) {
+  } else if (screen === "aroclosecctv" && hasAccess("Access1")) {
     view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.cctv });
-  } else if (screen === "siphon2" && ACCESS.developer) {
+  } else if (screen === "siphon2" && hasAccess("Access1")) {
     view = jsx(SiphonStage2, { onBack: goHome });
-  } else if (screen === "siphon3" && ACCESS.developer) {
+  } else if (screen === "siphon3" && hasAccess("Access1")) {
     view = jsx(SiphonStage3, { onBack: goHome });
-  } else if (screen === "arostatus" && ACCESS.developer) {
+  } else if (screen === "arostatus" && hasAccess("Access1")) {
     view = jsx(AroFloStatus, { onBack: goHome });
-  } else if (screen === "arotimesheets" && ACCESS.developer) {
+  } else if (screen === "arotimesheets" && hasAccess("Access1")) {
     view = jsx(AroFloTimesheets, { onBack: goHome });
-  } else if (screen === "linktest" && ACCESS.developer) {
+  } else if (screen === "linktest" && hasAccess("Access1")) {
     view = jsx(LinkTest, { onBack: goHome });
-  } else if (screen === "arobills" && ACCESS.developer) {
+  } else if (screen === "arobills" && hasAccess("Access1")) {
     view = jsx(AroFloBills, { onBack: goHome });
-  } else if (screen === "labourreport" && ACCESS.developer) {
+  } else if (screen === "labourreport" && hasAccess("Access1")) {
     view = jsx(LabourReport, { onBack: goHome });
-  } else if (screen === "assess" && ACCESS.boardroom) {
+  } else if (screen === "assess" && hasAccess("Access1")) {
     view = jsx(AssessScreen, { onBack: goHome });
-  } else if (screen === "aroescape" && ACCESS.developer) {
+  } else if (screen === "aroescape" && hasAccess("Access1")) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo") });
-  } else if (screen === "arolevonix" && ACCESS.developer) {
+  } else if (screen === "arolevonix" && hasAccess("Access1")) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "levonix", label: "Levonix Homes" });
-  } else if (screen === "aroarvee" && ACCESS.developer) {
+  } else if (screen === "aroarvee" && hasAccess("Access1")) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "arvee", label: "Arvee Homes" });
-  } else if (screen === "arowyndham" && ACCESS.developer) {
+  } else if (screen === "arowyndham" && hasAccess("Access1")) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "wyndhamvale", label: "Wyndham Vale", since: "1 January 2026" });
-  } else if (screen === "arosuburbs" && ACCESS.developer) {
+  } else if (screen === "arosuburbs" && hasAccess("Access1")) {
     view = jsx(AroFloSuburbs, { onBack: () => setScreen("aroflo") });
-  } else if (screen === "aroprojects" && ACCESS.developer) {
+  } else if (screen === "aroprojects" && hasAccess("Access1")) {
     view = jsx(AroFloProjects, { onBack: () => setScreen("aroflo"), onOpen: (p) => { setAroProject(p); setScreen("aroproject"); } });
-  } else if (screen === "aroproject" && ACCESS.developer && aroProject) {
+  } else if (screen === "aroproject" && hasAccess("Access1") && aroProject) {
     view = jsx(AroFloProject, { project: aroProject, onBack: () => setScreen("aroprojects") });
   } else if (screen === "xerosheet" && xeroSheets.items.find((t) => t.id === xeroSheetSel)) {
     view = jsx(XeroSheetScreen, { sheet: xeroSheets.items.find((t) => t.id === xeroSheetSel), onBack: () => setScreen("timesheets") });
   } else if (screen === CID.tasks || screen === CID.devlist) {
-    view = jsx(TodoScreen, { key: todoHome + screen, todos: todoList, groupMembers, canAddGroup: ACCESS.senior, dev: screen === CID.devlist, onNewGroup: (dev) => setNewGroupOpen(dev === true ? "dev" : true), onManageGroup: setMemberEditor, onDeleteGroup: (g) => setWsDel(g), onRenameGroup: (old, nu) => {
+    view = jsx(TodoScreen, { key: todoHome + screen, todos: todoList, groupMembers, canAddGroup: hasAccess("Access2"), dev: screen === CID.devlist, onNewGroup: (dev) => setNewGroupOpen(dev === true ? "dev" : true), onManageGroup: setMemberEditor, onDeleteGroup: (g) => setWsDel(g), onRenameGroup: (old, nu) => {
       setGroupMembers((m) => { const c = { ...m, [nu]: m[old] || [] }; delete c[old]; return c; });
       setTodoList((list) => list.map((x) => x.group === old ? { ...x, group: nu } : x));
       if (!PREVIEW_BYPASS_AUTH) workerApi(`/api/todos/workspaces/${encodeURIComponent(old)}`, { method: "PUT", body: JSON.stringify({ rename: nu }) }).catch((e) => { console.error("Workspace rename failed", e); loadTodos(); });
@@ -12226,7 +12216,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== CID.finance && screen !== CID.dt && screen !== CID.sinajee && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && jsx(SideNav, { active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom), onSignOut: () => setConfirmOut(true) }),
+            desktop && showFooter && screen !== CID.finance && screen !== CID.dt && screen !== CID.sinajee && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && jsx(SideNav, { active: footerActive, onPick: onFooter, company, onSignOut: () => setConfirmOut(true) }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(
@@ -12361,7 +12351,7 @@ function ReservoirTeam({ auth }) {
                 ]
               }
             ),
-            showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => setScreen("personal"), active: footerActive, onPick: onFooter, company, developer: ACCESS.developer, senior: ACCESS.senior, boardroom: ACCESS.boardroom, mail: !!(ACCESS.developer || ACCESS.senior || ACCESS.boardroom) }),
+            showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => setScreen("personal"), active: footerActive, onPick: onFooter, company }),
             secret && !desktop && jsx(SecretMenu, { rect: secret.rect, onPick: onFooter, onDone: () => setSecret(null) }),
             newGroupOpen && jsx(NewGroupPopup, { dev: newGroupOpen === "dev", people: staff.map((x) => x.name), existing: Object.keys(groupMembers).filter((g) => g.startsWith(DEV_WS) === (newGroupOpen === "dev")).map((g) => g.startsWith(DEV_WS) ? g.slice(DEV_WS.length) : g), onCancel: () => setNewGroupOpen(false), onSave: (name0, names) => {
               const nameCased = name0.replace(/(^|\s)([a-z])/g, (m0, a, b) => a + b.toUpperCase());
@@ -12408,7 +12398,7 @@ function ReservoirTeam({ auth }) {
   ] })] });
 }
 
-var PREVIEW_ROLE = "T1";
+var PREVIEW_ROLE = "Access0";
 
 var PREVIEW_NAME = "Tayler Reid";
 
@@ -12542,11 +12532,10 @@ function watchSession() {
 }
 
 function applyAccess(tier, name) {
-  MY_TIER = tier || "";
-  ACCESS = ACCESS_LEVELS[tier] || ACCESS_LEVELS.T3;
+  ACCESS = accessLevelOf(tier) || LOWEST_ACCESS;
   SIGNED_IN_AS = String(name || "").split(" ")[0];
   SEED_USER_NAME = name || "";
-  EDIT_ACCESS = ACCESS.canEdit ? [SIGNED_IN_AS] : [];
+  EDIT_ACCESS = hasAccess("Access2") ? [SIGNED_IN_AS] : [];
 }
 
 // Holiday lockout: while this is true, everyone except Tayler sees the coming soon screen after signing in. Set it to false (and delete this block and ComingSoon) when the new Reservoir goes live.
@@ -12618,7 +12607,7 @@ function whereWasI() {
 function resumeScreen() {
   try {
     const st = rsvStart();
-    if (st === "mail" && (ACCESS.developer || ACCESS.senior || ACCESS.boardroom)) return "emailbox";
+    if (st === "mail" && hasAccess("Access2")) return "emailbox";
   } catch (e) {
   }
   const w = whereWasI();
@@ -12969,7 +12958,7 @@ function ReservoirApp() {
   if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
   if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
   if (HOLIDAY_LOCKOUT && auth.status === "in" && !["Tayler", "Andrey"].includes(String(auth.name || "").split(" ")[0])) return jsx(ComingSoon, {});
-  const viewing = auth.status === "in" && auth.tier === "T1" && viewAs ? viewAs : null;
+  const viewing = auth.status === "in" && hasAccess("Access1", accessLevelOf(auth.tier)) && viewAs ? viewAs : null;
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;
   applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");

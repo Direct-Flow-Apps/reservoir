@@ -232,6 +232,7 @@
   --lbd-btn-font: var(--lbd-text-base);
   --lbd-icon-btn: 34px;
   --lbd-icon-btn-glyph: 17px;
+  --lbd-icon-btn-line: 1.2px;
   --lbd-ibtn-size: 24px;                      /* icon button (the small bordered square with one icon: add, filter, update) */
   --lbd-ibtn-glyph: 14px;
   --lbd-ibtn-radius: 8px;
@@ -1035,20 +1036,22 @@ button.lbd-row{cursor:pointer}
    Word buttons (.abtn.cancel, .abtn.approve, .abtn.decline): twice the width, the word in the button, all built the same way. Cancel is Eggshell, Approve is Chartreuse, Decline is Critical Red.
    A pending request shows them right to left: Approve, Decline, Cancel, then View, with Delete alone on the far left.
    Main action (.abtn.main-action): four times the width, accent fill, espresso text, no shading.
-   Icon buttons: edit, tick (CircleCheck icon, Chartreuse), delete (Critical Red), archive, view. The Approve and Decline icons stay in the icon library for popups.
+   Icon buttons: edit, tick (CircleCheck icon, Chartreuse), delete (Critical Red), archive, view, repeat (RefreshCw, two arrows), manual (CircleCheck, Chartreuse, a step done by hand). The line weight of every icon button is --lbd-icon-btn-line. The Approve and Decline icons stay in the icon library for popups.
    ------------------------------------------------------------------------------------------------ */
 .sx.sx .abtn{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:var(--lbd-snowball);font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
-.sx.sx .abtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:var(--lbd-snowball)}
+.sx.sx .abtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:var(--lbd-snowball);stroke-width:var(--lbd-icon-btn-line)}
+.sx.sx .abtn svg *{vector-effect:non-scaling-stroke}
 .sx.sx .abtn.main-action{width:calc(var(--lbd-icon-btn) * 4);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 .sx.sx .abtn:is(.cancel,.approve,.decline){width:calc(var(--lbd-icon-btn) * 2)}
 .sx.sx .abtn.cancel{color:var(--lbd-eggshell)}
 .sx.sx .abtn.approve{color:var(--lbd-chartreuse)}
 .sx.sx .abtn.decline{color:var(--lbd-critical-red)}
 .sx.sx .abtn.edit svg{color:var(--lbd-snowball)}
-.sx.sx .abtn.tick svg{color:var(--lbd-chartreuse)}
+.sx.sx .abtn:is(.tick,.manual) svg{color:var(--lbd-chartreuse)}
 .sx.sx .abtn.delete svg{color:var(--lbd-critical-red)}
 .sx.sx .abtn.archive svg{color:var(--lbd-snowball)}
 .sx.sx .abtn.view svg{color:var(--lbd-snowball)}
+.sx.sx .abtn.repeat svg{color:var(--lbd-snowball)}
 
 /* Date tile (moved here from the Tasks Card and calendar rules): the 34px square holding a day number over a month, event colour on the number. */
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .date-tile,.sx:where(.fin) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}

@@ -1,4 +1,5 @@
-// sinajee-TaskList-2026.12.26-v1
+// sinajee-TaskList-2026.12.26-v2
+// log sinajee-TaskList-2026.12.26-v2: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
 // log sinajee-TaskList-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
 // log sinajee-TaskList-2026.12.25-v1: Public holidays skip: A daily task that falls due on a public holiday, weekend or trade break is due on the next working day; Reservoir icon: The Hub icon is now the Reservoir icon; Steel colour: Steel is added to the Little Black Dress colours; Driftwood colour: Driftwood is now a Little Black Dress colour and the Dashboard Template accent; Component tiles: Sinajee shows the Reservoir component tiles with their icons
 // log sinajee-TaskList-2026.12.23-v2: Calendar add only in Workplace Culture, timesheet subheaders only when mixed, leave history collapsed, The Hub tile, yearly and quarterly tasks, 1:2:1 tile
@@ -12,7 +13,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { taskNextDay, ACCESS, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsExclamationDiamond, BsPencilSquare, BsPersonAdd, BsPersonCheckFill, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COLLAPSE_MS, ChevronsDown, ChevronsRight, ChevronsUp, Collapse, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, EDGE, ExpenseCheck, FONT, Field, HeaderButton, ICON, ICON_GAP, IconButton, ListTodo, PAGE_BODY_SCROLL, RXD, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TP_MON, RxDAccentCtx, RxDCard, RxDCheck, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, RxDTrash, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SquarePlus, StaffAvatar, SubmittedPopup, TYPE, TopBar, accessApi, addDays, byShown, fmtDMY, inputStyle, joinedCard, jsx, jsxs, parseISO, preferredFull, rowOf, todayISO, nextBusinessDay } from "./sinajee-Core.jsx";
+import { hasAccess, accessLevelOf, taskNextDay, ALLER_FONT, ActionRow, BsArrowRepeat, BsCalendarCheck, BsExclamationDiamond, BsPencilSquare, BsPersonAdd, BsPersonCheckFill, BsTrash3, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COLLAPSE_MS, ChevronsDown, ChevronsRight, ChevronsUp, Collapse, DANGER_RED, DEV_GREEN, DIALOG, DialogFrame, EDGE, ExpenseCheck, FONT, Field, HeaderButton, ICON, ICON_GAP, IconButton, ListTodo, PAGE_BODY_SCROLL, RXD, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TP_MON, RxDAccentCtx, RxDCard, RxDCheck, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, RxDTrash, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SquarePlus, StaffAvatar, SubmittedPopup, TYPE, TopBar, accessApi, addDays, byShown, fmtDMY, inputStyle, joinedCard, jsx, jsxs, parseISO, preferredFull, rowOf, todayISO, nextBusinessDay } from "./sinajee-Core.jsx";
 import { RSV, isoDate } from "./sinajee-Core.jsx";
 
 
@@ -33,11 +34,11 @@ function todoGroupSeed() {
   };
 }
 
-// Development workspaces are ordinary workspaces whose stored name starts with this prefix. They show on the Development card (T2 and above only) with the prefix hidden.
+// Development workspaces are ordinary workspaces whose stored name starts with this prefix. They show on the Development card (Access2 and above only) with the prefix hidden.
 var DEV_WS = "Dev: ";
 
 function myTodoGroups(members) {
-  return Object.keys(members).filter((g) => ACCESS.senior || (members[g].includes(SIGNED_IN_AS) && !g.startsWith(DEV_WS)));
+  return Object.keys(members).filter((g) => hasAccess("Access2") || (members[g].includes(SIGNED_IN_AS) && !g.startsWith(DEV_WS)));
 }
 
 function TodoFadeRow({ stage, appear, snap, rid, children }) {
@@ -157,7 +158,7 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
     { id: "assigned", title: "Assigned to Me", Icon: BsPersonCheckFill, names: false, match: toMe, defaults: {} },
     { id: "urgent", title: "Overdue Action Items", Icon: BsExclamationDiamond, names: true, match: (t) => toMe(t) && !!t.due && t.due < today, defaults: {} }
   ];
-  const ownOnly = (g) => g === "DFP Team" && !ACCESS.senior;
+  const ownOnly = (g) => g === "DFP Team" && !hasAccess("Access2");
   const GROUP_LISTS = myTodoGroups(groupMembers).sort((a, b) => a.localeCompare(b, void 0, { sensitivity: "base", numeric: true })).map((g) => ({ id: g, group: true, dev: g.startsWith(DEV_WS), title: g.startsWith(DEV_WS) ? g.slice(DEV_WS.length) : g, Icon: ListTodo, names: !ownOnly(g), match: ownOnly(g) ? toMe : (t) => t.group === g, defaults: { group: g } }));
   const current = [...MY_LISTS, ...GROUP_LISTS].find((l) => l.id === openList);
   const ORG = devMode ? DEV_GREEN : RXD.orange;
@@ -213,7 +214,7 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
       jsxs(RxDPage, { onBack: () => setSub(null), headline: "Action\n*Item*", children: [
         jsx(RxDCard, { dark: true, strip: ORG, noRule: true, label: wsName, headline: "Your *Task*", children: jsx("div", { style: { display: "flex", alignItems: "center", minHeight: 52, borderRadius: 7, padding: "12px 18px", margin: "18px 0 0", boxSizing: "border-box", backgroundColor: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, lineHeight: 1.3, letterSpacing: "-0.02em", color: RXD.ink, overflowWrap: "anywhere" }, children: t.title }) }),
         jsx(RxDCard, { children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: vRows.map((r, i) => vRow(r[0], r[1], i, r[2])) }) }),
-        ACCESS.senior ? jsx(RxDCard, { headline: "Edit *Task*", ruleColor: RXD.blue, corner: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+        hasAccess("Access2") ? jsx(RxDCard, { headline: "Edit *Task*", ruleColor: RXD.blue, corner: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
           onDeleteTodo ? jsx(RxDTrash, { onClick: () => setDelAsk(true), aria: "Delete action item" }) : null,
           jsx(RxDTpTile, { Icon: L_SquarePen, bg: RXD.ink, onClick: () => setSub({ kind: "edit", id: t.id }), aria: "Edit action item" })
         ] }) }) : null
@@ -230,7 +231,7 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
   }
   if (sub && (sub.kind === "new" || sub.kind === "edit")) {
     const item = sub.kind === "edit" ? todos.find((x) => x.id === sub.id) : null;
-    return jsx(TodoForm, { key: sub.kind + (sub.id || ""), green: devMode, dev: devMode, item, defaults: sub.defaults || {}, groups: GROUP_LISTS.map((g) => g.id), membersOf: groupMembers, canMove: ACCESS.senior, people, onBack: () => setSub(sub.kind === "edit" ? { kind: "view", id: sub.id } : null), onSave: (data) => {
+    return jsx(TodoForm, { key: sub.kind + (sub.id || ""), green: devMode, dev: devMode, item, defaults: sub.defaults || {}, groups: GROUP_LISTS.map((g) => g.id), membersOf: groupMembers, canMove: hasAccess("Access2"), people, onBack: () => setSub(sub.kind === "edit" ? { kind: "view", id: sub.id } : null), onSave: (data) => {
       onSaveTodo(data, item ? item.id : null);
       setSub(sub.kind === "edit" ? { kind: "view", id: sub.id } : null);
     } });
@@ -274,7 +275,7 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
     };
     const rows = (arr, dark) => jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: arr.map((l, i) => rxRow(l, i, dark)) });
     const overdueMine = todos.filter((t) => !t.done && MY_LISTS[2].match(t)).length;
-    const showWs = ACCESS.senior && (GROUP_LISTS.length > 0 || canAddGroup);
+    const showWs = hasAccess("Access2") && (GROUP_LISTS.length > 0 || canAddGroup);
 
     return jsxs(Fragment, { children: [
       jsxs(RxDPage, { onBack, headline: devMode ? "Dev\n*List*" : "Tasks", children: [
@@ -293,7 +294,7 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
   const ranked = current.group ? openAll.filter((t) => Number(t.ord) > 0).sort((a, b) => Number(a.ord) - Number(b.ord)) : [];
   const open = current.group ? [...ranked, ...openAll.filter((t) => !(Number(t.ord) > 0))] : openAll;
   const done = sortOpen(mine.filter((t) => t.done));
-  const canOrder = ACCESS.senior && !!current.group && !!onOrder;
+  const canOrder = hasAccess("Access2") && !!current.group && !!onOrder;
   const move = (t, dir) => {
     const ids = ranked.map((x) => x.id);
     const i = ids.indexOf(t.id);
@@ -512,13 +513,13 @@ function TodoScreenInner({ devMode, todos, groupMembers, canAddGroup, onNewGroup
   ] });
 }
 
-// Development workspaces are for T2 and above, so their pickers list only people on T1 or T2 in Access.
+// Development workspaces are for Access2 and above, so their pickers list only people at Access2 or above in Access.
 function useDevPeople(people, dev) {
   const [ok, setOk] = useState(null);
   useEffect(() => {
     if (!dev) return;
     let live = true;
-    accessApi.people().then((r) => { if (live) setOk(r && r.ok ? r.people.filter((x) => x.tier === "T1" || x.tier === "T2").map((x) => String(x.name || "").split(" ")[0].toLowerCase()) : []); }, () => { if (live) setOk([]); });
+    accessApi.people().then((r) => { if (live) setOk(r && r.ok ? r.people.filter((x) => hasAccess("Access2", accessLevelOf(x.tier))).map((x) => String(x.name || "").split(" ")[0].toLowerCase()) : []); }, () => { if (live) setOk([]); });
     return () => { live = false; };
   }, [dev]);
   if (!dev) return people;

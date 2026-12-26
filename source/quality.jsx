@@ -2,15 +2,13 @@
 // Quality dashboard: its own file, built to its own JS file (Quality-date-vN.js) that the core loads when the Quality menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import QTY_CSS from "./Quality.css";
-import { jsx, jsxs, ACCESS, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
-
-const I_Tile = iconLibrary("Square");
+import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Quality";
 
 const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
-const TILES = [["Tile Two", I_Tile], ["Tile Three", I_Tile], ["Tile Four", I_Tile], ["Tile Five", I_Tile], ["Tile Six", I_Tile]];
+const TILES = [];
 
 // QUALITY ASSURANCE: the whole Quality tile as one pane in the right hand column. It reads and writes the same Quality data as before (/api/quality/*, filled from AroFlo, audits done in Andrew's tool): the lists of jobs, the job details, start and skip, add by job number, scores and the last sweep.
 const I_Check = iconLibrary("checklist"), I_Back = iconLibrary("ChevronLeft"), I_Chev = iconLibrary("ChevronRight"), I_Plus = iconLibrary("Plus"), I_Play = iconLibrary("Play"), I_Skip = iconLibrary("SkipForward"), I_Users = iconLibrary("Users"), I_Gauge = iconLibrary("Gauge"), I_Refresh = iconLibrary("RefreshCw"), I_Briefcase = iconLibrary("briefcase"), I_Alert = iconLibrary("TriangleAlert");
@@ -163,7 +161,7 @@ function QualityPane() {
     ] });
   }
 
-  if (view === "sweep" && sweepLog && ACCESS.developer) {
+  if (view === "sweep" && sweepLog) {
     return jsxs("div", { className: "dates xf xovw xovt", children: [
       headCard("Quality Assurance", () => setView(null)),
       jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Last Sweep", children: [
@@ -179,7 +177,7 @@ function QualityPane() {
   const statRow = (title, sub, value, hot) => jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: title }), jsx("span", { children: sub })] }), jsx("span", { className: "lbd-row-value" + (hot ? " xtoday" : ""), children: value })] }, title);
   const board = [["1", "Mark", "90.0%", "2 audits"], ["", "Chad", "N/A", "0 audits"], ["", "Hamish", "N/A", "0 audits"], ["", "Sam", "N/A", "0 audits"]];
   return jsxs("div", { className: "dates xf xovw xovt", children: [
-    headCard("Quality Assurance", null, sweepLog && ACCESS.developer ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Last Sweep", onClick: () => setView("sweep"), children: jsx(I_Refresh, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null),
+    headCard("Quality Assurance", null, sweepLog ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Last Sweep", onClick: () => setView("sweep"), children: jsx(I_Refresh, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null),
     errEl,
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Scores Overview", children: [
       qaH(I_Gauge, "Scores Overview"),

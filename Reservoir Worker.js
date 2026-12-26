@@ -84,6 +84,7 @@ async function sessionTable(env) {
   if (sessionTableDone) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS device_sessions (hash TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT, tier TEXT NOT NULL, ua TEXT, created INTEGER NOT NULL, last_used INTEGER NOT NULL)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS device_sessions_email ON device_sessions (email)").run();
+  await env.DB.prepare(`UPDATE device_sessions SET ${RENAME_OLD_LEVELS}`).run();
   sessionTableDone = true;
 }
 async function sessionHash(token) {
@@ -135,10 +136,23 @@ async function verifyToken(request, env) {
   const issOk = claims.iss === `https://login.microsoftonline.com/${env.TENANT_ID}/v2.0` || claims.iss === `https://sts.windows.net/${env.TENANT_ID}/`;
   if (!issOk) throw new Error("iss");
   const roles = Array.isArray(claims.roles) ? claims.roles : [];
-  const tier = ["T1", "T2", "T3", "T4", "T5"].find((t) => roles.includes(t));
+  const level = ACCESS_LEVELS.find((l) => roles.includes(l.value));
+  const tier = level && level.value;
   if (!tier) throw new Error("no role");
   return { tier, name: claims.name || claims.preferred_username || "", email: String(claims.email || claims.preferred_username || claims.upn || "").toLowerCase() };
 }
+
+// ---- Access levels. The one list of levels. Each value is the name of an app role on the Reservoir enterprise app in Entra, and rank 0 is the highest. Every check in this Worker names the lowest level it needs and hasAccess decides who passes. ----
+const ACCESS_LEVELS = [
+  { value: "Access0", name: "Sinajee Development", rank: 0 },
+  { value: "Access1", name: "Senior Team", rank: 1 },
+  { value: "Access2", name: "Mid Team", rank: 2 },
+  { value: "Access3", name: "General Team", rank: 3 }
+];
+const accessLevel = (value) => ACCESS_LEVELS.find((l) => l.value === value);
+const hasAccess = (user, lowest) => { const mine = accessLevel(user && user.tier); return !!mine && mine.rank <= accessLevel(lowest).rank; };
+// Names saved before the levels were renamed (T1 to T5) become the new names. Run when a table that holds a level is first used.
+const RENAME_OLD_LEVELS = "tier = CASE tier WHEN 'T1' THEN 'Access1' WHEN 'T2' THEN 'Access2' ELSE 'Access3' END WHERE tier IN ('T1', 'T2', 'T3', 'T4', 'T5')";
 
 const cors = (env) => ({
   "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN,
@@ -921,7 +935,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.25-w67";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w68";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1298,11 +1312,11 @@ async function xeroTokenCall(env, params) {
 // Returns a valid access token and tenant id, refreshing (and saving the rotated refresh token) when needed.
 // Only one refresh runs at a time, because Xero refresh tokens rotate and parallel refreshes can leave a dead token saved.
 let xeroRefreshing = null;
-// ---- THE XERO GATE. Every call to Xero, and every use of the stored Xero login, goes through xeroAccess or xeroFetch, and both start here. A request that arrives from a signed in person carries their access level on env (set once, in fetch, for the whole request). Anyone who is not T1 or T2, T3 included, is stopped before anything is sent to Xero, whatever route they came in on. Viewing as someone is judged by the level of the person being viewed. Work started by the Worker itself (the scheduled leave refresh, the connect screen) carries no level and is allowed. ----
+// ---- THE XERO GATE. Every call to Xero, and every use of the stored Xero login, goes through xeroAccess or xeroFetch, and both start here. A request that arrives from a signed in person carries their access level on env (set once, in fetch, for the whole request). Anyone below Access2 is stopped before anything is sent to Xero, whatever route they came in on. Viewing as someone is judged by the level of the person being viewed. Work started by the Worker itself (the scheduled leave refresh, the connect screen) carries no level and is allowed. ----
 function xeroGate(env) {
   const tier = env && env.__callerTier;
   if (tier === undefined) return;
-  if (tier !== "T1" && tier !== "T2") {
+  if (!hasAccess({ tier }, "Access2")) {
     const e = new Error("Xero is closed to your access level");
     e.xeroBlocked = true;
     throw e;
@@ -1330,7 +1344,7 @@ async function xeroAccess(env, force) {
   return xeroRefreshing;
 }
 const xeroSleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// ---- Go live lock. While testing, a director (T1) can remove closed requests. On go live day the director presses Lock Request Removal on the Development screen. From then on nobody can remove a request, so every request stays on record. There is no unlock in the app. ----
+// ---- Go live lock. While testing, a director (Access1 and above) can remove closed requests. On go live day the director presses Lock Request Removal on the Development screen. From then on nobody can remove a request, so every request stays on record. There is no unlock in the app. ----
 // ---- Files kept in the database for the app to use (Development tab, Files card) ----
 // Only slots named here can be stored. readAll is true when any signed in person may read the file (the pay slip logo is printed on everyone's slip).
 const FILE_SLOTS = { "payslip-logo": { label: "Pay Slip Logo", readAll: true, mimes: ["image/png", "image/jpeg"], maxChars: 900000 } };
@@ -3538,7 +3552,7 @@ async function timesheetProbe(env) {
   return { ok: true, lines };
 }
 // The Timesheets screen reads only what is already stored here. It never calls Xero.
-// ---- Real access levels, as set on each person in Microsoft Entra (the T1, T2 and T3 app roles on the Reservoir enterprise app). Read through Graph with the app's own login. Needs the Graph app to hold the Directory.Read.All application permission with admin consent. Read only. Kept for five minutes. ----
+// ---- Real access levels, as set on each person in Microsoft Entra (the Access0 to Access3 app roles on the Reservoir enterprise app). Read through Graph with the app's own login. Needs the Graph app to hold the Directory.Read.All application permission with admin consent. Read only. Kept for five minutes. ----
 let accessTiersCache = { at: 0, value: null };
 async function accessTiers(env) {
   if (accessTiersCache.value && Date.now() - accessTiersCache.at < 300000) return accessTiersCache.value;
@@ -3564,13 +3578,12 @@ async function accessTiers(env) {
   const sp = (await get(`/servicePrincipals?$filter=appId eq '${env.CLIENT_ID}'&$select=id,appRoles`)).value || [];
   if (!sp.length) throw new Error("The Reservoir enterprise app was not found in Entra.");
   const roleOf = {};
-  (sp[0].appRoles || []).forEach((r) => { if (/^T[1-5]$/.test(r.value || "")) roleOf[r.id] = r.value; });
-  const rank = { T1: 1, T2: 2, T3: 3, T4: 4, T5: 5 };
+  (sp[0].appRoles || []).forEach((r) => { if (accessLevel(r.value)) roleOf[r.id] = r.value; });
   const tiers = {};
   const give = (u, tier) => {
     for (const k of [u.userPrincipalName, u.mail]) {
       const e = String(k || "").trim().toLowerCase();
-      if (e && (!tiers[e] || rank[tier] < rank[tiers[e]])) tiers[e] = tier;
+      if (e && (!tiers[e] || accessLevel(tier).rank < accessLevel(tiers[e]).rank)) tiers[e] = tier;
     }
   };
   let next = `/servicePrincipals/${sp[0].id}/appRoleAssignedTo?$top=100`;
@@ -3587,7 +3600,7 @@ async function accessTiers(env) {
   accessTiersCache = { at: Date.now(), value: tiers };
   return tiers;
 }
-// ---- AroFlo (API v2, personal access token). Read only. T1 only. The token is the Worker secret AROFLO_TOKEN and is never returned. ----
+// ---- AroFlo (API v2, personal access token). Read only. Access1 and above. The token is the Worker secret AROFLO_TOKEN and is never returned. ----
 const AROFLO_BASE = "https://api.aroflo.com/v2";
 // One task from AroFlo by the number people see. From AroFlo's v2 spec: GET /tasks takes sortBy=jobnumber, ascending, page, limit (max 100) and each item carries jobNumber, id, client and location, so the list is read newest job number first until the number is found or passed. A project number is read from GET /projects (projectNumber), then its first task via /tasks?projectId. GET /tasks/{id} then gives the client full name (client.name) and the site (location).
 async function aroTaskByNumber(env, url, user, number, cache) {
@@ -5163,13 +5176,13 @@ const INVOICE_MAIL_RULES = [
   { name: "Teleca", from: "cs@teleca.com.au", subject: "telephone billing", contact: "teleca", account: "", xeroOnly: true, parse: (b) => telecaParse(b) }
 ];
 const MAILBOXES = [
-  { id: "jobs", label: "DFP Jobs", address: "dfpjobs@directflow.com.au", tiers: ["T1", "T2"] },
-  { id: "maintenance", label: "Maintenance", address: "maintenance@directflow.com.au", tiers: ["T1", "T2"], who: ["tayler@directflow.com.au"] },
-  { id: "accounts", label: "Accounts", address: "accounts@directflow.com.au", tiers: ["T1"] },
+  { id: "jobs", label: "DFP Jobs", address: "dfpjobs@directflow.com.au", lowest: "Access2" },
+  { id: "maintenance", label: "Maintenance", address: "maintenance@directflow.com.au", lowest: "Access2", who: ["tayler@directflow.com.au"] },
+  { id: "accounts", label: "Accounts", address: "accounts@directflow.com.au", lowest: "Access1" },
   { id: "tayler", label: "Tayler", address: "tayler@directflow.com.au", only: ["tayler@directflow.com.au"] }
 ];
 const mailAddress = (env, b) => String((env && env["MAILBOX_" + b.id.toUpperCase()]) || b.address).toLowerCase();
-const mailAllowed = (b, user) => b.who && !(b.who.includes(String(user.email || "").toLowerCase()) || (user.tier === "T1" && /^tayler/i.test(String(user.email || "")))) ? false : b.only ? (b.only.includes(String(user.email || "").toLowerCase()) || (b.id === "tayler" && user.tier === "T1" && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || ""))))) : b.tiers.includes(user.tier);
+const mailAllowed = (b, user) => b.who && !(b.who.includes(String(user.email || "").toLowerCase()) || (hasAccess(user, "Access1") && /^tayler/i.test(String(user.email || "")))) ? false : b.only ? (b.only.includes(String(user.email || "").toLowerCase()) || (b.id === "tayler" && hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || ""))))) : hasAccess(user, b.lowest);
 const mxAddr = (a) => a ? [a.street, a.city, a.state, a.postalCode].filter(Boolean).join(", ").slice(0, 160) : "";
 // Client logos: a SharePoint folder (Reservoir site, beside Workplace Culture and Fleet Management) where each file is named for the web address it stands for, such as vestbuild.com.au.png.
 const LOGO_HOMES = [["Branding & Marketing", "Client Logos"], ["Reservoir", "Branding & Marketing", "Client Logos"]];
@@ -5345,9 +5358,10 @@ const mailWhy = (r, write) => {
   const busy = r.status === 429 || r.status >= 500 ? ` Reservoir made ${graphCallsMinute()} Microsoft calls in the last minute on this server.${r.retryAfter ? ` Microsoft asked it to wait ${r.retryAfter} seconds.` : ""}` : "";
   return `Microsoft answered ${r.status}.` + code + said + busy;
 };
-// ---- Access (T1 only). Who has which tier, changing it in Entra, and tiles switched off per person. ----
+// ---- Access (Access1 and above). Who has which tier, changing it in Entra, and tiles switched off per person. ----
 async function accessTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS temp_access (email TEXT PRIMARY KEY, tier TEXT NOT NULL, until TEXT, by_name TEXT, at TEXT DEFAULT (datetime('now')))").run();
+  await env.DB.prepare(`UPDATE temp_access SET ${RENAME_OLD_LEVELS}`).run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS tile_overrides (email TEXT NOT NULL, tile_id TEXT NOT NULL, by_name TEXT, at TEXT DEFAULT (datetime('now')), PRIMARY KEY (email, tile_id))").run();
 }
 async function accessGraph(env, path, init) {
@@ -5390,14 +5404,14 @@ async function accessRoutes(request, env, user, url) {
     const tmp = await tempAccessFor(env, user.email);
     return reply(env, 200, { off: (rows.results || []).map((r) => r.tile_id), temp: tmp ? { tier: tmp.tier, until: tmp.until || "" } : null, worker: WORKER_BUILD });
   }
-  if (user.realUser ? user.realUser.tier !== "T1" : user.tier !== "T1" || user.tempTier) return reply(env, 403, { error: "forbidden" });
+  if (user.realUser ? !hasAccess(user.realUser, "Access1") : !hasAccess(user, "Access1") || user.tempTier) return reply(env, 403, { error: "forbidden" });
   try {
     await accessTable(env);
     const sp = (await accessGraph(env, `/servicePrincipals?$filter=appId eq '${env.CLIENT_ID}'&$select=id,appRoles`));
     if (!sp.ok || !sp.json || !(sp.json.value || []).length) return reply(env, 200, { ok: false, error: `Could not read the Reservoir app in Entra (${sp.status}). ${sp.json && sp.json.error ? sp.json.error.message : ""}` });
     const app = sp.json.value[0];
     const roleOf = {}, idOf = {};
-    (app.appRoles || []).forEach((r) => { if (/^T[1-5]$/.test(r.value || "")) { roleOf[r.id] = r.value; idOf[r.value] = r.id; } });
+    (app.appRoles || []).forEach((r) => { if (accessLevel(r.value)) { roleOf[r.id] = r.value; idOf[r.value] = r.id; } });
     if (url.pathname === "/api/access/people" && request.method === "GET") {
       const people = {};
       let next = `/servicePrincipals/${app.id}/appRoleAssignedTo?$top=100`;
@@ -5420,7 +5434,6 @@ async function accessRoutes(request, env, user, url) {
         }
         next = j.json["@odata.nextLink"] || "";
       }
-      const rank = { T1: 1, T2: 2, T3: 3, T4: 4, T5: 5 };
       const all = await accessGraph(env, "/users?$select=id,displayName,mail,userPrincipalName,accountEnabled&$top=200");
       const out = [];
       const seen = {};
@@ -5436,7 +5449,7 @@ async function accessRoutes(request, env, user, url) {
         if (centralBoxes.has(email) || centralBoxes.has(String(u.userPrincipalName || "").toLowerCase()) || /^DFP (Accounts|Jobs|Maintenance)$/i.test(String(u.displayName || "").trim())) continue;
         const p = people[u.id];
         const tiers = p ? [p.direct, p.viaGroup].filter(Boolean) : [];
-        const tier = tiers.sort((a, b) => rank[a] - rank[b])[0] || "";
+        const tier = tiers.sort((a, b) => accessLevel(a).rank - accessLevel(b).rank)[0] || "";
         seen[u.id] = 1;
         out.push({ id: u.id, name: nameBy[email] || String(u.displayName || "").replace(/\s+-\s+DFP$/i, "").trim() || email, email, tier, direct: p ? p.direct : "", viaGroup: p ? p.viaGroup : "", me: email === String(user.email || "").toLowerCase() });
       }
@@ -5450,7 +5463,7 @@ async function accessRoutes(request, env, user, url) {
       const tmpBy = {};
       (tmpRows.results || []).forEach((r) => { if (tempAccessLive(r)) tmpBy[r.email] = r.tier; });
       out.forEach((p) => { p.temp = tmpBy[p.email] || ""; });
-      return reply(env, 200, { ok: true, people: out, roles: Object.keys(idOf).sort(), worker: WORKER_BUILD });
+      return reply(env, 200, { ok: true, people: out, roles: ACCESS_LEVELS.map((l) => l.value).filter((v) => idOf[v]), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/access/tier" && request.method === "POST") {
       const b = await request.json().catch(() => ({}));
@@ -5509,7 +5522,7 @@ async function accessRoutes(request, env, user, url) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 240) });
   }
 }
-// ---- End of Month. Reads a supplier statement PDF (Samios first), takes the lines for one month, and matches each invoice number and amount against the bills and supplier credit notes in Xero. T1 and T2 only. Reads only, nothing is written to Xero. ----
+// ---- End of Month. Reads a supplier statement PDF (Samios first), takes the lines for one month, and matches each invoice number and amount against the bills and supplier credit notes in Xero. Access2 and above. Reads only, nothing is written to Xero. ----
 async function eomSamiosStatement(bytes) {
   const items = await pdfTextRuns(bytes);
   const money = (t) => { const n = Number(String(t).replace(/[^0-9.]/g, "")); return /^\(.*\)$|^-|-$|CR$/i.test(String(t).trim()) ? -n : n; };
@@ -5592,7 +5605,7 @@ async function eomXeroMonth(env, contactId, from, to) {
       const list = (credit ? j.CreditNotes : j.Invoices) || [];
       for (const x of list) {
         if (x.Status === "DELETED" || x.Status === "VOIDED") continue;
-        out.push({ id: x[idKey] || "", planned: xeroDate(x.PlannedPaymentDate), number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, paid: Math.round(Number(x.AmountPaid || 0) * 100) / 100, credited: Math.round(Number(x.AmountCredited || 0) * 100) / 100, remaining: credit ? Math.round(Number(x.RemainingCredit != null ? x.RemainingCredit : 0) * 100) / 100 : 0, allocations: credit ? (x.Allocations || []).map((a) => ({ amount: Math.round(Number(a.AppliedAmount || a.Amount || 0) * 100) / 100, date: xeroDate(a.DateString || a.Date), invoice: String(a.Invoice && a.Invoice.InvoiceNumber || "") })) : [], contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
+        out.push({ id: x[idKey] || "", number: String(x[numKey] || ""), credit, total: Math.round(Number(x.Total) * 100) / 100, status: x.Status, date: xeroDate(x.DateString || x.Date), due: xeroDate(x.DueDateString || x.DueDate), amountDue: Math.round(Number(x.AmountDue) * 100) / 100, paid: Math.round(Number(x.AmountPaid || 0) * 100) / 100, credited: Math.round(Number(x.AmountCredited || 0) * 100) / 100, remaining: credit ? Math.round(Number(x.RemainingCredit != null ? x.RemainingCredit : 0) * 100) / 100 : 0, allocations: credit ? (x.Allocations || []).map((a) => ({ amount: Math.round(Number(a.AppliedAmount || a.Amount || 0) * 100) / 100, date: xeroDate(a.DateString || a.Date), invoice: String(a.Invoice && a.Invoice.InvoiceNumber || "") })) : [], contactId: x.Contact && x.Contact.ContactID || "", contactName: x.Contact && x.Contact.Name || "" });
       }
       if (list.length < 100) break;
     }
@@ -5634,34 +5647,7 @@ function eomCompare(lines, xero, from, to) {
   for (const c of xero) if (c.credit && !credits.includes(c)) for (const a of c.allocations) if (a.amount && monthNo.has(a.invoice)) appliedElsewhere.push({ credit: c.number, creditDate: c.date, invoice: a.invoice, date: a.date, amount: a.amount });
   return { stmtTotal, xeroTotal, difference: r2(stmtTotal - xeroTotal), applied: { paid: paidInXero, credit: creditApplied, elsewhere: appliedElsewhere }, balanced: Math.abs(stmtTotal - xeroTotal) < 0.005 && !missing.length && !different.length && !notOnStatement.length, counts: { statement: lines.length, matched: matched.length, different: different.length, missing: missing.length, notOnStatement: notOnStatement.length }, lines: stmtLines, different, missing, notOnStatement };
 }
-// Sets one Planned Payment Date on every Xero bill found for a checked statement. The bill ids come from the statement check. Xero answers each bill, so each one is counted from its own answer. Directors and managers only.
-async function eomPlannedDate(request, env, user) {
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
-  if (request.method !== "POST") return reply(env, 404, { error: "not found" });
-  try {
-    const b = await request.json().catch(() => ({}));
-    const date = String(b.date || "").trim();
-    const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map((v) => String(v || "").trim()).filter((v) => /^[0-9a-f-]{36}$/i.test(v)))];
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return reply(env, 200, { ok: false, error: "Choose the planned date." });
-    if (!ids.length) return reply(env, 200, { ok: false, error: "No Xero bills to set." });
-    let set = 0;
-    const failed = [];
-    for (let i = 0; i < ids.length; i += 20) {
-      const chunk = ids.slice(i, i + 20);
-      const res = await xeroFetch(env, "api.xro/2.0/Invoices?summarizeErrors=false", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ Invoices: chunk.map((id) => ({ InvoiceID: id, PlannedPaymentDate: date })) }) });
-      if (!res.ok) { failed.push(`Xero refused ${chunk.length} bills. ${await xeroWhy(res)}`); continue; }
-      const back = ((await res.json()).Invoices || []);
-      for (const x of back) {
-        if (xeroDate(x.PlannedPaymentDate) === date && !(x.ValidationErrors && x.ValidationErrors.length)) set++;
-        else failed.push(`${x.InvoiceNumber || x.InvoiceID}: ${x.ValidationErrors && x.ValidationErrors[0] && x.ValidationErrors[0].Message || "Xero did not keep the date."}`);
-      }
-    }
-    return reply(env, 200, { ok: !failed.length, set, total: ids.length, failed: failed.slice(0, 10), worker: WORKER_BUILD });
-  } catch (e) {
-    return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 300) });
-  }
-}
-// ---- Assess. Staff assessments (probationary or annual) filled in by T1 only. Ratings 1 to 5 per criterion, kept as given; the averages are worked out here from the ratings so a saved assessment can never disagree with itself. ----
+// ---- Assess. Staff assessments (probationary or annual) filled in by Access1 and above. Ratings 1 to 5 per criterion, kept as given; the averages are worked out here from the ratings so a saved assessment can never disagree with itself. ----
 let assessReady = false;
 async function assessTables(env) {
   if (assessReady) return;
@@ -5685,7 +5671,7 @@ function assessAverages(ratings) {
 }
 async function assessRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/assess/")) return null;
-  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
   try {
     await assessTables(env);
     if (url.pathname === "/api/assess/people" && request.method === "GET") {
@@ -5731,9 +5717,8 @@ async function assessRoutes(request, env, user, url) {
   }
 }
 async function eomRoutes(request, env, user, url) {
-  if (url.pathname === "/api/eom/planned-date") return eomPlannedDate(request, env, user);
   if (url.pathname !== "/api/eom/check") return null;
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   if (request.method !== "POST") return reply(env, 404, { error: "not found" });
   try {
     const b = await request.json();
@@ -5768,10 +5753,10 @@ async function eomRoutes(request, env, user, url) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 240) });
   }
 }
-// ---- Budget. The expense list, what is ticked paid this month and the weekly transfer, kept in one settings row so it survives reloads and is the same on every device. T1 and T2 only. ----
+// ---- Budget. The expense list, what is ticked paid this month and the weekly transfer, kept in one settings row so it survives reloads and is the same on every device. Access2 and above. ----
 async function budgetRoutes(request, env, user, url) {
   if (url.pathname !== "/api/budget" && url.pathname !== "/api/budget/bills") return null;
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   if (url.pathname === "/api/budget/bills") {
     // The Awaiting Payment list from Xero for the lines whose amount changes every bill (PMFA, WEX Motorpass, Microsoft). The Expenses screen matches these to the week they fall due.
     if (request.method !== "GET") return reply(env, 404, { error: "not found" });
@@ -6128,7 +6113,7 @@ async function mailRoutes(request, env, user, url) {
   try {
     if (url.pathname === "/api/mail/graphlog" && !post) {
       // The record of Microsoft refusals, slow calls and failed connections. Tayler only.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       await graphLogTable(env);
       const rows = ((await env.DB.prepare("SELECT at, path, first_status, final_status, tries, waited_ms, took_ms, retry_after, request_id, reply, calls_minute, kind FROM graph_log ORDER BY id DESC LIMIT 40").all()).results) || [];
       return reply(env, 200, { rows, now: new Date().toISOString(), worker: WORKER_BUILD });
@@ -6726,7 +6711,7 @@ async function mailRoutes(request, env, user, url) {
         return up.ok ? reply(env, 200, { ok: true, worker: WORKER_BUILD }) : reply(env, 200, { ok: false, error: "Microsoft did not take the photo. It answered " + up.status + ".", worker: WORKER_BUILD });
       }
       if (act === "avatarsave") {
-        const isT = user.tier === "T1" && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
+        const isT = hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
         if (!isT) return reply(env, 200, { ok: false, error: "Only Tayler can add logos.", worker: WORKER_BUILD });
         const nm = String(body.name || "").replace(/\.png$/i, "").replace(/[^A-Za-z0-9 &._-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
         if (!nm) return reply(env, 200, { ok: false, error: "That file name does not look right.", worker: WORKER_BUILD });
@@ -6740,7 +6725,7 @@ async function mailRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, worker: WORKER_BUILD });
       }
       if (act === "avataropts") {
-        const isT = user.tier === "T1" && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
+        const isT = hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
         if (!isT) return reply(env, 200, { ok: false, error: "Only Tayler can pick logos.", worker: WORKER_BUILD });
         if (avatarCache.items && Date.now() - avatarCache.at < 600000) return reply(env, 200, { ok: true, items: avatarCache.items, worker: WORKER_BUILD });
         const base = ["Branding & Marketing", "Client Logos Avatars"];
@@ -6759,7 +6744,7 @@ async function mailRoutes(request, env, user, url) {
       }
       if (act === "imgproxy" || act === "logosave") {
         // Logo picking is Tayler's tool. imgproxy lets the page read a signature picture that sits on someone else's server; logosave files the chosen picture in the Client Logos folder.
-        const isTayler = user.tier === "T1" && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
+        const isTayler = hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
         if (!isTayler) return reply(env, 200, { ok: false, error: "Only Tayler can add logos.", worker: WORKER_BUILD });
         if (act === "imgproxy") {
           let u = null;
@@ -6792,7 +6777,7 @@ async function mailRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, name: base + ".png", worker: WORKER_BUILD });
       }
       if (act === "approvals" || act === "approvalact" || act === "approvalscan") {
-        const isTayler = user.tier === "T1" && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
+        const isTayler = hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || "")));
         if (!isTayler) return reply(env, 200, { ok: false, error: "Only Tayler can approve contacts.", worker: WORKER_BUILD });
         await approvalsTable(env);
         if (act === "approvalscan") {
@@ -7863,7 +7848,7 @@ async function arofloTasksDetail(env) {
 }
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
-  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
   const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/siphon-sync" || url.pathname === "/api/aroflo/tasks-list" || url.pathname === "/api/aroflo/tasks-detail" || url.pathname === "/api/aroflo/siphon-finish") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
@@ -8774,9 +8759,9 @@ async function arofloRoutes(request, env, user, url) {
     return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 300), worker: WORKER_BUILD });
   }
 }
-// /api/timesheets routes. Office only (T1). Returns a Response, or null when the path is not a timesheets path.
+// /api/timesheets routes. Office only (Access1 and above). Returns a Response, or null when the path is not a timesheets path.
 
-// ---- Timesheet submit and approval. Staff submit a week, the office approves it, and only then does it go to Xero as an approved timesheet. Directors and supervisors (T1 and T2) are trusted, so theirs goes straight through.
+// ---- Timesheet submit and approval. Staff submit a week, the office approves it, and only then does it go to Xero as an approved timesheet. Directors and supervisors (Access2 and above) are trusted, so theirs goes straight through.
 // This is the one narrow way the Worker writes to Xero for any tier: static hours go out in one go, and the person only ever hears success or failure. Nothing is read back to them.
 let tsTablesMade = false;
 async function tsTables(env) {
@@ -8923,7 +8908,7 @@ async function tsDuplicate(env, employeeId, email, week, overwriteRequested) {
 // One table for everything that needs to tell somebody something. A notice goes to one person (their work email) or to the whole office ('@office', seen by every director and manager). A notice with todo = 1 is a job for the person: it stays on their task list, and keeps counting on the bell, until it is done. Any other notice counts until it has been read.
 // data holds what the app needs to act on the notice, for example which card and which photo.
 let noticesReady = false;
-// ---- General requests (fuel card, replacement tools, test and tag, and the rest). The app keeps each request as one JSON record. Anyone signed in can send one and see their own. The office (T1 and T2) sees them all, and only Tayler can approve or decline.
+// ---- General requests (fuel card, replacement tools, test and tag, and the rest). The app keeps each request as one JSON record. Anyone signed in can send one and see their own. The office (Access2 and above) sees them all, and only Tayler can approve or decline.
 let appRequestsReady = false;
 async function appRequestsTable(env) {
   if (appRequestsReady) return;
@@ -8936,7 +8921,7 @@ async function appRequestsRoutes(request, env, user, url) {
   if (!m) return null;
   const email = String(user.email || "").trim().toLowerCase();
   if (!email) return reply(env, 400, { error: "No email on your sign in" });
-  const office = user.tier === "T1" || user.tier === "T2";
+  const office = hasAccess(user, "Access2");
   await appRequestsTable(env);
   const out = (r) => { try { return { ...JSON.parse(r.data), id: r.id, server: true }; } catch (e) { return null; } };
   if (request.method === "GET" && !m[1]) {
@@ -8996,7 +8981,7 @@ async function appRequestsRoutes(request, env, user, url) {
   }
   return reply(env, 405, { error: "method not allowed" });
 }
-// ---- Partners added in the app (online portals the office logs into). The seed list stays in the app, only partners added here live in D1. T1 and T2 only. Name, username and password are required.
+// ---- Partners added in the app (online portals the office logs into). The seed list stays in the app, only partners added here live in D1. Access2 and above. Name, username and password are required.
 let partnersReady = false;
 async function partnersTable(env) {
   if (partnersReady) return;
@@ -9007,7 +8992,7 @@ async function partnersTable(env) {
 async function partnersRoutes(request, env, user, url) {
   const m = url.pathname.match(/^\/api\/partners(?:\/([A-Za-z0-9_-]{1,64}))?$/);
   if (!m) return null;
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   await partnersTable(env);
   if (request.method === "GET" && !m[1]) {
     const rows = ((await env.DB.prepare("SELECT id, kind, name, phone, website, address, account, username, password, email, notes FROM partners WHERE removed = 0 ORDER BY name COLLATE NOCASE").all()).results) || [];
@@ -9037,7 +9022,7 @@ async function partnersRoutes(request, env, user, url) {
   }
   return reply(env, 405, { error: "method not allowed" });
 }
-// The Action List. Workspaces (a name and who is in it) and action items live here so they survive reloads and everyone sees the same list. Staff see items assigned to them, items they created, and items in workspaces they belong to. The DFP Team workspace shows staff (T3) only their own items. Only T1 and T2 can edit an item; the person it is assigned to, or who created it, can tick it done.
+// The Action List. Workspaces (a name and who is in it) and action items live here so they survive reloads and everyone sees the same list. Staff see items assigned to them, items they created, and items in workspaces they belong to. The DFP Team workspace shows staff (Access3) only their own items. Only Access2 and above can edit an item; the person it is assigned to, or who created it, can tick it done.
 let todosReady = false;
 async function todosTable(env) {
   if (todosReady) return;
@@ -9073,7 +9058,7 @@ async function todosRoutes(request, env, user, url) {
   if (!m) return null;
   await todosTable(env);
   const me = String(user.name || "").trim().split(/\s+/)[0];
-  const senior = user.tier === "T1" || user.tier === "T2";
+  const senior = hasAccess(user, "Access2");
   const firstOf = (n) => String(n || "").trim().split(/\s+/)[0];
   if (request.method === "GET" && !m[1]) {
     await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component IS NULL AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
@@ -9204,8 +9189,8 @@ async function deptTasksRoutes(request, env, user, url) {
   if (!/^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$/.test(comp)) return reply(env, 400, { error: "bad component" });
   if (comp.toLowerCase() === "finance") comp = "Finance";
   const m = [m0[0], m0[2]];
-  // The My Tasks list is the one list every team member uses: they see, add, edit and tick only the tasks assigned to themselves. Every other list is T1 and T2 only.
-  const staff = user.tier !== "T1" && user.tier !== "T2";
+  // The My Tasks list is the one list every team member uses: they see, add, edit and tick only the tasks assigned to themselves. Every other list is Access2 and above.
+  const staff = !hasAccess(user, "Access2");
   if (staff && comp !== "My Tasks") return reply(env, 403, { error: "forbidden" });
   const myFull = String(user.name || "").trim();
   const isMine = (who) => !!myFull && String(who || "").trim().toLowerCase() === myFull.toLowerCase();
@@ -9298,6 +9283,7 @@ async function pushTable(env) {
   if (pushReady) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, email TEXT NOT NULL, tier TEXT, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT, created_at TEXT DEFAULT (datetime('now')), last_ok TEXT)").run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS push_subs_email ON push_subs (email)").run();
+  await env.DB.prepare(`UPDATE push_subs SET ${RENAME_OLD_LEVELS}`).run();
   try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN all_hours INTEGER NOT NULL DEFAULT 0").run(); } catch (e) { /* already there */ }
   try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN hours_mode TEXT").run(); } catch (e) { /* already there */ }
   try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN app TEXT").run(); } catch (e) { /* already there */ }
@@ -9322,7 +9308,7 @@ async function pushLoadBiz(env) {
   return PUSH_BIZ;
 }
 const bizText = (w) => { const f = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; return { start: f(w[0]), end: f(w[1]) }; };
-const pushModeOf = (row) => (row && row.tier && row.tier !== "T1" && row.tier !== "T2") ? "default" : (row && row.hours_mode && Object.prototype.hasOwnProperty.call(PUSH_MODES, row.hours_mode)) ? row.hours_mode : (row && row.all_hours ? "24" : "default");
+const pushModeOf = (row) => (row && row.tier && !hasAccess(row, "Access2")) ? "default" : (row && row.hours_mode && Object.prototype.hasOwnProperty.call(PUSH_MODES, row.hours_mode)) ? row.hours_mode : (row && row.all_hours ? "24" : "default");
 function pushInHours(mode, d) {
   let w = PUSH_MODES[mode || "default"];
   if (w === "biz") w = PUSH_BIZ;
@@ -9395,7 +9381,7 @@ async function pushSendOne(env, sub, payload) {
     return "refused";
   } catch (e) { console.log("push failed", String(e && e.message || e).slice(0, 160)); return "failed"; }
 }
-// Sends one notice to the phones of whoever it was addressed to. Notices for the office go to everyone signed up at the senior levels (T1 and T2).
+// Sends one notice to the phones of whoever it was addressed to. Notices for the office go to everyone signed up at the senior levels (Access2 and above).
 async function pushForNotice(env, n, id) {
   try {
     if (!(PUSH_KINDS.includes(String(n.kind || "")) || n.todo)) return;
@@ -9403,7 +9389,7 @@ async function pushForNotice(env, n, id) {
     await pushLoadBiz(env);
     const to = String(n.to || "").toLowerCase();
     const rows = to === "@office"
-      ? ((await env.DB.prepare("SELECT * FROM push_subs WHERE tier IN ('T1', 'T2')").all()).results) || []
+      ? ((await env.DB.prepare(`SELECT * FROM push_subs WHERE tier IN (${ACCESS_LEVELS.filter((l) => l.rank <= accessLevel("Access2").rank).map((l) => `'${l.value}'`).join(", ")})`).all()).results) || []
       : ((await env.DB.prepare("SELECT * FROM push_subs WHERE email = ?").bind(to).all()).results) || [];
     // Mail alerts go to the Weir Mail devices. A person with no Weir Mail device gets them on their Reservoir devices instead.
     // A person with any Weir Mail device never falls back to Reservoir devices, so turning mail notifications off in Weir stops the alerts.
@@ -9420,7 +9406,7 @@ async function pushForNotice(env, n, id) {
     }));
   } catch (e) { console.log("push for notice failed", String(e && e.message || e).slice(0, 160)); }
 }
-// ---- Incentives (T1 only). Tayler gives a team member a lunch or a voucher and notes why. ----
+// ---- Incentives (Access1 and above). Tayler gives a team member a lunch or a voucher and notes why. ----
 const INCENTIVE_KINDS = ["Lunch", "Voucher"];
 // An incentive that has not been used within a month of being awarded shows as expired. One with a receipt in or already reimbursed never expires.
 const incStatus = (r) => { const st = r.status || "issued"; if (st !== "issued") return st; const t = Date.parse(String(r.at || "").replace(" ", "T") + "Z"); return !isNaN(t) && Date.now() - t > 30 * 86400000 ? "expired" : st; };
@@ -9449,7 +9435,7 @@ async function incentivesRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/incentives")) return null;
   await incentivesTable(env);
   const me = String(user.email || "").toLowerCase();
-  const isT1 = user.tier === "T1";
+  const isT1 = hasAccess(user, "Access1");
   const first = (n) => String(n || "").split(" ")[0];
   let body = {};
   if (request.method === "POST") { try { body = await request.json(); } catch (e) { body = {}; } }
@@ -9530,20 +9516,20 @@ async function pushRoutes(request, env, user, url) {
     const ep = String(s.endpoint || ""), p = String(s.keys && s.keys.p256dh || ""), a = String(s.keys && s.keys.auth || "");
     if (!/^https:\/\//.test(ep) || ep.length > 600 || !p || !a) return reply(env, 400, { error: "That subscription is not valid" });
     const subMode = Object.prototype.hasOwnProperty.call(PUSH_MODES, String(body.mode)) ? String(body.mode) : null;
-    await env.DB.prepare("INSERT INTO push_subs (endpoint, email, tier, p256dh, auth, ua, hours_mode, all_hours) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, 'default'), ?) ON CONFLICT(endpoint) DO UPDATE SET email = excluded.email, tier = excluded.tier, p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua, hours_mode = COALESCE(?, hours_mode), all_hours = CASE WHEN ? IS NULL THEN all_hours WHEN ? = '24' THEN 1 ELSE 0 END").bind(ep, email, String(user.tier || "T3"), p, a, String(body.ua || "").slice(0, 160), subMode, subMode === "24" ? 1 : 0, subMode, subMode, subMode).run();
+    await env.DB.prepare("INSERT INTO push_subs (endpoint, email, tier, p256dh, auth, ua, hours_mode, all_hours) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, 'default'), ?) ON CONFLICT(endpoint) DO UPDATE SET email = excluded.email, tier = excluded.tier, p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua, hours_mode = COALESCE(?, hours_mode), all_hours = CASE WHEN ? IS NULL THEN all_hours WHEN ? = '24' THEN 1 ELSE 0 END").bind(ep, email, String(user.tier || ""), p, a, String(body.ua || "").slice(0, 160), subMode, subMode === "24" ? 1 : 0, subMode, subMode, subMode).run();
     // Reservoir and Weir Mail share one browser profile on a Mac, so they share one endpoint. Once Weir Mail has registered, Reservoir opening later must not take the tag back.
     await env.DB.prepare("UPDATE push_subs SET app = CASE WHEN app = 'mail' THEN 'mail' ELSE ? END WHERE endpoint = ?").bind(String(body.app) === "mail" ? "mail" : "main", ep).run();
     return reply(env, 200, { ok: true });
   }
   if (url.pathname === "/api/push/business") {
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     const a = bizMins(body.start), b = bizMins(body.end);
     if (a === null || b === null || b <= a || b > 1440) return reply(env, 400, { error: "Finish must be after start" });
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('business.hours', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(bizText([a, b])), String(user.name || "")).run();
     return reply(env, 200, { ok: true, ...bizText([a, b]) });
   }
   if (url.pathname === "/api/push/trade-break") {
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
     if (!ok(body.from) || !ok(body.to) || String(body.to) < String(body.from)) return reply(env, 400, { error: "Choose a first day and a last day that is not before it" });
     const by = String(user.name || email).slice(0, 80), at = melbStamp();
@@ -9551,7 +9537,7 @@ async function pushRoutes(request, env, user, url) {
     return reply(env, 200, { ok: true, from: String(body.from), to: String(body.to), by, at });
   }
   if (url.pathname === "/api/notices/send") {
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     const to = String(body.to || "").trim().toLowerCase(), text = String(body.message || "").trim().slice(0, 200);
     if (!/^[^@\s]+@[^@\s]+$/.test(to) || !text) return reply(env, 400, { error: "Choose a person and write a message" });
     await notify(env, { to, kind: "message", title: text, body: text, by: user.name || email });
@@ -9596,7 +9582,7 @@ async function notify(env, n) {
   } catch (e) { console.log("notify failed", String(e && e.message || e).slice(0, 200)); return null; }
 }
 const noticeOut = (r) => { let data = null; try { data = r.data ? JSON.parse(r.data) : null; } catch (e) { data = null; } return { id: r.id, kind: r.kind || "info", title: r.title || "", body: r.body || "", todo: r.todo === 1, link: r.link || "", data, by: r.by_name || "", createdAt: r.created_at || "", read: !!r.read_at, done: !!r.done_at, doneBy: r.done_by || "", office: r.to_email === "@office" }; };
-// At 10am on a weekday, if any Daily Operations task is still not ticked, tell the directors (T1). One alert a day. The cron runs every 30 minutes, so a run between 10:00 and 12:00 sends it if it has not gone yet.
+// At 10am on a weekday, if any Daily Operations task is still not ticked, tell the directors (Access1 and above). One alert a day. The cron runs every 30 minutes, so a run between 10:00 and 12:00 sends it if it has not gone yet.
 async function dailyOpsAlert(env) {
   return; // The Daily Operations alert is switched off for now. Remove this line to turn it back on.
   const parts = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
@@ -9613,7 +9599,7 @@ async function dailyOpsAlert(env) {
   const left = todays.filter((r) => r.done !== 1).length;
   if (!left) return;
   const tiers = await accessTiers(env);
-  const to = Object.keys(tiers).filter((e) => tiers[e] === "T1");
+  const to = Object.keys(tiers).filter((e) => hasAccess({ tier: tiers[e] }, "Access1"));
   let ok = false;
   for (const e of to) { const id = await notify(env, { to: e, kind: "dailyops", title: `Daily Operations ${left}/${todays.length} Incomplete`, body: "Open the Action List to see what is left.", link: "todo", by: "Reservoir" }); if (id) ok = true; }
   if (ok) await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('alert.dailyops', ?, 'alert sent', 'Daily Operations alert', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, detail = excluded.detail, at = excluded.at").bind(today).run();
@@ -9621,7 +9607,7 @@ async function dailyOpsAlert(env) {
 async function noticesRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/notices")) return null;
   const email = String(user.email || "").toLowerCase();
-  const office = user.tier === "T1" || user.tier === "T2";
+  const office = hasAccess(user, "Access2");
   if (!email) return reply(env, 400, { error: "No email on your sign in" });
   await noticesTable(env);
   const mine = office ? "(to_email = ? OR to_email = '@office')" : "to_email = ?";
@@ -9649,7 +9635,7 @@ async function noticesRoutes(request, env, user, url) {
   return reply(env, 404, { error: "not found" });
 }
 // For now every approval, of any kind, is Tayler's alone. Andrew and Mitch can still see things; they cannot decide them. This is the one place to change when approvals are shared out.
-const isApprover = (user) => user.tier === "T1" && /^tayler\b/i.test(String(user.name || "").trim());
+const isApprover = (user) => hasAccess(user, "Access1") && /^tayler\b/i.test(String(user.name || "").trim());
 const tsCanApprove = (user) => isApprover(user);
 const tsRowOut = (r) => ({ id: r.id, name: r.name || r.email, week: r.week_start, weekEnd: r.week_end, total: Number(r.total) || 0, days: (() => { try { return JSON.parse(r.days || "[]"); } catch (e) { return []; } })(), createdAt: r.created_at || "", error: r.last_error || "" });
 
@@ -9951,7 +9937,7 @@ async function holidaysCheck(env) {
 }
 async function holidaysRoutes(request, env, user, url) {
   if (url.pathname !== "/api/holidays" && !url.pathname.startsWith("/api/holidays/")) return null;
-  const office = user.tier === "T1" || user.tier === "T2";
+  const office = hasAccess(user, "Access2");
   await holidaysTable(env);
   if (url.pathname === "/api/holidays" && request.method === "GET") {
     await holidaysLoad(env, true);
@@ -10003,7 +9989,7 @@ async function eventsRoutes(request, env, user, url) {
     return reply(env, 200, { events: rows.map((r) => ({ id: r.id, date: r.date, title: r.title, details: r.details || "", addedBy: r.added_by || "" })) });
   }
   if (request.method !== "POST") return null;
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
   let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
   const who = String(user.name || user.email || "");
@@ -10048,7 +10034,7 @@ async function tradeRoutes(request, env, user, url) {
     const rows = (await env.DB.prepare("SELECT id, name, date_from, date_to FROM dfp_trade_school ORDER BY date_from, id").all()).results || [];
     return reply(env, 200, { entries: rows.map((r) => ({ id: r.id, name: r.name, from: r.date_from, to: r.date_to })) });
   }
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   if (url.pathname === "/api/trade-school/apprentices" && request.method === "GET") {
     try { return reply(env, 200, { names: await tradeApprentices(env) }); } catch (e) { console.log("apprentices error", String(e && e.message || e)); return reply(env, 500, { error: "Could not read the apprentices" }); }
   }
@@ -10219,10 +10205,10 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
     const dup = await tsDuplicate(env, employeeId, email, week, true);
     if (dup) return reply(env, 409, { error: dup });
     const sub = { id: crypto.randomUUID(), email, name: user.name || "", employee_id: employeeId, week_start: week, week_end: tsAddDays(week, 6), days: JSON.stringify(days), total: tsTotal(days), created_at: new Date().toISOString() };
-    const trade = user.tier !== "T1" && user.tier !== "T2" && tsAllTradeSchool(body.dayTypes, days);
+    const trade = !hasAccess(user, "Access2") && tsAllTradeSchool(body.dayTypes, days);
     const insert = (status, xeroStatus, error) => env.DB.prepare("INSERT INTO timesheet_submissions (id, email, name, employee_id, week_start, week_end, days, total, status, xero_status, forwarded, last_error, created_at, decided_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(sub.id, sub.email, sub.name, sub.employee_id, sub.week_start, sub.week_end, sub.days, sub.total, status, xeroStatus || null, error || null, sub.created_at, status === "sent" ? sub.created_at : null, status === "sent" ? (trade ? "auto trade school" : "auto") : null).run();
     // Tayler, Andrew, Mitch and Andrey are approved on the spot. The plumbers wait for Tayler.
-    const autoOk = user.tier === "T1" || user.tier === "T2" || trade || /^(tayler|andrew|mitch|andrey)\b/i.test(String(user.name || "").trim());
+    const autoOk = hasAccess(user, "Access2") || trade || /^(tayler|andrew|mitch|andrey)\b/i.test(String(user.name || "").trim());
     if (autoOk) {
       const out = await tsPushXero(rawEnv, sub);
       if (out.fail) return reply(env, 502, { error: out.fail });
@@ -10237,7 +10223,7 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
   }
   // The director submits a person's week for them. It runs the person's own Submit with the hours in their own draft, then marks that draft submitted so their screen matches.
   if (parts[2] === "office-submit" && parts.length === 3 && request.method === "POST") {
-    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
     const b = await request.json().catch(() => null) || {};
     const target = String(b.email || "").trim().toLowerCase(), week = String(b.week || "");
@@ -10261,7 +10247,7 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
       return { ord, ot15, ot2 };
     });
     const dayTypes = Array.from({ length: 7 }, (_, i) => (period.days[i] && period.days[i].type) || "work");
-    const res = await tsSubmitRoutes(new Request(url.origin + "/api/timesheets/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ week, days, dayTypes }) }), env, { email: target, name: who.name || "", tier: "T5" }, url, ["api", "timesheets", "submit"]);
+    const res = await tsSubmitRoutes(new Request(url.origin + "/api/timesheets/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ week, days, dayTypes }) }), env, { email: target, name: who.name || "", tier: "Access3" }, url, ["api", "timesheets", "submit"]);
     if (res.status !== 200) return res;
     const out = await res.clone().json().catch(() => ({}));
     period.status = "submitted"; period.submittedAt = new Date().toISOString(); period.approval = out.state === "pending" ? "pending" : "sent"; period.xeroStatus = out.xeroStatus || ""; period.note = out.note || "";
@@ -10269,12 +10255,12 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
     return res;
   }
   if (parts[2] === "auto-run" && parts.length === 3 && request.method === "POST") {
-    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     const actions = await tsAutoRun(rawEnv);
     return reply(env, 200, { ok: true, actions, worker: WORKER_BUILD });
   }
   if (parts[2] === "office" && parts.length === 3 && request.method === "GET") {
-    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     return tsOfficeRoute(env, user);
   }
   if (parts[2] === "inbox" && parts.length === 3 && request.method === "GET") {
@@ -10379,7 +10365,7 @@ async function timesheetRoutes(request, env, user, url) {
       await env.DB.prepare("INSERT INTO timesheet_drafts (email, week_start, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(email, week_start) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(email, week, text, new Date().toISOString()).run();
       return reply(env, 200, { ok: true });
     }
-    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     if (parts.length === 3 && parts[2] === "probe") {
       const out = await timesheetProbe(env);
       return reply(env, 200, { ...out, worker: WORKER_BUILD });
@@ -10462,7 +10448,7 @@ async function leaveCheck(env, email, kind, from, to) {
 // All the /api/leave routes. Returns a Response, or null when the path is not a leave path.
 async function leaveRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/leave")) return null;
-  const office = user.tier === "T1" || user.tier === "T2";
+  const office = hasAccess(user, "Access2");
   const email = String(user.email || "").trim().toLowerCase();
   const parts = url.pathname.split("/").filter(Boolean); // api, leave, ...
   const method = request.method;
@@ -10732,7 +10718,7 @@ async function leaveRoutes(request, env, user, url) {
       return reply(env, 200, { ok: true, ...aroBad ? { note: `The change is made, but the AroFlo calendar did not fully follow. ${aroBad}` } : {} });
     }
     if (parts.length === 3 && parts[2] === "sync" && method === "POST") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       const out = await leaveSync(env);
       return reply(env, out.ok ? 200 : 502, { ...out, worker: WORKER_BUILD });
     }
@@ -10816,7 +10802,7 @@ async function payrollSweep(env) {
   try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
 }
 
-// ---- Incident reports. Any team member lodges one from the First Aid tile. The directors and managers (T1 and T2) get an urgent alert, open the report, and one of them presses Assign to Me. Nobody can assign it to anyone else. Until someone does, the alert repeats every half hour. ----
+// ---- Incident reports. Any team member lodges one from the First Aid tile. The directors and managers (Access2 and above) get an urgent alert, open the report, and one of them presses Assign to Me. Nobody can assign it to anyone else. Until someone does, the alert repeats every half hour. ----
 async function incidentTables(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS incident_reports (id TEXT PRIMARY KEY, created_at TEXT DEFAULT (datetime('now')), reporter_email TEXT, reporter_name TEXT, injury_type TEXT, incident_date TEXT, location_kind TEXT, location TEXT, aroflo_task TEXT, description TEXT, injured TEXT, witnesses TEXT, action_taken TEXT, photo_ids TEXT, assigned_to TEXT, assigned_email TEXT, assigned_at TEXT, last_alert_at TEXT)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS incident_photos (id TEXT PRIMARY KEY, reporter_email TEXT, name TEXT, mime TEXT, data TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
@@ -10841,13 +10827,13 @@ const incidentOut = (r, full) => {
   if (full) Object.assign(o, { locationKind: r.location_kind, aroflo: r.aroflo_task || "", description: r.description, injured: arr(r.injured), witnesses: arr(r.witnesses), actionTaken: r.action_taken, photos: arr(r.photo_ids), assignedAt: r.assigned_at || "" });
   return o;
 };
-// ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. T1 only. ----
+// ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. Access1 and above. ----
 const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
 let opsStatusCache = null;
 async function supportRoutes(request, env, user, url) {
   // The property address from AroFlo: the project's location. Nothing is guessed: if AroFlo sends no location field the answer says so and lists the location related field names it did send.
   if (url.pathname === "/api/support/location" && request.method === "GET") {
-    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     const n = String(url.searchParams.get("number") || "").trim();
     if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "That project number is not valid" });
     const t = await aroTaskByNumber(env, url, user, n);
@@ -10856,7 +10842,7 @@ async function supportRoutes(request, env, user, url) {
   }
   // Operations dashboard: how many AroFlo In Progress tasks sit at each of five substatuses (Return Trip - Client, Return Trip - DFP, Waiting for Client, Waiting for DFP, Reschedule Required). Read only. AroFlo writes substatus names with a leading dash, so the dash is ignored. The answer is kept for two minutes so opening the dashboard does not read AroFlo every time.
   if (url.pathname === "/api/operations/aroflo-statuses" && request.method === "GET") {
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
     if (opsStatusCache && Date.now() - opsStatusCache.at < 120000) return reply(env, 200, opsStatusCache.body);
     const all = [];
@@ -10873,7 +10859,7 @@ async function supportRoutes(request, env, user, url) {
     return reply(env, 200, body);
   }
   if (url.pathname === "/api/operations/recycled/sync" && request.method === "GET") {
-    if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     await settingsTable(env);
     const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
     let jobs = null;
@@ -10985,7 +10971,7 @@ async function supportRoutes(request, env, user, url) {
   }
   // Finance dashboard, Payroll Payments. Lists the net pay of each person on the newest stored pay run, with a tick per person kept here so the Thursday transfers can be followed. Reads stored payslips only; nothing is sent to Xero.
   if (url.pathname === "/api/support/payroll" && (request.method === "GET" || request.method === "POST")) {
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     try {
       await payslipTables(env);
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS payroll_ticks (run_id TEXT NOT NULL, employee_id TEXT NOT NULL, done_by TEXT, done_at TEXT DEFAULT (datetime('now')), PRIMARY KEY (run_id, employee_id))").run();
@@ -11019,7 +11005,7 @@ async function supportRoutes(request, env, user, url) {
   }
   if (url.pathname === "/api/support/finstats" && request.method === "GET") {
     // Finance dashboard, Where We Stand card. Read only. Everything comes from Xero, nothing is saved.
-    if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     try {
       const iso = (d) => d.toISOString().slice(0, 10);
       const todayS = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
@@ -11124,7 +11110,7 @@ async function supportRoutes(request, env, user, url) {
     }
   }
   if (url.pathname !== "/api/operations/recycled") return null;
-  if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
   await settingsTable(env);
   if (request.method === "GET") {
     const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'support.recycled'").first();
@@ -11134,7 +11120,7 @@ async function supportRoutes(request, env, user, url) {
   }
   return reply(env, 404, { error: "not found" });
 }
-// ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (T1 and T2). ----
+// ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (Access2 and above). ----
 const QUALITY_FROM = "2026-11-23";
 const QUALITY_PAGES = 20;
 // Only Rough In, Fit Off and Appliances tasks are audited.
@@ -11278,7 +11264,7 @@ async function qualitySweep(env, why) {
 }
 async function qualityRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/quality")) return null;
-  if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
   await qualityTables(env);
   const me = String(user.name || "").trim().split(/\s+/)[0] || "";
   const now = new Date().toISOString();
@@ -11291,7 +11277,7 @@ async function qualityRoutes(request, env, user, url) {
     const lg = await qualityGet(env, "quality.sweep.log");
     let sweep = null;
     try { sweep = lg ? JSON.parse(lg.value) : null; } catch (e) { sweep = null; }
-    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: user.tier === "T1" ? sweep : sweep && { at: sweep.at }, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, jobs: rows, hidden: hidden ? hidden.n : 0, sweep: hasAccess(user, "Access1") ? sweep : sweep && { at: sweep.at }, worker: WORKER_BUILD });
   }
   // One job's details, read from what the sweep saved from AroFlo. Nothing is read from AroFlo here. A field AroFlo had nothing for is blank.
   if (url.pathname === "/api/quality/detail" && request.method === "GET") {
@@ -11335,7 +11321,7 @@ async function qualityRoutes(request, env, user, url) {
     const out = { ok: false, at: new Date().toISOString(), client: "", address: "", taskName: "", labour: null, totalHours: null, statusBy: null, notes: [] };
     try {
       const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(id)}`);
-      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
+      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "Access1" }, u2);
       const j = r ? await r.json().catch(() => ({})) : {};
       if (!j || !j.ok) { out.notes.push("AroFlo did not return this task."); return reply(env, 200, { ...out, worker: WORKER_BUILD }); }
       out.client = String(j.client || "").slice(0, 160);
@@ -11436,7 +11422,7 @@ async function qualityRoutes(request, env, user, url) {
 async function incidentRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/incidents")) return null;
   const email = String(user.email || "").trim().toLowerCase();
-  const office = user.tier === "T1" || user.tier === "T2";
+  const office = hasAccess(user, "Access2");
   try {
     await incidentTables(env);
     if (url.pathname === "/api/incidents/lookup" && request.method === "POST") {
@@ -11444,7 +11430,7 @@ async function incidentRoutes(request, env, user, url) {
       const n = String(b.number || "").trim();
       if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "Enter a task number" });
       const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(n)}`);
-      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "T1" }, u2);
+      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "Access1" }, u2);
       const j = r ? await r.json().catch(() => ({})) : {};
       if (!j || !j.ok) return reply(env, 200, { ok: false, error: (j && j.error) || "That task was not found in AroFlo." });
       return reply(env, 200, { ok: true, address: String(j.address || "").slice(0, 300), taskName: String(j.taskName || "").slice(0, 200), client: String(j.client || "").slice(0, 120) });
@@ -11806,7 +11792,7 @@ async function morningCountPush(env) {
     const first = String(r.email || "").toLowerCase().split("@")[0].split(/[._-]/)[0];
     if (!first) continue;
     const mine = (c) => c === first || c.startsWith(first + " ");
-    const n = found.filter((f) => (!f.box.tiers || !r.tier || f.box.tiers.includes(String(r.tier))) && f.cats.some(mine)).length;
+    const n = found.filter((f) => (!f.box.lowest || !r.tier || hasAccess({ tier: r.tier }, f.box.lowest)) && f.cats.some(mine)).length;
     counts.push(first + " " + n);
     if (n < 1) continue;
     const payload = { title: `You have ${n} email${n === 1 ? "" : "s"} waiting for your attention.`, body: "Open Reservoir to read it", tag: "morning-count-" + now.date, open: "notices" };
@@ -12976,13 +12962,13 @@ export default {
       return reply(env, 200, { ok: true });
     }
 
-    // View As. Only a real director (T1) can send this header. The request then runs as the person named in it, at the access level the app sent. Everything is read only, with no exceptions.
+    // View As. Only a real director (Access1 and above) can send this header. The request then runs as the person named in it, at the access level the app sent. Everything is read only, with no exceptions.
     const viewHeader = request.headers.get("X-View-As");
     if (viewHeader) {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       let v;
       try { v = JSON.parse(decodeURIComponent(viewHeader)); } catch (e) { v = null; }
-      if (!v || !v.e || !["T1", "T2", "T3", "T4", "T5"].includes(v.t)) return reply(env, 400, { error: "bad view as" });
+      if (!v || !v.e || !accessLevel(v.t)) return reply(env, 400, { error: "bad view as" });
       if (request.method !== "GET" && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
       console.log("view as", user.email, "->", String(v.e).toLowerCase(), v.t);
       user = { tier: v.t, name: String(v.n || ""), email: String(v.e).toLowerCase(), viewAs: true, realUser: user };
@@ -12991,12 +12977,13 @@ export default {
     // Temporary access lifts the caller to a better level until 4pm on the end date. Not while viewing as someone else, where the app states the level.
     if (!user.viewAs) {
       const tmp = await tempAccessFor(env, user.email);
-      const rk = { T1: 1, T2: 2, T3: 3, T4: 4, T5: 5 };
-      if (tmp && rk[tmp.tier] && rk[tmp.tier] < (rk[user.tier] || 9)) user = { ...user, tier: tmp.tier, tempTier: true };
+      const lifted = tmp && accessLevel(tmp.tier);
+      const mine = accessLevel(user.tier);
+      if (lifted && (!mine || lifted.rank < mine.rank)) user = { ...user, tier: tmp.tier, tempTier: true };
     }
 
     // From here on every call carries the caller's access level, which is what the Xero gate reads. A level that is missing or unknown is treated as closed.
-    env = Object.create(env, { __callerTier: { value: String(user.tier || "T3") } });
+    env = Object.create(env, { __callerTier: { value: String(user.tier || "") } });
 
     try { await phonesNormalise(env); } catch (e) { console.log("phones normalise failed", String(e && e.message || e).slice(0, 160)); }
     const holidaysReply = await holidaysRoutes(request, env, user, url);
@@ -13120,7 +13107,7 @@ export default {
     }
     if (url.pathname === "/api/policies" && request.method === "POST") {
       // Director only. Adds a policy: the title and tick come in the query string, the PDF is the request body.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       // The title comes from the form. When it is left blank the name of the uploaded file is used.
       // Guides and SOPs are the same as Policies but kept in Workplace Culture / The Hub / Guides and SOPs.
       const kind = docKind(url.searchParams.get("kind"));
@@ -13169,7 +13156,7 @@ export default {
           if (!file.ok) return reply(env, 502, { error: "download failed" });
           return new Response(file.body, { status: 200, headers: { ...cors(env), "Content-Type": "application/pdf", "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(row.file_name || "policy.pdf")}` } });
         }
-        if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+        if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
         const who = (user.email || "").toLowerCase();
         if (pm[2] === "/location" && request.method === "GET") {
           // Director only. Asks SharePoint where the current file really is, so the app can show the path and a link rather than take the record's word for it.
@@ -13270,7 +13257,7 @@ export default {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_photos (id TEXT PRIMARY KEY, person_key TEXT, slot TEXT, name TEXT, mime TEXT, data TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
         const row = await env.DB.prepare("SELECT * FROM profile_photos WHERE id = ?").bind(ppo[1]).first();
         if (!row) return reply(env, 404, { error: "photo not found" });
-        if (user.tier !== "T1" && user.tier !== "T2" && row.person_key !== profileKey(user.name || user.email)) return reply(env, 403, { error: "forbidden" });
+        if (!hasAccess(user, "Access2") && row.person_key !== profileKey(user.name || user.email)) return reply(env, 403, { error: "forbidden" });
         const bin = atob(row.data);
         const out = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
@@ -13324,7 +13311,7 @@ export default {
     }
     if (url.pathname === "/api/profile/card/reset" && request.method === "POST") {
       // The office sending a card back: it is cleared, and the person gets a job to do it again.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       let body;
       try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
       const def = CARD_DEFS[String(body.card || "")];
@@ -13378,7 +13365,7 @@ export default {
     }
     if (url.pathname === "/api/profile/all" && request.method === "GET") {
       // Everyone's saved profile details, for the Staff screen. Directors and managers only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         await profileTables(env);
         const rows = await env.DB.prepare("SELECT * FROM dfp_reservoir WHERE name IS NOT NULL AND name <> '' ORDER BY name COLLATE NOCASE").all();
@@ -13390,7 +13377,7 @@ export default {
     }
     if (url.pathname === "/api/profile/person" && request.method === "PUT") {
       // A director or manager editing one person's details directly from the Staff screen.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       let body;
       try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
       const name = String(body.name || "").trim();
@@ -13405,15 +13392,15 @@ export default {
       }
     }
     if (url.pathname === "/api/dfp/files" && request.method === "GET") {
-      // Director only (T1). What is stored, without the file contents.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Director only (Access1 and above). What is stored, without the file contents.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       await filesTable(env);
       const rows = ((await env.DB.prepare("SELECT slot, name, mime, size, updated_at, updated_by FROM dfp_files").all()).results) || [];
       return reply(env, 200, { slots: Object.keys(FILE_SLOTS).map((k) => { const r = rows.find((x) => x.slot === k); return { slot: k, label: FILE_SLOTS[k].label, stored: !!r, name: r ? r.name : "", size: r ? r.size : 0, updatedAt: r ? r.updated_at : "", updatedBy: r ? r.updated_by : "" }; }), worker: WORKER_BUILD });
     }
     const fs = url.pathname.match(/^\/api\/dfp\/files\/([a-z0-9-]{1,40})$/);
     if (fs && (request.method === "PUT" || request.method === "DELETE")) {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       const slot = FILE_SLOTS[fs[1]];
       if (!slot) return reply(env, 404, { error: "unknown file slot" });
       await filesTable(env);
@@ -13434,7 +13421,7 @@ export default {
     if (fr && request.method === "GET") {
       // The stored file for a slot that every signed in person may read (the pay slip logo). Other slots are director only.
       const slot = FILE_SLOTS[fr[1]];
-      if (!slot || (!slot.readAll && user.tier !== "T1")) return reply(env, 404, { found: false });
+      if (!slot || (!slot.readAll && !hasAccess(user, "Access1"))) return reply(env, 404, { found: false });
       await filesTable(env);
       const r = await env.DB.prepare("SELECT mime, data FROM dfp_files WHERE slot = ?").bind(fr[1]).first();
       if (!r) return reply(env, 200, { found: false });
@@ -13442,13 +13429,13 @@ export default {
     }
     if (url.pathname === "/api/launch/status" && request.method === "GET") {
       // Whether removing requests is still allowed. Directors and managers (the people who see Team Requests).
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try { const l = await requestsLock(env); return reply(env, 200, { requestsLocked: l.locked, lockedBy: l.by, lockedAt: l.at }); }
       catch (e) { return reply(env, 500, { error: "Could not read the launch settings" }); }
     }
     if (url.pathname === "/api/launch/lock-requests" && request.method === "POST") {
-      // The go live switch. Director (T1) only. One way: there is no route that turns it off.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // The go live switch. Director (Access1 and above) only. One way: there is no route that turns it off.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         await launchTable(env);
         await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value, by_name) VALUES ('launch.requests_locked', '1', ?)").bind(String(user.name || user.email || "").slice(0, 120)).run();
@@ -13484,7 +13471,7 @@ export default {
       // Directors and managers see everyone's requests. Everyone else sees only their own.
       try {
         await profileTables(env);
-        const office = user.tier === "T1" || user.tier === "T2";
+        const office = hasAccess(user, "Access2");
         const rows = office
           ? await env.DB.prepare("SELECT * FROM profile_requests ORDER BY created_at DESC LIMIT 300").all()
           : await env.DB.prepare("SELECT * FROM profile_requests WHERE person_key = ? ORDER BY created_at DESC LIMIT 100").bind(profileKey(user.name || user.email)).all();
@@ -13496,8 +13483,8 @@ export default {
     }
     const prd = url.pathname.match(/^\/api\/profile\/requests\/([0-9a-fA-F-]{20,40})$/);
     if (prd && request.method === "DELETE") {
-      // Removing a closed request from Team Requests. Directors (T1) only, only once it has been processed, and never once the go live lock is on.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Removing a closed request from Team Requests. Directors (Access1 and above) only, only once it has been processed, and never once the go live lock is on.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         if ((await requestsLock(env)).locked) return reply(env, 403, { error: REMOVAL_LOCKED });
         await profileTables(env);
@@ -13514,7 +13501,7 @@ export default {
     const prm = url.pathname.match(/^\/api\/profile\/requests\/([0-9a-fA-F-]{20,40})\/process$/);
     if (prm && request.method === "POST") {
       // Approving a request writes the new values into the person's saved profile. Directors and managers only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         await profileTables(env);
         const row = await env.DB.prepare("SELECT * FROM profile_requests WHERE id = ?").bind(prm[1]).first();
@@ -13625,7 +13612,7 @@ export default {
     }
     if (url.pathname === "/api/profile/audit" && request.method === "GET") {
       // Director only. The permanent record of every change request, newest first.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         await profileTables(env);
         const rows = await env.DB.prepare("SELECT a.*, r.fields AS req_fields FROM profile_audit a LEFT JOIN profile_requests r ON r.id = a.request_id ORDER BY a.id DESC LIMIT 300").all();
@@ -13635,8 +13622,8 @@ export default {
       }
     }
     if (url.pathname === "/api/access/tiers" && request.method === "GET") {
-      // Director only (T1). Each person's real access level from Entra, keyed by email. Used by Login As and View As so they start at the person's true level.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Director only (Access1 and above). Each person's real access level from Entra, keyed by email. Used by Login As and View As so they start at the person's true level.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         return reply(env, 200, { ok: true, tiers: await accessTiers(env), worker: WORKER_BUILD });
       } catch (e) {
@@ -13745,8 +13732,8 @@ export default {
       }
     }
     if (url.pathname === "/api/xero/staffpay" && request.method === "GET") {
-      // The pay details of one employee, chosen by Xero employee id, read from xero_payroll. Director only (T1).
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // The pay details of one employee, chosen by Xero employee id, read from xero_payroll. Director only (Access1 and above).
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       const id = (url.searchParams.get("id") || "").trim();
       if (!/^[0-9a-fA-F-]{20,40}$/.test(id)) return reply(env, 400, { error: "bad employee id" });
       try {
@@ -13774,14 +13761,14 @@ export default {
       }
     }
     if (url.pathname === "/api/xero/connect" && request.method === "GET") {
-      // Returns the Xero consent address. Director only (T1).
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Returns the Xero consent address. Director only (Access1 and above).
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       if (!env.XERO_CLIENT_SECRET) return reply(env, 503, { error: "xero not set up" });
       const q = new URLSearchParams({ response_type: "code", client_id: xeroId(env), redirect_uri: xeroRedirect(env), scope: env.XERO_SCOPES || XERO_SCOPES_DEFAULT, state: await xeroState(env, user.name) });
       return reply(env, 200, { url: `https://login.xero.com/identity/connect/authorize?${q}` });
     }
     if (url.pathname === "/api/xero/status" && request.method === "GET") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       await xeroTable(env);
       const row = await env.DB.prepare("SELECT tenant_name, connected_by, updated_at FROM xero_auth WHERE id = 1").first();
       let calls;
@@ -13789,8 +13776,8 @@ export default {
       return reply(env, 200, row ? { connected: true, organisation: row.tenant_name, connectedBy: row.connected_by, updated: row.updated_at, calls } : { connected: false, calls });
     }
     if (url.pathname === "/api/xero/staff" && request.method === "GET") {
-      // Every person, read from DFP's own tables (dfp_xero, with personal email from dfp_reservoir). Nothing is read from Xero. Director only (T1).
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Every person, read from DFP's own tables (dfp_xero, with personal email from dfp_reservoir). Nothing is read from Xero. Director only (Access1 and above).
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         await reservoirTables(env);
         const people = ((await env.DB.prepare(`${PERSON_SQL} WHERE x.name IS NOT NULL AND x.name <> ''`).all()).results) || [];
@@ -13814,8 +13801,8 @@ export default {
       }
     }
     if (url.pathname === "/api/xero/offboard" && request.method === "POST") {
-      // Offboard confirmed. The person's row in dfp_xero (DFP's team table) is marked INACTIVE, so they leave the current team and sit in the past team. Nothing else is changed or removed, and nothing is sent to Xero. Director only (T1).
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Offboard confirmed. The person's row in dfp_xero (DFP's team table) is marked INACTIVE, so they leave the current team and sit in the past team. Nothing else is changed or removed, and nothing is sent to Xero. Director only (Access1 and above).
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         const b = await request.json().catch(() => ({}));
         const email = String(b && b.email || "").trim().toLowerCase();
@@ -13856,8 +13843,8 @@ export default {
       }
     }
     if (url.pathname === "/api/team/names" && request.method === "GET") {
-      // T1 and T2. Names only, of the people whose status in dfp_xero is Active, in the form the app shows (preferred first name where there is one). For lists that pick a person, such as who a task is assigned to. No other field leaves the database.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Access2 and above. Names only, of the people whose status in dfp_xero is Active, in the form the app shows (preferred first name where there is one). For lists that pick a person, such as who a task is assigned to. No other field leaves the database.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         await reservoirTables(env);
         const rows = ((await env.DB.prepare("SELECT x.name AS name, r.preferred_name AS preferred_name FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE upper(COALESCE(x.status, 'ACTIVE')) = 'ACTIVE' AND x.name IS NOT NULL AND TRIM(x.name) <> ''").all()).results) || [];
@@ -13873,7 +13860,7 @@ export default {
       let body;
       try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
       const email = txt(body.email, 200).toLowerCase();
-      if (user.tier !== "T1" && (!email || email !== String(user.email || "").toLowerCase())) return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1") && (!email || email !== String(user.email || "").toLowerCase())) return reply(env, 403, { error: "forbidden" });
       const when = txt(body.birthTime, 5);
       if (!email) return reply(env, 400, { error: "No person given" });
       if (when && !/^([01]\d|2[0-3]):[0-5]\d$/.test(when)) return reply(env, 400, { error: "That is not a time of day" });
@@ -13893,7 +13880,7 @@ export default {
       let body;
       try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
       const email = txt(body.email, 200).toLowerCase();
-      if (user.tier !== "T1" && (!email || email !== String(user.email || "").toLowerCase())) return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1") && (!email || email !== String(user.email || "").toLowerCase())) return reply(env, 403, { error: "forbidden" });
       const preferred = txt(body.preferredName, 40).trim();
       if (!email) return reply(env, 400, { error: "No person given" });
       try {
@@ -13909,7 +13896,7 @@ export default {
     }
     if (url.pathname === "/api/dfp/names" && request.method === "POST") {
       // Director only. Brings each person's legal name from Xero into Reservoir's own tables, for people already there. One Xero call (the employee list). Matched on the Xero employee ID, then on work email. Nobody is ever added.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         await dfpTables(env);
         await reservoirTables(env);
@@ -13956,7 +13943,7 @@ export default {
     }
     if (url.pathname === "/api/staffdocs/scan" && request.method === "POST") {
       // Director only. Reads a contract PDF for the person's name, the commencement date and the signed date. The text itself is never sent back.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       const email = txt(url.searchParams.get("email"), 200).toLowerCase();
       if (!email) return reply(env, 400, { error: "No person given" });
       try {
@@ -13981,7 +13968,7 @@ export default {
     if (url.pathname === "/api/staffdocs" && (request.method === "GET" || request.method === "POST")) {
       // Director only. GET lists one person's documents. POST files a document: ?email=&slot=&name=, the file is the request body.
       // Contract: &signed=YYYY-MM-DD&commenced=YYYY-MM-DD. Additional: &kind=cv|details|tfn|super|other&label=&docDate=YYYY-MM-DD.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       const email = txt(url.searchParams.get("email"), 200).toLowerCase();
       if (!email) return reply(env, 400, { error: "No person given" });
       try {
@@ -14047,7 +14034,7 @@ export default {
     const sdel = url.pathname.match(/^\/api\/staffdocs\/([0-9a-fA-F-]{20,40})$/);
     if (sdel && request.method === "DELETE") {
       // Director only. Takes a document off the person's record and removes its file from the staff folder (SharePoint keeps it in the recycle bin).
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         await staffDocsTable(env);
         const row = await env.DB.prepare("SELECT id, drive_base, item_id FROM staff_docs WHERE id = ? AND removed = 0").bind(sdel[1]).first();
@@ -14071,7 +14058,7 @@ export default {
         await staffDocsTable(env);
         const row = await env.DB.prepare("SELECT id, person_email, drive_base, item_id, file_name, mime FROM staff_docs WHERE id = ? AND removed = 0").bind(sdm[1]).first();
         if (!row) return reply(env, 404, { error: "document not found" });
-        if (user.tier !== "T1" && String(user.email || "").toLowerCase() !== String(row.person_email).toLowerCase()) return reply(env, 403, { error: "forbidden" });
+        if (!hasAccess(user, "Access1") && String(user.email || "").toLowerCase() !== String(row.person_email).toLowerCase()) return reply(env, 403, { error: "forbidden" });
         const dl = await graphFetch(env, `${row.drive_base}/items/${row.item_id}/content`, { redirect: "manual" });
         const loc = dl.headers.get("Location");
         const file = loc ? await fetch(loc) : dl;
@@ -14084,16 +14071,16 @@ export default {
     }
     if (url.pathname.startsWith("/api/ppe")) await ppeLoad(env);
     if (url.pathname === "/api/ppe/audit" && request.method === "POST") {
-      // Push an audit: everyone who has had a PPE bag handover has to tick their bag again. T1 and T2 only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Push an audit: everyone who has had a PPE bag handover has to tick their bag again. Access2 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
       const at = new Date().toISOString().slice(0, 19).replace("T", " ");
       await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('ppe.audit_at', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(at, user.name || "").run();
       return reply(env, 200, { ok: true, at });
     }
     if (url.pathname === "/api/ppe/items") {
-      // The PPE editor behind the PPE tile on the Operations home screen. T1 and T2 only. Deleting hides the item, so old bags and orders still read correctly.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // The PPE editor behind the PPE tile on the Operations home screen. Access2 and above. Deleting hides the item, so old bags and orders still read correctly.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       if (request.method === "POST") {
         if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
         let body;
@@ -14170,7 +14157,7 @@ export default {
     }
     if (url.pathname === "/api/ppe/orders" && request.method === "GET") {
       // Every PPE order, for the office. Directors and managers only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         await ppeTables(env);
         const rows = ((await env.DB.prepare("SELECT * FROM ppe_orders WHERE status <> 'deleted' ORDER BY created_at DESC, rowid DESC LIMIT 300").all()).results) || [];
@@ -14179,7 +14166,7 @@ export default {
     }
     const pod = url.pathname.match(/^\/api\/ppe\/orders\/([0-9a-fA-F-]{20,40})$/);
     if (pod && request.method === "DELETE") {
-      // Removing a PPE order. The person who made it can delete it while it is requested, received or declined (not while the office is working on it). Directors (T1) can also remove closed orders from Team Requests, until the go live lock is on.
+      // Removing a PPE order. The person who made it can delete it while it is requested, received or declined (not while the office is working on it). Directors (Access1 and above) can also remove closed orders from Team Requests, until the go live lock is on.
       try {
         await ppeTables(env);
         const row = await env.DB.prepare("SELECT id, status, person_key FROM ppe_orders WHERE id = ?").bind(pod[1]).first();
@@ -14194,7 +14181,7 @@ export default {
           await env.DB.prepare("UPDATE ppe_orders SET status = 'deleted', deleted_at = datetime('now'), delete_reason = ? WHERE id = ?").bind(reason, row.id).run();
           return reply(env, 200, { removed: true, ...(await ppeMe(env, user)) });
         } else {
-          if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+          if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
           if ((await requestsLock(env)).locked) return reply(env, 403, { error: REMOVAL_LOCKED });
           if (row.status !== "received" && row.status !== "declined") return reply(env, 409, { error: "Only a received or declined order can be removed" });
         }
@@ -14213,7 +14200,7 @@ export default {
         const row = await env.DB.prepare("SELECT * FROM ppe_orders WHERE id = ?").bind(pom[1]).first();
         if (!row) return reply(env, 404, { error: "not found" });
         const who = ppePerson(user);
-        const office = user.tier === "T1" || user.tier === "T2";
+        const office = hasAccess(user, "Access2");
         const owner = row.person_key === who.key;
         const items = ppeJson(row.items, []);
         const buy = items.some((x) => x.kind === "buy");
@@ -14271,11 +14258,11 @@ export default {
       }
     }
     if (url.pathname === "/api/dfp/populate" && (request.method === "GET" || request.method === "POST")) {
-      // One time seeding of DFP's tables from what Xero already holds. Director only (T1). After this, DFP's data is the source and Xero is fed from it.
+      // One time seeding of DFP's tables from what Xero already holds. Director only (Access1 and above). After this, DFP's data is the source and Xero is fed from it.
       // GET is a preview: it reads Xero and reports what would be saved, and writes nothing to the new tables. POST saves.
       // dfp_xero gets DFP's six fields for each current employee, only when the person has no row yet. dfp_reservoir gets a row for each person who does not have one (the old tables' data is merged in by reservoirTables). xero_payroll rows are replaced with Xero's current values.
       // The reply carries counts, names and the names of empty fields. It never carries a personal value, bank details included.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         const save = request.method === "POST";
         const got = await dfpReadFromXero(env);
@@ -14341,7 +14328,7 @@ export default {
     }
     if (url.pathname === "/api/xero/test" && request.method === "GET") {
       // Reads the organisation name and employee count to prove the link and the payroll scopes work.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         const org = await xeroFetch(env, "api.xro/2.0/Organisation");
         const emp = await xeroFetch(env, "payroll.xro/1.0/Employees");
@@ -14380,10 +14367,10 @@ export default {
 
     const sm = url.pathname.match(/^\/api\/secrets(?:\/([A-Za-z0-9._-]{1,100}))?$/);
     if (sm) {
-      // Company passwords and IDs. Only T1 and T2 can read or change them, and the Director ID is T1 only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Company passwords and IDs. Only Access2 and above can read or change them, and the Director ID is Access1 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       const skey = sm[1];
-      const allowed = (k) => k !== "company.directorId" || user.tier === "T1";
+      const allowed = (k) => k !== "company.directorId" || hasAccess(user, "Access1");
       if (request.method === "GET" && !skey) {
         await settingsTable(env);
         await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value, by_name) VALUES ('secret.company.vba.password', 'Se@sidePDE3214', 'Reservoir')").run();
@@ -14406,8 +14393,8 @@ export default {
 
 
     if (url.pathname === "/api/contacts" && request.method === "GET") {
-      // Xero contact names, searched as the office types. Reads the saved list only, never Xero. T1 and T2 only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Xero contact names, searched as the office types. Reads the saved list only, never Xero. Access2 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       await xeroContactsTable(env);
       const q = String(url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 60);
       if (q.length < 2) return reply(env, 200, { items: [] });
@@ -14418,8 +14405,8 @@ export default {
 
     const rm = url.pathname.match(/^\/api\/fleet\/([A-Za-z0-9_-]{1,64})\/repairs$/);
     if (rm) {
-      // Repairs and maintenance records on a vehicle. The office adds them (T1 and T2); nothing here edits or removes a record.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Repairs and maintenance records on a vehicle. The office adds them (Access2 and above); nothing here edits or removes a record.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS fleet_repairs (id TEXT PRIMARY KEY, vehicle_id TEXT NOT NULL, repair_date TEXT NOT NULL, contact_id TEXT, contact_name TEXT, notes TEXT, docs TEXT, created_by TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
       await env.DB.prepare("CREATE INDEX IF NOT EXISTS fleet_repairs_vehicle ON fleet_repairs (vehicle_id, repair_date)").run();
       const out = (r) => { let docs = []; try { docs = JSON.parse(r.docs || "[]"); } catch (e) { docs = []; } return { id: r.id, date: r.repair_date, contactId: r.contact_id || "", contactName: r.contact_name || "", notes: r.notes || "", docs, createdBy: r.created_by || "", createdAt: r.created_at || "" }; };
@@ -14446,8 +14433,8 @@ export default {
     }
 
     if (url.pathname === "/api/tools/items") {
-      // The tools editor behind the Tools tile on the Operations home screen. T1 and T2 only. Deleting hides the tool, so old checks still read correctly.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // The tools editor behind the Tools tile on the Operations home screen. Access2 and above. Deleting hides the tool, so old checks still read correctly.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS vehicle_tool_items (id INTEGER PRIMARY KEY AUTOINCREMENT, grp TEXT NOT NULL, item TEXT NOT NULL, spec TEXT, sort INTEGER, active INTEGER DEFAULT 1)").run();
       if (request.method === "GET") {
         const rows = ((await env.DB.prepare("SELECT id, grp, item, spec FROM vehicle_tool_items WHERE active = 1 ORDER BY sort, id").all()).results) || [];
@@ -14474,7 +14461,7 @@ export default {
     }
 
     if (url.pathname === "/api/team-tools") {
-      // The assigned driver tools list: what each driver is expected to carry. Read by everyone signed in, edited by T1 and T2 from the Team Tools tile. Deleting hides the tool.
+      // The assigned driver tools list: what each driver is expected to carry. Read by everyone signed in, edited by Access2 and above from the Team Tools tile. Deleting hides the tool.
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS team_tool_items (id INTEGER PRIMARY KEY AUTOINCREMENT, grp TEXT NOT NULL, item TEXT NOT NULL, spec TEXT, sort INTEGER, active INTEGER DEFAULT 1)").run();
       const haveTeam = await env.DB.prepare("SELECT COUNT(*) AS n FROM team_tool_items").first();
       if (!haveTeam || !haveTeam.n) {
@@ -14485,7 +14472,7 @@ export default {
       const teamRows = async () => (((await env.DB.prepare("SELECT id, grp, item, spec FROM team_tool_items WHERE active = 1 ORDER BY sort, id").all()).results) || []).map((r) => ({ id: r.id, group: r.grp, item: r.item, spec: r.spec || "" }));
       if (request.method === "GET") return reply(env, 200, { items: await teamRows() });
       if (request.method !== "POST") return reply(env, 405, { error: "method not allowed" });
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       if (user.viewAs && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
       let body;
       try { body = await request.json(); } catch (e) { return reply(env, 400, { error: "bad json" }); }
@@ -14546,7 +14533,7 @@ export default {
           try {
             const tiers = await accessTiers(env);
             const label = veh.rego || veh.name || tm[1];
-            for (const e of Object.keys(tiers).filter((k) => tiers[k] === "T1")) await notify(env, { to: e, kind: "toolcheck", title: `${label} Tools Missing`, body: `${missing.length} missing: ${missing.map((x) => x.item).join(", ").slice(0, 300)}`, link: "", by: user.name || "Reservoir" });
+            for (const e of Object.keys(tiers).filter((k) => hasAccess({ tier: tiers[k] }, "Access1"))) await notify(env, { to: e, kind: "toolcheck", title: `${label} Tools Missing`, body: `${missing.length} missing: ${missing.map((x) => x.item).join(", ").slice(0, 300)}`, link: "", by: user.name || "Reservoir" });
           } catch (e) { /* the check is already saved */ }
         }
         return reply(env, 200, { last: await lastOf() });
@@ -14559,7 +14546,7 @@ export default {
       catch (e) { return reply(env, 200, { heads: {}, worker: WORKER_BUILD }); }
     }
     if (url.pathname === "/api/headers" && request.method === "PUT") {
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       let body = {};
       try { body = await request.json(); } catch (e) { return reply(env, 400, { error: "bad request" }); }
       const key = String(body.key || "").slice(0, 200);
@@ -14604,8 +14591,8 @@ export default {
     }
 
     if (url.pathname === "/api/voice/upload" && request.method === "POST") {
-      // Put a new voice guide into its tile's folder. The old one is kept as the next version. T1 only.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Put a new voice guide into its tile's folder. The old one is kept as the next version. Access1 and above.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       const home = String(url.searchParams.get("home") || "").slice(0, 80);
       const tile = String(url.searchParams.get("tile") || "").slice(0, 80);
       if (!voiceNorm(home) || !voiceNorm(tile)) return reply(env, 400, { error: "home screen and tile are needed" });
@@ -14624,8 +14611,8 @@ export default {
 
     const dm = url.pathname.match(/^\/api\/fleet\/([A-Za-z0-9_-]{1,64})\/docs$/);
     if (dm && request.method === "POST") {
-      // Upload a document into the vehicle's Service folder, or its Finance or Repairs folder when folder=Finance or folder=Repairs. T1 and T2 only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Upload a document into the vehicle's Service folder, or its Finance or Repairs folder when folder=Finance or folder=Repairs. Access2 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       const row = await env.DB.prepare("SELECT grp, rego, name FROM fleet WHERE id = ?").bind(dm[1]).first();
       if (!row) return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
       const label = cleanName(row.rego || row.name || dm[1]);
@@ -14644,8 +14631,8 @@ export default {
 
     const fm = url.pathname.match(/^\/api\/docs\/([A-Za-z0-9!_-]{1,200})$/);
     if (fm && request.method === "GET") {
-      // Open or download a stored document. T1 and T2 only.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Open or download a stored document. Access2 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         const metaRes = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${fm[1]}?select=name,file,folder`);
         if (!metaRes.ok) return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
@@ -14665,8 +14652,8 @@ export default {
 
     const fd = url.pathname.match(/^\/api\/docs\/([A-Za-z0-9!_-]{1,200})$/);
     if (fd && request.method === "DELETE") {
-      // Delete a stored document. T1 only.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Delete a stored document. Access1 and above.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         const meta = await driveMeta(env, fd[1]);
         if (!meta) return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
@@ -14680,12 +14667,12 @@ export default {
 
     const xm = url.pathname.match(/^\/api\/(?:docs|receipts)\/([A-Za-z0-9!_-]{1,200})\/xero$/);
     if (xm && request.method === "POST") {
-      // Email a stored PDF to the Xero bills inbox. Reimbursements can only be released by T1.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Email a stored PDF to the Xero bills inbox. Reimbursements can only be released by Access1 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         const meta = await driveMeta(env, xm[1]);
         if (!meta) return reply(env, 404, { error: "not found", detail: "the file is no longer in SharePoint or its id is not valid", worker: WORKER_BUILD });
-        if (meta.folder.startsWith("Finance/Receipts/Reimbursements") && user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+        if (meta.folder.startsWith("Finance/Receipts/Reimbursements") && !hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
         await sendToXero(env, user, meta, await request.arrayBuffer());
         // Remember when and for whom a reimbursement went, so the draft bill Xero makes can be given that person as its contact.
         try { await receiptMarkSent(env, xm[1]); } catch (e) { /* the send already worked */ }
@@ -14695,11 +14682,11 @@ export default {
       }
     }
 
-    // The receipt history. Every receipt sent from Reservoir is kept here, so it is still there after the app is closed and the office can see reimbursements from other phones. The files themselves are in SharePoint. The office (T1) sees every receipt, T2 sees their own. Only T1 marks a reimbursement paid or declined.
+    // The receipt history. Every receipt sent from Reservoir is kept here, so it is still there after the app is closed and the office can see reimbursements from other phones. The files themselves are in SharePoint. The office (Access1 and above) sees every receipt, Access2 sees their own. Only Access1 and above mark a reimbursement paid or declined.
     const rdel = url.pathname.match(/^\/api\/receipt-records\/([A-Za-z0-9_-]{1,64})$/);
     if (rdel && request.method === "DELETE") {
-      // Remove a receipt for good: the SharePoint file and the saved record. T1 only.
-      if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+      // Remove a receipt for good: the SharePoint file and the saved record. Access1 and above.
+      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       await receiptRecordsTable(env);
       const row = await env.DB.prepare("SELECT item_id FROM receipt_records WHERE id = ?").bind(rdel[1]).first();
       for (const one of String((row && row.item_id) || "").split(",").map((x) => x.trim()).filter(Boolean)) {
@@ -14711,15 +14698,15 @@ export default {
 
     const rrm = url.pathname.match(/^\/api\/receipt-records(?:\/([A-Za-z0-9_-]{1,64})\/status)?$/);
     if (rrm) {
-      // Anyone signed in can send a reimbursement and see their own. Only T1 and T2 handle company receipts, and only T1 processes a reimbursement.
+      // Anyone signed in can send a reimbursement and see their own. Only Access2 and above handle company receipts, and only Access1 and above process a reimbursement.
       await receiptRecordsTable(env);
       const first = String(user.name || "").split(" ")[0];
       const mail = String(user.email || "").toLowerCase();
       const today = new Date().toISOString().slice(0, 10);
       if (request.method === "GET" && !rrm[1]) {
         // The office opening the receipts checks Xero first (at most every 30 seconds), so waiting reimbursements are settled before they are listed.
-        if (user.tier === "T1" && Date.now() - xeroVerifyAt > 30000) { xeroVerifyAt = Date.now(); try { await xeroVerify(env); } catch (e) { /* the list still loads */ } }
-        const rows = user.tier === "T1"
+        if (hasAccess(user, "Access1") && Date.now() - xeroVerifyAt > 30000) { xeroVerifyAt = Date.now(); try { await xeroVerify(env); } catch (e) { /* the list still loads */ } }
+        const rows = hasAccess(user, "Access1")
           ? await env.DB.prepare("SELECT * FROM receipt_records ORDER BY created_at DESC LIMIT 300").all()
           : await env.DB.prepare("SELECT * FROM receipt_records WHERE by_email = ? ORDER BY created_at DESC LIMIT 300").bind(mail).all();
         return reply(env, 200, { receipts: (rows.results || []).map(receiptRecordOut) });
@@ -14730,7 +14717,7 @@ export default {
         const id = String(body.id || "");
         if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return reply(env, 400, { error: "bad id" });
         const type = body.receiptType === "reimbursement" ? "reimbursement" : "company";
-        if (type === "company" && user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+        if (type === "company" && !hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
         const status = ["sent", "submitted"].includes(body.status) ? body.status : (type === "company" ? "sent" : "submitted");
         const view = typeof body.view === "string" && body.view.startsWith("data:image/") && body.view.length < 400000 ? body.view : "";
         const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? body.date : today;
@@ -14738,15 +14725,15 @@ export default {
         let byName = first, byMail = mail, rowStatus = status, doneOn = "";
         const forMail = String(body.forEmail || "").trim().toLowerCase();
         if (forMail && forMail !== mail) {
-          if (user.tier !== "T1" || user.viewAs || type !== "reimbursement") return reply(env, 403, { error: "forbidden" });
+          if (!hasAccess(user, "Access1") || user.viewAs || type !== "reimbursement") return reply(env, 403, { error: "forbidden" });
           const person = await env.DB.prepare("SELECT name FROM dfp_xero WHERE lower(email) = ?").bind(forMail).first();
           if (!person || !person.name) return reply(env, 400, { error: "That team member was not found" });
           byName = String(person.name).split(" ")[0];
           byMail = forMail;
         }
         // Already sent to Xero before the record existed: it waits for the bill to appear there before it counts as processed.
-        const viaXero = body.xeroSent === true && (type === "company" ? (user.tier === "T1" || user.tier === "T2") : user.tier === "T1");
-        if (type === "reimbursement" && (body.status === "paid" || body.status === "checking") && user.tier === "T1") { if (viaXero) rowStatus = "checking"; else { rowStatus = "paid"; doneOn = melbStamp(); } }
+        const viaXero = body.xeroSent === true && (type === "company" ? (hasAccess(user, "Access2")) : hasAccess(user, "Access1"));
+        if (type === "reimbursement" && (body.status === "paid" || body.status === "checking") && hasAccess(user, "Access1")) { if (viaXero) rowStatus = "checking"; else { rowStatus = "paid"; doneOn = melbStamp(); } }
         // A reimbursement with several receipts is split, so each receipt reaches the office as its own request to approve. The first keeps the id it was sent with. The amount is left blank on each because it covered all of them.
         const itemIds = String(body.itemId || "").split(",").filter(Boolean);
         const fileNames = String(body.fileName || "").split("|");
@@ -14768,12 +14755,12 @@ export default {
         if (!isApprover(user)) return reply(env, 403, { error: "forbidden" });
         if (!["paid", "declined"].includes(body.status)) return reply(env, 400, { error: "bad status" });
         const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? body.date : today;
-        // A reimbursement sent to Xero is only processed once its bill has appeared in Xero. Until then it stays waiting. T1 can tick it as entered by hand.
+        // A reimbursement sent to Xero is only processed once its bill has appeared in Xero. Until then it stays waiting. Access1 and above can tick it as entered by hand.
         if (body.status === "paid") {
           let rr0 = await env.DB.prepare("SELECT type, xero_state FROM receipt_records WHERE id = ?").bind(rrm[1]).first();
           if (rr0 && rr0.type === "reimbursement" && rr0.xero_state && rr0.xero_state !== "ok") {
             if (body.manual === true) {
-              if (user.tier !== "T1") return reply(env, 403, { error: "forbidden" });
+              if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
               await env.DB.prepare("UPDATE receipt_records SET xero_state = 'manual' WHERE id = ?").bind(rrm[1]).run();
             } else {
               try { await xeroVerify(env); } catch (e) { /* the state stays as it was */ }
@@ -14792,10 +14779,10 @@ export default {
     }
 
     if (url.pathname === "/api/receipts" && request.method === "POST") {
-      // Upload a receipt photo or PDF. Anyone signed in can upload a reimbursement. Company receipts are T1 and T2.
+      // Upload a receipt photo or PDF. Anyone signed in can upload a reimbursement. Company receipts are Access2 and above.
       const fileName = cleanName(url.searchParams.get("name")) || "receipt.pdf";
       const kind = url.searchParams.get("kind") === "reimbursement" ? "Reimbursements" : "Company";
-      if (kind === "Company" && user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      if (kind === "Company" && !hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       const bytes = await request.arrayBuffer();
       if (!bytes.byteLength) return reply(env, 400, { error: "empty file" });
       if (bytes.byteLength > MAX_UPLOAD) return reply(env, 413, { error: "file too large" });
@@ -14808,8 +14795,8 @@ export default {
     }
 
     if (url.pathname === "/api/fleet-addresses" && request.method === "GET") {
-      // Name, home address and emergency contact, for the fleet screens and the Operations team screen. T1 and T2.
-      if (user.tier !== "T1" && user.tier !== "T2") return reply(env, 403, { error: "forbidden" });
+      // Name, home address and emergency contact, for the fleet screens and the Operations team screen. Access2 and above.
+      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
       try {
         const rows = ((await env.DB.prepare("SELECT x.name, x.address, x.mobile, r.personal_email, r.preferred_name, r.em_name, r.em_relationship, r.em_mobile, r.em_email, r.em_saved_at FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE x.name IS NOT NULL AND x.name <> ''").all()).results) || [];
         return reply(env, 200, { people: rows.map((r) => ({ name: r.name, address: r.address || "", mobile: r.mobile || "", personalEmail: r.personal_email || "", preferredName: String(r.preferred_name || "").trim(), ...(r.em_saved_at ? { emName: r.em_name || "", emRelationship: r.em_relationship || "", emMobile: r.em_mobile || "", emEmail: r.em_email || "" } : {}) })) });
@@ -14821,7 +14808,7 @@ export default {
     const m = url.pathname.match(/^\/api\/fleet(?:\/([A-Za-z0-9_-]{1,64}))?$/);
     if (!m) return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
     const id = m[1];
-    const canEdit = user.tier === "T1" || user.tier === "T2";
+    const canEdit = hasAccess(user, "Access2");
 
     await fleetCols(env);
     if (request.method === "GET" && !id) {

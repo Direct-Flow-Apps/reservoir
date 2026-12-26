@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.26 v3",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
+  {
    "v": "2026.12.26 v2",
    "at": "2026-12-26T13:47",
    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
@@ -493,6 +498,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.26 v3",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
+  {
    "v": "2026.12.26 v2",
    "at": "2026-12-26T13:47",
    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
@@ -860,6 +870,11 @@
  ],
  "template": [
   {
+   "v": "2026.12.26 v2",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
+  {
    "v": "2026.12.26 v1",
    "at": "2026-12-26T13:47",
    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
@@ -931,6 +946,11 @@
   }
  ],
  "boardroom": [
+  {
+   "v": "2026.12.26 v3",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
   {
    "v": "2026.12.26 v2",
    "at": "2026-12-26T13:47",
@@ -1013,6 +1033,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.26 v2",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
   {
    "v": "2026.12.26 v1",
    "at": "2026-12-26T13:47",
@@ -1176,6 +1201,11 @@
  ],
  "support": [
   {
+   "v": "2026.12.26 v2",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
+  {
    "v": "2026.12.26 v1",
    "at": "2026-12-26T13:47",
    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
@@ -1213,6 +1243,11 @@
  ],
  "quality": [
   {
+   "v": "2026.12.26 v2",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
+  {
    "v": "2026.12.26 v1",
    "at": "2026-12-26T13:47",
    "line": "Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture"
@@ -1234,6 +1269,11 @@
   }
  ],
  "sinajee": [
+  {
+   "v": "2026.12.26 v4",
+   "at": "2026-12-26T15:02",
+   "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+  },
   {
    "v": "2026.12.26 v3",
    "at": "2026-12-26T13:47",

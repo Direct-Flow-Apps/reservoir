@@ -4,10 +4,10 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { statusLabel, statusColour, nowStamp, ACCESS, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, sxIcon, lbdIco, lbdLeftColumn, lbdPage, lbdPayDue, isoDate, lbdTaskDecorSet, EDIT_ACCESS, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, SIGNED_IN_AS,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
+import { lbdActionBtn, statusLabel, statusColour, nowStamp, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, sxIcon, lbdIco, lbdLeftColumn, lbdPage, lbdPayDue, isoDate, lbdTaskDecorSet, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV,  VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
-const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxEye = iconLibrary("Eye"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxRefresh = iconLibrary("RefreshCw"), SxTrash = iconLibrary("Trash2"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X"), SxCircleCheck = iconLibrary("CircleCheck"), SxBan = iconLibrary("Ban"), SxPencilLine = iconLibrary("PencilLine");
+const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxChev = iconLibrary("ChevronDown"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X"), SxBan = iconLibrary("Ban"), SxPencilLine = iconLibrary("PencilLine");
 
 const SX_QUICK = [["Xero", "Xero", "https://www.xero.com/au/"], ["NAB", "NAB", "https://www.nab.com.au"]];
 const PAYROLL_TILE = ["payroll", "Payroll", I_Banknote, "This Week"];
@@ -66,7 +66,7 @@ function expenseMigrate(e) {
 function useFinanceTaskFigure() {
   const [st, setSt] = useState(null);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !(ACCESS.tiles || []).includes("expenses")) return void 0;
+    if (PREVIEW_BYPASS_AUTH) return void 0;
     let live = true;
     const pull = () => {
       if (!rsvFront()) return;
@@ -140,7 +140,7 @@ function SxExpenseForm({ expense, occ, thisAmount, isNew, onConfirm, onCancel })
   ] });
 }
 
-function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClose, onArchive, onSave }) {
+function SxExpenses({ expenses, paid, amounts, closed, onToggle, onClose, onArchive, onSave }) {
   const today = parseISO(todayISO());
   const [form, setForm] = useState(null);
   const [openWk, setOpenWk] = useState(void 0);
@@ -199,10 +199,10 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
       ] }),
       jsx("div", { className: "xslide" + (rowOpen ? " open" : ""), children: jsx("div", { children: jsxs("div", { className: "lbd-row-sub", children: [
         jsxs("div", { className: "lbd-row-text", children: [it.e.details ? jsx("span", { children: it.e.details }) : null, jsx("small", { children: freqLabel })] }),
-        canEdit ? jsxs("span", { className: "lbd-row-tools", children: [
+        jsxs("span", { className: "lbd-row-tools", children: [
           jsx("button", { type: "button", className: "abtn archive", "aria-label": `Archive ${it.e.name}`, onClick: () => setDelAsk({ id: it.e.id, date: it.date }), children: jsx(SxArchive, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
           jsx("button", { type: "button", className: "abtn edit", "aria-label": `Edit ${it.e.name}`, onClick: () => editOne(it), children: jsx(SxPencilLine, { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
-        ] }) : null
+        ] })
       ] }) }) })
     ] }, it.key);
   };
@@ -230,7 +230,7 @@ function SxExpenses({ expenses, paid, amounts, closed, canEdit, onToggle, onClos
   };
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Weekly Expenses", children: jsxs("div", { className: "card-heading", children: [
     jsxs("div", { className: "heading-label", children: [jsx(SxWallet, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Weekly Expenses" }) })] }),
-    canEdit ? jsx("button", { type: "button", className: "ibtn", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) }) : null
+    jsx("button", { type: "button", className: "ibtn", "aria-label": "New expense", onClick: addNew, children: jsx(SxPlus, { strokeWidth: 1.4 }) })
   ] }) });
   const weeksCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Active Weeks", children: [
     subHead(SxCal, "Active Weeks"),
@@ -254,14 +254,14 @@ function receiptStatusSave(r, status, extra) {
   return profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}/status`, { method: "POST", body: JSON.stringify({ status, date: todayISO(), ...(extra || {}) }) });
 }
 
-// Removes a receipt for good: the SharePoint file, the saved record and the history row. T1 only.
+// Removes a receipt for good: the SharePoint file, the saved record and the history row. Access1 and above only.
 async function receiptDelete(r) {
   if (PREVIEW_BYPASS_AUTH) return;
   await profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}`, { method: "DELETE" });
 }
 
 // Receipts in the Little Black Dress (Finance dashboard right column): waiting reimbursements, history by month, add form and every popup. Same data and rules as FinanceReceipts.
-function SxReceipts({ requests, setRequests, canAct }) {
+function SxReceipts({ requests, setRequests }) {
   const [openMon, setOpenMon] = useState(null);
   const [sel, setSel] = useState("");
   const [ask, setAsk] = useState(null);
@@ -287,7 +287,6 @@ function SxReceipts({ requests, setRequests, canAct }) {
   const waitingRef = useRef([]);
   waitingRef.current = waiting;
   useEffect(() => {
-    if (!canAct) return void 0;
     const t = setInterval(() => {
       waitingRef.current.filter((x) => x.status === "checking" && x.server && x.xero === "waiting").forEach((x) => {
         receiptStatusSave(x, "paid").then((res) => {
@@ -297,14 +296,13 @@ function SxReceipts({ requests, setRequests, canAct }) {
       });
     }, 8000);
     return () => clearInterval(t);
-  }, [canAct]);
+  }, []);
   const doHand = (r) => run(r, async () => { await receiptStatusSave(r, "paid", { manual: true }); patch(r.id, (x) => ({ ...x, status: "paid", doneDate: nowStamp(), xero: "manual" })); });
   const doDecline = (r, text) => run(r, async () => { const note = String(text || "").trim(); await receiptStatusSave(r, "declined", note ? { note } : void 0); patch(r.id, (x) => ({ ...x, status: "declined", doneDate: nowStamp(), declineNote: note })); });
   const doDelete = (r) => run(r, async () => { await receiptDelete(r); setRequests((list) => list.filter((x) => x.id !== r.id)); });
   const doAgain = (r) => run(r, async () => { patch(r.id, (x) => ({ ...x, xero: "waiting" })); await receiptSendXeroAll(r.itemId); });
   const confirm = (title, lines, go, icon) => setAsk({ title, lines, icon, go: () => { setAsk(null); go(); } });
   const confirmNote = (title, lines, go, icon) => { setDnote(""); setAsk({ title, lines, icon, note: "Decline Note", go: (text) => { setAsk(null); go(text); } }); };
-  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "abtn" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const isInc = (r) => String(r.id || "").startsWith("inc-");
   const waitRow = (r) => {
     const name = preferredFull(r.by);
@@ -313,11 +311,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const open = sel === r.id;
     const sending = checking && r.xero !== "missing" || fin === r.id;
     const mid = fin === r.id ? jsx("div", { className: "xrmsg", children: "Reimbursement Complete" })
-      : checking && r.xero === "missing" && canAct ? jsxs("div", { className: "xrstep", children: [
+      : checking && r.xero === "missing" ? jsxs("div", { className: "xrstep", children: [
         jsxs("div", { children: [jsx("div", { className: "xrstl bad", children: "Xero Not Seen" }), jsx("small", { className: "xrbad", children: "The bill has not appeared in Xero. It stays here and is not processed. Send it again, or tick if you entered it by hand." })] }),
         jsxs("span", { className: "lbd-row-tools", children: [
-          tile("", `Send receipt for ${name} to Xero again`, SxRefresh, () => !busy && doAgain(r), busy),
-          tile("tick", `Entered in Xero by hand for ${name}`, SxCircleCheck, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
+          lbdActionBtn("repeat", `Send receipt for ${name} to Xero again`, () => !busy && doAgain(r), busy),
+          lbdActionBtn("manual", `Entered in Xero by hand for ${name}`, () => !busy && confirm("Entered By Hand", [`Confirm you have entered the bill for ${name} in Xero yourself.`, `${name} will see it marked as processed.`], () => doHand(r), SxCheck), busy)
         ] })
       ] })
       : sending ? jsx("div", { className: "xrmsg", children: "Sending to Xero" })
@@ -339,11 +337,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
     const busy = busyId === r.id;
     const sending = checking && r.xero !== "missing" || fin === r.id;
     return jsxs("div", { className: "xrbtns", children: [
-      canAct ? tile("delete", `Delete receipt from ${name}`, SxTrash, () => !busy && doDelete(r), busy || sending) : null,
-      ...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, SxEye, () => view(r, i), sending)),
-      canAct ? jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSel(""), children: "Cancel" }) : null,
-      canAct ? jsx("button", { type: "button", className: "abtn decline", "aria-label": `Decline reimbursement for ${name}`, disabled: busy || sending, onClick: () => { if (!busy) confirmNote("Decline Reimbursement", [`Decline the reimbursement for ${name}.`], (text) => doDecline(r, text), SxBan); }, children: "Decline" }) : null,
-      canAct ? jsx("button", { type: "button", className: "abtn approve", "aria-label": `Approve reimbursement for ${name}`, disabled: busy || sending, onClick: () => { if (!busy) confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: "Approve" }) : null
+      lbdActionBtn("delete", `Delete receipt from ${name}`, () => !busy && doDelete(r), busy || sending),
+      ...rcItems(r).map((it, i, arr) => lbdActionBtn("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${name}`, () => view(r, i), sending)),
+      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSel(""), children: "Cancel" }),
+      jsx("button", { type: "button", className: "abtn decline", "aria-label": `Decline reimbursement for ${name}`, disabled: busy || sending, onClick: () => { if (!busy) confirmNote("Decline Reimbursement", [`Decline the reimbursement for ${name}.`], (text) => doDecline(r, text), SxBan); }, children: "Decline" }),
+      jsx("button", { type: "button", className: "abtn approve", "aria-label": `Approve reimbursement for ${name}`, disabled: busy || sending, onClick: () => { if (!busy) confirm("Reimbursement Processed", [`Confirm you have processed the reimbursement for ${name}.`, `The receipt will be sent to Xero as a bill and ${name} will see it marked as processed.`], () => doPaid(r), SxCheck); }, children: "Approve" })
     ] });
   };
   const selRec = waiting.find((r) => r.id === sel);
@@ -364,7 +362,7 @@ function SxReceipts({ requests, setRequests, canAct }) {
       jsxs("div", { className: "lbd-row", children: [
         jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: isInc(r) ? "Incentive reimbursement" : "Reimbursement" }), jsx("small", { className: r.status === "declined" ? "late" : "", children: `${preferredFull(r.by)}${t ? ` at ${t[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })] }),
-        jsxs("span", { className: "lbd-row-tools", children: [...rcItems(r).map((it, i, arr) => tile("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, SxEye, () => view(r, i)))] })
+        jsxs("span", { className: "lbd-row-tools", children: [...rcItems(r).map((it, i, arr) => lbdActionBtn("view", arr.length > 1 ? `View file ${i + 1} of ${arr.length}` : `View receipt from ${preferredFull(r.by)}`, () => view(r, i)))] })
       ] }),
       r.xero === "missing" ? jsx("div", { className: "xerr", children: "Not seen in Xero. Press send to try again." }) : null,
       errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
@@ -408,12 +406,11 @@ function SxReceipts({ requests, setRequests, canAct }) {
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, recCard, dlg] });
 }
 
-// End of Month: check a supplier statement PDF against the bills in Xero, then set a planned payment date on them.
+// End of Month: check a supplier statement PDF against the bills in Xero.
 function SxEom() {
   const [res, setRes] = useState(null);
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
-  const [pd, setPd] = useState(null);
   const pick = useRef(null);
   const [stOver, setStOver] = useState(false);
   const now = new Date();
@@ -423,7 +420,7 @@ function SxEom() {
   const dots = (iso) => fmtDMY(parseISO(String(iso || "").slice(0, 10)));
   const run = async (file) => {
     if (!file || busy) return;
-    setBusy(true); setRes(null); setPd(null); setName(file.name);
+    setBusy(true); setRes(null); setName(file.name);
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
       let bin = "";
@@ -445,18 +442,8 @@ function SxEom() {
     const rest = Math.round((ap.credit - (ap.elsewhere || []).reduce((t, e) => t + e.amount, 0)) * 100) / 100;
     if (rest > 0.005) appliedRows.push(rowEl("Credit applied in Xero", fmtMoney(rest), "ac"));
   }
-  const setPlanned = async () => {
-    if (!pd || pd.busy || !pd.date) return;
-    const ids = stLines.map((x) => x.id).filter(Boolean);
-    setPd({ ...pd, busy: true, out: null });
-    let out;
-    try { out = PREVIEW_BYPASS_AUTH ? { ok: false, error: "Not available in preview." } : await profileApi("/api/eom/planned-date", { method: "POST", body: JSON.stringify({ date: pd.date, ids }) }); }
-    catch (e) { out = { ok: false, error: String(e && e.message || "That did not go through.").slice(0, 240) }; }
-    setPd({ date: pd.date, busy: false, out: out || { ok: false, error: "Xero did not answer." } });
-  };
   const todo = stLines.filter((x) => x.match !== "matched");
   const done = stLines.filter((x) => x.match === "matched");
-  const tile = (cls, label, Ico, onClick, disabled) => jsx("button", { type: "button", className: "abtn" + (cls ? " " + cls : ""), "aria-label": label, disabled, onClick, children: jsx(Ico, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, label);
   const card = (cls, label, icon, title, children) => jsxs("section", { className: "surface lbd-blank-card " + cls, "aria-label": label, children: [jsxs("h3", { className: "xh3", children: [lbdIco(icon), title] }), children] });
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "End of Month", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_CalendarCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "End Of Month" }) })] }) }) });
   const upCard = card("xrin", "Statement", SxUpload, res && res.ok && res.supplier ? `${res.supplier} ${monthName(res.month)}` : "Check A Statement", jsxs(Fragment, { children: [
@@ -471,21 +458,11 @@ function SxEom() {
     rowEl("Statement", fmtMoney(r.stmtTotal), "st"), rowEl("Xero", fmtMoney(r.xeroTotal), "xe"), rowEl("Difference", fmtMoney(r.difference), "d", !r.balanced),
     rowEl("Lines on the statement", String(r.counts.statement), "s"), rowEl("Matched", String(r.counts.matched), "m")
   ] })) : null;
-  const dateCard = r && r.ok && r.balanced ? card("xrin", "Planned Date", SxCal, "Planned Date", jsxs("div", { className: "lbd-rows", children: [
-    !pd ? jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "Set a planned payment date on every bill found in Xero" }) }), jsx("span", { className: "lbd-row-tools", children: tile("", "Choose a planned date", SxCal, () => setPd({ date: "", busy: false, out: null })) })] }) : jsxs("div", { className: "lbd-row", children: [
-      jsx("label", { className: "input-field-label xdate", children: jsx("input", { className: "xin", type: "date", "aria-label": "Planned date", value: pd.date, onChange: (e) => setPd({ date: e.target.value, busy: false, out: null }) }) }),
-      jsx("span", { className: "lbd-row-tools", children: tile("tick", "Set the planned date on every bill found in Xero", SxCircleCheck, setPlanned, pd.busy || !pd.date) })
-    ] }),
-    pd && pd.busy ? jsx("div", { className: "xempty", children: "Setting the date in Xero" }) : null,
-    pd && pd.out && pd.out.error ? jsx("div", { className: "xerr", children: String(pd.out.error) }) : null,
-    pd && pd.out && pd.out.total != null ? jsx("div", { className: "xerr" + (pd.out.ok ? " ok" : ""), children: `${pd.out.set} of ${pd.out.total} bills now have ${dots(pd.date)}.` }) : null,
-    ...(pd && pd.out ? (pd.out.failed || []).map((t, k) => jsx("div", { className: "xerr", children: t }, "pf" + k)) : [])
-  ] })) : null;
   const appliedCard = appliedRows.length ? card("xrin", "Applied in Xero", SxCheck, "Applied In Xero", jsx("div", { className: "lbd-rows", children: appliedRows })) : null;
   const todoCard = todo.length ? card("xrin", "To Check", SxX, "To Check", jsx("div", { className: "lbd-rows", children: todo.map((x, k) => { const d = (r.different || []).find((y) => y.number === x.number && !!y.credit === !!x.credit); return rowEl(`${tag(x)}  ${dots(x.date)}`, d ? `${fmtMoney(x.amount)} vs Xero ${fmtMoney(d.xeroAmount)}` : `${fmtMoney(x.amount)} not in Xero`, k, true); }) })) : null;
   const notCard = r && r.ok && r.notOnStatement && r.notOnStatement.length ? card("xrin", "Not on Statement", SxX, "Not On Statement", jsx("div", { className: "lbd-rows", children: r.notOnStatement.map((x, k) => rowEl(`${tag(x)}${x.date ? `  ${dots(x.date)}` : ""}`, fmtMoney(x.total), k, true)) })) : null;
   const doneCard = done.length ? card("xrch", "Matched", SxCalCheck, "Matched", jsx("div", { className: "lbd-rows", children: done.map((x, k) => jsxs("div", { className: "lbd-row done", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `${tag(x)}  ${dots(x.date)}` }) }), jsx("span", { className: "lbd-row-value", children: fmtMoney(x.amount) })] }, k)) })) : null;
-  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, upCard, errCard, balCard, dateCard, appliedCard, todoCard, notCard, doneCard] });
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, upCard, errCard, balCard, appliedCard, todoCard, notCard, doneCard] });
 }
 
 // The Finance dashboard.
@@ -528,8 +505,7 @@ function useFinanceExpenses(active) {
   const [loaded, setLoaded] = useState(false);
   const key = useRef("");
   const editAt = useRef(0);
-  const canEdit = EDIT_ACCESS.includes(SIGNED_IN_AS);
-  const canSave = canEdit && !VIEW_AS;
+  const canSave = !VIEW_AS;
   // When every line is ticked paid the ticks clear after a moment, ready for the next round.
   useEffect(() => {
     if (!expenses.length || !expenses.every((x) => paid[x.id])) return void 0;
@@ -543,7 +519,7 @@ function useFinanceExpenses(active) {
     if (st.amounts && typeof st.amounts === "object") setAmounts(st.amounts);
   };
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !(ACCESS.tiles || []).includes("expenses")) return void 0;
+    if (PREVIEW_BYPASS_AUTH) return void 0;
     let live = true;
     profileApi("/api/budget").then((r) => {
       if (!live) return;
@@ -631,7 +607,7 @@ function useFinanceExpenses(active) {
     return void 0;
   }, [loaded, active]);
   return {
-    expenses, paid, amounts, closed: settings.closed || [], canEdit,
+    expenses, paid, amounts, closed: settings.closed || [],
     onToggle: (id) => { setPaid((prev) => ({ ...prev, [id]: !prev[id] })); },
     onClose: (iso, on) => setSettings((st) => { const c = new Set(st.closed || []); if (on) c.add(iso); else c.delete(iso); return { ...st, closed: [...c] }; }),
     onArchive: (id, iso) => setExpenses((list) => list.map((x) => x.id === id && iso ? { ...x, end: iso } : x)),
@@ -643,7 +619,7 @@ function useFinanceExpenses(active) {
 function useFinanceReceipts() {
   const [requests, setRequests] = useState([]);
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !ACCESS.developer) return void 0;
+    if (PREVIEW_BYPASS_AUTH) return void 0;
     let alive = true;
     const load = () => profileApi("/api/receipt-records").then((d) => {
       if (!alive) return;
@@ -658,7 +634,7 @@ function useFinanceReceipts() {
     window.addEventListener("focus", bump);
     return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
   }, []);
-  return ACCESS.developer ? { requests, setRequests, canAct: !!ACCESS.boardroom } : void 0;
+  return { requests, setRequests };
 }
 
 
@@ -675,7 +651,7 @@ function useFinanceTimesheets(on) {
     (e) => setData((c) => ({ ...c, status: c.active.length ? "ok" : "failed", why: String(e && e.message || e).slice(0, 160) }))
   );
   useEffect(() => {
-    if (!on || !ACCESS.developer) return void 0;
+    if (!on) return void 0;
     load();
     const bump = () => { if (rsvFront()) load(); };
     const timer = setInterval(bump, 60000);
@@ -698,7 +674,7 @@ function useFinanceTimesheets(on) {
     await load();
     setBusy("");
   };
-  return ACCESS.developer ? { data, busy, error, onApprove: approve, onSubmitFor: submitFor } : void 0;
+  return { data, busy, error, onApprove: approve, onSubmitFor: submitFor };
 }
 
 function SxTimesheets({ data, busy, error, onApprove, onSubmitFor }) {
@@ -827,18 +803,17 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
 
   const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.finance });
 
-  const tileGo = (v) => { setCalOn(false); setPayOn(v === "payroll"); setExpOn(v === "expenses" && !!expensesApi); setRcpOn(v === "financereceipts" && !!receiptsApi); setEomOn(v === "financeeom"); setTsOn(v === "timesheets" && !!timesheetsApi); };
+  const tileGo = (v) => { setCalOn(false); setPayOn(v === "payroll"); setExpOn(v === "expenses"); setRcpOn(v === "financereceipts"); setEomOn(v === "financeeom"); setTsOn(v === "timesheets"); };
   const leftColumn = lbdLeftColumn({
     title: "Finance",
     tiles: [...PAYFIN_TILES.slice(0, 2), TIMESHEETS_TILE, PAYROLL_TILE, ...PAYFIN_TILES.slice(2)].map(([id, label, Icon, sub]) => { const n = counts && counts[id] || 0; return [label, Icon, id, { count: n, aria: `${label}, ${n} ${sub}` }]; }),
-    active: payOn ? "payroll" : tsOn && timesheetsApi ? "timesheets" : expOn && expensesApi ? "expenses" : rcpOn && receiptsApi ? "financereceipts" : eomOn ? "financeeom" : !calOn && !payOn && !expOn && !rcpOn && !eomOn && !tsOn ? "home" : null,
+    active: payOn ? "payroll" : tsOn ? "timesheets" : expOn ? "expenses" : rcpOn ? "financereceipts" : eomOn ? "financeeom" : !calOn && !payOn && !expOn && !rcpOn && !eomOn && !tsOn ? "home" : null,
     onPick: tileGo,
     quick: [...SX_QUICK.map(([l, g, url]) => url ? jsxs("button", { type: "button", className: "tile", "aria-label": `${l}, opens in a new tab`, onClick: () => window.open(url, "_blank", "noopener,noreferrer"), children: [sxIcon(g, "sx-icon finance-logo"), jsx("span", { children: sxIcon(g + "Word", "finance-wordmark " + l.toLowerCase()) })] }, l) : jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { const next = !calOn; tileGo("home"); setCalOn(next); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")]
   });
   const monthName = new Date().toLocaleString("en-AU", { month: "long" });
   const FD = fin && fin.ok ? fin : null;
   const expStats = (() => {
-    if (!expensesApi) return null;
     const { expenses, paid, amounts } = expensesApi;
     const td = parseISO(todayISO());
     const amtOf = (e, d, key) => e.fixed === false ? (amounts[key] != null ? amounts[key] : d === e.due ? e.amount : null) : e.amount;
@@ -872,7 +847,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const payToday = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
   const payLocked = !!(pay && pay.run && String(pay.run.paymentDate).slice(0, 10) > payToday);
   // When something here changes what is waiting (a pay row ticked, a reimbursement processed), the core reads the badges again so the menu line follows.
-  const rcpWaiting = receiptsApi ? receiptsApi.requests.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length : 0;
+  const rcpWaiting = receiptsApi.requests.filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement" && (r.status === "submitted" || r.status === "checking")).length;
   const waitKey = (lbdPayDue(pay) ? "p" : "") + rcpWaiting;
   const waitSeen = useRef(null);
   useEffect(() => {
@@ -909,7 +884,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
       leftColumn,
       jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
       jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : payOn ? payCard : tsOn && timesheetsApi ? jsx(SxTimesheets, { ...timesheetsApi }) : expOn && expensesApi ? jsx(SxExpenses, { ...expensesApi }) : rcpOn && receiptsApi ? jsx(SxReceipts, { ...receiptsApi }) : eomOn ? jsx(SxEom, {}) : finStats })
+      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : payOn ? payCard : tsOn ? jsx(SxTimesheets, { ...timesheetsApi }) : expOn ? jsx(SxExpenses, { ...expensesApi }) : rcpOn ? jsx(SxReceipts, { ...receiptsApi }) : eomOn ? jsx(SxEom, {}) : finStats })
     ])
   ] });
 }

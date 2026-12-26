@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "8265d4dc5692f1c8f681e7e9c593f0fde45d9ee4410b65c14ae5a44aaf097551",
-  "file": "Finance-2026.12.26-v2.js",
+  "hash": "71e6bc5b2fe56388c11204da18fbfae95482ea96b1d78a921ca1b1bb6f015531",
+  "file": "Finance-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T13:47",
@@ -496,9 +501,14 @@
   ]
  },
  "culture": {
-  "hash": "62a3b3252c85c8b98da12cd905373cb2d36c71530cb041f6e0dc18677c136bb3",
-  "file": "WorkplaceCulture-2026.12.26-v2.js",
+  "hash": "45050f3138f92cc48e4d2b1d1b5a98b07d90c28695121d52e41dd2c701574ab9",
+  "file": "WorkplaceCulture-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T13:47",
@@ -867,9 +877,14 @@
   ]
  },
  "template": {
-  "hash": "c6598296442122a956191c4a02c284b7186c99bef972b8faefc8e50be8b12736",
-  "file": "DashboardTemplate-2026.12.26-v1.js",
+  "hash": "221def4112693dfb4a3339d41b187d6185c5f1110fc95baf33bc5ed7c7900e20",
+  "file": "DashboardTemplate-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T13:47",
@@ -943,9 +958,14 @@
   ]
  },
  "boardroom": {
-  "hash": "fea4b7bfd6f1c5b079d9392c8741c7ebbb7056f3d8bdc16b992d069727886d97",
-  "file": "Boardroom-2026.12.26-v2.js",
+  "hash": "2c8ba62768efe717136bfcb5223bc210763c29b1bd2edcd6307a438117c45c62",
+  "file": "Boardroom-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T13:47",
@@ -1029,9 +1049,14 @@
   ]
  },
  "operations": {
-  "hash": "34b903938efdb9b069b51498a8eca1b261cdfada26892c61a16609187667b8a6",
-  "file": "Operations-2026.12.26-v1.js",
+  "hash": "71cba803b6319f7b0586703985631b3b9a1f172b952fe8135244704f82f78a35",
+  "file": "Operations-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T13:47",
@@ -1195,9 +1220,14 @@
   ]
  },
  "support": {
-  "hash": "32ce750c65444680ac47df1011671bd3beb1a8497dcf4534fd9f702824cdddf5",
-  "file": "Support-2026.12.26-v1.js",
+  "hash": "cf71ca18f230f215d2581fce509961836333e9039ecfb6e7a650afd919339afc",
+  "file": "Support-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T13:47",
@@ -1236,9 +1266,14 @@
   ]
  },
  "quality": {
-  "hash": "b1886eeb363aa7bb6baa4c825621184a30d4a6e7a322033b78be70a1773ecaa3",
-  "file": "Quality-2026.12.26-v1.js",
+  "hash": "25730130c951a963e17f1654dce4506b6bf7af518a6a4f6f180956d5e9dd8bd1",
+  "file": "Quality-2026.12.26-v2.js",
   "history": [
+   {
+    "v": "2026.12.26 v2",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v1",
     "at": "2026-12-26T13:47",
@@ -1262,9 +1297,14 @@
   ]
  },
  "sinajee": {
-  "hash": "662f7c645afd877e0e77f323d6dfb56be1aa123c46e7dcc12fd90c18c08485f9",
-  "file": "Sinajee-2026.12.26-v3.js",
+  "hash": "7e264e3994ebf1ca38d43eb544381f73eccea8bdd22eb40f997ac7f3f964de45",
+  "file": "Sinajee-2026.12.26-v4.js",
   "history": [
+   {
+    "v": "2026.12.26 v4",
+    "at": "2026-12-26T15:02",
+    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
+   },
    {
     "v": "2026.12.26 v3",
     "at": "2026-12-26T13:47",
