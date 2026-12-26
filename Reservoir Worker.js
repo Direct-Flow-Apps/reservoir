@@ -553,6 +553,30 @@ async function receiptRecordsTable(env) {
       await migMark(env, "receipt_backdate_20261221", `${(res.meta && res.meta.changes) || 0} receipts`);
     }
   } catch (e) { /* tried again on the next start */ }
+  // One time (26.12.2026): Chad's and Tayler's weeks of 21.12.2026 were submitted with the public holiday counted as hours, so each goes back to draft to be submitted again. Only Reservoir's record changes, nothing in Xero is touched. What was removed is kept in the flag.
+  try {
+    if (!(await migDone(env, "timesheet_rewind_20261221"))) {
+      await tsTables(env);
+      await timesheetDraftsTable(env);
+      const week = "2026-12-21";
+      const people = ((await env.DB.prepare("SELECT lower(email) AS email FROM xero_payroll WHERE lower(name) LIKE 'chad lyons%' OR lower(name) LIKE 'tayler reid%'").all()).results) || [];
+      const removed = [];
+      for (const who of people) {
+        const subs = ((await env.DB.prepare("SELECT id, status, xero_status, total FROM timesheet_submissions WHERE lower(email) = ? AND week_start = ?").bind(who.email, week).all()).results) || [];
+        removed.push(...subs.map((r) => `${who.email} ${r.id} ${r.status} ${r.xero_status || ""} ${r.total}`));
+        await env.DB.prepare("DELETE FROM timesheet_submissions WHERE lower(email) = ? AND week_start = ?").bind(who.email, week).run();
+        const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(who.email, week).first();
+        if (!row) continue;
+        let period = null;
+        try { period = JSON.parse(row.data); } catch (e) { period = null; }
+        if (!period || typeof period !== "object") continue;
+        period.status = "draft";
+        for (const k of ["submittedAt", "approval", "xeroStatus", "note"]) delete period[k];
+        await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), who.email, week).run();
+      }
+      await migMark(env, "timesheet_rewind_20261221", removed.join("; ") || "nothing was submitted");
+    }
+  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -937,7 +961,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w69";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.26-w70";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8813,6 +8837,26 @@ function tsAllTradeSchool(dayTypes, days) {
   }
   return days[5].ord + days[5].ot15 + days[5].ot2 + days[6].ord + days[6].ot15 + days[6].ot2 === 0;
 }
+// A week where every weekday is a public holiday or approved leave, with no other hours, is Xero's already: it holds the leave and the holidays itself. Such a week is approved without anyone looking at it and nothing is sent.
+async function tsAutomaticWeek(env, email, week, days, dayTypes) {
+  const holiday = (i) => i < 5 && !!TS_HOLIDAYS[tsAddDays(week, i)];
+  if (days.some((d, i) => !holiday(i) && d.ord + d.ot15 + d.ot2 > 0)) return false;
+  let period = null;
+  try {
+    await timesheetDraftsTable(env);
+    await tsSyncDrafts(env, email);
+    const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, tsAppKey(week)).first();
+    period = row ? JSON.parse(row.data) : null;
+  } catch (e) { period = null; }
+  const kept = period && Array.isArray(period.days) ? period.days : [];
+  const leaveType = (t) => t === "annual_leave" || t === "personal_leave";
+  for (let i = 0; i < 5; i++) {
+    const d = kept[i] || {};
+    const leave = leaveType(d.type) || !!d.leaveNote || (Array.isArray(dayTypes) && leaveType(dayTypes[i]));
+    if (!holiday(i) && !leave) return false;
+  }
+  return true;
+}
 const tsTotal = (days) => Math.round(days.reduce((a, d) => a + d.ord + d.ot15 + d.ot2, 0) * 100) / 100;
 // Sends one week to Xero. First as Approved. If Xero will not take it that way it is sent as a Draft, and the caller is told. Returns { ok, xeroStatus, note } or { fail }.
 async function tsPushXero(env, sub) {
@@ -8825,11 +8869,8 @@ async function tsPushXero(env, sub) {
   const days = JSON.parse(sub.days);
   if (!picked.ordinaryItem) return { fail: "Xero has no ordinary earnings rate for this person." };
   // Salaried people are sent too, as an approved timesheet at their set hours, so Xero holds the hours. Check the draft pay run in Xero before posting that the salary line is unchanged.
-  // Public holidays. Xero has a Public Holiday pay rate, so a holiday day goes to Xero on that rate and not as ordinary time. With no such rate in Xero the day is left blank, as the office does by hand.
-  const phItem = (items.EarningsRates || []).find((r) => /public\s*holiday/i.test(String(r.Name || "")));
+  // Public holidays and approved leave are already in Xero, so a public holiday day is never sent. Reservoir keeps its hours for the screen only.
   const isHoliday = days.map((d, i) => i < 5 && !!TS_HOLIDAYS[tsAddDays(sub.week_start, i)]);
-  const phUnits = days.map((d, i) => isHoliday[i] ? Math.round(((Number(d.ord) || 0) + (Number(d.ot15) || 0) + (Number(d.ot2) || 0)) * 100) / 100 : 0);
-  const phTotal = phUnits.reduce((a, b) => a + b, 0);
   const rest = days.map((d, i) => isHoliday[i] ? { ord: 0, ot15: 0, ot2: 0 } : d);
   const sum = (k) => rest.reduce((a, d) => a + d[k], 0);
   const lines = [];
@@ -8841,7 +8882,7 @@ async function tsPushXero(env, sub) {
   };
   const problem = add(picked.ordinaryItem, "ord", "ordinary") || add(picked.ot15Item, "ot15", "overtime under 2 hours") || add(picked.ot2Item, "ot2", "overtime over 2 hours");
   if (problem) return { fail: problem };
-  const baseLines = lines.slice();
+  if (!lines.length) return { ok: true, xeroStatus: "APPROVED", note: "This week was only public holidays and approved leave, which Xero already has, so nothing was sent." };
   // A draft, or a timesheet waiting for approval in Xero (Requested), for this week is overwritten, not duplicated: its TimesheetID goes with the hours so Xero updates it. Anything past that is left alone and reported.
   let draftId = "";
   const held = await xeroFetch(env, `payroll.xro/1.0/Timesheets?where=${encodeURIComponent(`EmployeeID=Guid("${sub.employee_id}")`)}&page=1`);
@@ -8851,10 +8892,8 @@ async function tsPushXero(env, sub) {
     if (["DRAFT", "REQUESTED"].includes(String(t.Status || "").toUpperCase())) draftId = t.TimesheetID;
     else if (String(t.Status || "").toUpperCase() !== "REJECTED") return { fail: "Xero already has a timesheet for that week that is past draft." };
   }
-  const send = async (status, withPh) => {
-    const sendLines = withPh && phItem && phTotal > 0 ? [...baseLines, { EarningsRateID: phItem.EarningsRateID, NumberOfUnits: phUnits }] : baseLines;
-    if (!sendLines.length) return { fail: "There are no hours to send." };
-    const body = [{ ...draftId ? { TimesheetID: draftId } : {}, EmployeeID: sub.employee_id, StartDate: `${sub.week_start}T00:00:00`, EndDate: `${sub.week_end}T00:00:00`, Status: status, TimesheetLines: sendLines }];
+  const send = async (status) => {
+    const body = [{ ...draftId ? { TimesheetID: draftId } : {}, EmployeeID: sub.employee_id, StartDate: `${sub.week_start}T00:00:00`, EndDate: `${sub.week_end}T00:00:00`, Status: status, TimesheetLines: lines }];
     const r = await xeroFetch(env, "payroll.xro/1.0/Timesheets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) return { fail: await xeroWhy(r) };
     let j;
@@ -8865,21 +8904,10 @@ async function tsPushXero(env, sub) {
     if (errs.length) return { fail: `Xero refused it: ${errs.join(" ")}` };
     return { ok: true, xeroStatus: String(made.Status || status).toUpperCase() };
   };
-  const phDates = days.map((d, i) => isHoliday[i] && phUnits[i] > 0 ? `${TS_HOLIDAYS[tsAddDays(sub.week_start, i)]} ${tsDmy(tsAddDays(sub.week_start, i))}` : "").filter(Boolean);
-  let phNote = "";
-  let withPh = phTotal > 0 && !!phItem;
-  if (phTotal > 0 && !phItem) phNote = `Xero has no Public Holiday pay rate, so ${phDates.join(", ")} was left blank.`;
-  let first = await send("APPROVED", withPh);
-  if (!first.ok && withPh) {
-    const retry = await send("APPROVED", false);
-    if (retry.ok) { phNote = `Xero would not take the Public Holiday line (${first.fail || "refused"}), so ${phDates.join(", ")} was left blank.`; first = retry; withPh = false; }
-  }
-  if (first.ok) {
-    if (withPh) phNote = `${phDates.join(", ")} sent on the ${phItem.Name} rate.`;
-    return { ...first, ...phNote ? { note: phNote } : {} };
-  }
-  const second = await send("DRAFT", withPh);
-  if (second.ok) return { ...second, note: `Xero would not take it as approved (${first.fail}) so it was sent as a draft. Approve it in Xero.${phNote ? ` ${phNote}` : ""}` };
+  const first = await send("APPROVED");
+  if (first.ok) return first;
+  const second = await send("DRAFT");
+  if (second.ok) return { ...second, note: `Xero would not take it as approved (${first.fail}) so it was sent as a draft. Approve it in Xero.` };
   return { fail: second.fail };
 }
 // Weeks that were kept in Reservoir only because the person is salaried (before w144) are sent to Xero now. It only touches weeks from 19 Oct 2026 and each row is done once.
@@ -9787,7 +9815,7 @@ async function tsOfficeRoute(env, user) {
     if (!r) return { id: "", name: who.name, email: who.email, state: "notsubmitted", total: 0, days: [], auto: "", error: "" };
     const out = tsRowOut(r);
     const state = r.status === "pending" ? "pending" : (/^(APPROVED|SALARIED)$/.test(String(r.xero_status || "").toUpperCase()) ? "approved" : "xerodraft");
-    const auto = r.decided_by === "auto" ? "Automatic approval" : r.decided_by === "auto trade school" ? "Five days trade school, automatic approval" : "";
+    const auto = r.decided_by === "auto" ? "Automatic approval" : r.decided_by === "auto trade school" ? "Five days trade school, automatic approval" : r.decided_by === "auto holiday leave" ? "Public holidays and approved leave, automatic approval" : "";
     return { id: out.id, name: out.name, email: r.email, state, total: out.total, days: out.days, auto, error: out.error, at: r.created_at || "" };
   };
   // The card is read straight from the person's own draft: holiday, leave type, trade school and the hours they have put in. A submitted or approved week keeps the hours it was sent with and only shows the holiday and leave types beside them.
@@ -9799,7 +9827,7 @@ async function tsOfficeRoute(env, user) {
     if (!per || !Array.isArray(per.days)) return c;
     const email = String(c.email || "").toLowerCase(), casual = !!casualOf.get(email), std = leaveDayFrom(dm, email, c.name);
     const own = c.state === "notsubmitted";
-    let total = 0, extra = 0;
+    let total = 0, extra = 0, held = 0;
     const days = Array.from({ length: 7 }, (_, i) => {
       const pd = per.days[i] || null, base = (!own && c.days && c.days[i]) || { ord: 0, ot15: 0, ot2: 0 };
       const locked = TS_LOCKED(pd);
@@ -9813,12 +9841,18 @@ async function tsOfficeRoute(env, user) {
         total += sp.ord + sp.ot15 + sp.ot2;
         return { ...sp, entries, breakMins: pd ? Number(pd.breakMins) || 0 : 0, ...(lvInfo ? { leave: { ...lvInfo, hours: 0 } } : {}) };
       }
-      const worked = (Number(base.ord) || 0) + (Number(base.ot15) || 0) + (Number(base.ot2) || 0) > 0;
-      if (!worked && lvInfo) { const h = locked ? Math.round(tsDraftMins(pd, std, casual) / 60 * 100) / 100 : 0; extra += h; return { ...base, leave: { ...lvInfo, hours: h } }; }
+      // A public holiday day keeps the hours it was submitted with, but it is shown as the holiday, the same as leave, and is not counted as worked.
+      const sent = (Number(base.ord) || 0) + (Number(base.ot15) || 0) + (Number(base.ot2) || 0);
+      if (lvInfo && (sent <= 0 || (pd && pd.holiday))) {
+        const h = sent > 0 ? sent : locked ? Math.round(tsDraftMins(pd, std, casual) / 60 * 100) / 100 : 0;
+        extra += h;
+        held += sent;
+        return { ...base, ord: 0, ot15: 0, ot2: 0, leave: { ...lvInfo, hours: h } };
+      }
       return base;
     });
     if (own) return { ...c, state: total + extra > 0 ? "xerodraft" : "notsubmitted", total: Math.round(total * 100) / 100, days, leaveHours: Math.round(extra * 100) / 100, at: per.submittedAt || "" };
-    return extra > 0 ? { ...c, days, leaveHours: Math.round(extra * 100) / 100 } : { ...c, days };
+    return extra > 0 ? { ...c, days, total: Math.round(((Number(c.total) || 0) - held) * 100) / 100, leaveHours: Math.round(extra * 100) / 100 } : { ...c, days };
   };
   const build = (week) => {
     const rows = byWeek.get(week) || [];
@@ -10200,7 +10234,8 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
       const basis = await env.DB.prepare("SELECT employment_basis FROM xero_payroll WHERE lower(email) = ?").bind(email).first();
       if (basis && /casual/i.test(String(basis.employment_basis || ""))) days.forEach((d, i) => { if (TS_HOLIDAYS[tsAddDays(week, i)]) { d.ord = 0; d.ot15 = 0; d.ot2 = 0; } });
     } catch (e) { /* the app already shows those days as zero */ }
-    if (tsTotal(days) <= 0) return reply(env, 400, { error: "There are no hours to submit." });
+    const automatic = await tsAutomaticWeek(env, email, week, days, body.dayTypes);
+    if (tsTotal(days) <= 0 && !automatic) return reply(env, 400, { error: "There are no hours to submit." });
     await tsTables(env);
     const employeeId = await tsEmployee(env, email);
     if (!employeeId) return reply(env, 409, { error: "You are not in the Xero payroll list yet, so this cannot be sent. Tell Tayler." });
@@ -10208,7 +10243,13 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
     if (dup) return reply(env, 409, { error: dup });
     const sub = { id: crypto.randomUUID(), email, name: user.name || "", employee_id: employeeId, week_start: week, week_end: tsAddDays(week, 6), days: JSON.stringify(days), total: tsTotal(days), created_at: new Date().toISOString() };
     const trade = !hasAccess(user, "Access2") && tsAllTradeSchool(body.dayTypes, days);
-    const insert = (status, xeroStatus, error) => env.DB.prepare("INSERT INTO timesheet_submissions (id, email, name, employee_id, week_start, week_end, days, total, status, xero_status, forwarded, last_error, created_at, decided_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(sub.id, sub.email, sub.name, sub.employee_id, sub.week_start, sub.week_end, sub.days, sub.total, status, xeroStatus || null, error || null, sub.created_at, status === "sent" ? sub.created_at : null, status === "sent" ? (trade ? "auto trade school" : "auto") : null).run();
+    const insert = (status, xeroStatus, error) => env.DB.prepare("INSERT INTO timesheet_submissions (id, email, name, employee_id, week_start, week_end, days, total, status, xero_status, forwarded, last_error, created_at, decided_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(sub.id, sub.email, sub.name, sub.employee_id, sub.week_start, sub.week_end, sub.days, sub.total, status, xeroStatus || null, error || null, sub.created_at, status === "sent" ? sub.created_at : null, status === "sent" ? (trade ? "auto trade school" : automatic ? "auto holiday leave" : "auto") : null).run();
+    if (automatic) {
+      await insert("sent", "APPROVED");
+      await tsClearReminder(env, email);
+      await notify(env, { to: sub.email, kind: "timesheet", title: "Timesheet approved", body: `Your timesheet for ${tsDmy(sub.week_start)} to ${tsDmy(sub.week_end)} has been approved.`, link: "timesheets", by: "Reservoir" });
+      return reply(env, 200, { ok: true, state: "sent", xeroStatus: "APPROVED", note: "This week was only public holidays and approved leave, which Xero already has, so nothing was sent.", worker: WORKER_BUILD });
+    }
     // Tayler, Andrew, Mitch and Andrey are approved on the spot. The plumbers wait for Tayler.
     const autoOk = hasAccess(user, "Access2") || trade || /^(tayler|andrew|mitch|andrey)\b/i.test(String(user.name || "").trim());
     if (autoOk) {
