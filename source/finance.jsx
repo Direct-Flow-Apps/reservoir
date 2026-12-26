@@ -662,7 +662,7 @@ function useFinanceReceipts() {
     window.addEventListener("focus", bump);
     return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
   }, []);
-  return ACCESS.developer ? { requests, setRequests, canAct: !!ACCESS.business } : void 0;
+  return ACCESS.developer ? { requests, setRequests, canAct: !!ACCESS.boardroom } : void 0;
 }
 
 

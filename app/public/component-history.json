@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.26 v1",
+   "at": "2026-12-26T11:23",
+   "line": "One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive"
+  },
+  {
    "v": "2026.12.24 v3",
    "at": "2026-12-24T20:57",
    "line": "Subheader gap: a subheader that comes after a row always gets 20 above it, and the Closed Weeks icon is muted grey"
@@ -483,6 +488,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.26 v1",
+   "at": "2026-12-26T11:23",
+   "line": "One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive"
+  },
+  {
    "v": "2026.12.25 v2",
    "at": "2026-12-25T21:31",
    "line": "Calendar bar: Today, Key Dates or Calendar and My Days buttons in one card above the calendar on the phone; My Days shows only the signed in person's leave and trade school; the hint line is gone; Key Dates: public holiday names show the short form on every screen; Today's Focus rows: 35px high, the selected row shows the accent colour on number, words and chevron; Phone footer: the selected icon sits in an accent rectangle like the desktop menu"
@@ -907,6 +917,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.26 v1",
+   "at": "2026-12-26T11:23",
+   "line": "One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive"
+  },
+  {
    "v": "2026.12.25 v1",
    "at": "2026-12-25T13:23",
    "line": "Team Home Screen on the phone: calendar, events and Shortcuts card with Personal, Safety, Hub and DFP; LBD Phone style sheet: phone screens have their own style sheet, separate from the desktop one"
@@ -1184,6 +1199,11 @@
   }
  ],
  "sinajee": [
+  {
+   "v": "2026.12.26 v1",
+   "at": "2026-12-26T11:23",
+   "line": "One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive"
+  },
   {
    "v": "2026.12.25 v3",
    "at": "2026-12-25T13:23",

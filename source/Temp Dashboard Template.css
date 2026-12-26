@@ -36,7 +36,7 @@
 .sx.sx:where(.dt) .primary.xnew{width:var(--btn-w);justify-content:center;padding:0;white-space:nowrap}
 .sx.sx:where(.dt) .pagehead{display:flex;align-items:center;gap:14px;margin:0 4px 14px}
 .sx.sx:where(.dt) .backbtn{display:flex;align-items:center;gap:4px;height:36px;padding:0 12px 0 6px;border-radius:18px;background:var(--lbd-grey-d6);border:1px solid var(--line);font-size:var(--lbd-text-base)}
-.sx.sx:where(.dt) .backbtn:hover{background:var(--lbd-grey-d8)}
+.sx.sx:where(.dt) .backbtn:hover{background:var(--lbd-hover)}
 .sx.sx:where(.dt) .backbtn svg{width:18px;height:18px}
 .sx.sx:where(.dt) .stack{display:grid;gap:12px;max-width:980px;margin:0 4px}
 .sx.sx:where(.dt) .card{padding:14px clamp(12px,1.65vw,23px)}
@@ -53,7 +53,7 @@
 .sx.sx:where(.dt) .chip{height:34px;border-radius:17px;padding:0 14px;background:var(--lbd-grey-d8);font-size:var(--lbd-text-base)}
 .sx.sx:where(.dt) .chip[aria-pressed=true]{background:var(--accent);color:var(--lbd-espresso)}
 .sx.sx:where(.dt) .jobrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 18px}
-.sx.sx:where(.dt) .jobrow:hover{filter:brightness(1.1)}
+.sx.sx:where(.dt) .jobrow:hover{background:var(--lbd-hover)}
 .sx.sx:where(.dt) .stagebox{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-base);border:1px solid var(--lbd-grey-l1);flex:none}
 .sx.sx:where(.dt) .stagebox.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
 .sx.sx:where(.dt) .stagebox.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
@@ -96,7 +96,7 @@
 .sx.sx:where(.dt) .xpt span.none{color:var(--muted)}
 .sx.sx:where(.dt) .xpt span.xover{color:var(--lbd-critical-red) !important}
 .sx.sx:where(.dt) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
-.sx.sx:where(.dt) .xpact:hover{background:var(--lbd-white-8)}
+.sx.sx:where(.dt) .xpact:hover{background:var(--lbd-hover)}
 .sx.sx:where(.dt) .xrc .xrstl.bad,.sx.sx:where(.dt) .xrc .xrbad{color:var(--lbd-critical-red)}
 .sx.sx:where(.dt) .xfull{grid-column:1/-1}
 .sx.sx:where(.dt) .xdrop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 10px 0 12px;border:1px dashed var(--lbd-grey-d14);border-radius:var(--r-field);font-size:var(--lbd-text-base);color:var(--muted)}

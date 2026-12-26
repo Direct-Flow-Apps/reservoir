@@ -132,7 +132,7 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
   const [ask, setAsk] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const canDelete = !!ACCESS.business;
+  const canDelete = !!ACCESS.boardroom;
   const ready = !!date && Number(svcKm) > 0 && !!nextDate && Number(nextKm) > 0 && !!(svcFile || existingService);
   const shown = (file, kind) => { const n = { name: RSV.asPdfName(file.name) }; return !date ? n.name : kind === "service" ? RSV.serviceFileName(date, item, n) : RSV.extraFileName(date, n, []); };
   const save = async () => {

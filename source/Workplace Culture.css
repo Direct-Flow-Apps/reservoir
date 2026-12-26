@@ -37,7 +37,7 @@
 .sx.sx:where(.cul) .xcl>.xhb{margin-left:auto;align-self:center}
 
 .sx.sx:where(.cul) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
-.sx.sx:where(.cul) .xpact:hover{background:var(--lbd-white-8)}
+.sx.sx:where(.cul) .xpact:hover{background:var(--lbd-hover)}
 
 
 /* ##################################################################################################

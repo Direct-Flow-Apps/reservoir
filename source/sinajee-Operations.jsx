@@ -1,4 +1,5 @@
-// sinajee-Operations-2026.12.23-v1
+// sinajee-Operations-2026.12.26-v1
+// log sinajee-Operations-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
 // log sinajee-Operations-2026.12.23-v1: The Hub in the core with Guides and SOPs, Handbook removed, Expectations a policy, edit icons, Add A Property removed, Available status, calendar tile gap
 // log sinajee-Operations-2026.12.22-v2: PPE editor and four PPE logos behind the quick link, fire logo to library, Stay Safe card removed
 // log sinajee-Operations-2026.12.22-v1: Vehicles tile in Operations (Operations v4)
@@ -6,6 +7,7 @@
 // log sinajee-Operations-2026.12.07-v3: Material Order PDF to Weir, vertical scroll lock
 // log sinajee-Operations-2026.12.07-v2: Material Order tile on Operations home, Future Leave card
 // Operations: Operations home, Fleet, PPE, incidents, tools editors, quick contacts
+// CURRENT RESERVOIR. Old Reservoir code waiting to move into the Little Black Dress core and then be deleted from here. Nothing new is written in this file.
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { Package as L_Package, ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
@@ -253,7 +255,7 @@ function ServiceHistory({ item, canEdit, onChange, onBack }) {
   const existingDocs = editing ? entryDocs(editing) : [];
   const existingService = existingDocs.find(isServiceDoc);
   const existingExtras = existingDocs.filter((d) => !isServiceDoc(d));
-  const canDelete = !!ACCESS.business;
+  const canDelete = !!ACCESS.boardroom;
   const ready = !!date && Number(svcKm) > 0 && !!nextDate && Number(nextKm) > 0 && !!(svcFile || existingService);
   const clear = () => {
     setDate("");
@@ -523,7 +525,7 @@ function FleetFinanceCard({ f, open, onToggle, canEdit, onChange }) {
   const docs = financeDocList(f);
   const contract = docs.find((d) => d.kind === "contract");
   const extraDocs = docs.filter((d) => d.kind !== "contract");
-  const canDelete = !!ACCESS.business;
+  const canDelete = !!ACCESS.boardroom;
   const empty = financeIsEmpty(f);
   const label = fleetLabel(f).replace(/[\\/:*?"<>|]/g, "").trim();
   const today = () => todayISO();
@@ -1535,7 +1537,7 @@ function MaterialOrderScreen({ onBack, onMail }) {
 
 var OPS_ICONS = { staff: BsPeopleFill, partners: PartnersIcon, suppliers: SuppliersIcon };
 
-function OperationsHome({ onPick, onBack, attention, business, tileIds, ppeWaiting = 0 }) {
+function OperationsHome({ onPick, onBack, attention, boardroom, tileIds, ppeWaiting = 0 }) {
   const tiles = MENU_TILES.filter((t) => tileIds.includes(t.id) && !SENIOR_ROW_TILES.some((r) => r.id === t.id) && !COMPLETED_ROW_TILES.some((r) => r.id === t.id) && t.id !== "injuries" && t.id !== "partners" && t.id !== "opsdocs" && t.id !== "fleet" && t.id !== "machinery" && !TOP_ROW_TILES.some((r) => r.id === t.id) && !CULTURE_ROW_TILES.some((r) => r.id === t.id) && !LICENCE_ROW_TILES.some((r) => r.id === t.id) && !BUSINESS_ROW_TILES.some((r) => r.id === t.id) && !(ACCESS.developer && DEVELOPMENT_ROW_TILES.some((r) => r.id === t.id)));
   const contactTiles = [{ id: "number1300", label: "", aria: "1300", Icon: () => jsx(TelecaLogo, { size: 45 }) }, { id: "vba", label: "", aria: "VBA", Icon: () => jsx(VbaLogo, { size: 45 }) }, { id: "samios", label: "", aria: "Samios Plumbing Supplies", Icon: () => jsx(SamiosLogo, { size: 45 }) }, { id: "harris", label: "", aria: "Harris", Icon: () => jsx(HarrisLogo, { size: 45 }) }].filter((t) => t.blank || t.still || t.id === "samios" || t.id === "harris" || t.id === "vba" || tileIds.includes(t.id));
   const fleetTiles = [{ id: "fleet", label: "Vehicles", Icon: (p) => jsx(Fleet, { ...p, accentColor: p.color }) }, { id: "machinery", label: "Machinery", Icon: Machines }].filter((t) => tileIds.includes(t.id));

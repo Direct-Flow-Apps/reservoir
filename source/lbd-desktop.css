@@ -51,6 +51,9 @@
   --lbd-ev-event: var(--lbd-dfp-orange);
   --lbd-ev-trade: var(--lbd-amethyst);
 
+  /* HOVER COLOUR: the one background that appears behind any control when the mouse is over it. Every hover in the app points here. */
+  --lbd-hover: var(--lbd-grey-d8);
+
   /* UNNAMED COLOURS */
   /* Grey steps: dark surfaces (d) and light text and lines (l). One value each, named by step. */
   --lbd-grey-d1: #17181b;
@@ -109,7 +112,7 @@
   --lbd-accent-boardroom: var(--lbd-dfp-og-light-blue);
   --lbd-accent-operations: var(--lbd-dfp-orange);
   --lbd-accent-support: var(--lbd-bluebird);
-  --lbd-accent-quality: var(--lbd-accent-operations);
+  --lbd-accent-quality: var(--lbd-dfp-orange);
 }
 .sx.sx:where(.dt){--accent:var(--lbd-accent-dashboard-template)}
 /*/* Boardroom exception: text and icons on the accent fill use DFP OG Navy instead of Espresso. */
@@ -414,7 +417,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx button{font:inherit;color:inherit}
 .sx .sx-icon{display:inline-block;flex:none;width:23px;height:23px;vertical-align:middle}
 .sx .tile{position:relative;min-height:100px}
-.sx .tile:not(:disabled):hover{filter:brightness(1.12)}
+.sx .tile:not(:disabled):hover{background:var(--lbd-hover)}
 /* Phone: two tiles across, shorter tiles, empty placeholder tiles hidden */
 @media (max-width:700px){
   .sx .shortcuts{grid-template-columns:repeat(var(--lbd-ft-columns-phone),minmax(0,1fr))}
@@ -568,15 +571,15 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-top-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%;height:44px;padding:0 4px 0 10px;font-size:var(--lbd-text-large);text-align:right}
 .sx.sx .lbd-top-rowname{flex:1;text-align:right}
 .sx.sx .lbd-top-rowicon{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px;cursor:pointer;border:0;background:transparent;color:inherit;flex:none}
-.sx.sx .lbd-top-rowicon:hover:not(:disabled){background:var(--lbd-grey-d8)}
+.sx.sx .lbd-top-rowicon:hover:not(:disabled){background:var(--lbd-hover)}
 .sx.sx .lbd-top-rowicon:disabled{opacity:.7;cursor:default}
 .sx.sx .lbd-top-back{position:fixed;inset:0;z-index:50;background:var(--lbd-backdrop);display:grid;place-items:center}
 .sx.sx .lbd-top-dialog{width:min(94%,470px);max-height:80vh;overflow:auto;background:var(--lbd-grey-d4);border:1px solid var(--lbd-grey-d13);border-radius:16px;padding:21px}
 .sx.sx .lbd-top-dialog h2{margin:0 0 12px}
 .sx.sx .lbd-top-close{float:right;font-size:26px;width:38px;height:38px;border-radius:8px;cursor:pointer;border:0;background:transparent;color:inherit}
-.sx.sx .lbd-top-close:hover{background:var(--lbd-grey-d8)}
+.sx.sx .lbd-top-close:hover{background:var(--lbd-hover)}
 .sx.sx .lbd-top-hit{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 10px;border-radius:8px;text-align:left;cursor:pointer;border:0;background:transparent;color:inherit}
-.sx.sx .lbd-top-hit:hover{background:var(--lbd-grey-d8)}
+.sx.sx .lbd-top-hit:hover{background:var(--lbd-hover)}
 .sx.sx .lbd-top-none{margin:0}
 @media (max-width:700px){
 .sx.sx .lbd-topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
@@ -609,7 +612,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-menubar-card{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:55px;padding:7px 10px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));color:var(--lbd-eggshell);border:1px solid var(--lbd-menu-line);border-radius:var(--lbd-menu-curve);box-shadow:var(--lbd-menu-shadow)}
 .sx.sx .lbd-menubar-card button{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center;align-items:center;border-radius:12px;padding:8px 0}
 .sx.sx .lbd-menubar-card .sx-icon{width:26px;height:26px}
-.sx.sx .lbd-menubar-card button:not(.selected):hover{background:var(--lbd-grey-d8)}
+.sx.sx .lbd-menubar-card button:not(.selected):hover{background:var(--lbd-hover)}
 .sx.sx .lbd-menubar-card .selected{background:var(--accent);color:var(--lbd-espresso)}
 .sx .lbd-menubar-alerts{position:absolute;left:0;right:0;top:100%;margin-top:6px;padding:0 10px;display:flex;gap:2px;pointer-events:none}
 .sx .lbd-menubar-alerts>div{flex:1 1 0;min-width:0;padding:0 12px;display:flex;flex-direction:column;gap:6px}
@@ -845,9 +848,9 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modalback,.sx:where(.fin) .modalback{position:fixed;inset:0;z-index:50;background:var(--lbd-backdrop);display:grid;place-items:center}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modal,.sx:where(.fin) .modal{width:min(94%,470px);max-height:80vh;overflow:auto;background:var(--lbd-grey-d4);border:1px solid var(--lbd-grey-d13);border-radius:16px;padding:21px}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modal h2,.sx:where(.fin) .modal h2{margin:0 0 12px}
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modal .menu-row:hover,.sx:where(.fin) .modal .menu-row:hover{background:var(--lbd-grey-d8)}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modal .menu-row:hover,.sx:where(.fin) .modal .menu-row:hover{background:var(--lbd-hover)}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modalclose,.sx:where(.fin) .modalclose{float:right;font-size:26px;width:38px;height:38px;border-radius:8px}
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modalclose:hover,.sx:where(.fin) .modalclose:hover{background:var(--lbd-grey-d8)}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .modalclose:hover,.sx:where(.fin) .modalclose:hover{background:var(--lbd-hover)}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .xf,.sx:where(.fin) .xf{transition:opacity .22s ease}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .xempty,.sx:where(.fin) .xempty{flex:1;display:grid;place-items:center;text-align:center;padding:14px 16px;color:var(--accent);font-size:var(--lbd-esm-font);font-weight:400}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .xovw,.sx:where(.fin) .xovw{display:flex;flex-direction:column;gap:15px;min-height:467px;padding:0;min-width:0}
@@ -932,7 +935,7 @@ button.lbd-row{cursor:pointer}
 /* Decline popup (the one that asks for a note): the whole window points to Critical Red. Icon, note border and Confirm button. */
 .sx.sx .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .xin{border-color:var(--lbd-critical-red)}
-.sx.sx .xdlgbox.xdecline .abtn.main-action{background:var(--lbd-critical-red);border-color:var(--lbd-critical-red);color:#fff}
+.sx.sx .xdlgbox.xdecline .abtn.main-action{background:var(--lbd-critical-red);border-color:var(--lbd-critical-red);color:var(--lbd-snowball)}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main,.sx:where(.fin) .desktop-main{display:grid;gap:15px;grid-template-columns:minmax(0,33.15fr) minmax(0,26fr) minmax(0,38.35fr);align-items:stretch;grid-template-rows:var(--lbd-dash-row-menu) var(--lbd-dash-row-main) var(--lbd-dash-row-resources)}
 /* COLUMNS ARE SEPARATE: every column keeps the size the grid gives it (contain:size), whatever is inside it. A card never grows for its rows, it scrolls. */
 .sx.sx:where(.dt,.cul,.fin,.boardroom,.ops,.sup,.qty,.sjn) .desktop-main>*:not(.lbd-menubar){min-height:0;overflow:hidden;contain:size}
@@ -950,10 +953,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal{gap:8px}
 .sx.sx .xcal-head{margin-top:var(--lbd-sub-top);display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .sx.sx .xcal-title{margin:0;padding:4px 10px;border:0;background:none;font:inherit;font-size:var(--lbd-text-base);font-weight:400;color:var(--lbd-eggshell);cursor:pointer;border-radius:8px}
-.sx.sx .xcal-title:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
+.sx.sx .xcal-title:hover{background:var(--lbd-hover)}
 .sx.sx .xcal-nav{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:none;color:var(--accent);cursor:pointer;border-radius:8px}
 .sx.sx .xcal-nav svg{width:18px;height:18px}
-.sx.sx .xcal-nav:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
+.sx.sx .xcal-nav:hover{background:var(--lbd-hover)}
 .sx.sx .xcal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:none;font-size:var(--lbd-text-small);color:var(--muted);text-align:center}
 .sx.sx .xcal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;flex:1 1 0;min-height:0}
 .sx.sx .xcal-day{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:0;overflow:hidden;padding:4px 5px;border:1px solid var(--lbd-calendar-day-outline);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-small);color:inherit;text-align:left;cursor:pointer}
@@ -980,11 +983,11 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-ask{margin:0;font-size:var(--lbd-text-body);color:var(--muted)}
 .sx.sx .xcal-edit{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;background:none;color:var(--lbd-dfp-orange);cursor:pointer;border-radius:8px}
 .sx.sx .xcal-edit svg{width:16px;height:16px}
-.sx.sx .xcal-edit:hover{background:var(--lbd-hover,rgba(255,255,255,.06))}
+.sx.sx .xcal-edit:hover{background:var(--lbd-hover)}
 .sx.sx .xcal-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 0;min-height:0}
 .sx.sx .xcal-mon{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:4px;border:1px solid var(--lbd-row-divider);border-radius:8px;background:none;font:inherit;font-size:var(--lbd-text-base);color:inherit;cursor:pointer}
 .sx.sx .xcal-mon small{font-size:var(--lbd-text-small);color:var(--muted)}
-.sx.sx .xcal-mon:hover{border-color:var(--accent)}
+.sx.sx .xcal-mon:hover{background:var(--lbd-hover)}
 .sx.sx .xcal-form{display:flex;gap:10px;align-items:flex-end}
 .sx.sx .xcal-f-name{flex:1 1 auto;min-width:0}
 .sx.sx .xcal-f-date{flex:0 0 150px}
@@ -1010,18 +1013,18 @@ button.lbd-row{cursor:pointer}
    Main action (.abtn.main-action): four times the width, accent fill, espresso text, no shading.
    Icon buttons: edit, tick (CircleCheck icon, Chartreuse), delete (Critical Red), archive, view. The Approve and Decline icons stay in the icon library for popups.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx .abtn{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
-.sx.sx .abtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:#fff}
+.sx.sx .abtn{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:var(--lbd-snowball);font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
+.sx.sx .abtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:var(--lbd-snowball)}
 .sx.sx .abtn.main-action{width:calc(var(--lbd-icon-btn) * 4);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
 .sx.sx .abtn:is(.cancel,.approve,.decline){width:calc(var(--lbd-icon-btn) * 2)}
 .sx.sx .abtn.cancel{color:var(--lbd-eggshell)}
 .sx.sx .abtn.approve{color:var(--lbd-chartreuse)}
 .sx.sx .abtn.decline{color:var(--lbd-critical-red)}
-.sx.sx .abtn.edit svg{color:#fff}
+.sx.sx .abtn.edit svg{color:var(--lbd-snowball)}
 .sx.sx .abtn.tick svg{color:var(--lbd-chartreuse)}
 .sx.sx .abtn.delete svg{color:var(--lbd-critical-red)}
-.sx.sx .abtn.archive svg{color:#fff}
-.sx.sx .abtn.view svg{color:#fff}
+.sx.sx .abtn.archive svg{color:var(--lbd-snowball)}
+.sx.sx .abtn.view svg{color:var(--lbd-snowball)}
 
 /* Date tile (moved here from the Tasks Card and calendar rules): the 34px square holding a day number over a month, event colour on the number. */
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .date-tile,.sx:where(.fin) .date-tile{display:grid;justify-items:center;align-content:center;width:var(--lbd-date-tile-width);height:var(--lbd-date-tile-height);box-sizing:border-box;flex:none;padding:0;border-radius:var(--lbd-ft-radius);background:var(--lbd-ft-bg);border:var(--lbd-ft-border);box-shadow:var(--lbd-ft-shadow)}
@@ -1037,7 +1040,7 @@ button.lbd-row{cursor:pointer}
    ICON BUTTONS (one style, defined once): the small bordered square that holds one icon and does something (Add, Filter, Add Calendar Entry, Update Now).
    Every icon button in the app carries the class ibtn. Add .on for the filled, switched on look.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .ibtn,.sx:where(.fin) .ibtn{display:inline-grid;place-items:center;width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:#fff;flex:none;cursor:pointer}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .ibtn,.sx:where(.fin) .ibtn{display:inline-grid;place-items:center;width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:var(--lbd-snowball);flex:none;cursor:pointer}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .ibtn svg,.sx:where(.fin) .ibtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:inherit}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn) .ibtn.on,.sx:where(.fin) .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 
@@ -1132,7 +1135,12 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xpickshield{position:fixed;inset:0;z-index:40}
 .sx.sx .xpickmenu{position:absolute;top:calc(100% + 10px);right:0;z-index:41;min-width:220px;display:flex;flex-direction:column;padding:6px;border-radius:var(--lbd-rs-row-radius);background:var(--lbd-grey-menu);border:1px solid var(--lbd-white-10);box-shadow:0 12px 32px var(--lbd-black-50)}
 .sx.sx .xpickmenu>button{background:none;border:0;text-align:left;font:inherit;font-size:var(--lbd-text-body);color:var(--muted);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
-.sx.sx .xpickmenu>button:hover{background:var(--lbd-white-8)}
+.sx.sx .xpickmenu>button:hover{background:var(--lbd-hover)}
 .sx.sx .xpickmenu>button.on{color:var(--accent)}
 .sx.sx .xpickmenu>button.xpickflip{border-top:1px solid var(--lbd-row-divider);border-radius:0 0 8px 8px;margin-top:6px}
 .sx.sx .xpickmenu>button.xpickflip:not(.xfinal){--accent:var(--lbd-accent-workplace-culture);color:var(--accent)}
+
+/* STAFF AVATAR: the square picture of a person's name (Andrew.svg, Zac.svg and so on in the icon library). Every avatar has the DFP Dark Gray outline and 5px corners. A person with no picture gets their first name in Aller on Grey L12. */
+.lbd-avatar{display:block;flex-shrink:0;box-sizing:border-box;border:1px solid var(--lbd-dfp-dark-gray);border-radius:5px}
+.lbd-avatar-name{display:flex;align-items:center;justify-content:center;overflow:hidden;background-color:var(--lbd-grey-l12)}
+.lbd-avatar-name span{font-family:var(--lbd-font-family);font-weight:400;line-height:1;color:var(--lbd-dfp-dark-gray);white-space:nowrap;letter-spacing:-0.055em}

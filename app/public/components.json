@@ -1,21 +1,12 @@
 {
- "finance": "Finance-2026.12.24-v3.js",
- "culture": "WorkplaceCulture-2026.12.25-v2.js",
- "core": "Reservoir-2026.12.25-v14",
- "affects": [
-  "finance",
-  "culture",
-  "boardroom",
-  "template",
-  "operations",
-  "support",
-  "quality",
-  "sinajee"
- ],
+ "finance": "Finance-2026.12.26-v1.js",
+ "culture": "WorkplaceCulture-2026.12.26-v1.js",
+ "core": "Reservoir-2026.12.26-v1",
+ "affects": [],
  "template": "DashboardTemplate-2026.12.23-v1.js",
  "operations": "Operations-2026.12.25-v1.js",
  "support": "Support-2026.12.25-v1.js",
  "quality": "Quality-2026.12.25-v1.js",
- "boardroom": "Boardroom-2026.12.25-v1.js",
- "sinajee": "Sinajee-2026.12.25-v3.js"
+ "boardroom": "Boardroom-2026.12.26-v1.js",
+ "sinajee": "Sinajee-2026.12.26-v1.js"
 }

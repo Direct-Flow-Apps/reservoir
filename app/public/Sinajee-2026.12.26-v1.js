@@ -25,7 +25,7 @@
 .sx.sx.sjn .sjn-top-row{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%;height:44px;padding:0 4px 0 10px;font-size:var(--lbd-text-large);text-align:right}
 .sx.sx.sjn .sjn-top-rowname{flex:1;text-align:right}
 .sx.sx.sjn .sjn-top-rowicon{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:8px;cursor:pointer;border:0;background:transparent;color:inherit;flex:none}
-.sx.sx.sjn .sjn-top-rowicon:hover:not(:disabled){background:var(--lbd-grey-d8)}
+.sx.sx.sjn .sjn-top-rowicon:hover:not(:disabled){background:var(--lbd-hover)}
 .sx.sx.sjn .sjn-top-rowicon:disabled{opacity:.7;cursor:default}
 @media (max-width:700px){
 .sx.sx.sjn .sjn-topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
@@ -45,7 +45,7 @@
 /* ##################################################################################################
    # SECTION: SINAJEE (only sinajee.jsx reads this, loaded inside Sinajee-date-vN.js)                  #
    # Styles for Sinajee functions only. Anything shared by more than one dashboard lives once in       #
-   # little-black-dress.css, never here.                                                               #
+   # lbd-desktop.css, never here.                                                               #
    ################################################################################################## */
 
 /* Function tiles: sixteen, four rows of four, where the other dashboards draw six. The quick links card is not on this dashboard. Each tile keeps the function tile shape (width 125% of height, the same ratio as the quick link tiles), so the rows follow the column width and the dashboard header bar sits above them. */
