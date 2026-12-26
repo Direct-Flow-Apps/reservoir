@@ -2,12 +2,11 @@
 // Support dashboard: its own file, built to its own JS file (Support-date-vN.js) that the core loads when the Support menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import SUP_CSS from "./Support.css";
-import { ppeBagName, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdPpeEditor, fmtDMY, parseISO, todayISO, profileApi, lbdSubhead, lbdIconBtn, lbdRow } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, lbdSafetyTiles, LbdPpeEditor, fmtDMY, parseISO, todayISO, profileApi, lbdSubhead, lbdIconBtn, lbdRow, lbdAlert } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Support";
 
-const SX_QUICK = [["First Aid", "FirstAid"], ["PPE Bag", ""], ["Test & Tag", "TestTag"]];
 const TILES = [["New Projects", iconLibrary("FolderPlus")], ["Recycled Water", iconLibrary("Droplets"), "recycled"], ["Book Water Meter", iconLibrary("Meter")]];
 
 // RECYCLED WATER: the Recycled Water tile as panes in the right hand column. The six overview tiles, the list of properties behind each tile, a property's details and Add A Property. Everything comes from AroFlo (matched by street address); only the properties themselves are typed in.
@@ -64,7 +63,7 @@ function RecycledPane() {
   const job = openId ? list.find((x) => x.id === openId) : null;
   const dIco = (n) => jsx(iconLibrary(n), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true });
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Recycled Water", children: jsxs("div", { className: "card-heading", children: [heading("Recycled Water", dIco("Droplets")), job ? lbdIconBtn("ChevronLeft", "Back", () => setOpenId(null)) : null] }) });
-  const msg = err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null;
+  const msg = lbdAlert(err, "vh-msg");
   const ro = (label, value, wait) => lbdRow(label, value || (wait ? "Reading AroFlo" : ""), { blank: true });
   let body;
   if (job) {
@@ -124,34 +123,20 @@ function RecycledPane() {
 }
 
 function SupportDashboard({ nav, bell, onAvatar }) {
-  const title = COMPONENT;
   const [calOn, setCalOn] = useState(false);
   const [rwOn, setRwOn] = useState(false);
   const [ppeOn, setPpeOn] = useState(false);
-
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.support });
-  const navBar = jsx(LbdMenuBar, { nav, self: CID.support });
-  const leftColumn = lbdLeftColumn({
-    title,
-    tiles: TILES,
-    active: rwOn ? "recycled" : !calOn && !ppeOn ? "home" : null,
-    onPick: (id) => { setCalOn(false); setPpeOn(false); setRwOn(id === "recycled"); },
-    quick: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: () => { setPpeOn(true); setRwOn(false); setCalOn(false); }, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo" }) }, l)), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setRwOn(false); setPpeOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")]
+  return lbdComponentPage({
+    cls: "sup", css: SUP_CSS, nav, bell, onAvatar, self: CID.support,
+    left: lbdLeftColumn({
+      title: COMPONENT,
+      tiles: TILES,
+      active: rwOn ? "recycled" : !calOn && !ppeOn ? "home" : null,
+      onPick: (id) => { setCalOn(false); setPpeOn(false); setRwOn(id === "recycled"); },
+      quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setRwOn(false); setCalOn(false); }), lbdCalendarTile(calOn, () => { setRwOn(false); setPpeOn(false); setCalOn(!calOn); })]
+    }),
+    right: calOn ? jsx(LbdCalendar, {}) : ppeOn ? jsx(LbdPpeEditor, {}) : rwOn ? jsx(RecycledPane, {}) : lbdBlankCards()
   });
-  // The three empty cards of the right column.
-  const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Blank card" });
-  const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Blank card" });
-  const help = jsx("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Blank card" });
-  return jsxs("div", { className: "sx sup lbd-screen-background", children: [
-    jsx("style", { children: SUP_CSS }),
-    lbdPage(header, [
-      navBar,
-      leftColumn,
-      jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
-      jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : ppeOn ? jsx(LbdPpeEditor, {}) : rwOn ? jsx(RecycledPane, {}) : [rightHead, rightBody, help] })
-    ])
-  ] });
 }
 
 Object.assign(RSV, { SupportDashboard });

@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "71e6bc5b2fe56388c11204da18fbfae95482ea96b1d78a921ca1b1bb6f015531",
-  "file": "Finance-2026.12.26-v3.js",
+  "hash": "8c77597ec2ed7e7fb713ee9df9a64f4411d31de69ee8043757446797bb534c1c",
+  "file": "Finance-2026.12.26-v4.js",
   "history": [
+   {
+    "v": "2026.12.26 v4",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v3",
     "at": "2026-12-26T15:02",
@@ -501,9 +506,14 @@
   ]
  },
  "culture": {
-  "hash": "45050f3138f92cc48e4d2b1d1b5a98b07d90c28695121d52e41dd2c701574ab9",
-  "file": "WorkplaceCulture-2026.12.26-v3.js",
+  "hash": "4f2ee62ad330a9db2814e2b7fab8574e08e8e47e84a6c4473ecb5db7691e5284",
+  "file": "WorkplaceCulture-2026.12.26-v4.js",
   "history": [
+   {
+    "v": "2026.12.26 v4",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v3",
     "at": "2026-12-26T15:02",
@@ -877,9 +887,14 @@
   ]
  },
  "template": {
-  "hash": "221def4112693dfb4a3339d41b187d6185c5f1110fc95baf33bc5ed7c7900e20",
-  "file": "DashboardTemplate-2026.12.26-v2.js",
+  "hash": "298b34b834ed7fa5e01738dc9078c91a24a41cebb851ee6d43950d72d901c651",
+  "file": "DashboardTemplate-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T15:02",
@@ -958,9 +973,14 @@
   ]
  },
  "boardroom": {
-  "hash": "2c8ba62768efe717136bfcb5223bc210763c29b1bd2edcd6307a438117c45c62",
-  "file": "Boardroom-2026.12.26-v3.js",
+  "hash": "77390d175b554c6f747adbb5da11ba659a56bff2483155fd89a30bb8ac35fecd",
+  "file": "Boardroom-2026.12.26-v4.js",
   "history": [
+   {
+    "v": "2026.12.26 v4",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v3",
     "at": "2026-12-26T15:02",
@@ -1049,9 +1069,14 @@
   ]
  },
  "operations": {
-  "hash": "71cba803b6319f7b0586703985631b3b9a1f172b952fe8135244704f82f78a35",
-  "file": "Operations-2026.12.26-v2.js",
+  "hash": "214f99d929fcbfd16f6b8ac97054514e06ff511b688d7c830f62c91919fccad7",
+  "file": "Operations-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T15:02",
@@ -1220,9 +1245,14 @@
   ]
  },
  "support": {
-  "hash": "cf71ca18f230f215d2581fce509961836333e9039ecfb6e7a650afd919339afc",
-  "file": "Support-2026.12.26-v2.js",
+  "hash": "29dac923e583f50f382c8af8aa8adf2bcd273c72068220a3385eb0bf4972f646",
+  "file": "Support-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T15:02",
@@ -1266,9 +1296,14 @@
   ]
  },
  "quality": {
-  "hash": "25730130c951a963e17f1654dce4506b6bf7af518a6a4f6f180956d5e9dd8bd1",
-  "file": "Quality-2026.12.26-v2.js",
+  "hash": "7fe23c8301f4ce9e531ba9a053ec7e3b846127c708a0a556b5e9702eaab13a17",
+  "file": "Quality-2026.12.26-v3.js",
   "history": [
+   {
+    "v": "2026.12.26 v3",
+    "at": "2026-12-26T18:12",
+    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
+   },
    {
     "v": "2026.12.26 v2",
     "at": "2026-12-26T15:02",

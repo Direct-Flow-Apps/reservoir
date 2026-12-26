@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.26-v6
+// sinajee-Core-2026.12.26-v7
+// log sinajee-Core-2026.12.26-v7: Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support
 // log sinajee-Core-2026.12.26-v6: Home in the More menu: The More menu lists Home with the Reservoir logo first, and it opens the Team Home Screen of the current Reservoir
 // log sinajee-Core-2026.12.26-v5: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
 // log sinajee-Core-2026.12.26-v4: Calendar label: the calendar card heading reads Calendar with no DFP in front; Dashboard Template quick links: the first three tiles are blank and the fourth is Calendar; Function tile icons: one line weight for every function tile icon set once in the style sheet; Shared icon and heading helpers: one copy in the core used by all eight dashboards; Icon line weight: every dashboard uses the core icon helper instead of its own copy; Dashboard header bar: built once in the core for all eight dashboards; Function tile row: built once in the core with the fixed Dashboard tile first; Quick Links card: its frame is built once in the core; Page shell and left column: built once in the core for all eight dashboards; Empty right column cards: Dashboard Template, Boardroom and Support show three empty cards with the sample Key Dates and Need Help removed; PPE editor: one Little Black Dress PPE editor in the core used by Support and Workplace Culture
@@ -403,16 +404,18 @@ export function publicHolidayName(dateKey) {
   return HOLIDAYS[dateKey] || null;
 }
 
-// The day itself if it is a business day, otherwise the next weekday that is not a Victorian public holiday.
+// BUSINESS DAYS: a business day is not a weekend, not a Victorian public holiday and not in the trade break. The trade break dates are loaded by the task code further down.
+var TASK_BREAK = { from: "", to: "" };
+export function isBusinessDay(iso) {
+  const g = parseISO(iso).getDay();
+  return g !== 0 && g !== 6 && !publicHolidayName(iso) && !(TASK_BREAK.from && iso >= TASK_BREAK.from && iso <= TASK_BREAK.to);
+}
+// The one next working day function: the day itself if it is a business day, otherwise the next one. A task or a due date that falls on a day nobody works is therefore due on the next working day, and a daily task whose days all fall in a closed stretch shows once, on the first day back.
 export function nextBusinessDay(iso) {
   if (!iso) return iso;
   let d = parseISO(iso);
   if (!d || isNaN(d.getTime())) return iso;
-  for (let k = 0; k < 14; k++) {
-    const g = d.getDay();
-    if (g !== 0 && g !== 6 && !publicHolidayName(isoKeyOf(d))) break;
-    d = addDays(d, 1);
-  }
+  for (let i = 0; i < 400 && !isBusinessDay(isoKeyOf(d)); i++) d = addDays(d, 1);
   return isoKeyOf(d);
 }
 
@@ -431,7 +434,8 @@ function bizClock(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); if
 // =====================================================================================================
 
 
-async function payrollApi(path, init) {
+// THE ONE WORKER CALL: sends the request to the Worker with the signed in token and, when the Worker refuses, throws its error text (the error and its detail, or the status). profileApi and workerApi below, and every screen that wants the raw reply, call this.
+export async function polFetch(path, init) {
   const token = await getApiToken();
   const res = await fetch(`${FLEET_API_URL}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init && init.headers || {}) } });
   if (!res.ok) {
@@ -439,20 +443,6 @@ async function payrollApi(path, init) {
     try {
       const j = await res.json();
       why = [j.error, j.detail].filter(Boolean).join(" ");
-    } catch (e) {
-    }
-    throw new Error(why || `The server answered ${res.status}`);
-  }
-  return res;
-}
-
-export async function polFetch(path, init) {
-  const token = await getApiToken();
-  const res = await fetch(`${FLEET_API_URL}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init && init.headers || {}) } });
-  if (!res.ok) {
-    let why = "";
-    try {
-      why = (await res.json()).error || "";
     } catch (e) {
     }
     throw new Error(why || `The server answered ${res.status}`);
@@ -659,7 +649,7 @@ export function preferredFull(nameOrFirst) {
 }
 
 export async function profileApi(path, init) {
-  const res = await payrollApi(path, { ...init || {}, headers: { "Content-Type": "application/json", ...(init && init.headers || {}) } });
+  const res = await polFetch(path, { ...init || {}, headers: { "Content-Type": "application/json", ...(init && init.headers || {}) } });
   return res.json();
 }
 
@@ -698,9 +688,7 @@ export async function workerApi(path, options = {}) {
   const isTodoWrite = (path.indexOf("/api/todos") === 0 || path.indexOf("/api/dept-tasks") === 0) && options.method && options.method !== "GET";
   if (isTodoWrite) { todoWrites.busy += 1; todoWrites.last = Date.now(); }
   try {
-    const token = await getApiToken();
-    const res = await fetch(FLEET_API_URL + path, { ...options, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error(`Fleet API ${res.status}`);
+    const res = await polFetch(path, { ...options, headers: { "Content-Type": "application/json" } });
     return await res.json();
   } finally {
     if (isTodoWrite) { todoWrites.busy -= 1; todoWrites.last = Date.now(); }
@@ -909,6 +897,22 @@ export async function getApiToken() {
 // A window only checks the server while it is in front (visible and focused), and catches up the moment it comes back to the front.
 export var rsvFront = () => typeof document === "undefined" || (document.visibilityState === "visible" && (typeof document.hasFocus !== "function" || document.hasFocus()));
 
+// THE ONE LIVE LOAD: runs load when the screen opens and, when every is given, again every that many milliseconds and whenever the window comes back to the front (focus or visible). load is handed a live() function that says whether the screen is still there, so a late reply from a closed screen is ignored. deps restart it, on false switches it off, and when decides whether a round runs (the default is that the window is in front).
+export function useLbdLive(load, { every = 0, deps = [], on = true, when = rsvFront } = {}) {
+  useEffect(() => {
+    if (!on) return void 0;
+    let alive = true;
+    const live = () => alive;
+    load(live);
+    if (!every) return () => { alive = false; };
+    const bump = () => { if (when()) load(live); };
+    const timer = setInterval(bump, every);
+    document.addEventListener("visibilitychange", bump);
+    window.addEventListener("focus", bump);
+    return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
+  }, [on, ...deps]);
+}
+
 export var UPDATE_STATE = { reload: null };
 
 // =====================================================================================================
@@ -923,7 +927,7 @@ function lbdTodoNextDue(r, due) {
   const t = todayISO();
   const base = parseISO(due || t);
   if (r.type === "daily") {
-    return taskNextDay(isoDate(addDays(base, 1)));
+    return nextBusinessDay(isoDate(addDays(base, 1)));
   }
   if (r.type === "weekly") {
     let d = addDays(base, 1);
@@ -981,19 +985,7 @@ export const checkHoldThen = (fn) => setTimeout(fn, CHECK_HOLD_MS);
 
 // COMPONENT TASKS: the one set of task functions every dashboard uses (Today's Focus and Due Today). A dashboard calls this with its own component name (for example "Dashboard Template"). Every task it saves carries that name in the component column of reservoir_task_lists, and it only ever reads back the rows with that name. A new dashboard needs nothing added here or in the Worker.
 // TASK DURATION: a task can stay due for a number of business days before it is overdue. Business days skip weekends, public holidays and the trade break.
-var TASK_BREAK = { from: "", to: "" };
 var taskBreakLoaded = false;
-function taskBizDay(iso) {
-  const g = parseISO(iso).getDay();
-  return g !== 0 && g !== 6 && !publicHolidayName(iso) && !(TASK_BREAK.from && iso >= TASK_BREAK.from && iso <= TASK_BREAK.to);
-}
-// A task that falls due on a day nobody works (weekend, public holiday, trade break) is due on the next working day instead. A daily task whose days all fall in a closed stretch therefore shows once, on the first day back.
-export function taskNextDay(iso) {
-  if (!iso) return iso;
-  let d = parseISO(iso);
-  for (let i = 0; i < 400 && !taskBizDay(isoKeyOf(d)); i++) d = addDays(d, 1);
-  return isoKeyOf(d);
-}
 // The last day of the task's window: its date plus the duration in business days. A duration of 0 is the date itself.
 export function taskDeadline(due, duration) {
   const n = Math.floor(Number(duration) || 0);
@@ -1001,7 +993,7 @@ export function taskDeadline(due, duration) {
   let d = parseISO(due), left = n;
   for (let i = 0; i < 1500 && left > 0; i++) {
     d = addDays(d, 1);
-    if (taskBizDay(isoKeyOf(d))) left--;
+    if (isBusinessDay(isoKeyOf(d))) left--;
   }
   return isoKeyOf(d);
 }
@@ -1011,7 +1003,7 @@ export function taskDaysLeft(due, duration, today) {
   let d = parseISO(today), left = 0;
   for (let i = 0; i < 1500 && isoKeyOf(d) < end; i++) {
     d = addDays(d, 1);
-    if (taskBizDay(isoKeyOf(d))) left++;
+    if (isBusinessDay(isoKeyOf(d))) left++;
   }
   return left;
 }
@@ -1032,14 +1024,7 @@ export function useComponentTasks(component) {
       setTasks((r && r.items) || []);
     }).catch((e) => console.error(`${component} tasks load failed`, e));
   };
-  useEffect(() => {
-    load();
-    const bump = () => { if (!document.hidden && Date.now() - lastWrite.current > 2000) load(true); };
-    const t = setInterval(bump, 30000);
-    document.addEventListener("visibilitychange", bump);
-    window.addEventListener("focus", bump);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
-  }, [component]);
+  useLbdLive(() => load(true), { every: 30000, deps: [component], when: () => !document.hidden && Date.now() - lastWrite.current > 2000 });
   const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : (lastWrite.current = Date.now(), workerApi(itemPath(id), { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error(`${component} task save failed`, e); load(); }));
   const bodyOf = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", duration: Number(it.duration) || 0, repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
   const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -1238,11 +1223,11 @@ export function useLbdTaskLists(component, decorate) {
   useEffect(() => { setDetId(null); }, [focus]);
   const tdy = todayISO();
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
-  const fOpenToday = fOpen.filter((t) => t.due && taskNextDay(t.due) <= tdy);
+  const fOpenToday = fOpen.filter((t) => t.due && nextBusinessDay(t.due) <= tdy);
   const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
   const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
   const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
-  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && taskNextDay(t.due) <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && nextBusinessDay(t.due) <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
   const fTotal = fOpen.slice().sort(byTitle);
   const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
@@ -1789,7 +1774,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   const keyRow = (r, i) => {
     const d = parseISO(r.date);
     return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-      jsxs("div", { className: "date-tile kd-" + r.k, children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
+      lbdDateTile(d, "kd-" + r.k),
       jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: r.title }), jsx("small", { children: r.from === r.to ? KD_DAY[parseISO(r.from).getDay()] : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}` })] })
     ] }) }, i);
   };
@@ -1933,6 +1918,30 @@ export const lbdQuickLinks = (tiles) => jsxs("section", { className: "quick-link
 export const lbdLeftColumn = ({ title, tiles, active, onPick, quick, row }) => jsxs("div", { className: "column", children: [lbdHeaderBar(title), row || lbdFunctionTiles(title, tiles, active, onPick), quick ? lbdQuickLinks(quick) : null] });
 // The page: the top bar, then the menu bar and the columns the dashboard passes in as children.
 export const lbdPage = (header, children) => jsxs("div", { className: "sx-shell", children: [header, jsx("main", { children: jsxs("div", { className: "desktop-main", children }) })] });
+// The page every component dashboard is built on: the top bar, the menu bar, the left column the screen passes in, the task and resources columns, and the right slot. cls is the component's own class, css its own style sheet, after any popups that sit over the page.
+export const lbdComponentPage = ({ cls, css, nav, bell, onAvatar, self, left, right, after = [] }) => jsxs("div", { className: "sx " + cls + " lbd-screen-background", children: [
+  css ? jsx("style", { children: css }) : null,
+  lbdPage(jsx(LbdTopBar, { nav, bell, onAvatar, self }), [
+    jsx(LbdMenuBar, { nav, self }),
+    left,
+    jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
+    jsx(LbdResources, {}),
+    jsx(LbdUpdatesSlot, { children: right })
+  ]),
+  ...after
+] });
+// The three empty cards of the right column.
+export const lbdBlankCards = () => [
+  jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Blank card" }, "head"),
+  jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Blank card" }, "body"),
+  jsx("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Blank card" }, "help")
+];
+// The Quick Links tiles the components share: the Calendar tile, the Templates and Guides tiles, and the First Aid, PPE Bag and Test & Tag tiles.
+export const lbdCalendarTile = (on, onClick) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": "Calendar", onClick, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar");
+export const lbdDocTiles = () => [["Templates", "policies"], ["Guides", "book"]].map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l));
+export const lbdSafetyTiles = (ppeOn, onPpe) => [["First Aid", "FirstAid"], ["PPE Bag", ""], ["Test & Tag", "TestTag"]].map(([l, g]) => l === "PPE Bag"
+  ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: onPpe, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l)
+  : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo" }) }, l));
 // LITTLE BLACK DRESS PPE EDITOR. The one PPE editor, written once here: a dashboard plugs it into its right column (<LbdPpeEditor />) behind its PPE Bag quick link. It is where the business side decides what goes in the PPE Bag; what the team ticks and orders from is the PPE Bag on the Team Home Screen, which reads this list. Senior staff add, rename and delete the DFP provided PPE items and send a reset so everyone with a bag ticks it again.
 export function LbdPpeEditor() {
   const [state, setState] = useState({ status: "loading", items: [], why: "" });
@@ -2033,6 +2042,46 @@ export const lbdDateField = (label, value, onChange, bad) => lbdField(label, jsx
 // The global icon action buttons. Each kind is one class in the style sheet (.abtn.delete and so on) and one icon from the icon library, and the line weight comes from the style sheet. Screens build these here and never type the button themselves.
 var LBD_ACTION_ICONS = { delete: "Trash2", view: "Eye", repeat: "RefreshCw", manual: "CircleCheck" };
 export const lbdActionBtn = (kind, label, onClick, disabled) => jsx("button", { type: "button", className: "abtn " + kind, "aria-label": label, disabled, onClick, children: jsx(iconLibrary(LBD_ACTION_ICONS[kind])) }, label);
+// The text buttons. The one Cancel (or Back) button and the one main action button, so no screen types either itself.
+export const lbdCancelBtn = (onClick, disabled, label = "Cancel") => jsx("button", { type: "button", className: "abtn cancel", disabled, onClick, children: label });
+export const lbdMainBtn = (label, onClick, disabled, cls = "") => jsx("button", { type: "button", className: "abtn main-action" + (cls ? " " + cls : ""), disabled, onClick, children: label });
+export const lbdSaveBtn = (busy, label, onClick, off) => lbdMainBtn(busy ? "Saving" : label, onClick, busy || off);
+// The one popup: title with its icon, the body, then Cancel and the confirm button. A note field makes it the decline version. Each line of lines sits on its own row in one paragraph.
+export const lbdDialogText = (lines) => jsx("p", { children: [].concat(lines).map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) });
+export const lbdDialog = ({ title, icon, lines, body = [], note, onNote, noteValue, onCancel, okLabel = "Confirm", onOk, okOff, okCls, cancelOff }) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card" + (note ? " xdecline" : ""), role: "dialog", "aria-label": title, children: [
+  jsxs("div", { className: "heading-label", children: [icon ? jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsx("h2", { children: title })] }),
+  lines ? lbdDialogText(lines) : null,
+  ...[].concat(body),
+  note ? jsxs("label", { className: "input-field-label", children: [note, jsx("textarea", { className: "xin xtxt", autoFocus: true, value: noteValue, onChange: (e) => onNote(e.target.value) })] }) : null,
+  jsxs("div", { className: "xtiles", children: [onCancel ? lbdCancelBtn(onCancel, cancelOff) : null, lbdMainBtn(okLabel, onOk, okOff, okCls)] })
+] }) });
+// The chevron at the end of an open and close row, and the day over month tile at the start of a dated row. The date can be an ISO text or a Date.
+export const lbdChevron = () => jsx(iconLibrary("ChevronDown"), { className: "lbd-row-chev", strokeWidth: 1.4 });
+export const lbdDateTile = (date, cls) => { const d = typeof date === "string" ? parseISO(date) : date; return jsxs("div", { className: "date-tile" + (cls ? " " + cls : ""), children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
+// Rows grouped by month, newest first (dateOf gives each row its date), and the one open and close month row that shows a group. noun is the singular word for the count, renderRow draws each row inside it.
+export const lbdMonthGroups = (rows, dateOf) => {
+  const groups = [];
+  [...rows].sort((a, b) => String(dateOf(b)).localeCompare(String(dateOf(a)))).forEach((r) => {
+    const d = parseISO(dateOf(r));
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    let g = groups.find((x) => x.key === key);
+    if (!g) { g = { key, label: `${MON_FULL[d.getMonth()]} ${d.getFullYear()}`, rows: [] }; groups.push(g); }
+    g.rows.push(r);
+  });
+  return groups;
+};
+export const lbdMonthRow = (g, open, onToggle, noun, renderRow) => jsxs("div", { className: "lbd-item", children: [
+  jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": g.label, onClick: onToggle, children: [
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: g.label }) }),
+    jsx("span", { className: "lbd-row-note", children: `${g.rows.length} ${g.rows.length === 1 ? noun : noun + "s"}` }),
+    lbdChevron()
+  ] }),
+  jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: g.rows.map(renderRow) }) }) }) })
+] }, g.key);
+// The one error line under a field or row. Nothing shows when there is no text.
+export const lbdErr = (text, key) => text ? jsx("div", { className: "xerr", children: text }, key) : null;
+// The one alert line that reads out as a warning. Nothing shows when there is no text; cls adds to the late colour class.
+export const lbdAlert = (text, cls = "") => text ? jsx("span", { role: "alert", className: "late" + (cls ? " " + cls : ""), children: text }) : null;
 export const lbdIconBtn = (I, label, onClick, cls) => jsx("button", { type: "button", className: "ibtn" + (cls ? " " + cls : ""), "aria-label": label, title: label, onClick, children: jsx(iconLibrary(I), { strokeWidth: 1.2, absoluteStrokeWidth: true }) });
 export const lbdRow = (label, value, o = {}) => jsxs(o.onClick ? "button" : "div", { type: o.onClick ? "button" : void 0, className: "lbd-row", onClick: o.onClick, "aria-label": o.onClick ? `${label}${o.aria ? ", " + o.aria : ""}` : void 0, children: [
   jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: label }), o.sub ? jsx("span", { className: o.subLate ? "late" : "", children: o.sub }) : null] }),

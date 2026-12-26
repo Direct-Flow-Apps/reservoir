@@ -1,8 +1,8 @@
 // operations
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdPage, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument } from "./sinajee-Core.jsx";
+import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
@@ -62,8 +62,7 @@ function BpcPane() {
   const [tick, setTick] = useState({ n: 0, pull: false, status: "" });
   const [mail, setMail] = useState({ phase: "", note: "" });
   const busy = !!state.phase || !!mail.phase;
-  useEffect(() => {
-    let live = true;
+  useLbdLive((live) => {
     let step = "";
     (async () => {
       try {
@@ -77,7 +76,7 @@ function BpcPane() {
           ts = r.typeStats ? `AroFlo returned ${r.scanned} projects, ${r.typeStats.withType} with a project type.${r.typeStats.names.length ? " Types seen: " + r.typeStats.names.join(", ") + "." : ""}` : "";
           const since = encodeURIComponent(new Date().toISOString());
           let pending = 1, last = -1, guard = 0;
-          while (pending > 0 && guard++ < 80 && live) {
+          while (pending > 0 && guard++ < 80 && live()) {
             setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
             step = "Reading the certificate numbers";
             const d = await arofloApi.suburbs([], "pt-detail&type=" + q + "&since=" + since + "&status=" + tick.status);
@@ -91,13 +90,12 @@ function BpcPane() {
         step = "Loading the saved list";
         const rep = await arofloApi.suburbs([], "pt-report&type=" + q);
         if (!rep || rep.ok === false) throw new Error((rep && rep.error) || "The list did not load.");
-        if (live) setState({ phase: "", items: rep.items || [], error: "", note: ts });
+        if (live()) setState({ phase: "", items: rep.items || [], error: "", note: ts });
       } catch (e) {
-        if (live) setState((s) => ({ phase: "", items: s.items, error: (step ? step + " failed: " : "") + String(e && e.message || e).slice(0, 300), note: "" }));
+        if (live()) setState((s) => ({ phase: "", items: s.items, error: (step ? step + " failed: " : "") + String(e && e.message || e).slice(0, 300), note: "" }));
       }
     })();
-    return () => { live = false; };
-  }, [tick]);
+  }, { deps: [tick] });
   // The mailbox button: looks in the DFP Jobs mailbox for the certificates of the lines still on the list, one stretch of the mailbox per call, and saves each PDF in OneDrive. It never runs by itself.
   const pullMail = async () => {
     try {
@@ -160,19 +158,17 @@ function BpcPane() {
 }
 
 function OperationsDashboard({ nav, bell, onAvatar }) {
-  const title = COMPONENT;
   const [supOn, setSupOn] = useState(false);
   const [calOn, setCalOn] = useState(false);
   const [bpcOn, setBpcOn] = useState(false);
   const [st, setSt] = useState(null);
-  useEffect(() => { let live = true; profileApi("/api/operations/aroflo-statuses").then((r) => { if (live) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live) setSt(false); }); return () => { live = false; }; }, []);
+  useLbdLive((live) => profileApi("/api/operations/aroflo-statuses").then((r) => { if (live()) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live()) setSt(false); }));
 
   // Team availability: who is in today. Leave comes from the same office leave list the Calendar reads, trade school from the calendar's trade school list. Public holidays and weekends count as in, the same as the calendar.
   const [av, setAv] = useState(null);
-  useEffect(() => {
-    let live = true;
+  useLbdLive((live) => {
     Promise.all([loadHolidays().catch(() => {}), profileApi("/api/leave/office"), profileApi("/api/trade-school").catch(() => ({ entries: [] })), profileApi("/api/push/trade-break").catch(() => ({}))]).then(([, lv, ts, tb]) => {
-      if (!live) return;
+      if (!live()) return;
       const today = todayISO(), wk = parseISO(today).getDay(), off = wk === 0 || wk === 6 || publicHolidayName(today);
       const fn = (n) => String(n || "").trim().split(/\s+/)[0].toLowerCase();
       const away = {};
@@ -183,18 +179,15 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
       // Trade break on: everybody is on it except Tayler.
       if (tb && tb.from && tb.to && tb.from <= today && today <= tb.to) ["tyler", "chad", "mark", "hamish", "mitch", "andrey", "andrew"].forEach((k) => { away[k] = { type: "break", label: "Trade Break", to: tb.to }; });
       setAv(away);
-    }).catch(() => { if (live) setAv(false); });
-    return () => { live = false; };
-  }, []);
+    }).catch(() => { if (live()) setAv(false); });
+  });
 
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.ops });
-  const navBar = jsx(LbdMenuBar, { nav, self: CID.ops });
   const leftColumn = lbdLeftColumn({
-    title,
+    title: COMPONENT,
     tiles: TILES,
     active: supOn || calOn ? null : bpcOn ? "bpc" : "home",
     onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); },
-    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => { setSupOn(false); setCalOn(!calOn); }, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")]
+    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setCalOn(!calOn); })]
   });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
   const ST_TILES = [["returnClient", "Return Trip", "Client"], ["returnDfp", "Return Trip", "DFP"], ["waitingClient", "Waiting for", "Client"], ["waitingDfp", "Waiting for", "DFP"], ["reschedule", "Reschedule", "Required"]];
@@ -205,7 +198,6 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
       jsxs("span", { className: "vh-tile-sub rw-label", children: [l1, jsx("br"), l2] })
     ] }, k)) })
   ] }) }) });
-  const todayISOOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const TA_LEFT = ["Andrew", "Tayler", "Mitch", "Andrey"], TA_RIGHT = ["Hamish", "Tyler", "Mark", "Chad"];
   const taRow = (n) => { const a = av ? av[n.toLowerCase()] : null; return jsxs("div", { className: "compact-row", children: [
     jsxs("span", { className: "finance-overview-label ta-label", children: [jsx(iconLibrary("LineMarker"), { className: "marker-line ta-" + (a ? a.type : av ? "in" : "wait") }), n] }),
@@ -215,16 +207,11 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     lbdSubhead(iconLibrary("Users"), "Team Availability"),
     jsxs("div", { className: "ta-cols", children: [jsx("div", { className: "compact-rows", children: TA_LEFT.map(taRow) }), jsx("div", { className: "compact-rows", children: TA_RIGHT.map(taRow) })] })
   ] }) }) });
-  return jsxs("div", { className: "sx ops lbd-screen-background", children: [
-    jsx("style", { children: OPS_CSS }),
-    lbdPage(header, [
-      navBar,
-      leftColumn,
-      jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
-      jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }), teamCard] })
-    ])
-  ] });
+  return lbdComponentPage({
+    cls: "ops", css: OPS_CSS, nav, bell, onAvatar, self: CID.ops,
+    left: leftColumn,
+    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }, "stack"), teamCard]
+  });
 }
 
 Object.assign(RSV, { OperationsDashboard });

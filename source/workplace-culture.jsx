@@ -2,11 +2,10 @@
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of lbd-desktop.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
-import { lbdActionBtn, holidayShort, ppeBagName, MON_FULL, leaveApi, leaveLabel, mondayOf, payDay, rsvFront, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage, LbdPpeEditor } from "./sinajee-Core.jsx";
+import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr } from "./sinajee-Core.jsx";
 
-const I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_Chev = iconLibrary("ChevronDown"), I_CalStar = iconLibrary("CalendarStar");
+const I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_CalStar = iconLibrary("CalendarStar");
 
-const SX_QUICK = [["First Aid", "FirstAid"], ["PPE Bag", ""], ["Test & Tag", "TestTag"]];
 const TILES = [["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["1:2:1", iconLibrary("MessagesSquare")], ["The Hub", iconLibrary("resources"), "policies"]];
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
@@ -125,12 +124,10 @@ function PolicyLibrary({ all, setAll, loadErr }) {
     setBusy(false);
   };
   // Where SharePoint says the current file is. Asked again each time the edit screen opens, so a policy whose file has gone says so.
-  useEffect(() => {
-    if (view !== "edit" || !current) return void 0;
-    let alive = true;
-    polFetch(`/api/policies/${encodeURIComponent(current.id)}/location`).then((r) => r.json()).then((d) => { if (alive) setWhere(d); }, () => { if (alive) setWhere({ found: false }); });
-    return () => { alive = false; };
-  }, [view, editId]);
+  useLbdLive((live) => {
+    if (view !== "edit" || !current) return;
+    polFetch(`/api/policies/${encodeURIComponent(current.id)}/location`).then((r) => r.json()).then((d) => { if (live()) setWhere(d); }, () => { if (live()) setWhere({ found: false }); });
+  }, { deps: [view, editId] });
   const openFile = async () => {
     setBusy(true);
     setMsg("");
@@ -167,13 +164,10 @@ function PolicyLibrary({ all, setAll, loadErr }) {
     jsxs("div", { className: "lbd-form-btns", children: [
       file || current && current.hasFile !== false ? jsx("button", { type: "button", className: "abtn view", "aria-label": `View ${lower} file`, disabled: busy, onClick: file ? () => viewDocument(file.name, file) : openFile, children: jsx(I_Eye, { className: "sx-icon", strokeWidth: 1.4 }) }, "v") : null,
       editId ? jsx("button", { type: "button", className: "abtn archive", "aria-label": `Archive ${lower}`, disabled: busy, onClick: () => setConfirming(true), children: jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.4 }) }) : null,
-      jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: toList, children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: save, children: busy ? "Saving" : editId ? "Confirm Edit" : "Confirm Add" })] }, "a")];
+      lbdCancelBtn(toList, busy),
+      lbdSaveBtn(busy, editId ? "Confirm Edit" : "Confirm Add", save)] }, "a")];
   const body = isList ? jsxs("section", { className: "rc-body surface lbd-blank-card xplist", "aria-label": "Policies", children: [...listItems, note] }) : jsxs("section", { className: "rc-body surface lbd-blank-card lbd-form xplist", "aria-label": "Policies", children: [jsx("div", { className: "card-heading", children: heading(editId ? `Edit ${noun}` : `Add ${noun}`, jsx(editId ? I_PencilLine : I_Plus, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }), note, ...editCards] });
-  const dlg = confirming ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": `Archive ${noun}`, children: [
-    jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: `Archive ${noun}` })] }),
-    jsx("p", { children: `This will archive ${title || `this ${lower}`}.` }),
-    jsxs("div", { className: "xtiles", children: [jsx("button", { type: "button", className: "abtn cancel", disabled: busy, onClick: () => setConfirming(false), children: "Cancel" }), jsx("button", { type: "button", className: "abtn main-action", disabled: busy, onClick: archive, children: "Confirm" })] })] }) }) : null;
+  const dlg = confirming ? lbdDialog({ title: `Archive ${noun}`, icon: I_Archive, lines: `This will archive ${title || `this ${lower}`}.`, onCancel: () => setConfirming(false), cancelOff: busy, onOk: archive, okOff: busy }) : null;
   return jsxs(Fragment, { children: [head, body, dlg] });
 }
 
@@ -181,14 +175,7 @@ function PolicyLibrary({ all, setAll, loadErr }) {
 function useCultureLeave(onChanged) {
   const [items, setItems] = useState(null);
   const load = () => leaveApi.office().then((d) => setItems(RSV.leaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")), (e) => { console.error("Leave load failed", e); setItems((c) => c || []); });
-  useEffect(() => {
-    load();
-    const bump = () => { if (rsvFront()) load(); };
-    const timer = setInterval(bump, 60000);
-    document.addEventListener("visibilitychange", bump);
-    window.addEventListener("focus", bump);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", bump); window.removeEventListener("focus", bump); };
-  }, []);
+  useLbdLive(load, { every: 60000 });
   const decide = (r, action, note) => leaveApi.decide(r, action, note).then(async (res) => { await load(); if (onChanged) onChanged(); return res; });
   return { items: items || [], loaded: items !== null, decide, reload: load };
 }
@@ -216,14 +203,12 @@ function SxLeave({ items, loaded, decide, reload }) {
   const [chk, setChk] = useState(null);
   const chkDates = !!add && !!add.from && !!add.to && add.to >= add.from;
   const chkKey = add && add.type && (add.type === "tradebreak" ? pickedNow.length && chkDates : add.who) ? JSON.stringify([add.type, add.type === "tradebreak" ? pickedNow : [add.who], chkDates ? add.from : "", chkDates ? add.to : ""]) : "";
-  useEffect(() => {
+  useLbdLive((live) => {
     if (!chkKey) { setChk(null); return; }
-    let live = true;
     const [type, emails, from, to] = JSON.parse(chkKey);
     setChk({ key: chkKey, loading: true });
-    profileApi("/api/leave/office-check", { method: "POST", body: JSON.stringify({ type, emails, from, to }) }).then((j) => { if (live) setChk({ key: chkKey, people: (j && j.people) || [] }); }, (e) => { if (live) setChk({ key: chkKey, err: String(e && e.message || e).slice(0, 240) || "That could not be checked. Try again." }); });
-    return () => { live = false; };
-  }, [chkKey]);
+    profileApi("/api/leave/office-check", { method: "POST", body: JSON.stringify({ type, emails, from, to }) }).then((j) => { if (live()) setChk({ key: chkKey, people: (j && j.people) || [] }); }, (e) => { if (live()) setChk({ key: chkKey, err: String(e && e.message || e).slice(0, 240) || "That could not be checked. Try again." }); });
+  }, { deps: [chkKey] });
   const chkNow = chk && chk.key === chkKey ? chk : null;
   const chkOk = !!chkNow && !chkNow.loading && !chkNow.err && (chkNow.people || []).length > 0 && chkNow.people.every((x) => !x.error);
   const hrs = (n) => `${Math.round(n * 100) / 100} ${Math.round(n * 100) / 100 === 1 ? "hour" : "hours"}`;
@@ -247,14 +232,7 @@ function SxLeave({ items, loaded, decide, reload }) {
   const nowDay = new Date();
   const upcoming = closed.filter((r) => r.status === "approved" && r.to && payDay(mondayOf(parseISO(r.to))) > nowDay).sort((a, b) => String(a.from || "").localeCompare(String(b.from || "")));
   const history = closed.filter((r) => !upcoming.includes(r));
-  const groups = [];
-  [...history].sort((a, b) => String(b.from || b.date).localeCompare(String(a.from || a.date))).forEach((r) => {
-    const d = parseISO(r.from || r.date);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    let g = groups.find((x) => x.key === key);
-    if (!g) { g = { key, label: `${MON_FULL[d.getMonth()]} ${d.getFullYear()}`, rows: [] }; groups.push(g); }
-    g.rows.push(r);
-  });
+  const groups = lbdMonthGroups(history, (r) => r.from || r.date);
   const effMon = openMon === null ? "" : openMon;
   const kindOf = (r) => r.kind === "leavecancel" ? "cancel" : r.kind === "leaveedit" ? "edit" : "new";
   const labelOf = (r) => kindOf(r) === "cancel" ? "Leave Cancellation" : kindOf(r) === "edit" ? "Leave Change" : leaveLabel(r);
@@ -328,14 +306,14 @@ function SxLeave({ items, loaded, decide, reload }) {
     const open = sel === r.id;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
       jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => setSel(open ? "" : r.id), children: kind === "new" ? [
-        dayTile(madeDay(r)),
+        lbdDateTile(madeDay(r)),
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: nameOf(r) }) }),
         jsx("span", { className: "lbd-row-note", style: { color: statusColour("submitted") }, children: statusLabel("submitted") }),
-        jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
+        lbdChevron()
       ] : [
         jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsx("small", { children: labelOf(r) })] }),
         jsx("span", { className: "lbd-row-note", children: rangeOf(r) }),
-        jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
+        lbdChevron()
       ] }),
       open ? jsxs("div", { className: "xrmid", children: [
         kind === "new"
@@ -345,7 +323,7 @@ function SxLeave({ items, loaded, decide, reload }) {
             jsx("div", { className: "lbd-rows", children: q.rest.map((x, i, all) => reqRow(x, i, all, false)) })
           ] }); })()
           : jsx("div", { className: "xrnt", children: changeLines(r).map((t, i) => jsx("div", { children: t }, i)) }),
-        errs[r.id] ? jsx("div", { className: "xerr", children: errs[r.id] }) : null
+        lbdErr(errs[r.id])
       ] }) : null
     ] }, r.id);
   };
@@ -358,29 +336,18 @@ function SxLeave({ items, loaded, decide, reload }) {
     const noAction = kind === "new" ? "decline" : "keep";
     return jsxs("div", { className: "xrbtns", children: [
       kind === "new" ? lbdActionBtn("delete", `Delete leave request from ${nameOf(r)}`, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSel(""), children: "Cancel" }),
+      lbdCancelBtn(() => setSel("")),
       jsx("button", { type: "button", className: "abtn decline", "aria-label": `${noWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (busy) return; if (kind === "new") confirmNote("Decline", r, (text) => run(r, "decline", text.trim()), I_Ban); else confirm(noWord, r, () => run(r, noAction), I_Ban); }, children: "Decline" }),
       jsx("button", { type: "button", className: "abtn approve", "aria-label": `${yesWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (!busy) confirm(yesWord, r, () => run(r, yesAction), I_CircleCheck); }, children: "Approve" })
     ] });
   };
-  const dayTile = (iso) => { const d = parseISO(iso); return jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
   // The leave type shows in its own calendar colour.
   const typeHue = (r) => r.leaveType === "annual" ? "var(--lbd-ev-annual)" : r.leaveType === "personal" || /personal/i.test(String(r.typeName || "")) ? "var(--lbd-ev-personal)" : void 0;
   const pastRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
     jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsxs("small", { children: [jsx("span", { style: { color: typeHue(r) }, children: leaveLabel(r) }), `, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`] })] }),
     jsx("span", { className: "lbd-row-note", children: r.status === "approved" ? "Processed" : r.status === "declined" ? "Declined" : "Cancelled" })
   ] }) }, r.id);
-  const monRow = (g) => {
-    const open = effMon === g.key;
-    return jsxs("div", { className: "lbd-item", children: [
-      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": g.label, onClick: () => setOpenMon(open ? "" : g.key), children: [
-        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: g.label }) }),
-        jsx("span", { className: "lbd-row-note", children: `${g.rows.length} ${g.rows.length === 1 ? "Request" : "Requests"}` }),
-        jsx(I_Chev, { className: "lbd-row-chev", strokeWidth: 1.4 })
-      ] }),
-      jsx("div", { className: "xslide" + (open ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: g.rows.map(pastRow) }) }) }) })
-    ] }, g.key);
-  };
+  const monRow = (g) => lbdMonthRow(g, effMon === g.key, () => setOpenMon(effMon === g.key ? "" : g.key), "Request", pastRow);
   const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }), jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) })] }) });
   const selRec = waiting.find((r) => r.id === sel);
   const shown = selRec ? [selRec] : waiting;
@@ -393,7 +360,7 @@ function SxLeave({ items, loaded, decide, reload }) {
   const leaveCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Leave Requests", children: [
     loneHead,
     jsx("div", { className: "xelist", children: [
-      done ? jsx("div", { className: "xerr", children: done }, "dn") : null,
+      lbdErr(done, "dn"),
       waiting.length && !selRec ? pendHead : null,
       waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }, "pr") : null,
       selRec ? null : upcoming.length ? upHead : null,
@@ -403,15 +370,7 @@ function SxLeave({ items, loaded, decide, reload }) {
     ] }),
     selRec ? waitBtns(selRec) : null
   ] });
-  const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card" + (ask.note ? " xdecline" : ""), role: "dialog", "aria-label": ask.title, children: [
-    jsxs("div", { className: "heading-label", children: [jsx(ask.icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: ask.title })] }),
-    jsx("p", { children: ask.lines.map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) }),
-    ask.note ? jsxs("label", { className: "input-field-label", children: [ask.note, jsx("textarea", { className: "xin xtxt", autoFocus: true, value: why, onChange: (e) => setWhy(e.target.value) })] }) : null,
-    jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAsk(null), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", disabled: !!ask.note && !why.trim(), onClick: () => ask.go(why), children: "Confirm" })
-    ] })
-  ] }) }) : null;
+  const dlg = ask ? lbdDialog({ title: ask.title, icon: ask.icon, lines: ask.lines, note: ask.note, noteValue: why, onNote: setWhy, onCancel: () => setAsk(null), onOk: () => ask.go(why), okOff: !!ask.note && !why.trim() }) : null;
   const fmtPick = (iso) => iso ? fmtDMY(parseISO(iso)) : "Select Date";
   const dateBox = (label, key, min) => jsxs("div", { className: "input-field-label", children: [label, jsxs("div", { className: "xdate", children: [
     jsx("input", { className: "xin", "aria-label": label, type: "date", min, value: add[key], onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => { const v = e.target.value; setAdd((a) => ({ ...a, [key]: v, ...(key === "from" && (!a.to || a.to < v) ? { to: v } : {}) })); } }),
@@ -438,20 +397,20 @@ function SxLeave({ items, loaded, decide, reload }) {
         const ro = (label, value, acc) => jsxs("label", { className: "input-field-label", children: [label, jsx("input", { className: "xin" + (acc ? " xhue" : ""), readOnly: true, tabIndex: -1, "aria-label": label, value })] });
         const hd = (n, d) => `${hrs(n)} (${dys(d)})`;
         if (!chkNow || chkNow.loading) return jsx("div", { className: "xtwo", children: [ro("Total Leave Hours", "Checking"), ro(`${L} Balance`, "Checking")] });
-        if (chkNow.err) return jsx("div", { className: "xerr", children: chkNow.err });
+        if (chkNow.err) return lbdErr(chkNow.err);
         const ps = chkNow.people || [];
         if (add.type === "tradebreak") {
           const bad = ps.filter((x) => x.error), short = ps.filter((x) => !x.error && !x.enough);
           return jsxs(Fragment, { children: [
-            ...bad.map((x) => jsx("div", { className: "xerr", children: x.error }, "e" + x.email)),
-            short.length ? jsx("div", { className: "xerr", children: "Not enough annual leave for those dates" }) : null,
+            ...bad.map((x) => lbdErr(x.error, "e" + x.email)),
+            lbdErr(short.length > 0 && "Not enough annual leave for those dates"),
             ...short.map((x) => ro(preferredFull(x.name), `${hrs(x.paidHours)} annual leave, ${hrs(x.unpaidHours)} unpaid leave`)),
             !bad.length && !short.length ? ro("Annual Leave", "Everyone has enough") : null
           ] });
         }
         const x = ps[0];
         if (!x) return null;
-        if (x.error) return jsx("div", { className: "xerr", children: x.error });
+        if (x.error) return lbdErr(x.error);
         return jsxs(Fragment, { children: [
           jsx("div", { className: "xtwo", children: [ro("Total Leave Hours", x.needHours === void 0 ? "Select dates" : hd(x.needHours, x.workDays)), ro(`${L} Balance`, hd(x.balanceHours, x.balanceHours / (x.dayHours || 7.6)), true)] }),
           x.needHours === void 0 || x.enough ? null : jsxs(Fragment, { children: [
@@ -467,11 +426,11 @@ function SxLeave({ items, loaded, decide, reload }) {
           ] })
         ] });
       })() }) : null,
-      add.err ? jsx("div", { className: "xerr", children: add.err }) : null
+      lbdErr(add.err)
     ] }),
     jsxs("div", { className: "lbd-form-btns", children: [
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAdd(null), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", disabled: !addReady || add.busy, onClick: addNow, children: "Confirm Add" })
+      lbdCancelBtn(() => setAdd(null)),
+      lbdMainBtn("Confirm Add", addNow, !addReady || add.busy)
     ] })
   ] }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, addCard || leaveCard, dlg] });
@@ -510,7 +469,7 @@ function SxHolidays({ onChanged }) {
     const d = parseISO(h.date);
     const waiting = h.status !== "confirmed";
     return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-      jsxs("div", { className: "date-tile", children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }),
+      lbdDateTile(d),
       jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: holidayShort(h.name) }), jsx("small", { children: h.replaces ? `${DAY[d.getDay()]}, replaces ${fmtDMY(parseISO(h.replaces))}` : DAY[d.getDay()] })] }),
       jsx("span", { className: "lbd-row-note" + (waiting ? " late" : ""), children: waiting ? "Unconfirmed" : "Confirmed" }),
       waiting ? jsx("button", { type: "button", className: "abtn tick", "aria-label": `Confirm ${holidayShort(h.name)}, ${fmtDMY(d)}`, disabled: busy, onClick: () => setAsk({ h }), children: jsx(I_CircleCheck, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null
@@ -522,17 +481,10 @@ function SxHolidays({ onChanged }) {
       ...years.flatMap((g, i) => [jsxs("h3", { className: "xh3" + (i ? " xsub" : ""), children: [lbdIco(I_CalendarDays), g.year] }, "h" + g.year), jsx("div", { className: "lbd-rows", children: g.rows.map(row) }, "r" + g.year)]),
       rows && !years.length ? jsx("div", { className: "xempty", children: "No holidays are listed yet" }, "e") : null,
       !rows ? jsx("div", { className: "xempty", children: "Loading" }, "l") : null,
-      err ? jsx("div", { className: "xerr", children: err }, "x") : null
+      lbdErr(err, "x")
     ] })
   ] });
-  const dlg = ask ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Confirm Holiday", children: [
-    jsxs("div", { className: "heading-label", children: [jsx(I_CalStar, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Confirm Holiday" })] }),
-    jsx("p", { children: `${holidayShort(ask.h.name)}, ${fmtDMY(parseISO(ask.h.date))}. Once confirmed it counts in leave, timesheets and pay.` }),
-    jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAsk(null), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const h = ask.h; setAsk(null); confirmDate(h); }, children: "Confirm" })
-    ] })
-  ] }) }) : null;
+  const dlg = ask ? lbdDialog({ title: "Confirm Holiday", icon: I_CalStar, lines: `${holidayShort(ask.h.name)}, ${fmtDMY(parseISO(ask.h.date))}. Once confirmed it counts in leave, timesheets and pay.`, onCancel: () => setAsk(null), onOk: () => { const h = ask.h; setAsk(null); confirmDate(h); } }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, listCard, dlg] });
 }
 
@@ -549,11 +501,9 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   // The policy list is read as soon as the dashboard opens, so it is already here when Policies is tapped.
   const [polAll, setPolAll] = useState(null);
   const [polErr, setPolErr] = useState("");
-  useEffect(() => {
-    let alive = true;
-    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setPolAll(d.policies || []); }).catch((e) => { if (alive) { setPolAll([]); setPolErr(String(e && e.message || e).slice(0, 200)); } });
-    return () => { alive = false; };
-  }, []);
+  useLbdLive((live) => {
+    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (live()) setPolAll(d.policies || []); }).catch((e) => { if (live()) { setPolAll([]); setPolErr(String(e && e.message || e).slice(0, 200)); } });
+  });
   const [profPeople, setProfPeople] = useState(null);
   const [profSel, setProfSel] = useState("");
   const [pickOpen, setPickOpen] = useState(false);
@@ -573,20 +523,16 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const [docProb, setDocProb] = useState("");
   const [docSheet, setDocSheet] = useState(null);
   const [docDel, setDocDel] = useState(null);
-  useEffect(() => {
-    if (!profOn || profPeople) return void 0;
-    let live = true;
-    profileApi("/api/xero/staff").then((j) => { if (live) setProfPeople(j && Array.isArray(j.employees) ? j.employees : []); }).catch(() => { if (live) setProfPeople([]); });
-    return () => { live = false; };
-  }, [profOn]);
-  useEffect(() => {
+  useLbdLive((live) => {
+    if (!profOn || profPeople) return;
+    profileApi("/api/xero/staff").then((j) => { if (live()) setProfPeople(j && Array.isArray(j.employees) ? j.employees : []); }).catch(() => { if (live()) setProfPeople([]); });
+  }, { deps: [profOn] });
+  useLbdLive((live) => {
     const who = (profPeople || []).find((x) => (x.id || x.name) === profSel);
-    if (!who || !who.id) { setProfPay(null); return void 0; }
-    let live = true;
+    if (!who || !who.id) { setProfPay(null); return; }
     setProfPay(null);
-    profileApi("/api/xero/staffpay?id=" + encodeURIComponent(who.id)).then((j) => { if (live) setProfPay(j && j.found ? j : { found: false }); }).catch(() => { if (live) setProfPay({ found: false }); });
-    return () => { live = false; };
-  }, [profSel, profPeople]);
+    profileApi("/api/xero/staffpay?id=" + encodeURIComponent(who.id)).then((j) => { if (live()) setProfPay(j && j.found ? j : { found: false }); }).catch(() => { if (live()) setProfPay({ found: false }); });
+  }, { deps: [profSel, profPeople] });
 
   const tdy = todayISO();
   const profList = (profPeople || []).filter((x) => pastOn ? !!x.status && x.status !== "ACTIVE" : !x.status || x.status === "ACTIVE");
@@ -597,15 +543,13 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const docEmail = profWho && profWho.email || "";
   const docFirst = profWho ? String(profWho.name || "").trim().split(/\s+/)[0] : "";
   const isoShown = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? pdmy(v) : "";
-  useEffect(() => {
+  useLbdLive((live) => {
     setDocs([]);
     setDocProb("");
     setDocSheet(null);
-    if (!docEmail) return void 0;
-    let alive = true;
-    polFetch(`/api/staffdocs?email=${encodeURIComponent(docEmail)}`).then((r) => r.json()).then((d) => { if (alive) setDocs(d.docs || []); }).catch((e) => { if (alive) setDocProb(`Could not read the documents on file. ${String(e && e.message || e).slice(0, 200)}`); });
-    return () => { alive = false; };
-  }, [docEmail]);
+    if (!docEmail) return;
+    polFetch(`/api/staffdocs?email=${encodeURIComponent(docEmail)}`).then((r) => r.json()).then((d) => { if (live()) setDocs(d.docs || []); }).catch((e) => { if (live()) setDocProb(`Could not read the documents on file. ${String(e && e.message || e).slice(0, 200)}`); });
+  }, { deps: [docEmail] });
   const openDoc = async (d, title) => {
     try { const res = await polFetch(`/api/staffdocs/${encodeURIComponent(d.id)}/file`); await viewDocument(title || "Document", await res.blob()); } catch (e) { setDocProb(`Could not open that document. ${String(e && e.message || e).slice(0, 200)}`); }
   };
@@ -679,7 +623,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const docCards = [
     pcard("contract", I_FileSignature, "Employment Contract", [
       docRow("cr", "Employment Contract", contractDoc ? isoShown(contractDoc.docDate) || "On File" : "", contractDoc),
-      docProb ? jsx("div", { className: "xprw", children: jsx("div", { className: "xerr", children: docProb }) }, "cp") : null,
+      docProb ? jsx("div", { className: "xprw", children: lbdErr(docProb) }, "cp") : null,
       jsx(DocDrop, { label: "Drag and drop a file here", aria: "Upload the original employment contract", onFile: dropContract, busy: docBusy }, "cd")].filter(Boolean)),
     pcard("extras", I_FileText, "Additional Documents", [
       ...extraDocs.map((d) => docRow(d.id, d.label || "Document", isoShown(d.docDate) || "No date", d)),
@@ -713,7 +657,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
   const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
-    jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: NOT_RECORDED }), lpErr ? jsx("div", { className: "xerr", children: lpErr }) : null] }),
+    jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: NOT_RECORDED }), lbdErr(lpErr)] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
       pcard("personal-details", I_UserRound, "Personal Details", [
@@ -731,7 +675,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
-        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? (W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : jsxs("div", { className: "xgrp", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), jsx("button", { type: "button", className: "abtn main-action xfinal", onClick: () => { setOffErr(""); setOffAsk(true); }, children: "Offboard" })] }, "fd")) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
+        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? (W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : jsxs("div", { className: "xgrp", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), lbdMainBtn("Offboard", () => { setOffErr(""); setOffAsk(true); }, void 0, "xfinal")] }, "fd")) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
         W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
       ]),
       ...docCards
@@ -750,8 +694,6 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
         pline("le", [LE.cell("Annual Leave", pp && pp.leave && pp.leave.hasLeave ? ANNUAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1), ...(!(pp && pp.leave && pp.leave.hasLeave) || pp.leave.personalHours != null ? [LE.cell("Personal Leave", pp && pp.leave && pp.leave.hasLeave ? PERSONAL_LEAVE_DAYS_PER_YEAR + " days a year" : "", 0, 0, 1)] : [])])
       ])
     ]]];
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.culture });
-  const navBar = jsx(LbdMenuBar, { nav, self: CID.culture });
   const leftColumn = lbdLeftColumn({
     title,
     tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, id === "leave" ? { count: counts && counts.leave, aria: counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label } : void 0]),
@@ -762,7 +704,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); }
       else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); }
     },
-    quick: [...SX_QUICK.map(([l, g]) => l === "PPE Bag" ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); }, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l) : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo", }) }, l)),
+    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); }),
       jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
   });
   const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
@@ -777,8 +719,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const profBody = jsxs("section", { className: pastOn ? "rc-body surface lbd-blank-card xprofcard xpast" : "rc-body surface lbd-blank-card xprofcard", "aria-label": "Team Member", children: [
     jsx("div", { className: "xprofbody", children: profWho ? profTabs[profTab][1] : null })
   ] });
-  const dlgBox = (title, icon, lines, tiles) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": title, children: [jsxs("div", { className: "heading-label", children: [jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: title })] }), ...lines, jsx("div", { className: "xtiles", children: tiles })] }) });
-  const dlgTiles = (onOk, okOff) => [jsx("button", { type: "button", className: "abtn cancel", onClick: () => { setDocSheet(null); setDocDel(null); }, children: "Cancel" }, "no"), jsx("button", { type: "button", className: "abtn main-action", disabled: okOff, onClick: onOk, children: "Confirm" }, "ok")];
+  const docClose = () => { setDocSheet(null); setDocDel(null); };
   const offConfirm = () => {
     if (!profWho || offBusy) return;
     setOffBusy(true); setOffErr("");
@@ -787,39 +728,31 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       else setOffErr(`Not saved. ${j && j.error || "No answer from the server."}`);
     }).catch((e) => setOffErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setOffBusy(false));
   };
-  const offDialog = offAsk && profWho ? dlgBox("Offboard", I_UserMinus, [
-    jsx("p", { children: `This will close the employment with DFP and ${profWho.preferredName || docFirst} will be moved to Past Team Members.` }), offErr ? jsx("p", { children: offErr }) : null], [jsx("button", { type: "button", className: "abtn cancel", onClick: () => setOffAsk(false), children: "Cancel" }, "no"), jsx("button", { type: "button", className: "abtn main-action xfinal", disabled: offBusy, onClick: offConfirm, children: "Confirm" }, "ok")]) : null;
+  const offDialog = offAsk && profWho ? lbdDialog({ title: "Offboard", icon: I_UserMinus, lines: [`This will close the employment with DFP and ${profWho.preferredName || docFirst} will be moved to Past Team Members.`, offErr].filter(Boolean), onCancel: () => setOffAsk(false), onOk: offConfirm, okOff: offBusy, okCls: "xfinal" }) : null;
   const dfield = (label, node) => jsxs("label", { className: "input-field-label", children: [label, node] }, label);
-  const docDialog = docDel ? dlgBox("Delete Document", I_Trash, [jsxs("p", { children: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name ? jsx("br", {}) : null, docDel.name || ""] })], dlgTiles(docRemove, false))
+  const docSheetOff = docSheet && (docSheet.kind === "contract" ? docSheet.scanning : !docSheet.type || docSheet.type === "other" && !docSheet.label.trim());
+  const docDialog = docDel ? lbdDialog({ title: "Delete Document", icon: I_Trash, lines: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name].filter(Boolean), onCancel: docClose, onOk: docRemove })
     : !docSheet ? null
-    : docSheet.kind === "contract" ? dlgBox("Confirm Contract", I_FileSignature, [
-      jsxs("p", { children: [`Confirm this is the contract for ${docFirst}.`, jsx("br", {}), docSheet.file.name] }),
-      jsx("p", { children: docSheet.scanning ? "Reading the contract" : docSheet.readable ? docSheet.nameFound ? `The name ${docFirst} was found in the contract.` : `The name ${docFirst} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand." }),
+    : docSheet.kind === "contract" ? lbdDialog({ title: "Confirm Contract", icon: I_FileSignature, lines: [`Confirm this is the contract for ${docFirst}.`, docSheet.file.name], onCancel: docClose, onOk: docSheetOff ? () => {} : docSave, okOff: docSheetOff, body: [
+      lbdDialogText(docSheet.scanning ? "Reading the contract" : docSheet.readable ? docSheet.nameFound ? `The name ${docFirst} was found in the contract.` : `The name ${docFirst} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand."),
       dfield("Commencement Date", jsx("input", { type: "date", className: "xin", value: docSheet.commenced, onChange: (e) => setSheet({ commenced: e.target.value }) })),
-      dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))], dlgTiles(docSheet.scanning ? () => {} : docSave, docSheet.scanning))
-    : dlgBox("Additional Document", I_FileText, [
-      jsxs("p", { children: [`Additional document for ${docFirst}.`, jsx("br", {}), docSheet.file.name] }),
+      dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))] })
+    : lbdDialog({ title: "Additional Document", icon: I_FileText, lines: [`Additional document for ${docFirst}.`, docSheet.file.name], onCancel: docClose, onOk: docSheetOff ? () => {} : docSave, okOff: docSheetOff, body: [
       dfield("Document Type", jsxs("select", { className: "xin", "aria-label": "Document Type", value: docSheet.type, onChange: (e) => setSheet({ type: e.target.value }), children: [jsx("option", { value: "", children: "Select Document Type" }), ...EXTRA_DOC_TYPES.map((t) => jsx("option", { value: t[0], children: t[1] }, t[0]))] })),
       docSheet.type === "other" ? dfield("Document Name", jsx("input", { className: "xin", value: docSheet.label, onChange: (e) => setSheet({ label: e.target.value }) })) : null,
-      dfield("Document Date", jsx("input", { type: "date", className: "xin", value: docSheet.docDate, onChange: (e) => setSheet({ docDate: e.target.value }) }))].filter(Boolean), dlgTiles(!docSheet.type || docSheet.type === "other" && !docSheet.label.trim() ? () => {} : docSave, !docSheet.type || docSheet.type === "other" && !docSheet.label.trim()));
-  return jsxs("div", { className: "sx cul lbd-screen-background", children: [
-    jsx("style", { children: CUL_CSS }),
-    lbdPage(header, [
-      navBar,
-      leftColumn,
-      jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
-      jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: [
-        polOn ? jsx(PolicyLibrary, { all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
-        lvOn ? jsx(SxLeave, { ...lvApi }) : null,
-        holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
-        ppeOn ? jsx(LbdPpeEditor, {}) : null,
-        polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
-      ] })
-    ]),
-    docDialog,
-    offDialog
-  ] });
+      dfield("Document Date", jsx("input", { type: "date", className: "xin", value: docSheet.docDate, onChange: (e) => setSheet({ docDate: e.target.value }) }))].filter(Boolean) });
+  return lbdComponentPage({
+    cls: "cul", css: CUL_CSS, nav, bell, onAvatar, self: CID.culture,
+    left: leftColumn,
+    right: [
+      polOn ? jsx(PolicyLibrary, { all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
+      lvOn ? jsx(SxLeave, { ...lvApi }) : null,
+      holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
+      ppeOn ? jsx(LbdPpeEditor, {}) : null,
+      polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
+    ],
+    after: [docDialog, offDialog]
+  });
 }
 
 Object.assign(RSV, { CultureDashboard });

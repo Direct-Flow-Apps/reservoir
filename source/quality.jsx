@@ -2,12 +2,11 @@
 // Quality dashboard: its own file, built to its own JS file (Quality-date-vN.js) that the core loads when the Quality menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom, Operations and the Dashboard Template. It is a copy of the Dashboard Template with its own name, accent and class. Its function tiles are the admin jobs split out of Operations.
 import { useEffect, useState } from "react";
 import QTY_CSS from "./Quality.css";
-import { jsx, jsxs, CID, RSV, LbdResources, LbdTasks, LbdMenuBar, LbdTopBar, LbdUpdatesSlot, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi, lbdIco, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
+import { useLbdLive, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, profileApi, lbdIco, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, lbdDocTiles } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Quality";
 
-const SX_QUICK = [["Templates", "policies"], ["Guides", "book"]];
 const TILES = [];
 
 // QUALITY ASSURANCE: the whole Quality tile as one pane in the right hand column. It reads and writes the same Quality data as before (/api/quality/*, filled from AroFlo, audits done in Andrew's tool): the lists of jobs, the job details, start and skip, add by job number, scores and the last sweep.
@@ -45,21 +44,17 @@ function QualityPane() {
     return profileApi("/api/quality/jobs" + (fresh ? "?refresh=1" : "")).then((j) => { if (j && j.ok) { setData(j); setErr(""); } else setErr(String(j && j.error || "Quality could not be read."))}).catch((e) => setErr(String(e && e.message || "Quality could not be read.").slice(0, 200))).then(() => setBusy(""));
   };
   useEffect(() => { load(false); }, []);
-  useEffect(() => {
+  useLbdLive((live) => {
     setDetail(null);
-    if (!openId) return void 0;
-    let live = true;
-    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live) setDetail(d && d.ok ? d : { ok: false }); }).catch(() => { if (live) setDetail({ ok: false }); });
-    return () => { live = false; };
-  }, [openId]);
-  useEffect(() => {
+    if (!openId) return;
+    profileApi("/api/quality/detail?id=" + encodeURIComponent(openId)).then((d) => { if (live()) setDetail(d && d.ok ? d : { ok: false }); }).catch(() => { if (live()) setDetail({ ok: false }); });
+  }, { deps: [openId] });
+  useLbdLive((live) => {
     setAvatar("");
     const c = detail && detail.ok ? detail.client : "";
-    if (!c) return void 0;
-    let live = true;
-    profileApi("/api/quality/avatar?client=" + encodeURIComponent(c)).then((a) => { if (live && a && a.ok && a.data) setAvatar(a.data); }).catch(() => {});
-    return () => { live = false; };
-  }, [detail]);
+    if (!c) return;
+    profileApi("/api/quality/avatar?client=" + encodeURIComponent(c)).then((a) => { if (live() && a && a.ok && a.data) setAvatar(a.data); }).catch(() => {});
+  }, { deps: [detail] });
   const act = (path, body, id) => {
     if (busy && busy !== "sweep") return Promise.resolve();
     setBusy(id || "act");
@@ -91,15 +86,7 @@ function QualityPane() {
   const openJob = openId ? jobs.find((x) => x.id === openId) : null;
   const headCard = (title, onBack, extra) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": title, children: jsxs("div", { className: "card-heading", children: [heading(title, jsx(I_Check, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), onBack ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Back", onClick: onBack, children: jsx(I_Back, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : extra || null] }) });
   const errEl = err ? jsx("section", { className: "surface lbd-blank-card", "aria-label": "Problem", children: jsx("div", { className: "lbd-row-text", children: jsx("span", { className: "late", children: err }) }) }) : null;
-  const countRow = (label, n, go) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `${label}, ${data ? n : 0}`, onClick: go, children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), jsx("span", { className: "lbd-row-value" + (data && n > 0 ? " xtoday" : ""), children: data ? n : "" }), jsx(I_Chev, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }, label);
-  const skipDlg = skip ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Skip Audit", children: [
-    jsxs("div", { className: "heading-label", children: [jsx(I_Skip, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Skip Audit" })] }),
-    jsx("p", { children: `Skip job ${skip.id}? It is recorded as Not Audited.` }),
-    jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setSkip(null), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const j = skip; setSkip(null); setOpenId(null); act("/api/quality/skip", { id: j.id }, j.id); }, children: "Skip" })
-    ] })
-  ] }) }) : null;
+  const skipDlg = skip ? lbdDialog({ title: "Skip Audit", icon: I_Skip, lines: `Skip job ${skip.id}? It is recorded as Not Audited.`, onCancel: () => setSkip(null), okLabel: "Skip", onOk: () => { const j = skip; setSkip(null); setOpenId(null); act("/api/quality/skip", { id: j.id }, j.id); } }) : null;
 
   if (openJob) {
     const j = openJob;
@@ -173,8 +160,6 @@ function QualityPane() {
   }
 
   const fig = (label, value, sub, hot, go) => jsxs(go ? "button" : "div", { type: go ? "button" : void 0, className: "qa-fig", "aria-label": `${label}, ${value}`, onClick: go, children: [jsx("span", { className: "qa-fig-l", children: label }), jsx("span", { className: "qa-fig-n" + (hot ? " hot" : ""), children: value }), sub ? jsx("span", { className: "qa-fig-s", children: sub }) : null] }, label);
-  const chipBtn = (label, n, go) => jsx("button", { type: "button", className: "qa-chip", "aria-label": `${label}, ${data ? n : 0}`, onClick: go, children: `${label} (${data ? n : 0})` }, label);
-  const statRow = (title, sub, value, hot) => jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: title }), jsx("span", { children: sub })] }), jsx("span", { className: "lbd-row-value" + (hot ? " xtoday" : ""), children: value })] }, title);
   const board = [["1", "Mark", "90.0%", "2 audits"], ["", "Chad", "N/A", "0 audits"], ["", "Hamish", "N/A", "0 audits"], ["", "Sam", "N/A", "0 audits"]];
   return jsxs("div", { className: "dates xf xovw xovt", children: [
     headCard("Quality Assurance", null, sweepLog ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Last Sweep", onClick: () => setView("sweep"), children: jsx(I_Refresh, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : null),
@@ -211,28 +196,18 @@ function QualityPane() {
 }
 
 function QualityDashboard({ nav, bell, onAvatar }) {
-  const title = COMPONENT;
   const [calOn, setCalOn] = useState(false);
-
-  const header = jsx(LbdTopBar, { nav, bell, onAvatar, self: CID.quality });
-  const navBar = jsx(LbdMenuBar, { nav, self: CID.quality });
-  const leftColumn = lbdLeftColumn({
-    title,
-    tiles: TILES,
-    active: calOn ? null : "home",
-    onPick: () => setCalOn(false),
-    quick: [...SX_QUICK.map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], jsxs("button", { type: "button", className: calOn ? "tile on" : "tile", "aria-current": calOn ? "page" : void 0, "aria-label": "Calendar", onClick: () => setCalOn(!calOn), children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar")]
+  return lbdComponentPage({
+    cls: "qty", css: QTY_CSS, nav, bell, onAvatar, self: CID.quality,
+    left: lbdLeftColumn({
+      title: COMPONENT,
+      tiles: TILES,
+      active: calOn ? null : "home",
+      onPick: () => setCalOn(false),
+      quick: [...lbdDocTiles(), LBD_BLANK_QUICK[0], lbdCalendarTile(calOn, () => setCalOn(!calOn))]
+    }),
+    right: calOn ? jsx(LbdCalendar, {}) : jsx(QualityPane, {})
   });
-  return jsxs("div", { className: "sx qty lbd-screen-background", children: [
-    jsx("style", { children: QTY_CSS }),
-    lbdPage(header, [
-      navBar,
-      leftColumn,
-      jsxs("div", { className: "column xf", children: [jsx(LbdTasks, {})] }),
-      jsx(LbdResources, {}),
-      jsx(LbdUpdatesSlot, { children: calOn ? jsx(LbdCalendar, {}) : jsx(QualityPane, {}) })
-    ])
-  ] });
 }
 
 Object.assign(RSV, { QualityDashboard });
