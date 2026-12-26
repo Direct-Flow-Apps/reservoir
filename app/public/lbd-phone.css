@@ -32,7 +32,7 @@
   /* Icons, the long side of every icon. No icon is wider or higher than its size. */
   --lbdp-icon-top: 22px;                   /* the top bar buttons */
   --lbdp-icon-head: 20px;                  /* every main header */
-  --lbdp-icon-tile: 24px;                  /* every function tile, the safety tiles included */
+  --lbdp-icon-tile: 24px;                  /* every function tile that has a label */
   --lbdp-icon-footer: 24px;                /* the footer */
   --lbdp-icon-default: 23px;               /* an icon that no component above gives a size to */
   --lbdp-icon-nav: 18px;                   /* the calendar month arrows */
@@ -100,6 +100,8 @@
   --lbdp-tile-ratio: 1.25;
   --lbdp-tile-font: var(--lbdp-text-tiny);
   --lbdp-tile-inner-gap: 5px;
+  --lbdp-tile-label-line: calc(var(--lbdp-tile-font) * 1.2);   /* the height of one label line */
+  --lbdp-icon-only: calc(var(--lbdp-icon-tile) + var(--lbdp-tile-inner-gap) + var(--lbdp-tile-label-line));   /* the icon of a tile with no label: as tall as an icon and its label together */
   --lbdp-tile-padding: 8px 6px;
   --lbdp-tile-bg: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%);
   --lbdp-tile-border: 1px solid var(--lbd-grey-d11);
@@ -295,6 +297,10 @@
   box-shadow: var(--lbdp-tile-shadow);
 }
 .lbdp .tile svg { color: var(--accent); }
+/* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
+.lbdp .tile:not(.tile-readout) > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
+.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(.count))) { padding-block: 0; }
+.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(.count))) svg { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
 .lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile.tile-chartreuse svg { color: var(--lbd-chartreuse); }

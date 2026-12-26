@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v1
+// sinajee-Core-2026.12.27-v2
+// log sinajee-Core-2026.12.27-v2: Icon Only Tile: a tile with no label, such as First Aid, PPE Bag, Test and Tag or a supplier logo, now sizes its icon automatically to the height of an icon and label together, on the phone and on a computer
 // log sinajee-Core-2026.12.27-v1: Business Phone: the phone is its own file; The phone screens, top bar and footer moved out of the core into their own file, loaded when Reservoir opens on a phone and from More on a computer; Phone Tasks removed: The Tasks icon is gone from the phone footer and the phone task list and Today's Focus are deleted; Phone Dashboard: the Tasks card is an empty card; The card keeps its size and position with nothing in it
 // log sinajee-Core-2026.12.26-v7: Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support
 // log sinajee-Core-2026.12.26-v6: Home in the More menu: The More menu lists Home with the Reservoir logo first, and it opens the Team Home Screen of the current Reservoir
@@ -1671,8 +1672,8 @@ export const lbdBlankCards = () => [
 export const lbdCalendarTile = (on, onClick) => jsxs("button", { type: "button", className: on ? "tile on" : "tile", "aria-current": on ? "page" : void 0, "aria-label": "Calendar", onClick, children: [sxIcon("calendar"), jsx("span", { children: "Calendar" })] }, "calendar");
 export const lbdDocTiles = () => [["Templates", "policies"], ["Guides", "book"]].map(([l, g]) => jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l));
 export const lbdSafetyTiles = (ppeOn, onPpe) => [["First Aid", "FirstAid"], ["PPE Bag", ""], ["Test & Tag", "TestTag"]].map(([l, g]) => l === "PPE Bag"
-  ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: onPpe, children: jsx(iconLibrary(ppeBagName()), { className: "sx-logo" }) }, l)
-  : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-logo" }) }, l));
+  ? jsx("button", { type: "button", className: ppeOn ? "tile on" : "tile", "aria-current": ppeOn ? "page" : void 0, "aria-label": l, title: l, onClick: onPpe, children: jsx(iconLibrary(ppeBagName()), { className: "sx-icon" }) }, l)
+  : jsx("button", { type: "button", className: "tile", "aria-label": l, title: l, children: jsx(iconLibrary(g), { className: "sx-icon" }) }, l));
 // LITTLE BLACK DRESS PPE EDITOR. The one PPE editor, written once here: a dashboard plugs it into its right column (<LbdPpeEditor />) behind its PPE Bag quick link. It is where the business side decides what goes in the PPE Bag; what the team ticks and orders from is the PPE Bag on the Team Home Screen, which reads this list. Senior staff add, rename and delete the DFP provided PPE items and send a reset so everyone with a bag ticks it again.
 export function LbdPpeEditor() {
   const [state, setState] = useState({ status: "loading", items: [], why: "" });
@@ -1719,7 +1720,7 @@ export function LbdPpeEditor() {
   };
   const open = (x) => { setOpenId(x.id); setName(x.label); setSizes((x.sizes || []).join(", ")); setAskDel(false); setMsg({ text: "", ok: false }); };
   const items = state.items;
-  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "PPE Bag", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(ppeBagName()), { className: "sx-logo xppelogo" }), jsx("h2", { children: "PPE Bag" })] }), jsx("button", { type: "button", className: "lbd-rhead-link", disabled: busy, onClick: () => setAskReset(true), children: "Reset Bags" })] }) });
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "PPE Bag", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(ppeBagName()), { className: "sx-icon xppelogo" }), jsx("h2", { children: "PPE Bag" })] }), jsx("button", { type: "button", className: "lbd-rhead-link", disabled: busy, onClick: () => setAskReset(true), children: "Reset Bags" })] }) });
   const addCard = jsxs("section", { className: "surface lbd-blank-card xppecard", "aria-label": "Add PPE", children: [
     jsx("div", { className: "card-heading", children: heading("Add PPE", jsx(iconLibrary("Plus"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
     jsxs("div", { className: "xppefields", children: [

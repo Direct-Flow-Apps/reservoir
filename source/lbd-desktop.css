@@ -348,10 +348,18 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 /* Icon: size and colour (the accent); sized as a share of the tile width so it stays in proportion. The icon sits above the label, both centred, as on the function tiles. */
 :root {
   --lbd-ql-icon-ratio: 24.7cqw;               /* icon long side, the same share of the tile width as on the function tiles (32 of 142.7, about 22.4%); cqw counts inside the tile padding */
-  --lbd-ql-logo: 46.4cqw;                     /* a logo only tile (no label): the logo long side, as a share of the tile width, set to match the height of an icon with its label */
 }
 .sx.sx .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio);color:var(--accent)}
-.sx.sx .quick-grid .tile svg.sx-logo{width:var(--lbd-ql-logo);height:var(--lbd-ql-logo)}
+/* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
+:root {
+  --lbd-label-line: 1.15;                     /* the height of one label line, as a share of the label's font size */
+  --lbd-ft-icon-only: calc(var(--lbd-ft-icon) + var(--lbd-ft-gap) + var(--lbd-ft-font) * var(--lbd-label-line));   /* a function tile */
+  --lbd-ql-icon-only: calc(var(--lbd-ql-icon-ratio) + var(--lbd-ft-gap) + var(--lbd-ql-font) * var(--lbd-label-line));   /* a link tile */
+}
+.sx .tile > span:not(.count) { line-height: var(--lbd-label-line); }
+.sx .tile:not(:has(> :not(svg):not(.count))) svg { width: var(--lbd-ft-icon-only); height: var(--lbd-ft-icon-only); flex: none; }
+.sx.sx .quick-grid .tile:not(:has(> :not(svg):not(.count))) svg { width: var(--lbd-ql-icon-only); height: var(--lbd-ql-icon-only); }
+.sx .tile:not(:has(> :not(svg):not(.count))) { padding-block: 0; }
 /* Label: the tile name and the small line under it */
 :root {
   --lbd-ql-font: var(--lbd-text-base);        /* link tile name */
