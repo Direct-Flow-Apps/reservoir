@@ -67,18 +67,17 @@
   --lbdp-rhead-height: 56px;               /* a card that holds only a main header */
 
   /* Screen header: the screen name on the dark bar, with the swoosh */
-  --lbdp-header-font: 22px;
   --lbdp-header-line: 1.12;
   --lbdp-header-indent: 15px;
   --lbdp-swoosh-height: 100px;
   --lbdp-swoosh-width: 86%;
 
   /* Top bar */
-  --lbdp-top-height: 93px;                 /* what the top bar comes to: 15 above and 15 below the Reservoir row, its line and the screen name row, and the border. Only the header lift below reads this number, the bar itself is sized by its padding */
-  --lbdp-header-lift: 34px;                /* every screen keeps its cards where they were with the header bar: the old top bar and header bar took 52 + 75, the top bar now takes 93, which leaves this much (and a card gap) to fill under it */
+  --lbdp-top-height: 87px;                 /* what the top bar comes to: 12 above and 12 below the Reservoir row, its line and the screen name row, and the border. Only the header lift below reads this number, the bar itself is sized by its padding */
+  --lbdp-header-lift: 40px;                /* every screen keeps its cards where they were with the header bar: the old top bar and header bar took 52 + 75, the top bar now takes 87, which leaves this much (and a card gap) to fill under it */
   --lbdp-top-text-line: 26px;              /* the height of a line of text in the Reservoir and screen name stack */
   --lbdp-top-underline-gap: 4px;           /* the word Reservoir and its line, and the line and the screen name */
-  --lbdp-top-pad-v: 15px;                  /* above and below everything in the bar */
+  --lbdp-top-pad-v: 12px;                  /* above and below everything in the bar */
   --lbdp-top-pad-h: 10px;                  /* left and right of everything in the bar */
   --lbdp-top-gap: 10px;
   --lbdp-top-bg: linear-gradient(145deg, var(--lbd-grey-d4), var(--lbd-grey-d1));
@@ -120,11 +119,11 @@
 
   /* Dashboard */
   --lbdp-today-gap: 8px;
-  --lbdp-weather-art: 36px;                /* the sky picture on the Weather card */
-  --lbdp-weather-temp-font: 28px;          /* the temperature under it */
+  --lbdp-weather-temp-font: 26px;          /* the temperature under the sky picture */
+  --lbdp-weather-temp-line: 21px;          /* its line is as tall as its digits, so the sky picture and temperature end level with the gauge word */
   --lbdp-weather-uv-zoom: 1.5;             /* the UV gauge is drawn at 46 by 27 and grows by this much on the Weather card */
   --lbdp-weather-gap: 4px;                 /* the sky picture and the temperature, and the gauge and its word */
-  --lbdp-weather-head-under: calc(var(--lbdp-head-under) / 2);   /* the Weather header follows the global header style except the gap under it, which is half, so the suburb sits close under the word Weather */
+  --lbdp-weather-head-under: 3px;   /* the Weather header follows the global header style except the gap under it, which is only 3, so the suburb sits close under the word Weather */
   --lbdp-dot-key: 16px;                    /* the dots on the Today card */
   --lbdp-dot-key-gap: 10px;
 
@@ -365,7 +364,7 @@
 .lbdp :is(.lbdp-blank-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the empty card, the Today card and the Weather card are all as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
-.lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
+.lbdp .lbdp-today-date { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); color: var(--lbd-snowball); white-space: nowrap; }
 .lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
 .lbdp .lbdp-today-note.holiday { color: var(--lbd-ev-holiday); }
 .lbdp .lbdp-today-none { flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; justify-content: center; margin-bottom: calc(var(--lbdp-card-bottom) * -1); color: var(--lbd-dfp-orange); }   /* No events today: centred across and up and down in the space under the date, down to the bottom of the card, in DFP Orange */
@@ -377,10 +376,12 @@
 .lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
 
 /* Weather: the sky and the temperature at the left, the UV gauge at the right, straight on the card. */
-.lbdp .lbdp-weather { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
+.lbdp .lbdp-weather { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: stretch; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
 .lbdp .lbdp-weather-now, .lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
-.lbdp .lbdp-weather-now > svg { width: var(--lbdp-weather-art); height: var(--lbdp-weather-art); }
-.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: 1; color: var(--lbd-snowball); }
+.lbdp .lbdp-weather-uv { justify-content: center; }
+.lbdp .lbdp-weather-now { contain: size; justify-self: stretch; justify-content: space-between; }   /* the sky picture and temperature take no height of their own: the row is as tall as the UV gauge and they fill exactly that, the sky picture taking what the temperature leaves */
+.lbdp .lbdp-weather-now > svg { flex: 1 1 0; min-height: 0; width: auto; aspect-ratio: 1; }   /* square, so the picture fits its box and never overlaps the temperature */
+.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
 .lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 .lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
 .lbdp .lbdp-weather-place { margin: 0 0 0 calc(var(--lbdp-icon-head) + var(--lbdp-head-gap)); font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, on the same left edge as the word Weather */
