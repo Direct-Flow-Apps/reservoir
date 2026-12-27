@@ -704,7 +704,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); }
       else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); }
     },
-    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); }),
+    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); }, false),
       jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
   });
   const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),

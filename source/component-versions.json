@@ -506,9 +506,14 @@
   ]
  },
  "culture": {
-  "hash": "cdd5ca7d1665910ffc28f0a5c68461dfcae5e97b6d938c426ca28c6769b42d44",
-  "file": "WorkplaceCulture-2026.12.27-v1.js",
+  "hash": "d3442cae4e0bd1788dba243e2f9db6dbfac8bef6687c925215494e2838f32d8e",
+  "file": "WorkplaceCulture-2026.12.28-v1.js",
   "history": [
+   {
+    "v": "2026.12.28 v1",
+    "at": "2026-12-28T09:49",
+    "line": "Workplace Culture Quick Links: the third tile (Test and Tag) is now a blank tile; Operations task Book Water Meters moves to the Support task list by one time server migration"
+   },
    {
     "v": "2026.12.27 v1",
     "at": "2026-12-27T11:06",

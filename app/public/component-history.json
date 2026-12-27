@@ -503,6 +503,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.28 v1",
+   "at": "2026-12-28T09:49",
+   "line": "Workplace Culture Quick Links: the third tile (Test and Tag) is now a blank tile; Operations task Book Water Meters moves to the Support task list by one time server migration"
+  },
+  {
    "v": "2026.12.27 v1",
    "at": "2026-12-27T11:06",
    "line": "Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed"
