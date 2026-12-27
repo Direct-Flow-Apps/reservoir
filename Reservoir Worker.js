@@ -949,7 +949,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w75";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w76";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3454,8 +3454,29 @@ async function leaveSync(env) {
   }
   return { ok: true, balances, leaveSeen: seen, added, updated, pages, recent: recent.slice(0, 40) };
 }
-// ---- Timesheet history. Xero timesheets from the start of 2026, kept in D1 as a read only record per person (xero_timesheets). Reads from Xero only, never writes. ----
-const TIMESHEET_FROM = "2026-01-01";
+// ---- Timesheet history. Xero timesheets for this month and last month, kept in D1 as a read only record per person (xero_timesheets). Reads from Xero only, never writes. A week belongs to the month it starts in. ----
+// The first day of last month in Melbourne. The timesheet history starts here, so on the 1st of each month the oldest month drops out.
+function tsHistoryFrom(ms) {
+  const [y, m] = melbourneDay(ms).split("-").map(Number);
+  return `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}-01`;
+}
+
+// Deletes every timesheet record from before the history starts: the Xero copy, the weeks people filled in, and the sent and decided submissions. A submission still waiting for approval is kept. Runs once a day.
+let tsPurgeDay = "";
+async function tsHistoryPurge(env) {
+  const today = melbourneDay();
+  if (tsPurgeDay === today) return;
+  const from = tsHistoryFrom();
+  await timesheetTable(env);
+  await tsTables(env);
+  await timesheetDraftsTable(env);
+  await env.DB.prepare("DELETE FROM xero_timesheets WHERE start_date < ?").bind(from).run();
+  await env.DB.prepare("DELETE FROM timesheet_submissions WHERE week_start < ? AND status <> 'pending'").bind(from).run();
+  const weeks = ((await env.DB.prepare("SELECT DISTINCT week_start FROM timesheet_drafts").all()).results) || [];
+  const old = weeks.map((r) => r.week_start).filter((k) => k.split("-").map((n) => n.padStart(2, "0")).join("-") < from);
+  if (old.length) await env.DB.batch(old.map((k) => env.DB.prepare("DELETE FROM timesheet_drafts WHERE week_start = ?").bind(k)));
+  tsPurgeDay = today;
+}
 let timesheetTableMade = false;
 async function timesheetTable(env) {
   if (timesheetTableMade) return;
@@ -3508,7 +3529,7 @@ async function timesheetSync(env) {
         if (!out.rawLatest || end > out.rawLatest) out.rawLatest = end;
       }
       if (!start || !end) continue;
-      if (end < TIMESHEET_FROM) { out.beforeCutoff++; continue; }
+      if (start < tsHistoryFrom()) { out.beforeCutoff++; continue; }
       const p = byEmp.get(t.EmployeeID);
       if (!p) { out.skippedNotStaff++; continue; }
       const lines = (Array.isArray(t.TimesheetLines) ? t.TimesheetLines : []).map((l) => ({ rateId: String(l.EarningsRateID || ""), rateName: rateNames.get(l.EarningsRateID) || "", units: (Array.isArray(l.NumberOfUnits) ? l.NumberOfUnits : []).map(xnum) }));
@@ -10435,7 +10456,7 @@ async function timesheetRoutes(request, env, user, url) {
         const age = last && last.s ? Date.now() - Date.parse(String(last.s).replace(" ", "T") + "Z") : Infinity;
         if (!(age < 120000)) await timesheetSync(env);
       } catch (e) { /* the copy already in the database is used */ }
-      const rows = ((await env.DB.prepare("SELECT id, start_date, end_date, status, total_hours, lines, xero_updated, synced_at FROM xero_timesheets WHERE lower(email) = ? AND end_date >= ? ORDER BY start_date DESC").bind(email, TIMESHEET_FROM).all()).results) || [];
+      const rows = ((await env.DB.prepare("SELECT id, start_date, end_date, status, total_hours, lines, xero_updated, synced_at FROM xero_timesheets WHERE lower(email) = ? AND start_date >= ? ORDER BY start_date DESC").bind(email, tsHistoryFrom()).all()).results) || [];
       const items = rows.map((r) => {
         let lines;
         try { lines = JSON.parse(r.lines || "[]"); } catch (e) { lines = []; }
@@ -12939,6 +12960,7 @@ export default {
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
     ctx.waitUntil(tsSyncDrafts(env).catch((e) => console.log("draft sync failed", String(e && e.message || e))));
+    ctx.waitUntil(tsHistoryPurge(env).catch((e) => console.log("timesheet history purge failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
     ctx.waitUntil(dailyOpsAlert(env).catch((e) => console.log("daily ops alert failed", String(e && e.message || e))));

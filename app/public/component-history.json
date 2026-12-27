@@ -1402,6 +1402,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v8",
+   "at": "2026-12-27T13:35",
+   "line": "Timesheet history: the phone timesheet list keeps this month and last month only, and older weeks are deleted every day; Phone footer: the footer is solid so screens stop at the top of it and nothing shows beside or below it"
+  },
+  {
    "v": "2026.12.27 v7",
    "at": "2026-12-27T13:19",
    "line": "Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component"

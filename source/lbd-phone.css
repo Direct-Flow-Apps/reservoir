@@ -190,6 +190,7 @@
 
   /* Footer */
   --lbdp-footer-bottom: 30px;
+  --lbdp-footer-ground: var(--lbd-grey-d1);
   --lbdp-footer-x: 3.6%;
   --lbdp-footer-pad: 4px 10px;
   --lbdp-footer-gap: 2px;
@@ -496,7 +497,7 @@
 .lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--lbdp-onsite-word-start) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
 .lbdp .lbdp-onsite-word + .lbdp-onsite-word { margin-left: 0.3em; }
 /* FOOTER. The menu: Dashboard, Profile, Calendar, Email and the Reservoir mark in one card at the bottom of the screen. */
-.lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); }
+.lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); background: var(--lbdp-footer-ground); }   /* solid, so the screen's cards stop at the top of the footer and nothing shows around or below it */
 .lbdp-footer-card { display: flex; justify-content: space-between; align-items: center; gap: var(--lbdp-footer-gap); padding: var(--lbdp-footer-pad); background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
 .lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
 .lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */

@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "6e8cca64b7b29acccde0c6d6f93eda135787703db162774ad38dac2cb79c2345",
-  "file": "BusinessPhone-2026.12.27-v7.js",
+  "hash": "3e9d4b88945f505203f59eb3ceb2e803617f63da63dc5c829dbd18df1c5ae29a",
+  "file": "BusinessPhone-2026.12.27-v8.js",
   "history": [
+   {
+    "v": "2026.12.27 v8",
+    "at": "2026-12-27T13:35",
+    "line": "Timesheet history: the phone timesheet list keeps this month and last month only, and older weeks are deleted every day; Phone footer: the footer is solid so screens stop at the top of it and nothing shows beside or below it"
+   },
    {
     "v": "2026.12.27 v7",
     "at": "2026-12-27T13:19",

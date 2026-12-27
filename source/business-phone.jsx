@@ -214,7 +214,7 @@ function PhoneWeek({ frame, title, range, total, status, days, totals, notes, su
   ] });
 }
 
-// THE TIMESHEET LIST. A new week appears at 6am Monday, and only once the week before it has been submitted. Submitted weeks stay in the list, newest first, with no limit. The week to work on has its own card, then the weeks sent from Reservoir, then the ones that only Xero holds.
+// THE TIMESHEET LIST. A new week appears at 6am Monday, and only once the week before it has been submitted. Submitted weeks stay in the list, newest first, for this month and last month. The week to work on has its own card, then the weeks sent from Reservoir, then the ones that only Xero holds.
 function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
   const now = new Date();
   const thisMonday = mondayOf(now);
@@ -233,7 +233,9 @@ function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
   // The oldest week that is still open and unpaid is the one to work on. Later weeks stay hidden until it is submitted.
   const open = candidates.filter((m) => !entries.has(isoKeyOf(m)) && isoKeyOf(payDay(m)) >= todayKey).sort((a, b) => a - b)[0];
   if (open && xeroReady) entries.set(isoKeyOf(open), { key: isoKeyOf(open), kind: "open", monday: open, period: periods[keyOf(open)] });
-  const list = [...entries.values()].sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
+  // The history keeps this month and last month. A week belongs to the month it starts in.
+  const from = isoKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const list = [...entries.values()].filter((e) => e.key >= from).sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
   const toItem = (e) => {
     if (e.kind === "xero") {
       const total = e.sheet.totalHours || (e.sheet.lines || []).reduce((t, l) => t + (l.units || []).reduce((a, b) => a + (Number(b) || 0), 0), 0);
