@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "5841b4db725981ad01bfdef062abcd2553eab884f5c08c5fbe29b282ea9912f5",
-  "file": "BusinessPhone-2026.12.27-v11.js",
+  "hash": "82c03ec3969938f13202fe6c5965516b05067e3dd52de7d830b3bdf5d5f50c81",
+  "file": "BusinessPhone-2026.12.27-v12.js",
   "history": [
+   {
+    "v": "2026.12.27 v12",
+    "at": "2026-12-27T15:47",
+    "line": "Incentives Tile: a yellow Incentives tile sits next to Leave on the phone Dashboard and opens My Incentives; My Incentives: the incentives list, the card that turns over and the receipt upload are rebuilt in the Little Black Dress phone style with their own sizes and styles; Incentives Code: the card artwork, dates and receipt sending live in the Incentives section of the Little Black Dress part of the core; Team Home Screen: the Team Home Screen now holds only the avatar tile and the Culture, Stay Safe, Shortcuts, weather and email tiles and their code are deleted; Little Black Dress Part: the timesheets, leave, vehicles, requests, receipts, PPE bag and weather code is moved out of the current Reservoir part into the Little Black Dress part"
+   },
    {
     "v": "2026.12.27 v11",
     "at": "2026-12-27T14:52",

@@ -1402,6 +1402,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v12",
+   "at": "2026-12-27T15:47",
+   "line": "Incentives Tile: a yellow Incentives tile sits next to Leave on the phone Dashboard and opens My Incentives; My Incentives: the incentives list, the card that turns over and the receipt upload are rebuilt in the Little Black Dress phone style with their own sizes and styles; Incentives Code: the card artwork, dates and receipt sending live in the Incentives section of the Little Black Dress part of the core; Team Home Screen: the Team Home Screen now holds only the avatar tile and the Culture, Stay Safe, Shortcuts, weather and email tiles and their code are deleted; Little Black Dress Part: the timesheets, leave, vehicles, requests, receipts, PPE bag and weather code is moved out of the current Reservoir part into the Little Black Dress part"
+  },
+  {
    "v": "2026.12.27 v11",
    "at": "2026-12-27T14:52",
    "line": "Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it"

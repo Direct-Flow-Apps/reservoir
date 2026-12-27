@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
+import { DFP_LOGO_SRC, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ bell, hub, onHome }) {
@@ -48,8 +48,7 @@ const PHONE_TILES = {
     ["payslips", "Payslips", "FileText"],
     ["leave", "Leave", "Leave"],
     ["records", "Records", "Archive"],
-    ["timesheets", "Timesheets", "Clock"],
-    ["myincentives", "Incentives", "Coins"]
+    ["timesheets", "Timesheets", "Clock"]
   ],
   records: [
     ["mylicences", "Licences", "ClipboardCheck"],
@@ -110,7 +109,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, start
   // The tiles on the Dashboard are loose tiles, two to a row. The left half: the DFP tile alone, Profile and Timesheets, Leave and a blank tile (Leave only shows for someone who has leave; without it its place is a blank tile), then the Weather card. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
   const leftHalf = jsxs("div", { className: "lbdp-stack lbdp-left", children: [
-    jsx("div", { className: "lbdp-tiles", children: [logoTile, tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "chartreuse"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), blankTile("blank-a")] }),
+    jsx("div", { className: "lbdp-tiles", children: [logoTile, tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "chartreuse"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Coins"], "bumblebee")] }),
     weather
   ] });
   // The right half: the Today card in the top slot, the empty card below it, then Vehicles and Requests, a blank tile and Receipts, First Aid and PPE Bag. Tapping Today opens the calendar.
@@ -686,13 +685,13 @@ function phoneUploadsCard(files, onRemove) {
   ] }, "uploads");
 }
 
-// A field that opens the phone's own photo or file chooser.
-function PhoneFileField({ label, text, accept, onFiles }) {
+// A field that opens the phone's own photo or file chooser. single takes one file only.
+function PhoneFileField({ label, text, accept, onFiles, single }) {
   return jsxs("div", { className: "lbdp-fieldbox", children: [
     jsx("span", { className: "lbdp-fieldlabel", children: label }),
     jsxs("span", { className: "lbdp-filebox", children: [
       jsxs("span", { className: "lbdp-field lbdp-timebtn", children: [jsx("span", { children: text }), jsx(iconLibrary("Upload"), { className: "sx-icon" })] }),
-      jsx("input", { type: "file", multiple: true, accept, "aria-label": label, onChange: (e) => { onFiles(e.target.files); e.target.value = ""; } })
+      jsx("input", { type: "file", multiple: !single, accept, "aria-label": label, onChange: (e) => { onFiles(e.target.files); e.target.value = ""; } })
     ] })
   ] });
 }
@@ -1447,4 +1446,99 @@ function PhonePpe({ frame, onBack }) {
   ] });
 }
 
-Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleHistory, PhoneVehicleReport, PhoneDriverTools, PhonePpe });
+// ---- INCENTIVES: the incentives given to this person, one opened as a card that turns over, and the receipt for it ----
+const incentiveWhen = (it) => new Date(String(it.at || "").replace(" ", "T") + "Z");
+const INCENTIVE_STATUS_WORD = { expired: "Expired", redeemed: "Redeemed", processing: "Receipt sent" };
+const INCENTIVE_STATUS_COLOUR = { expired: "var(--muted)", redeemed: statusColour("approved"), processing: "var(--accent)" };
+
+// One line of the back of the card: a small label over its words.
+const incentiveBit = (label, text, cls) => jsxs("div", { children: [jsx("div", { className: "lbdp-inc-label", children: label }), jsx("div", { className: cls || "lbdp-inc-value", children: text })] });
+
+// The card. The front is the artwork (TAP ME, or Redeemed or Expired over it); a tap turns it over to the details.
+function IncentiveCard({ it }) {
+  const [back, setBack] = useState(false);
+  const art = incCard(it.design).src;
+  const done = incentiveDone(it);
+  return jsx("div", { className: "lbdp-inc", children: jsxs("button", { type: "button", className: "lbdp-inc-card" + (back ? " back" : ""), "aria-label": back ? "Show the front of the card" : "Turn the card over", onClick: () => setBack((b) => !b), children: [
+    jsxs("div", { className: "lbdp-inc-face", children: [
+      jsx("img", { className: "lbdp-inc-art", alt: "", src: art }),
+      jsx("div", { className: "lbdp-inc-over" + (done ? " done" : ""), children: done ? (it.status === "expired" ? "EXPIRED" : "REDEEMED") : jsx("span", { className: "lbdp-inc-tap", children: "TAP ME" }) })
+    ] }),
+    jsxs("div", { className: "lbdp-inc-face reverse", children: [
+      jsx("img", { className: "lbdp-inc-art", alt: "", src: art }),
+      jsxs("div", { className: "lbdp-inc-sheet", children: [
+        jsxs("div", { className: "lbdp-inc-pair", children: [incentiveBit("To", incentiveFirst(it.name), "lbdp-inc-name to"), incentiveBit("From", incentiveFirst(it.from), "lbdp-inc-name")] }),
+        jsx("div", { className: "lbdp-inc-rule" }),
+        incentiveBit("Incentive", `${String(it.kind || "")} on DFP`),
+        jsx("div", { className: "lbdp-inc-rule" }),
+        jsxs("div", { className: "lbdp-inc-note", children: [jsx("div", { className: "lbdp-inc-label", children: "Awarded for" }), jsx("div", { className: "lbdp-inc-value", children: it.note })] }),
+        jsx("div", { className: "lbdp-inc-rule" }),
+        jsxs("div", { className: "lbdp-inc-pair", children: [incentiveBit("Rewarded", incentiveDate(it)), incentiveBit("Expires", incentiveDate(it, INCENTIVE_DAYS))] })
+      ] })
+    ] })
+  ] }) });
+}
+
+// One incentive in a list: its date, who it is from, and where it is up to. A tap opens it.
+function phoneIncentiveRow(it, onOpen) {
+  const word = INCENTIVE_STATUS_WORD[it.status];
+  return jsx("div", { className: "lbd-item", children: jsx("div", { className: "lbd-row", children: jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-label": `Open incentive from ${incentiveFirst(it.from)}`, onClick: () => onOpen(it.id), children: [
+    lbdDateTile(incentiveWhen(it)),
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: `From ${incentiveFirst(it.from)}` }), jsx("span", { children: `${String(it.kind || "")} on DFP` }), word ? jsx("span", { className: "lbdp-status", style: { "--status": INCENTIVE_STATUS_COLOUR[it.status] }, children: word }) : null] }),
+    jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
+  ] }) }) }, it.id);
+}
+
+// props: frame, onBack
+function PhoneIncentives({ frame, onBack }) {
+  const [items, setItems] = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const load = () => loadMyIncentives().then(setItems, () => setItems([]));
+  useEffect(() => { load(); }, []);
+  const open = openId && (items || []).find((it) => it.id === openId);
+  const close = () => { setOpenId(null); setFile(null); setMsg(""); };
+  const send = async () => {
+    if (!file || busy) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      await sendIncentiveReceipt(open, file);
+      setFile(null);
+      await load();
+    } catch (e) {
+      setMsg("That did not send, try a smaller file");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (open) {
+    const sent = open.status === "processing";
+    return jsx(PhoneScreen, { title: "Incentives", frame, footerId: "home", children: [
+      jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Your Incentive", children: [
+        phoneHead("Coins", "Your Incentive", lbdIconBtn("ChevronLeft", "Back", close)),
+        jsx("div", { className: "lbdp-inc-wrap", children: jsx(IncentiveCard, { it: open }) })
+      ] }, "card"),
+      incentiveDone(open) ? null : jsxs("section", { className: "surface lbd-blank-card", "aria-label": sent ? "Receipt Sent" : "Upload Receipt", children: [
+        phoneHead("Receipt", sent ? "Receipt Sent" : "Upload Receipt"),
+        sent ? jsx("p", { className: "lbdp-note", children: "Your receipt is with the office." }) : jsxs("div", { className: "lbdp-form", children: [
+          jsx(PhoneFileField, { label: "Photo or File", text: file ? "Choose Another File" : "Take Photo or Choose File", accept: "image/*,application/pdf", single: true, onFiles: (list) => { if (list && list[0]) { setFile(list[0]); setMsg(""); } } }),
+          lbdErr(msg, "msg")
+        ] })
+      ] }, "receipt"),
+      !incentiveDone(open) && !sent && file ? phoneUploadsCard([{ name: file.name }], () => setFile(null)) : null,
+      !incentiveDone(open) && !sent ? jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", send, !file || busy) }, "submit") : null
+    ] });
+  }
+  const cur = (items || []).filter((it) => !incentiveDone(it));
+  const hist = (items || []).filter(incentiveDone);
+  const card = (icon, title, rows, empty) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+    phoneHead(icon, title, title === "Current Incentives" ? lbdIconBtn("ChevronLeft", "Back", onBack) : null),
+    rows.length === 0 ? jsx("p", { className: "lbdp-note", children: empty }) : jsx("div", { className: "lbd-rows", children: rows.map((it) => phoneIncentiveRow(it, setOpenId)) })
+  ] }, title);
+  return jsx(PhoneScreen, { title: "Incentives", frame, footerId: "home", children: items === null ? [jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Incentives", children: [phoneHead("Coins", "Incentives", lbdIconBtn("ChevronLeft", "Back", onBack)), jsx("p", { className: "lbdp-note", children: "Reading yours" })] }, "wait")] : [card("Coins", "Current Incentives", cur, "No current incentives yet"), card("Archive", "Incentive History", hist, "No history yet")] });
+}
+
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleHistory, PhoneVehicleReport, PhoneDriverTools, PhonePpe, PhoneIncentives });
