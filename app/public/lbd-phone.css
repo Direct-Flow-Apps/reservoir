@@ -74,11 +74,11 @@
   --lbdp-swoosh-width: 86%;
 
   /* Top bar */
-  --lbdp-top-height: 69px;                 /* the Reservoir row and the screen name row under its line */
-  --lbdp-header-lift: 58px;                /* every screen keeps its cards where they were with the header bar: the old top bar and header bar took 52 + 75, the top bar now takes 69, which leaves this much (and a card gap) to fill under it */
+  --lbdp-top-height: 93px;                 /* what the top bar comes to: 15 above and 15 below the Reservoir row, its line and the screen name row, and the border. Only the header lift below reads this number, the bar itself is sized by its padding */
+  --lbdp-header-lift: 34px;                /* every screen keeps its cards where they were with the header bar: the old top bar and header bar took 52 + 75, the top bar now takes 93, which leaves this much (and a card gap) to fill under it */
   --lbdp-top-text-line: 26px;              /* the height of a line of text in the Reservoir and screen name stack */
   --lbdp-top-underline-gap: 4px;           /* the word Reservoir and its line, and the line and the screen name */
-  --lbdp-top-pad: 0 10px;
+  --lbdp-top-pad: 15px 10px;                /* 15 above and below everything in the bar */
   --lbdp-top-gap: 10px;
   --lbdp-top-bg: linear-gradient(145deg, var(--lbd-grey-d4), var(--lbd-grey-d1));
   --lbdp-top-logo: 30px;                   /* the Reservoir mark, a logo and not an icon */
@@ -264,7 +264,6 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: var(--lbdp-top-height);
   padding: var(--lbdp-top-pad);
   margin: 0 0 var(--lbdp-card-gap);
   color: var(--lbd-eggshell);
@@ -375,7 +374,7 @@
 .lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
 
 /* Weather: the sky and the temperature at the left, the UV gauge at the right, straight on the card. */
-.lbdp .lbdp-weather { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+.lbdp .lbdp-weather { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
 .lbdp .lbdp-weather-now, .lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
 .lbdp .lbdp-weather-now > svg { width: var(--lbdp-weather-art); height: var(--lbdp-weather-art); }
 .lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: 1; color: var(--lbd-snowball); }
