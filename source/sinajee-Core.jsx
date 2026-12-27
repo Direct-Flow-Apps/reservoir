@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v5
+// sinajee-Core-2026.12.27-v6
+// log sinajee-Core-2026.12.27-v6: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
 // log sinajee-Core-2026.12.27-v5: Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time
 // log sinajee-Core-2026.12.27-v4: Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed
 // log sinajee-Core-2026.12.27-v3: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
@@ -2598,10 +2599,10 @@ function RxDTsBack({ onBack }) {
   return jsx("div", { "aria-hidden": "true", style: { width: 36, height: 40, flexShrink: 0 } });
 }
 
-// Open timesheet screens in the DFP block style (RxDTp...). Presentation only: PeriodDetail and XeroSheetScreen keep all logic.
+// The small pieces of the old DFP block style (RxDTp...) that other old screens still use. The Timesheets week screens no longer use it: they are drawn by the phone component.
+export var RXD_TP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export var RXD_TP_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export var RXD_TP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function uvWord(v) { return v < 3 ? "Low" : v < 6 ? "Moderate" : v < 8 ? "High" : v < 11 ? "Very high" : "Extreme"; }
 
@@ -3230,64 +3231,8 @@ export function RxDTsHistory({ items, label = "History", headline = "Previous *W
   ] }, it.key)) })] });
 }
 
-export function RxDTpShell({ onBack, headline, wide, scrollRef, onScroll, after, hero, children }) {
-  return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0, backgroundColor: RXD.ground, ...ICON_BG_STYLE }, children: [
-    jsx(RxDHeader, { onBack, headline, wide }),
-    jsx("div", { ref: scrollRef, onScroll, style: { flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehaviorX: "none", touchAction: "pan-y", position: "relative" }, children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: CARD_GAP, width: "100%", maxWidth: wide ? 720 : "none", margin: "0 auto", boxSizing: "border-box", padding: `${RXD_HEAD_GAP}px 16px calc(24px + env(safe-area-inset-bottom, 0px))` }, children: [hero, children] }) }),
-    after
-  ] });
-}
-
-// chips: [{ d: "Mon", h: "7.6", on: true }]
-export function RxDTpHero({ label, range, total, status, chips }) {
-  return jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-    jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD_TS_PILL[status] || RXD.grey } }),
-    jsxs("div", { style: { position: "relative", display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }, children: [
-      jsxs("div", { style: { minWidth: 0 }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: label }),
-        jsx(RxDHead, { text: range, accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } })
-      ] }),
-      jsx(RxDTsPill, { status })
-    ] }),
-    jsxs("div", { style: { position: "relative", display: "flex", alignItems: "baseline", gap: 8, margin: "18px 0 22px" }, children: [
-      jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 80, lineHeight: 1, letterSpacing: "-0.06em", color: RXD.white }, children: total }),
-      jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18, color: RXD.pale }, children: "hrs" })
-    ] }),
-    jsx("div", { style: { position: "relative", display: "flex", gap: 4 }, children: chips.map((c) => jsxs("div", { style: { flex: "1 1 0", minWidth: 0, height: 52, borderRadius: 7, backgroundColor: c.on ? RXD.white : RXD.grey, color: c.on ? (RXD_TS_PILL[status] || RXD.orange) : RXD.white, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-      jsx("span", { style: { fontSize: 10, lineHeight: 1, letterSpacing: "0.04em", textTransform: "uppercase" }, children: c.d }),
-      jsx("span", { style: { fontSize: 13, lineHeight: 1 }, children: c.h })
-    ] }, c.d)) })
-  ] });
-}
-
-export function RxDTpPill({ children }) {
-  return jsx("span", { style: { display: "inline-block", borderRadius: 7, padding: "4px 8px", backgroundColor: RXD.grey, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 11, lineHeight: 1.2 }, children });
-}
-
 export function RxDTpTile({ Icon, bg = RXD.orange, onClick, aria, refEl, disabled, size = 34, dark }) {
   return jsx("button", { type: "button", ref: refEl, onClick, disabled, "aria-label": aria, style: { opacity: disabled ? 0.35 : 1, width: size, height: size, borderRadius: 7, border: `1px solid ${dark ? RXD.white : RXD.pale}`, boxSizing: "border-box", padding: 0, margin: 0, backgroundColor: dark ? "transparent" : RXD.white, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: jsx(Icon, { size: 18, strokeWidth: ICON.stroke, color: dark ? RXD.white : bg }) });
-}
-
-// One day: 64px header row (date tile, name, hours, actions) with optional detail lines under it.
-export function RxDTpRow({ first, date, name, sub, hours, on, actions, details, hideHours }) {
-  return jsxs("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: `${RXD_GAP}px 0`, boxSizing: "border-box" }, children: [
-      jsxs("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: RXD.grey, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white }, children: [
-        jsx("span", { style: { fontSize: 18, lineHeight: 1 }, children: date.getDate() }),
-        jsx("span", { style: { fontSize: 9, lineHeight: 1, marginTop: 2, textTransform: "uppercase", letterSpacing: "0.06em" }, children: RXD_TP_MON[date.getMonth()] })
-      ] }),
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-        jsx("div", { style: { fontSize: 18, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15 }, children: name }),
-        sub ? jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: sub }) : null
-      ] }),
-      hideHours ? null : jsxs("div", { style: { flexShrink: 0, display: "flex", alignItems: "baseline", gap: 4, color: on ? RXD.ink : RXD.grey }, children: [
-        jsx("span", { style: { fontSize: 18, lineHeight: 1, letterSpacing: "-0.04em" }, children: hours }),
-        jsx("span", { style: { fontSize: 10, lineHeight: 1, color: RXD.grey }, children: "hrs" })
-      ] }),
-      actions && actions.length ? jsx("div", { style: { display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }, children: actions }) : null
-    ] }),
-    details && details.length ? jsx("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginLeft: 48, paddingBottom: 12 }, children: details }) : null
-  ] });
 }
 
 export function RxDTpLine({ left, right }) {
@@ -3295,16 +3240,6 @@ export function RxDTpLine({ left, right }) {
     jsx("span", { children: left }),
     right ? jsx("span", { children: right }) : null
   ] });
-}
-
-export function RxDTpTotals({ title, cols }) {
-  return jsx("div", { style: { borderTop: `1px solid ${RXD.pale}`, padding: `${RXD_GAP}px 0 0`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: jsxs("div", { style: { borderRadius: 7, backgroundColor: RXD.pale, padding: "12px 12px 14px" }, children: [
-    jsx("div", { style: { textAlign: "center" }, children: jsx(RxDLabel, { color: RXD.blue, children: title }) }),
-    jsx("div", { style: { display: "flex", gap: 8, marginTop: 10 }, children: cols.map(([l, v]) => jsxs("div", { style: { flex: "1 1 0", minWidth: 0, textAlign: "center" }, children: [
-      jsx("div", { style: { fontSize: 20, lineHeight: 1, letterSpacing: "-0.04em", color: RXD.ink }, children: v }),
-      jsx("div", { style: { fontSize: 11, lineHeight: 1.2, marginTop: 4, color: RXD.blue }, children: l })
-    ] }, l)) })
-  ] }) });
 }
 
 export function RxDTpNote({ children, red }) {
@@ -3506,7 +3441,7 @@ var POLICIES = [
 var SCREEN_OUT_MS = 140;
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone];
+var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry"];
 var DARK_GROUND = "#1b1c20";
 
 function LogoMark({ size = 44 }) {
@@ -4446,6 +4381,102 @@ function periodXeroDays(period) {
   }
   return out;
 }
+
+// ---- Timesheet helpers. Read by the core and by the phone timesheet screens (business-phone.jsx). ----
+
+// A week key (2026-12-21, as keyOf writes it) back to its Monday.
+export function parseKey(k) {
+  const [y, m, dd] = k.split("-").map(Number);
+  return new Date(y, m - 1, dd);
+}
+
+export function fmtDayLong(d) {
+  return `${DOW_FULL[d.getDay()]} ${fmtDMY(d)}`;
+}
+
+export function fmtDay(d) {
+  return `${DOW[d.getDay()]} ${fmtDMY(d)}`;
+}
+
+export var DAY_TYPES = [
+  { id: "work", label: "Work Day" },
+  { id: "trade_school", label: "Trade School" }
+];
+
+export function periodMinutes(period) {
+  return period.days.reduce((sum, d) => sum + dayMinutes(d), 0);
+}
+
+export function periodSplit(period, from = 0, to = period.days.length) {
+  return period.days.slice(from, to).reduce(
+    (t, d, k) => {
+      const s = splitMinutes(dayMinutes(d), satRates(d, from + k));
+      return { ord: t.ord + s.ord, ot15: t.ot15 + s.ot15, ot2: t.ot2 + s.ot2 };
+    },
+    { ord: 0, ot15: 0, ot2: 0 }
+  );
+}
+
+export function splitLabel(s) {
+  const parts = [];
+  if (s.ord > 0) parts.push(`${fmtHours(s.ord)} ordinary`);
+  if (s.ot15 > 0) parts.push(`${fmtHours(s.ot15)} at 1.5x`);
+  if (s.ot2 > 0) parts.push(`${fmtHours(s.ot2)} at 2x`);
+  return parts.join(", ");
+}
+
+export function fmtHours(m) {
+  return (Math.round(m / 60 * 100) / 100).toString();
+}
+
+// A week reads Processed only once the pay run that paid it has been filed in Reservoir (filedEnd is the end date of the latest filed pay run). Until then it stays Approved, whatever Xero says. If the filed date is not known the old pay day rule is used.
+export function effectiveStatus(p, filedEnd) {
+  if (p.status === "submitted" && p.approval === "pending") return "submitted";
+  const known = typeof filedEnd === "string";
+  const filed = known && !!filedEnd && isoKeyOf(addDays(parseKey(p.key), 6)) <= filedEnd;
+  if (p.status === "submitted" && (known ? filed : new Date() >= payDay(parseKey(p.key)))) return "processed";
+  if (p.status === "submitted" && p.approval === "sent" && (p.xeroStatus === "APPROVED" || p.xeroStatus === "SALARIED" || (known && p.xeroStatus === "PROCESSED"))) return "approved";
+  if (p.status === "draft" && periodMinutes(p) === 0) return "notstarted";
+  return p.status;
+}
+
+// The one place that says which leave covers a day, whatever its type. Both timesheet screens use it. The list comes from the server: every approved leave day of any type, plus requested personal leave days when withPending is set.
+export function leaveOnDay(days, iso, withPending) {
+  return (days || []).find((x) => x.date === iso && (x.status === "approved" || (withPending && x.type === "personal" && x.status === "pending"))) || null;
+}
+
+export function leaveRateName(x) {
+  return x.type === "annual" ? "Annual Leave" : x.type === "personal" ? "Personal Leave" : String(x.typeName || "Leave");
+}
+
+export function xeroDayHours(sheet, i) {
+  return (sheet.lines || []).reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0);
+}
+
+// The chip for a timesheet held in Xero. Xero calls a timesheet Processed as soon as the pay run is posted, but here it reads Approved until the pay run is filed.
+export function xeroChipStatus(sheet) {
+  const st = String(sheet.status || "").toLowerCase() || "draft";
+  return st === "processed" && sheet.filedKnown && !sheet.filed ? "approved" : st;
+}
+
+// How many weeks are waiting to be submitted: this week from Friday 4pm, last week until Monday 6pm.
+export function timesheetsDue(periods, now) {
+  const thisMonday = mondayOf(now);
+  let count = 0;
+  [0, -7].forEach((offset) => {
+    const monday = addDays(thisMonday, offset);
+    const start = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 4, 16, 0, 0);
+    const deadline = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7, 18, 0, 0);
+    if (now < start || now >= deadline) return;
+    const p = periods[keyOf(monday)];
+    if (p && p.status !== "draft") return;
+    if (offset === 0 || p && periodMinutes(p) > 0) count += 1;
+  });
+  return count;
+}
+
+// Where the week screen was scrolled to, so it is put back when the person comes back from Add Time.
+export var periodScroll = { key: "", top: 0 };
 
 // The one money format. fmtMoney(2041) is $2,041.00; fmtMoney(2041, true) is $2,041 (whole dollars); an empty figure is a dash; a minus sits before the dollar sign.
 export function fmtMoney(n, whole) {
@@ -6480,7 +6511,7 @@ function loadComponentFile(key) {
   }
   return componentLoads[key];
 }
-function LoadedComponent({ name, exportName, props }) {
+export function LoadedComponent({ name, exportName, props }) {
   const [, setTick] = useState(0);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -10212,7 +10243,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = hasAccess("Access1") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -10277,6 +10308,8 @@ function ReservoirTeam({ auth }) {
   const [staffSel, setStaffSel] = useState(null);
   const [staffNote, setStaffNote] = useState("");
   const [homeScreen, setHomeScreen] = useState(xeroBack ? "development" : auth.signedIn && (whereWasI() || {}).home || "menu");
+  // The screen of the phone app the next visit to it opens on (a footer icon pressed on a screen that is not the Dashboard).
+  const [phoneStart, setPhoneStart] = useState("");
   useEffect(() => {
     try {
       if (screen === "signin") sessionStorage.removeItem("reservoirWhere");
@@ -11213,6 +11246,14 @@ function ReservoirTeam({ auth }) {
       setScreen(CID.devlist);
     }
   };
+  // The phone footer on a screen the core owns (the Timesheets week): Email opens the personal mail, every other icon returns to the phone app on its own screen.
+  const isApprentice = (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice");
+  const phonePick = (id) => {
+    if (id === "email") { setScreen("myemail"); return; }
+    setPhoneStart(id === "home" ? "" : id);
+    setHomeScreen(desktop ? CID.phone : "menu");
+    setScreen(desktop ? CID.phone : "menu");
+  };
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
@@ -11322,7 +11363,7 @@ function ReservoirTeam({ auth }) {
   const [secret, setSecret] = useState(null);
   RXD_SECRET.open = !desktop && hasAccess("Access1") ? (rect) => setSecret({ rect }) : null;
   const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
   const navRef = useRef({ key: screenKey, outgoing: null });
   const screenRef = useRef(null);
@@ -11386,7 +11427,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen("menu");
       onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable } });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === "menu") {
     view = jsx(Menu, { onPick: (id) => {
       setHomeScreen("menu");
@@ -11433,7 +11474,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen(CID.phone);
       onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, onHome: () => onFooter(CID.home) } });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === CID.sinajee && hasAccess("Access0")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "teambank" && hasAccess("Access1")) {
@@ -11709,19 +11750,17 @@ function ReservoirTeam({ auth }) {
       setScreen("policy");
     } });
   } else if (screen === "timesheets") {
-    view = jsx(
-      TimesheetList,
-      {
-        periods,
-        onBack: goHome,
-        onOpen: pickWeek,
-        xero: xeroSheets,
-        onOpenXero: (id) => {
-          setXeroSheetSel(id);
-          setScreen("xerosheet");
-        }
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneTimesheets", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      periods,
+      onBack: goHome,
+      onOpen: pickWeek,
+      xero: xeroSheets,
+      onOpenXero: (id) => {
+        setXeroSheetSel(id);
+        setScreen("xerosheet");
       }
-    );
+    } });
   } else if (screen === "notices") {
     view = jsx(NotificationsScreen, { notices, onBack: goHome, onDelete: (n) => { setNotices((c) => c.filter((x) => x.id !== n.id)); noticesApi.remove(n.id).catch(() => loadNotices()); }, onOpen: (link) => openPushRef.current(link, ""), onRead: (n) => noticesApi.read(n.id).then(() => setNotices((c) => c.map((x) => x.id === n.id ? { ...x, read: true } : x)), () => {}), onReadAll: (clear) => noticesApi.readAll(clear).then(() => setNotices((c) => c.map((n) => n.todo && !clear ? n : { ...n, read: true, done: n.todo ? true : n.done })), () => {}), onDone: (n) => PREVIEW_BYPASS_AUTH ? setNotices((c) => c.map((x) => x.id === n.id ? { ...x, done: true, doneBy: "Tayler" } : x)) : noticesApi.done(n.id).then(loadNotices, () => {}), onViewPhoto: (n) => openCardPhoto(n.data.photo, `${n.data.label}, ${String(n.data.name || "").split(" ")[0]}`).catch(() => {}), onReset: (n, note) => noticesApi.resetCard(n, note).then(loadNotices, (e) => console.error("Reset failed", e)) });
   } else if (screen === "aroflo" && hasAccess("Access1")) {
@@ -11790,7 +11829,7 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "aroproject" && hasAccess("Access1") && aroProject) {
     view = jsx(AroFloProject, { project: aroProject, onBack: () => setScreen("aroprojects") });
   } else if (screen === "xerosheet" && xeroSheets.items.find((t) => t.id === xeroSheetSel)) {
-    view = jsx(XeroSheetScreen, { sheet: xeroSheets.items.find((t) => t.id === xeroSheetSel), onBack: () => setScreen("timesheets") });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneXeroSheet", props: { frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }, sheet: xeroSheets.items.find((t) => t.id === xeroSheetSel), onBack: () => setScreen("timesheets") } });
   } else if (screen === CID.tasks || screen === CID.devlist) {
     view = jsx(TodoScreen, { key: todoHome + screen, todos: todoList, groupMembers, canAddGroup: hasAccess("Access2"), dev: screen === CID.devlist, onNewGroup: (dev) => setNewGroupOpen(dev === true ? "dev" : true), onManageGroup: setMemberEditor, onDeleteGroup: (g) => setWsDel(g), onRenameGroup: (old, nu) => {
       setGroupMembers((m) => { const c = { ...m, [nu]: m[old] || [] }; delete c[old]; return c; });
@@ -11891,37 +11930,34 @@ function ReservoirTeam({ auth }) {
       setScreen("payslip");
     } });
   } else if (screen === "period" && periods[activeKey]) {
-    view = jsx(
-      PeriodDetail,
-      {
-        saveFailed: draftSaveFailed,
-        period: periods[activeKey],
-        isApprentice: (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice"),
-        onBack: () => {
-          Object.assign(periodScroll, { key: "", top: 0 });
-          setScreen("timesheets");
-        },
-        onAddTime: openAddTime,
-        onEditEntry: openEditEntry,
-        onPickDayType: pickDayType,
-        onSubmit: submitPeriod,
-        submitError: submitState.error,
-        submitBusy: submitState.busy
-      }
-    );
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhonePeriod", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      saveFailed: draftSaveFailed,
+      period: periods[activeKey],
+      isApprentice,
+      scroll: periodScroll,
+      onBack: () => {
+        Object.assign(periodScroll, { key: "", top: 0 });
+        setScreen("timesheets");
+      },
+      onAddTime: openAddTime,
+      onEditEntry: openEditEntry,
+      onPickDayType: pickDayType,
+      onSubmit: submitPeriod,
+      submitError: submitState.error,
+      submitBusy: submitState.busy
+    } });
   } else if (screen === "entry" && entryDraft && periods[activeKey]) {
-    view = jsx(
-      EntryEditor,
-      {
-        draft: entryDraft,
-        setDraft: setEntryDraft,
-        dayLabel: fmtDayLong(addDays(parseKey(activeKey), entryDraft.day)),
-        onBack: () => setScreen("period"),
-        onDone: () => saveEntry(),
-        isApprentice: (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice"),
-        onPickType: (id) => { pickDayType(entryDraft.day, id); setScreen("period"); }
-      }
-    );
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneEntry", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      draft: entryDraft,
+      setDraft: setEntryDraft,
+      date: addDays(parseKey(activeKey), entryDraft.day),
+      isApprentice,
+      onBack: () => setScreen("period"),
+      onDone: () => saveEntry(),
+      onPickType: (id) => { pickDayType(entryDraft.day, id); setScreen("period"); }
+    } });
   }
   // The old screen is kept as a still copy of what was on the glass, taken before the new one is drawn. It is never rebuilt, so it cannot reload, flash a loading state or run its effects a second time.
   if (navRef.current.changed) {

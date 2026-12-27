@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "1f556763f56deaa40e3f414b59bf4ebb192b92268859ba3fa75aba906d13f889",
-  "file": "BusinessPhone-2026.12.27-v6.js",
+  "hash": "6e8cca64b7b29acccde0c6d6f93eda135787703db162774ad38dac2cb79c2345",
+  "file": "BusinessPhone-2026.12.27-v7.js",
   "history": [
+   {
+    "v": "2026.12.27 v7",
+    "at": "2026-12-27T13:19",
+    "line": "Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component"
+   },
    {
     "v": "2026.12.27 v6",
     "at": "2026-12-27T12:15",

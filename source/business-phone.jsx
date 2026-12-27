@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
-import { Fragment, useEffect, useState } from "react";
-import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi } from "./sinajee-Core.jsx";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, to12, xeroChipStatus, xeroDayHours, xeroHours } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ bell, hub, onHome }) {
@@ -23,14 +23,15 @@ function PhoneTopBar({ bell, hub, onHome }) {
 }
 
 // PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar, the header bar with the screen name, the cards, and the footer (the On-Site screen has only the footer, and no header bar either). There is no menu bar on the phone: the footer is the menu. The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
-function PhoneTemplate({ title, bell, hub, onHome, footer, accent, onsite, children }) {
+function PhoneTemplate({ title, bell, hub, onHome, footer, accent, onsite, popup, children }) {
   const header = !title ? null : jsxs("section", { className: "lbdp-header", children: [jsx("span", { className: "lbdp-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   return jsxs("div", { className: "lbdp", children: [
     jsxs("div", { className: "lbdp-shell", children: [
       onsite ? null : jsx(PhoneTopBar, { bell, hub, onHome }),
       jsxs("main", { className: "lbdp-main" + (accent ? " lbdp-accent-" + accent : ""), children: [header, jsx("div", { className: "lbdp-cards", children })] })
     ] }),
-    footer
+    footer,
+    popup ? jsx("div", { className: accent ? "lbdp-accent-" + accent : "", children: popup }) : null
   ] });
 }
 
@@ -80,10 +81,12 @@ function PhoneCompany() {
   return jsx(LbdCompany, { sections });
 }
 
-function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave }) {
+function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, startView, onStarted }) {
   const bell = { unreadCount: unread, onBell };
   const wx = useLocalWeather();
-  const [view, setView] = useState("home");
+  // A screen that is not the Dashboard (the Timesheets week) hands the person back to the phone app on the screen its footer icon stands for.
+  const [view, setView] = useState(startView || "home");
+  useEffect(() => { if (onStarted) onStarted(); }, []);
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
   const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id]) setView(id); else onPick(id); }, children: [
@@ -133,4 +136,383 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave }) {
   return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "profile" || view === "records" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" || view === "records" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
 }
 
-Object.assign(RSV, { BusinessPhone });
+// A SCREEN THAT THE CORE OWNS. The core keeps the data and the saving (a timesheet week, say) and draws it in the phone template here: the top bar, the header bar with the screen name, the cards, and the footer. frame carries what the core knows: the unread count, the bell, and what a footer icon does.
+function PhoneScreen({ title, frame, accent, footerId, popup, children }) {
+  return jsx(PhoneTemplate, { title, accent, popup, bell: { unreadCount: frame.unread, onBell: frame.onBell }, hub: { active: false, onHub: () => frame.onPick("hub") }, onHome: () => frame.onPick("home"), footer: jsx(PhoneFooter, { accent, active: footerId, onPick: frame.onPick }), children });
+}
+
+// The icon each timesheet status shows in its card header.
+const PHONE_STATUS_ICON = { notstarted: "Circle", draft: "PencilLine", submitted: "Hourglass", approved: "CircleCheck", processed: "CircleCheck", rejected: "X" };
+
+// What leave a day of the week is called in its detail line.
+const LEAVE_DAY_LABELS = { annual_leave: "Annual Leave", personal_leave: "Personal Leave" };
+
+const weekRange = (monday) => `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))}`;
+
+// A card heading: the icon, the title, and the buttons at the right.
+function phoneHead(icon, text, buttons) {
+  return jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("h2", { children: text })] }), buttons ? jsx("div", { className: "xhb", children: buttons }) : null] });
+}
+
+// A day type picker for an apprentice: the button shows as normal and a native list sits invisibly over it.
+function PhoneDayPick({ aria, onPick, children }) {
+  return jsxs("span", { className: "lbdp-pick", children: [
+    children,
+    jsxs("select", { className: "lbdp-pick-select", "aria-label": aria, value: "", onChange: (e) => { if (e.target.value) onPick(e.target.value); }, children: [
+      jsx("option", { value: "", hidden: true, children: "" }),
+      ...DAY_TYPES.map((t) => jsx("option", { value: t.id, children: t.label }, t.id))
+    ] })
+  ] });
+}
+
+// THE TIMESHEET WEEK, Current Timesheet and the read only Weekly Timesheet from Xero. Card one: the week (dates, status, total) with the Back button. Card two: Daily Hours, a row for each day (date tile, day name, note, hours, and its button), the detail lines under the day, then the totals. Then the Submit button on its own, or the card that says where the week has got to.
+// days: { key, date, name, sub, hours (null hides it), lines: [[label, value]], action (a button, or none) }. totals: { title, rows: [[label, value]] }. submit: { onSubmit, disabled }. done: { title, lines }. popup: the confirm box, when it is open.
+function PhoneWeek({ frame, title, range, total, status, days, totals, notes, submit, done, popup, onBack, scroll }) {
+  // The week is replaced by the Add Time screen and drawn again on return, so the place the person had scrolled to is kept (scroll.onScroll) and put back (scroll.top). The screen scrolls in its own root.
+  const mark = useRef(null);
+  useLayoutEffect(() => {
+    const root = mark.current && mark.current.closest(".lbdp");
+    if (!root || !scroll) return void 0;
+    root.scrollTop = scroll.top;
+    const on = () => scroll.onScroll(root.scrollTop);
+    root.addEventListener("scroll", on);
+    return () => root.removeEventListener("scroll", on);
+  }, []);
+  const detail = (lines) => lines.length ? jsx("div", { className: "lbdp-day-detail", children: lines.map(([label, value], k) => jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), value ? jsx("span", { className: "lbd-row-note", children: value }) : null] }, k)) }) : null;
+  const dayItem = (d) => jsxs("div", { className: "lbd-item", children: [
+    jsxs("div", { className: "lbd-row", children: [
+      lbdDateTile(d.date),
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: d.name }), d.sub ? jsx("span", { children: d.sub }) : null] }),
+      d.hours === null ? null : jsx("span", { className: "lbd-row-note", children: `${d.hours} hrs` }),
+      d.action ? jsx("span", { className: "lbd-row-tools", children: d.action }) : null
+    ] }),
+    detail(d.lines)
+  ] }, d.key);
+  const totalsBlock = (t) => jsxs(Fragment, { children: [
+    lbdSubhead(iconLibrary("Gauge"), t.title),
+    jsx("div", { className: "lbd-rows", children: t.rows.map(([label, value]) => jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), jsx("span", { className: "lbd-row-note", children: value })] }, label)) })
+  ] }, t.title);
+  return jsx(PhoneScreen, { title, frame, accent: "bumblebee", footerId: "profile", popup, children: [
+    jsxs("section", { ref: mark, className: "surface lbd-blank-card", "aria-label": "Week Total", children: [
+      phoneHead("Clock", "Week Total", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: range }), jsx("span", { className: "lbdp-status", style: { "--status": statusColour(status) }, children: statusLabel(status) })] }),
+        jsx("span", { className: "lbd-row-note", children: `${total} hrs` })
+      ] }) })
+    ] }, "week"),
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Daily Hours", children: [
+      phoneHead("CalendarDays", "Daily Hours"),
+      jsx("div", { className: "lbd-rows", children: days.map(dayItem) }),
+      ...totals.map(totalsBlock)
+    ] }, "days"),
+    ...(notes || []).map((n, k) => lbdErr(n, "note" + k)),
+    submit ? jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", submit.onSubmit, submit.disabled) }, "submit") : null,
+    done ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": done.title, children: [
+      phoneHead(PHONE_STATUS_ICON[status] || "Circle", done.title),
+      jsx("div", { className: "lbd-rows", children: done.lines.map((t, k) => jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t }) }) }, k)) })
+    ] }, "done") : null
+  ] });
+}
+
+// THE TIMESHEET LIST. A new week appears at 6am Monday, and only once the week before it has been submitted. Submitted weeks stay in the list, newest first, with no limit. The week to work on has its own card, then the weeks sent from Reservoir, then the ones that only Xero holds.
+function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
+  const now = new Date();
+  const thisMonday = mondayOf(now);
+  const latest = now < new Date(thisMonday.getTime() + 6 * 3600 * 1000) ? addDays(thisMonday, -7) : thisMonday;
+  const todayKey = isoKeyOf(now);
+  const xeroReady = !!xero && xero.status !== "loading";
+  const xeroItems = xero && xero.status === "ok" ? xero.items : [];
+  const entries = new Map();
+  xeroItems.forEach((x) => entries.set(x.start, { key: x.start, kind: "xero", sheet: x }));
+  const candidates = Array.from({ length: 156 }, (_, i) => addDays(latest, -7 * i));
+  candidates.forEach((m) => {
+    const k = isoKeyOf(m);
+    const p = periods[keyOf(m)];
+    if (!entries.has(k) && p && p.status === "submitted") entries.set(k, { key: k, kind: "local", monday: m, period: p });
+  });
+  // The oldest week that is still open and unpaid is the one to work on. Later weeks stay hidden until it is submitted.
+  const open = candidates.filter((m) => !entries.has(isoKeyOf(m)) && isoKeyOf(payDay(m)) >= todayKey).sort((a, b) => a - b)[0];
+  if (open && xeroReady) entries.set(isoKeyOf(open), { key: isoKeyOf(open), kind: "open", monday: open, period: periods[keyOf(open)] });
+  const list = [...entries.values()].sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
+  const toItem = (e) => {
+    if (e.kind === "xero") {
+      const total = e.sheet.totalHours || (e.sheet.lines || []).reduce((t, l) => t + (l.units || []).reduce((a, b) => a + (Number(b) || 0), 0), 0);
+      return { key: e.key, kind: e.kind, monday: parseISO(e.sheet.start), hours: xeroHours(total), status: xeroChipStatus(e.sheet), onOpen: () => onOpenXero(e.sheet.id) };
+    }
+    return { key: e.key, kind: e.kind, monday: e.monday, hours: fmtHours(e.period ? periodMinutes(e.period) : 0), status: e.period ? effectiveStatus(e.period, xero && xero.filedEnd) : "notstarted", onOpen: () => onOpen(e.monday) };
+  };
+  const items = list.map(toItem);
+  const hero = items.find((it) => it.kind === "open") || items[0];
+  const fromReservoir = (it) => { const p = periods[keyOf(it.monday)]; return !!p && p.status === "submitted"; };
+  const rest = items.filter((it) => it !== hero && fromReservoir(it));
+  const xeroOnly = items.filter((it) => it !== hero && !fromReservoir(it));
+  const weekRows = (list) => jsx("div", { className: "lbd-rows", children: list.map((it) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+    lbdDateTile(it.monday),
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: weekRange(it.monday) }), jsx("span", { className: "lbdp-status", style: { "--status": statusColour(it.status) }, children: statusLabel(it.status) })] }),
+    jsx("span", { className: "lbd-row-note", children: `${it.hours} hrs` }),
+    jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Timesheet ${weekRange(it.monday)}`, it.onOpen) })
+  ] }) }, it.key)) });
+  const card = (icon, title, rows) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [phoneHead(icon, title), rows] }, title);
+  const noteRow = (text, key) => jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: text }) }) }, key);
+  return jsx(PhoneScreen, { title: "Timesheets", frame, accent: "bumblebee", footerId: "profile", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Weekly Timesheets", children: [
+      phoneHead("Clock", "Weekly Timesheets", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      !xeroReady ? jsx("div", { className: "lbd-rows", children: noteRow("Reading your timesheets", "load") }) : null,
+      xero && xero.status === "ok" && xero.note ? jsx("div", { className: "lbd-rows", children: noteRow(xero.note, "note") }) : null,
+      xero && xero.status === "failed" ? lbdErr(`Could not read your Xero timesheets. ${xero.why || ""}`, "failed") : null
+    ] }, "head"),
+    hero ? card("CalendarDays", hero.kind === "open" ? "This Week" : "Latest Week", weekRows([hero])) : null,
+    rest.length > 0 ? card("Archive", "Previous Timesheets", weekRows(rest)) : null,
+    xeroOnly.length > 0 ? card("Archive", "XeroMe Timesheets", weekRows(xeroOnly)) : null
+  ] });
+}
+
+// ONE XERO TIMESHEET, read only: the hours for each day on each pay line, then the week totals.
+function PhoneXeroSheet({ frame, sheet, onBack }) {
+  const monday = parseISO(sheet.start);
+  const [lvItems, setLvItems] = useState([]);
+  useEffect(() => {
+    let live = true;
+    leaveApi.me().then((d) => { if (live) setLvItems((d && d.calendar) || []); }, () => {});
+    return () => { live = false; };
+  }, []);
+  const baseLines = (sheet.lines || []).filter((l) => (l.units || []).some((u) => Number(u) > 0));
+  const lvByName = new Map();
+  [0, 1, 2, 3, 4].forEach((i) => {
+    if (xeroDayHours(sheet, i) > 0) return;
+    const hit = leaveOnDay(lvItems, isoKeyOf(addDays(monday, i)), false);
+    if (!hit) return;
+    const nm = leaveRateName(hit);
+    const units = lvByName.get(nm) || [0, 0, 0, 0, 0, 0, 0];
+    units[i] = Math.round(lockedDayMins() / 60 * 100) / 100;
+    lvByName.set(nm, units);
+  });
+  const lvLines = [...lvByName.entries()].map(([rateName, units]) => ({ rateName, units }));
+  const lines = [...baseLines, ...lvLines];
+  const nameOf = (l) => l.rateName || "Pay line";
+  const lineTotal = (l) => l.units.reduce((a, b) => a + (Number(b) || 0), 0);
+  const total = lines.reduce((t, l) => t + lineTotal(l), 0);
+  const status = xeroChipStatus(sheet);
+  const days = [0, 1, 2, 3, 4, 5].map((i) => {
+    const date = addDays(monday, i);
+    const parts = lines.map((l) => [nameOf(l), Number((l.units || [])[i]) || 0]).filter(([, v]) => v > 0);
+    return { date, parts, hours: parts.reduce((t, [, v]) => t + v, 0) };
+  });
+  return jsx(PhoneWeek, {
+    frame,
+    title: "Weekly Timesheet",
+    range: weekRange(monday),
+    total: xeroHours(total),
+    status,
+    days: days.map((d) => ({ key: d.date.getTime(), date: d.date, name: DOW_FULL[d.date.getDay()], sub: d.parts.length ? "" : "No hours", hours: xeroHours(d.hours), lines: [], action: null })),
+    totals: [{ title: "Week Totals", rows: [...lines.map((l) => [nameOf(l), `${xeroHours(lineTotal(l))} hrs`]), ["Total", `${xeroHours(total)} hrs`]] }],
+    notes: [],
+    submit: null,
+    done: null,
+    popup: null,
+    onBack,
+    scroll: null
+  });
+}
+
+// THE CURRENT TIMESHEET, one week a person fills in and submits (or reads once it has gone). The core keeps the weeks and the saving; this works out what each day shows.
+function PhonePeriod({ frame, period: periodIn, isApprentice, scroll, onBack, onAddTime, onEditEntry, onPickDayType, onSubmit, saveFailed, submitError, submitBusy }) {
+  // Leave the person has asked for, so a requested day shows as leave and not as an empty work day.
+  const [leaveItems, setLeaveItems] = useState([]);
+  useEffect(() => {
+    let live = true;
+    leaveApi.me().then((d) => { if (live) setLeaveItems((d && d.calendar) || []); }, () => {});
+    return () => { live = false; };
+  }, []);
+  // Once Xero has approved the week, the hours shown are the ones Xero holds (read from the database), never Reservoir's own draft.
+  const [xeroSheet, setXeroSheet] = useState(null);
+  useEffect(() => {
+    let live = true;
+    const wk = isoKeyOf(parseKey(periodIn.key));
+    timesheetApi.me().then((d) => {
+      const m = ((d && d.items) || []).find((x) => String(x.start || "").slice(0, 10) === wk && !["DRAFT", "REJECTED", ""].includes(String(x.status || "").toUpperCase()));
+      if (live) setXeroSheet(m || null);
+    }, () => {});
+    return () => { live = false; };
+  }, [periodIn.key]);
+  // A week opened from an older draft still shows its public holidays.
+  const periodMid = periodIn.status === "draft" ? { ...periodIn, days: periodIn.days.map((d, i) => i >= 5 ? (d.holiday ? { ...d, holiday: null } : d) : d.holiday ? d : { ...d, holiday: publicHolidayName(isoKeyOf(addDays(parseKey(periodIn.key), i))) || null }) }
+    : xeroSheet && periodIn.status === "submitted" ? { ...periodIn, days: periodIn.days.map((d, i) => {
+      const lv = (xeroSheet.lines || []).filter((l) => /leave|sick|carer/i.test(String(l.rateName || ""))), lvMin = Math.round(lv.reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0) * 60);
+      const m = Math.round(xeroDayHours(xeroSheet, i) * 60) - lvMin;
+      const wasLeave = d.type === "annual_leave" || d.type === "personal_leave";
+      const lvType = lvMin > 0 ? (lv.some((l) => /personal|sick|carer/i.test(String(l.rateName || "")) && (Number((l.units || [])[i]) || 0) > 0) ? "personal_leave" : "annual_leave") : wasLeave && m === 0 ? d.type : "work";
+      return { ...d, type: m > 0 ? "work" : lvType, holiday: d.holiday && m === 0 && lvType === "work" ? d.holiday : null, breakMins: 0, entries: m > 0 ? [{ id: `xero-${i}`, start: 450, end: 450 + m }] : [] };
+    }) } : periodIn;
+  // Approved annual and personal leave counts as a standard day in the day, the week total and the ordinary hours, the same as a public holiday, so every figure on the screen agrees.
+  const period = { ...periodMid, days: periodMid.days.map((d, i) => {
+    if (d.holiday || d.type !== "work" || (d.entries || []).length) return d;
+    const hit = leaveOnDay(leaveItems, isoKeyOf(addDays(parseKey(periodMid.key), i)), false);
+    if (!hit || (hit.type !== "annual" && hit.type !== "personal")) return d;
+    return { ...d, type: hit.type === "annual" ? "annual_leave" : "personal_leave", leaveNote: `${hit.type === "annual" ? "Annual leave" : "Personal leave"} approved` };
+  }) };
+  const monday = parseKey(period.key);
+  const isDraft = period.status === "draft";
+  const total = periodMinutes(period);
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const sent = period.approval === "sent" && (period.xeroStatus === "APPROVED" || period.xeroStatus === "SALARIED");
+  const status = period.status === "draft" ? (total === 0 ? "notstarted" : "draft") : period.status === "submitted" ? (period.approval === "pending" ? "submitted" : sent ? "approved" : "submitted") : STATUS[period.status] ? period.status : "submitted";
+  const totalsOf = (x, title) => ({ title, rows: (OVERTIME_OFF ? [["Ordinary", x.ord]] : [["Ordinary", x.ord], ["< 2 Hours", x.ot15], ["> 2 Hours", x.ot2]]).map(([l, v]) => [l, `${fmtHours(v)} hrs`]) });
+  const days = [];
+  const totals = [];
+  period.days.forEach((day, i) => {
+    const date = addDays(monday, i);
+    const holidayName = day.holiday;
+    const isHoliday = !!holidayName;
+    const iso = isoDate(date);
+    const lv = !isHoliday && day.type === "work" && day.entries.length === 0 ? leaveOnDay(leaveItems, iso, true) : null;
+    const lvPersonal = !!lv && lv.type !== "annual";
+    const hasContent = day.type !== "work" || day.entries.length > 0;
+    const locked = isLockedDay(day);
+    const mins = lv ? (lvPersonal ? 0 : lockedDayMins()) : dayMinutes(day);
+    const daySplit = splitMinutes(mins, satRates(day, i));
+    const sorted = [...day.entries].sort((a, b) => a.start - b.start);
+    const typeLabel = isHoliday ? `Public holiday, ${holidayName}` : LEAVE_DAY_LABELS[day.type] || (DAY_TYPES.find((t) => t.id === day.type) || DAY_TYPES[0]).label;
+    const lines = [];
+    if (isHoliday || day.type !== "work") lines.push([typeLabel, mins > 0 ? splitLabel(daySplit) : ""]);
+    if (!locked) sorted.forEach((e) => lines.push(["Work Day", hoursOnly() || String(e.id).startsWith("xero-") ? `${fmtHours(e.end - e.start - legacyAutoBreak(day))} hrs` : `${fmtTime(e.start)} to ${fmtTime(e.end)}`]));
+    if (!locked && breakOf(day) > 0) lines.push(["Unpaid Break", `${day.breakMins} min`]);
+    let action = null;
+    if (isDraft && !isHoliday && !(lv || day.leaveNote)) {
+      const openDay = () => day.type === "work" && sorted.length > 0 ? onEditEntry(i, sorted[0]) : onAddTime(i);
+      const aria = `${hasContent ? "Edit" : "Add time on"} ${fmtDay(date)}`;
+      const icon = hasContent ? "PencilLine" : "Plus";
+      if (!isApprentice) action = lbdIconBtn(icon, aria, openDay);
+      else action = jsx(PhoneDayPick, { aria: `Entry type for ${fmtDay(date)}`, onPick: (id) => {
+        if (id === "work") openDay();
+        else onPickDayType(i, id);
+      }, children: lbdIconBtn(icon, aria, () => {}) });
+    }
+    days.push({ key: i, date, name: DOW_FULL[date.getDay()], sub: day.leaveNote ? day.leaveNote : lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : isHoliday ? "" : "No time yet", hours: lvPersonal ? null : fmtHours(mins), lines, action });
+    if (i === 4) totals.push(totalsOf(periodSplit(period, 0, 5), "Weekday Totals"));
+    else if (i === 5 && hasContent) totals.push(totalsOf(periodSplit(period, 5, 6), "Saturday Totals"));
+  });
+  const stamp = period.submittedAt ? new Date(period.submittedAt) : null;
+  const doneTitle = period.approval === "pending" ? "Timesheet Submitted" : sent ? "Timesheet Approved" : "Timesheet Submitted";
+  const doneLines = [
+    period.approval === "pending" && "It goes to Xero once it is approved.",
+    period.approval === "sent" && period.xeroStatus === "DRAFT" && "Sent to Xero as a draft.",
+    period.approval === "sent" && period.xeroStatus === "SALARIED" && "On an annual salary, so nothing goes to Xero.",
+    period.autoLeave && "Submitted automatically from approved annual leave.",
+    stamp && `${DOW_FULL[stamp.getDay()]}, ${fmtDMY(stamp)} at ${to12(stamp.getHours()).h12}:${String(stamp.getMinutes()).padStart(2, "0")} ${to12(stamp.getHours()).ampm.toUpperCase()}`
+  ].filter(Boolean);
+  const popup = !confirmSubmit ? null : lbdDialog({ title: "Submit Timesheet", icon: iconLibrary("ClipboardCheck"), lines: "You are about to submit your timesheet. You can not edit it once you have submitted.", onCancel: () => setConfirmSubmit(false), okLabel: "Confirm", onOk: () => { setConfirmSubmit(false); onSubmit(); } });
+  return jsx(PhoneWeek, {
+    frame,
+    title: "Current Timesheet",
+    range: weekRange(monday),
+    total: fmtHours(total),
+    status,
+    days,
+    totals,
+    notes: [submitError, saveFailed ? "This week could not be saved just now. Keep the app open and check your signal, it will try again on your next change." : ""],
+    submit: isDraft ? { onSubmit: () => setConfirmSubmit(true), disabled: total <= 0 || submitBusy } : null,
+    done: isDraft ? null : { title: doneTitle, lines: doneLines },
+    popup,
+    onBack,
+    scroll: { top: scroll.key === period.key ? scroll.top : 0, onScroll: (top) => Object.assign(scroll, { key: period.key, top }) }
+  });
+}
+
+// A SPINNING WHEEL OF CHOICES. Scroll it and the choice in the middle band is the one picked; tap a choice to bring it to the middle. A looping wheel goes round without an end. The height of a choice is read from the page, so it is the one field height.
+function PhoneWheel({ items, selected, onPick, label, loop = false }) {
+  const ref = useRef(null);
+  const REPEAT = loop ? 9 : 1;
+  const mid = Math.floor(REPEAT / 2);
+  const baseIdx = Math.max(0, items.findIndex((i) => i.value === selected));
+  const list = loop ? Array.from({ length: items.length * REPEAT }, (_, n) => items[n % items.length]) : items;
+  const settled = useRef(mid * items.length + baseIdx);
+  const itemH = () => ref.current.querySelector(".lbdp-wheel-item").offsetHeight;
+  const scrollToIndex = (n, behavior = "auto") => ref.current && ref.current.scrollTo({ top: n * itemH(), behavior });
+  useEffect(() => { scrollToIndex(settled.current); }, []);
+  const onScroll = (e) => {
+    const n = Math.min(list.length - 1, Math.max(0, Math.round(e.currentTarget.scrollTop / itemH())));
+    settled.current = n;
+    if (list[n].value !== selected) onPick(list[n].value);
+    if (loop && Math.abs(n - mid * items.length) >= items.length * mid) {
+      const back = mid * items.length + (n % items.length + items.length) % items.length;
+      settled.current = back;
+      scrollToIndex(back);
+    }
+  };
+  return jsxs("div", { ref, className: "lbdp-wheel", "aria-label": label, onScroll, children: [
+    jsx("div", { className: "lbdp-wheel-pad" }),
+    ...list.map((it, n) => jsx("button", { type: "button", className: "lbdp-wheel-item" + (it.value === selected ? " on" : ""), onClick: () => { settled.current = n; scrollToIndex(n, "smooth"); onPick(it.value); }, children: it.label }, n)),
+    jsx("div", { className: "lbdp-wheel-pad" })
+  ] });
+}
+
+const WHEEL_MINUTES = Array.from({ length: 60 }, (_, i) => ({ value: i, label: String(i).padStart(2, "0") }));
+const WHEEL_TENS = [0, 10, 20, 30, 40, 50].map((v) => ({ value: v, label: String(v).padStart(2, "0") }));
+const WHEEL_HOURS12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((v) => ({ value: v, label: String(v).padStart(2, "0") }));
+const WHEEL_HOURS = Array.from({ length: 17 }, (_, i) => ({ value: i, label: String(i) }));
+const WHEEL_AMPM = [{ value: "am", label: "AM" }, { value: "pm", label: "PM" }];
+
+// The wheels sit side by side on a band that marks the choice in the middle.
+function phoneWheels(wheels) {
+  return jsxs("div", { className: "lbdp-wheels", children: [jsx("div", { className: "lbdp-wheel-band", "aria-hidden": "true" }), ...wheels] });
+}
+
+// A time of day on three wheels: hour, minutes, AM or PM. The hour crossing 12 turns AM to PM and back.
+function PhoneTimePicker({ value, onChange }) {
+  const h24 = (Math.floor(value / 60) % 24 + 24) % 24;
+  const m = value % 60;
+  const { h12, ampm } = to12(h24);
+  const set = (newH12, newAmpm, newM) => onChange(((newH12 % 12) + (newAmpm === "pm" ? 12 : 0)) * 60 + newM);
+  const onHour = (newH12) => {
+    const crossed = (h12 === 12 && newH12 === 1) || (h12 === 1 && newH12 === 12);
+    set(newH12, crossed ? (ampm === "am" ? "pm" : "am") : ampm, m);
+  };
+  return phoneWheels([
+    jsx(PhoneWheel, { label: "Hour", items: WHEEL_HOURS12, selected: h12, onPick: onHour, loop: true }, "h"),
+    jsx(PhoneWheel, { label: "Minutes", items: WHEEL_MINUTES, selected: m, onPick: (v) => set(h12, ampm, v), loop: true }, "m"),
+    jsx(PhoneWheel, { label: "AM or PM", items: WHEEL_AMPM, selected: ampm, onPick: (v) => set(h12, v, m) }, "a")
+  ]);
+}
+
+// ADD TIME and EDIT TIME. One day: the start and finish times on wheels, or for staff who type the hours they worked, the hours and minutes. The core keeps the draft and the saving. An apprentice can switch the day to another type here.
+function PhoneEntry({ frame, draft, setDraft, date, isApprentice, onBack, onDone, onPickType }) {
+  const clerical = hoursOnly();
+  const mins = draft.end - draft.start;
+  const valid = mins > 0;
+  const total = Math.max(0, mins);
+  const setDur = (h, m) => setDraft({ ...draft, end: draft.start + h * 60 + m });
+  useEffect(() => { if (clerical && !draft.id && draft.end - draft.start !== 480) setDraft({ ...draft, end: draft.start + 480 }); }, []);
+  const labelled = (label, child) => jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: label }), child] });
+  const reveal = (open, child) => jsx("div", { className: "lbdp-reveal" + (open ? " open" : ""), children: jsx("div", { "aria-hidden": !open, children: child }) });
+  const timeField = (label, key) => {
+    const open = draft.field === key;
+    return jsxs("div", { className: "lbdp-fieldbox", children: [
+      jsx("span", { className: "lbdp-fieldlabel", children: label }),
+      jsxs("button", { type: "button", className: "lbdp-field lbdp-timebtn" + (open ? " on" : ""), "aria-label": label, "aria-expanded": open, onClick: () => setDraft({ ...draft, field: open ? null : key }), children: [jsx("span", { children: fmtTime(draft[key]) }), jsx(iconLibrary("Clock"), { className: "sx-icon" })] }),
+      reveal(open, jsx(PhoneTimePicker, { value: draft[key], onChange: (v) => setDraft({ ...draft, [key]: v }) }))
+    ] });
+  };
+  const typeField = !isApprentice ? null : labelled("Day Type", jsxs("span", { className: "lbdp-selectbox", children: [
+    jsx("select", { className: "lbdp-field", "aria-label": "Day type", value: "work", onChange: (e) => { if (e.target.value !== "work") onPickType(e.target.value); }, children: DAY_TYPES.map((t) => jsx("option", { value: t.id, children: t.label }, t.id)) }),
+    jsx(iconLibrary("ChevronDown"), { className: "sx-icon" })
+  ] }));
+  const hoursWheels = phoneWheels([
+    jsxs("div", { className: "lbdp-wheelbox", children: [jsx(PhoneWheel, { label: "Hours", items: WHEEL_HOURS, selected: Math.floor(total / 60), onPick: (h) => setDur(h, total % 60) }), jsx("span", { className: "lbdp-wheel-cap", "aria-hidden": "true", children: "HOURS" })] }, "h"),
+    jsxs("div", { className: "lbdp-wheelbox", children: [jsx(PhoneWheel, { label: "Minutes", items: WHEEL_TENS, selected: (Math.round((total % 60) / 10) * 10) % 60, onPick: (m) => setDur(Math.floor(total / 60), m), loop: true }), jsx("span", { className: "lbdp-wheel-cap", "aria-hidden": "true", children: "MINS" })] }, "m")
+  ]);
+  return jsx(PhoneScreen, { title: draft.id ? "Edit Time" : "Add Time", frame, accent: "bumblebee", footerId: "profile", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": DOW_FULL[date.getDay()], children: [
+      phoneHead("CalendarDays", DOW_FULL[date.getDay()], lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [lbdDateTile(date), jsx("span", { className: "lbd-row-text", children: jsx("span", { children: fmtDMY(date) }) })] }) })
+    ] }, "day"),
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": clerical ? "Hours Worked" : "Start and Finish", children: [
+      phoneHead("Clock", clerical ? "Hours Worked" : "Start and Finish"),
+      jsx("div", { className: "lbdp-form", children: clerical ? [typeField, hoursWheels] : [typeField, timeField("Start Time", "start"), timeField("Finish Time", "end")] })
+    ] }, "time"),
+    valid ? null : lbdErr(clerical ? "Add some time for the day." : "Invalid time. Finish must be after start.", "invalid"),
+    jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Save", onDone, !valid) }, "save")
+  ] });
+}
+
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry });

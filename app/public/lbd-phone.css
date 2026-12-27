@@ -11,7 +11,7 @@
    container (for example the day card sets the row tokens). To change a look, change its token.
 
    SECTIONS: SIZES AND STYLES / SCREEN / ICONS / TOP BAR / SCREEN HEADER / CARDS / MAIN HEADERS / TILES / DASHBOARD / CALENDAR /
-             TASKS / FORMS / ROWS / THE HUB / FOOTER
+             TASKS / FORMS / WHEELS / POPUP / BUTTONS / ROWS / TIMESHEETS / THE HUB / FOOTER
    ------------------------------------------------------------------------------------------------ */
 
 /* SIZES AND STYLES. Every phone size and style, once. Colours are the named colours from lbd-desktop.css. */
@@ -148,6 +148,26 @@
   --lbdp-field-bg: var(--lbd-grey-d5);
   --lbdp-field-border: 1px solid var(--lbd-grey-d12);
 
+  /* Buttons: Cancel and Main Action are as high as an input field. */
+  --lbdp-button-min: calc(var(--lbd-icon-btn) * 4);   /* the Main Action button is at least four icon buttons wide */
+  --lbdp-button-font: var(--lbdp-text-body);
+  --lbdp-button-top: 15px;                 /* the gap above a button that sits under the last card */
+  --lbdp-disabled: 0.5;
+
+  /* Form fields and wheels */
+  --lbdp-form-gap: 10px;                   /* between the fields in a card */
+  --lbdp-label-gap: 4px;                   /* a field's label to its box */
+  --lbdp-wheel-item: var(--lbdp-field-h);  /* one choice on a wheel is as high as a field */
+  --lbdp-wheel-gap: 4px;
+  --lbdp-wheel-cap-shift: 22px;            /* the small word beside the picked choice on the hours and minutes wheels */
+  --lbdp-reveal-time: 320ms;               /* a wheel opening under its field */
+
+  /* Popup */
+  --lbdp-dialog-w: 360px;
+  --lbdp-dialog-pad: 20px;
+  --lbdp-dialog-gap: 10px;
+  --lbdp-dialog-z: 60;                     /* over the footer */
+
   /* Rows */
   --lbdp-row-pad: 10px;
   --lbdp-row-gap: 10px;
@@ -159,6 +179,8 @@
   --lbdp-row-line: 1px solid var(--lbd-row-divider);
   --lbdp-row-tools-gap: 8px;
   --lbdp-scroll-card-min: 200px;
+  --lbdp-detail-pad: 4px;                  /* a detail line under a day row (Work Day, Unpaid Break) */
+  --lbdp-detail-after: 10px;               /* the space under the last detail line */
 
   /* The Hub */
   --lbdp-hub-min-height: 200px;
@@ -388,6 +410,49 @@
 .lbdp .lbdp-field { display: block; width: 100%; min-width: 0; height: var(--lbdp-field-h); min-height: var(--lbdp-field-h); padding: 0 var(--lbdp-field-pad); border: var(--lbdp-field-border); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
 .lbdp .lbdp-field:focus { border-color: var(--accent); }
 
+/* ERROR LINE. The one line under a field or card that says what went wrong. */
+.lbdp .xerr { font-size: var(--lbdp-text-small); color: var(--lbd-critical-red); line-height: 1.3; margin-top: var(--lbdp-row-pad); }
+
+/* BUTTONS. Cancel and Main Action, the same look as LBD Desktop with the phone height. Main Action takes the screen's accent. */
+.lbdp .abtn { display: inline-grid; place-items: center; flex: none; height: var(--lbdp-field-h); min-width: var(--lbdp-button-min); padding: 0 var(--lbdp-field-pad); border-radius: var(--lbd-action-radius); border: var(--lbdp-tile-border); background: var(--lbdp-tile-bg); box-shadow: var(--lbdp-tile-shadow); color: var(--lbd-eggshell); font-size: var(--lbdp-button-font); white-space: nowrap; }
+.lbdp .abtn.main-action { background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
+.lbdp .abtn:disabled { opacity: var(--lbdp-disabled); cursor: default; }
+/* An action button sits on its own under the last card, to the right, outside any card. The card gap above it is part of the global gap. */
+.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; margin-top: calc(var(--lbdp-button-top) - var(--lbdp-card-gap)); }
+
+/* FORM FIELDS. A label over its box, one under another. */
+.lbdp .lbdp-form { display: grid; gap: var(--lbdp-form-gap); padding-top: var(--lbdp-row-pad); }
+.lbdp .lbdp-fieldbox { display: grid; gap: var(--lbdp-label-gap); }
+.lbdp .lbdp-fieldlabel { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
+.lbdp .lbdp-timebtn { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+.lbdp .lbdp-timebtn.on { border-color: var(--accent); }
+.lbdp .lbdp-timebtn .sx-icon { color: var(--accent); }
+.lbdp .lbdp-selectbox { position: relative; display: grid; }
+.lbdp .lbdp-selectbox .sx-icon { position: absolute; right: var(--lbdp-field-pad); top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
+.lbdp .lbdp-pick { position: relative; display: inline-grid; }
+.lbdp .lbdp-pick-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.lbdp .lbdp-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--lbdp-reveal-time) ease; }
+.lbdp .lbdp-reveal.open { grid-template-rows: 1fr; }
+.lbdp .lbdp-reveal > div { overflow: hidden; min-height: 0; visibility: hidden; }
+.lbdp .lbdp-reveal.open > div { visibility: visible; }
+
+/* WHEELS. Three choices show, the one in the middle band is picked. */
+.lbdp .lbdp-wheels { position: relative; display: flex; justify-content: center; gap: var(--lbdp-wheel-gap); padding-top: var(--lbdp-form-gap); }
+.lbdp .lbdp-wheel-band { position: absolute; left: 0; right: 0; top: calc(var(--lbdp-form-gap) + var(--lbdp-wheel-item)); height: var(--lbdp-wheel-item); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); border: var(--lbdp-field-border); pointer-events: none; }
+.lbdp .lbdp-wheelbox { position: relative; flex: 1; display: flex; justify-content: center; }
+.lbdp .lbdp-wheel { position: relative; flex: 1; height: calc(var(--lbdp-wheel-item) * 3); overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.lbdp .lbdp-wheel::-webkit-scrollbar { display: none; }
+.lbdp .lbdp-wheel-pad { height: var(--lbdp-wheel-item); }
+.lbdp .lbdp-wheel-item { display: block; width: 100%; height: var(--lbdp-wheel-item); border: 0; background: transparent; scroll-snap-align: center; font-size: var(--lbdp-text-body); color: var(--lbd-muted-gray); cursor: pointer; }
+.lbdp .lbdp-wheel-item.on { font-size: var(--lbdp-text-large); color: var(--ink); }
+.lbdp .lbdp-wheel-cap { position: absolute; top: var(--lbdp-wheel-item); left: 50%; margin-left: var(--lbdp-wheel-cap-shift); height: var(--lbdp-wheel-item); display: flex; align-items: center; font-size: var(--lbdp-text-tiny); color: var(--lbd-muted-gray); pointer-events: none; }
+
+/* POPUP. The confirm box over the screen: a card with a title, a line, and Cancel and the Main Action. */
+.lbdp .xdlg { position: fixed; inset: 0; z-index: var(--lbdp-dialog-z); display: grid; place-items: center; padding: var(--lbdp-card-gap); background: var(--lbd-shadow-deep); }
+.lbdp .xdlgbox { width: min(var(--lbdp-dialog-w), 100%); padding: var(--lbdp-dialog-pad); display: grid; gap: var(--lbdp-dialog-gap); }
+.lbdp .xdlgbox p { margin: 0; font-size: var(--lbdp-text-body); color: var(--ink); }
+.lbdp .xtiles { display: flex; justify-content: flex-end; gap: var(--lbdp-card-gap); }
+
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. A card that needs another look sets the row tokens on itself. */
 .lbdp .lbd-row { display: flex; align-items: center; gap: var(--lbdp-row-gap); width: 100%; min-width: 0; min-height: var(--lbdp-row-min); padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-row-font); color: var(--ink); }
 .lbdp .lbd-rows > :is(.lbd-row, .lbd-item) { border-bottom: var(--lbdp-row-line); }
@@ -401,6 +466,10 @@
 .lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
 .lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
 .lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); overflow-y: auto; }   /* a card that takes the room left on the screen and scrolls inside */
+
+/* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */
+.lbdp .lbdp-day-detail { --lbdp-row-pad: var(--lbdp-detail-pad); --lbdp-row-font: var(--lbdp-text-small); padding-left: calc(var(--lbdp-date-tile) + var(--lbdp-row-gap)); padding-bottom: var(--lbdp-detail-after); }
+.lbdp .lbd-row-text > .lbdp-status { color: var(--status); }
 
 /* THE HUB. The documents card: a search box, then the policies, guides and SOPs, scrolling inside the card. */
 .lbdp .vh-col { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--lbdp-hub-gap); }

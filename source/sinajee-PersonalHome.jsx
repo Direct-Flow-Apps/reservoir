@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.27-v1
+// sinajee-PersonalHome-2026.12.27-v2
+// log sinajee-PersonalHome-2026.12.27-v2: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
 // log sinajee-PersonalHome-2026.12.27-v1: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
 // log sinajee-PersonalHome-2026.12.26-v2: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
 // log sinajee-PersonalHome-2026.12.26-v1: One hover colour: every hover in the Little Black Dress style sheets uses Hover (Grey D8); Quality accent: Quality is DFP Orange; White values: the seven typed white values in the Little Black Dress style sheet point at Snowball; No fallback colours: the Little Black Dress menu accent has no fallback colour; Menu: the Little Black Dress menu shows Operations, Quality, Support, The Boardroom, Workplace Culture and Finance, with Sinajee and Dashboard Template under More; Staff avatars: the nine staff avatars are SVG files in the icon library with a DFP Dark Gray outline; Sinajee logo: the Sinajee logo is its own SVG file; Core Part 1: Part 1 of the core holds only Little Black Dress code and the old Reservoir items moved to Part 2; The Boardroom: the Business department is now The Boardroom in the Little Black Dress and its task list is stored as The Boardroom; Task List header: the workspace task card header reads Task List; OneDrive screen: the OneDrive screen and its menu item are removed, and Weir still saves attachments to OneDrive
@@ -37,187 +38,11 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { hasAccess, isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, XEROME_BLUE, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DIALOG, DOC_VIEW, DOW, DOW_FULL, DialogFrame, Download, DropMenu, EDGE, EditField, FONT, Field, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, LEAVE_TYPES, MenuTile, NOT_RECORDED, OVERLAY, OVERTIME_OFF, OWN_INBOX_SECTIONS, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, PolicyRow, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RXD_TP_DAYS, RXD_TS_PILL, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqSelect, RxDRule, RxDSend, RxDTpHero, RxDTpLine, RxDTpNote, RxDTpPill, RxDTpRow, RxDTpShell, RxDTpTile, RxDTpTotals, RxDTsHero, RxDTsHistory, RxDTsNote, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, ServiceDateBox, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, ViewCard, VoiceCardCtx, WEIGHT, X, XERO_LEAVE_TYPES, ackRequired, addDays, breakOf, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dayMinutes, dropOptions, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, hoursOnly, isLockedDay, isoKeyOf, joinedCard, jsx, jsxs, keyOf, leaveApi, leaveDays, leaveLabel, legacyAutoBreak, loadPdfJs, lockedDayMins, mapsHref, mondayOf, nextPayday, openCardPhoto, parseISO, payDay, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, publicHolidayName, rcMonthCards, repairActions, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, repairStage, reqApply, reqNorm, rowOf, satRates, savePayslipPdf, shortFundName, splitMinutes, tenureParts, timesheetApi, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, usePolicyHits, useReceiptFiles, useVoice, useXeroStaff, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, xeroHours } from "./sinajee-Core.jsx";
+import { lbdIconBtn, hasAccess, isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DIALOG, DOC_VIEW, DOW, DOW_FULL, DialogFrame, Download, EDGE, EditField, FONT, Field, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, LEAVE_TYPES, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, PolicyRow, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqSelect, RxDRule, RxDSend, RxDTpLine, RxDTpNote, RxDTpTile, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, ServiceDateBox, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, ViewCard, VoiceCardCtx, WEIGHT, X, XERO_LEAVE_TYPES, ackRequired, addDays, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, isoKeyOf, joinedCard, jsx, jsxs, keyOf, leaveApi, leaveDays, leaveLabel, loadPdfJs, mapsHref, mondayOf, nextPayday, openCardPhoto, parseISO, payDay, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, rcMonthCards, repairActions, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, repairStage, reqApply, reqNorm, rowOf, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, usePolicyHits, useReceiptFiles, useVoice, useXeroStaff, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, xeroHours, fmtDayLong, fmtHours } from "./sinajee-Core.jsx";
 import { RSV, CID, isoDate, noticeSim } from "./sinajee-Core.jsx";
 
 
 
-
-function parseKey(k) {
-  const [y, m, dd] = k.split("-").map(Number);
-  return new Date(y, m - 1, dd);
-}
-
-function fmtDayLong(d) {
-  return `${DOW_FULL[d.getDay()]} ${fmtDMY(d)}`;
-}
-
-function fmtDay(d) {
-  return `${DOW[d.getDay()]} ${fmtDMY(d)}`;
-}
-
-var DAY_TYPES = [
-  { id: "work", label: "Work Day" },
-  { id: "trade_school", label: "Trade School" }
-];
-
-function periodMinutes(period) {
-  return period.days.reduce((sum, d) => sum + dayMinutes(d), 0);
-}
-
-function periodSplit(period, from = 0, to = period.days.length) {
-  return period.days.slice(from, to).reduce(
-    (t, d, k) => {
-      const s = splitMinutes(dayMinutes(d), satRates(d, from + k));
-      return { ord: t.ord + s.ord, ot15: t.ot15 + s.ot15, ot2: t.ot2 + s.ot2 };
-    },
-    { ord: 0, ot15: 0, ot2: 0 }
-  );
-}
-
-function splitLabel(s) {
-  const parts = [];
-  if (s.ord > 0) parts.push(`${fmtHours(s.ord)} ordinary`);
-  if (s.ot15 > 0) parts.push(`${fmtHours(s.ot15)} at 1.5x`);
-  if (s.ot2 > 0) parts.push(`${fmtHours(s.ot2)} at 2x`);
-  return parts.join(", ");
-}
-
-function fmtHours(m) {
-  return (Math.round(m / 60 * 100) / 100).toString();
-}
-
-// A week reads Processed only once the pay run that paid it has been filed in Reservoir (filedEnd is the end date of the latest filed pay run). Until then it stays Approved, whatever Xero says. If the filed date is not known the old pay day rule is used.
-function effectiveStatus(p, filedEnd) {
-  if (p.status === "submitted" && p.approval === "pending") return "submitted";
-  const known = typeof filedEnd === "string";
-  const filed = known && !!filedEnd && isoKeyOf(addDays(parseKey(p.key), 6)) <= filedEnd;
-  if (p.status === "submitted" && (known ? filed : new Date() >= payDay(parseKey(p.key)))) return "processed";
-  if (p.status === "submitted" && p.approval === "sent" && (p.xeroStatus === "APPROVED" || p.xeroStatus === "SALARIED" || (known && p.xeroStatus === "PROCESSED"))) return "approved";
-  if (p.status === "draft" && periodMinutes(p) === 0) return "notstarted";
-  return p.status;
-}
-
-// The one place that says which leave covers a day, whatever its type. Both timesheet screens use it. The list comes from the server: every approved leave day of any type, plus requested personal leave days when withPending is set.
-function leaveOnDay(days, iso, withPending) {
-  return (days || []).find((x) => x.date === iso && (x.status === "approved" || (withPending && x.type === "personal" && x.status === "pending"))) || null;
-}
-function leaveRateName(x) {
-  return x.type === "annual" ? "Annual Leave" : x.type === "personal" ? "Personal Leave" : String(x.typeName || "Leave");
-}
-
-function xeroDayHours(sheet, i) {
-  return (sheet.lines || []).reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0);
-}
-
-// The chip for a timesheet held in Xero. Xero calls a timesheet Processed as soon as the pay run is posted, but here it reads Approved until the pay run is filed.
-function xeroChipStatus(sheet) {
-  const st = String(sheet.status || "").toLowerCase() || "draft";
-  return st === "processed" && sheet.filedKnown && !sheet.filed ? "approved" : st;
-}
-
-// One Xero timesheet, read only: the hours for each day on each pay line, then the week totals.
-function XeroSheetScreen({ sheet, onBack }) {
-  const monday = parseISO(sheet.start);
-  const wide = useDesktop();
-  const [lvItems, setLvItems] = useState([]);
-  useEffect(() => {
-    let live = true;
-    leaveApi.me().then((d) => { if (live) setLvItems((d && d.calendar) || []); }, () => {});
-    return () => { live = false; };
-  }, []);
-  const baseLines = (sheet.lines || []).filter((l) => (l.units || []).some((u) => Number(u) > 0));
-  const lvByName = new Map();
-  [0, 1, 2, 3, 4].forEach((i) => {
-    if (xeroDayHours(sheet, i) > 0) return;
-    const hit = leaveOnDay(lvItems, isoKeyOf(addDays(monday, i)), false);
-    if (!hit) return;
-    const nm = leaveRateName(hit);
-    const units = lvByName.get(nm) || [0, 0, 0, 0, 0, 0, 0];
-    units[i] = Math.round(lockedDayMins() / 60 * 100) / 100;
-    lvByName.set(nm, units);
-  });
-  const lvLines = [...lvByName.entries()].map(([rateName, units]) => ({ rateName, units }));
-  const lines = [...baseLines, ...lvLines];
-  const nameOf = (l) => l.rateName || "Pay line";
-  const lineTotal = (l) => l.units.reduce((a, b) => a + (Number(b) || 0), 0);
-  const total = lines.reduce((t, l) => t + lineTotal(l), 0);
-  const status = xeroChipStatus(sheet);
-  const days = [0, 1, 2, 3, 4, 5].map((i) => {
-    const date = addDays(monday, i);
-    const parts = lines.map((l) => [nameOf(l), Number((l.units || [])[i]) || 0]).filter(([, v]) => v > 0);
-    return { date, parts, hours: parts.reduce((t, [, v]) => t + v, 0) };
-  });
-  const totalRow = (label, value, k) => jsxs("div", { style: { display: "flex", justifyContent: "center", alignItems: "center", gap: 12, minHeight: 48, borderTop: k ? `1px solid ${RXD.pale}` : 0, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [
-    jsx("span", { children: label }),
-    jsx("span", { style: { color: RXD.grey }, children: `${xeroHours(value)} hrs` })
-  ] }, label + k);
-  return jsx(RxDTpShell, {
-    onBack,
-    headline: "Weekly\n*Timesheet*",
-    wide,
-    hero: jsx(RxDTpHero, { label: "Week total", range: `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))}`, total: xeroHours(total), status, chips: days.map((d, i) => ({ d: RXD_TP_DAYS[i], h: xeroHours(d.hours), on: d.hours > 0 })) }),
-    children: jsxs(Fragment, { children: [
-      jsx(RxDCard, { label: "Day by day", headline: "Daily *Hours*", children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -4, marginBottom: -6 }, children: days.map((d, i) => jsx(RxDTpRow, { first: i === 0, date: d.date, name: DOW_FULL[d.date.getDay()], sub: d.parts.length ? "" : "No hours", hours: xeroHours(d.hours), on: d.hours > 0 }, d.date.getTime())) }) }),
-      jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px`, backgroundColor: RXD.white, boxShadow: RXD_SHADOW, textAlign: "center" }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Pay lines" }),
-        jsx(RxDHead, { text: "Week *Totals*", accent: RXD.orange, color: RXD.ink, size: 18, style: { marginTop: 6 } }),
-        jsx(RxDRule, { color: RXD.orange }),
-        jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -4 }, children: lines.map((l, k) => totalRow(nameOf(l), lineTotal(l), k)) }),
-        jsxs("div", { style: { display: "flex", justifyContent: "center", alignItems: "center", gap: 12, height: 52, borderRadius: 7, padding: "0 16px", marginTop: 12, backgroundColor: RXD.blue, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14 }, children: [
-          jsx("span", { children: "Total" }),
-          jsx("span", { children: `${xeroHours(total)} hrs` })
-        ] })
-      ] })
-    ] })
-  });
-}
-
-// One list. A new week appears at 6am Monday, and only once the week before it has been submitted. Submitted weeks stay in the list, newest first, with no limit.
-function TimesheetList({ periods, onBack, onOpen, xero, onOpenXero }) {
-  const now = new Date();
-  const thisMonday = mondayOf(now);
-  const latest = now < new Date(thisMonday.getTime() + 6 * 3600 * 1000) ? addDays(thisMonday, -7) : thisMonday;
-  const todayKey = isoKeyOf(now);
-  const xeroReady = !!xero && xero.status !== "loading";
-  const xeroItems = xero && xero.status === "ok" ? xero.items : [];
-  const entries = new Map();
-  xeroItems.forEach((x) => entries.set(x.start, { key: x.start, kind: "xero", sheet: x }));
-  const candidates = Array.from({ length: 156 }, (_, i) => addDays(latest, -7 * i));
-  candidates.forEach((m) => {
-    const k = isoKeyOf(m);
-    const p = periods[keyOf(m)];
-    if (!entries.has(k) && p && p.status === "submitted") entries.set(k, { key: k, kind: "local", monday: m, period: p });
-  });
-  // The oldest week that is still open and unpaid is the one to work on. Later weeks stay hidden until it is submitted.
-  const open = candidates.filter((m) => !entries.has(isoKeyOf(m)) && isoKeyOf(payDay(m)) >= todayKey).sort((a, b) => a - b)[0];
-  if (open && xeroReady) entries.set(isoKeyOf(open), { key: isoKeyOf(open), kind: "open", monday: open, period: periods[keyOf(open)] });
-  const list = [...entries.values()].sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
-  const toItem = (e) => {
-    if (e.kind === "xero") {
-      const total = e.sheet.totalHours || (e.sheet.lines || []).reduce((t, l) => t + (l.units || []).reduce((a, b) => a + (Number(b) || 0), 0), 0);
-      return { key: e.key, kind: e.kind, monday: parseISO(e.sheet.start), hours: xeroHours(total), status: xeroChipStatus(e.sheet), onOpen: () => onOpenXero(e.sheet.id) };
-    }
-    return { key: e.key, kind: e.kind, monday: e.monday, hours: fmtHours(e.period ? periodMinutes(e.period) : 0), status: e.period ? effectiveStatus(e.period, xero && xero.filedEnd) : "notstarted", onOpen: () => onOpen(e.monday) };
-  };
-  const items = list.map(toItem);
-  const hero = items.find((it) => it.kind === "open") || items[0];
-  const fromReservoir = (it) => { const p = periods[keyOf(it.monday)]; return !!p && p.status === "submitted"; };
-  const rest = items.filter((it) => it !== hero && fromReservoir(it));
-  const xeroOnly = items.filter((it) => it !== hero && !fromReservoir(it));
-  const heroItem = hero ? { ...hero, label: hero.kind === "open" ? "This week" : "Latest week", cta: hero.status === "notstarted" || hero.status === "draft" ? "Open timesheet" : "View timesheet" } : null;
-  const notes = [
-    xero && xero.status === "ok" && xero.note && jsx(RxDTsNote, { children: xero.note }, "xn"),
-    xero && xero.status === "failed" && jsx(RxDTsNote, { children: `Could not read your Xero timesheets. ${xero.why || ""}` }, "xf"),
-    !xeroReady && jsx(RxDTsNote, { children: "Reading your timesheets" }, "xl")
-  ];
-  return jsxs(RxDPage, { onBack, headline: "Weekly\n*Timesheets*", children: [
-      ...notes,
-      heroItem && jsx(RxDTsHero, { item: heroItem }),
-      rest.length > 0 && jsx(RxDTsHistory, { items: rest }),
-      xeroOnly.length > 0 && jsx(RxDTsHistory, { items: xeroOnly, label: "XeroMe", headline: "Previous *Timesheets*", tone: XEROME_BLUE })
-  ] });
-}
 
 // A signed document (the employment contract) opened the same way as a payslip: a full screen blurred layer with a Back tile and a Download tile, the PDF pages fitted to the screen width in portrait or landscape.
 function StaffDocFloat({ id, title, blob: given, onClose }) {
@@ -409,7 +234,6 @@ function ageParts(iso, birthTime) {
   return { y, m, d, h, n, s: sec, timed: bm.timed, days: Math.floor((to - bm.at) / 864e5), hoursAlive: Math.floor((now - bm.at) / 36e5), minsAlive: Math.floor((now - bm.at) / 6e4) };
 }
 
-var LEAVE_DAY_LABELS = { annual_leave: "Annual Leave", personal_leave: "Personal Leave" };
 
 // noticeSim, the preview only notice list, now lives in the core (Little Black Dress foundations) and is imported above.
 
@@ -1577,143 +1401,6 @@ function FileScreen({ details, requests, onSubmit, onSaveDirect, onSaveCard, onS
   ] });
 }
 
-var periodScroll = { key: "", top: 0 };
-
-function PeriodDetail({
-  period: periodIn,
-  isApprentice,
-  onBack,
-  onAddTime,
-  onEditEntry,
-  onPickDayType,
-  onSubmit,
-  saveFailed,
-  submitError,
-  submitBusy
-}) {
-  // Leave the person has asked for, so a requested day shows as leave and not as an empty work day.
-  const [leaveItems, setLeaveItems] = useState([]);
-  useEffect(() => {
-    let live = true;
-    leaveApi.me().then((d) => { if (live) setLeaveItems((d && d.calendar) || []); }, () => {});
-    return () => { live = false; };
-  }, []);
-  // Once Xero has approved the week, the hours shown are the ones Xero holds (read from the database), never Reservoir's own draft.
-  const [xeroSheet, setXeroSheet] = useState(null);
-  useEffect(() => {
-    let live = true;
-    const wk = isoKeyOf(parseKey(periodIn.key));
-    timesheetApi.me().then((d) => {
-      const m = ((d && d.items) || []).find((x) => String(x.start || "").slice(0, 10) === wk && !["DRAFT", "REJECTED", ""].includes(String(x.status || "").toUpperCase()));
-      if (live) setXeroSheet(m || null);
-    }, () => {});
-    return () => { live = false; };
-  }, [periodIn.key]);
-  // A week opened from an older draft still shows its public holidays.
-  const periodMid = periodIn.status === "draft" ? { ...periodIn, days: periodIn.days.map((d, i) => i >= 5 ? (d.holiday ? { ...d, holiday: null } : d) : d.holiday ? d : { ...d, holiday: publicHolidayName(isoKeyOf(addDays(parseKey(periodIn.key), i))) || null }) }
-    : xeroSheet && periodIn.status === "submitted" ? { ...periodIn, days: periodIn.days.map((d, i) => {
-      const lv = (xeroSheet.lines || []).filter((l) => /leave|sick|carer/i.test(String(l.rateName || ""))), lvMin = Math.round(lv.reduce((t, l) => t + (Number((l.units || [])[i]) || 0), 0) * 60);
-      const m = Math.round(xeroDayHours(xeroSheet, i) * 60) - lvMin;
-      const wasLeave = d.type === "annual_leave" || d.type === "personal_leave";
-      const lvType = lvMin > 0 ? (lv.some((l) => /personal|sick|carer/i.test(String(l.rateName || "")) && (Number((l.units || [])[i]) || 0) > 0) ? "personal_leave" : "annual_leave") : wasLeave && m === 0 ? d.type : "work";
-      return { ...d, type: m > 0 ? "work" : lvType, holiday: d.holiday && m === 0 && lvType === "work" ? d.holiday : null, breakMins: 0, entries: m > 0 ? [{ id: `xero-${i}`, start: 450, end: 450 + m }] : [] };
-    }) } : periodIn;
-  // Approved annual and personal leave counts as a standard day in the day, the week total and the ordinary hours, the same as a public holiday, so every figure on the screen agrees.
-  const period = { ...periodMid, days: periodMid.days.map((d, i) => {
-    if (d.holiday || d.type !== "work" || (d.entries || []).length) return d;
-    const hit = leaveOnDay(leaveItems, isoKeyOf(addDays(parseKey(periodMid.key), i)), false);
-    if (!hit || (hit.type !== "annual" && hit.type !== "personal")) return d;
-    return { ...d, type: hit.type === "annual" ? "annual_leave" : "personal_leave", leaveNote: `${hit.type === "annual" ? "Annual leave" : "Personal leave"} approved` };
-  }) };
-  const monday = parseKey(period.key);
-  const isDraft = period.status === "draft";
-  const total = periodMinutes(period);
-  const [confirmSubmit, setConfirmSubmit] = useState(false);
-  const scrollRef = useRef(null);
-  const wide = useDesktop();
-  // The week list is replaced by the Add Time screen and rebuilt on return, so the place the person had scrolled to is kept and put back.
-  useLayoutEffect(() => {
-    if (scrollRef.current && periodScroll.key === period.key) scrollRef.current.scrollTop = periodScroll.top;
-  }, []);
-  const sent = period.approval === "sent" && (period.xeroStatus === "APPROVED" || period.xeroStatus === "SALARIED");
-  const status = period.status === "draft" ? (total === 0 ? "notstarted" : "draft") : period.status === "submitted" ? (period.approval === "pending" ? "submitted" : sent ? "approved" : "submitted") : RXD_TS_PILL[period.status] ? period.status : "submitted";
-  const totalsBand = (x, key, title) => jsx(RxDTpTotals, { title, cols: (OVERTIME_OFF ? [["Ordinary", x.ord]] : [["Ordinary", x.ord], ["< 2 Hours", x.ot15], ["> 2 Hours", x.ot2]]).map(([l, v]) => [l, fmtHours(v)]) }, key);
-  const tint = RXD_TS_PILL[status] || RXD.grey;
-  const items = [];
-  const chips = [];
-  period.days.forEach((day, i) => {
-    const date = addDays(monday, i);
-    const holidayName = day.holiday;
-    const isHoliday = !!holidayName;
-    const iso = isoDate(date);
-    const lv = !isHoliday && day.type === "work" && day.entries.length === 0 ? leaveOnDay(leaveItems, iso, true) : null;
-    const lvPersonal = !!lv && lv.type !== "annual";
-    const hasContent = day.type !== "work" || day.entries.length > 0;
-    const locked = isLockedDay(day);
-    const mins = lv ? (lvPersonal ? 0 : lockedDayMins()) : dayMinutes(day);
-    const daySplit = splitMinutes(mins, satRates(day, i));
-    const sorted = [...day.entries].sort((a, b) => a.start - b.start);
-    const typeLabel = isHoliday ? `Public holiday, ${holidayName}` : LEAVE_DAY_LABELS[day.type] || (DAY_TYPES.find((t) => t.id === day.type) || DAY_TYPES[0]).label;
-    chips.push({ d: RXD_TP_DAYS[i], h: fmtHours(mins), on: mins > 0 });
-    const details = [];
-    if (isHoliday || day.type !== "work") details.push(jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [
-      jsx(RxDTpPill, { children: typeLabel }),
-      mins > 0 ? jsx("span", { style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, color: RXD.grey }, children: splitLabel(daySplit) }) : null
-    ] }, "type"));
-    if (!locked) sorted.forEach((e) => details.push(jsx(RxDTpLine, { left: "Work Day", right: hoursOnly() || String(e.id).startsWith("xero-") ? `${fmtHours(e.end - e.start - legacyAutoBreak(day))} hrs` : `${fmtTime(e.start)} to ${fmtTime(e.end)}` }, e.id)));
-    if (!locked && breakOf(day) > 0) details.push(jsx(RxDTpLine, { left: "Unpaid Break", right: `${day.breakMins} min` }, "brk"));
-    const actions = [];
-    if ((lv || day.leaveNote) && isDraft) actions.push(jsx(RxDTpTile, { Icon: L_Plus, bg: tint, onClick: () => {}, aria: `Leave on ${fmtDay(date)}`, disabled: true }, "go"));
-    else if (isDraft && !isHoliday) {
-      const openDay = () => day.type === "work" && sorted.length > 0 ? onEditEntry(i, sorted[0]) : onAddTime(i);
-      const aria = `${hasContent ? "Edit" : "Add time on"} ${fmtDay(date)}`;
-      const icon = hasContent ? L_SquarePen : L_Plus;
-      if (!isApprentice) actions.push(jsx(RxDTpTile, { Icon: icon, bg: tint, onClick: openDay, aria }, "go"));
-      else actions.push(jsx(DropMenu, { options: dropOptions(DAY_TYPES.map((t) => ({ value: t.id, label: t.label }))), value: "", aria: `Entry type for ${fmtDay(date)}`, onPick: (id) => {
-        if (id === "") return;
-        if (id === "work") openDay();
-        else onPickDayType(i, id);
-      }, children: ({ toggle, anchor }) => jsx(RxDTpTile, { Icon: icon, bg: tint, onClick: toggle, aria, refEl: anchor }) }, "go"));
-    }
-    items.push(jsx(RxDTpRow, { first: items.length === 0, date, name: DOW_FULL[date.getDay()], sub: day.leaveNote ? day.leaveNote : lv ? `${lv.type === "annual" ? "Annual leave" : lv.type === "personal" ? "Personal leave" : String(lv.typeName || "Leave")} ${lv.status === "approved" ? "approved" : "requested"}` : hasContent ? (locked ? "Standard day" : "") : isHoliday ? "" : "No time yet", hours: fmtHours(mins), on: mins > 0, actions, details, hideHours: lvPersonal }, i));
-    if (i === 4) items.push(totalsBand(periodSplit(period, 0, 5), "tot-wk", "Weekday Totals"));
-    else if (i === 5 && hasContent) items.push(totalsBand(periodSplit(period, 5, 6), "tot-sat", "Saturday Totals"));
-  });
-  const stamp = period.submittedAt ? new Date(period.submittedAt) : null;
-  const doneTitle = period.approval === "pending" ? "Timesheet Submitted" : sent ? "Timesheet Approved" : "Timesheet Submitted";
-  const subLine = (t, k) => jsx("div", { style: { fontSize: 13, color: RXD.grey, marginTop: 6, lineHeight: 1.35 }, children: t }, k);
-  return jsx(RxDTpShell, {
-    onBack,
-    headline: "Current\n*Timesheet*",
-    wide,
-    scrollRef,
-    onScroll: (e) => {
-      Object.assign(periodScroll, { key: period.key, top: e.currentTarget.scrollTop });
-    },
-    after: jsxs(Fragment, { children: [
-      confirmSubmit && jsx(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setConfirmSubmit(false) }, { label: "Confirm", onClick: () => { setConfirmSubmit(false); onSubmit(); } }], children: [
-        jsx("div", { style: DIALOG.title, children: "Submit Timesheet" }),
-        jsx("span", { style: DIALOG.text, children: "You are about to submit your timesheet. You can not edit it once you have submitted." })
-      ] })
-    ] }),
-    hero: jsx(RxDTpHero, { label: "Week total", range: `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))}`, total: fmtHours(total), status, chips }),
-    children: jsxs(Fragment, { children: [
-      jsx(RxDCard, { label: "Day by day", headline: "Daily *Hours*", accentColor: tint, ruleColor: tint, children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -4, marginBottom: -6 }, children: items }) }),
-      submitError ? jsx(RxDTpNote, { red: true, children: submitError }) : null,
-      saveFailed ? jsx(RxDTpNote, { red: true, children: "This week could not be saved just now. Keep the app open and check your signal, it will try again on your next change." }) : null,
-      isDraft ? jsx(RxDCard, { headline: "Ready to *Submit*", accentColor: tint, ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: () => setConfirmSubmit(true), disabled: total <= 0 || submitBusy, aria: "Submit Timesheet" }) }) : jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: "12px 18px", backgroundColor: RXD.white, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, fontWeight: 400, color: RXD.ink }, children: [
-        jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD_TS_PILL[status] || RXD.grey } }),
-        jsx("div", { style: { fontSize: 18, letterSpacing: "-0.03em", lineHeight: 1.2 }, children: doneTitle }),
-        period.approval === "pending" && subLine("It goes to Xero once it is approved.", "p"),
-        period.approval === "sent" && period.xeroStatus === "DRAFT" && subLine("Sent to Xero as a draft.", "s"),
-        period.approval === "sent" && period.xeroStatus === "SALARIED" && subLine("On an annual salary, so nothing goes to Xero.", "s"),
-        period.autoLeave && subLine("Submitted automatically from approved annual leave.", "a"),
-        stamp && subLine(`${DOW_FULL[stamp.getDay()]}, ${fmtDMY(stamp)} at ${to12(stamp.getHours()).h12}:${String(stamp.getMinutes()).padStart(2, "0")} ${to12(stamp.getHours()).ampm.toUpperCase()}`, "t")
-      ] })
-    ] })
-  });
-}
-
 var ITEM = 44;
 
 var MINUTE_ITEMS = Array.from({ length: 60 }, (_, i) => ({
@@ -1853,49 +1540,6 @@ function TimePicker({ value, onChange }) {
   ] });
 }
 
-function EntryEditor({ draft, setDraft, dayLabel, onBack, onDone, onPickType, isApprentice }) {
-  const clerical = hoursOnly();
-  const mins = draft.end - draft.start;
-  const valid = mins > 0;
-  const [first, ...rest] = String(dayLabel).split(" ");
-  const date = rest.join(" ");
-  const total = Math.max(0, mins);
-  const setDur = (h, m) => setDraft({ ...draft, end: draft.start + h * 60 + m });
-  useEffect(() => { if (clerical && !draft.id && draft.end - draft.start !== 480) setDraft({ ...draft, end: draft.start + 480 }); }, []);
-  const HOURS_ITEMS = Array.from({ length: 17 }, (_, i) => ({ value: i, label: String(i) }));
-  const field = (label, key) => {
-    const open = draft.field === key;
-    return jsxs("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-      jsx("div", { style: { fontSize: 12, color: RXD.grey, marginBottom: 6 }, children: label }),
-      jsxs("button", { type: "button", onClick: () => setDraft({ ...draft, field: open ? null : key }), "aria-label": label, "aria-expanded": open, style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", height: 44, boxSizing: "border-box", padding: "0 12px", margin: 0, border: 0, borderRadius: 7, backgroundColor: "#ececea", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink, cursor: "pointer" }, children: [
-        jsx("span", { children: fmtTime(draft[key]) }),
-        jsx(Clock, { size: 20, strokeWidth: ICON.stroke, color: RXD.grey })
-      ] }),
-      jsx("div", { style: { display: "grid", gridTemplateRows: open ? "1fr" : "0fr", transition: "grid-template-rows 320ms ease" }, children: jsx("div", { "aria-hidden": !open, style: { overflow: "hidden", minHeight: 0, visibility: open ? "visible" : "hidden" }, children: jsx("div", { style: { paddingTop: 8 }, children: jsx(TimePicker, { value: draft[key], onChange: (v) => setDraft({ ...draft, [key]: v }) }) }) }) })
-    ] });
-  };
-  const typeField = !isApprentice ? null : jsxs("div", { style: { fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsx("div", { style: { fontSize: 12, color: RXD.grey, marginBottom: 6 }, children: "Day Type" }),
-    jsx(DropMenu, { block: true, options: DAY_TYPES.map((t) => ({ value: t.id, label: t.label })), value: "work", aria: "Day type", onPick: (v) => { if (v && v !== "work") onPickType(v); }, children: () => jsxs("span", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", height: 44, boxSizing: "border-box", padding: "0 12px", borderRadius: 7, backgroundColor: "#ececea", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [jsx("span", { children: "Work Day" }), jsx(L_ChevronsUpDown, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey })] }) })
-  ] });
-  const TEN_ITEMS = [0, 10, 20, 30, 40, 50].map((v) => ({ value: v, label: String(v).padStart(2, "0") }));
-  const wheelWith = (t, wheel) => jsxs("div", { style: { position: "relative", width: 120, display: "flex", justifyContent: "center" }, children: [
-    wheel,
-    jsx("span", { "aria-hidden": "true", style: { position: "absolute", top: ITEM, left: "50%", marginLeft: 24, height: ITEM, lineHeight: `${ITEM}px`, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 10, letterSpacing: "0.08em", color: RXD.grey, pointerEvents: "none" }, children: t })
-  ] });
-  return jsxs(RxDPage, { onBack, headline: `Timesheet\n*${first}*`, children: [
-    !valid && jsx(RxDTpNote, { red: true, children: clerical ? "Add some time for the day." : "Invalid time. Finish must be after start." }),
-    clerical ? jsxs(RxDCard, { label: date, headline: "Hours *Worked*", children: [typeField, jsxs("div", { style: { position: "relative", display: "flex", justifyContent: "center", alignItems: "flex-start", gap: 0, marginTop: 12 }, children: [
-      jsx("div", { "aria-hidden": "true", style: { position: "absolute", left: 0, right: 0, top: ITEM, height: ITEM, borderRadius: 7, backgroundColor: "#ececea" } }),
-      wheelWith("HOURS", jsx(Wheel, { label: "Hours", items: HOURS_ITEMS, selected: Math.floor(total / 60), onPick: (h) => setDur(h, total % 60) })),
-      wheelWith("MINS", jsx(Wheel, { label: "Minutes", items: TEN_ITEMS, selected: (Math.round((total % 60) / 10) * 10) % 60, onPick: (m) => setDur(Math.floor(total / 60), m), loop: true }))
-    ] })] }) : jsx(RxDCard, { label: date, headline: "Start and *Finish*", children: jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 12 }, children: [typeField, field("Start Time", "start"), field("Finish Time", "end")] }) }),
-    jsx(RxDCard, { headline: "Save *Times*", ruleColor: RXD.blue, corner: jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-      jsx(RxDSend, { onClick: onDone, disabled: !valid, aria: "Save times" })
-    ] }) })
-  ] });
-}
-
 function FlipTile({ value, label, digit, w = 45 }) {
   const text = digit ? String(value) : String(value).padStart(2, "0");
   const [shown, setShown] = useState(text);
@@ -1982,20 +1626,6 @@ function vehicleDriverAlerts(fleet, staff) {
   return n;
 }
 
-function timesheetsDue(periods, now) {
-  const thisMonday = mondayOf(now);
-  let count = 0;
-  [0, -7].forEach((offset) => {
-    const monday = addDays(thisMonday, offset);
-    const start = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 4, 16, 0, 0);
-    const deadline = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7, 18, 0, 0);
-    if (now < start || now >= deadline) return;
-    const p = periods[keyOf(monday)];
-    if (p && p.status !== "draft") return;
-    if (offset === 0 || p && periodMinutes(p) > 0) count += 1;
-  });
-  return count;
-}
 
 function requestsAttention(requests, fleet) {
   const a = (requests || []).filter(
@@ -2336,4 +1966,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, parseKey, fmtDayLong, XeroSheetScreen, TimesheetList, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, periodScroll, PeriodDetail, EntryEditor, requesterAlerts, vehicleDriverAlerts, timesheetsDue, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
