@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v4
+// sinajee-Core-2026.12.27-v5
+// log sinajee-Core-2026.12.27-v5: Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time
 // log sinajee-Core-2026.12.27-v4: Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed
 // log sinajee-Core-2026.12.27-v3: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
 // log sinajee-Core-2026.12.27-v2: Icon Only Tile: a tile with no label, such as First Aid, PPE Bag, Test and Tag or a supplier logo, now sizes its icon automatically to the height of an icon and label together, on the phone and on a computer
@@ -2084,7 +2085,7 @@ var FOOTER_ITEMS = [
   // The Sinajee dashboard. Only the hamburger of the Little Black Dress top bar lists it, and only Access0 sees it.
   { id: CID.sinajee, label: "Sinajee", Icon: (p) => jsx(iconLibrary("Sinajee"), p), lowest: "Access0" },
   // The Phone screen: the Reservoir Business phone (business-phone.jsx) opened on a computer. Only the hamburger of the Little Black Dress top bar lists it, and only Access1 and above see it.
-  { id: CID.phone, label: "Phone", Icon: (p) => jsx(iconLibrary("Reservoir"), p), lowest: "Access1" },
+  { id: CID.phone, label: "Phone", Icon: (p) => jsx(iconLibrary("Reservoir Business Logo"), p), lowest: "Access1" },
   { id: CID.weir, label: "Weir", Icon: WeirEnvelope, lowest: "Access2" },
   { id: CID.tasks, label: "Tasks", Icon: BsListCheck }
 ];
@@ -12290,7 +12291,7 @@ var HOLIDAY_LOCKOUT = true;
 
 function ComingSoon() {
   return jsx("div", { className: "sx lbd-hold", children: jsxs("div", { className: "lbd-hold-col", children: [
-    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Reservoir"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
+    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Reservoir Business Logo"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
     jsxs("section", { className: "surface lbd-blank-card lbd-hold-msg", children: [
       jsx("p", { children: "The brand new Reservoir is coming 05.01.2027." }),
       jsx("p", { children: "In the meantime, if you need anything from Reservoir, please reach out to Tayler via Teams." })

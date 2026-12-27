@@ -1310,6 +1310,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.27 v1",
+   "at": "2026-12-27T11:43",
+   "line": "Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time"
+  },
+  {
    "v": "2026.12.26 v4",
    "at": "2026-12-26T15:02",
    "line": "Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only"
@@ -1396,6 +1401,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.27 v5",
+   "at": "2026-12-27T11:43",
+   "line": "Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time"
+  },
   {
    "v": "2026.12.27 v4",
    "at": "2026-12-27T11:20",

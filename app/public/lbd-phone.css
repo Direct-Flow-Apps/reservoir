@@ -34,6 +34,12 @@
   --lbdp-icon-head: 20px;                  /* every main header */
   --lbdp-icon-tile: 24px;                  /* every function tile that has a label */
   --lbdp-icon-footer: 24px;                /* the footer */
+  --lbdp-onsite-logo: 90px;                /* the Reservoir On-Site Logo on the On-Site screen */
+  --lbdp-onsite-piece-time: 0.6s;          /* each of the four logo pieces fades in over this long */
+  --lbdp-onsite-pieces: 4;                 /* how many pieces the logo has */
+  --lbdp-onsite-piece-step: 0.5s;          /* and the next piece starts this long after the one before */
+  --lbdp-onsite-word-time: 0.6s;           /* each word of the line under the logo fades in over this long */
+  --lbdp-onsite-word-step: 0.4s;           /* and the next word starts this long after the one before */
   --lbdp-icon-default: 23px;               /* an icon that no component above gives a size to */
   --lbdp-icon-nav: 18px;                   /* the calendar month arrows */
   --lbdp-icon-row: 16px;                   /* the chevron at the end of a row */
@@ -199,7 +205,7 @@
 .lbdp .lbd-top-btn .sx-icon { width: var(--lbdp-icon-top); height: var(--lbdp-icon-top); }
 .lbdp :is(.xhi, .heading-label > .sx-icon) { width: var(--lbdp-icon-head); height: var(--lbdp-icon-head); }
 .lbdp .tile svg { width: var(--lbdp-icon-tile); height: var(--lbdp-icon-tile); }
-.lbdp :is(.lbdp-footer-btn, .lbdp-footer-mark) .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
+.lbdp .lbdp-footer-btn .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
 .lbdp .xcal-nav svg { width: var(--lbdp-icon-nav); height: var(--lbdp-icon-nav); }
 .lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
 .lbdp .tile-readout > svg { width: var(--lbdp-icon-weather); height: var(--lbdp-icon-weather); }
@@ -403,9 +409,21 @@
 .lbdp .xh3.hubk-guide .xhi { margin-left: -2px; color: var(--lbd-bluebird); }
 .lbdp .xh3.hubk-sop .xhi { margin-left: -2px; color: var(--lbd-critical-red); }
 
+/* ON-SITE. A screen of only the footer: the Reservoir On-Site Logo dead centre with a line under it. */
+.lbdp .lbdp-onsite { align-items: center; justify-content: center; gap: var(--lbdp-card-gap); text-align: center; }
+.lbdp .lbdp-onsite-logo { width: var(--lbdp-onsite-logo); height: var(--lbdp-onsite-logo); }
+.lbdp .lbdp-onsite-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
+@keyframes lbdp-onsite-fade { from { opacity: 0; } to { opacity: 1; } }
+.lbdp .lbdp-onsite-logo path { opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-piece-time) ease-out forwards; animation-delay: calc(var(--i) * var(--lbdp-onsite-piece-step)); }   /* the four pieces come in one by one: top left taupe, top right white, bottom left white, bottom right taupe */
+.lbdp .lbdp-onsite-logo path:nth-of-type(1) { --i: 0; }
+.lbdp .lbdp-onsite-logo path:nth-of-type(2) { --i: 1; }
+.lbdp .lbdp-onsite-logo path:nth-of-type(3) { --i: 2; }
+.lbdp .lbdp-onsite-logo path:nth-of-type(4) { --i: 3; }
+.lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-pieces) * var(--lbdp-onsite-piece-step) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
+.lbdp .lbdp-onsite-word + .lbdp-onsite-word { margin-left: 0.3em; }
 /* FOOTER. The menu: Dashboard, Profile, Calendar, Email and the Reservoir mark in one card at the bottom of the screen. */
 .lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); }
 .lbdp-footer-card { display: flex; justify-content: space-between; align-items: center; gap: var(--lbdp-footer-gap); padding: var(--lbdp-footer-pad); background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
-.lbdp :is(.lbdp-footer-btn, .lbdp-footer-mark) { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
+.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
 .lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */
 .lbdp .lbdp-footer-btn.on { background: var(--accent); color: var(--lbd-espresso); }   /* the selected one: accent rectangle, espresso icon */

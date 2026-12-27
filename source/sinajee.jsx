@@ -9,7 +9,7 @@ import { jsx, jsxs, CID, RSV, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, prof
 // ICONS: every icon Sinajee uses lives in this one section, nothing else in this file draws or imports an icon.
 // =====================================================================
 // Library icons: asked for by name from the shared icon library.
-const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir Business Logo");
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
 
@@ -46,7 +46,7 @@ const COMPONENTS_AZ = [...COMPONENTS].sort((x, y) => x.localeCompare(y, "en-AU",
 const COMPONENT_ICON = {
   "Core": iconLibrary("HeartPulse"), "Finance": iconLibrary("finance"), "Workplace Culture": iconLibrary("people"), "The Boardroom": iconLibrary("briefcase"),
   "Operations": iconLibrary("DoubleCog"), "Support": iconLibrary("UserRoundCog"), "Quality": iconLibrary("ShieldTick"),
-  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir"), "Personal": iconLibrary("PersonBoundingBox")
+  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir Business Logo"), "Personal": iconLibrary("PersonBoundingBox")
 };
 
 

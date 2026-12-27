@@ -1337,9 +1337,14 @@
   ]
  },
  "sinajee": {
-  "hash": "7e264e3994ebf1ca38d43eb544381f73eccea8bdd22eb40f997ac7f3f964de45",
-  "file": "Sinajee-2026.12.26-v4.js",
+  "hash": "659de47cb11839d30410168cdf4a30a0ab7afdb7ba5a9611c2ab19f7b8e20f8f",
+  "file": "Sinajee-2026.12.27-v1.js",
   "history": [
+   {
+    "v": "2026.12.27 v1",
+    "at": "2026-12-27T11:43",
+    "line": "Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time"
+   },
    {
     "v": "2026.12.26 v4",
     "at": "2026-12-26T15:02",
@@ -1428,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "e181749a0c8b6037f0af4c948588778b01505c3109fbd63e543ba87097e9d2e0",
-  "file": "BusinessPhone-2026.12.27-v4.js",
+  "hash": "b8d0bd791e761180abe97c15cbd82cf755f72ac6033c09ed93c71cbebd2eefda",
+  "file": "BusinessPhone-2026.12.27-v5.js",
   "history": [
+   {
+    "v": "2026.12.27 v5",
+    "at": "2026-12-27T11:43",
+    "line": "Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time"
+   },
    {
     "v": "2026.12.27 v4",
     "at": "2026-12-27T11:20",
