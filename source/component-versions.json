@@ -1337,9 +1337,14 @@
   ]
  },
  "sinajee": {
-  "hash": "659de47cb11839d30410168cdf4a30a0ab7afdb7ba5a9611c2ab19f7b8e20f8f",
-  "file": "Sinajee-2026.12.27-v1.js",
+  "hash": "52fb67572ee7cc481e0d5c6bc289629c0ff7d29ea05d412feadd5fa58fa7693c",
+  "file": "Sinajee-2026.12.27-v2.js",
   "history": [
+   {
+    "v": "2026.12.27 v2",
+    "at": "2026-12-27T18:42",
+    "line": "Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted"
+   },
    {
     "v": "2026.12.27 v1",
     "at": "2026-12-27T11:43",
@@ -1433,9 +1438,14 @@
   ]
  },
  "phone": {
-  "hash": "82c03ec3969938f13202fe6c5965516b05067e3dd52de7d830b3bdf5d5f50c81",
-  "file": "BusinessPhone-2026.12.27-v12.js",
+  "hash": "22b34f4b4ffc806e2ef60b0f15945f0d81df82574bae1545ba8d886136a62e64",
+  "file": "BusinessPhone-2026.12.27-v13.js",
   "history": [
+   {
+    "v": "2026.12.27 v13",
+    "at": "2026-12-27T18:42",
+    "line": "Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted"
+   },
    {
     "v": "2026.12.27 v12",
     "at": "2026-12-27T15:47",

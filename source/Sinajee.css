@@ -54,6 +54,10 @@
 .sx.sx.sjn .shortcuts .tile{aspect-ratio:var(--lbd-ql-tile-ratio)}
 .sx.sx.sjn .desktop-main>.xcompcol.xcompcol{grid-area:1/3/4/4;display:flex;flex-direction:column;gap:var(--lbd-tile-gap);min-height:0}
 .sx.sx.sjn .xcompcol>.rc-body{flex:1;min-height:0}
+.sx.sx.sjn .xcompcol.xscroll{overflow-y:auto}
+.sx.sx.sjn .xcompcol.xscroll>:where(.lbd-blank-card){flex:none}
+.sx.sx.sjn .xcompcol.xscroll .xtiles{flex-wrap:wrap}
+/* The Sandbox and Development columns hold more cards than fit, so the column scrolls and each card keeps its own height. */
 .sx.sx.sjn .shortcuts.xcomp{--lbd-ft-columns:11;flex:none;align-content:start}
 .sx.sx.sjn .shortcuts.xcomp .tile{aspect-ratio:1;padding:0;justify-content:center}
 .sx.sx.sjn .shortcuts.xcomp .tile .sjbox{width:18px;height:18px}

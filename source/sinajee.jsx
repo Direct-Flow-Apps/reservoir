@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, preferredFull, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, hasAccess, lbdDialog, lbdChevron, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, SEED_USER_NAME, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -65,11 +65,13 @@ function SinajeeTopBar({ nav, bell }) {
     jsx("p", { className: "sjn-top-brand", children: "Sinajee" }),
     jsxs("div", { className: "sjn-top-actions", children: [
       jsxs("button", { type: "button", className: "sjn-top-btn sjn-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: sxIcon("updates") }),
+      jsx(LbdSignOutButton, { cls: "sjn-top-btn sjn-top-signout" }),
       jsxs("button", { type: "button", className: "sjn-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [sxIcon("bell"), unread > 0 ? jsx("span", { className: "sjn-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
       jsx("button", { type: "button", className: "sjn-top-btn sjn-top-more", onClick: () => setMore(!more), "aria-expanded": more, "aria-label": "More", title: "More", children: sxIcon("more") })
     ] }),
     jsxs("div", { className: "sjn-top-alerts", "aria-hidden": "true", children: [
       jsx("div", { className: "btn", children: updWaiting ? jsx("span", { className: "upd blink" }) : null }, "u"),
+      jsx("div", { className: "btn" }, "o"),
       jsx("div", { className: "btn", children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b"),
       jsx("div", { className: "btn more" }, "m")
     ] }),
@@ -320,17 +322,544 @@ function SinajeeTasks() {
   return jsxs(Fragment, { children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
 }
 
+
+// ##################################################################################################
+// # SANDBOX AND DEVELOPMENT: the two tool tiles on the Wall, moved here from the old Reservoir.      #
+// # Sandbox lists the developer tools. Development holds the cards that read from and write to      #
+// # Xero, AroFlo and the Worker. Both are drawn in the Little Black Dress style.                    #
+// ##################################################################################################
+
+// The developer tools on the Sandbox card. Each opens its own screen in the old Reservoir and comes back to the Wall; Login As and Logo Maker open as popups here. Only the developer's own people see the full list.
+const SANDBOX_TOOLS = [
+  ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["aroflo", "AroFlo"], ["arostatus", "AroFlo Status"], ["arotimesheets", "AroFlo Timesheets"], ["arobills", "AroFlo Bills"], ["linktest", "Link Test"], ["loginas", "Login As"], ["logomaker", "Logo Maker"], ["xeroprobe", "Xero Probe"], ["aroflopush", "AroFlo Push"], ["aroflojob", "AroFlo Job"], ["arobulk", "AroFlo Maintenance"], ["aroclose", "AroFlo Close"], ["aroclosecctv", "AroFlo Close CCTV"]
+];
+const SANDBOX_OPEN_TO_ALL = ["iconlibrary", "appdetails", "nominate"];
+const SIPHON_TOOLS = [["siphon2", "Siphon Stage 2"], ["siphon3", "Siphon Stage 3"]];
+
+// One card: the heading with its icon, each row as a small accent label over its text (and a note under it), whatever extra the card needs, then its buttons.
+const devCard = (title, icon, rows, buttons, extra) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+  jsx("div", { className: "card-heading", children: heading(title, icon) }),
+  ...rows.filter(Boolean).map(([label, value, note], i) => jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: label }), jsx("p", { children: value }), note ? jsx("p", { children: note }) : null] }, i)),
+  extra || null,
+  buttons.length ? jsx("div", { className: "xtiles", children: buttons.map((b, i) => jsx("button", { type: "button", className: "abtn main-action", "aria-label": b.aria || b.label, disabled: b.disabled, onClick: b.onClick, children: b.label }, i)) }) : null
+] });
+
+function XeroCard({ onOpenStaff }) {
+  const live = !PREVIEW_BYPASS_AUTH;
+  const [status, setStatus] = useState(live ? "Checking" : "Not available in preview");
+  const [connected, setConnected] = useState(false);
+  const [usage, setUsage] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(() => {
+    try {
+      const m = /[?&]xero=([a-z_]+)/.exec(window.location.search);
+      if (!m) return "";
+      window.history.replaceState(null, "", window.location.pathname);
+      return { connected: "Xero is now connected.", failed: "Xero did not connect. Please try again.", not_set_up: "The Xero secret is not set on the Worker yet.", no_org: "No Xero organisation was shared. Please try again." }[m[1]] || "";
+    } catch (e) {
+      return "";
+    }
+  });
+  const call = async (path) => {
+    const token = await getApiToken();
+    const res = await fetch(`${FLEET_API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  };
+  const refresh = async () => {
+    try {
+      const s = await call("/api/xero/status");
+      setConnected(!!s.connected);
+      setStatus(s.connected ? `Connected to ${s.organisation || "Xero"}` : "Not connected");
+      setUsage(s.calls || null);
+    } catch (e) {
+      setStatus("Could not check the connection");
+    }
+  };
+  useEffect(() => {
+    if (live) refresh();
+  }, []);
+  const populate = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const token = await getApiToken();
+      const res = await fetch(`${FLEET_API_URL}/api/dfp/populate`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+      const r = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(r.detail || r.error || String(res.status));
+      const gaps = (r.people || []).filter((x) => x.missing && x.missing.length).length;
+      setNote(`Read ${r.employeesRead} employees from Xero in ${r.xeroCalls} calls. DFP Xero: ${r.dfpXeroAdded} added, ${r.dfpXeroAlreadyThere} already there. Reservoir: ${r.dfpReservoirAdded} added, ${r.dfpReservoirAlreadyThere} already there. Xero Payroll: ${r.xeroPayrollSaved} saved.${r.noWorkEmail && r.noWorkEmail.length ? " No work email in Xero for " + r.noWorkEmail.join(", ") + "." : ""}${gaps ? " " + gaps + " people have empty fields." : ""}`);
+    } catch (e) {
+      setNote(`The population did not run. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    refresh();
+    setBusy(false);
+  };
+  const connect = async () => {
+    setBusy(true);
+    try {
+      const r = await call("/api/xero/connect");
+      window.location.href = r.url;
+    } catch (e) {
+      setNote("Could not start the Xero sign in.");
+      setBusy(false);
+    }
+  };
+  const test = async () => {
+    setBusy(true);
+    try {
+      const r = await call("/api/xero/test");
+      setNote(`Accounting ${r.accounting === 200 ? "ok" : "failed (" + r.accounting + ")"}${r.organisation ? ", " + r.organisation : ""}. Payroll ${r.payroll === 200 ? "ok, " + r.employees + " employees" : "failed (" + r.payroll + ")"}.${r.fields ? " Employee fields: " + r.fields.join(", ") + "." : ""}${r.emergencyShape ? (r.emergencyShape.length ? " Emergency fields: " + r.emergencyShape.join("; ") + "." : " Xero returns no emergency contact field.") : ""}`);
+    } catch (e) {
+      setNote("The test could not run.");
+    }
+    refresh();
+    setBusy(false);
+  };
+  return devCard("Xero", jsx(I_Xero, { className: "sx-icon" }), [
+    ["Connection", status, note],
+    live && usage ? ["Xero Calls Today", `Reservoir made ${usage.today} ${usage.today === 1 ? "call" : "calls"} today. ${typeof usage.dayRemaining === "number" ? `Xero says ${usage.dayRemaining.toLocaleString("en-AU")} left.` : "Xero's own figure shows after the next call."}`] : null
+  ], [
+    { label: connected ? "Reconnect Xero" : "Connect to Xero", onClick: connect, disabled: !live || busy },
+    { label: "Test Xero", onClick: test, disabled: !live || !connected || busy },
+    { label: "Compare Team", onClick: onOpenStaff, disabled: live && (!connected || busy) },
+    { label: "Populate DFP Internal", onClick: populate, disabled: !live || !connected || busy }
+  ]);
+}
+
+function FilesCard() {
+  const live = !PREVIEW_BYPASS_AUTH;
+  const [slots, setSlots] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const pick = useRef(null);
+  const call = async (path, init) => {
+    const token = await getApiToken();
+    const res = await fetch(`${FLEET_API_URL}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || String(res.status));
+    return j;
+  };
+  const refresh = async () => {
+    if (!live) { setSlots([{ slot: "payslip-logo", label: "Payslip Logo", stored: false }]); return; }
+    try { setSlots((await call("/api/dfp/files")).slots); } catch (e) { setNote(`Could not read the files. ${String(e && e.message || e).slice(0, 140)}`); }
+  };
+  useEffect(() => { refresh(); }, []);
+  const upload = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const data = await resizeLogo(file);
+      await call("/api/dfp/files/payslip-logo", { method: "PUT", body: JSON.stringify({ name: file.name, data }) });
+      setNote("Saved. New payslips use it straight away.");
+    } catch (e) {
+      setNote(`Could not save it. ${String(e && e.message || e).slice(0, 160)}`);
+    }
+    await refresh();
+    setBusy(false);
+  };
+  const remove = async () => {
+    setBusy(true);
+    setNote("");
+    try { await call("/api/dfp/files/payslip-logo", { method: "DELETE" }); setNote("Removed. Payslips use the built in logo."); } catch (e) { setNote(`Could not remove it. ${String(e && e.message || e).slice(0, 160)}`); }
+    await refresh();
+    setBusy(false);
+  };
+  const s = slots && slots[0];
+  const value = !live ? "Not available in preview" : !s ? "Checking" : s.stored ? `${s.name || "Uploaded"}, ${fmtDMY(parseISO(String(s.updatedAt).slice(0, 10)))}` : "Built in logo";
+  return devCard("Files", sxIcon("FileText"), [["Payslip Logo", value, note]], [
+    { label: "Upload Logo", onClick: () => pick.current && pick.current.click(), disabled: !live || busy },
+    ...(s && s.stored ? [{ label: "Remove", onClick: remove, disabled: busy }] : [])
+  ], jsx("input", { ref: pick, type: "file", accept: "image/png,image/jpeg", style: { display: "none" }, onChange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; upload(f); } }));
+}
+
+function LaunchCard() {
+  const [state, setState] = useState(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    let alive = true;
+    launchStatus().then((l) => { if (alive) setState(l); }, () => { if (alive) setNote("Could not read the go live setting."); });
+    return () => { alive = false; };
+  }, []);
+  const lock = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      setState(await launchLockRequests());
+      setConfirming(false);
+    } catch (e) {
+      setNote(`Could not lock it. ${String(e && e.message || e).slice(0, 160)}`);
+    }
+    setBusy(false);
+  };
+  const locked = !!(state && state.requestsLocked);
+  const since = locked && state.lockedAt ? ` since ${fmtDMY(parseISO(String(state.lockedAt).slice(0, 10)))}` : "";
+  return devCard("Go Live", sxIcon("Play"), [
+    ["Remove Closed Requests", state === null ? "Checking" : locked ? `Locked${since}. Nobody can remove a request.` : "Allowed for directors while testing", note],
+    state && !locked && confirming ? ["Lock For Go Live", "This cannot be undone in the app. After this nobody can remove a closed request, so every request stays on record. Lock it now?"] : null
+  ], !state || locked ? [] : confirming ? [
+    { label: "Cancel", onClick: () => setConfirming(false), disabled: busy },
+    { label: "Lock Now", onClick: lock, disabled: busy }
+  ] : [{ label: "Lock Request Removal", aria: "Lock request removal for go live", onClick: () => setConfirming(true) }]);
+}
+
+function NamesSyncCard() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const run = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await (await polFetch("/api/dfp/names", { method: "POST" })).json();
+      const miss = r.notInReservoir && r.notInReservoir.length ? ` Not found in Reservoir: ${r.notInReservoir.join(", ")}.` : "";
+      setNote((r.changed && r.changed.length ? `Updated ${r.changed.length}: ${r.changed.map((c) => `${c.from} to ${c.to}`).join(", ")}.` : `Checked ${r.checked} people. Every name Reservoir holds already matches Xero.`) + (r.middleSet && r.middleSet.length ? ` Middle names read for ${r.middleSet.map((m) => m.name).join(", ")}.` : "") + miss);
+    } catch (e) {
+      setNote(`Could not refresh names. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    setBusy(false);
+  };
+  return devCard("Names", sxIcon("Users"), [["Xero Names", note || "Legal names read from Xero into Reservoir for people already here. Nobody is added."]], [{ label: busy ? "Reading" : "Refresh Names", aria: "Refresh names from Xero", onClick: run, disabled: busy }]);
+}
+
+function LeaveSyncCard() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const run = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await leaveApi.sync();
+      setNote(`Read ${r.balances} leave balances. Found ${r.leaveSeen} leave records, ${r.added} new.${Array.isArray(r.recent) && r.recent.length ? " " + r.recent.join(". ") + "." : ""}`);
+    } catch (e) {
+      setNote(`Could not sync leave. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    setBusy(false);
+  };
+  return devCard("Leave Sync", sxIcon("Leave"), [["Xero Leave", note || "Balances and 12 months of leave, read from Xero into Reservoir"]], [{ label: busy ? "Syncing" : "Sync Leave", aria: "Sync leave from Xero", onClick: run, disabled: busy }]);
+}
+
+function NeuronCard() {
+  const [d, setD] = useState(null);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    if (PREVIEW_BYPASS_AUTH) return void 0;
+    mailApi.act("aiusage", { id: "jobs", t: Date.now() }).then((r) => { if (live && r && r.ok) setD(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [tick]);
+  const n = (x) => Math.round(Number(x) || 0).toLocaleString("en-AU");
+  const week = d ? (d.week || []).reduce((t, r) => ({ calls: t.calls + (r.calls || 0), neurons: t.neurons + (r.neurons || 0) }), { calls: 0, neurons: 0 }) : { calls: 0, neurons: 0 };
+  return devCard("Neuron Counter", sxIcon("Gauge"), [
+    ["Today", d ? `${n(d.today.neurons)} of ${n(d.free)} Neurons, ${n(d.today.calls)} checks` : "Reading"],
+    ["Last 7 Days", d ? `${n(week.neurons)} Neurons, ${n(week.calls)} checks` : "Reading"],
+    ["Tokens Today", d ? `${n(d.today.tin)} in, ${n(d.today.tout)} out` : "Reading"]
+  ], [{ label: "Refresh", aria: "Refresh neuron counter", onClick: () => { setD(null); setTick((x) => x + 1); } }]);
+}
+
+function TimesheetSyncCard() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [saved, setSaved] = useState("");
+  const dmy = (iso) => iso ? iso.split("-").reverse().join(".") : "";
+  const describe = (r) => r && r.count ? `${r.count} timesheets for ${r.people} people saved, ${dmy(r.earliest)} to ${dmy(r.latest)}` : "";
+  useEffect(() => {
+    let live = true;
+    timesheetApi.status().then((r) => { if (live) setSaved(describe(r)); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const check = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await timesheetApi.probe();
+      setNote((r.lines || []).join(" ") || "Xero sent nothing back.");
+    } catch (e) {
+      setNote(`Could not check drafts. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    setBusy(false);
+  };
+  const auto = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await timesheetApi.autoRun();
+      setNote((r.actions || []).join(" ") || "Nothing to do.");
+    } catch (e) {
+      setNote(`Could not run the automatic timesheets. ${String(e && e.message || e).slice(0, 200)}`);
+    }
+    setBusy(false);
+  };
+  const run = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await timesheetApi.sync();
+      if (r.ok === false) throw new Error(r.error || "Xero did not answer");
+      const kinds = Object.entries(r.byStatus || {}).map(([k, v]) => `${k.charAt(0)}${k.slice(1).toLowerCase()} ${v}`).join(", ");
+      const held = r.rawCount ? ` Xero holds ${r.rawCount} timesheets in all for ${r.rawPeople} people, the earliest starting ${dmy(r.rawEarliest)}.` : "";
+      setNote(r.saved ? `Saved ${r.saved} timesheets for ${r.people} people, ${dmy(r.earliest)} to ${dmy(r.latest)}.${kinds ? ` ${kinds}.` : ""}${held}` : `Xero has no timesheets from 1 January 2026 for the people in Reservoir.${held}`);
+      setSaved("");
+    } catch (e) {
+      setNote(`Could not sync timesheets. ${String(e && e.message || e).slice(0, 300)}`);
+    }
+    setBusy(false);
+  };
+  return devCard("Timesheet Sync", sxIcon("Clock"), [["Xero Timesheets", note || saved || "Every timesheet since 1 January 2026, read from Xero into Reservoir"]], [
+    { label: busy ? "Working" : "Sync Timesheets", aria: "Sync timesheets from Xero", onClick: run, disabled: busy },
+    { label: "Check Drafts", aria: "Check which timesheets Xero sends, drafts included", onClick: check, disabled: busy },
+    { label: busy ? "Working" : "Auto Run", aria: "Run the automatic timesheets now", onClick: auto, disabled: busy }
+  ]);
+}
+
+function AroFloTestCard() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [jobNo, setJobNo] = useState("");
+  const push = async () => {
+    if (busy || !jobNo.trim()) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await arofloApi.pushTest(jobNo.trim());
+      if (r.error) throw new Error(r.error);
+      const lines = [...(r.log || []), ...(r.attempts || []).map((a) => `${a.label}, ${a.method} ${a.path}, answered ${a.status}${a.allow ? `, allows ${a.allow}` : ""}${a.body ? `: ${String(a.body).slice(0, 120)}` : ""}`), r.ok ? `Something was accepted (note ${r.noteOk ? "yes" : "no"}, document ${r.docOk ? "yes" : "no"}).` : "Nothing was accepted."];
+      setNote(lines.join("\n"));
+    } catch (e) {
+      setNote(`Push test failed. ${String(e && e.message || e).slice(0, 300)}`);
+    }
+    setBusy(false);
+  };
+  const leaveTest = async () => {
+    if (busy) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await arofloApi.overheadTest("2027-01-22", "2027-01-28");
+      if (r.error) throw new Error(r.error);
+      setNote([...(r.log || []), r.ok ? "Done. AroFlo accepted it." : "AroFlo did not accept it."].join("\n"));
+    } catch (e) {
+      setNote(`Leave test failed. ${String(e && e.message || e).slice(0, 300)}`);
+    }
+    setBusy(false);
+  };
+  const taskEntry = async () => {
+    if (busy || !jobNo.trim()) return;
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await arofloApi.taskEntryTest(jobNo.trim(), "2026-12-10", "07:30", "11:00");
+      if (r.error) throw new Error(r.error);
+      setNote([...(r.log || []), r.ok ? "Done. AroFlo accepted it." : "AroFlo did not accept it."].join("\n"));
+    } catch (e) {
+      setNote(`Task entry test failed. ${String(e && e.message || e).slice(0, 300)}`);
+    }
+    setBusy(false);
+  };
+  const run = async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await arofloApi.test();
+      if (r.error) throw new Error(r.error);
+      setNote(`AroFlo answered ${r.status}${r.ok ? ", connected" : ", not connected"}. ${String(r.body || "").slice(0, 400)}`);
+    } catch (e) {
+      setNote(`Could not reach AroFlo. ${String(e && e.message || e).slice(0, 300)}`);
+    }
+    setBusy(false);
+  };
+  return devCard("AroFlo", jsx(I_AroFlo, { className: "sx-icon" }), [["Connection Test", note || "Test AroFlo reads only. Push Test tries to add a note and a small test PDF to the job number below."]], [
+    { label: busy ? "Working" : "Test AroFlo", aria: "Test the AroFlo connection", onClick: run, disabled: busy },
+    { label: busy ? "Working" : "Push Test", aria: "Push a test note and document to the job", onClick: push, disabled: busy || !jobNo.trim() },
+    { label: busy ? "Working" : "Leave Test", aria: "Try to put annual leave on my AroFlo calendar for 09.12.2026", onClick: leaveTest, disabled: busy },
+    { label: busy ? "Working" : "Task Entry", aria: "Put a calendar entry on the job number above for 10.12.2026, 7:30am to 11am", onClick: taskEntry, disabled: busy || !jobNo.trim() }
+  ], jsxs("label", { className: "input-field-label", children: ["Job Number", jsx("input", { className: "xin", "aria-label": "Job number to push the test to", value: jobNo, onChange: (e) => setJobNo(e.target.value) })] }));
+}
+
+// Reduces a chosen logo to at most 1200 pixels wide and returns it as a PNG data URL, keeping transparency.
+function resizeLogo(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1200 / img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * k));
+      c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file could not be read as a picture.")); };
+    img.src = url;
+  });
+}
+
+// Logo Maker. Drop a logo picture, the plain background is removed, it is squared to 224px and filed in Client Logos Avatars.
+function mxCutBackground(im) {
+  const w0 = im.naturalWidth, h0 = im.naturalHeight;
+  const sc = Math.min(1, 900 / Math.max(w0, h0)), W = Math.max(1, Math.round(w0 * sc)), H = Math.max(1, Math.round(h0 * sc));
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(im, 0, 0, W, H);
+  const img = g.getImageData(0, 0, W, H), d = img.data;
+  const r = [], gg = [], b = [];
+  const take = (x, y) => { const i = (y * W + x) * 4; if (d[i + 3] > 40) { r.push(d[i]); gg.push(d[i + 1]); b.push(d[i + 2]); } };
+  for (let x = 0; x < W; x++) { take(x, 0); take(x, H - 1); }
+  for (let y = 0; y < H; y++) { take(0, y); take(W - 1, y); }
+  const med = (a) => a.length ? a.sort((m, n) => m - n)[a.length >> 1] : 255;
+  const bg = [med(r), med(gg), med(b)];
+  const near = (i) => d[i + 3] < 20 || Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) < 60;
+  const seen = new Uint8Array(W * H), stack = [];
+  const push = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const k = y * W + x; if (seen[k]) return; if (!near(k * 4)) return; seen[k] = 1; stack.push(k); };
+  for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); }
+  for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+  while (stack.length) { const k = stack.pop(), x = k % W, y = (k - x) / W; push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1); }
+  let l = W, t = H, rr = -1, bb = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (seen[k]) d[k * 4 + 3] = 0; else { if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > bb) bb = y; } }
+  if (rr < l || bb < t) return "";
+  g.putImageData(img, 0, 0);
+  const N = 224, pad = Math.round(N * 0.1), o = document.createElement("canvas");
+  o.width = N; o.height = N;
+  const og = o.getContext("2d");
+  og.imageSmoothingQuality = "high";
+  const sw = rr - l + 1, sh = bb - t + 1, k = Math.min((N - 2 * pad) / sw, (N - 2 * pad) / sh);
+  og.drawImage(c, l, t, sw, sh, (N - sw * k) / 2, (N - sh * k) / 2, sw * k, sh * k);
+  return o.toDataURL("image/png");
+}
+
+function LogoMakerDialog({ onClose }) {
+  const [over, setOver] = useState(false);
+  const [made, setMade] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const take = async (file) => {
+    if (!file) return;
+    setMsg(""); setMade("");
+    if (!/^image\//.test(file.type || "")) { setMsg("That is not a picture."); return; }
+    let url = "";
+    try {
+      url = URL.createObjectURL(file);
+      const im = await mxLoadImg(url);
+      const out = mxCutBackground(im);
+      if (!out) { setMsg("Nothing was left after the background came off."); return; }
+      setMade(out);
+      setName(String(file.name || "").replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9 &._-]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40));
+    } catch (e) { setMsg("That picture could not be opened here."); }
+    finally { if (url) URL.revokeObjectURL(url); }
+  };
+  const save = async () => {
+    if (!made || !name.trim() || busy) return;
+    setBusy(true); setMsg("");
+    try {
+      const r = PREVIEW_BYPASS_AUTH ? { ok: true } : await mailApi.act("avatarsave", { id: "tayler", name: name.trim(), data: made });
+      if (r && r.ok) { setMsg("Saved as " + name.trim() + ".png"); setMade(""); setName(""); } else setMsg((r && r.error) || "It did not save.");
+    } catch (e) { setMsg("It did not save."); }
+    setBusy(false);
+  };
+  return lbdDialog({ title: "Logo Maker", icon: iconLibrary("Upload"), body: [
+    jsxs("div", { className: "lbd-drop" + (over ? " over" : ""), role: "button", tabIndex: 0, "aria-label": "Choose a logo", onClick: () => pickFile(take, "image/*"), onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFile(take, "image/*"); } }, onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); take(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); }, children: [
+      jsxs("div", { children: [jsx("span", { children: made ? "Logo ready" : "Drop a logo here, or tap to choose one" }), jsx("small", { children: "The plain background comes off and it is squared to 224 pixels" })] }),
+      made ? jsx("img", { src: made, alt: "Logo", width: 56, height: 56 }) : null,
+      jsx(iconLibrary("Upload"), { strokeWidth: 1.2, absoluteStrokeWidth: true })
+    ] }, "drop"),
+    made ? jsxs("label", { className: "input-field-label", children: ["File name", jsx("input", { className: "xin", "aria-label": "File name", value: name, onChange: (e) => setName(e.target.value) })] }, "name") : null,
+    msg ? jsx("p", { children: msg }, "msg") : null
+  ], onCancel: onClose, okLabel: "Save", onOk: save, okOff: busy || !made || !name.trim() });
+}
+
+// Login As. Lists the current team, and choosing a person starts View As for them straight away, at the access level last used for that person.
+function LoginAsDialog({ onClose }) {
+  const { rows, error } = useXeroStaff();
+  const [picking, setPicking] = useState(false);
+  const [key, setKey] = useState("");
+  const current = (rows || []).filter((x) => (x.status === "ACTIVE" || !x.status) && x.name).sort((a, b) => staffShown(a).localeCompare(staffShown(b)));
+  // The list never waits on access levels. The person's level is looked up only when they are chosen, and if Entra cannot answer, the level last used for that person (Access3 if none) is used so Login As still opens.
+  const choose = async () => {
+    const person = current.find((e) => (e.id || e.name) === key);
+    if (!person || !person.email || picking) return;
+    const email = String(person.email).toLowerCase();
+    let tier = viewAsTierFor(person.name);
+    if (!PREVIEW_BYPASS_AUTH) {
+      setPicking(true);
+      try {
+        const r = await profileApi("/api/access/tiers");
+        if (r && r.ok && r.tiers && r.tiers[email]) tier = r.tiers[email];
+      } catch (e) { /* keep the remembered level */ }
+    }
+    onClose();
+    startViewAs({ name: person.name, display: staffShown(person), email, tier });
+  };
+  const status = error || (rows === null ? "Reading team" : picking ? "Opening" : "");
+  return lbdDialog({ title: "Login As", icon: iconLibrary("Users"), lines: status || void 0, body: rows && !picking ? jsxs("label", { className: "input-field-label", children: ["Team Member", jsxs("select", { className: "xin", "aria-label": "Login as", value: key, onChange: (e) => setKey(e.target.value), children: [
+    jsx("option", { value: "", children: "Select Team Member" }),
+    ...current.map((e) => jsx("option", { value: e.id || e.name, disabled: !e.email, children: staffShown(e) }, e.id || e.name))
+  ] })] }) : [], onCancel: onClose, okLabel: "Login As", onOk: choose, okOff: !key || picking });
+}
+
+// A list card of tools: each row opens one tool.
+const toolList = (title, icon, tools, onOpen) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+  jsx("div", { className: "card-heading", children: heading(title, jsx(icon, { className: "sx-icon" })) }),
+  jsx("div", { className: "lbd-rows card-rows", children: tools.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => onOpen(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) })
+] });
+
+// SANDBOX: the tool list, and the two tools that open as popups.
+function SandboxView({ onTool }) {
+  const [popup, setPopup] = useState("");
+  const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
+  const tools = SANDBOX_TOOLS.filter(([id]) => mine || SANDBOX_OPEN_TO_ALL.includes(id));
+  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else onTool(id); };
+  return jsxs("div", { className: "xcompcol xscroll", children: [
+    toolList("Sandbox", iconLibrary("TestTag"), tools, open),
+    hasAccess("Access1") ? toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open) : null,
+    popup === "loginas" && hasAccess("Access1") ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
+    popup === "logomaker" && hasAccess("Access1") ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
+  ] });
+}
+
+// DEVELOPMENT: the cards, headed by the app and Worker version.
+function DevelopmentView({ onTool }) {
+  const ver = String(APP_VERSION).replace(/^Reservoir-/, "");
+  const [workerNo, setWorkerNo] = useState("");
+  useEffect(() => {
+    let live = true;
+    accessApi.mine().then((d) => { if (live && d && d.worker) setWorkerNo(String(d.worker).split("-").pop()); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return jsxs("div", { className: "xcompcol xscroll", children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Development", children: jsx("div", { className: "card-heading", children: heading(`Development ${ver}${workerNo ? " Worker " + workerNo : ""}`, sxIcon("cogs")) }) }),
+    jsx(XeroCard, { onOpenStaff: () => onTool("xerostaff") }),
+    jsx(FilesCard, {}),
+    jsx(LeaveSyncCard, {}),
+    jsx(NamesSyncCard, {}),
+    jsx(TimesheetSyncCard, {}),
+    jsx(NeuronCard, {}),
+    jsx(AroFloTestCard, {}),
+    jsx(LaunchCard, {})
+  ] });
+}
+
 // The sixteen function tiles: Dashboard, a blank tile, Components and Weir first, then the rest in their old order.
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["", null], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
-const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["", null], ["", null]];
+const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Sandbox", iconLibrary("TestTag"), "sandbox"], ["Development", iconLibrary("cogs"), "development"]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
-function SinajeeDashboard({ nav, bell }) {
+// Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens Development.
+let WALL_VIEW = "dashboard";
+
+function SinajeeDashboard({ nav, bell, onTool }) {
   const title = COMPONENT;
 
   const header = jsx(SinajeeTopBar, { nav, bell });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.sinajee });
-  const [view, setView] = useState("dashboard");
+  const [view, setView0] = useState(() => {
+    try { if (/[?&]xero=/.test(window.location.search)) WALL_VIEW = "development"; } catch (e) { /* no address to read */ }
+    return WALL_VIEW;
+  });
+  const setView = (v) => { WALL_VIEW = v; setView0(v); };
   const [pick, setPick] = useState("");
   const tileGrid = (list, label) => jsx("section", { className: "shortcuts", "aria-label": label, children: list.map(([label, Icon, key], i) => jsxs("button", { type: "button", className: key && key === view ? "tile on" : "tile", "aria-current": key && key === view ? "page" : void 0, "aria-label": label || "Blank tile", onClick: key ? () => setView(key) : void 0, children: [jsx("span", { className: "sjbox", children: Icon ? jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) : null }), jsx("span", { children: label })] }, i)) });
   const leftColumn = lbdLeftColumn({ title, row: tileGrid(TILES, title) });
@@ -341,7 +870,7 @@ function SinajeeDashboard({ nav, bell }) {
   const compTiles = jsx("section", { className: "shortcuts xcomp", "aria-label": "Components", children: Object.keys(COMPONENT_ICON).map((n) => jsx("button", { type: "button", className: pick === n ? "tile on" : "tile", "aria-label": n, "aria-pressed": pick === n, title: n, onClick: () => setPick(n), children: jsx("span", { className: "sjbox", children: jsx(COMPONENT_ICON[n], { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) }, n)) });
   const compBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": pick || "Component" });
   const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
-  const rightCards = view === "components" ? [compCol] : [rightHead, rightBody, help];
+  const rightCards = view === "components" ? [compCol] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [
