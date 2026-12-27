@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v12
+// sinajee-Core-2026.12.27-v13
+// log sinajee-Core-2026.12.27-v13: Sign in screen: new Reservoir logo, Jump into the Reservoir in the Little Black Dress font, Little Black Dress background, hero squares and developments line removed; Sign in screens: the sign in screen now lives in Part 1
 // log sinajee-Core-2026.12.27-v12: Sign in and session: The sign in and session code moved into the Little Black Dress part of the core, nothing changes on screen; Sleep and idle timer: The tap to unlock timer code moved into its own section, nothing changes on screen; Auto update: The update code moved into its own section, nothing changes on screen; Device setup: The notifications setup code moved into its own section, the screen itself stays where it was; Face and fingerprint unlock removed: The unused face and fingerprint code is gone from the app and the server
 // log sinajee-Core-2026.12.27-v11: Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted
 // log sinajee-Core-2026.12.27-v10: Incentives Tile: a yellow Incentives tile sits next to Leave on the phone Dashboard and opens My Incentives; My Incentives: the incentives list, the card that turns over and the receipt upload are rebuilt in the Little Black Dress phone style with their own sizes and styles; Incentives Code: the card artwork, dates and receipt sending live in the Incentives section of the Little Black Dress part of the core; Team Home Screen: the Team Home Screen now holds only the avatar tile and the Culture, Stay Safe, Shortcuts, weather and email tiles and their code are deleted; Little Black Dress Part: the timesheets, leave, vehicles, requests, receipts, PPE bag and weather code is moved out of the current Reservoir part into the Little Black Dress part
@@ -676,6 +677,27 @@ function onboardDone() { try { return localStorage.getItem(ONBOARD_KEY) === ONBO
 
 var onDesktopNow = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
 
+// Tracks the desktop test as the window changes (same test as onDesktopNow).
+export function useDesktop() {
+  // Weir Mail is its own app: tablets get the same three pane layout as the desktop. Everything else keeps the desktop test.
+  const q = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
+  const get = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    if (!window.matchMedia) return void 0;
+    const m = window.matchMedia(q);
+    const h = () => setOn(m.matches);
+    if (m.addEventListener) m.addEventListener("change", h);
+    else m.addListener(h);
+    h();
+    return () => {
+      if (m.removeEventListener) m.removeEventListener("change", h);
+      else m.removeListener(h);
+    };
+  }, []);
+  return on;
+}
+
 var pushBlocked = () => (!onDesktopNow() || rsvStart() === "mail") && pushSupported() && (Notification.permission !== "granted" || PUSH_FAILED);
 
 function onboardMark() { try { localStorage.setItem(ONBOARD_KEY, ONBOARD_VERSION); } catch (e) { /* ignore */ } }
@@ -756,6 +778,33 @@ function useDeviceSetup(onDone) {
     setBusy(false);
   };
   return { ready: !!steps, step, ok, denied, busy, note, failed: PUSH_FAILED, tap };
+}
+
+// =====================================================================================================
+// SIGN IN SCREENS. The Little Black Dress sign in screen, and the tap to unlock cover that shows the same screen. Phone and desktop share it.
+// =====================================================================================================
+
+const L_TablerLockOpen = ({ size = 24, color = "#fff" }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" }), jsx("path", { d: "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" }), jsx("path", { d: "M8 11v-5a4 4 0 0 1 8 0" })] });
+
+function SignIn({ onSignIn, onUnlock }) {
+  const bigScreen = useDesktop();
+  const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
+  const card = jsxs("div", { className: "sx lbd-screen-background", style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", display: "flex", flexDirection: "column", boxSizing: "border-box" }, children: [
+    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
+    jsxs("div", { style: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1, padding: "calc(28px + env(safe-area-inset-top, 0px)) 22px 22px", boxSizing: "border-box" }, children: [
+      jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", marginTop: bigScreen ? 60 : 143, marginBottom: bigScreen ? 0 : 105, paddingBottom: (bigScreen ? 48 : 81) + 94, boxSizing: "border-box" }, children: [
+        jsx(iconLibrary("Reservoir Business Logo"), { size: 96, role: "img", "aria-label": "Reservoir", style: { display: "block", marginBottom: 40 } }),
+        jsxs("div", { className: "lbd-signin-title", style: { position: "relative", fontSize: 36, lineHeight: 1, color: "#fff", margin: 0, textAlign: "center" }, children: [
+          "Jump into", jsx("br", {}), "the ", jsx("span", { style: { color: C.orange }, children: "Reservoir." }),
+          onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: `calc(100% + ${bigScreen ? 64 : 88}px)`, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
+            jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
+            "Sign in with Microsoft"
+          ] })
+        ] })
+      ] })
+    ] })
+  ] });
+  return card;
 }
 
 // =====================================================================================================
@@ -4401,26 +4450,6 @@ function voiceRingPath() {
   return out + "Z";
 }
 
-export function useDesktop() {
-  // Weir Mail is its own app: tablets get the same three pane layout as the desktop. Everything else keeps the desktop test.
-  const q = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
-  const get = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
-  const [on, setOn] = useState(get);
-  useEffect(() => {
-    if (!window.matchMedia) return void 0;
-    const m = window.matchMedia(q);
-    const h = () => setOn(m.matches);
-    if (m.addEventListener) m.addEventListener("change", h);
-    else m.addListener(h);
-    h();
-    return () => {
-      if (m.removeEventListener) m.removeEventListener("change", h);
-      else m.removeListener(h);
-    };
-  }, []);
-  return on;
-}
-
 export var MENU_TILES = [
   { id: "staff", label: "Team Members" },
   { id: "fleet", label: "Fleet" },
@@ -5757,7 +5786,6 @@ export function DialogFrame({ children, buttons = [], scroll, atTop, maxWidth: m
   ] }) });
 }
 
-const L_TablerLockOpen = ({ size = 24, color = "#fff" }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" }), jsx("path", { d: "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" }), jsx("path", { d: "M8 11v-5a4 4 0 0 1 8 0" })] });
 
 
 
@@ -11281,7 +11309,7 @@ function ReservoirTeam({ auth }) {
   const critDue = hasAccess("Access2") && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
   let view = null;
   if (screen === "signin") {
-    view = jsx(SignIn, { onSignIn: startSignIn });
+    view = jsx(SignInScreen, { onSignIn: startSignIn });
   } else if (screen === "menu" && phoneHome) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen("menu");
@@ -12079,49 +12107,27 @@ var PREVIEW_ROLE = "Access0";
 // =====================================================================================================
 
 // =====================================================================================================
-// SIGN IN SCREENS. Every screen and popup shown before the dashboard: sign in, tap to unlock, sign in problem, no access, device setup (notifications). Old Reservoir look, to be redone in the Little Black Dress.
+// SIGN IN SCREENS, still in the old part. The Weir Mail sign in, the no access screen and the device setup look. The Little Black Dress sign in is in PART 1, under SIGN IN SCREENS.
 // =====================================================================================================
 
-function SignIn({ onSignIn, onUnlock }) {
-  const bigScreen = useDesktop();
+// Which sign in screen shows: Weir Mail keeps its own, everything else gets the Little Black Dress one.
+function SignInScreen({ onSignIn, onUnlock }) {
+  return rsvStart() === "mail" ? jsx(WeirSignIn, { onSignIn, onUnlock }) : jsx(SignIn, { onSignIn, onUnlock });
+}
+
+// The Weir Mail sign in screen. Old Reservoir look.
+function WeirSignIn({ onSignIn, onUnlock }) {
   const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
-  if (rsvStart() === "mail") {
-    const mailCard = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", height: "100%", overflow: "hidden", backgroundColor: C.bg, ...ICON_BG_STYLE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 192, boxSizing: "border-box" }, children: [
-      onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center", filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#434343" }, children: "TAP TO UNLOCK" })] }) : null,
-      jsx("img", { src: WEIR_SIGNIN_LOGO, alt: "Weir", width: 96, height: 96, draggable: false, style: { display: "block", width: 96, height: 96, filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" } }),
-      onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", height: 41, padding: "0 16px", borderRadius: 10, background: "#ffffff", border: "none", boxShadow: "5px 7px 12px rgba(0,0,0,0.28), 0 1px 2px rgba(0,0,0,0.12)", color: "#434343", fontFamily: ALLER_FONT, fontSize: 15, fontWeight: 700, cursor: "pointer" }, children: [
-        jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
-        "Sign in with Microsoft"
-      ] }),
-      jsx("p", { style: { position: "absolute", left: 0, right: 0, bottom: 22, fontFamily: "Arial, sans-serif", fontSize: 12, fontWeight: 700, color: "#434343", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
-    ] });
-    return mailCard;
-  }
-  const card = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column", boxSizing: "border-box" }, children: [
-    jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35, pointerEvents: "none" } }),
-    jsx("img", { alt: "", "aria-hidden": "true", src: RXD_HERO_SRC, width: 280, height: 227, style: { position: "absolute", top: 0, right: 0, pointerEvents: "none" } }),
-    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
-    jsxs("div", { style: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1, padding: "calc(28px + env(safe-area-inset-top, 0px)) 22px 22px", boxSizing: "border-box" }, children: [
-      jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", marginTop: bigScreen ? 60 : 143, marginBottom: bigScreen ? 0 : 105, paddingBottom: bigScreen ? 48 : 81, boxSizing: "border-box" }, children: [
-        jsx("img", { src: DFP_LOGO_SRC, alt: "DFP", width: 96, height: 96, style: { display: "block", width: 96, height: 96, marginBottom: bigScreen ? 64 : 88 } }),
-        jsxs("div", { style: { position: "relative", fontFamily: "'Arial Black','Helvetica Neue',Arial,sans-serif", fontSize: 36, lineHeight: 1, fontWeight: 900, color: "#fff", margin: 0, letterSpacing: "-1.6px" }, children: [
-          "Jump into", jsx("br", {}), "the ", jsx("span", { style: { color: C.orange }, children: "Reservoir." }),
-          onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: 0, top: "calc(100% + 40px)", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
-            jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
-            "Sign in with Microsoft"
-          ] })
-        ] })
-      ] }),
-      jsx("p", { style: { fontFamily: "Arial, sans-serif", fontSize: 12, color: "#D8D8D5", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
-    ] })
+  const mailCard = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", height: "100%", overflow: "hidden", backgroundColor: C.bg, ...ICON_BG_STYLE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 192, boxSizing: "border-box" }, children: [
+    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center", filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#434343" }, children: "TAP TO UNLOCK" })] }) : null,
+    jsx("img", { src: WEIR_SIGNIN_LOGO, alt: "Weir", width: 96, height: 96, draggable: false, style: { display: "block", width: 96, height: 96, filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" } }),
+    onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", height: 41, padding: "0 16px", borderRadius: 10, background: "#ffffff", border: "none", boxShadow: "5px 7px 12px rgba(0,0,0,0.28), 0 1px 2px rgba(0,0,0,0.12)", color: "#434343", fontFamily: ALLER_FONT, fontSize: 15, fontWeight: 700, cursor: "pointer" }, children: [
+      jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
+      "Sign in with Microsoft"
+    ] }),
+    jsx("p", { style: { position: "absolute", left: 0, right: 0, bottom: 22, fontFamily: "Arial, sans-serif", fontSize: 12, fontWeight: 700, color: "#434343", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
   ] });
-  if (!bigScreen) return card;
-  const pat = () => jsx("div", { "aria-hidden": "true", style: { flex: 1, minWidth: 0, position: "relative", overflow: "hidden", background: "#1c1c1c" }, children: jsx("div", { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35 } }) });
-  return jsxs("div", { style: { flexGrow: 1, minHeight: 0, width: "100%", height: "100%", display: "flex", gap: 16, background: "#636363", boxSizing: "border-box" }, children: [
-    pat(),
-    jsx("div", { style: { width: 860, maxWidth: "70%", flexShrink: 0, position: "relative", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column" }, children: card }),
-    pat()
-  ] });
+  return mailCard;
 }
 
 function AccessMessage({ title, text, onSignOut }) {
@@ -12271,7 +12277,7 @@ function ReservoirApp() {
   applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");
   if (auth.status === "in" && !asleep && !onboarded) return jsx(OnboardScreen, { onDone: () => setOnboarded(true) });
   const team = jsx(ReservoirTeam, { key: `${auth.status === "in" ? "in" : "out"}:${viewing ? viewing.email : ""}`, auth: { signedIn: auth.status === "in" } });
-  const sleep = auth.status === "in" && asleep ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignIn, { onUnlock: wake }) }) : null;
+  const sleep = auth.status === "in" && asleep ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignInScreen, { onUnlock: wake }) }) : null;
   if (!sleep) return team;
   return jsxs(React.Fragment, { children: [team, sleep] });
 }

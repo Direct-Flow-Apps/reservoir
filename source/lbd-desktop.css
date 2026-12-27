@@ -1092,6 +1092,9 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-hold-msg p{margin:0;font-size:var(--lbd-text-large);line-height:1.5}
 .sx .lbd-hold-msg p+p{margin-top:10px}
 
+/* SIGN IN SCREENS: the words Jump into the Reservoir on the sign in screen, in the one app font. */
+.lbd-signin-title{font-family:var(--lbd-font-family);font-weight:400;letter-spacing:var(--lbd-aller-spacing)}
+
 /* ##################################################################################################
    # SECTION: RIGHT COLUMN PANES (every pane that opens in a dashboard's right hand column: a header card, an optional tiles card and a scrolling body card; written once, used by Operations and Business) #
    ################################################################################################## */
