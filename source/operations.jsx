@@ -1,15 +1,15 @@
 // operations
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument } from "./sinajee-Core.jsx";
+import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, SamiosLogo, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete, secretsLoad, PREVIEW_BYPASS_AUTH } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
 
 // The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
-const TILES = [["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"]];
+const TILES = [["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Material Order", iconLibrary("Package"), "order"], ["Business Partners", iconLibrary("briefcase"), "partners"], ["Supplier Accounts", iconLibrary("Truck"), "supplieraccounts"]];
 
 // SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
 const SUP_LIST = [
@@ -157,10 +157,122 @@ function BpcPane() {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }
 
-function OperationsDashboard({ nav, bell, onAvatar }) {
+// MATERIAL ORDER: the DFP Material Order Form (V2.2) is its own page, shown here inside the right hand column. When the form finishes it posts the order as a PDF; the PDF is handed to Weir as a new message with the PDF already attached, and Weir opens.
+function MaterialOrderPane({ onMail }) {
+  useEffect(() => {
+    const got = (e) => {
+      const m = e.data;
+      if (e.origin !== window.location.origin || !m || m.type !== "dfp-order-pdf") return;
+      window.__mxHandoff = { subject: m.subject, files: [{ name: m.name, type: "application/pdf", size: m.size, data: m.data }] };
+      if (onMail) onMail();
+    };
+    window.addEventListener("message", got);
+    return () => window.removeEventListener("message", got);
+  }, []);
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Material Order", children: jsx("div", { className: "card-heading", children: heading("Material Order", jsx(iconLibrary("Package"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const body = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Material Order Form", children: jsx("iframe", { className: "ops-order-frame", src: "DFP-Material-Order-Form.html", title: "Material Order Form" }) });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
+}
+
+// BUSINESS PARTNERS and SUPPLIER ACCOUNTS: the companies DFP deals with and the account details for each (website, email, phone, address, account number, username, password, notes). One pane for both lists: a partner has no kind, a supplier account has kind "supplier". The list is the seed list plus what the Worker holds, less what was removed; a change is saved to the Worker straight away.
+const PARTNER_BLANK = { name: "", phone: "", website: "", address: "", account: "", username: "", password: "" };
+const PARTNER_EDIT = [["name", "Name"], ["website", "Website"], ["email", "Email"], ["phone", "Phone"], ["address", "Address"], ["account", "Account Number"], ["username", "Username"], ["password", "Password", "secret"]];
+const partnerSite = (w) => /^https?:/.test(w) ? w : `https://${w}`;
+
+function PartnersPane({ supplier }) {
+  const title = supplier ? "Supplier Accounts" : "Business Partners";
+  const [partners, setPartners] = useState(PARTNERS_SEED);
+  const [query, setQuery] = useState("");
+  const [selId, setSelId] = useState(null);
+  const [ed, setEd] = useState(null);
+  const [adding, setAdding] = useState(null);
+  const [askDel, setAskDel] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [msg, setMsg] = useState("");
+  const load = (live) => partnersLoad().then((r) => {
+    if (live && !live()) return;
+    const extra = (r && r.partners || []).map((x) => ({ ...x, server: true }));
+    const gone = new Set(r && r.removed || []);
+    setPartners((list) => [...list.filter((p) => !gone.has(p.id) && !extra.some((e) => e.id === p.id)), ...extra]);
+  }).catch((e) => console.error("Partners load failed", e));
+  // The passwords of the built in partners are kept as secrets; they are read in with the list.
+  const loadSecrets = (live) => secretsLoad().then((m) => {
+    if (live && !live()) return;
+    setPartners((list) => list.map((p) => !p.server && m[`partner.${p.id}.password`] !== void 0 ? { ...p, password: m[`partner.${p.id}.password`] } : p));
+  }).catch((e) => console.error("Secrets load failed", e));
+  useLbdLive((live) => { if (!PREVIEW_BYPASS_AUTH) loadSecrets(live).then(() => load(live)); });
+  const save = (p) => partnerSave(p).catch((e) => { console.error("Partner save failed", e); setMsg("That did not save. Try again."); load(); });
+  const kindOk = (x) => (x.kind === "supplier") === !!supplier;
+  const q = query.trim().toLowerCase();
+  const hay = (x) => ["name", "website", "email", "phone", "address", "account", "username", "notes"].map((k) => x[k] || "").join(" ").toLowerCase();
+  const list = partners.filter(kindOk).sort((a, b) => a.name.localeCompare(b.name, "en-AU", { sensitivity: "base" })).filter((x) => !q || hay(x).includes(q));
+  const cur = partners.find((x) => x.id === selId && kindOk(x)) || null;
+  const copy = (key, text) => { try { navigator.clipboard && navigator.clipboard.writeText(String(text)); } catch (_) {} setCopied(key); setTimeout(() => setCopied((c) => c === key ? "" : c), 1500); };
+  const cp = (key, label, value) => lbdRow(label, copied === key ? "Copied" : value, value ? { onClick: () => copy(key, value), aria: "Copy" } : {});
+  const back = () => { setSelId(null); setEd(null); setAskDel(false); setShowPw(false); setMsg(""); };
+  const addPartner = () => {
+    const p = { ...adding, name: adding.name.trim(), username: adding.username.trim(), kind: supplier ? "supplier" : "", id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), server: true };
+    setPartners((l) => [...l, p]);
+    save(p);
+    setAdding(null);
+  };
+  const saveEdit = () => {
+    const u = { ...cur, ...ed, name: ed.name.trim() };
+    setPartners((l) => l.map((x) => x.id === u.id ? { ...u, server: true } : x));
+    save(u);
+    setEd(null);
+  };
+  const doDelete = () => {
+    const id = cur.id;
+    setAskDel(false);
+    setPartners((l) => l.filter((x) => x.id !== id));
+    partnerDelete(id).catch((e) => { console.error("Partner delete failed", e); load(); });
+    back();
+  };
+  const input = (d, set, k, label, secret) => lbdField(label, jsx("input", { className: "xin", "aria-label": label, type: secret ? "password" : "text", autoComplete: "off", value: d[k] || "", onChange: (e) => set({ [k]: e.target.value }) }));
+  const addOk = adding && adding.name.trim() && adding.username.trim() && adding.password.trim();
+  const addDlg = adding ? lbdDialog({ title: supplier ? "New Supplier" : "New Partner", icon: iconLibrary("Plus"), body: [jsx("div", { className: "vh-form", children: [["name", "Name"], ["phone", "Phone"], ["website", "Website"], ["address", "Address"], ["account", "Account Number"], ["username", "Username"], ["password", "Password", true]].map(([k, l, sec]) => input(adding, (p) => setAdding((d) => ({ ...d, ...p })), k, l, sec)) }, "f")], onCancel: () => setAdding(null), okLabel: "Save", okOff: !addOk, onOk: addPartner }) : null;
+  const head = (name, onBack, extra) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": name, children: jsxs("div", { className: "card-heading", children: [heading(name, jsx(iconLibrary(supplier ? "Truck" : "briefcase"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), onBack ? lbdIconBtn("ChevronLeft", "Back", onBack) : extra || null] }) });
+
+  if (cur) {
+    const p = cur;
+    const setD = (v) => setEd((d) => ({ ...d, ...v }));
+    const rows = [
+      p.website ? lbdRow("Website", p.website.replace(/^https?:\/\//, "").replace(/\/$/, ""), { onClick: () => window.open(partnerSite(p.website), "_blank", "noopener"), icon: iconLibrary("external"), aria: "Open website" }) : null,
+      p.email ? cp("email", "Email", p.email) : null,
+      p.phone ? lbdRow("Phone", p.phone, { onClick: () => { window.location.href = `tel:${p.phone.replace(/[^0-9+]/g, "")}`; }, icon: iconLibrary("Phone"), aria: "Call" }) : null,
+      p.address ? lbdRow("Address", p.address, { onClick: () => window.open(mapsHref(p.address), "_blank", "noopener"), icon: iconLibrary("MapPin"), aria: "Open map" }) : null,
+      p.account ? cp("account", "Account Number", p.account) : null,
+      p.username ? cp("username", "Username", p.username) : null,
+      p.password ? lbdRow("Password", showPw ? p.password : "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022", { onClick: () => setShowPw((v) => !v), icon: iconLibrary(showPw ? "EyeOff" : "Eye"), aria: showPw ? "Hide password" : "Show password" }) : null,
+      p.notes ? lbdRow("Notes", p.notes) : null
+    ].filter(Boolean);
+    const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": p.name, children: jsxs("div", { className: "vh-scroll", children: [jsxs("div", { className: "vh-sec", children: [
+      lbdSubhead(iconLibrary(supplier ? "Truck" : "briefcase"), "Account", !ed ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("PencilLine", "Edit account", () => { setMsg(""); setEd({ name: p.name, website: p.website || "", email: p.email || "", phone: p.phone || "", address: p.address || "", account: p.account || "", username: p.username || "", password: p.password || "", notes: p.notes || "" }); }), lbdIconBtn("Trash2", `Delete ${p.name}`, () => setAskDel(true))] }) : null),
+      lbdAlert(msg, "vh-msg"),
+      ed ? jsxs("div", { className: "vh-form", children: [
+        ...PARTNER_EDIT.map(([k, l, sec]) => input(ed, setD, k, l, sec)),
+        lbdField("Notes", jsx("textarea", { className: "xin xtxt", "aria-label": "Notes", value: ed.notes, onChange: (e) => setD({ notes: e.target.value }) })),
+        jsxs("div", { className: "xtiles", children: [lbdCancelBtn(() => setEd(null)), lbdSaveBtn(false, "Confirm Edit", saveEdit, !ed.name.trim())] })
+      ] }) : jsx("div", { className: "lbd-rows", children: rows.length ? rows : lbdRow("Details", "") })
+    ] })] }) });
+    const delDlg = askDel ? lbdDialog({ title: supplier ? "Delete Supplier" : "Delete Partner", icon: iconLibrary("Trash2"), lines: [`Delete ${p.name}?`, "This removes it for everyone and cannot be undone."], onCancel: () => setAskDel(false), okLabel: "Delete", onOk: doDelete }) : null;
+    return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head(p.name, back), body, delDlg] });
+  }
+  const searchCard = jsx("section", { className: "surface lbd-blank-card", "aria-label": `Search ${title}`, children: jsx("div", { className: "vh-form", children: lbdField(`Search ${supplier ? "Suppliers" : "Partners"}`, jsx("input", { className: "xin", "aria-label": `Search ${supplier ? "Suppliers" : "Partners"}`, value: query, onChange: (e) => setQuery(e.target.value) })) }) });
+  const listCard = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": title, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
+    lbdSubhead(iconLibrary(supplier ? "Truck" : "briefcase"), `${title}, ${list.length}`),
+    list.length ? jsx("div", { className: "lbd-rows", children: list.map((x) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${x.name}`, onClick: () => { setMsg(""); setSelId(x.id); }, children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: x.name }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }, x.id)) }) : jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No Matches" : "Nothing to show yet" }) })
+  ] }) }) });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head(title, null, lbdIconBtn("Plus", supplier ? "Add supplier" : "Add partner", () => setAdding({ ...PARTNER_BLANK }))), searchCard, listCard, addDlg] });
+}
+
+function OperationsDashboard({ nav, bell, onAvatar, onMail }) {
   const [supOn, setSupOn] = useState(false);
   const [calOn, setCalOn] = useState(false);
   const [bpcOn, setBpcOn] = useState(false);
+  const [fnPane, setFnPane] = useState(null);
   const [st, setSt] = useState(null);
   useLbdLive((live) => profileApi("/api/operations/aroflo-statuses").then((r) => { if (live()) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live()) setSt(false); }));
 
@@ -185,9 +297,9 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const leftColumn = lbdLeftColumn({
     title: COMPONENT,
     tiles: TILES,
-    active: supOn || calOn ? null : bpcOn ? "bpc" : "home",
-    onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); },
-    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setCalOn(!calOn); })]
+    active: supOn || calOn ? null : fnPane || (bpcOn ? "bpc" : "home"),
+    onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); setFnPane(["order", "partners", "supplieraccounts"].includes(id) ? id : null); },
+    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setFnPane(null); setBpcOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setFnPane(null); setBpcOn(false); setCalOn(!calOn); })]
   });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
   const ST_TILES = [["returnClient", "Return Trip", "Client"], ["returnDfp", "Return Trip", "DFP"], ["waitingClient", "Waiting for", "Client"], ["waitingDfp", "Waiting for", "DFP"], ["reschedule", "Reschedule", "Required"]];
@@ -210,7 +322,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   return lbdComponentPage({
     cls: "ops", css: OPS_CSS, nav, bell, onAvatar, self: CID.ops,
     left: leftColumn,
-    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }, "stack"), teamCard]
+    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "order" ? jsx(MaterialOrderPane, { onMail }) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }, "stack"), teamCard]
   });
 }
 

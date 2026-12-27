@@ -967,6 +967,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.28 v1",
+   "at": "2026-12-28T09:37",
+   "line": "Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)"
+  },
+  {
    "v": "2026.12.26 v4",
    "at": "2026-12-26T18:12",
    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
@@ -1058,6 +1063,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.28 v1",
+   "at": "2026-12-28T09:37",
+   "line": "Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)"
+  },
   {
    "v": "2026.12.26 v3",
    "at": "2026-12-26T18:12",

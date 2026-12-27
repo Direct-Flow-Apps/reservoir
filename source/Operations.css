@@ -8,6 +8,9 @@
 .sx.sx:where(.ops) .quick-grid .tile.logo svg{width:45px;height:var(--lbd-ql-icon-ratio)}
 .sx.sx:where(.ops) .quick-grid .tile.logo.vba svg{width:32px}
 
+/* MATERIAL ORDER pane: the order form page fills the body card. */
+.sx.sx:where(.ops) .ops-order-frame{display:block;width:100%;height:calc(100dvh - 260px);min-height:560px;border:0;border-radius:var(--lbd-field-radius);background:#fff}
+
 /* QUALITY ASSURANCE pane (right hand column). Only what the shared card, row and button styles do not already give. */
 .sx.sx:where(.ops) .sup-logo{display:flex;align-items:center;justify-content:center;height:26px}
 

@@ -141,6 +141,7 @@
 .rsv-signin p { color: #d8d8db !important; }
 .rsv-signin button[aria-label="Tap to unlock"] > span { color: #f8f6f3 !important; }
 
+/* ===== WEIR STYLING START: delete this section when the new Weir goes live (the separate Weir app has its own weir.css). ===== */
 body.rsv-weir #root :is(.dfp-screen, .dfp-screen-out) > div[style*="background-image"] {
   background-image: none !important;
   background-color: var(--rsv-paper) !important;
@@ -148,6 +149,7 @@ body.rsv-weir #root :is(.dfp-screen, .dfp-screen-out) > div[style*="background-i
 body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   border-radius: 14px !important;
 }
+/* ===== WEIR STYLING END ===== */
 
 :root:has(#df-audit) {
   font-family: var(--rsv-font);

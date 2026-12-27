@@ -156,8 +156,15 @@ const hasAccess = (user, lowest) => { const mine = accessLevel(user && user.tier
 // Names saved before the levels were renamed (T1 to T5) become the new names. Run when a table that holds a level is first used.
 const RENAME_OLD_LEVELS = "tier = CASE tier WHEN 'T1' THEN 'Access1' WHEN 'T2' THEN 'Access2' ELSE 'Access3' END WHERE tier IN ('T1', 'T2', 'T3', 'T4', 'T5')";
 
+// APP ADDRESSES. ALLOWED_ORIGIN holds one web address per app, separated by commas (Reservoir first, then Weir). A request is answered for the address it came from, so each app is allowed on its own and Reservoir and Weir can run side by side. Anything that builds a link back to an app uses originFor, which gives the address of the app that made the request, or the first address when no app did (the timed jobs).
+const originList = (env) => String(env.ALLOWED_ORIGIN || "").split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean);
+const originFor = (env) => env.REQUEST_ORIGIN || originList(env)[0] || "";
+const requestOrigin = (env, request) => {
+  const asked = String(request.headers.get("Origin") || "").trim().replace(/\/$/, "").toLowerCase();
+  return originList(env).find((o) => o.toLowerCase() === asked) || "";
+};
 const cors = (env) => ({
-  "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN,
+  "Access-Control-Allow-Origin": env.REQUEST_ORIGIN || originList(env)[0] || env.ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers": "Authorization, Content-Type, X-View-As, X-View-Only",
   "Access-Control-Allow-Methods": "GET, PUT, POST, PATCH, DELETE, OPTIONS",
   "Access-Control-Max-Age": "86400",
@@ -949,7 +956,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w77";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w78";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5875,7 +5882,7 @@ async function mailEmbedLogo(env, body) {
     if (!body || typeof body.html !== "string") return;
     const m = body.html.match(/https:\/\/[^"'\s<>]+\/dfp-signature-(?:logo|xmas)\.png/i);
     if (!m) return;
-    const okHost = String(env.ALLOWED_ORIGIN || "").split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean).some((o) => m[0].toLowerCase().startsWith(o.toLowerCase() + "/"));
+    const okHost = originList(env).some((o) => m[0].toLowerCase().startsWith(o.toLowerCase() + "/"));
     if (!okHost) return;
     const file = /xmas\.png$/i.test(m[0]) ? "dfp-signature-xmas.png" : "dfp-signature-logo.png";
     if (!mailSigCache[file]) {
@@ -6375,7 +6382,7 @@ async function mailRoutes(request, env, user, url) {
           }
         }
       }
-      if (html && m.isDraft && /cid:dfplogo/i.test(shown)) shown = shown.split("cid:dfplogo").join(String(env.ALLOWED_ORIGIN || "").split(",")[0].trim().replace(/\/$/, "") + "/dfp-signature-logo.png");
+      if (html && m.isDraft && /cid:dfplogo/i.test(shown)) shown = shown.split("cid:dfplogo").join(originFor(env) + "/dfp-signature-logo.png");
       const imid = String(m.internetMessageId || "").slice(0, 300);
       const td = Date.now();
       const ex = imid ? (await mailExtraFor(env, box.id, [imid])).get(imid) : null;
@@ -12462,7 +12469,7 @@ async function multiBoxSend(env, to, subject, label) {
   const subj = String(subject || "your email").replace(/[\r\n]+/g, " ").replace(/[<>&]/g, "").slice(0, 150);
   let logo = null;
   try {
-    const origin = String(env.ALLOWED_ORIGIN || "").split(",").map((x) => x.trim().replace(/\/$/, "")).filter(Boolean)[0];
+    const origin = originFor(env);
     if (origin) { if (!mailLogoCache) { const lr = await fetch(origin + "/dfp-signature-logo.png"); if (lr.ok) mailLogoCache = toB64(await lr.arrayBuffer()); } logo = mailLogoCache; }
   } catch (e) { console.log("multibox logo failed", String(e && e.message || e)); }
   const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">${greet},<br><br>Please be reminded that your email only needs to be addressed to one Direct Flow mailbox. Your email "${subj}" was sent to more than one of our mailboxes.<br><br>It has been automatically delivered to ${label || "Accounts"} only.<br><br>If it needs someone else's attention, ${label || "Accounts"} will pass it on.<br><br>${logo ? '<img src="cid:dfplogo" width="190" alt="Direct Flow Plumbing" style="display:block;border:0">' : "Direct Flow Plumbing"}</div>`;
@@ -12795,7 +12802,7 @@ async function mergeAutoReply(env) {
   if (row && row.detail === sig) return;
   const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "maintenance"));
   const jobs = mailAddress(env, MAILBOXES.find((x) => x.id === "jobs"));
-  const logo = String(env.ALLOWED_ORIGIN || "").split(",")[0].trim().replace(/\/$/, "") + "/dfp-signature-logo.png";
+  const logo = originFor(env) + "/dfp-signature-logo.png";
   const msg = `<div style="font-family:Calibri,sans-serif;font-size:11pt"><div>Hello,</div><div><br></div><div><br></div><div>Re: DFP Mailbox Closure Notice</div><div><br></div><div>Your email to ${addr} has been received and forwarded to our centralised mailbox,<br><a href="mailto:${jobs}">${jobs}</a>, where our team will respond.</div><div><br></div><div>Please update your contact details to our new email address.</div><div><br></div><div><img src="${logo}" width="190" alt="Direct Flow Plumbing" style="display:block;border:0"></div></div>`;
   const r = await graphFetch(env, `/users/${encodeURIComponent(addr)}/mailboxSettings`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ automaticRepliesSetting: { status: "alwaysEnabled", externalAudience: "all", internalReplyMessage: msg, externalReplyMessage: msg } }) });
   if (!r.ok) { console.log("autoreply failed", r.status, (await r.text()).slice(0, 300)); return; }
@@ -12919,7 +12926,7 @@ export default {
   async fetch(request, rawEnv, ctx) {
     MAIL_CTX = ctx;
     if (rawEnv && rawEnv.SANDBOX === "1") sandboxEnv = rawEnv;
-    let env = rawEnv;
+    let env = Object.create(rawEnv, { REQUEST_ORIGIN: { value: requestOrigin(rawEnv, request) } });
     await holidaysLoad(rawEnv).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(env) });
     // The /sinajee page is view only. It marks every request, and any save, send or push from it is answered as done without being run.
@@ -12990,7 +12997,7 @@ export default {
     }
     if (earlyUrl.pathname === "/api/xero/callback" && request.method === "GET") {
       // Xero sends the browser back here after consent. No Microsoft token on a redirect, so the signed state proves who started it.
-      const back = (flag) => Response.redirect(`${env.ALLOWED_ORIGIN}/?xero=${flag}`, 302);
+      const back = (flag) => Response.redirect(`${originList(env)[0]}/?xero=${flag}`, 302);
       try {
         if (!env.XERO_CLIENT_SECRET) return back("not_set_up");
         const st = await xeroStateOk(env, earlyUrl.searchParams.get("state"));
@@ -13010,7 +13017,7 @@ export default {
     let user;
     try { user = await verifyToken(request, env); } catch (e) { return reply(env, 401, { error: "unauthorised" }); }
     await schemaLoad(rawEnv);
-    env = Object.create(rawEnv, { DB: { value: schemaDb(rawEnv) } });
+    env = Object.create(env, { DB: { value: schemaDb(rawEnv) } });
 
     const url = new URL(request.url);
 

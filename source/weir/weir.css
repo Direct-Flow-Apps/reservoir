@@ -1,0 +1,263 @@
+/* WEIR STYLE SHEET. Everything that styles the Weir page. It is the only style sheet Weir loads. The compose, contact and reader windows load it too. */
+
+/* THE PAGE. Fills the screen, no scrolling of the page itself, no scrollbars drawn. */
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; position: fixed; width: 100%; background: #434343; }
+#root { height: 100%; }
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* THE FRAME. One full page with the mailboxes inside it. */
+.weir-root { position: relative; height: 100vh; height: 100dvh; display: flex; justify-content: center; overflow: hidden; background: #e4e3e0; font-family: Carlito, Calibri, 'Segoe UI', sans-serif; }
+.weir-screen { position: relative; width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+
+/* The corner button some mail screens ask for (Back). */
+.weir-corner { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 10; width: 36px; height: 36px; border: 0; padding: 0; border-radius: 7px; background-color: #434343; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+/* Loading, the lock screen over the open mail, and the crash page. */
+.weir-loading { position: fixed; inset: 0; background-color: #000; display: flex; align-items: center; justify-content: center; color: #fff; font-family: Aller, Carlito, Calibri, 'Segoe UI', sans-serif; font-size: 20px; letter-spacing: 0.5px; }
+.weir-lock { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; font-family: Carlito, Calibri, 'Segoe UI', sans-serif; }
+.weir-crash { min-height: 100vh; box-sizing: border-box; background-color: #434343; padding: calc(56px + env(safe-area-inset-top, 0px)) 24px 36px; display: flex; flex-direction: column; gap: 16px; font-family: Carlito, Calibri, 'Segoe UI', sans-serif; color: #fff; }
+
+/* On a computer, every button and icon gets a light grey wash while the mouse is over it, so the person can see where they are. A phone has no hover, so nothing changes there. */
+@media (hover: hover) and (pointer: fine) {
+  body.rsv-weir button:not(nav button):not(:disabled):not([aria-current]):not([data-nohover]):hover { background-color: #EBEBEB !important; background-image: none !important; }
+}
+
+/* The buttons in the email options menu. */
+.mx-glass > button, .mx-glass > div > button:first-child { width: 36px !important; height: 36px !important; border-radius: 10px !important; border: 1px solid #434343 !important; background: #fff !important; background-color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 6px 14px rgba(0,0,0,0.22) !important; }
+.mx-glass2 > button { width: 36px !important; height: 36px !important; border-radius: 10px !important; border: 1px solid #434343 !important; background: #fff !important; background-color: #fff !important; box-shadow: 0 6px 14px rgba(0,0,0,0.22) !important; }
+
+/* The spinner. */
+@keyframes mxspin { to { transform: rotate(360deg); } }
+
+/* Fonts. */
+@font-face { font-family: Aller; font-weight: 300; src: url(/fonts/Aller_Std_Lt.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: Aller; font-weight: 400; src: url(/fonts/Aller_Std_Rg.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: Aller; font-weight: 700; src: url(/fonts/Aller_Std_Bd.ttf) format("truetype"); font-display: swap; }
+
+/* THE SETUP SCREENS. Copied from the Reservoir style sheets on 27.12.2026, with the values they read. */
+/* The colour and size values the setup screens read. */
+:root{
+  /* Font family: one font for the whole app, Aller (the DFP font) */
+  --lbd-font-family: Aller, Carlito, Calibri, 'Segoe UI', sans-serif;
+  /* Letter spacing: one spacing for every piece of text, read from the same place as the font family. An em follows each text's own size. */
+  --lbd-aller-spacing: -.04em;
+
+  /* Dashboard header (the word Finance, Workplace Culture, etc.) */
+  --lbd-dashboard-header-font: 32px;
+
+  /* Main header (Quick Links, Today's Focus, Resources, etc.): font 20, icon 22 long side.
+     15 from top of card to top of header, 10 under it, 15 from last thing to bottom of card. */
+  --lbd-main-font: 20px;
+  --lbd-main-icon: 22px;
+  --lbd-main-top: 15px;
+  --lbd-main-under: 10px;
+  --lbd-main-bottom: 15px;
+
+  /* Subheader (DFP Accounts, Personal Details, Emergency Contact, etc.): font 14, icon 16 long side.
+     12 from inside top of card to top of icon, 10 under the row. The bottom gap of every card is 15, whichever header it opens with. */
+  --lbd-sub-font: var(--lbd-text-body);
+
+  /* Row main (the event name on a Key Dates row, the task name on an update row): font 14.
+     Row detail (the line under it, such as the time, and every line after it): font 12, colour Muted Gray.
+     Row padding: 10 above and 10 below the largest thing in the row (text, tile or checkbox); the row has no set height. */
+  --lbd-row-pad: 10px;
+  --lbd-row-main-font: var(--lbd-text-body);
+  --lbd-row-detail-font: var(--lbd-text-small);
+  --lbd-row-detail-color: var(--lbd-muted-gray);
+  /* Dollar: every money figure (amounts, totals, pay boxes): font 14. The next person to be paid goes up to --lbd-row-next-font (16) in name and amount, in Bumblebee, with a Bumblebee tick box that stays Bumblebee until the row drops into Paid (Chartreuse). */
+  --lbd-dollar-font: 13px;
+  --lbd-row-next-font: 16px;
+  /* Payroll tile (Gross, PAYG, Super, Net Pay, Payment Date): built in the function tile style. Label 11, amount and payment date 13. */
+  --lbd-pt-label-font: var(--lbd-text-tiny);
+  /* App name in the top bar (the word Reservoir): font 28, fixed, does not scale. */
+  --lbd-brand-font: 28px;
+  /* The row being dragged (Today's Focus and other task lists): shadow and corner radius. */
+  /* Date tile (the small square with the day and month, every list): 34 wide, 34 high, day number 12, three letter month 11 in muted grey. One definition, every date tile points here. */
+  --lbd-date-tile-width: 34px;
+  --lbd-date-tile-height: 34px;
+  --lbd-date-tile-number-font: var(--lbd-text-small);
+  --lbd-date-tile-month-font: var(--lbd-text-tiny);
+  --lbd-drag-shadow: 0 4px 14px var(--lbd-shadow-heavy);
+  --lbd-drag-radius: 8px;
+  --lbd-sub-icon: 16px;
+  --lbd-sub-top: 12px;
+  --lbd-sub-top-next: 20px;
+  --lbd-sub-under: 10px;
+  --lbd-sub-bottom: var(--lbd-main-bottom);  /* the bottom gap is always the main header bottom gap, 15 */
+
+  /* Spacing between cards and between tiles */
+  --lbd-card-gap: 15px;
+  /* Card: left and right padding on every card, and the bottom gap. The top is only ever the main header top gap or the subheader's own top gap. */
+  --lbd-card-x: clamp(12px,1.65vw,23px);
+  --lbd-card-bottom: var(--lbd-main-bottom);
+  --lbd-tile-gap: 8px;
+
+  /* Checkbox: the 500 ms done pause is a script setting (CHECK_HOLD_MS), not a style. */
+
+  /* Gap between a marker (dot, coloured line, triangle) and its label */
+  /* Dashboard grid: the three columns sit on fixed row heights, so no column can move or resize another. Content that does not fit scrolls inside its own card. */
+  --lbd-dash-row-menu: 58px;
+  --lbd-dash-row-main: 394px;
+  --lbd-dash-row-resources: 171px;
+  --lbd-marker-gap: 8px;
+  --lbd-marker-size: 8px;
+  --lbd-marker-line-height: 12px;
+
+  /* TEXT SIZES: the six sizes every dashboard uses. Rules point at these, never at a typed in pixel number. */
+  --lbd-text-micro: 10px;
+  --lbd-text-tiny: 11px;
+  --lbd-text-small: 12px;
+  --lbd-text-base: 13px;
+  --lbd-text-body: 14px;
+  --lbd-text-large: 15px;
+
+  /* SIGN IN FONT STYLE: the two line headline on the sign in screens (Jump into the Reservoir, Turn on Notifications). */
+  --lbd-text-sign-in: 36px;
+
+  /* Action buttons: the one set of sizes for every dashboard (see ACTION BUTTONS below).
+     Confirm = the big coloured text button, Cancel = the outlined text button, Icon button = the small square button for archive, delete, decline and view. */
+  --lbd-action-radius: 12px;                  /* the one corner curve every action button and tile has, any height or width */
+  --lbd-field-radius: 8px;                    /* Input Field corner curve */
+  --lbd-field-height: 32px;                   /* Input Field height */
+  --lbd-field-pad: 10px;                      /* Input Field side padding */
+  --lbd-field-label-gap: 3px;                 /* gap between an Input Field Label and its field */
+  --lbd-btn-font: var(--lbd-text-base);
+  --lbd-icon-btn: 34px;
+  --lbd-icon-btn-glyph: 17px;
+  --lbd-icon-btn-line: 1.2px;
+  --lbd-ibtn-size: 24px;                      /* icon button (the small bordered square with one icon: add, filter, update) */
+  --lbd-ibtn-glyph: 14px;
+  --lbd-ibtn-radius: 8px;
+
+}
+:root{
+  /* NAMED COLOURS */
+  /* DFP corporate colours: the three company colours */
+  --lbd-dfp-dark-gray: #434343;
+  --lbd-dfp-light-gray: #636363;
+  --lbd-dfp-orange: #F36C34;
+  /* Critical Red: the one red. Delete, overdue, errors, declined, anything that is red points here. */
+  --lbd-critical-red: #c0392b;
+  /* Bumblebee: the one yellow. */
+  --lbd-bumblebee: #FFC20E;
+  /* Muted gray: the muted grey colour, kept as its own named colour. */
+  --lbd-muted-gray: #b9b9bf;
+  /* Calendar day outline: the outline of each day square in the Calendar. */
+  --lbd-calendar-day-outline: #85858d;
+  /* Eggshell: the main text colour of the app (every label, row, figure and word unless a rule says otherwise). */
+  --lbd-eggshell: #ebebee;
+  /* Snowball: stark white, only for headers (dashboard header, main header, subheader) and function tile text. */
+  --lbd-snowball: #ffffff;
+  /* Espresso: the very dark warm brown used for text and icons on any accent fill (badges, pills, buttons). */
+  --lbd-espresso: #1A0D03;
+  /* Chartreuse: the one green, Finance accent */
+  --lbd-chartreuse: #A8CE38;
+  /* Bluebird: the one blue, used by personal leave and the calendar */
+  --lbd-bluebird: #4692E3;
+  /* Amethyst: the one purple, the Updates accent */
+  --lbd-amethyst: #9B5DE5;
+  /* DFP OG Navy: the navy of the original Direct Flow logo */
+  --lbd-dfp-og-navy: #1F1A50;
+  /* DFP OG Light Blue: the sky blue droplet of the original Direct Flow logo, the Boardroom accent */
+  --lbd-dfp-og-light-blue: #6FCEE4;
+  /* Steel: a light cool metallic silver. */
+  --lbd-steel: #C4CAD2;
+  /* Driftwood: a warm grey brown. Sinajee's colour, and the Dashboard Template accent. */
+  --lbd-driftwood: #998A7B;
+
+  /* EVENT COLOURS: the four dots of the Calendar and the dot on each row of the day card. Each points to a named colour above. */
+  --lbd-ev-annual: var(--lbd-chartreuse);
+  --lbd-ev-personal: var(--lbd-bluebird);
+  --lbd-ev-holiday: var(--lbd-bumblebee);
+  --lbd-ev-event: var(--lbd-dfp-orange);
+  --lbd-ev-trade: var(--lbd-amethyst);
+
+  /* HOVER COLOUR: the one background that appears behind any control when the mouse is over it. Every hover in the app points here. */
+  --lbd-hover: var(--lbd-grey-d8);
+
+  /* UNNAMED COLOURS */
+  /* Grey steps: dark surfaces (d) and light text and lines (l). One value each, named by step. */
+  --lbd-grey-d1: #17181b;
+  --lbd-grey-d2: #1b1c1f;
+  --lbd-grey-d3: #1e1f23;
+  --lbd-grey-d4: #232428;
+  --lbd-grey-d5: #26272c;
+  --lbd-grey-d6: #2c2d32;
+  --lbd-grey-d7: #34353a;
+  --lbd-grey-d8: #393a3f;
+  --lbd-grey-d9: #3c3d44;
+  --lbd-grey-d10: #404145;
+  --lbd-grey-d11: #44454a;
+  --lbd-grey-d12: #494a50;
+  --lbd-grey-d13: #53545a;
+  --lbd-grey-d14: #5b5c63;
+  --lbd-grey-l1: #6a6b72;
+  --lbd-grey-l2: #777880;
+  --lbd-grey-l3: #7c7d85;
+  --lbd-grey-l4: #85858d;
+  --lbd-grey-l5: #8a8b92;
+  --lbd-grey-l7: #cbcbce;
+  --lbd-grey-l8: #cfd0d6;
+  --lbd-grey-l9: #dedee1;
+  --lbd-grey-l10: #ebebee;
+  --lbd-grey-l11: #f4f4f6;
+  --lbd-grey-l12: #f9f9f9;
+  /* Shadows and tints (black or white at a set strength) */
+  --lbd-shadow-soft: #0005;
+  --lbd-shadow-light: #0004;
+  --lbd-shadow-deep: #000a;
+  --lbd-shadow-heavy: #0008;
+  --lbd-backdrop: #0b0b0cbd;
+  --lbd-black-20: #00000033;
+  --lbd-black-50: #00000080;
+  --lbd-white-8: #ffffff14;
+  --lbd-white-10: #ffffff1a;
+  --lbd-white-12: #ffffff1f;
+  --lbd-charcoal-row: #41424778;
+  --lbd-row-divider: #85858d36;
+  --lbd-grey-menu: #2a2b30;
+  --lbd-near-black: #1c1c1c;
+}
+.sx.sx:where(.dt){--accent:var(--lbd-accent-dashboard-template)}
+.sx.sx:where(.fin){--accent:var(--lbd-accent-finance)}
+.sx.sx:where(.ops){--accent:var(--lbd-accent-operations)}
+.sx.sx:where(.sup){--accent:var(--lbd-accent-support)}
+.sx.sx:where(.qty){--accent:var(--lbd-accent-quality)}
+.sx.sx:where(.cul){--accent:var(--lbd-accent-workplace-culture)}
+.sx.sx .lbd-updw{--accent:var(--lbd-accent-updates)}
+.sx.sx .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
+.sx.sx .xpickmenu>button.xpickflip:not(.xfinal){--accent:var(--lbd-accent-workplace-culture);color:var(--accent)}
+:root{
+  --lbd-accent-dashboard-template: var(--lbd-driftwood);
+  --lbd-accent-finance: var(--lbd-chartreuse);
+  --lbd-accent-workplace-culture: var(--lbd-bumblebee);
+  --lbd-accent-updates: var(--lbd-amethyst);
+  --lbd-accent-boardroom: var(--lbd-dfp-og-light-blue);
+  --lbd-accent-operations: var(--lbd-dfp-orange);
+  --lbd-accent-support: var(--lbd-bluebird);
+  --lbd-accent-quality: var(--lbd-dfp-orange);
+}
+/* The setup screens: turn on notifications and notifications blocked. */
+.sx{font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);--ink:var(--lbd-eggshell);--muted:var(--lbd-muted-gray)}
+.sx.lbd-screen-background{height:100%;overflow-y:auto;box-sizing:border-box;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%)}
+.sx button{cursor:pointer;border:0;background:transparent;margin:0}
+.sx button{font:inherit;color:inherit}
+.sx.sx .abtn{width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);flex:none;display:inline-grid;place-items:center;padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:var(--lbd-snowball);font:inherit;font-size:var(--lbd-btn-font);white-space:nowrap;cursor:pointer}
+.sx.sx .abtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:var(--lbd-snowball);stroke-width:var(--lbd-icon-btn-line)}
+.sx.sx .abtn svg *{vector-effect:non-scaling-stroke}
+.sx.sx .abtn.main-action{width:calc(var(--lbd-icon-btn) * 4);background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+.sx.sx .abtn:disabled{opacity:.5;cursor:default}
+.sx.sx .abtn{margin-top:15px}
+.lbd-signin-title{--lbd-signin-action-gap:88px;font-family:var(--lbd-font-family);font-size:var(--lbd-text-sign-in);font-weight:400;letter-spacing:var(--lbd-aller-spacing)}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){.lbd-signin-title{--lbd-signin-action-gap:64px}}
+.lbd-signin-action{position:absolute;display:flex;left:50%;transform:translateX(-50%);top:calc(100% + var(--lbd-signin-action-gap))}
+.sx.sx .abtn.lbd-signin-btn{--lbd-signin-btn-size:60px;--lbd-signin-btn-glyph:24px;width:var(--lbd-signin-btn-size);height:var(--lbd-signin-btn-size);margin-top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.sx.sx .abtn.lbd-signin-btn svg{width:var(--lbd-signin-btn-glyph);height:var(--lbd-signin-btn-glyph)}
+.sx.sx .abtn.lbd-signin-btn.icon-only{--lbd-signin-btn-glyph:30px}
+.sx.sx .abtn.lbd-signin-btn.unlock svg{color:var(--lbd-dfp-orange)}
+.sx.sx .abtn.lbd-signin-btn.off svg{color:var(--lbd-critical-red);fill:var(--lbd-critical-red)}
+.sx.sx .abtn.lbd-signin-btn.on svg{color:var(--lbd-chartreuse);fill:var(--lbd-chartreuse)}
+.lbd-signin-btn-label{font-family:var(--lbd-font-family);font-size:var(--lbd-text-small);line-height:1;letter-spacing:var(--lbd-aller-spacing);color:var(--lbd-snowball)}
+.lbd-signin-lines{position:absolute;left:50%;transform:translateX(-50%);top:100%;width:300px;height:var(--lbd-signin-action-gap);display:flex;flex-direction:column;justify-content:center}
+.lbd-signin-lines p{margin:0;text-align:center;font-family:var(--lbd-font-family);font-size:var(--lbd-text-body);line-height:1.4;letter-spacing:var(--lbd-aller-spacing);color:var(--lbd-snowball)}

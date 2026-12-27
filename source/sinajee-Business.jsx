@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.27-v3
+// sinajee-Business-2026.12.28-v1
+// log sinajee-Business-2026.12.28-v1: Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)
 // log sinajee-Business-2026.12.27-v3: Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted
 // log sinajee-Business-2026.12.27-v2: Incentives Tile: a yellow Incentives tile sits next to Leave on the phone Dashboard and opens My Incentives; My Incentives: the incentives list, the card that turns over and the receipt upload are rebuilt in the Little Black Dress phone style with their own sizes and styles; Incentives Code: the card artwork, dates and receipt sending live in the Incentives section of the Little Black Dress part of the core; Team Home Screen: the Team Home Screen now holds only the avatar tile and the Culture, Stay Safe, Shortcuts, weather and email tiles and their code are deleted; Little Black Dress Part: the timesheets, leave, vehicles, requests, receipts, PPE bag and weather code is moved out of the current Reservoir part into the Little Black Dress part
 // log sinajee-Business-2026.12.27-v1: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
@@ -79,46 +80,6 @@ var renderWorkCover = (c, common) => jsx(
     ] })
   }
 );
-
-var renderLease = (c, common) => {
-  const leaseExpired = parseISO(c.lease.expiry) < new Date();
-  return jsx(
-    Section,
-    {
-      ...common,
-      id: "premises",
-      title: "Lease",
-      view: jsxs(ViewCard, { children: [
-        jsx(InfoRow, { first: true, label: "Lease Documents", value: c.lease.documents }),
-        jsx(
-          InfoRow,
-          {
-            label: "Lease Expiry",
-            value: fmtDMY(parseISO(c.lease.expiry)),
-            tag: leaseExpired ? "This date has passed" : null
-          }
-        )
-      ] }),
-      renderEdit: (d, edit) => jsxs(Fragment, { children: [
-        jsx(EditField, { label: "Lease Documents", value: d.documents, onChange: (v) => edit((x) => {
-          x.documents = v;
-        }) }),
-        jsx(
-          EditField,
-          {
-            label: "Lease Expiry",
-            type: "date",
-            value: d.expiry,
-            onChange: (v) => edit((x) => {
-              x.expiry = v;
-            }),
-            error: d.expiry === "" ? "Pick a date" : null
-          }
-        )
-      ] })
-    }
-  );
-};
 
 function SectionScreen({ title, company, canEdit, onChange, onBack, render }) {
   const [editingId, setEditingId] = useState(null);
@@ -686,156 +647,6 @@ function StaffMember({ person, canEdit, onChange, onBack, note }) {
   ] });
 }
 
-function NotesRow({ text, first }) {
-  return jsx(InfoRow, { first, label: "Notes", value: text });
-}
-
-function ListSearch({ query, setQuery, noun }) {
-  return jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, height: 48, border: `1px solid ${C.field}`, backgroundColor: C.white, padding: "0 15px", boxSizing: "border-box", borderRadius: CARD_RADIUS }, children: [
-    jsx(Search, { strokeWidth: ICON.stroke, size: ICON.size, color: ICON.accent }),
-    jsx("input", { value: query, onChange: (e) => setQuery(e.target.value), placeholder: `Search ${noun}`, "aria-label": `Search ${noun}`, style: { flexGrow: 1, border: 0, outline: "none", backgroundColor: "transparent", fontFamily: FONT, fontSize: TYPE.input, color: C.text } })
-  ] });
-}
-
-function NewPartnerPopup({ supplier, onSave, onCancel }) {
-  const [d, setD] = useState({ name: "", phone: "", website: "", address: "", account: "", username: "", password: "" });
-  const set = (k) => (v) => setD((x) => ({ ...x, [k]: v }));
-  const ok = d.name.trim() !== "" && d.username.trim() !== "" && d.password.trim() !== "";
-  return jsx(DialogFrame, { buttons: [{ label: "Cancel", onClick: onCancel }, { label: "Save", disabled: !ok, onClick: () => onSave({ ...d, name: d.name.trim(), username: d.username.trim(), kind: supplier ? "supplier" : "" }) }], children: [
-    jsx("div", { style: DIALOG.title, children: supplier ? "New Supplier" : "New Partner" }),
-    jsx(EditField, { label: "Name", value: d.name, onChange: set("name") }),
-    jsx(EditField, { label: "Phone", value: d.phone, onChange: set("phone") }),
-    jsx(EditField, { label: "Website", value: d.website, onChange: set("website") }),
-    jsx(AddressField, { label: "Address", value: d.address, onChange: set("address") }),
-    jsx(EditField, { label: "Account Number", value: d.account, onChange: set("account") }),
-    jsx(EditField, { label: "Username", value: d.username, onChange: set("username") }),
-    jsx(EditField, { secret: true, label: "Password", value: d.password, onChange: set("password") })
-  ] });
-}
-
-function PartnerList({ partners, onPick, onBack, supplier, canAdd, onAdd }) {
-  const [query, setQuery] = useState("");
-  const [adding, setAdding] = useState(false);
-  const q = query.trim().toLowerCase();
-  const shown = [...partners].filter((x) => (x.kind === "supplier") === !!supplier).sort((a, b) => a.name.localeCompare(b.name, "en-AU", { sensitivity: "base" })).filter((x) => !q || Object.values(x).filter((v) => typeof v === "string").join(" ").toLowerCase().includes(q));
-  return jsxs("div", { style: SCREEN_COL, children: [
-    jsx(TopBar, { title: supplier ? "Suppliers" : "Business Partners", onBack }),
-    jsxs("div", { style: { padding: "16px 16px 12px", flexShrink: 0, display: "flex", gap: 10, alignItems: "center" }, children: [
-      jsx("div", { style: { flexGrow: 1, minWidth: 0 }, children: jsx(ListSearch, { query, setQuery, noun: supplier ? "Suppliers" : "Partners" }) }),
-      canAdd && jsx("button", { type: "button", "aria-label": supplier ? "Add supplier" : "Add partner", onClick: () => setAdding(true), style: { width: 48, height: 48, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.field}`, backgroundColor: C.white, borderRadius: CARD_RADIUS, padding: 0, cursor: "pointer" }, children: jsx(BsPlusSquare, { size: ICON.size }) })
-    ] }),
-    adding && jsx(NewPartnerPopup, { supplier: !!supplier, onCancel: () => setAdding(false), onSave: (rec) => { setAdding(false); onAdd(rec); } }),
-    jsxs("div", { style: { padding: "0 16px 32px", flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehaviorX: "none", touchAction: "pan-y", scrollSnapType: "y mandatory", scrollPaddingTop: 0 }, children: [q && shown.length === 0 ? jsx("div", { style: { fontFamily: FONT, fontSize: TYPE.body, color: C.text }, children: "No Matches" }) : jsx("div", { style: joinedCard, children: shown.map((p, i) => jsxs(
-      "button",
-      {
-        "aria-label": `Open ${p.name}`,
-        onClick: () => onPick(p.id),
-        style: { ...rowOf(i === 0), cursor: "pointer", scrollSnapAlign: "start" },
-        children: [
-          jsx(
-            "span",
-            {
-              style: {
-                flexGrow: 1,
-                minWidth: 0,
-                fontSize: TYPE.body,
-                fontWeight: CARD_TEXT.weight,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis"
-              },
-              children: p.name
-            }
-          ),
-          jsx(ChevronsRight, { strokeWidth: ICON.stroke, size: ICON.size, style: { flexShrink: 0 } })
-        ]
-      },
-      p.id
-    )) }) ] })
-  ] });
-}
-
-function PartnerDetail({ partner, canEdit, onChange, onDelete, onBack }) {
-  const [editingId, setEditingId] = useState(null);
-  const [confirmDel, setConfirmDel] = useState(false);
-  const common = { company: partner, canEdit, editingId, setEditingId, onChange, divider: true };
-  const p = partner;
-  const rows = [];
-  const first = () => rows.length === 0;
-  if (p.website)
-    rows.push(
-      jsx(
-        InfoRow,
-        {
-          compact: true,
-          first: first(),
-          label: "Website",
-          value: p.website.replace(/^https?:\/\//, "").replace(/\/$/, ""),
-          kind: "link",
-          href: /^https?:/.test(p.website) ? p.website : `https://${p.website}`
-        },
-        "w"
-      )
-    );
-  if (p.email) rows.push(jsx(InfoRow, { compact: true, first: first(), label: "Email", value: p.email, kind: "copy" }, "e"));
-  if (p.phone)
-    rows.push(
-      jsx(InfoRow, { compact: true, first: first(), label: "Phone", value: p.phone, kind: "call", href: `tel:${p.phone.replace(/[^0-9+]/g, "")}` }, "ph")
-    );
-  if (p.address) rows.push(jsx(InfoRow, { compact: true, first: first(), label: "Home Address", value: p.address, kind: "map", href: mapsHref(p.address) }, "ad"));
-  if (p.account) rows.push(jsx(InfoRow, { compact: true, first: first(), label: "Account Number", value: p.account, kind: "copy" }, "a"));
-  if (p.username) rows.push(jsx(InfoRow, { compact: true, first: first(), label: "Username", value: p.username, kind: "copy" }, "u"));
-  if (p.password) rows.push(jsx(SecretRow, { first: first(), label: "Password", value: p.password }, "p"));
-  if (p.notes) rows.push(jsx(NotesRow, { first: first(), text: p.notes }, "n"));
-  if (rows.length === 0) rows.push(jsx(InfoRow, { compact: true, first: true, label: "Details", value: NOT_RECORDED }, "n"));
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: p.name, onBack }),
-    jsx("div", { style: PAGE_BODY, children: jsx(
-      Section,
-      {
-        ...common,
-        id: "partnerAccount",
-        title: "Account",
-        view: jsx(ViewCard, { children: rows }),
-        renderEdit: (d, edit) => jsxs(Fragment, { children: [
-          jsx(EditField, { label: "Name", value: d.name, onChange: (v) => edit((x) => {
-            x.name = v;
-          }) }),
-          jsx(EditField, { label: "Website", value: d.website, onChange: (v) => edit((x) => {
-            x.website = v;
-          }) }),
-          jsx(EditField, { label: "Email", value: d.email, onChange: (v) => edit((x) => {
-            x.email = v;
-          }) }),
-          jsx(EditField, { label: "Phone", value: d.phone, onChange: (v) => edit((x) => {
-            x.phone = v;
-          }) }),
-          jsx(AddressField, { label: "Address", value: d.address || "", onChange: (v) => edit((x) => {
-            x.address = v;
-          }) }),
-          jsx(EditField, { label: "Account Number", value: d.account, onChange: (v) => edit((x) => {
-            x.account = v;
-          }) }),
-          jsx(EditField, { label: "Username", value: d.username, onChange: (v) => edit((x) => {
-            x.username = v;
-          }) }),
-          jsx(EditField, { secret: true, label: "Password", value: d.password, onChange: (v) => edit((x) => {
-            x.password = v;
-          }) }),
-          jsx("div", { style: { padding: "12px 0" }, children: jsx(EditField, { multiline: true, label: "Notes", value: d.notes, onChange: (v) => edit((x) => {
-            x.notes = v;
-          }) }) }),
-          jsx("div", { style: { padding: "12px 0" }, children: jsx(ActionRow, { buttons: [{ label: "Delete", aria: `Delete ${p.name}`, onClick: () => setConfirmDel(true) }] }) })
-        ] })
-      }
-    ) }),
-    confirmDel && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 60 }, children: jsxs(DialogFrame, { buttons: [{ label: "Cancel", onClick: () => setConfirmDel(false) }, { label: "Delete", onClick: () => { setConfirmDel(false); onDelete(p.id); } }], children: [
-      jsx("div", { style: { fontSize: TYPE.heading, fontWeight: WEIGHT.bold, color: C.text }, children: p.kind === "supplier" ? "Delete Supplier" : "Delete Partner" }),
-      jsx("div", { style: { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, color: C.text, lineHeight: 1.4 }, children: `Delete ${p.name}? This removes it for everyone and cannot be undone.` })
-    ] }) })
-  ] });
-}
-
 // Assess. Probationary and annual assessments, filled in by Access1 and above on the desktop. Ratings are tick boxes 1 to 5 under each criterion; area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved.
 var ASSESS_SCALE = ["Does Not Meet Expectations", "Below Expectations", "Meets Expectations", "Above Expectations", "Well Above Expectations"];
 var ASSESS_AREAS = [
@@ -952,36 +763,6 @@ function BusinessHome({ onPick, onBack, attention }) {
     ] })
   ] }) });
 }
-
-// Supplier branch contacts for the Operations quick contacts. Branch details as shown on shop.samios.net.au.
-var SUPPLIER_BRANCHES = {
-  samios: { title: "Samios Plumbing Supplies", branches: [
-    { name: "Airport West", address: "77E Mathews Avenue, Airport West VIC 3042", email: "airportwest@samios.net.au", phone: "03 8582 1812" },
-    { name: "Geelong", address: "157 Fyans Street, South Geelong VIC 3220", email: "geelong@samios.net.au", phone: "03 5278 7100" },
-    { name: "Ballarat", address: "133A Learmonth Street, Ballarat VIC 3350", email: "ballarat@samios.net.au", phone: "03 4318 6324" }
-  ] },
-  harris: { title: "Harris", branches: [
-    { name: "Melton", address: "19 Harrison Court, Melton VIC 3337", email: "melton@harristps.com.au", phone: "03 9746 6755" },
-    { name: "Hoppers Crossing", address: "21 Horne Street, Hoppers Crossing VIC 3029", email: "hopperscrossing@harristps.com.au", phone: "03 8360 9500" }
-  ] }
-};
-
-function SupplierScreen({ supplier, onBack }) {
-  const sup = SUPPLIER_BRANCHES[supplier] || { title: "Supplier", branches: [] };
-  const [open, setOpen] = useState(null);
-  const tel = (v) => `tel:${String(v).replace(/[^0-9+]/g, "")}`;
-  const col = { display: "flex", flexDirection: "column", gap: RXD_GAP };
-  const list = [...sup.branches].sort((a, b) => a.name.localeCompare(b.name));
-  return jsxs(RxDPage, { onBack, headline: "Quick\n*Contacts*", children: [
-    jsx(RxDCard, { dark: true, strip: RXD.orange, noRule: true, label: "Supplier", headline: RxDSplitHead(sup.title) }, "top"),
-    ...list.map((b) => open === b.name ? jsx(RxDCard, { label: sup.title, headline: RxDSplitHead(b.name), onClick: () => setOpen(null), children: jsxs("div", { style: col, onClick: (e) => e.stopPropagation(), children: [
-      b.address ? jsx(RxDFRow, { first: true, label: "Address", value: b.address, kind: "map", href: mapsHref(b.address) }, "a") : jsx(RxDFRow, { first: true, label: "Address", value: NOT_RECORDED }, "a"),
-      b.email ? jsx(RxDFRow, { label: "Email", value: b.email, kind: "email", href: `mailto:${b.email}` }, "e") : jsx(RxDFRow, { label: "Email", value: NOT_RECORDED }, "e"),
-      b.phone ? jsx(RxDFRow, { label: "Phone Number", value: b.phone, kind: "call", href: tel(b.phone) }, "p") : jsx(RxDFRow, { label: "Phone Number", value: NOT_RECORDED }, "p")
-    ] }) }, b.name) : jsx(RxDCard, { label: sup.title, headline: RxDSplitHead(b.name), noRule: true, onClick: () => setOpen(b.name) }, b.name))
-  ] });
-}
-
 
 // ---- Screens moved from the old Workplace Culture file: Team Requests, Leave, PPE Orders, Team Changes inbox, Incentives, Games, policy PDF viewer. ----
 
@@ -2276,4 +2057,4 @@ function PayslipScreen({ id, onBack, jobTitle }) {
 }
 
 
-Object.assign(RSV, { PayslipList, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, AssessScreen, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, IncentivesScreen, GamesScreen });
+Object.assign(RSV, { PayslipList, renderWorkCover, SectionScreen, StaffList, StaffMember, BusinessHome, AssessScreen, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, IncentivesScreen, GamesScreen });

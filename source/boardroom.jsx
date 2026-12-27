@@ -2,18 +2,56 @@
 // The Boardroom dashboard: its own file, built to its own JS file (Boardroom-date-vN.js) that the core loads when the Boardroom menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture and the Dashboard Template. It is a copy of the Dashboard Template made 20.12.2026, so it starts as a flat dashboard with no sub screens and no functions. It draws no styles of its own: every style comes from lbd-desktop.css. Only Core (and React) are imported.
 import { useEffect, useRef, useState } from "react";
 import BOARDROOM_CSS from "./Boardroom.css";
-import { useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, LBD_BLANK_QUICK, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, lbdDocTiles, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, lbdAlert } from "./sinajee-Core.jsx";
+import { useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, lbdAlert, imagePages, buildImagesPdf, toolsAdmin, toolsAdminList, teamToolsAdmin, teamToolsList, TEAM_TOOLS_GROUPS } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "The Boardroom";
 
-const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], [], ["Vehicles", iconLibrary("Car"), "vehicles"]];
+const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], [], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Machinery", iconLibrary("DoubleCog"), "machinery"]];
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
 const vhIn = (d, set, key, label, o = {}) => lbdField(label, jsx("input", { className: "xin" + (key === "rego" ? " lbd-rego" : ""), "aria-label": label, value: d[key] || "", inputMode: o.digits ? "numeric" : void 0, onChange: (e) => set({ [key]: o.digits ? e.target.value.replace(/\D/g, "") : e.target.value }) }));
-const vhHead = (title, onBack, extra) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": title, children: jsxs("div", { className: "card-heading", children: [heading(title, jsx(iconLibrary("Car"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), onBack ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Back", onClick: onBack, children: jsx(iconLibrary("ChevronLeft"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : extra || null] }) });
+const fleetIcon = (f) => f.group === "Machinery" ? "DoubleCog" : "Car";
+const vhHead = (title, onBack, extra, icon = "Car") => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": title, children: jsxs("div", { className: "card-heading", children: [heading(title, jsx(iconLibrary(icon), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), onBack ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Back", onClick: onBack, children: jsx(iconLibrary("ChevronLeft"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) : extra || null] }) });
 const vhNum = (n) => n > 0 ? `${Number(n).toLocaleString("en-AU")} km` : "";
 const vhDocOpen = (d, setMsg) => { setMsg(""); if (d.itemId) docOpen(d, false).catch((e) => setMsg(e.message)); else if (d.url) window.open(d.url, "_blank", "noopener"); };
+
+// SERVICE AND REPAIR DOCUMENT HELPERS: how a service entry's documents are found and named, and how photos become one PDF before they are uploaded. They moved here from the old Operations file when its Vehicles screens were removed.
+const VICROADS_REGO_CHECK = "https://www.vicroads.vic.gov.au/registration/buy-sell-or-transfer-a-vehicle/check-vehicle-registration/vehicle-registration-enquiry";
+const SVC_DOC_LABEL = "Service Document - Tax Invoice";
+const REPAIR_DOC_LABEL = "Repairs and Maintenance Document - Tax Invoice";
+const fileExt = (file) => (file.name.match(/\.[A-Za-z0-9]+$/) || [""])[0].toLowerCase();
+const cleanName = (t) => String(t || "").replace(/[\\/:*?"<>|]/g, "").trim();
+function serviceEntries(f) {
+  const list = (f.serviceHistory || []).slice();
+  if (f.lastService && !list.some((e) => e.date === f.lastService)) list.push({ id: "legacy", date: f.lastService, url: "" });
+  return list.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+}
+function entryDocs(e) {
+  const docs = (e.docs || []).slice();
+  if (e.url && !docs.some((d) => d.url === e.url)) docs.unshift({ id: `${e.id}-link`, name: "Service Document", url: e.url });
+  return docs;
+}
+const isServiceDoc = (d) => d.kind === "service" || !d.kind && (/^\d{8} Service /.test(d.name || "") || d.name === "Service Document");
+const serviceFileName = (date, f, file) => `${String(date || "").replace(/-/g, "")} Service ${cleanName(fleetLabel(f))}${fileExt(file)}`;
+function extraFileName(date, file, taken) {
+  const base = /^\d{8} /.test(file.name) ? file.name : `${String(date || "").replace(/-/g, "")} ${file.name}`;
+  if (!taken.includes(base)) return base;
+  const m = base.match(/^(.*?)(\.[A-Za-z0-9]+)?$/);
+  let n = 2;
+  while (taken.includes(`${m[1]} ${n}${m[2] || ""}`)) n++;
+  return `${m[1]} ${n}${m[2] || ""}`;
+}
+const asPdfName = (name) => String(name || "document").replace(/\.[A-Za-z0-9]+$/, "") + ".pdf";
+const repairFileName = (date, f, contact, file) => `${String(date || "").replace(/-/g, "")} ${cleanName(contact)}${fileExt(file)}`.replace(/\s+/g, " ");
+async function toPdf(file) {
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) return file;
+  if ((file.type || "").startsWith("image/")) {
+    try { return new File(buildImagesPdf(await imagePages(file)), asPdfName(file.name), { type: "application/pdf" }); }
+    catch (e) { throw new Error(`${file.name} could not be converted to a PDF.`); }
+  }
+  throw new Error(`${file.name} is not a PDF or a photo, so it could not be saved.`);
+}
 
 // A drop zone and file picker for one or more documents. Its look is the global Drop and Drag style (.lbd-drop) in lbd-desktop.css.
 function VhDrop({ label, hint, many, onFiles, bad, children }) {
@@ -64,8 +102,8 @@ function VehicleRepairForm({ item, onBack, onSaved }) {
     if (!ready) { setTried(true); return; }
     setBusy(true); setMsg("");
     try {
-      const pdf = await RSV.toPdf(file);
-      const named = renameFile(pdf, RSV.repairFileName(date, item, picked.name, pdf));
+      const pdf = await toPdf(file);
+      const named = renameFile(pdf, repairFileName(date, item, picked.name, pdf));
       if (named.size > 25 * 1024 * 1024) throw new Error(`${named.name} is too large. The limit is 25 MB.`);
       let doc;
       if (PREVIEW_BYPASS_AUTH) doc = { id: `d${Date.now()}`, name: named.name, itemId: `pv-${Date.now()}`, kind: "invoice" };
@@ -79,7 +117,7 @@ function VehicleRepairForm({ item, onBack, onSaved }) {
   };
   const hint = picked && picked.name === contactText ? "Xero contact selected" : contactText.trim() && failed ? "Could not read the Xero contacts. Try again." : contactText.trim().length >= 2 && !options.length ? "No match yet. Pick a contact from the list." : "";
   return jsxs("div", { className: "dates xf xovw xovt", children: [
-    vhHead(fleetLabel(item), onBack),
+    vhHead(fleetLabel(item), onBack, null, fleetIcon(item)),
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Add Repair", children: [
       lbdSubhead(iconLibrary("cogs"), "Add Repair"),
       jsxs("div", { className: "vh-form", children: [
@@ -88,8 +126,8 @@ function VehicleRepairForm({ item, onBack, onSaved }) {
         options.length ? jsx("div", { className: "lbd-rows vh-opts", role: "listbox", "aria-label": "Xero contacts", children: options.map((o) => jsx("button", { type: "button", role: "option", className: "lbd-row", onClick: () => { setOptions([]); setPicked(o); setContactText(o.name); }, children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: o.name }) }) }, o.id)) }) : null,
         hint ? jsx("span", { className: "vh-hint", children: hint }) : null,
         lbdField("Notes", jsx("textarea", { className: "xin xtxt", "aria-label": "Notes", value: notes, onChange: (e) => setNotes(e.target.value) })),
-        jsx(VhDrop, { label: RSV.REPAIR_DOC_LABEL, hint: "Drag and drop a file here", bad: tried && !file, onFiles: (fl) => setFile(fl[0]) }),
-        file ? jsx(VhFileRow, { name: RSV.repairFileName(date || todayISO(), item, contactText, { name: RSV.asPdfName(file.name) }), onRemove: () => setFile(null) }) : null,
+        jsx(VhDrop, { label: REPAIR_DOC_LABEL, hint: "Drag and drop a file here", bad: tried && !file, onFiles: (fl) => setFile(fl[0]) }),
+        file ? jsx(VhFileRow, { name: repairFileName(date || todayISO(), item, contactText, { name: asPdfName(file.name) }), onRemove: () => setFile(null) }) : null,
         file ? jsx(VhSwitch, { on: xeroOn, set: setXeroOn }) : null,
         lbdAlert(msg)
       ] }),
@@ -103,9 +141,9 @@ function VehicleRepairForm({ item, onBack, onSaved }) {
 
 function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
   const editing = entry || null;
-  const existingDocs = editing ? RSV.entryDocs(editing) : [];
-  const existingService = existingDocs.find(RSV.isServiceDoc);
-  const existingExtras = existingDocs.filter((d) => !RSV.isServiceDoc(d));
+  const existingDocs = editing ? entryDocs(editing) : [];
+  const existingService = existingDocs.find(isServiceDoc);
+  const existingExtras = existingDocs.filter((d) => !isServiceDoc(d));
   const [date, setDate] = useState(editing ? editing.date : "");
   const [notes, setNotes] = useState(editing ? editing.notes || "" : "");
   const [nextDate, setNextDate] = useState(editing ? editing.nextDate || "" : "");
@@ -119,7 +157,7 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const ready = !!date && Number(svcKm) > 0 && !!nextDate && Number(nextKm) > 0 && !!(svcFile || existingService);
-  const shown = (file, kind) => { const n = { name: RSV.asPdfName(file.name) }; return !date ? n.name : kind === "service" ? RSV.serviceFileName(date, item, n) : RSV.extraFileName(date, n, []); };
+  const shown = (file, kind) => { const n = { name: asPdfName(file.name) }; return !date ? n.name : kind === "service" ? serviceFileName(date, item, n) : extraFileName(date, n, []); };
   const save = async () => {
     if (busy) return;
     if (!ready) { setTried(true); return; }
@@ -130,8 +168,8 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
     const stage = [];
     setBusy(true);
     try {
-      if (svcFile) { const pdf = await RSV.toPdf(svcFile); stage.push({ kind: "service", file: renameFile(pdf, RSV.serviceFileName(date, item, pdf)) }); }
-      for (const f of extras) { const pdf = await RSV.toPdf(f); stage.push({ kind: "extra", file: renameFile(pdf, RSV.extraFileName(date, pdf, docs.map((d) => d.name).concat(stage.map((x) => x.file.name)))) }); }
+      if (svcFile) { const pdf = await toPdf(svcFile); stage.push({ kind: "service", file: renameFile(pdf, serviceFileName(date, item, pdf)) }); }
+      for (const f of extras) { const pdf = await toPdf(f); stage.push({ kind: "extra", file: renameFile(pdf, extraFileName(date, pdf, docs.map((d) => d.name).concat(stage.map((x) => x.file.name)))) }); }
     } catch (e) { setBusy(false); setMsg(e.message || "That file could not be converted to a PDF."); return; }
     const added = [];
     let failed = "", xeroFailed = false, xeroWhy = "", sentToXero = false;
@@ -172,7 +210,7 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
     } catch (e) { setMsg(e.message || "Could not delete that document. Try again."); }
   };
   return jsxs("div", { className: "dates xf xovw xovt", children: [
-    vhHead(fleetLabel(item), () => onBack()),
+    vhHead(fleetLabel(item), () => onBack(), null, fleetIcon(item)),
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": editing ? "Edit Service" : "Add Service", children: [
       lbdSubhead(iconLibrary("cogs"), editing ? "Edit Service" : "Add Service"),
       jsxs("div", { className: "vh-form", children: [
@@ -181,7 +219,7 @@ function VehicleServiceForm({ item, entry, onBack, onChange, onDone }) {
         lbdField("Notes", jsx("textarea", { className: "xin xtxt", "aria-label": "Notes", value: notes, onChange: (e) => setNotes(e.target.value) })),
         lbdDateField("Next Service Due", nextDate, setNextDate, tried && !nextDate),
         lbdField("Next Service Odometer (km)", jsx("input", { className: "xin", style: tried && !(Number(nextKm) > 0) ? { borderColor: "var(--lbd-critical-red)" } : void 0, "aria-label": "Next service odometer in kilometres", inputMode: "numeric", value: nextKm, onChange: (e) => setNextKm(e.target.value.replace(/\D/g, "")) })),
-        jsx(VhDrop, { label: RSV.SVC_DOC_LABEL, hint: "Drag and drop a file here", bad: tried && !(svcFile || existingService), onFiles: (fl) => setSvcFile(fl[0]), children: existingService ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("Eye", `View ${existingService.name}`, () => vhDocOpen(existingService, setMsg)), existingService.itemId ? lbdIconBtn("Trash2", `Delete ${existingService.name}`, () => askDelete(existingService)) : null] }) : null }),
+        jsx(VhDrop, { label: SVC_DOC_LABEL, hint: "Drag and drop a file here", bad: tried && !(svcFile || existingService), onFiles: (fl) => setSvcFile(fl[0]), children: existingService ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("Eye", `View ${existingService.name}`, () => vhDocOpen(existingService, setMsg)), existingService.itemId ? lbdIconBtn("Trash2", `Delete ${existingService.name}`, () => askDelete(existingService)) : null] }) : null }),
         svcFile ? jsx(VhFileRow, { name: shown(svcFile, "service"), onRemove: () => setSvcFile(null) }) : null,
         svcFile ? jsx(VhSwitch, { on: xeroOn, set: setXeroOn }) : null,
         jsx(VhDrop, { label: "Additional Documents", hint: "Drag and drop files here", many: true, onFiles: (fl) => setExtras((l) => [...l, ...fl]) }),
@@ -203,15 +241,15 @@ function VehicleService({ item, onChange, onBack }) {
   const [openId, setOpenId] = useState(null);
   const [msg, setMsg] = useState("");
   const [done, setDone] = useState("");
-  const entries = RSV.serviceEntries(item);
+  const entries = serviceEntries(item);
   if (form) return jsx(VehicleServiceForm, { item, entry: form.entry, onChange, onBack: () => setForm(null), onDone: (m, d) => { setForm(null); setMsg(m); setDone(d); } });
   return jsxs("div", { className: "dates xf xovw xovt", children: [
-    vhHead(fleetLabel(item), onBack),
+    vhHead(fleetLabel(item), onBack, null, fleetIcon(item)),
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Service History", children: [
       lbdSubhead(iconLibrary("cogs"), "Service History", lbdIconBtn("Plus", "Add service", () => { setMsg(""); setForm({ entry: null }); })),
       lbdAlert(msg, "vh-msg"),
       entries.length ? jsx("div", { className: "lbd-rows", children: entries.map((e) => {
-        const docs = RSV.entryDocs(e), svc = docs.find(RSV.isServiceDoc), others = docs.filter((d) => !RSV.isServiceDoc(d));
+        const docs = entryDocs(e), svc = docs.find(isServiceDoc), others = docs.filter((d) => !isServiceDoc(d));
         const dl = fmtDMY(parseISO(e.date)), open = openId === e.id;
         return jsxs("div", { className: "vh-entry", children: [
           jsxs("div", { className: "lbd-row", children: [
@@ -221,7 +259,7 @@ function VehicleService({ item, onChange, onBack }) {
           open ? jsxs("div", { className: "lbd-rows vh-sub", children: [
             lbdRow("Service Odometer Reading", vhNum(e.svcKm)),
             lbdRow("Notes", e.notes),
-            svc ? lbdRow(RSV.SVC_DOC_LABEL, "View", { onClick: () => vhDocOpen(svc, setMsg), icon: iconLibrary("Eye"), aria: "View" }) : lbdRow(RSV.SVC_DOC_LABEL, ""),
+            svc ? lbdRow(SVC_DOC_LABEL, "View", { onClick: () => vhDocOpen(svc, setMsg), icon: iconLibrary("Eye"), aria: "View" }) : lbdRow(SVC_DOC_LABEL, ""),
             ...others.map((d) => lbdRow(d.name, "View", { onClick: () => vhDocOpen(d, setMsg), icon: iconLibrary("Eye"), aria: "View" })),
             lbdRow("Next Service Due", [e.nextDate ? fmtDMY(parseISO(e.nextDate)) : "", vhNum(e.nextKm)].filter(Boolean).join(" or "))
           ] }) : null
@@ -255,7 +293,7 @@ function VehicleRepairs({ item, reloadKey, onAdd }) {
       const inv = (e.docs || []).find((d) => d.kind === "invoice") || (e.docs || [])[0];
       return jsxs("div", { className: "vh-entry", children: [
         jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${open ? "Collapse" : "Expand"} repair ${dl}`, onClick: () => setOpenId(open ? null : e.id), children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: dl }), jsx("span", { children: e.contactName })] }), jsx(iconLibrary(open ? "ChevronDown" : "ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }),
-        open ? jsxs("div", { className: "lbd-rows vh-sub", children: [lbdRow("Notes", e.notes), inv && inv.itemId ? lbdRow(RSV.REPAIR_DOC_LABEL, "View", { onClick: () => vhDocOpen(inv, setMsg), icon: iconLibrary("Eye"), aria: "View" }) : lbdRow(RSV.REPAIR_DOC_LABEL, "")] }) : null
+        open ? jsxs("div", { className: "lbd-rows vh-sub", children: [lbdRow("Notes", e.notes), inv && inv.itemId ? lbdRow(REPAIR_DOC_LABEL, "View", { onClick: () => vhDocOpen(inv, setMsg), icon: iconLibrary("Eye"), aria: "View" }) : lbdRow(REPAIR_DOC_LABEL, "")] }) : null
       ] }, e.id);
     }) }) : st.status === "ok" ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "No Repairs Yet" }) }) : null
   ] });
@@ -293,7 +331,7 @@ function VehicleDetail({ item, staff, onChange, sub, setSub, onBack }) {
   const expiryNote = f.expiry ? (parseISO(f.expiry) < new Date() ? "This date has passed" : expiryTag(f.expiry)) : "";
   return jsxs("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": fleetLabel(f), children: [
     jsxs("div", { className: "vh-scroll", children: [
-      card("details", iconLibrary("Car"), "Details", [
+      card("details", iconLibrary(fleetIcon(f)), "Details", [
         isVehicle ? lbdRow("Assigned Driver", preferredFull(driverName)) : null,
         lbdRow("Year", f.year), lbdRow("Make", f.make), lbdRow("Model", f.model), lbdRow("Colour", f.colour),
         isVehicle ? lbdRow("Fuel", f.fuel) : null, lbdRow("Body Type", f.body),
@@ -303,7 +341,7 @@ function VehicleDetail({ item, staff, onChange, sub, setSub, onBack }) {
         cp("rego", "Rego", f.rego, true),
         lbdRow("Expiry", f.expiry ? fmtDMY(parseISO(f.expiry)) : "", { sub: expiryNote, subLate: expiryNote === "This date has passed" }),
         cp("serial", "Rego Serial Number", f.serial),
-        f.rego ? lbdRow("Registration Check", "VicRoads", { onClick: () => { copy("rego", String(f.rego || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()); window.open(RSV.VICROADS_REGO_CHECK, "_blank", "noopener"); }, icon: iconLibrary("external"), aria: "Open VicRoads Registration Check" }) : lbdRow("Registration Check", ""),
+        f.rego ? lbdRow("Registration Check", "VicRoads", { onClick: () => { copy("rego", String(f.rego || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()); window.open(VICROADS_REGO_CHECK, "_blank", "noopener"); }, icon: iconLibrary("external"), aria: "Open VicRoads Registration Check" }) : lbdRow("Registration Check", ""),
         cp("vin", "VIN / Chassis", f.vin), cp("engine", "Engine Number", f.engine), lbdRow("Compliance Plate / RAV Entry Date", f.compliance)
       ]),
       card("service", iconLibrary("cogs"), "Servicing", [
@@ -319,29 +357,198 @@ function VehicleDetail({ item, staff, onChange, sub, setSub, onBack }) {
   ] });
 }
 
-function VehiclesPane({ fleet, setFleet, staff }) {
+// The tile row and the empty card both fleet panes share.
+const fleetTiles = (title, list, cur, onPick, subOf, topOf) => jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": title, children: jsx("div", { className: "vh-tiles", children: list.map((f) => jsxs("button", { type: "button", className: "vh-tile" + (cur && cur.id === f.id ? " on" : ""), "aria-pressed": !!cur && cur.id === f.id, "aria-label": fleetLabel(f), onClick: () => onPick(f.id), children: [
+  jsx("span", { className: "lbd-rego", children: topOf(f) }),
+  jsx("span", { className: "vh-tile-sub", children: subOf(f) })
+] }, f.id)) }) });
+const fleetNone = () => jsx("section", { className: "rc-body surface lbd-blank-card vh-body", children: jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) });
+const byRego = (a, b) => String(a.rego || "").localeCompare(String(b.rego || ""), "en", { numeric: true });
+const makeModel = (f) => [f.make, f.model].filter(Boolean).join(" ");
+
+// VEHICLES and MACHINERY: one pane for both fleet groups. Vehicles list by rego with the assigned driver under it (the director's car, the Volkswagen, DFP1, is not listed); Machinery lists in the order it is kept with the make and model under it.
+function FleetPane({ group, fleet, setFleet, staff }) {
+  const machinery = group === "Machinery";
+  const title = machinery ? "Machinery" : "Vehicles";
   const [sel, setSel] = useState(null);
   const [sub, setSub] = useState(null);
-  // The director's car (the Volkswagen, DFP1) is not listed here.
   const directorCar = (x) => /volkswagen/i.test(String(x.make || "")) || String(x.rego || "").replace(/\s/g, "").toUpperCase() === "DFP1";
-  const byRego = (a, b) => String(a.rego || "").localeCompare(String(b.rego || ""), "en", { numeric: true });
-  const list = (fleet || []).filter((x) => x.group === "Vehicles" && !directorCar(x)).sort(byRego);
+  const list = (fleet || []).filter((x) => x.group === group && (machinery || !directorCar(x)));
+  if (!machinery) list.sort(byRego);
   const cur = list.find((x) => x.id === sel) || list[0] || null;
-  const driverOf = (f) => preferredFull(fullDriverName(f.driver, staff || []));
-  const firstName = (f) => String(driverOf(f) || "").split(" ")[0];
+  const firstName = (f) => String(preferredFull(fullDriverName(f.driver, staff || [])) || "").split(" ")[0];
   const onChange = (u) => setFleet((all) => all.map((x) => x.id === u.id ? u : x));
   if (cur && sub) return jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], onChange, sub, setSub, onBack: () => setSub(null) });
-  const tiles = jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": "Vehicles", children: jsx("div", { className: "vh-tiles", children: list.map((f) => jsxs("button", { type: "button", className: "vh-tile" + (cur && cur.id === f.id ? " on" : ""), "aria-pressed": !!cur && cur.id === f.id, "aria-label": fleetLabel(f), onClick: () => setSel(f.id), children: [
-    jsx("span", { className: "lbd-rego", children: f.rego || NOT_RECORDED }),
-    jsx("span", { className: "vh-tile-sub", children: firstName(f) || "Unassigned" })
-  ] }, f.id)) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
-    vhHead("Vehicles"),
-    tiles,
-    cur ? jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], onChange, sub, setSub }) : jsx("section", { className: "rc-body surface lbd-blank-card vh-body", children: jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) })
+    vhHead(title, null, null, machinery ? "DoubleCog" : "Car"),
+    fleetTiles(title, list, cur, setSel, machinery ? makeModel : (f) => firstName(f) || "Unassigned", (f) => f.rego || NOT_RECORDED),
+    cur ? jsx(VehicleDetail, { key: cur.id, item: cur, staff: staff || [], onChange, sub, setSub }) : fleetNone()
   ] });
 }
 
+// FLEET FINANCE DETAILS: the third Quick Link. Every vehicle and machine in the fleet, its finance company, contract number and expiry, and the finance contract and other documents kept with it in SharePoint (Finance folder).
+const financeDocs = (f) => { try { const l = JSON.parse(f.financeDocs || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const financeEmpty = (f) => !f.finance && !f.contract && !f.financeExpiry && !financeDocs(f).length;
+
+function FinanceDetail({ item, onChange }) {
+  const f = item;
+  const [ed, setEd] = useState(null);
+  const [newContract, setNewContract] = useState(null);
+  const [extras, setExtras] = useState([]);
+  const [removed, setRemoved] = useState([]);
+  const [ask, setAsk] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [copied, setCopied] = useState(false);
+  const docs = financeDocs(f);
+  const contract = docs.find((d) => d.kind === "contract");
+  const extraDocs = docs.filter((d) => d.kind !== "contract");
+  const label = cleanName(fleetLabel(f));
+  const stop = () => { setEd(null); setNewContract(null); setExtras([]); setRemoved([]); setAsk(null); };
+  const begin = () => { setMsg(""); setEd({ finance: f.finance || "", contract: f.contract || "", financeExpiry: f.financeExpiry || "" }); };
+  const setD = (p) => setEd((d) => ({ ...d, ...p }));
+  const shown = (file, kind) => kind === "contract" ? `Finance Contract ${label}${fileExt({ name: asPdfName(file.name) })}` : extraFileName(todayISO(), { name: asPdfName(file.name) }, []);
+  const save = async () => {
+    if (busy) return;
+    setMsg("");
+    setBusy(true);
+    let list = docs.filter((d) => !removed.includes(d.id));
+    let failed = "";
+    try {
+      for (const id of removed) { const d = docs.find((x) => x.id === id); if (d && d.itemId && !PREVIEW_BYPASS_AUTH) await docDelete(d.itemId); }
+    } catch (e) { failed = e.message || "Could not delete a document."; }
+    const queue = [];
+    if (newContract) queue.push({ kind: "contract", raw: newContract });
+    extras.forEach((raw) => queue.push({ kind: "extra", raw }));
+    for (const q of queue) {
+      try {
+        const pdf = await toPdf(q.raw);
+        const file = q.kind === "contract" ? renameFile(pdf, `Finance Contract ${label}${fileExt(pdf)}`) : renameFile(pdf, extraFileName(todayISO(), pdf, list.map((d) => d.name)));
+        if (file.size > 25 * 1024 * 1024) { failed = `${file.name} is too large. The limit is 25 MB.`; continue; }
+        let rec;
+        if (PREVIEW_BYPASS_AUTH) rec = { id: `f${Date.now()}${list.length}`, name: file.name, itemId: "", kind: q.kind };
+        else { const up = await docUpload(f.id, file, q.kind === "contract", "Finance"); rec = { id: `f${Date.now()}${list.length}`, name: up.name, itemId: up.id, kind: q.kind }; }
+        if (q.kind === "contract") list = list.filter((d) => d.kind !== "contract");
+        list = [rec, ...list];
+      } catch (e) { failed = e.message || "The upload did not go through. Try again."; }
+    }
+    setBusy(false);
+    onChange({ ...f, finance: ed.finance.trim(), contract: ed.contract.trim(), financeExpiry: ed.financeExpiry, financeDocs: list.length ? JSON.stringify(list) : "" });
+    stop();
+    if (failed) setMsg(failed);
+  };
+  const askRemove = (d) => setAsk({ lines: [`Remove ${d.name} when you save?`, "It is deleted from SharePoint and cannot be undone."], onOk: () => { setAsk(null); setRemoved((r) => [...r, d.id]); } });
+  const expiryNote = f.financeExpiry ? (parseISO(f.financeExpiry) < new Date() ? "This date has passed" : expiryTag(f.financeExpiry)) : "";
+  const copyContract = () => { try { navigator.clipboard && navigator.clipboard.writeText(String(f.contract)); } catch (_) {} setCopied(true); setTimeout(() => setCopied(false), 1500); };
+  const docRow = (d) => lbdRow(d.name, d.itemId ? "View" : "", { blank: true, ...(d.itemId ? { onClick: () => vhDocOpen(d, setMsg), icon: iconLibrary("Eye"), aria: "View" } : {}) });
+  const view = jsxs("div", { className: "lbd-rows", children: [
+    lbdRow("Finance Company", f.finance),
+    lbdRow("Contract Number", copied ? "Copied" : f.contract, f.contract ? { onClick: copyContract, aria: "Copy" } : {}),
+    lbdRow("Finance Expiry", f.financeExpiry ? fmtDMY(parseISO(f.financeExpiry)) : "", { sub: expiryNote, subLate: expiryNote === "This date has passed" }),
+    contract ? docRow(contract) : null,
+    ...extraDocs.map(docRow)
+  ] });
+  const keptContract = contract && !removed.includes(contract.id) ? contract : null;
+  const edit = ed ? jsxs("div", { className: "vh-form", children: [
+    vhIn(ed, setD, "finance", "Finance Company"),
+    vhIn(ed, setD, "contract", "Contract Number"),
+    lbdDateField("Finance Expiry", ed.financeExpiry, (v) => setD({ financeExpiry: v })),
+    jsx(VhDrop, { label: "Finance Contract", hint: "Drag and drop a file here", onFiles: (fl) => setNewContract(fl[0]) }),
+    keptContract && !newContract ? jsx(VhFileRow, { name: keptContract.name, onView: keptContract.itemId ? () => vhDocOpen(keptContract, setMsg) : void 0, onDelete: keptContract.itemId ? () => askRemove(keptContract) : void 0 }) : null,
+    newContract ? jsx(VhFileRow, { name: shown(newContract, "contract"), onRemove: () => setNewContract(null) }) : null,
+    jsx(VhDrop, { label: "Additional Documents", hint: "Roadworthy, repairs or anything related. Drag and drop files here", many: true, onFiles: (fl) => setExtras((l) => [...l, ...fl]) }),
+    ...extraDocs.filter((d) => !removed.includes(d.id)).map((d) => jsx(VhFileRow, { name: d.name, onView: d.itemId ? () => vhDocOpen(d, setMsg) : void 0, onDelete: d.itemId ? () => askRemove(d) : void 0 }, d.id)),
+    ...extras.map((fl, i) => jsx(VhFileRow, { name: shown(fl, "extra"), onRemove: () => setExtras((l) => l.filter((_, j) => j !== i)) }, `n${i}`)),
+    jsxs("div", { className: "xtiles", children: [lbdCancelBtn(stop, busy), lbdSaveBtn(busy, "Confirm Edit", save)] })
+  ] }) : null;
+  return jsxs("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": `${fleetLabel(f)} finance`, children: [
+    jsxs("div", { className: "vh-scroll", children: [
+      jsxs("div", { className: "vh-sec", children: [
+        lbdSubhead(iconLibrary("Landmark"), "Finance Details", !ed ? lbdIconBtn("PencilLine", financeEmpty(f) ? "Add Finance Details" : "Edit Finance Details", begin) : null),
+        lbdAlert(msg, "vh-msg"),
+        ed ? edit : financeEmpty(f) ? jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: "No finance details" }) }) : view
+      ] })
+    ] }),
+    ask ? lbdDialog({ title: "Remove Document", icon: iconLibrary("Trash2"), lines: ask.lines, onCancel: () => setAsk(null), okLabel: "Remove", onOk: ask.onOk }) : null
+  ] });
+}
+
+function FinancePane({ fleet, setFleet }) {
+  const [sel, setSel] = useState(null);
+  const list = (fleet || []).slice().sort(byRego);
+  const cur = list.find((x) => x.id === sel) || list[0] || null;
+  const onChange = (u) => setFleet((all) => all.map((x) => x.id === u.id ? u : x));
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
+    vhHead("Fleet Finance Details", null, null, "Landmark"),
+    fleetTiles("Fleet Finance Details", list, cur, setSel, (f) => financeEmpty(f) ? "No finance" : f.finance || "", (f) => fleetLabel(f)),
+    cur ? jsx(FinanceDetail, { key: cur.id, item: cur, onChange }) : fleetNone()
+  ] });
+}
+
+// DFP TOOLS and TEAM TOOLS: the two editors behind the first two Quick Links. DFP Tools are the tools every vehicle is checked against; Team Tools are the tools an assigned driver is checked against (power tools and hand tools). Add, reword and delete a tool: two lines a tool at most, the name and a smaller detail line. The phone Vehicle Tools checks read these lists.
+function ToolsPane({ team }) {
+  const title = team ? "Team Tools" : "DFP Tools";
+  const listCall = team ? teamToolsList : toolsAdminList;
+  const adminCall = team ? teamToolsAdmin : toolsAdmin;
+  const [state, setState] = useState({ status: "loading", items: [], why: "" });
+  const [openId, setOpenId] = useState(null);
+  const [name, setName] = useState("");
+  const [spec, setSpec] = useState("");
+  const [addName, setAddName] = useState("");
+  const [addSpec, setAddSpec] = useState("");
+  const [addGroup, setAddGroup] = useState(TEAM_TOOLS_GROUPS[0]);
+  const [askDel, setAskDel] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useLbdLive((live) => {
+    listCall().then((d) => { if (live()) setState({ status: "ok", items: d.items || [], why: "" }); }).catch((e) => { if (live()) setState({ status: "failed", items: [], why: e.message || "Could not read the tools." }); });
+  });
+  const run = async (body, after) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const d = await adminCall(body);
+      setState({ status: "ok", items: d.items || [], why: "" });
+      if (after) after();
+    } catch (e) { setMsg(e.message || "That did not save. Try again."); }
+    setBusy(false);
+  };
+  const open = (t) => { setOpenId(t.id); setName(t.item); setSpec(t.spec || ""); setAskDel(false); setMsg(""); };
+  const items = state.items;
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": title, children: jsx("div", { className: "card-heading", children: heading(title, jsx(iconLibrary(team ? "Hammer" : "Wrench"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const addCard = jsxs("section", { className: "surface lbd-blank-card xppecard", "aria-label": "Add Tool", children: [
+    jsx("div", { className: "card-heading", children: heading("Add Tool", jsx(iconLibrary("Plus"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
+    jsxs("div", { className: "xppefields", children: [
+      team ? jsx("select", { className: "xin", "aria-label": "Group", value: addGroup, onChange: (e) => setAddGroup(e.target.value), children: TEAM_TOOLS_GROUPS.map((g) => jsx("option", { value: g, children: g }, g)) }) : null,
+      jsx("input", { className: "xin", "aria-label": "Tool name", placeholder: "Tool name", maxLength: 80, value: addName, onChange: (e) => setAddName(e.target.value) }),
+      jsx("input", { className: "xin", "aria-label": "Detail, optional", placeholder: "Detail, optional", maxLength: 120, value: addSpec, onChange: (e) => setAddSpec(e.target.value) })
+    ] }),
+    jsx("div", { className: "xtiles xppetiles", children: jsx("button", { type: "button", className: "abtn main-action", "aria-label": "Add tool", disabled: busy || !addName.trim(), onClick: () => run({ action: "add", ...(team ? { group: addGroup } : {}), item: addName.trim(), spec: addSpec.trim() }, () => { setAddName(""); setAddSpec(""); }), children: jsx(iconLibrary("Check"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) })
+  ] });
+  const itemRow = (t) => jsxs("div", { className: "lbd-item", children: [
+    jsx("div", { className: "lbd-row", children: jsxs("button", { type: "button", className: "xppebtn", "aria-expanded": openId === t.id, "aria-label": `Edit ${t.item}`, onClick: () => openId === t.id ? setOpenId(null) : open(t), children: [
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: t.item }), t.spec ? jsx("small", { children: t.spec }) : null] }),
+      jsx(iconLibrary("ChevronDown"), { className: "xppechev" + (openId === t.id ? " on" : ""), strokeWidth: 1.2, absoluteStrokeWidth: true })
+    ] }) }),
+    openId === t.id ? jsxs("div", { className: "xppeedit", children: [
+      jsx("input", { className: "xin", "aria-label": "Tool name", maxLength: 80, value: name, onChange: (e) => setName(e.target.value) }),
+      jsx("input", { className: "xin", "aria-label": "Detail", placeholder: "Detail, optional", maxLength: 120, value: spec, onChange: (e) => setSpec(e.target.value) }),
+      jsxs("div", { className: "xtiles xppetiles", children: [
+        jsx("button", { type: "button", className: "abtn cancel" + (askDel ? " armed" : ""), "aria-label": askDel ? "Tap again to delete" : "Delete", disabled: busy, onClick: () => askDel ? run({ action: "delete", id: t.id }, () => setOpenId(null)) : setAskDel(true), children: jsx(iconLibrary("Trash2"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }),
+        jsx("button", { type: "button", className: "abtn main-action", "aria-label": "Save tool", disabled: busy || !name.trim(), onClick: () => run({ action: "edit", id: t.id, item: name.trim(), spec: spec.trim() }, () => setOpenId(null)), children: jsx(iconLibrary("Check"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) })
+      ] })
+    ] }) : null
+  ] }, t.id);
+  const listCard = jsx("section", { className: "surface lbd-blank-card", "aria-label": title, children: jsxs("div", { className: "xelist", children: [
+    lbdSubhead(iconLibrary(team ? "Hammer" : "Wrench"), `${team ? "Assigned Driver Tools" : "DFP Provided Tools"}, ${items.length} tools`),
+    jsx("div", { className: "lbd-rows", children: items.map(itemRow) }),
+    state.status === "loading" ? jsx("div", { className: "xempty", children: "Loading" }) : null,
+    state.status === "failed" ? jsx("div", { className: "xerr", children: state.why }) : null,
+    msg ? jsx("div", { className: "xerr", children: msg }) : null
+  ] }) });
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [head, addCard, listCard] });
+}
 
 // TIME PICKER (Hours pane): a field showing the time; tapping it opens scroll wheels for hour, minutes (every 15) and AM or PM right under it. The value is kept as "HH:MM".
 const BIZ_ITEM = 32;
@@ -476,16 +683,18 @@ function TradeBreakSection() {
 function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff }) {
   const [calOn, setCalOn] = useState(false);
   const [pane, setPane] = useState(null);
+  // The Quick Links: DFP Tools, Team Tools and Fleet Finance Details open their panes in the right hand column; Calendar is the shared one.
+  const quickTile = (id, iconName, label) => jsxs("button", { type: "button", className: pane === id ? "tile on" : "tile", "aria-current": pane === id ? "page" : void 0, "aria-label": label, onClick: () => { setCalOn(false); setPane(pane === id ? null : id); }, children: [jsx(iconLibrary(iconName), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, id);
   return lbdComponentPage({
     cls: "boardroom", css: BOARDROOM_CSS, nav, bell, onAvatar, self: CID.boardroom,
     left: lbdLeftColumn({
       title: COMPONENT,
       tiles: TILES,
-      active: pane || (calOn ? null : "home"),
+      active: ["tools", "teamtools", "finance"].includes(pane) ? null : pane || (calOn ? null : "home"),
       onPick: (id) => { setCalOn(false); setPane(id === "home" ? null : id); },
-      quick: [...lbdDocTiles(), LBD_BLANK_QUICK[0], lbdCalendarTile(calOn, () => { setPane(null); setCalOn(!calOn); })]
+      quick: [quickTile("tools", "Wrench", "DFP Tools"), quickTile("teamtools", "Hammer", "Team Tools"), quickTile("finance", "Landmark", "Fleet Finance"), lbdCalendarTile(calOn, () => { setPane(null); setCalOn(!calOn); })]
     }),
-    right: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "vehicles" ? jsx(VehiclesPane, { fleet, setFleet, staff }) : lbdBlankCards()
+    right: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "vehicles" ? jsx(FleetPane, { group: "Vehicles", fleet, setFleet, staff }) : pane === "machinery" ? jsx(FleetPane, { group: "Machinery", fleet, setFleet, staff }) : pane === "tools" ? jsx(ToolsPane, { key: "tools" }) : pane === "teamtools" ? jsx(ToolsPane, { key: "teamtools", team: true }) : pane === "finance" ? jsx(FinancePane, { fleet, setFleet }) : lbdBlankCards()
   });
 }
 

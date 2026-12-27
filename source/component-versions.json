@@ -978,9 +978,14 @@
   ]
  },
  "boardroom": {
-  "hash": "77390d175b554c6f747adbb5da11ba659a56bff2483155fd89a30bb8ac35fecd",
-  "file": "Boardroom-2026.12.26-v4.js",
+  "hash": "27b039a1c40cf8a46c2845bc90321d5f7e02bc505ed3787eab5caac6208560f4",
+  "file": "Boardroom-2026.12.28-v1.js",
   "history": [
+   {
+    "v": "2026.12.28 v1",
+    "at": "2026-12-28T09:37",
+    "line": "Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)"
+   },
    {
     "v": "2026.12.26 v4",
     "at": "2026-12-26T18:12",
@@ -1074,9 +1079,14 @@
   ]
  },
  "operations": {
-  "hash": "214f99d929fcbfd16f6b8ac97054514e06ff511b688d7c830f62c91919fccad7",
-  "file": "Operations-2026.12.26-v3.js",
+  "hash": "3076b6cfa67614e11a5ec3cc9253a041c29981e8cedfa03d1f5589eb0d36f6f1",
+  "file": "Operations-2026.12.28-v1.js",
   "history": [
+   {
+    "v": "2026.12.28 v1",
+    "at": "2026-12-28T09:37",
+    "line": "Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)"
+   },
    {
     "v": "2026.12.26 v3",
     "at": "2026-12-26T18:12",
