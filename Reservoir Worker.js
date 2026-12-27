@@ -561,6 +561,10 @@ async function receiptRecordsTable(env) {
   try {
     if (!(await migDone(env, "timesheet_rewind_tyler_20261221"))) await migMark(env, "timesheet_rewind_tyler_20261221", await tsRewindWeek(env, "2026-12-21", ["tyler willey%"]));
   } catch (e) { /* tried again on the next start */ }
+  // One time (27.12.2026): everybody's week of 21.12.2026 is approved in Xero, so each person's own record of that week that still reads draft or submitted is marked approved. Only Reservoir's record changes, nothing in Xero is touched. Whose record changed is kept in the flag.
+  try {
+    if (!(await migDone(env, "timesheet_approve_20261221"))) await migMark(env, "timesheet_approve_20261221", await tsApproveFromXero(env, "2026-12-21"));
+  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -945,7 +949,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w74";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w75";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8841,6 +8845,27 @@ async function tsRewindWeek(env, week, namesLike) {
     await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), who.email, week).run();
   }
   return removed.join("; ") || "nothing was submitted";
+}
+// Makes Reservoir's own record of a week agree with Xero: whoever Xero holds an approved (or processed or salaried) timesheet for, and whose own record still reads draft or submitted, is marked submitted and approved. Only Reservoir's record changes, nothing in Xero is touched. Returns a line saying whose record was changed.
+async function tsApproveFromXero(env, week) {
+  await timesheetTable(env);
+  await timesheetDraftsTable(env);
+  const key = tsAppKey(week);
+  const rows = ((await env.DB.prepare("SELECT d.email AS email, d.data AS data, upper(x.status) AS xstatus FROM timesheet_drafts d JOIN xero_payroll p ON lower(p.email) = lower(d.email) JOIN xero_timesheets x ON x.employee_id = p.employee_id AND x.start_date = ? WHERE d.week_start = ? AND upper(x.status) IN ('APPROVED', 'PROCESSED', 'SALARIED')").bind(week, key).all()).results) || [];
+  const changed = [];
+  for (const r of rows) {
+    let period = null;
+    try { period = JSON.parse(r.data); } catch (e) { period = null; }
+    if (!period || typeof period !== "object") continue;
+    if (period.status === "submitted" && period.approval === "sent" && period.xeroStatus === r.xstatus) continue;
+    period.status = "submitted";
+    period.approval = "sent";
+    period.xeroStatus = r.xstatus;
+    if (!period.submittedAt) period.submittedAt = new Date().toISOString();
+    await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), r.email, key).run();
+    changed.push(String(r.email).toLowerCase());
+  }
+  return changed.join("; ") || "nothing needed changing";
 }
 // A week where every weekday is a public holiday or approved leave, with no other hours, is Xero's already: it holds the leave and the holidays itself. Such a week is approved without anyone looking at it and nothing is sent.
 async function tsAutomaticWeek(env, email, week, days, dayTypes) {
