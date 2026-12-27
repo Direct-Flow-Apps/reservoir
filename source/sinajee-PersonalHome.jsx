@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.27-v3
+// sinajee-PersonalHome-2026.12.27-v4
+// log sinajee-PersonalHome-2026.12.27-v4: Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone
 // log sinajee-PersonalHome-2026.12.27-v3: Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style
 // log sinajee-PersonalHome-2026.12.27-v2: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
 // log sinajee-PersonalHome-2026.12.27-v1: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
@@ -39,8 +40,8 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { hasAccess, isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DOC_VIEW, Download, EDGE, EditField, FONT, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, VoiceCardCtx, WEIGHT, X, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, joinedCard, jsx, jsxs, loadPdfJs, mapsHref, nextPayday, openCardPhoto, parseISO, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, rcMonthCards, repairActions, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, repairStage, reqApply, reqNorm, rowOf, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, useReceiptFiles, useVoice, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, fmtDayLong } from "./sinajee-Core.jsx";
-import { RSV, CID, isoDate, noticeSim } from "./sinajee-Core.jsx";
+import { isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DOC_VIEW, Download, EDGE, EditField, FONT, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RADIUS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SelectInput, SentNote, SmallButton, SplitRow, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, joinedCard, jsx, jsxs, loadPdfJs, mapsHref, nextPayday, openCardPhoto, parseISO, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, trainingRow, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, fmtDayLong } from "./sinajee-Core.jsx";
+import { RSV, CID, noticeSim } from "./sinajee-Core.jsx";
 
 
 
@@ -1501,7 +1502,6 @@ function TimeBox({ label, display, open, onToggle, error, bold, children }) {
   ] });
 }
 
-var REQUEST_CHOICES = { "Fuel Card": ["Lost", "Damaged", "Stolen"], "Test and Tag": ["New", "Retag"] };
 
 function requestOfficeUpdates(requests) {
   return (requests || []).filter((r) => r.kind === "request").map(reqNorm).filter((r) => r.status === "approved" && r.officeAlert);
@@ -1555,167 +1555,6 @@ var SENT_BANNER = "Your changes have gone through to the office for processing."
 
 var DONE_BANNER = {};
 
-function MakeRequest({ requests, setRequests, onBack, onSeen, fleet, staff }) {
-  const [subject, setSubject] = useState("");
-  const [text, setText] = useState("");
-  const [photos, setPhotos] = useState([]);
-  const [sent, setSent] = useState(false);
-  const [choice, setChoice] = useState("");
-  const [item, setItem] = useState("");
-  const [tools, setTools] = useState([]);
-  const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState(null);
-  const [fading, setFading] = useState(false);
-  const [myTools, setMyTools] = useState({ status: "idle", names: [] });
-  const myVehicle = (fleet || []).find((f) => fullDriverName(f.driver, staff) === SEED_USER_NAME);
-  const myVehicleId = myVehicle ? myVehicle.id : "";
-  useEffect(() => {
-    if (subject !== "Replacement Tools") return void 0;
-    if (!myVehicleId) {
-      setMyTools({ status: "none", names: [] });
-      return void 0;
-    }
-    let off = false;
-    setMyTools({ status: "loading", names: [] });
-    toolsGet(myVehicleId).then((d) => {
-      if (!off) setMyTools({ status: "ok", names: (d.items || []).map((t) => t.item) });
-    }).catch(() => {
-      if (!off) setMyTools({ status: "failed", names: [] });
-    });
-    return () => {
-      off = true;
-    };
-  }, [subject, myVehicleId]);
-  const nav = (fn) => {
-    setFading(true);
-    setTimeout(() => {
-      fn();
-      setFading(false);
-    }, 300);
-  };
-  const fadeBox = (k, kids) => jsx("div", { style: { display: "flex", flexDirection: "column", flexGrow: 1, minHeight: 0, opacity: fading ? 0 : 1, transition: "opacity 300ms ease", animation: "dfp-slide-in 350ms ease-in both" }, children: kids }, k);
-  useEffect(() => { if (openId && onSeen) onSeen(); }, [openId]);
-  const mine = requests.filter((r) => r.kind === "request" && r.by === SIGNED_IN_AS).map(reqNorm);
-  const ready = !!subject && (subject === "Fuel Card" ? !!choice && !!text.trim() : subject === "Replacement Tools" ? tools.length > 0 && !!text.trim() : subject === "Test and Tag" ? !!choice && photos.length > 0 : !!text.trim());
-  const patch = (id, fn) => setRequests((list) => list.map((x) => x.id === id && x.kind === "request" ? reqApply(x, fn(reqNorm(x))) : x));
-  const drop = (id) => setRequests((list) => list.filter((x) => x.id !== id));
-  const reset = () => {
-    setSubject("");
-    setText("");
-    setPhotos([]);
-    setChoice("");
-    setItem("");
-    setTools([]);
-    setAdding(false);
-  };
-  const submit = () => {
-    if (!ready) return;
-    setRequests((list) => [{
-      id: `q${Date.now()}`,
-      kind: "request",
-      type: subject,
-      text: text.trim(),
-      photos: photos.map((x) => ({ name: x.file.name, thumb: x.thumb, view: x.view })),
-      choice,
-      item: item.trim(),
-      tools,
-      status: "pending",
-      notes: [],
-      officeAlert: false,
-      driverAlert: false,
-      by: SIGNED_IN_AS,
-      date: nowStamp()
-    }, ...list]);
-    nav(() => {
-      reset();
-      setSent(true);
-    });
-  };
-  const open = mine.find((r) => r.id === openId);
-  if (open) return fadeBox("detail", jsx(ReportDetail, { r: open, canEdit: false, isDriver: true, simple: true, ...repairActions(open, patch, drop, null, null, false), onBack: () => nav(() => setOpenId(null)) }));
-  const rowBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.white, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
-  const darkSection = (children) => jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-    jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-    jsx(VoiceCorner, {}),
-    ...children
-  ] });
-  const pickRow = (aria, value, setValue, options, margin) => jsx("div", { style: { position: "relative", margin: margin || "10px 0 0" }, children: jsxs("div", { style: rowBox, children: [
-    jsx("span", { children: value || "Select an Option" }),
-    jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-    jsxs("select", { "aria-label": aria, value, onChange: (e) => setValue(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-      jsx("option", { value: "", disabled: true, children: "Select an Option" }),
-      ...options.map((x) => jsx("option", { value: x, children: x }, x))
-    ] })
-  ] }) });
-  const tagging = subject === "Test and Tag";
-  const addPhoto = () => pickPhotos((results) => setPhotos((list) => [...list, ...results]));
-  const dropPhoto = (i) => setPhotos((list) => list.filter((_, idx) => idx !== i));
-  const sorted = (arr) => [...arr].sort((x, y) => x === "Other" ? 1 : y === "Other" ? -1 : x.localeCompare(y, "en-AU", { sensitivity: "base" }));
-  const pend = mine.filter((r) => repairStage(r) === "pending");
-  const appr = mine.filter((r) => repairStage(r) === "approved");
-  const hist = mine.filter((r) => repairStage(r) === "history");
-  const none = (t) => jsx("div", { style: { padding: `${RXD_GAP}px 0`, display: "flex", alignItems: "center", fontFamily: ALLER_FONT, fontSize: 14, color: RXD.grey }, children: t });
-  const card = (lbl, headline, arr, text, tint, del) => jsx(RxDCard, { label: lbl, headline, accentColor: tint, ruleColor: tint, children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: arr.length ? arr.map((r, i) => del ? jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-    jsx("div", { style: { flexGrow: 1, minWidth: 0 }, children: jsx(RxDVrRow, { r, first: i === 0, flag: r.driverAlert, onOpen: (id) => nav(() => setOpenId(id)) }) }),
-    jsx("button", { type: "button", onClick: () => drop(r.id), "aria-label": `Delete request ${r.type || ""}`, style: { width: 24, height: 24, flexShrink: 0, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 14, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-  ] }, r.id) : jsx(RxDVrRow, { r, first: i === 0, flag: r.driverAlert, onOpen: (id) => nav(() => setOpenId(id)) }, r.id)) : none(text) }) });
-  if (subject) {
-    return jsxs(Fragment, { children: [false, jsxs(RxDPage, { onBack: () => nav(reset), headline: "New\n*Request*", fading, animKey: "form", children: [
-      darkSection([
-        jsxs("div", { style: { position: "relative", minWidth: 0 }, children: [
-          jsx(RxDLabel, { color: RXD.pale, children: "Request" }),
-          jsx(RxDHead, { text: `*${subject}*`, accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } })
-        ] }, "h"),
-        REQUEST_CHOICES[subject] && pickRow(subject === "Fuel Card" ? "Replacement type" : "Re-tag type", choice, setChoice, sorted(REQUEST_CHOICES[subject]), "18px 0 0"),
-        tagging && jsxs("button", { key: "photo", type: "button", onClick: addPhoto, "aria-label": "Add a photo", style: { ...rowBox, width: "100%", border: 0, margin: "10px 0 0", textAlign: "left", cursor: "pointer" }, children: [
-          jsx("span", { children: photos.length ? "Add more photos" : "Take photo or choose file" }),
-          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue })
-        ] })
-      ].filter(Boolean)),
-      subject === "Replacement Tools" && jsx(RxDCard, { label: "Tools", headline: "Tools *Needed*", children: myTools.status !== "ok" || !myTools.names.length ? jsx("div", { style: { padding: `${RXD_GAP}px 0`, display: "flex", alignItems: "center", fontFamily: ALLER_FONT, fontSize: 14, color: RXD.grey }, children: myTools.status === "loading" ? "Reading your tools" : myTools.status === "none" ? "No vehicle is assigned to you." : myTools.status === "failed" ? "Could not read your tools." : "No tools listed." }) : jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: [...myTools.names].sort((x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" })).map((t, i) => jsxs("button", { type: "button", role: "checkbox", "aria-checked": tools.includes(t), "aria-label": t, onClick: () => setTools((list) => list.includes(t) ? list.filter((x) => x !== t) : [...list, t]), style: { display: "flex", alignItems: "center", gap: 12, width: "100%", padding: `${RXD_GAP}px 0`, boxSizing: "border-box", border: 0, borderTop: i ? `1px solid ${RXD.pale}` : 0, background: "transparent", textAlign: "left", padding: "8px 0", margin: 0, cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsx("div", { style: { flexGrow: 1, minWidth: 0, fontSize: 14, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.2 }, children: t }),
-        jsx("div", { style: { width: 22, height: 22, borderRadius: 5, flexShrink: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: tools.includes(t) ? RXD.blue : RXD.white, border: `2px solid ${RXD.blue}` }, children: tools.includes(t) ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) : null })
-      ] }, t)) }) }),
-      !tagging && jsx(RxDCard, { label: subject === "Fuel Card" ? "What Happened" : subject === "Replacement Tools" ? "Reason" : "Description", headline: "Further *Details*", children: jsx("textarea", { "aria-label": "Request details", rows: 5, value: text, onChange: (e) => setText(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 14, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } }) }),
-      jsxs(Fragment, { children: [(!(!tagging || !photos.length)) && jsx(RxDCard, { label: "Selection", headline: "Your *Uploads*", children: jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }, children: photos.map((x, i) => {
-        const shown = x.view || x.thumb;
-        return jsxs("div", { style: { position: "relative", aspectRatio: "3 / 4", borderRadius: 7, backgroundColor: RXD.pale, overflow: "hidden" }, children: [
-          jsx("button", { type: "button", onClick: () => shown && DOC_VIEW.open && DOC_VIEW.open({ title: "Photo", kind: "image", float: true, url: shown }), "aria-label": `Open photo ${i + 1}`, style: { display: "block", width: "100%", height: "100%", border: 0, padding: 0, background: "transparent", cursor: "pointer" }, children: shown ? jsx("img", { src: shown, alt: `Photo ${i + 1}`, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : null }),
-          jsx("button", { type: "button", onClick: () => dropPhoto(i), "aria-label": `Remove photo ${i + 1}`, style: { position: "absolute", top: 4, right: 4, width: 24, height: 24, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 14, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-        ] }, i);
-      }) }) }, "ph"), jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: submit, disabled: !ready, aria: "Submit Request" }) }, "rd")] })
-    ] }) ] });
-  }
-  return jsxs(Fragment, { children: [
-    sent && jsx(SubmittedPopup, { onClose: () => setSent(false) }),
-    jsxs(RxDPage, { onBack, headline: "My\n*Requests*", fading, animKey: "list", children: [
-      darkSection([
-        jsxs("div", { style: { position: "relative", minWidth: 0 }, children: [
-          jsx(RxDLabel, { color: RXD.pale, children: "Request" }),
-          jsx(RxDHead, { text: "What *Do* You Need", accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } })
-        ] }, "h"),
-        pickRow("Request subject", "", (v) => nav(() => { setSubject(v); setChoice(""); setTools([]); }), sorted(REQUEST_SUBJECTS), "18px 0 0")
-      ]),
-      card("Waiting", "*Pending* Requests", pend, "No pending requests yet", RXD.spareBlue),
-      card("Approved", "*Approved* Requests", appr, "No approved requests yet", RXD.spareGreen),
-      card("History", "Request *History*", hist, "No history yet", void 0, true)
-    ] })
-  ] });
-}
-
-// Puts the Voice Guide speaker in the top right of a hand built charcoal section. The first one on the page claims it.
-function VoiceCorner() {
-  const vctx = useContext(VoiceCardCtx);
-  const me = useRef({}).current;
-  const box = useRef(null);
-  useVoice();
-  useEffect(() => () => { if (vctx && vctx.owner === me) { vctx.owner = null; vctx.el = null; } }, []);
-  let mine = false;
-  if (vctx && VOICE.key && (!vctx.owner || vctx.owner === me)) { vctx.owner = me; mine = true; }
-  useEffect(() => { if (mine && vctx && box.current) vctx.el = box.current.parentElement; });
-  return jsx("div", { ref: box, style: { position: "absolute", top: 12, right: 12, zIndex: 2 }, children: null });
-}
-
 function VehicleReport({ onSubmit, onBack, initialItemId }) {
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
@@ -1764,76 +1603,6 @@ function VehicleReport({ onSubmit, onBack, initialItemId }) {
 // Preview only: a reimbursement already processed for Mitch, and every receipt added while testing, kept across View As switches so the history can be checked from his side.
 var previewReceipts = [{ id: "rcseed1", kind: "receipt", receiptType: "reimbursement", amount: "", text: "", itemId: "", fileName: "20261020 Reimbursement Mitch 1105.pdf", photos: [], preview: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fff"/><text x="150" y="60" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#333">SAMPLE RECEIPT</text><text x="150" y="110" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#555">Tax invoice</text></svg>'), status: "paid", by: "Mitch", date: "2026-10-20", doneDate: "2026-10-21", server: true }];
 
-function ReceiptsScreen({ requests, onSubmit, onBack }) {
-  const { files, take, dropOne, clear } = useReceiptFiles();
-  const [kind, setKind] = useState("");
-  const [ask, setAsk] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [note, setNote] = useState("");
-  const wide = useDesktop();
-  const mine = requests.filter((r) => r.kind === "receipt" && r.by === SIGNED_IN_AS);
-  const ready = files.length > 0 && !!kind;
-  const reset = () => {
-    clear();
-    setKind("");
-    setNote("");
-    setAsk(null);
-  };
-  const send = async () => {
-    setAsk(null);
-    setBusy(true);
-    setMsg("");
-    try {
-      onSubmit(await buildReceiptRecord(files, kind, kind === "reimbursement" && note.trim() ? { text: note.trim().slice(0, 300) } : {}));
-      reset();
-    } catch (e) {
-      setMsg(e.message || "That did not go through. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const askSend = () => {
-    if (!ready || busy) return;
-    const lines = kind === "company" ? ["You are about to send this receipt to Xero as a bill."] : ["You are about to send this receipt to the office to be reimbursed."];
-    setAsk({ lines, onConfirm: send });
-  };
-  const types = [hasAccess("Access2") ? ["company", "Company"] : null, ["reimbursement", "Reimbursement"]].filter(Boolean);
-  const tone = RXD.orange;
-  return jsxs(Fragment, { children: [
-    jsxs(RxDPage, { onBack, headline: "Your\n*Receipts*", children: [
-      msg && jsx(RxDTpNote, { red: true, children: msg }),
-      jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-        jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: tone } }),
-        jsx(VoiceCorner, {}),
-        jsxs("div", { style: { position: "relative", minWidth: 0 }, children: [
-          jsx(RxDLabel, { color: RXD.pale, children: "Add a Receipt" }),
-          jsx(RxDHead, { text: "Snap *it* Now", accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } })
-        ] }),
-        jsxs("div", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", margin: "18px 0 8px", backgroundColor: RXD.white, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14 }, children: [
-          jsx("span", { children: kind ? (kind === "company" ? "Company receipt" : "Reimbursement") : types.length > 1 ? "Company receipt or reimbursement" : "Choose receipt type" }),
-          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-          jsxs("select", { "aria-label": "Receipt type", value: kind, onChange: (e) => setKind(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-            jsx("option", { value: "", disabled: true, children: "Choose" }),
-            ...types.map(([id, text]) => jsx("option", { value: id, children: id === "company" ? "Company receipt" : "Reimbursement" }, id))
-          ] })
-        ] }),
-        jsxs("div", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.white, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14 }, children: [
-          jsx("span", { children: files.length ? "Add more photos" : "Take photo or choose file" }),
-          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-          jsx("input", { type: "file", multiple: true, accept: "image/*,application/pdf", "aria-label": "Add receipt", onChange: (e) => { take(e.target.files); setMsg(""); e.target.value = ""; }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 } })
-        ] })
-      ] }),
-      files.length > 0 && jsxs(Fragment, { children: [jsx(RxDCard, { label: "Selection", headline: "Your *Uploads*", children: jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }, children: files.map((x, i) => jsxs("div", { style: { position: "relative", aspectRatio: "3 / 4", borderRadius: 7, backgroundColor: RXD.pale, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }, children: [
-        x.url ? jsx("img", { src: x.url, alt: `Receipt photo ${i + 1}`, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 11, color: RXD.ink, padding: 6, textAlign: "center", overflowWrap: "anywhere" }, children: x.file.name }),
-        jsx("button", { type: "button", onClick: () => dropOne(i), "aria-label": `Remove photo ${i + 1}`, style: { position: "absolute", top: 4, right: 4, width: 24, height: 24, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 14, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-      ] }, i)) }) }, "ph"), kind === "reimbursement" && jsx(RxDCard, { label: "Optional", headline: "*Notes*", ruleColor: RXD.blue, children: jsx("textarea", { "aria-label": "Notes for the office", rows: 2, maxLength: 300, value: note, onChange: (e) => setNote(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 10, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } }) }, "nt"), jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: askSend, disabled: !ready || busy, aria: busy ? "Sending" : "Send Receipt" }) }, "rd")] }),
-      ...rcMonthCards(mine, false, "No receipts yet")
-    ] }),
-    ask && jsx(ServiceConfirm, { lines: ask.lines, onConfirm: ask.onConfirm, confirmLabel: ask.confirmLabel, alt: ask.alt, onCancel: () => setAsk(null) })
-  ] });
-}
-
 function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   const wageWord = salaried ? "Salary" : "Wages";
   const name = preferredFull(SEED_USER_NAME) || SIGNED_IN_AS || "";
@@ -1860,4 +1629,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, VehicleReport, previewReceipts, PersonalHome });

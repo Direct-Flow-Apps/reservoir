@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v7
+// sinajee-Core-2026.12.27-v8
+// log sinajee-Core-2026.12.27-v8: Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone
 // log sinajee-Core-2026.12.27-v7: Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style
 // log sinajee-Core-2026.12.27-v6: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
 // log sinajee-Core-2026.12.27-v5: Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time
@@ -3442,7 +3443,7 @@ var POLICIES = [
 var SCREEN_OUT_MS = 140;
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest"];
+var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest"];
 var DARK_GROUND = "#1b1c20";
 
 function LogoMark({ size = 44 }) {
@@ -7875,7 +7876,7 @@ function receiptHistoryTitle(r) {
 }
 
 // One card row per receipt: the saved file name with the time shown as a time, and an eye to view it.
-function receiptShownName(r) {
+export function receiptShownName(r) {
   if (!r.fileName) return receiptHistoryTitle(r);
   return String(r.fileName).split("|")[0].replace(/\.pdf$/i, "").replace(/(\d{2})(\d{2})$/, "$1:$2");
 }
@@ -7996,55 +7997,6 @@ export async function buildReceiptRecord(files, kind, opts = {}) {
   const kept = await receiptRecordSave(record).then(() => true, () => false);
   return { ...record, server: kept };
 }
-
-// Receipt history set out by month like the payslips: one card per month, newest month first, newest receipt first inside it.
-export function rcMonthCards(list, showBy, emptyText) {
-  const sorted = [...list].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const groups = [];
-  sorted.forEach((r) => {
-    const d = parseISO(r.date);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    let g = groups.find((x) => x.key === key);
-    if (!g) { g = { key, month: MON_FULL[d.getMonth()], year: d.getFullYear(), rows: [] }; groups.push(g); }
-    g.rows.push(r);
-  });
-  const body = { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP };
-  if (!groups.length) return [jsx(RxDCard, { label: "History", headline: "No *Receipts* Yet", children: jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: emptyText }) }, "none")];
-  return groups.map((g) => jsx(RxDCard, { label: "History", headline: `${g.month} *${g.year}*`, children: jsx("div", { style: body, children: g.rows.map((r, i) => jsx(RxDRcRow, { r, first: i === 0, showBy }, r.id)) }) }, g.key));
-}
-
-function RxDRcRow({ r, first, showBy }) {
-  const [err, setErr] = useState("");
-  const [resend, setResend] = useState("");
-  const [why, setWhy] = useState(false);
-  const hasWhy = r.status === "declined" && !!r.declineNote;
-  const canResend = !!hasAccess("Access1") && !VIEW_AS && r.receiptType === "reimbursement" && r.status === "paid";
-  const doResend = async () => {
-    setResend("busy");
-    setErr("");
-    try { await receiptSendXeroAll(r.itemId); setResend("done"); } catch (e) { setResend(""); setErr(e.message || "That did not go to Xero."); }
-  };
-  const d = parseISO(r.date);
-  return jsxs("div", { style: { borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, padding: `${RXD_GAP}px 0`, boxSizing: "border-box" }, children: [
-      jsxs("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: RXD.grey, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white }, children: [
-        jsx("span", { style: { fontSize: 18, lineHeight: 1 }, children: d.getDate() }),
-        jsx("span", { style: { fontSize: 9, lineHeight: 1, marginTop: 2, textTransform: "uppercase", letterSpacing: "0.06em" }, children: RXD_TP_MON[d.getMonth()] })
-      ] }),
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0, cursor: hasWhy ? "pointer" : "default" }, onClick: hasWhy ? () => setWhy(!why) : void 0, children: [
-        jsx("div", { style: { fontSize: 13, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflowWrap: "anywhere" }, children: r.receiptType === "company" ? "Company receipt" : String(r.id || "").startsWith("inc-") ? "Incentive reimbursement" : "Reimbursement" }),
-        jsx("div", { style: { fontSize: 12, color: r.status === "declined" ? DANGER_RED : RXD.grey, marginTop: 3, lineHeight: 1.2 }, children: `${preferredFull(r.by)}${(receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0] ? ` at ${(receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0]}` : ""}${r.status === "declined" ? ", Declined" : ""}` })
-      ] }),
-      ...rcEyes(r, (i, aria) => jsx(RxDTpTile, { Icon: BsEye, bg: RXD.grey, aria, onClick: () => { setErr(""); openReceipt(r, i).catch((e) => setErr(e.message || "That could not be opened.")); } }, `eye${i}`)),
-      canResend ? jsx(RxDSend, { onClick: () => resend !== "busy" && doResend(), disabled: resend === "busy", aria: "Resend to Xero" }, "resend") : null
-    ] }),
-    why && hasWhy ? jsx("div", { style: { fontSize: 12, color: RXD.grey, paddingBottom: 10, marginLeft: 48, lineHeight: 1.3, overflowWrap: "anywhere" }, children: `Why it was declined: ${r.declineNote}` }) : null,
-    resend === "done" && !r.xero ? jsx("div", { style: { fontSize: 12, color: RXD.grey, paddingBottom: 10, marginLeft: 48 }, children: "Sent to Xero again. Checking Xero." }) : null,
-    r.xero === "missing" ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, paddingBottom: 10, marginLeft: 48 }, children: "Not seen in Xero. Press send to try again." }) : null,
-    err ? jsx("div", { style: { fontSize: 12, color: DANGER_RED, paddingBottom: 10, marginLeft: 48 }, children: err }) : null
-  ] });
-}
-
 
 // ---- Go live lock. While testing, a director can remove closed requests. On go live day the director locks it on the Development screen and from then on nobody can, so every request stays on record. ----
 var launchSim = { locked: false, at: "" };
@@ -10244,7 +10196,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, VehicleReport, previewReceipts, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = hasAccess("Access1") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -11364,7 +11316,7 @@ function ReservoirTeam({ auth }) {
   const [secret, setSecret] = useState(null);
   RXD_SECRET.open = !desktop && hasAccess("Access1") ? (rect) => setSecret({ rect }) : null;
   const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
   const navRef = useRef({ key: screenKey, outgoing: null });
   const screenRef = useRef(null);
@@ -11662,9 +11614,22 @@ function ReservoirTeam({ auth }) {
     );
 
   } else if (screen === "receipts") {
-    view = jsx(ReceiptsScreen, { requests, onSubmit: (r) => setRequests((list) => [r, ...list]), onBack: goHome });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneReceipts", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      requests,
+      onSubmit: (r) => setRequests((list) => [r, ...list]),
+      onBack: goHome
+    } });
   } else if (screen === "makerequest") {
-    view = jsx(MakeRequest, { requests, setRequests, fleet, staff, onBack: goHome, onSeen: () => seenLink("makerequest") });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneRequests", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      requests,
+      setRequests,
+      fleet,
+      staff,
+      onBack: goHome,
+      onSeen: () => seenLink("makerequest")
+    } });
   } else if (screen === "ppe") {
     view = jsx(PpeScreen, { onBack: goHome, onReceipts: () => setScreen("receipts") });
   } else if (screen === "injuryreport") {

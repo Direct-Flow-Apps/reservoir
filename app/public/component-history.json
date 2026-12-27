@@ -1402,6 +1402,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v10",
+   "at": "2026-12-27T14:15",
+   "line": "Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone"
+  },
+  {
    "v": "2026.12.27 v9",
    "at": "2026-12-27T13:54",
    "line": "Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style"

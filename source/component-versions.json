@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "2afff521e1393397a389aec0cd17ed9f36bbccf15bef30905e6c624791a9e827",
-  "file": "BusinessPhone-2026.12.27-v9.js",
+  "hash": "0ddfe92974963e387490ec2fc076170c5031943709f83783127404099cfb0189",
+  "file": "BusinessPhone-2026.12.27-v10.js",
   "history": [
+   {
+    "v": "2026.12.27 v10",
+    "at": "2026-12-27T14:15",
+    "line": "Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone"
+   },
    {
     "v": "2026.12.27 v9",
     "at": "2026-12-27T13:54",

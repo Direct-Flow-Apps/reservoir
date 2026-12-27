@@ -156,6 +156,10 @@
 
   /* Form fields and wheels */
   --lbdp-textarea-h: 96px;                 /* the reason box on Request Leave */
+  --lbdp-check-size: 20px;                 /* the tick box on a row (the tools on a Replacement Tools request) */
+  --lbdp-check-glyph: 14px;
+  --lbdp-check-radius: 5px;
+  --lbdp-notes-gap: 4px;                   /* a note's who and when line to its words */
   --lbdp-form-gap: 10px;                   /* between the fields in a card */
   --lbdp-label-gap: 4px;                   /* a field's label to its box */
   --lbdp-wheel-item: var(--lbdp-field-h);  /* one choice on a wheel is as high as a field */
@@ -432,8 +436,8 @@
 .lbdp .lbdp-timebtn .sx-icon { color: var(--accent); }
 .lbdp .lbdp-selectbox { position: relative; display: grid; }
 .lbdp .lbdp-selectbox .sx-icon { position: absolute; right: var(--lbdp-field-pad); top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
-.lbdp .lbdp-datebox { position: relative; display: grid; }   /* a date field: the date and its icon, with the phone's date picker invisible over the top */
-.lbdp .lbdp-datebox input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--lbdp-text-large); }
+.lbdp :is(.lbdp-datebox, .lbdp-filebox) { position: relative; display: grid; }   /* a date or file field: its text and icon, with the phone's own picker invisible over the top */
+.lbdp :is(.lbdp-datebox, .lbdp-filebox) input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--lbdp-text-large); }
 .lbdp .lbdp-note { font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--lbd-muted-gray); padding-top: var(--lbdp-row-pad); }   /* a sentence of explanation in a card, wrapped in full */
 .lbdp .lbdp-textarea { height: var(--lbdp-textarea-h); padding: var(--lbdp-field-pad); resize: none; line-height: 1.4; }
 .lbdp .lbdp-pick { position: relative; display: inline-grid; }
@@ -477,6 +481,20 @@
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */
 .lbdp .lbdp-day-detail { --lbdp-row-pad: var(--lbdp-detail-pad); --lbdp-row-font: var(--lbdp-text-small); padding-left: calc(var(--lbdp-date-tile) + var(--lbdp-row-gap)); padding-bottom: var(--lbdp-detail-after); }
 .lbdp .lbd-row-text > .lbdp-status { color: var(--status); }
+.lbdp .lbd-row-note.lbdp-status { color: var(--status); }
+
+/* REQUESTS AND RECEIPTS. A row that opens (the date tile and text open the request, the tools stay beside it), the words of a request or note, and the tick box. */
+.lbdp .lbdp-rowopen { display: flex; align-items: center; gap: var(--lbdp-row-gap); flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.lbdp button.lbdp-rowopen { cursor: pointer; }
+.lbdp .lbdp-rowopen > .sx-icon:last-child { margin-left: auto; }
+.lbdp .lbdp-detail { margin: 0; padding-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lbdp .lbdp-notebody { display: grid; gap: var(--lbdp-notes-gap); padding: var(--lbdp-row-pad) 0; }
+.lbdp .lbdp-notebody .lbdp-detail { padding-top: 0; }
+.lbdp .lbd-item > .lbdp-note { padding-bottom: var(--lbdp-row-pad); }   /* an explanation under a row has the row's space below it */
+.lbdp .lbdp-notehead { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
+.lbdp .xchk { display: grid; place-items: center; flex: none; width: var(--lbdp-check-size); height: var(--lbdp-check-size); padding: 0; border-radius: var(--lbdp-check-radius); border: 1px solid var(--lbd-grey-d14); background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
+.lbdp .xchk.on { background: var(--accent); border-color: var(--accent); }
+.lbdp .xchk svg { width: var(--lbdp-check-glyph); height: var(--lbdp-check-glyph); stroke-width: 2; }
 
 /* THE HUB. The documents card: a search box, then the policies, guides and SOPs, scrolling inside the card. */
 .lbdp .vh-col { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--lbdp-hub-gap); }

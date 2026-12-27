@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours } from "./sinajee-Core.jsx";
+import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ bell, hub, onHome }) {
@@ -150,6 +150,17 @@ const weekRange = (monday) => `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))
 // A card heading: the icon, the title, and the buttons at the right.
 function phoneHead(icon, text, buttons) {
   return jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("h2", { children: text })] }), buttons ? jsx("div", { className: "xhb", children: buttons }) : null] });
+}
+
+// A list field: a label over a box that shows the chosen option, with the phone's own list sitting invisibly over it. options are [value, label] pairs.
+function phoneSelect({ label, aria, value, placeholder, options, onChange }) {
+  return jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: label }), jsxs("span", { className: "lbdp-selectbox", children: [
+    jsxs("select", { className: "lbdp-field", "aria-label": aria || label, value, onChange: (e) => onChange(e.target.value), children: [
+      jsx("option", { value: "", disabled: true, children: placeholder }),
+      ...options.map(([v, text]) => jsx("option", { value: v, children: text }, v))
+    ] }),
+    jsx(iconLibrary("ChevronDown"), { className: "sx-icon" })
+  ] })] });
 }
 
 // A day type picker for an apprentice: the button shows as normal and a native list sits invisibly over it.
@@ -628,13 +639,7 @@ function PhoneLeaveRequest({ frame, editing, onSubmit, onBack }) {
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Leave Details", children: [
       phoneHead("CalendarDays", "Leave Details", lbdIconBtn("ChevronLeft", "Back", onBack)),
       jsxs("div", { className: "lbdp-form", children: [
-        jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: "Leave Type" }), jsxs("span", { className: "lbdp-selectbox", children: [
-          jsxs("select", { className: "lbdp-field", "aria-label": "Leave type", value: type, onChange: (e) => setType(e.target.value), children: [
-            jsx("option", { value: "", disabled: true, children: "Select Leave Type" }),
-            ...XERO_LEAVE_TYPES.map((k) => jsx("option", { value: k, children: LEAVE_TYPES[k].label }, k))
-          ] }),
-          jsx(iconLibrary("ChevronDown"), { className: "sx-icon" })
-        ] })] }),
+        phoneSelect({ label: "Leave Type", aria: "Leave type", value: type, placeholder: "Select Leave Type", options: XERO_LEAVE_TYPES.map((k) => [k, LEAVE_TYPES[k].label]), onChange: setType }),
         jsx(PhoneDateField, { label: "From Date", value: from, onChange: (iso) => { setFrom(iso); if (!to || to < iso) setTo(iso); } }),
         jsx(PhoneDateField, { label: "To Date", value: to, min: from || void 0, onChange: setTo })
       ] }),
@@ -649,4 +654,302 @@ function PhoneLeaveRequest({ frame, editing, onSubmit, onBack }) {
   ] });
 }
 
-Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest });
+// REQUESTS AND RECEIPTS. Both screens are drawn here; the core keeps the requests, the saving and the Xero and SharePoint sending.
+// What the first list offers, and the second list some subjects add.
+const REQUEST_CHOICES = { "Fuel Card": ["Lost", "Damaged", "Stolen"], "Test and Tag": ["New", "Retag"] };
+const alphabetical = (x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" });
+const sortOtherLast = (list) => [...list].sort((x, y) => x === "Other" ? 1 : y === "Other" ? -1 : alphabetical(x, y));
+// The word a request status shows, and the status colour it takes from the one status list.
+const REQUEST_STATUS = { pending: ["Pending", "submitted"], approved: ["Approved", "approved"], declined: ["Declined", "rejected"], completed: ["Completed", "processed"] };
+const requestStatus = (r) => REQUEST_STATUS[r.status] || REQUEST_STATUS.pending;
+const stampText = (stamp, time) => `${fmtDMY(parseISO(stamp))}${time || stampClock(stamp) ? ` at ${time || stampClock(stamp)}` : ""}`;
+
+// A card with one text box in it.
+function phoneTextCard(icon, title, aria, value, onChange, maxLength) {
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+    phoneHead(icon, title),
+    jsx("div", { className: "lbdp-form", children: jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": aria, rows: 4, maxLength, value, onChange: (e) => onChange(e.target.value) }) })
+  ] }, title);
+}
+
+// The Your Uploads card: one row for each chosen photo or file, with an eye to look at it (a PDF has no picture to show) and a cross to take it out. files are { name, url }.
+function phoneUploadsCard(files, onRemove) {
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Your Uploads", children: [
+    phoneHead("Upload", "Your Uploads"),
+    jsx("div", { className: "lbd-rows", children: files.map((f, i) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+      jsx("span", { className: "lbd-row-text", children: jsx("span", { children: f.name }) }),
+      jsxs("span", { className: "lbd-row-tools", children: [
+        f.url ? lbdIconBtn("Eye", `Open ${f.name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: f.name, kind: "image", float: true, url: f.url })) : null,
+        lbdIconBtn("X", `Remove ${f.name}`, () => onRemove(i))
+      ] })
+    ] }) }, i)) })
+  ] }, "uploads");
+}
+
+// A field that opens the phone's own photo or file chooser.
+function PhoneFileField({ label, text, accept, onFiles }) {
+  return jsxs("div", { className: "lbdp-fieldbox", children: [
+    jsx("span", { className: "lbdp-fieldlabel", children: label }),
+    jsxs("span", { className: "lbdp-filebox", children: [
+      jsxs("span", { className: "lbdp-field lbdp-timebtn", children: [jsx("span", { children: text }), jsx(iconLibrary("Upload"), { className: "sx-icon" })] }),
+      jsx("input", { type: "file", multiple: true, accept, "aria-label": label, onChange: (e) => { onFiles(e.target.files); e.target.value = ""; } })
+    ] })
+  ] });
+}
+
+// props: frame, requests (every request and receipt), setRequests, fleet, staff, onBack, onSeen (the person has opened a request)
+function PhoneRequests({ frame, requests, setRequests, fleet, staff, onBack, onSeen }) {
+  const [subject, setSubject] = useState("");
+  const [choice, setChoice] = useState("");
+  const [text, setText] = useState("");
+  const [photos, setPhotos] = useState([]);
+  const [tools, setTools] = useState([]);
+  const [sent, setSent] = useState(false);
+  const [openId, setOpenId] = useState(null);
+  const [myTools, setMyTools] = useState({ status: "idle", names: [] });
+  const myVehicle = (fleet || []).find((f) => fullDriverName(f.driver, staff) === SEED_USER_NAME);
+  const myVehicleId = myVehicle ? myVehicle.id : "";
+  // The tools on the driver's own vehicle, for a Replacement Tools request.
+  useEffect(() => {
+    if (subject !== "Replacement Tools") return void 0;
+    if (!myVehicleId) {
+      setMyTools({ status: "none", names: [] });
+      return void 0;
+    }
+    let off = false;
+    setMyTools({ status: "loading", names: [] });
+    toolsGet(myVehicleId).then((d) => {
+      if (!off) setMyTools({ status: "ok", names: (d.items || []).map((t) => t.item) });
+    }).catch(() => {
+      if (!off) setMyTools({ status: "failed", names: [] });
+    });
+    return () => { off = true; };
+  }, [subject, myVehicleId]);
+  useEffect(() => { if (openId && onSeen) onSeen(); }, [openId]);
+  const mine = requests.filter((r) => r.kind === "request" && r.by === SIGNED_IN_AS).map(reqNorm);
+  const patch = (id, fn) => setRequests((list) => list.map((x) => x.id === id && x.kind === "request" ? reqApply(x, fn(reqNorm(x))) : x));
+  const drop = (id) => setRequests((list) => list.filter((x) => x.id !== id));
+  const reset = () => {
+    setSubject("");
+    setChoice("");
+    setText("");
+    setPhotos([]);
+    setTools([]);
+  };
+  const ready = !!subject && (subject === "Fuel Card" ? !!choice && !!text.trim() : subject === "Replacement Tools" ? tools.length > 0 && !!text.trim() : subject === "Test and Tag" ? !!choice && photos.length > 0 : !!text.trim());
+  const submit = () => {
+    if (!ready) return;
+    setRequests((list) => [{
+      id: `q${Date.now()}`,
+      kind: "request",
+      type: subject,
+      text: text.trim(),
+      photos: photos.map((x) => ({ name: x.file.name, thumb: x.thumb, view: x.view })),
+      choice,
+      tools,
+      status: "pending",
+      notes: [],
+      officeAlert: false,
+      driverAlert: false,
+      by: SIGNED_IN_AS,
+      date: nowStamp()
+    }, ...list]);
+    reset();
+    setSent(true);
+  };
+  const popup = sent ? lbdDialog({ title: "Request Submitted", icon: iconLibrary("CircleCheck"), lines: "Your request has been submitted. Thank you.", okLabel: "OK", onOk: () => setSent(false) }) : null;
+  const open = mine.find((r) => r.id === openId);
+  if (open) return jsx(PhoneRequestDetail, { frame, r: open, actions: repairActions(open, patch, drop, null, null, false), onBack: () => setOpenId(null) });
+  const requestRow = (r, onDelete) => {
+    const [word, key] = requestStatus(r);
+    return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+      jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-label": `Open ${r.subject || "Request"} request`, onClick: () => setOpenId(r.id), children: [
+        lbdDateTile(r.date),
+        jsxs("span", { className: "lbd-row-text", children: [
+          jsx("span", { children: r.subject || "Request" }),
+          jsx("span", { children: stampText(r.date, r.time) }),
+          jsx("span", { className: "lbdp-status", style: { "--status": r.driverAlert ? "var(--accent)" : statusColour(key) }, children: r.driverAlert ? "Updated, tap to read" : word })
+        ] }),
+        jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
+      ] }),
+      onDelete ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Trash2", `Delete request ${r.subject || ""}`, () => onDelete(r.id)) }) : null
+    ] }) }, r.id);
+  };
+  const listCard = (icon, title, stage, empty, onDelete) => {
+    const rows = mine.filter((r) => repairStage(r) === stage);
+    return jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+      phoneHead(icon, title),
+      rows.length === 0 ? jsx("p", { className: "lbdp-note", children: empty }) : jsx("div", { className: "lbd-rows", children: rows.map((r) => requestRow(r, onDelete)) })
+    ] }, title);
+  };
+  if (!subject) {
+    return jsx(PhoneScreen, { title: "Requests", frame, footerId: "home", popup, children: [
+      jsxs("section", { className: "surface lbd-blank-card", "aria-label": "New Request", children: [
+        phoneHead("MessagesSquare", "New Request", lbdIconBtn("ChevronLeft", "Back", onBack)),
+        jsx("div", { className: "lbdp-form", children: phoneSelect({ label: "What Do You Need", aria: "Request subject", value: "", placeholder: "Select an Option", options: sortOtherLast(REQUEST_SUBJECTS).map((x) => [x, x]), onChange: (v) => { setSubject(v); setChoice(""); setTools([]); } }) })
+      ] }, "new"),
+      listCard("Hourglass", "Pending Requests", "pending", "No pending requests yet"),
+      listCard("CircleCheck", "Approved Requests", "approved", "No approved requests yet"),
+      listCard("Archive", "Request History", "history", "No history yet", drop)
+    ] });
+  }
+  const toolRows = myTools.status !== "ok" || !myTools.names.length
+    ? jsx("p", { className: "lbdp-note", children: myTools.status === "loading" ? "Reading your tools" : myTools.status === "none" ? "No vehicle is assigned to you." : myTools.status === "failed" ? "Could not read your tools." : "No tools listed." })
+    : jsx("div", { className: "lbd-rows", children: [...myTools.names].sort(alphabetical).map((t) => jsx("div", { className: "lbd-item", children: jsxs("button", { type: "button", className: "lbd-row", role: "checkbox", "aria-checked": tools.includes(t), "aria-label": t, onClick: () => setTools((list) => list.includes(t) ? list.filter((x) => x !== t) : [...list, t]), children: [
+      jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t }) }),
+      jsx("span", { className: "xchk" + (tools.includes(t) ? " on" : ""), "aria-hidden": "true", children: tools.includes(t) ? jsx(iconLibrary("Check"), { className: "sx-icon" }) : null })
+    ] }) }, t)) });
+  return jsx(PhoneScreen, { title: "New Request", frame, footerId: "home", popup, children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": subject, children: [
+      phoneHead("MessagesSquare", subject, lbdIconBtn("ChevronLeft", "Back", reset)),
+      REQUEST_CHOICES[subject] || subject === "Test and Tag" ? jsxs("div", { className: "lbdp-form", children: [
+        REQUEST_CHOICES[subject] ? phoneSelect({ label: subject === "Fuel Card" ? "Replacement Type" : "Type", aria: subject === "Fuel Card" ? "Replacement type" : "Re-tag type", value: choice, placeholder: "Select an Option", options: sortOtherLast(REQUEST_CHOICES[subject]).map((x) => [x, x]), onChange: setChoice }) : null,
+        subject === "Test and Tag" ? jsxs("div", { className: "lbdp-fieldbox", children: [
+          jsx("span", { className: "lbdp-fieldlabel", children: "Photo or File" }),
+          jsxs("button", { type: "button", className: "lbdp-field lbdp-timebtn", "aria-label": "Add a photo", onClick: () => pickPhotos((results) => setPhotos((list) => [...list, ...results])), children: [jsx("span", { children: photos.length ? "Add More Photos" : "Take Photo or Choose File" }), jsx(iconLibrary("Upload"), { className: "sx-icon" })] })
+        ] }) : null
+      ] }) : null
+    ] }, "subject"),
+    subject === "Replacement Tools" ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Tools Needed", children: [phoneHead("Archive", "Tools Needed"), toolRows] }, "tools") : null,
+    subject === "Test and Tag" ? null : phoneTextCard("FileText", subject === "Fuel Card" ? "What Happened" : subject === "Replacement Tools" ? "Reason" : "Description", "Request details", text, setText),
+    subject === "Test and Tag" && photos.length ? phoneUploadsCard(photos.map((x) => ({ name: x.file.name, url: x.view || x.thumb })), (i) => setPhotos((list) => list.filter((_, idx) => idx !== i))) : null,
+    jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", submit, !ready) }, "submit")
+  ] });
+}
+
+// One request opened: its status and details, the office's notes, and a reply once the office has written. props: frame, r (the request, read through reqNorm), actions (from repairActions), onBack
+function PhoneRequestDetail({ frame, r: r0, actions, onBack }) {
+  const r = repairNorm(r0);
+  const [reply, setReply] = useState("");
+  const [word, key] = requestStatus(r);
+  useEffect(() => { if (r0.driverAlert) actions.onSeen("driver"); }, [r0.id]);
+  const canReply = (r.status === "approved" || r.status === "pending") && r.notes.some((n) => n.role === "office");
+  const sendReply = () => {
+    if (!reply.trim()) return;
+    actions.onNote("driver", reply.trim(), []);
+    setReply("");
+  };
+  return jsx(PhoneScreen, { title: "Request Details", frame, footerId: "home", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": r.subject || "Request", children: [
+      phoneHead("MessagesSquare", r.subject || "Request", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: "Status" }), jsx("span", { children: `Requested by ${preferredFull(r.by)} on ${stampText(r.date, r.time)}` })] }),
+        jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": statusColour(key) }, children: word })
+      ] }) }),
+      jsx("p", { className: "lbdp-detail", children: r.text }),
+      r.status === "completed" && r.doneDate ? jsx("p", { className: "lbdp-note", children: `Completed on ${fmtDMY(parseISO(r.doneDate))}` }) : null
+    ] }, "details"),
+    r.photos && r.photos.length ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Photos", children: [
+      phoneHead("Upload", "Photos"),
+      jsx("div", { className: "lbd-rows", children: r.photos.map((p, i) => {
+        const name = p.name || "Photo";
+        const url = p.view || p.thumb;
+        return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
+          url ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: name, kind: "image", float: true, url })) }) : null
+        ] }) }, `${name}-${i}`);
+      }) })
+    ] }, "photos") : null,
+    r.notes.length ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Request Notes", children: [
+      phoneHead("FileText", "Request Notes"),
+      jsx("div", { className: "lbd-rows", children: r.notes.map((n) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbdp-notebody", children: [
+        jsx("span", { className: "lbdp-notehead", children: `${n.role === "office" ? "Office" : preferredFull(n.by)}, ${stampText(n.date, n.time)}` }),
+        jsx("p", { className: "lbdp-detail", children: n.text })
+      ] }) }, n.id)) })
+    ] }, "notes") : null,
+    canReply ? phoneTextCard("MessagesSquare", "Reply to the Office", "Reply to the office", reply, setReply) : null,
+    canReply ? jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Send Reply", sendReply, !reply.trim()) }, "reply") : null
+  ] });
+}
+
+// A receipt in the history: the date, what it is, who sent it and when, an eye for each file, and Resend to Xero for the office. A declined receipt opens to show why.
+function PhoneReceiptRow({ r }) {
+  const [err, setErr] = useState("");
+  const [resend, setResend] = useState("");
+  const [why, setWhy] = useState(false);
+  const hasWhy = r.status === "declined" && !!r.declineNote;
+  const canResend = !!hasAccess("Access1") && !VIEW_AS && r.receiptType === "reimbursement" && r.status === "paid";
+  const doResend = async () => {
+    setResend("busy");
+    setErr("");
+    try { await receiptSendXeroAll(r.itemId); setResend("done"); } catch (e) { setResend(""); setErr(e.message || "That did not go to Xero."); }
+  };
+  const time = (receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0];
+  const title = r.receiptType === "company" ? "Company Receipt" : String(r.id || "").startsWith("inc-") ? "Incentive Reimbursement" : "Reimbursement";
+  const lines = [
+    jsx("span", { children: title }),
+    jsx("span", { children: `${preferredFull(r.by)}${time ? ` at ${time}` : ""}` }),
+    r.status === "declined" ? jsx("span", { className: "lbdp-status", style: { "--status": statusColour("rejected") }, children: "Declined" }) : null
+  ];
+  return jsxs("div", { className: "lbd-item", children: [
+    jsxs("div", { className: "lbd-row", children: [
+      hasWhy
+        ? jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-expanded": why, onClick: () => setWhy(!why), children: [lbdDateTile(r.date), jsx("span", { className: "lbd-row-text", children: lines })] })
+        : jsxs("div", { className: "lbdp-rowopen", children: [lbdDateTile(r.date), jsx("span", { className: "lbd-row-text", children: lines })] }),
+      jsxs("span", { className: "lbd-row-tools", children: [
+        ...rcEyes(r, (i, aria) => lbdIconBtn("Eye", aria, () => { setErr(""); openReceipt(r, i).catch((e) => setErr(e.message || "That could not be opened.")); })),
+        canResend ? lbdIconBtn("RefreshCw", "Resend to Xero", () => resend !== "busy" && doResend()) : null
+      ] })
+    ] }),
+    why && hasWhy ? jsx("p", { className: "lbdp-note", children: `Why it was declined: ${r.declineNote}` }) : null,
+    resend === "done" && !r.xero ? jsx("p", { className: "lbdp-note", children: "Sent to Xero again. Checking Xero." }) : null,
+    r.xero === "missing" ? lbdErr("Not seen in Xero. Press send to try again.", "xero") : null,
+    lbdErr(err, "err")
+  ] });
+}
+
+// props: frame, requests (every request and receipt), onSubmit(record) keeps the new receipt, onBack
+function PhoneReceipts({ frame, requests, onSubmit, onBack }) {
+  const { files, take, dropOne, clear } = useReceiptFiles();
+  const [kind, setKind] = useState("");
+  const [note, setNote] = useState("");
+  const [ask, setAsk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const mine = requests.filter((r) => r.kind === "receipt" && r.by === SIGNED_IN_AS);
+  const ready = files.length > 0 && !!kind;
+  const types = [hasAccess("Access2") ? ["company", "Company Receipt"] : null, ["reimbursement", "Reimbursement"]].filter(Boolean);
+  const send = async () => {
+    setAsk(false);
+    setBusy(true);
+    setMsg("");
+    try {
+      onSubmit(await buildReceiptRecord(files, kind, kind === "reimbursement" && note.trim() ? { text: note.trim().slice(0, 300) } : {}));
+      clear();
+      setKind("");
+      setNote("");
+    } catch (e) {
+      setMsg(e.message || "That did not go through. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const popup = ask ? lbdDialog({
+    title: "Send Receipt",
+    icon: iconLibrary("Receipt"),
+    lines: kind === "company" ? "You are about to send this receipt to Xero as a bill." : "You are about to send this receipt to the office to be reimbursed.",
+    onCancel: () => setAsk(false),
+    okLabel: "Send",
+    onOk: send
+  }) : null;
+  const groups = lbdMonthGroups(mine, (r) => r.date);
+  return jsx(PhoneScreen, { title: "Receipts", frame, footerId: "home", popup, children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Add a Receipt", children: [
+      phoneHead("Receipt", "Add a Receipt", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsxs("div", { className: "lbdp-form", children: [
+        phoneSelect({ label: "Receipt Type", aria: "Receipt type", value: kind, placeholder: types.length > 1 ? "Company Receipt or Reimbursement" : "Choose Receipt Type", options: types, onChange: setKind }),
+        jsx(PhoneFileField, { label: "Photo or File", text: files.length ? "Add More Photos" : "Take Photo or Choose File", accept: "image/*,application/pdf", onFiles: (list) => { take(list); setMsg(""); } })
+      ] }),
+      lbdErr(msg, "msg")
+    ] }, "add"),
+    files.length ? phoneUploadsCard(files.map((x) => ({ name: x.file.name, url: x.url })), dropOne) : null,
+    files.length && kind === "reimbursement" ? phoneTextCard("FileText", "Optional Notes", "Notes for the office", note, setNote, 300) : null,
+    jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", () => { if (ready && !busy) setAsk(true); }, !ready || busy) }, "submit"),
+    groups.length === 0 ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Receipt History", children: [phoneHead("Archive", "Receipt History"), jsx("p", { className: "lbdp-note", children: "No receipts yet" })] }, "none") : groups.map((g) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": g.label, children: [
+      phoneHead("Archive", g.label),
+      jsx("div", { className: "lbd-rows", children: g.rows.map((r) => jsx(PhoneReceiptRow, { r }, r.id)) })
+    ] }, g.key))
+  ] });
+}
+
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts });
