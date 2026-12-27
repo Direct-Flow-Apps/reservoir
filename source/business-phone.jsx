@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles } from "./sinajee-Core.jsx";
+import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ bell, hub, onHome }) {
@@ -697,6 +697,45 @@ function PhoneFileField({ label, text, accept, onFiles }) {
   ] });
 }
 
+// One request in a list: its date, subject, when it was asked, and its status (or "Updated, tap to read" when there is news for this person). A tap opens it, and onDelete puts a bin at the right.
+function phoneRequestRow(r, flagged, onOpen, onDelete) {
+  const [word, key] = requestStatus(r);
+  return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+    jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-label": `Open ${r.subject || "Request"} request`, onClick: () => onOpen(r.id), children: [
+      lbdDateTile(r.date),
+      jsxs("span", { className: "lbd-row-text", children: [
+        jsx("span", { children: r.subject || "Request" }),
+        jsx("span", { children: stampText(r.date, r.time) }),
+        jsx("span", { className: "lbdp-status", style: { "--status": flagged ? "var(--accent)" : statusColour(key) }, children: flagged ? "Updated, tap to read" : word })
+      ] }),
+      jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
+    ] }),
+    onDelete ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Trash2", `Delete request ${r.subject || ""}`, () => onDelete(r.id)) }) : null
+  ] }) }, r.id);
+}
+
+// A card of requests, or its empty sentence. flagged(r) says which have news.
+function phoneRequestsCard(icon, title, rows, empty, flagged, onOpen, onDelete) {
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+    phoneHead(icon, title),
+    rows.length === 0 ? jsx("p", { className: "lbdp-note", children: empty }) : jsx("div", { className: "lbd-rows", children: rows.map((r) => phoneRequestRow(r, flagged(r), onOpen, onDelete)) })
+  ] }, title);
+}
+
+// A tick row: the item, a line under its name, and the tick box at the right (or a word when it can not be ticked). Anything that belongs to the item, such as a size or a date, sits under it.
+function phoneTickRow({ id, label, sub, subAccent, on, disabled, onToggle, word, extra }) {
+  const text = jsxs("span", { className: "lbd-row-text", children: [
+    jsx("span", { children: label }),
+    sub ? jsx("span", subAccent ? { className: "lbdp-status", style: { "--status": "var(--accent)" }, children: sub } : { children: sub }) : null
+  ] });
+  return jsxs("div", { className: "lbd-item", children: [
+    word
+      ? jsxs("div", { className: "lbd-row", children: [text, jsx("span", { className: "lbd-row-note", children: word })] })
+      : jsxs("button", { type: "button", className: "lbd-row", role: "checkbox", "aria-checked": !!on, "aria-label": label, disabled, onClick: onToggle, children: [text, jsx("span", { className: "xchk" + (on ? " on" : ""), "aria-hidden": "true", children: on ? jsx(iconLibrary("Check"), { className: "sx-icon" }) : null })] }),
+    extra ? jsx("div", { className: "lbdp-form", children: extra }) : null
+  ] }, id);
+}
+
 // props: frame, requests (every request and receipt), setRequests, fleet, staff, onBack, onSeen (the person has opened a request)
 function PhoneRequests({ frame, requests, setRequests, fleet, staff, onBack, onSeen }) {
   const [subject, setSubject] = useState("");
@@ -760,28 +799,7 @@ function PhoneRequests({ frame, requests, setRequests, fleet, staff, onBack, onS
   const popup = sent ? lbdDialog({ title: "Request Submitted", icon: iconLibrary("CircleCheck"), lines: "Your request has been submitted. Thank you.", okLabel: "OK", onOk: () => setSent(false) }) : null;
   const open = mine.find((r) => r.id === openId);
   if (open) return jsx(PhoneRequestDetail, { frame, r: open, actions: repairActions(open, patch, drop, null, null, false), onBack: () => setOpenId(null) });
-  const requestRow = (r, onDelete) => {
-    const [word, key] = requestStatus(r);
-    return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-      jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-label": `Open ${r.subject || "Request"} request`, onClick: () => setOpenId(r.id), children: [
-        lbdDateTile(r.date),
-        jsxs("span", { className: "lbd-row-text", children: [
-          jsx("span", { children: r.subject || "Request" }),
-          jsx("span", { children: stampText(r.date, r.time) }),
-          jsx("span", { className: "lbdp-status", style: { "--status": r.driverAlert ? "var(--accent)" : statusColour(key) }, children: r.driverAlert ? "Updated, tap to read" : word })
-        ] }),
-        jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
-      ] }),
-      onDelete ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Trash2", `Delete request ${r.subject || ""}`, () => onDelete(r.id)) }) : null
-    ] }) }, r.id);
-  };
-  const listCard = (icon, title, stage, empty, onDelete) => {
-    const rows = mine.filter((r) => repairStage(r) === stage);
-    return jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
-      phoneHead(icon, title),
-      rows.length === 0 ? jsx("p", { className: "lbdp-note", children: empty }) : jsx("div", { className: "lbd-rows", children: rows.map((r) => requestRow(r, onDelete)) })
-    ] }, title);
-  };
+  const listCard = (icon, title, stage, empty, onDelete) => phoneRequestsCard(icon, title, mine.filter((r) => repairStage(r) === stage), empty, (r) => r.driverAlert, setOpenId, onDelete);
   if (!subject) {
     return jsx(PhoneScreen, { title: "Requests", frame, footerId: "home", popup, children: [
       jsxs("section", { className: "surface lbd-blank-card", "aria-label": "New Request", children: [
@@ -795,19 +813,13 @@ function PhoneRequests({ frame, requests, setRequests, fleet, staff, onBack, onS
   }
   const toolRows = myTools.status !== "ok" || !myTools.names.length
     ? jsx("p", { className: "lbdp-note", children: myTools.status === "loading" ? "Reading your tools" : myTools.status === "none" ? "No vehicle is assigned to you." : myTools.status === "failed" ? "Could not read your tools." : "No tools listed." })
-    : jsx("div", { className: "lbd-rows", children: [...myTools.names].sort(alphabetical).map((t) => jsx("div", { className: "lbd-item", children: jsxs("button", { type: "button", className: "lbd-row", role: "checkbox", "aria-checked": tools.includes(t), "aria-label": t, onClick: () => setTools((list) => list.includes(t) ? list.filter((x) => x !== t) : [...list, t]), children: [
-      jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t }) }),
-      jsx("span", { className: "xchk" + (tools.includes(t) ? " on" : ""), "aria-hidden": "true", children: tools.includes(t) ? jsx(iconLibrary("Check"), { className: "sx-icon" }) : null })
-    ] }) }, t)) });
+    : jsx("div", { className: "lbd-rows", children: [...myTools.names].sort(alphabetical).map((t) => phoneTickRow({ id: t, label: t, on: tools.includes(t), onToggle: () => setTools((list) => list.includes(t) ? list.filter((x) => x !== t) : [...list, t]) })) });
   return jsx(PhoneScreen, { title: "New Request", frame, footerId: "home", popup, children: [
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": subject, children: [
       phoneHead("MessagesSquare", subject, lbdIconBtn("ChevronLeft", "Back", reset)),
       REQUEST_CHOICES[subject] || subject === "Test and Tag" ? jsxs("div", { className: "lbdp-form", children: [
         REQUEST_CHOICES[subject] ? phoneSelect({ label: subject === "Fuel Card" ? "Replacement Type" : "Type", aria: subject === "Fuel Card" ? "Replacement type" : "Re-tag type", value: choice, placeholder: "Select an Option", options: sortOtherLast(REQUEST_CHOICES[subject]).map((x) => [x, x]), onChange: setChoice }) : null,
-        subject === "Test and Tag" ? jsxs("div", { className: "lbdp-fieldbox", children: [
-          jsx("span", { className: "lbdp-fieldlabel", children: "Photo or File" }),
-          jsxs("button", { type: "button", className: "lbdp-field lbdp-timebtn", "aria-label": "Add a photo", onClick: () => pickPhotos((results) => setPhotos((list) => [...list, ...results])), children: [jsx("span", { children: photos.length ? "Add More Photos" : "Take Photo or Choose File" }), jsx(iconLibrary("Upload"), { className: "sx-icon" })] })
-        ] }) : null
+        subject === "Test and Tag" ? phonePhotoField(photos.length, setPhotos) : null
       ] }) : null
     ] }, "subject"),
     subject === "Replacement Tools" ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Tools Needed", children: [phoneHead("Archive", "Tools Needed"), toolRows] }, "tools") : null,
@@ -817,11 +829,50 @@ function PhoneRequests({ frame, requests, setRequests, fleet, staff, onBack, onS
   ] });
 }
 
+// The card of photos on a request: one row for each, with an eye to look at it.
+function phonePhotosCard(photos) {
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Photos", children: [
+    phoneHead("Upload", "Photos"),
+    jsx("div", { className: "lbd-rows", children: photos.map((p, i) => {
+      const name = p.name || "Photo";
+      const url = p.view || p.thumb;
+      return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
+        url ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: name, kind: "image", float: true, url })) }) : null
+      ] }) }, `${name}-${i}`);
+    }) })
+  ] }, "photos");
+}
+
+// The card of notes on a request: who wrote each, when, and what it says.
+function phoneNotesCard(notes) {
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Request Notes", children: [
+    phoneHead("FileText", "Request Notes"),
+    jsx("div", { className: "lbd-rows", children: notes.map((n) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbdp-notebody", children: [
+      jsx("span", { className: "lbdp-notehead", children: `${n.role === "office" ? "Office" : preferredFull(n.by)}, ${stampText(n.date, n.time)}` }),
+      jsx("p", { className: "lbdp-detail", children: n.text })
+    ] }) }, n.id)) })
+  ] }, "notes");
+}
+
+// The top card of a request opened: its subject, its status, who asked and when, and what it says. extra is a line under the status for an approval that needs more words.
+function phoneDetailCard(r, onBack, extra) {
+  const [word, key] = requestStatus(r);
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": r.subject || "Request", children: [
+    phoneHead("MessagesSquare", r.subject || "Request", lbdIconBtn("ChevronLeft", "Back", onBack)),
+    jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: "Status" }), jsx("span", { children: `Requested by ${preferredFull(r.by)} on ${stampText(r.date, r.time)}` }), extra ? jsx("span", { children: extra }) : null] }),
+      jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": statusColour(key) }, children: word })
+    ] }) }),
+    jsx("p", { className: "lbdp-detail", children: r.text }),
+    r.status === "completed" && r.doneDate ? jsx("p", { className: "lbdp-note", children: `Completed on ${fmtDMY(parseISO(r.doneDate))}` }) : null
+  ] }, "details");
+}
+
 // One request opened: its status and details, the office's notes, and a reply once the office has written. props: frame, r (the request, read through reqNorm), actions (from repairActions), onBack
 function PhoneRequestDetail({ frame, r: r0, actions, onBack }) {
   const r = repairNorm(r0);
   const [reply, setReply] = useState("");
-  const [word, key] = requestStatus(r);
   useEffect(() => { if (r0.driverAlert) actions.onSeen("driver"); }, [r0.id]);
   const canReply = (r.status === "approved" || r.status === "pending") && r.notes.some((n) => n.role === "office");
   const sendReply = () => {
@@ -830,33 +881,9 @@ function PhoneRequestDetail({ frame, r: r0, actions, onBack }) {
     setReply("");
   };
   return jsx(PhoneScreen, { title: "Request Details", frame, footerId: "home", children: [
-    jsxs("section", { className: "surface lbd-blank-card", "aria-label": r.subject || "Request", children: [
-      phoneHead("MessagesSquare", r.subject || "Request", lbdIconBtn("ChevronLeft", "Back", onBack)),
-      jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
-        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: "Status" }), jsx("span", { children: `Requested by ${preferredFull(r.by)} on ${stampText(r.date, r.time)}` })] }),
-        jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": statusColour(key) }, children: word })
-      ] }) }),
-      jsx("p", { className: "lbdp-detail", children: r.text }),
-      r.status === "completed" && r.doneDate ? jsx("p", { className: "lbdp-note", children: `Completed on ${fmtDMY(parseISO(r.doneDate))}` }) : null
-    ] }, "details"),
-    r.photos && r.photos.length ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Photos", children: [
-      phoneHead("Upload", "Photos"),
-      jsx("div", { className: "lbd-rows", children: r.photos.map((p, i) => {
-        const name = p.name || "Photo";
-        const url = p.view || p.thumb;
-        return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
-          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
-          url ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: name, kind: "image", float: true, url })) }) : null
-        ] }) }, `${name}-${i}`);
-      }) })
-    ] }, "photos") : null,
-    r.notes.length ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Request Notes", children: [
-      phoneHead("FileText", "Request Notes"),
-      jsx("div", { className: "lbd-rows", children: r.notes.map((n) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbdp-notebody", children: [
-        jsx("span", { className: "lbdp-notehead", children: `${n.role === "office" ? "Office" : preferredFull(n.by)}, ${stampText(n.date, n.time)}` }),
-        jsx("p", { className: "lbdp-detail", children: n.text })
-      ] }) }, n.id)) })
-    ] }, "notes") : null,
+    phoneDetailCard(r, onBack),
+    r.photos && r.photos.length ? phonePhotosCard(r.photos) : null,
+    r.notes.length ? phoneNotesCard(r.notes) : null,
     canReply ? phoneTextCard("MessagesSquare", "Reply to the Office", "Reply to the office", reply, setReply) : null,
     canReply ? jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Send Reply", sendReply, !reply.trim()) }, "reply") : null
   ] });
@@ -952,4 +979,472 @@ function PhoneReceipts({ frame, requests, onSubmit, onBack }) {
   ] });
 }
 
-Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts });
+// ---- VEHICLES: the list, one vehicle's page, the tools checks, a request opened, and a new request ----
+const vehicleName = (f) => fleetLabel(f).replace(/\*/g, "");
+const makeModel = (f) => [f.make, f.model].filter(Boolean).join(" ");
+
+// The field that opens the phone's own photo chooser. photos is how many are chosen so far.
+function phonePhotoField(count, onPhotos) {
+  return jsxs("div", { className: "lbdp-fieldbox", children: [
+    jsx("span", { className: "lbdp-fieldlabel", children: "Photo or File" }),
+    jsxs("button", { type: "button", className: "lbdp-field lbdp-timebtn", "aria-label": "Add a photo", onClick: () => pickPhotos((results) => onPhotos((list) => [...list, ...results])), children: [jsx("span", { children: count ? "Add More Photos" : "Take Photo or Choose File" }), jsx(iconLibrary("Upload"), { className: "sx-icon" })] })
+  ] });
+}
+
+// A vehicle in the list: its rego, its make and model, and who drives it.
+function phoneVehicleRow(f, staff, onPick) {
+  return jsx("div", { className: "lbd-item", children: jsx("div", { className: "lbd-row", children: jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-label": `Open ${vehicleName(f)}`, onClick: () => onPick(f.id), children: [
+    jsxs("span", { className: "lbd-row-text", children: [
+      jsx("span", { children: f.rego || NOT_RECORDED }),
+      jsx("span", { children: makeModel(f) }),
+      jsx("span", { children: preferredFull(fullDriverName(f.driver, staff)) || "Unassigned" })
+    ] }),
+    jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
+  ] }) }) }, f.id);
+}
+
+// props: frame, fleet, staff, onPick(vehicle id), onBack
+function PhoneVehicles({ frame, fleet, staff, onPick, onBack }) {
+  const vehicles = fleet.filter((f) => f.group === "Vehicles").sort((a, b) => String(a.rego || "").localeCompare(String(b.rego || "")));
+  const mine = vehicles.filter((f) => sameDriver(f.driver, SEED_USER_NAME || "-", staff));
+  const rest = vehicles.filter((f) => !mine.includes(f));
+  const unassigned = rest.filter((f) => !fullDriverName(f.driver, staff));
+  const taken = rest.filter((f) => !unassigned.includes(f));
+  const listCard = (title, rows) => rows.length === 0 ? null : jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+    phoneHead("Truck", title),
+    jsx("div", { className: "lbd-rows", children: rows.map((f) => phoneVehicleRow(f, staff, onPick)) })
+  ] }, title);
+  return jsx(PhoneScreen, { title: "Vehicles", frame, footerId: "home", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "DFP Vehicles", children: [
+      phoneHead("Truck", "DFP Vehicles", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      vehicles.length === 0 ? jsx("p", { className: "lbdp-note", children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) : null
+    ] }, "top"),
+    listCard("Your Vehicle", mine),
+    listCard("DFP Vehicles", taken),
+    listCard("Unassigned Vehicles", unassigned)
+  ] });
+}
+
+// The tools every driver supplies for themselves, in the groups the office keeps them in. props: frame, onBack
+function PhoneDriverTools({ frame, onBack }) {
+  const [list, setList] = useState(DRIVER_TOOLS.map(([g, rows]) => [g, [...rows].sort((a, b) => toolOrder({ item: a[0] }, { item: b[0] }))]));
+  useEffect(() => {
+    let off = false;
+    teamToolsList().then((d) => {
+      if (off || !d.items || !d.items.length) return;
+      const groups = [];
+      sortTeamTools(d).items.forEach((t) => {
+        let g = groups.find((x) => x[0] === t.group);
+        if (!g) groups.push(g = [t.group, []]);
+        g[1].push([t.item, t.spec || ""]);
+      });
+      setList(groups);
+    }).catch(() => {});
+    return () => { off = true; };
+  }, []);
+  return jsx(PhoneScreen, { title: "Driver Tools", frame, footerId: "home", children: [
+    jsx("section", { className: "surface lbd-blank-card", "aria-label": "Driver Required Tools", children: phoneHead("ClipboardCheck", "Driver Required Tools", lbdIconBtn("ChevronLeft", "Back", onBack)) }, "top"),
+    ...list.map(([name, rows]) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": name, children: [
+      phoneHead("Archive", name),
+      jsx("div", { className: "lbd-rows", children: rows.map(([item, spec]) => jsx("div", { className: "lbd-item", children: jsx("div", { className: "lbd-row", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: item }), spec ? jsx("span", { children: spec }) : null] }) }) }, item)) })
+    ] }, name))
+  ] });
+}
+
+// The tools a vehicle carries and when they were last checked. props: item (the vehicle), onCheck
+function PhoneToolsCard({ item, onCheck }) {
+  const [state, setState] = useState({ status: "loading", last: null });
+  useEffect(() => {
+    let off = false;
+    toolsGet(item.id).then((d) => { if (!off) setState({ status: "ok", last: d.last }); }).catch((e) => { if (!off) setState({ status: "failed", last: null, why: e.message }); });
+    return () => { off = true; };
+  }, [item.id]);
+  const last = state.last;
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "DFP Provided Tools", children: [
+    phoneHead("ClipboardCheck", "DFP Provided Tools", lbdIconBtn("Check", "Check tools", onCheck)),
+    state.status === "failed" || last ? jsx("div", { className: "lbd-rows", children: jsx("div", { className: "lbd-row", children: state.status === "failed"
+      ? jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: "Not available" }), jsx("span", { children: state.why || "Could not read the tools." })] })
+      : jsxs(Fragment, { children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "Last checked" }) }), jsx("span", { className: "lbd-row-note", children: `${fmtDMY(parseISO(last.at))}${last.by ? `, ${last.by}` : ""}` })] }) }) }) : null
+  ] });
+}
+
+// Checking the tools on a vehicle: tick each one that is on board, then save. A tool already ticked at the last check shows On Board and stays. props: frame, item (the vehicle), onBack
+function PhoneToolCheck({ frame, item, onBack }) {
+  const [state, setState] = useState({ status: "loading", items: [] });
+  const [on, setOn] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    let off = false;
+    toolsGet(item.id).then((d) => {
+      if (!off) setState({ status: "ok", last: d.last || null, items: [...(d.items || [])].sort((x, y) => String(x.item).localeCompare(String(y.item), "en-AU", { sensitivity: "base" })) });
+    }).catch((e) => { if (!off) setState({ status: "failed", items: [], why: e.message }); });
+    return () => { off = true; };
+  }, [item.id]);
+  const lastMissing = state.last && Array.isArray(state.last.missing) ? state.last.missing : null;
+  const onBoard = (t) => !!lastMissing && !lastMissing.includes(t.item);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await toolsSave(item.id, state.items.filter((t) => onBoard(t) || on[t.id]).map((t) => t.id), "");
+      const gone = state.items.filter((t) => !onBoard(t) && !on[t.id]).map((t) => t.item);
+      const last = res && res.last && Array.isArray(res.last.missing) ? res.last : { at: todayISO(), by: "", missing: gone, missingCount: gone.length };
+      setState((st) => ({ ...st, last }));
+    } catch (e) {
+      setMsg(e.message || "That did not save. Try again.");
+    }
+    setBusy(false);
+  };
+  const groups = [];
+  state.items.forEach((t) => {
+    let g = groups.find((x) => x.name === t.group);
+    if (!g) groups.push(g = { name: t.group, rows: [] });
+    g.rows.push(t);
+  });
+  const doneCount = state.items.filter((t) => onBoard(t) || on[t.id]).length;
+  return jsx(PhoneScreen, { title: "Tools On Board", frame, footerId: "home", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "DFP Provided Tools", children: [
+      phoneHead("ClipboardCheck", "DFP Provided Tools", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      state.status === "loading" ? jsx("p", { className: "lbdp-note", children: "Reading the tools" }) : null,
+      state.items.length ? jsx("p", { className: "lbdp-note", children: `${doneCount} of ${state.items.length} on board` }) : null,
+      state.status === "failed" ? lbdErr(state.why || "Could not read the tools.", "why") : null
+    ] }, "top"),
+    ...groups.map((g) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": g.name, children: [
+      phoneHead("Archive", g.name),
+      jsx("div", { className: "lbd-rows", children: g.rows.map((t) => phoneTickRow({ id: t.id, label: t.item, sub: t.spec, on: onBoard(t) || !!on[t.id], word: onBoard(t) ? "On Board" : void 0, onToggle: () => setOn((o) => ({ ...o, [t.id]: !o[t.id] })) })) })
+    ] }, g.name)),
+    state.status === "ok" && state.items.length ? jsx("div", { className: "lbdp-actions", children: lbdMainBtn(busy ? "Saving" : "Save", save, busy || state.items.every(onBoard)) }, "save") : null,
+    lbdErr(msg, "msg")
+  ] });
+}
+
+// A subject list that ends in Other, which opens a box to type a new subject in. props: label, value, onChange, subjects
+function PhoneSubjectField({ label, value, onChange, subjects }) {
+  const list = subjects || [];
+  const [typing, setTyping] = useState(false);
+  const extra = value && !typing && !list.includes(value) ? [value] : [];
+  const options = [...list, ...extra].filter((n) => n !== "Other").map((n) => [n, n]);
+  options.push(["Other", "Other"]);
+  return jsxs(Fragment, { children: [
+    phoneSelect({ label, aria: "Subject", value: typing ? "Other" : value, placeholder: "Select an Option", options, onChange: (v) => {
+      if (v === "Other") { setTyping(true); onChange(""); } else { setTyping(false); onChange(v); }
+    } }),
+    typing ? jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: "New Subject" }), jsx("input", { className: "lbdp-field", "aria-label": "New subject", value, placeholder: "Type the Subject", onChange: (e) => onChange(e.target.value) })] }) : null
+  ] });
+}
+
+// A row of buttons under the last card: the last is the main action, any before it are Cancel style.
+function phoneButtons(list) {
+  return jsxs("div", { className: "lbdp-actions", children: list.map((b, i) => i === list.length - 1 ? lbdMainBtn(b.label, b.onClick, b.disabled) : lbdCancelBtn(b.onClick, b.disabled, b.label)) }, "buttons");
+}
+
+// A vehicle request opened, for the driver, the person who asked and the office. The office (canEdit) decides it, edits it and marks it done. props: frame, r, canEdit, isDriver, actions (from repairActions), onBack
+function PhoneReportDetail({ frame, r: r0, canEdit, isDriver, actions, onBack }) {
+  const r = repairNorm(r0);
+  const [note, setNote] = useState("");
+  const [mode, setMode] = useState("");
+  const [kind, setKind] = useState("");
+  const [ticked, setTicked] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [dBy, setDBy] = useState("");
+  const [dSubject, setDSubject] = useState("");
+  const [aSubject, setASubject] = useState(null);
+  const [dText, setDText] = useState("");
+  const [dupMade, setDupMade] = useState(false);
+  const [notePhotos, setNotePhotos] = useState([]);
+  useEffect(() => {
+    if (isDriver && r0.driverAlert) actions.onSeen("driver");
+    if (canEdit && r0.officeAlert) actions.onSeen("office");
+  }, [r0.id]);
+  const awaiting = r.status === "completed" && r.kind === "receipt" && !r.confirmed;
+  const canNote = (r.status === "approved" || r.status === "pending") && (canEdit || isDriver) && !mode && !editing;
+  const asking = r.status === "pending" && canEdit;
+  const startEdit = () => {
+    setDBy(r.by || "");
+    setDSubject(r.subject || "");
+    setDText(r.text || "");
+    setDupMade(false);
+    setEditing(true);
+  };
+  const saveEdit = () => {
+    actions.onEdit({ by: dBy.trim() || r.by, subject: dSubject.trim() || r.subject, text: dText });
+    setEditing(false);
+  };
+  const sendNote = () => {
+    if (!note.trim()) return;
+    actions.onNote(canEdit ? "office" : "driver", note.trim(), notePhotos);
+    setNote("");
+    setNotePhotos([]);
+  };
+  const remove = { label: "Remove", onClick: () => { actions.onRemove(); onBack(); } };
+  let buttons = [];
+  if (editing) buttons = [{ label: "Cancel", onClick: () => setEditing(false) }, { label: "Save Changes", onClick: saveEdit }];
+  else if (canEdit && r.status === "pending" && !mode) buttons = [{ label: "Decline", onClick: () => setMode("decline") }, { label: "Approve", onClick: () => setMode("approve") }];
+  else if (canEdit && r.status === "pending" && mode === "decline") buttons = [{ label: "Cancel", onClick: () => setMode("") }, { label: "Confirm Decline", disabled: !note.trim(), onClick: () => { if (note.trim()) { actions.onDecline(note.trim()); onBack(); } } }];
+  else if (canEdit && r.status === "pending" && mode === "approve") buttons = [{ label: "Cancel", onClick: () => setMode("") }, { label: "Confirm Approval", disabled: !kind, onClick: () => {
+    if (!kind) return;
+    if (aSubject !== null && aSubject.trim() && aSubject.trim() !== r.subject) actions.onEdit({ subject: aSubject.trim() });
+    actions.onApprove(kind, note.trim());
+    onBack();
+  } }];
+  else if (canEdit && r.status === "approved") buttons = [remove, { label: "Mark Completed", onClick: () => { actions.onComplete(note.trim()); onBack(); } }];
+  else if (canEdit) buttons = [remove];
+  if (awaiting && isDriver && !editing) buttons = [...buttons, { label: "Confirm", disabled: !ticked, onClick: () => { if (ticked) { actions.onConfirm(); onBack(); } } }];
+  const approval = r.status === "approved" || awaiting ? repairStatusText(r) : "";
+  const photoFiles = (list) => list.map((x) => ({ name: x.name || x.file && x.file.name || "Photo", url: x.view || x.thumb }));
+  const noteHead = asking ? "Ask Before You Decide" : "Add A Note";
+  return jsx(PhoneScreen, { title: "Request Details", frame, footerId: "home", children: [
+    editing
+      ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Edit Request", children: [
+        phoneHead("PencilLine", "Edit Request", jsxs(Fragment, { children: [lbdIconBtn("Upload", "Add a photo", () => pickPhotos((results) => actions.onSetPhotos([...(r.photos || []), ...results]))), actions.onDuplicate ? lbdIconBtn("Copy", "Duplicate request", () => { actions.onDuplicate(); setDupMade(true); }) : null] })),
+        jsxs("div", { className: "lbdp-form", children: [
+          phoneSelect({ label: "Requested By", aria: "Requested by", value: dBy, placeholder: "Select an Option", options: [...new Set([...(actions.staffNames || []), ...(dBy ? [dBy] : [])])].map((n) => [n, n]), onChange: setDBy }),
+          jsx(PhoneSubjectField, { label: "Subject", value: dSubject, onChange: setDSubject, subjects: actions.subjects }),
+          jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: "Details" }), jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": "Request details", rows: 5, value: dText, onChange: (e) => setDText(e.target.value) })] })
+        ] }),
+        dupMade ? jsx("p", { className: "lbdp-note", children: "A copy is now waiting in Current Requests. Edit this one and the copy down to one job each." }) : null
+      ] }, "edit")
+      : phoneDetailCard(r, onBack, approval && approval !== requestStatus(r)[0] ? approval : ""),
+    editing ? (r.photos && r.photos.length ? phoneUploadsCard(photoFiles(r.photos), (i) => actions.onSetPhotos((r.photos || []).filter((_, idx) => idx !== i))) : null) : (r.photos && r.photos.length ? phonePhotosCard(r.photos) : null),
+    canEdit && !editing ? jsx("section", { className: "surface lbd-blank-card", "aria-label": "Edit Request", children: phoneHead("PencilLine", "Edit Request", lbdIconBtn("PencilLine", "Edit request", startEdit)) }, "editcard") : null,
+    canEdit && !editing && r.status !== "declined" ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Job Status", children: [
+      phoneHead("CircleCheck", "Job Status"),
+      jsx("div", { className: "lbd-rows", children: phoneTickRow({ id: "done", label: "We have done this", on: r.status === "completed", onToggle: () => actions.onDone(r.status !== "completed") }) })
+    ] }, "status") : null,
+    r.notes.length ? phoneNotesCard(r.notes) : null,
+    canEdit && r.status === "pending" && mode === "approve" ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Approval", children: [
+      phoneHead("CircleCheck", "Approval"),
+      jsxs("div", { className: "lbdp-form", children: [
+        jsx(PhoneSubjectField, { label: "Confirm the Subject", value: aSubject === null ? r.subject || "" : aSubject, onChange: setASubject, subjects: actions.subjects }),
+        phoneSelect({ label: "How It Happens", aria: "Approval type", value: kind, placeholder: "Select an Option", options: ["receipt", "organise"].map((k) => [k, REPAIR_KINDS[k]]), onChange: setKind })
+      ] })
+    ] }, "approval") : null,
+    canEdit && r.status === "pending" && mode ? phoneTextCard("FileText", mode === "decline" ? "Why It Was Declined" : "Note To The Driver", mode === "decline" ? "Reason for declining (required)" : "Add a note for the driver (optional)", note, setNote) : null,
+    canNote ? phoneTextCard("MessagesSquare", noteHead, canEdit ? (asking ? "Ask the driver for more information or a photo" : "Add a note for the driver") : "Add a note for the office", note, setNote) : null,
+    canNote && notePhotos.length ? phoneUploadsCard(photoFiles(notePhotos), (i) => setNotePhotos((list) => list.filter((_, idx) => idx !== i))) : null,
+    canNote ? jsxs("div", { className: "lbdp-actions", children: [lbdIconBtn("Upload", "Add a photo", () => pickPhotos((results) => setNotePhotos((list) => [...list, ...results]))), lbdMainBtn(asking ? "Send Note" : "Add Note", sendNote, !note.trim())] }, "note") : null,
+    awaiting && isDriver ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Money Received", children: [
+      phoneHead("Receipt", "Money Received"),
+      jsx("div", { className: "lbd-rows", children: phoneTickRow({ id: "money", label: "I have received my reimbursement", on: ticked, onToggle: () => setTicked((v) => !v) }) })
+    ] }, "money") : null,
+    buttons.length ? phoneButtons(buttons) : null
+  ] });
+}
+
+// One vehicle: who drives it, its details, a new request, its tools, and its requests in three cards. props: frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, initialOpenId, onReport(vehicle id), onBack
+function PhoneVehicleHistory({ frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, initialOpenId, onReport, onBack }) {
+  const f = fleet.find((x) => x.id === itemId);
+  const [openId, setOpenId] = useState(initialOpenId || null);
+  const [view, setView] = useState("");
+  if (!f) return null;
+  const isVehicle = f.group === "Vehicles";
+  const list = (f.repairs || []).map(repairNorm);
+  const patch = (id, fn) => setFleet((all) => all.map((x) => x.id === itemId ? { ...x, repairs: (x.repairs || []).map((r) => r.id === id ? fn(repairNorm(r)) : r) } : x));
+  const drop = (id) => setFleet((all) => all.map((x) => x.id === itemId ? { ...x, repairs: (x.repairs || []).filter((r) => r.id !== id) } : x));
+  const dup = (id) => setFleet((all) => all.map((x) => {
+    if (x.id !== itemId) return x;
+    const src = (x.repairs || []).find((r) => r.id === id);
+    return src ? { ...x, repairs: [repairDuplicate(src), ...(x.repairs || [])] } : x;
+  }));
+  if (view === "driver") return jsx(PhoneDriverTools, { frame, onBack: () => setView("") });
+  if (view === "tools") return jsx(PhoneToolCheck, { frame, item: f, onBack: () => setView("") });
+  const opened = list.find((r) => r.id === openId);
+  if (opened) return jsx(PhoneReportDetail, { frame, r: opened, canEdit, isDriver: repairIsDriver(f, opened, staff), actions: repairActions(opened, patch, drop, f, staff, canEdit, dup), onBack: () => setOpenId(null) });
+  const driver = fullDriverName(f.driver, staff);
+  const flagged = (r) => repairIsDriver(f, r, staff) && r.driverAlert || canEdit && r.officeAlert;
+  const facts = (isVehicle ? [["Year", f.year], ["Make", f.make], ["Model", f.model], ["Fuel", f.fuel]] : [["Year", f.year], ["Make", f.make], ["Model", f.model]]);
+  const popup = justSubmitted ? lbdDialog({
+    title: "Request Submitted",
+    icon: iconLibrary("CircleCheck"),
+    lines: driver && driver !== SEED_USER_NAME ? "That vehicle is assigned to another team member. Your report has gone to the office for approval, and the assigned driver will receive all further updates." : "Your request has been submitted. Thank you.",
+    okLabel: "OK",
+    onOk: onDismissSubmitted
+  }) : null;
+  const stage = (s) => list.filter((r) => repairStage(r) === s);
+  return jsx(PhoneScreen, { title: vehicleName(f), frame, footerId: "home", popup, children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": vehicleName(f), children: [
+      phoneHead("Truck", isVehicle ? preferredFull(driver) || "Unassigned" : vehicleName(f), lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsx("div", { className: "lbd-rows", children: facts.map(([label, value]) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), jsx("span", { className: "lbd-row-note", children: value || "None" })] }) }, label)) })
+    ] }, "vehicle"),
+    jsx("section", { className: "surface lbd-blank-card", "aria-label": "New Request", children: phoneHead("MessagesSquare", "New Request", lbdIconBtn("Plus", "New request", () => onReport(itemId))) }, "new"),
+    isVehicle ? jsx(PhoneToolsCard, { item: f, onCheck: () => setView("tools") }, "tools") : null,
+    isVehicle && repairIsDriver(f, null, staff) ? jsx("section", { className: "surface lbd-blank-card", "aria-label": "Assigned Driver Tools", children: phoneHead("FileText", "Assigned Driver Tools", lbdIconBtn("ChevronRight", "Assigned driver tools", () => setView("driver"))) }, "drivertools") : null,
+    phoneRequestsCard("Hourglass", "Pending Requests", stage("pending"), "No pending requests yet", flagged, setOpenId),
+    phoneRequestsCard("CircleCheck", "Approved Requests", stage("approved"), "No approved requests yet", flagged, setOpenId),
+    phoneRequestsCard("Archive", "Request History", stage("history"), "No history yet", flagged, setOpenId)
+  ] });
+}
+
+// A new request on a vehicle: what needs attention, a photo if there is one, and the details. props: frame, initialItemId (the vehicle), onSubmit(vehicle id, subject, text, photos), onBack
+function PhoneVehicleReport({ frame, initialItemId, onSubmit, onBack }) {
+  const [subject, setSubject] = useState("");
+  const [text, setText] = useState("");
+  const [photos, setPhotos] = useState([]);
+  const ready = !!subject && !!text.trim();
+  return jsx(PhoneScreen, { title: "New Request", frame, footerId: "home", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "New Request", children: [
+      phoneHead("MessagesSquare", "New Request", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsxs("div", { className: "lbdp-form", children: [
+        phoneSelect({ label: "What Needs Attention", aria: "Request subject", value: subject, placeholder: "Select an Option", options: REPORT_SUBJECTS.map((x) => [x, x]), onChange: setSubject }),
+        phonePhotoField(photos.length, setPhotos)
+      ] })
+    ] }, "subject"),
+    phoneTextCard("FileText", "Further Details", "What is wrong", text, setText),
+    photos.length ? phoneUploadsCard(photos.map((x) => ({ name: x.file.name, url: x.view || x.thumb })), (i) => setPhotos((list) => list.filter((_, idx) => idx !== i))) : null,
+    jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", () => { if (ready) onSubmit(initialItemId, subject, text.trim(), photos); }, !ready) }, "submit")
+  ] });
+}
+
+// ---- PPE BAG: the handover or audit (tick what is in the bag), then orders, top ups and history ----
+const ppeOpenStatus = (o) => ["requested", "approved", "provided"].includes(o.status);
+const DELETE_REASONS = ["Not required", "Ordered by accident", "Sourced myself"];
+
+// props: frame, onBack
+function PhonePpe({ frame, onBack }) {
+  const [data, setData] = useState(null);
+  const [fail, setFail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [sent, setSent] = useState(false);
+  const [ticked, setTicked] = useState({});
+  const [need, setNeed] = useState({});
+  const [sizes, setSizes] = useState({});
+  const [expiry, setExpiry] = useState("");
+  const [askDel, setAskDel] = useState(null);
+  const [delReason, setDelReason] = useState("");
+  const [localAck, setLocalAck] = useState(null);
+  const why = (e) => String(e && e.message || e).slice(0, 160);
+  const apply = (res) => {
+    if (Array.isArray(res.items) && res.items.length) PPE_ITEMS_UI.splice(0, PPE_ITEMS_UI.length, ...res.items);
+    setData(res);
+    if (res.status === "audit") setTicked({});
+    else setTicked((t) => ({ ...t, ...res.have }));
+    setExpiry((e) => e || res.firstAidExpiry || "");
+  };
+  useEffect(() => {
+    let alive = true;
+    ppeCall("/api/ppe/me").then((res) => { if (alive) apply(res); }).catch((e) => { if (alive) setFail(`Could not load your PPE. ${why(e)}`); });
+    return () => { alive = false; };
+  }, []);
+  const first = (children) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": "PPE Bag", children }, "top");
+  if (fail) return jsx(PhoneScreen, { title: "PPE Bag", frame, footerId: "home", children: first([phoneHead("ShieldTick", "PPE Bag", lbdIconBtn("ChevronLeft", "Back", onBack)), lbdErr(fail, "fail")]) });
+  if (!data) return jsx(PhoneScreen, { title: "PPE Bag", frame, footerId: "home", children: first([phoneHead("ShieldTick", "PPE Bag", lbdIconBtn("ChevronLeft", "Back", onBack)), jsx("p", { className: "lbdp-note", children: "Loading your PPE" })]) });
+  const full = data.status === "full";
+  const haveMap = data.status === "audit" ? {} : data.have || {};
+  const outstanding = full ? new Set(data.outstanding || []) : new Set();
+  const send = async (fn) => {
+    setBusy(true);
+    setErr("");
+    try { await fn(); } catch (e) { setErr(`That did not go through. ${why(e)}`); }
+    setBusy(false);
+  };
+  const submitAck = () => send(async () => {
+    const res = await ppeCall("/api/ppe/ack", { method: "POST", body: JSON.stringify({ ticked: PPE_ITEMS_UI.filter((x) => x.kind === "stock" && ticked[x.id]).map((x) => x.id), sizes, firstAidExpiry: expiry || "" }) });
+    apply(res);
+    if (!res.ackAt) setLocalAck(new Date());
+  });
+  const placeOrder = (items) => send(async () => {
+    const res = await ppeCall("/api/ppe/orders", { method: "POST", body: JSON.stringify({ items }) });
+    apply(res);
+    setNeed({});
+    setSizes({});
+    setSent(true);
+  });
+  const deleteOrder = (o, reason) => send(async () => {
+    apply(await ppeCall(`/api/ppe/orders/${encodeURIComponent(o.id)}`, { method: "DELETE", body: JSON.stringify({ reason }) }));
+  });
+  const markReceived = (o) => send(async () => {
+    apply(await ppeCall(`/api/ppe/orders/${encodeURIComponent(o.id)}/status`, { method: "POST", body: JSON.stringify({ status: "received" }) }));
+  });
+  const expiryText = data.firstAidExpiry ? `Expires ${fmtDMY(parseISO(data.firstAidExpiry))}` : "";
+  const curOrders = (data.orders || []).filter(ppeOpenStatus);
+  const histOrders = (data.orders || []).filter((o) => ["received", "declined", "deleted"].includes(o.status)).slice(0, 30);
+  const histDate = (o) => o.status === "deleted" ? o.deletedDate : o.status === "received" ? o.receivedDate : o.date;
+  const needItems = PPE_ITEMS_UI.filter((x) => need[x.id]).map((x) => ({ id: x.id, ...x.sizes ? { size: sizes[x.id] || "" } : {} }));
+  const needReady = needItems.length > 0 && needItems.every((x) => !PPE_ITEMS_UI.find((q) => q.id === x.id).sizes || x.size);
+  const sizeField = (x) => phoneSelect({ label: "Size", aria: `${x.label}, size`, value: sizes[x.id] || "", placeholder: "Select Size", options: x.sizes.map((z) => [z, PPE_SIZE_NAMES[z] || z]), onChange: (v) => setSizes((z) => ({ ...z, [x.id]: v })) });
+  const stamp = (d) => `${d.toLocaleDateString("en-AU", { timeZone: "Australia/Melbourne", day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, ".")} at ${d.toLocaleTimeString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase()}`;
+  const ackWhen = data.ackAt ? new Date(String(data.ackAt).replace(" ", "T") + "Z") : localAck;
+  const popup = askDel ? lbdDialog({
+    title: "Delete Order",
+    icon: iconLibrary("Trash2"),
+    lines: `Why are you deleting ${askDel.text}?`,
+    body: jsx("div", { className: "lbd-rows", children: DELETE_REASONS.map((x) => phoneTickRow({ id: x, label: x, on: delReason === x, onToggle: () => setDelReason(x) })) }),
+    onCancel: () => setAskDel(null),
+    okLabel: "Delete",
+    okOff: !delReason,
+    onOk: () => { const o = askDel; setAskDel(null); deleteOrder(o, delReason); }
+  }) : sent ? lbdDialog({ title: "Order Sent", icon: iconLibrary("CircleCheck"), lines: "Order sent to the office.", okLabel: "OK", onOk: () => setSent(false) }) : null;
+  const orderRow = (o, tools) => {
+    const line = `${fmtDMY(parseISO(o.date))}. ${ppeStageText(o)}`;
+    return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+      jsxs("span", { className: "lbd-row-text", children: [
+        jsx("span", { children: o.text }),
+        o.status === "provided" ? jsx("span", { className: "lbdp-status", style: { "--status": "var(--accent)" }, children: line }) : jsx("span", { children: line })
+      ] }),
+      tools
+    ] }) }, o.id);
+  };
+  if (!full) {
+    const title = data.status === "audit" ? "PPE Bag Audit" : "PPE Bag Handover";
+    return jsx(PhoneScreen, { title, frame, footerId: "home", popup, children: [
+      first([
+        phoneHead("ShieldTick", "Tick What You Have", lbdIconBtn("ChevronLeft", "Back", onBack)),
+        jsx("p", { className: "lbdp-note", children: `${PPE_ITEMS_UI.filter((x) => haveMap[x.id]).length} of ${PPE_ITEMS_UI.length} in the bag` }),
+        jsx("div", { className: "lbd-rows", children: PPE_ITEMS_UI.map((x) => phoneTickRow({
+          id: x.id,
+          label: x.label,
+          on: !!ticked[x.id],
+          disabled: !!x.sizes && !sizes[x.id] && !ticked[x.id],
+          word: haveMap[x.id] ? "In The Bag" : void 0,
+          onToggle: () => setTicked((t) => ({ ...t, [x.id]: !t[x.id] })),
+          extra: !x.expiry && (haveMap[x.id] || !x.sizes) ? void 0 : jsxs(Fragment, { children: [haveMap[x.id] || !x.sizes ? null : sizeField(x), x.expiry ? jsx(PhoneDateField, { label: "First Aid Kit Expiry Date", value: expiry, onChange: setExpiry }) : null] })
+        })) })
+      ]),
+      jsx("div", { className: "lbdp-actions", children: lbdMainBtn(busy ? "Saving" : "Submit", submitAck, busy || PPE_ITEMS_UI.some((x) => x.expiry) && !expiry) }, "submit"),
+      lbdErr(err, "err")
+    ] });
+  }
+  return jsx(PhoneScreen, { title: "PPE Bag", frame, footerId: "home", popup, children: [
+    first([
+      phoneHead("ShieldTick", "PPE Bag", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsx("div", { className: "lbd-rows", children: jsx("div", { className: "lbd-row", children: jsxs("span", { className: "lbd-row-text", children: [
+        jsx("span", { children: "Full Kit Received" }),
+        ackWhen ? jsx("span", { children: `Confirmed by ${data.ackBy || SIGNED_IN_AS}, ${stamp(ackWhen)}` }) : null
+      ] }) }) })
+    ]),
+    curOrders.length > 0 ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "My Orders", children: [
+      phoneHead("Archive", "My Orders"),
+      jsx("p", { className: "lbdp-note", children: `${curOrders.length} on order` }),
+      jsx("div", { className: "lbd-rows", children: curOrders.map((o) => orderRow(o, jsx("span", { className: "lbd-row-tools", children: o.status === "provided"
+        ? jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": "false", "aria-label": `${o.text}, received`, onClick: () => markReceived(o) })
+        : lbdIconBtn("Trash2", `Delete ${o.text}`, () => { setDelReason(""); setAskDel(o); }) }))) })
+    ] }, "orders") : null,
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Need to Replenish", children: [
+      phoneHead("Plus", "Need to Replenish"),
+      jsx("div", { className: "lbd-rows", children: PPE_ITEMS_UI.map((x) => phoneTickRow({
+        id: x.id,
+        label: x.label,
+        sub: outstanding.has(x.id) ? "On order" : x.expiry && expiryText ? expiryText : void 0,
+        subAccent: outstanding.has(x.id),
+        on: !!need[x.id],
+        disabled: outstanding.has(x.id) || !!x.sizes && !sizes[x.id],
+        onToggle: () => setNeed((n) => ({ ...n, [x.id]: !n[x.id] })),
+        extra: x.sizes && !outstanding.has(x.id) ? sizeField(x) : void 0
+      })) })
+    ] }, "replenish"),
+    jsx("div", { className: "lbdp-actions", children: lbdMainBtn(busy ? "Sending" : "Submit", () => placeOrder(needItems), busy || !needReady) }, "order"),
+    lbdErr(err, "err"),
+    histOrders.length > 0 ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Order History", children: [
+      phoneHead("Archive", "Order History"),
+      jsx("div", { className: "lbd-rows", children: histOrders.map((o) => jsx("div", { className: "lbd-item", children: jsx("div", { className: "lbd-row", children: jsxs("span", { className: "lbd-row-text", children: [
+        jsx("span", { children: o.text }),
+        jsx("span", { children: `${fmtDMY(parseISO(histDate(o) || o.date))}. ${ppeStageText(o)}` })
+      ] }) }) }, o.id)) })
+    ] }, "history") : null
+  ] });
+}
+
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleHistory, PhoneVehicleReport, PhoneDriverTools, PhonePpe });

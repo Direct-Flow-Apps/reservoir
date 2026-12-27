@@ -1402,6 +1402,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v11",
+   "at": "2026-12-27T14:52",
+   "line": "Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it"
+  },
+  {
    "v": "2026.12.27 v10",
    "at": "2026-12-27T14:15",
    "line": "Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone"

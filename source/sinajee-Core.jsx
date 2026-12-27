@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v8
+// sinajee-Core-2026.12.27-v9
+// log sinajee-Core-2026.12.27-v9: Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it
 // log sinajee-Core-2026.12.27-v8: Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone
 // log sinajee-Core-2026.12.27-v7: Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style
 // log sinajee-Core-2026.12.27-v6: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
@@ -2208,7 +2209,7 @@ export var ICON_BG_STYLE = { backgroundImage: `url(${WEIR_BG})`, backgroundSize:
 
 var PaneHalf = createContext(0);
 
-var toolOrder = (a, b) => String(a.item || "").localeCompare(String(b.item || ""), "en", { sensitivity: "base", numeric: true });
+export var toolOrder = (a, b) => String(a.item || "").localeCompare(String(b.item || ""), "en", { sensitivity: "base", numeric: true });
 
 export var sortTeamTools = (d) => {
   if (!d || !Array.isArray(d.items)) return d;
@@ -2217,7 +2218,7 @@ export var sortTeamTools = (d) => {
   return { ...d, items: [...d.items].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || toolOrder(a, b)) };
 };
 
-var DRIVER_TOOLS = [["Power Tools", [["Drill/driver", "Battery platform compatible with employee kit"], ["Impact driver", ""], ["Nail gun", ""], ["Circular saw", ""], ["125 mm angle grinder", ""], ["SDS rotary hammer drill", ""], ["Reciprocating saw", ""], ["Torch", "Rechargeable"], ["Batteries and charger", "Suitable quantity for a full workday"], ["Multi-tool", "Optional"]]], ["Hand Tools", [["PVC/plastic pipe saw", ""], ["8 m tape measure", ""], ["1 m folding ruler", ""], ["Utility knife", ""], ["Plasterboard cutter", ""], ["Adjustable spanners", "Assorted sizes"], ["Multigrips", ""], ["Footprint grips", ""], ["Screwdriver set", "Phillips and flat-head"], ["Allen key set", ""], ["Hammer", ""], ["Spirit levels", "300 mm and 600 mm"], ["Flaring block", ""], ["Deburring tool", ""], ["Hacksaw", ""], ["Copper tube cutters", ""], ["Markers and pencils", ""], ["Tube benders", "16 mm and 20 mm"], ["Tin snips", "Right-cut and left-cut"], ["Combination square", ""], ["Cold chisel", ""], ["Wood chisel", ""], ["Caulking/silicone gun", ""], ["Mixer tap socket set", ""], ["Long-nose pliers", ""], ["File", ""], ["Tool bag", ""], ["Headlamp", "Rechargeable"]]]];
+export var DRIVER_TOOLS = [["Power Tools", [["Drill/driver", "Battery platform compatible with employee kit"], ["Impact driver", ""], ["Nail gun", ""], ["Circular saw", ""], ["125 mm angle grinder", ""], ["SDS rotary hammer drill", ""], ["Reciprocating saw", ""], ["Torch", "Rechargeable"], ["Batteries and charger", "Suitable quantity for a full workday"], ["Multi-tool", "Optional"]]], ["Hand Tools", [["PVC/plastic pipe saw", ""], ["8 m tape measure", ""], ["1 m folding ruler", ""], ["Utility knife", ""], ["Plasterboard cutter", ""], ["Adjustable spanners", "Assorted sizes"], ["Multigrips", ""], ["Footprint grips", ""], ["Screwdriver set", "Phillips and flat-head"], ["Allen key set", ""], ["Hammer", ""], ["Spirit levels", "300 mm and 600 mm"], ["Flaring block", ""], ["Deburring tool", ""], ["Hacksaw", ""], ["Copper tube cutters", ""], ["Markers and pencils", ""], ["Tube benders", "16 mm and 20 mm"], ["Tin snips", "Right-cut and left-cut"], ["Combination square", ""], ["Cold chisel", ""], ["Wood chisel", ""], ["Caulking/silicone gun", ""], ["Mixer tap socket set", ""], ["Long-nose pliers", ""], ["File", ""], ["Tool bag", ""], ["Headlamp", "Rechargeable"]]]];
 
 // Vehicle screens in the DFP block style. Presentation only: every handler and rule stays where it was.
 // One frame for every redesigned screen: a locked header of fixed height (RXD_HEAD_H) with the back button, headline and cubes, then the cards start RXD_HEAD_GAP below it. Change these two numbers and every screen moves together.
@@ -3237,13 +3238,6 @@ export function RxDTpTile({ Icon, bg = RXD.orange, onClick, aria, refEl, disable
   return jsx("button", { type: "button", ref: refEl, onClick, disabled, "aria-label": aria, style: { opacity: disabled ? 0.35 : 1, width: size, height: size, borderRadius: 7, border: `1px solid ${dark ? RXD.white : RXD.pale}`, boxSizing: "border-box", padding: 0, margin: 0, backgroundColor: dark ? "transparent" : RXD.white, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }, children: jsx(Icon, { size: 18, strokeWidth: ICON.stroke, color: dark ? RXD.white : bg }) });
 }
 
-export function RxDTpLine({ left, right }) {
-  return jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", minHeight: 36, boxSizing: "border-box", padding: "6px 12px", borderRadius: 7, backgroundColor: RXD.pale, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 13, color: RXD.ink, lineHeight: 1.25 }, children: [
-    jsx("span", { children: left }),
-    right ? jsx("span", { children: right }) : null
-  ] });
-}
-
 export function RxDTpNote({ children, red }) {
   return jsx("section", { style: { borderRadius: 7, padding: "16px 18px", backgroundColor: red ? DANGER_RED : RXD.white, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, lineHeight: 1.4, color: red ? RXD.white : RXD.ink }, children });
 }
@@ -3254,13 +3248,6 @@ export function RxDTrash({ onClick, disabled, aria = "Delete", armed, size = 34 
 
 export function RxDSend({ onClick, disabled, aria = "Send", Icon: SendIcon }) {
   return jsx("button", { type: "button", onClick, disabled, "aria-label": aria, style: { width: 34, height: 34, flexShrink: 0, boxSizing: "border-box", border: 0, padding: 0, borderRadius: 7, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1 }, children: jsx(SendIcon || BsSendBase, { size: 18, color: RXD.white }) });
-}
-
-export function RxDTpBar({ label, aria, onClick, disabled, dark, blue }) {
-  return jsxs("button", { type: "button", onClick, disabled, "aria-label": aria || label, style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flex: "1 1 0", minWidth: 0, height: 52, borderRadius: 7, border: 0, padding: "0 16px", margin: 0, boxSizing: "border-box", whiteSpace: "nowrap", backgroundColor: dark ? RXD.blue : blue ? RXD.spareBlue : RXD.orange, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, textAlign: "left", cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1, flexShrink: 0 }, children: [
-    jsx("span", { children: label }),
-    jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.white })
-  ] });
 }
 
 export function GamesIcon({ size = 28 }) {
@@ -3443,7 +3430,7 @@ var POLICIES = [
 var SCREEN_OUT_MS = 140;
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest"];
+var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest", "ppe", "vehiclefleet", "vehiclehistory", "vehiclereport", "drivertools"];
 var DARK_GROUND = "#1b1c20";
 
 function LogoMark({ size = 44 }) {
@@ -5817,7 +5804,7 @@ export async function toolsGet(vehicleId) {
   return sortTools(await res.json());
 }
 
-async function toolsSave(vehicleId, present, notes) {
+export async function toolsSave(vehicleId, present, notes) {
   if (PREVIEW_BYPASS_AUTH) {
     const missing = PREVIEW_TOOLS.filter((t) => !present.includes(t.id));
     previewToolLast[vehicleId] = { at: todayISO(), by: "Tayler", missing: missing.map((t) => t.item), missingCount: missing.length, notes };
@@ -7096,6 +7083,16 @@ export function fullDriverName(name, staff) {
   return same.length === 1 ? same[0].name : n;
 }
 
+// Is this person the driver a vehicle is assigned to? Compared by full name, then by the name they go by, then by first name when one side has only a first name.
+export function sameDriver(driver, me, staff) {
+  const clean = (x) => String(x || "").replace(/\s+[-\u2013]\s+DFP$/i, "").trim().toLowerCase();
+  const d = clean(fullDriverName(driver, staff)), m = clean(me);
+  if (!d || !m) return false;
+  if (d === m || normName(preferredFull(d)) === normName(preferredFull(m))) return true;
+  const dp = d.split(/\s+/), mp = m.split(/\s+/);
+  return (dp.length === 1 || mp.length === 1) && normName(preferredFull(dp[0])) === normName(preferredFull(mp[0]));
+}
+
 // The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
 // The Plumbing and Fire Sprinklers Award (MA000036). LeavePlus only applies to people on it.
 export function isPlumbingAward(classification) { return /plumbing|MA000036/i.test(String(classification || "")); }
@@ -7310,109 +7307,6 @@ export function Collapse({ open, children, flush }) {
   return jsx("div", { ref, "aria-hidden": !open, style: { height: h, overflow: "hidden", boxSizing: "border-box", margin: flush ? 0 : "0 -12px -12px", padding: flush ? 0 : "0 12px 12px", visibility: open ? "visible" : "hidden", transition: `height ${COLLAPSE_MS}ms ease, visibility 0s linear ${open ? 0 : COLLAPSE_MS}ms` }, children });
 }
 
-function DriverToolsList({ onBack }) {
-  const [list, setList] = useState(DRIVER_TOOLS.map(([g, rows]) => [g, [...rows].sort((a, b) => toolOrder({ item: a[0] }, { item: b[0] }))]));
-  useEffect(() => {
-    let off = false;
-    teamToolsList().then((d) => {
-      if (off || !d.items || !d.items.length) return;
-      const groups = [];
-      sortTeamTools(d).items.forEach((t) => { let g = groups.find((x) => x[0] === t.group); if (!g) { g = [t.group, []]; groups.push(g); } g[1].push([t.item, t.spec || ""]); });
-      setList(groups);
-    }).catch(() => {});
-    return () => { off = true; };
-  }, []);
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Driver Required Tools", onBack }),
-    jsx("div", { style: PAGE_BODY, children: list.map(([name, rows]) => jsxs(Fragment, { children: [
-      jsx(SectionDivider, { label: name }),
-      jsx("div", { style: joinedCard, children: rows.map(([item, spec], i) => jsx("div", { style: i ? DIV() : void 0, children: jsx(PpeRow, { first: i === 0, label: item, sub: spec || void 0 }) }, item)) })
-    ] }, name)) })
-  ] });
-}
-
-function VehicleTools({ item, reloadKey, onCheck }) {
-  const [state, setState] = useState({ status: "loading", last: null });
-  useEffect(() => {
-    let off = false;
-    toolsGet(item.id).then((d) => {
-      if (!off) setState({ status: "ok", last: d.last });
-    }).catch((e) => {
-      if (!off) setState({ status: "failed", last: null, why: e.message });
-    });
-    return () => {
-      off = true;
-    };
-  }, [item.id, reloadKey]);
-  const last = state.last;
-  return jsx(RxDCard, { label: "Vehicle Tools", headline: "DFP *Provided* Tools", children: jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-    state.status === "failed" && jsx(RxDTpLine, { left: "Not available", right: state.why || "Could not read the tools." }),
-    last && jsx(RxDTpLine, { left: "Last checked", right: `${fmtDMY(parseISO(last.at))}${last.by ? `, ${last.by}` : ""}` }),
-    jsx("div", { style: { display: "flex" }, children: jsx(RxDTpBar, { label: "Check tools", aria: "DFP provided tools", dark: true, onClick: onCheck }) })
-  ] }) });
-}
-
-function VehicleToolCheck({ item, onBack, onSaved }) {
-  const [state, setState] = useState({ status: "loading", items: [] });
-  const [on, setOn] = useState({});
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  useEffect(() => {
-    let off = false;
-    toolsGet(item.id).then((d) => {
-      if (!off) setState({ status: "ok", last: d.last || null, items: [...(d.items || [])].sort((x, y) => String(x.item).localeCompare(String(y.item), "en-AU", { sensitivity: "base" })) });
-    }).catch((e) => {
-      if (!off) setState({ status: "failed", items: [], why: e.message });
-    });
-    return () => {
-      off = true;
-    };
-  }, [item.id]);
-  const lastMissing = state.last && Array.isArray(state.last.missing) ? state.last.missing : null;
-  const onBoard = (t) => !!lastMissing && !lastMissing.includes(t.item);
-  const save = async () => {
-    if (busy) return;
-    setBusy(true);
-    setMsg("");
-    try {
-      const res = await toolsSave(item.id, state.items.filter((t) => onBoard(t) || on[t.id]).map((t) => t.id), "");
-      const gone = state.items.filter((t) => !onBoard(t) && !on[t.id]).map((t) => t.item);
-      const last = res && res.last && Array.isArray(res.last.missing) ? res.last : { at: todayISO(), by: "", missing: gone, missingCount: gone.length };
-      setState((st) => ({ ...st, last }));
-      setBusy(false);
-      onSaved();
-    } catch (e) {
-      setBusy(false);
-      setMsg(e.message || "That did not save. Try again.");
-    }
-  };
-  const groups = [];
-  state.items.forEach((t) => {
-    let g = groups.find((x) => x.name === t.group);
-    if (!g) groups.push(g = { name: t.group, rows: [] });
-    g.rows.push(t);
-  });
-  const allOn = state.items.length > 0 && state.items.every((t) => onBoard(t) || on[t.id]);
-  const tick = (t) => onBoard(t) ? void 0 : setOn((o) => ({ ...o, [t.id]: !o[t.id] }));
-  const doneCount = state.items.filter((t) => onBoard(t) || on[t.id]).length;
-  return jsxs(RxDPage, { onBack, headline: "*Tools*\nOn Board", children: [
-    state.status === "failed" && jsx(RxDTpNote, { red: true, children: state.why || "Could not read the tools." }),
-    state.status === "loading" && jsx(RxDTsNote, { children: "Reading the tools" }),
-    groups.map((g) => jsx(RxDCard, { label: state.items.length ? `${doneCount} of ${state.items.length} on board` : "Tools", headline: "DFP *Provided* Tools", children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: g.rows.map((t, i) => jsxs("button", { type: "button", role: "checkbox", "aria-checked": onBoard(t) || !!on[t.id], "aria-disabled": onBoard(t), "aria-label": `${t.item}, ${onBoard(t) ? "on board" : "present"}`, onClick: () => tick(t), style: { display: "flex", alignItems: "center", gap: 12, width: "100%", height: 56, boxSizing: "border-box", border: 0, borderTop: i ? `1px solid ${RXD.pale}` : 0, background: "transparent", textAlign: "left", padding: "8px 0", margin: 0, cursor: onBoard(t) ? "default" : "pointer", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-        jsx("div", { style: { fontSize: 14, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.2 }, children: t.item }),
-        t.spec ? jsx("div", { style: { fontSize: 12, color: RXD.grey, marginTop: 3, lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: t.spec }) : null
-      ] }),
-      jsxs("div", { style: { position: "relative", width: 80, height: 22, flexShrink: 0 }, children: [
-        jsx("div", { style: { position: "absolute", right: 0, top: 0, opacity: onBoard(t) ? 0 : 1, transition: "opacity 0.65s ease" }, children: jsx("div", { style: { width: 22, height: 22, borderRadius: 5, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: on[t.id] ? RXD.blue : RXD.white, border: `2px solid ${RXD.blue}` }, children: on[t.id] ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) : null }) }),
-        jsx("div", { style: { position: "absolute", right: 0, top: 0, height: 22, display: "flex", alignItems: "center", whiteSpace: "nowrap", opacity: onBoard(t) ? 1 : 0, transition: "opacity 0.65s ease 0.2s" }, children: jsx(RxDLabel, { color: RXD.orange, children: "On Board" }) })
-      ] })
-    ] }, t.id)) }) }, g.name)),
-    msg && jsx(RxDTpNote, { red: true, children: msg }),
-    state.status === "ok" && state.items.length > 0 && jsx(RxDCard, { label: "On Board", headline: "Confirm *Tools*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: save, disabled: busy || state.items.every((t) => onBoard(t)), aria: busy ? "Saving" : "Confirm Tools" }) })
-  ] });
-}
-
 export function ExpenseCheck({ checked, label, onClick }) {
   return jsx(Checkbox, { on: checked, onToggle: onClick, label });
 }
@@ -7452,7 +7346,7 @@ export function repairDuplicate(x) {
 }
 
 // ---- Vehicle requests: three states. Pending (waiting for the office), Approved (with one of two kinds) and Completed. Declined goes straight to History. Only the office moves the state. The driver can add notes and confirm a reimbursement. Older records saved as "actioned" or "done" are read as Approved and Completed. ----
-var REPAIR_KINDS = {
+export var REPAIR_KINDS = {
   simple: "Approved",
   receipt: "Approved, requires a receipt for reimbursement",
   organise: "Approved, I'll organise it"
@@ -7473,7 +7367,7 @@ export function repairStage(r0) {
   return "history";
 }
 
-function repairStatusText(r0) {
+export function repairStatusText(r0) {
   const r = repairNorm(r0);
   if (r.status === "pending") return "Pending";
   if (r.status === "declined") return "Declined";
@@ -7745,12 +7639,6 @@ export function repairActions(r, patch, drop, f, staff, canEdit, dup) {
   };
 }
 
-export function RxDFadeIn({ children }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setOn(true), 30); return () => clearTimeout(t); }, []);
-  return jsx("div", { style: { opacity: on ? 1 : 0, transition: "opacity 0.65s ease", whiteSpace: "nowrap", flexShrink: 0 }, children });
-}
-
 export function RxDCheck({ on, onToggle, label, disabled }) {
   return jsx("button", { type: "button", role: "checkbox", "aria-checked": !!on, "aria-label": label, disabled, onClick: onToggle, style: { width: 22, height: 22, flexShrink: 0, margin: 0, padding: 0, borderRadius: 5, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: on ? RXD.blue : RXD.white, border: `2px solid ${RXD.blue}`, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1 }, children: on ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) : null });
 }
@@ -7776,97 +7664,6 @@ function voiceKeyFor(screen, homeScreen) {
 }
 
 var VOICE_HOMES = { menu: "Team Home Screen", personal: "Personal Home Screen", operations: "Operations Home Screen", [CID.business]: "Company Home Screen", [CID.development]: "Development Home Screen", [CID.finance]: "Payroll and Finance" };
-
-export function RxDVrRow({ r: r0, first, flag, onOpen }) {
-  const r = repairNorm(r0);
-  const d = parseISO(r.date);
-  return jsxs("button", { type: "button", onClick: () => onOpen(r.id), "aria-label": `Open request from ${preferredFull(r.by)}`, style: { display: "flex", alignItems: "center", gap: 8, width: "100%", boxSizing: "border-box", border: 0, borderTop: first ? 0 : `1px solid ${RXD.pale}`, background: "transparent", textAlign: "left", padding: `${RXD_GAP}px 0`, margin: 0, cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsxs("div", { style: { width: 40, height: 40, borderRadius: 7, backgroundColor: flag ? RXD.orange : RXD.grey, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0, color: RXD.white }, children: [
-      jsx("span", { style: { fontSize: 18, lineHeight: 1 }, children: d.getDate() }),
-      jsx("span", { style: { fontSize: 9, lineHeight: 1, marginTop: 2, textTransform: "uppercase", letterSpacing: "0.06em" }, children: RXD_TP_MON[d.getMonth()] })
-    ] }),
-    jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-      jsx("div", { style: { fontSize: 14, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: r.subject || "Request" }),
-      jsx("div", { style: { fontSize: 12, color: flag ? RXD.orange : RXD.grey, marginTop: 3, lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: flag ? "Updated, tap to read" : `${preferredFull(r.by)}${r.time ? `, ${r.time}` : ""}` })
-    ] }),
-    jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey, style: { flexShrink: 0 } })
-  ] });
-}
-
-function VehicleHistory({ fleet, setFleet, canEdit, onReport, onBack, itemId, justSubmitted, onDismissSubmitted, staff, initialOpenId }) {
-  const item = fleet.find((f) => f.id === itemId);
-  const [openId, setOpenId] = useState(initialOpenId || null);
-  const [showTools, setShowTools] = useState(false);
-  const [showDriverTools, setShowDriverTools] = useState(false);
-  const [toolsKey, setToolsKey] = useState(0);
-  const [toolsDone, setToolsDone] = useState("");
-  const hideChrome = !!(item && (item.repairs || []).some((r) => r.id === openId));
-  useEffect(() => {
-    CHROME.hide = hideChrome;
-    if (CHROME.notify) CHROME.notify();
-    return () => { CHROME.hide = false; if (CHROME.notify) CHROME.notify(); };
-  }, [hideChrome]);
-  if (!item) return null;
-  const f = item;
-  const isVehicle = f.group === "Vehicles";
-  const list = (f.repairs || []).map(repairNorm);
-  const patch = (id, fn) => setFleet((all) => all.map((x) => x.id === itemId ? { ...x, repairs: (x.repairs || []).map((r) => r.id === id ? fn(repairNorm(r)) : r) } : x));
-  const drop = (id) => setFleet((all) => all.map((x) => x.id === itemId ? { ...x, repairs: (x.repairs || []).filter((r) => r.id !== id) } : x));
-  const pending = list.filter((r) => repairStage(r) === "pending");
-  const open = list.filter((r) => repairStage(r) === "approved");
-  const history = list.filter((r) => repairStage(r) === "history");
-  const dup = (id) => setFleet((all) => all.map((x) => {
-    if (x.id !== itemId) return x;
-    const src = (x.repairs || []).find((r) => r.id === id);
-    return src ? { ...x, repairs: [repairDuplicate(src), ...(x.repairs || [])] } : x;
-  }));
-  const rowProps = (r) => repairActions(r, patch, drop, f, staff, canEdit, dup);
-  const empty = (text) => jsx("div", { style: { ...rowOf(true), fontSize: TYPE.body }, children: text });
-  const rows = (arr) => arr.map((r, i) => jsx(ReportRow, { first: i === 0, r, flag: repairIsDriver(f, r, staff) && r.driverAlert || canEdit && r.officeAlert, onOpen: setOpenId }, r.id));
-  if (showDriverTools) return jsx("div", { style: SCREEN_COL, children: jsx(DriverToolsList, { onBack: () => setShowDriverTools(false) }) });
-  if (showTools) {
-    return jsx(VehicleToolCheck, { item: f, onBack: () => setShowTools(false), onSaved: () => {
-      setToolsKey((k) => k + 1);
-    } });
-  }
-  const openReport = list.find((r) => r.id === openId);
-  if (openReport) {
-    return jsx(ReportDetail, { r: openReport, canEdit, isDriver: repairIsDriver(f, openReport, staff), ...rowProps(openReport), onBack: () => setOpenId(null) });
-  }
-  const driverName = isVehicle ? preferredFull(fullDriverName(f.driver, staff)) || "Unassigned" : "";
-  const spec = [f.year, f.make, f.model].filter(Boolean).join(" ");
-  const chips = (isVehicle ? [["Year", f.year], ["Make", f.make], ["Model", f.model], ["Fuel", f.fuel]] : [["Year", f.year], ["Make", f.make], ["Model", f.model]]).map(([l, v]) => [l, v || "None"]);
-  const card = (label, headline, arr, none, tint) => jsx(RxDCard, { label, headline, accentColor: tint, ruleColor: tint, children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: arr.length ? arr.map((r, i) => jsx(RxDVrRow, { r, first: i === 0, flag: repairIsDriver(f, r, staff) && r.driverAlert || canEdit && r.officeAlert, onOpen: setOpenId }, r.id)) : jsx("div", { style: { padding: `${RXD_GAP}px 0`, display: "flex", alignItems: "center", fontFamily: ALLER_FONT, fontSize: 14, color: RXD.grey }, children: none }) }) });
-  return jsxs(Fragment, { children: [
-    toolsDone && jsx(DialogFrame, { buttons: [{ label: "Got it", onClick: () => setToolsDone("") }], children: jsx("span", { style: DIALOG.text, children: toolsDone }) }),
-    justSubmitted && jsx(SubmittedPopup, { onClose: onDismissSubmitted, ...(() => { const d = fullDriverName(f.driver, staff); return d && d !== SEED_USER_NAME ? { message: "That vehicle is assigned to another team member. Your report has gone to the office for approval, and the assigned driver will receive all further updates." } : {}; })() }),
-    jsxs(RxDPage, { onBack, headline: `Vehicle\n*${fleetLabel(f).replace(/\*/g, "")}*`, children: [
-      jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-        jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-        jsxs("div", { style: { position: "relative", minWidth: 0 }, children: [
-          jsx(RxDLabel, { color: RXD.pale, children: "Vroom Vroom" }),
-          isVehicle ? jsx(RxDHead, { text: driverName, accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } }) : null
-        ] }),
-        jsx("div", { style: { position: "relative", display: "flex", gap: 4, margin: "18px 0 8px" }, children: chips.map(([l, v]) => jsxs("div", { style: { flex: "1 1 0", minWidth: 0, height: 52, borderRadius: 7, backgroundColor: RXD.white, color: RXD.blue, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, padding: "0 4px", boxSizing: "border-box", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-          jsx("span", { style: { fontSize: 10, lineHeight: 1, letterSpacing: "0.04em", textTransform: "uppercase", color: RXD.grey }, children: l }),
-          jsx("span", { style: { fontSize: 13, lineHeight: 1, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: v })
-        ] }, l)) }),
-        jsxs("button", { type: "button", onClick: () => onReport(itemId), "aria-label": "New request", style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", height: 52, borderRadius: 7, border: 0, padding: "0 16px", margin: 0, boxSizing: "border-box", backgroundColor: RXD.white, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, textAlign: "left", cursor: "pointer" }, children: [
-          jsx("span", { children: "New request" }),
-          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue })
-        ] })
-      ] }),
-      isVehicle && jsx(VehicleTools, { item: f, reloadKey: toolsKey, onCheck: () => setShowTools(true) }),
-      isVehicle && repairIsDriver(f, null, staff) && jsx(RxDCard, { children: jsxs("button", { type: "button", onClick: () => setShowDriverTools(true), "aria-label": "Assigned driver tools", style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", border: 0, background: "transparent", padding: 0, margin: 0, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.orange, cursor: "pointer", textAlign: "left" }, children: [
-        jsx("span", { children: "Assigned driver tools" }),
-        jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.orange })
-      ] }) }),
-      card("Waiting", "*Pending* Requests", pending, "No pending requests yet", RXD.spareBlue),
-      card("Approved", "*Approved* Requests", open, "No approved requests yet", RXD.spareGreen),
-      card("History", "Request *History*", history, "No history yet")
-    ] })
-  ] });
-}
 
 var RECEIPT_STATUS_TEXT = { sent: "Sent to Xero", submitted: "Sent to the Office", checking: "Sent to the Office", paid: "Processed", declined: "Declined" };
 
@@ -8016,6 +7813,98 @@ function launchLockRequests() {
 }
 
 export var ppeSim = { ack: true, have: { respirator: true }, expiry: "", orders: [], seq: 1 };
+
+// ---- PPE: the bag acknowledgement, replenishment orders and the four stage trail ----
+// Server backed (see the Worker). In the preview an in memory copy stands in so every state can be seen.
+export var PPE_ITEMS_UI = [
+  { id: "earmuffs", label: "Ear Muffs", kind: "stock" },
+  { id: "earplugs", label: "Ear Plugs", kind: "stock" },
+  { id: "masks", label: "Face Masks", kind: "stock" },
+  { id: "firstaid", label: "First Aid Kit", kind: "stock", expiry: true },
+  { id: "cutgloves", label: "Gloves: Cut Resistant", kind: "stock", sizes: ["S", "M", "L", "XL"] },
+  { id: "silicone", label: "Gloves: Silicone", kind: "stock", sizes: ["S", "M", "L", "XL"] },
+  { id: "hardhat", label: "Hard Hat", kind: "stock" },
+  { id: "respirator", label: "Respirator: P2", kind: "stock" },
+  { id: "glassesclear", label: "Safety Glasses: Clear", kind: "stock" },
+  { id: "glassesuv", label: "Safety Glasses: UV", kind: "stock" },
+  { id: "steelcap", label: "Steel Cap Boots", kind: "stock", sizes: ["AU 9", "AU 10", "AU 11", "AU 12", "AU 13"] },
+  { id: "sunscreen", label: "Sunscreen", kind: "stock" }
+];
+
+(function () { const t = new Date(); t.setFullYear(t.getFullYear() + 1); ppeSim.expiry = t.toISOString().slice(0, 10); PPE_ITEMS_UI.filter((x) => x.kind === "stock").forEach((x) => { ppeSim.have[x.id] = true; }); const r = PPE_ITEMS_UI.find((x) => x.id === "respirator"); if (r) ppeSim.orders.push({ id: "pv1", kind: "ppe", type: "PPE order", by: SIGNED_IN_AS, byName: SIGNED_IN_AS, items: [{ id: r.id, label: r.label, kind: r.kind }], source: "order", status: "provided", date: todayISO(), text: r.label, server: true }); })();
+
+function ppeSimMe() {
+  const s = ppeSim;
+  const open = (id) => s.orders.some((o) => ["requested", "approved", "provided"].includes(o.status) && o.items.some((x) => x.id === id));
+  const missing = PPE_ITEMS_UI.filter((x) => !s.have[x.id]);
+  return { status: !s.ack ? "none" : missing.length ? "partial" : "full", acknowledged: s.ack, have: { ...s.have }, firstAidExpiry: s.expiry, outstanding: PPE_ITEMS_UI.filter((x) => open(x.id)).map((x) => x.id), orders: s.orders.slice() };
+}
+
+function ppeSimMake(items, source) {
+  const made = [];
+  items.map((x) => [x]).forEach((group) => {
+    if (!group.length) return;
+    const o = { id: `pv${++ppeSim.seq}`, kind: "ppe", type: "PPE order", by: SIGNED_IN_AS, byName: SIGNED_IN_AS, items: group, source, status: "requested", date: todayISO(), text: group.map((x) => x.label + (x.size ? " " + x.size : "")).join(", "), server: true };
+    ppeSim.orders.unshift(o);
+    made.push(o);
+  });
+  return made;
+}
+
+export function ppeSimCall(path, init) {
+  const s = ppeSim;
+  let body = {};
+  try { body = init && typeof init.body === "string" ? JSON.parse(init.body) : {}; } catch (e) { body = {}; }
+  if (path === "/api/ppe/me") return ppeSimMe();
+  if (path === "/api/ppe/ack") {
+    const t = new Set(body.ticked || []);
+    s.have = {};
+    PPE_ITEMS_UI.filter((x) => x.kind === "stock" && t.has(x.id)).forEach((x) => { s.have[x.id] = true; });
+    s.expiry = body.firstAidExpiry || "";
+    s.ack = true;
+    const open = (id) => s.orders.some((o) => ["requested", "approved", "provided"].includes(o.status) && o.items.some((x) => x.id === id));
+    const list = PPE_ITEMS_UI.filter((x) => x.kind === "stock" && !s.have[x.id] && !open(x.id)).map((x) => ({ id: x.id, label: x.label, kind: "stock", ...x.sizes ? { size: (body.sizes || {})[x.id] || "" } : {} }));
+    const made = list.length ? ppeSimMake(list, "bag check") : [];
+    return { saved: true, ordersMade: made.length, ...ppeSimMe() };
+  }
+  if (path === "/api/ppe/orders") {
+    const list = (body.items || []).map((x) => { const it = PPE_ITEMS_UI.find((q) => q.id === x.id); return { id: it.id, label: it.label, kind: it.kind, ...it.sizes ? { size: x.size || "" } : {} }; });
+    const made = ppeSimMake(list, "order");
+    return { ...ppeSimMe(), made };
+  }
+  if (init && init.method === "DELETE") {
+    const id = decodeURIComponent(path.split("/").pop());
+    const o = s.orders.find((x) => x.id === id);
+    if (o) { o.status = "deleted"; o.deletedDate = todayISO(); o.deleteReason = body.reason || ""; }
+    return ppeSimMe();
+  }
+  const m = /orders\/([^/]+)\/status/.exec(path);
+  if (m) {
+    const o0 = s.orders.find((x) => x.id === m[1]);
+    const o = { ...o0 };
+    s.orders = s.orders.map((x) => x.id === o0.id ? o : x);
+    if (body.status === "received") { o.status = "received"; o.receivedDate = todayISO(); o.items.forEach((x) => { if (x.kind === "stock") s.have[x.id] = true; }); }
+    else o.status = body.status;
+    return { order: o, ...ppeSimMe() };
+  }
+  return {};
+}
+
+export function ppeCall(path, init) {
+  if (PREVIEW_BYPASS_AUTH) return Promise.resolve(ppeSimCall(path, init));
+  return profileApi(path, init);
+}
+
+export function ppeStageText(o) {
+  if (o.status === "requested") return "Requested. Waiting for the office.";
+  if (o.status === "approved") return "Approved. The office is getting it ready.";
+  if (o.status === "provided") return "Provided. It is waiting in your locker.";
+  if (o.status === "received") return "Received.";
+  if (o.status === "deleted") return `Deleted${o.deleteReason ? `. ${o.deleteReason}` : ""}.`;
+  return "Declined.";
+}
+
+export var PPE_SIZE_NAMES = { S: "Small", M: "Medium", L: "Large", XL: "Extra Large" };
 
 function Checkbox({ on, onToggle, label, disabled }) {
   return jsx("button", { type: "button", role: "checkbox", "aria-checked": !!on, "aria-label": label, disabled, onClick: onToggle, style: { flex: "0 0 auto", width: CHECKBOX.size, height: CHECKBOX.size, minWidth: CHECKBOX.size, minHeight: CHECKBOX.size, maxWidth: CHECKBOX.size, maxHeight: CHECKBOX.size, margin: 0, lineHeight: 0, boxSizing: "border-box", border: `${CHECKBOX.line}px solid ${on ? C.orange : C.dark}`, borderRadius: 3, background: on ? C.orange : C.white, color: C.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1 }, children: on ? jsx(BsCheck, { size: CHECKBOX.tick, strokeWidth: ICON.stroke, color: C.white }) : null });
@@ -10196,7 +10085,7 @@ function seedPeriods() {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, ppeSimCall, PpeScreen, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, VehicleReport, previewReceipts, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, AssessScreen, EmailBox, MaterialOrderScreen, FleetList, FleetFinance, FleetDetail, IncidentOff, TelecaScreen, VbaScreen, ToolsEditorScreen, TeamToolsEditorScreen, OperationsHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, MyIncentivesScreen, IncentivesScreen,  GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, todoGroupSeed, DEV_WS, TodoScreen, NewGroupPopup, GroupMembersPopup, todoNextDue, renderWorkCover, renderLease, SectionScreen, StaffList, StaffMember, PartnerList, PartnerDetail, BusinessHome, SupplierScreen, PayslipList, PF } = RSV;
   const xeroBack = hasAccess("Access1") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -11316,7 +11205,7 @@ function ReservoirTeam({ auth }) {
   const [secret, setSecret] = useState(null);
   RXD_SECRET.open = !desktop && hasAccess("Access1") ? (rect) => setSecret({ rect }) : null;
   const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
   const navRef = useRef({ key: screenKey, outgoing: null });
   const screenRef = useRef(null);
@@ -11631,41 +11520,56 @@ function ReservoirTeam({ auth }) {
       onSeen: () => seenLink("makerequest")
     } });
   } else if (screen === "ppe") {
-    view = jsx(PpeScreen, { onBack: goHome, onReceipts: () => setScreen("receipts") });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhonePpe", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      onBack: goHome
+    } });
   } else if (screen === "injuryreport") {
     view = jsx(IncidentOff, { onBack: goHome });
   } else if (screen === "vehiclefleet") {
-    view = jsx(FleetList, { fleet, title: "Vehicles", groups: ["Vehicles"], assignedMode: SEED_USER_NAME || "-", staff, onPick: (id) => {
-      setReportItem(id);
-      setScreen("vehiclehistory");
-    }, onBack: goHome });
-  } else if (screen === "vehiclehistory" && fleet.find((x) => x.id === reportItem)) {
-    view = jsx(VehicleHistory, { fleet, setFleet, itemId: reportItem, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), justSubmitted: reportJustSubmitted, onDismissSubmitted: () => setReportJustSubmitted(false), staff, initialOpenId: openRepairId, key: `${reportItem}-${openRepairId || ""}`, onReport: (id) => {
-      setOpenRepairId(null);
-      setReportItem(id);
-      setReportJustSubmitted(false);
-      setScreen("vehiclereport");
-    }, onBack: () => {
-      setOpenRepairId(null);
-      setScreen("vehiclefleet");
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicles", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      fleet,
+      staff,
+      onPick: (id) => {
+        setReportItem(id);
+        setScreen("vehiclehistory");
+      },
+      onBack: goHome
     } });
-  } else if (screen === "vehiclereport") {
-    view = jsx(
-      VehicleReport,
-      {
-        initialItemId: reportItem,
-        onSubmit: (fid, subject, text, photos) => {
-          setFleet(
-            (list) => list.map(
-              (x) => x.id === fid ? { ...x, repairs: [{ id: `r${Date.now()}`, subject, text, photos: (photos || []).map((p) => ({ name: p.file.name, thumb: p.thumb, view: p.view })), status: "pending", kind: "", notes: [], confirmed: false, officeAlert: false, driverAlert: false, by: SIGNED_IN_AS, date: nowStamp(), doneDate: "" }, ...x.repairs || []] } : x
-            )
-          );
-          setReportJustSubmitted(true);
-          setScreen("vehiclehistory");
-        },
-        onBack: () => setScreen("vehiclehistory")
+  } else if (screen === "vehiclehistory" && fleet.find((x) => x.id === reportItem)) {
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleHistory", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      fleet,
+      setFleet,
+      itemId: reportItem,
+      canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
+      justSubmitted: reportJustSubmitted,
+      onDismissSubmitted: () => setReportJustSubmitted(false),
+      staff,
+      initialOpenId: openRepairId,
+      onReport: (id) => {
+        setOpenRepairId(null);
+        setReportItem(id);
+        setReportJustSubmitted(false);
+        setScreen("vehiclereport");
+      },
+      onBack: () => {
+        setOpenRepairId(null);
+        setScreen("vehiclefleet");
       }
-    );
+    } }, `${reportItem}-${openRepairId || ""}`);
+  } else if (screen === "vehiclereport") {
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleReport", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      initialItemId: reportItem,
+      onSubmit: (fid, subject, text, photos) => {
+        setFleet((list) => list.map((x) => x.id === fid ? { ...x, repairs: [{ id: `r${Date.now()}`, subject, text, photos: (photos || []).map((p) => ({ name: p.file.name, thumb: p.thumb, view: p.view })), status: "pending", kind: "", notes: [], confirmed: false, officeAlert: false, driverAlert: false, by: SIGNED_IN_AS, date: nowStamp(), doneDate: "" }, ...x.repairs || []] } : x));
+        setReportJustSubmitted(true);
+        setScreen("vehiclehistory");
+      },
+      onBack: () => setScreen("vehiclehistory")
+    } });
   } else if (screen === "all") {
     view = jsx(
       DfpAll,
@@ -11831,7 +11735,10 @@ function ReservoirTeam({ auth }) {
       }
     }, onBack: goHome });
   } else if (screen === "drivertools") {
-    view = jsx("div", { style: SCREEN_COL, children: jsx(DriverToolsList, { onBack: goHome }) });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneDriverTools", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+      onBack: goHome
+    } });
   } else if (screen === "games") {
     view = jsx(GamesScreen, { onBack: goHome });
   } else if (screen === "mylicences") {

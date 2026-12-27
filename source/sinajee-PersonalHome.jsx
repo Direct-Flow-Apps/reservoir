@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.27-v4
+// sinajee-PersonalHome-2026.12.27-v5
+// log sinajee-PersonalHome-2026.12.27-v5: Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it
 // log sinajee-PersonalHome-2026.12.27-v4: Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone
 // log sinajee-PersonalHome-2026.12.27-v3: Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style
 // log sinajee-PersonalHome-2026.12.27-v2: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
@@ -40,7 +41,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DOC_VIEW, Download, EDGE, EditField, FONT, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RADIUS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SelectInput, SentNote, SmallButton, SplitRow, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, joinedCard, jsx, jsxs, loadPdfJs, mapsHref, nextPayday, openCardPhoto, parseISO, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, trainingRow, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, fmtDayLong } from "./sinajee-Core.jsx";
+import { isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, Download, EDGE, EditField, FONT, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RADIUS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SelectInput, SentNote, SmallButton, SplitRow, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, joinedCard, jsx, jsxs, loadPdfJs, mapsHref, nextPayday, openCardPhoto, parseISO, pickFile, polFetch, preferredFor, preferredFull, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, trainingRow, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, fmtDayLong } from "./sinajee-Core.jsx";
 import { RSV, CID, noticeSim } from "./sinajee-Core.jsx";
 
 
@@ -1555,51 +1556,6 @@ var SENT_BANNER = "Your changes have gone through to the office for processing."
 
 var DONE_BANNER = {};
 
-function VehicleReport({ onSubmit, onBack, initialItemId }) {
-  const [subject, setSubject] = useState("");
-  const [text, setText] = useState("");
-  const [photos, setPhotos] = useState([]);
-  const ready = !!subject && !!text.trim();
-  const submit = () => {
-    if (!ready) return;
-    onSubmit(initialItemId, subject, text.trim(), photos);
-  };
-  const addPhoto = () => pickPhotos((results) => setPhotos((list) => [...list, ...results]));
-  const dropPhoto = (i) => setPhotos((list) => list.filter((_, idx) => idx !== i));
-  const rowBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.white, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
-  return jsxs(RxDPage, { onBack, headline: "New\n*Request*", children: [
-    jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-      jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-      jsxs("div", { style: { position: "relative", minWidth: 0 }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: "Vehicle Request" }),
-        jsx(RxDHead, { text: "What *Needs* Attention", accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } })
-      ] }),
-      jsxs("div", { style: { position: "relative", margin: "18px 0 8px" }, children: [
-        jsxs("div", { style: rowBox, children: [
-          jsx("span", { children: subject || "Select an Option" }),
-          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-          jsxs("select", { "aria-label": "Request subject", value: subject, onChange: (e) => setSubject(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-            jsx("option", { value: "", disabled: true, children: "Select an Option" }),
-            ...REPORT_SUBJECTS.map((x) => jsx("option", { value: x, children: x }, x))
-          ] })
-        ] })
-      ] }),
-      jsxs("button", { type: "button", onClick: addPhoto, "aria-label": "Add a photo", style: { ...rowBox, width: "100%", border: 0, margin: 0, textAlign: "left", cursor: "pointer" }, children: [
-        jsx("span", { children: photos.length ? "Add more photos" : "Take photo or choose file" }),
-        jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue })
-      ] })
-    ] }),
-    jsx(RxDCard, { label: "Description", headline: "Further *Details*", children: jsx("textarea", { "aria-label": "What is wrong", rows: 5, value: text, onChange: (e) => setText(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 14, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } }) }),
-    jsxs(Fragment, { children: [(!(!photos.length)) && jsx(RxDCard, { label: "Selection", headline: "Your *Uploads*", children: jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }, children: photos.map((x, i) => {
-      const shown = x.view || x.thumb;
-      return jsxs("div", { style: { position: "relative", aspectRatio: "3 / 4", borderRadius: 7, backgroundColor: RXD.pale, overflow: "hidden" }, children: [
-        jsx("button", { type: "button", onClick: () => shown && DOC_VIEW.open && DOC_VIEW.open({ title: "Photo", kind: "image", float: true, url: shown }), "aria-label": `Open photo ${i + 1}`, style: { display: "block", width: "100%", height: "100%", border: 0, padding: 0, background: "transparent", cursor: "pointer" }, children: shown ? jsx("img", { src: shown, alt: `Photo ${i + 1}`, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : null }),
-        jsx("button", { type: "button", onClick: () => dropPhoto(i), "aria-label": `Remove photo ${i + 1}`, style: { position: "absolute", top: 4, right: 4, width: 24, height: 24, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 14, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-      ] }, i);
-    }) }) }, "ph"), jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: submit, disabled: !ready, aria: "Submit Request" }) }, "rd")] })
-  ] });
-}
-
 // Preview only: a reimbursement already processed for Mitch, and every receipt added while testing, kept across View As switches so the history can be checked from his side.
 var previewReceipts = [{ id: "rcseed1", kind: "receipt", receiptType: "reimbursement", amount: "", text: "", itemId: "", fileName: "20261020 Reimbursement Mitch 1105.pdf", photos: [], preview: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fff"/><text x="150" y="60" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#333">SAMPLE RECEIPT</text><text x="150" y="110" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#555">Tax invoice</text></svg>'), status: "paid", by: "Mitch", date: "2026-10-20", doneDate: "2026-10-21", server: true }];
 
@@ -1629,4 +1585,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, VehicleReport, previewReceipts, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome });

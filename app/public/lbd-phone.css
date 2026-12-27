@@ -425,7 +425,7 @@
 .lbdp .abtn.main-action { background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
 .lbdp .abtn:disabled { opacity: var(--lbdp-disabled); cursor: default; }
 /* An action button sits on its own under the last card, to the right, outside any card. The card gap above it is part of the global gap. */
-.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; margin-top: calc(var(--lbdp-button-top) - var(--lbdp-card-gap)); }
+.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--lbdp-card-gap); margin-top: calc(var(--lbdp-button-top) - var(--lbdp-card-gap)); }
 
 /* FORM FIELDS. A label over its box, one under another. */
 .lbdp .lbdp-form { display: grid; gap: var(--lbdp-form-gap); padding-top: var(--lbdp-row-pad); }
@@ -490,7 +490,9 @@
 .lbdp .lbdp-detail { margin: 0; padding-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .lbdp .lbdp-notebody { display: grid; gap: var(--lbdp-notes-gap); padding: var(--lbdp-row-pad) 0; }
 .lbdp .lbdp-notebody .lbdp-detail { padding-top: 0; }
-.lbdp .lbd-item > .lbdp-note { padding-bottom: var(--lbdp-row-pad); }   /* an explanation under a row has the row's space below it */
+.lbdp .lbd-item > .lbdp-note { padding-bottom: var(--lbdp-row-pad); }
+.lbdp .lbd-item > .lbdp-form { padding-bottom: var(--lbdp-row-pad); }   /* a size or a date under a tick row has the row's space below it */
+.lbdp button.lbd-row:disabled { opacity: var(--lbdp-disabled); cursor: default; }   /* a tick row that can not be ticked yet */   /* an explanation under a row has the row's space below it */
 .lbdp .lbdp-notehead { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
 .lbdp .xchk { display: grid; place-items: center; flex: none; width: var(--lbdp-check-size); height: var(--lbdp-check-size); padding: 0; border-radius: var(--lbdp-check-radius); border: 1px solid var(--lbd-grey-d14); background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
 .lbdp .xchk.on { background: var(--accent); border-color: var(--accent); }

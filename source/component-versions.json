@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "0ddfe92974963e387490ec2fc076170c5031943709f83783127404099cfb0189",
-  "file": "BusinessPhone-2026.12.27-v10.js",
+  "hash": "5841b4db725981ad01bfdef062abcd2553eab884f5c08c5fbe29b282ea9912f5",
+  "file": "BusinessPhone-2026.12.27-v11.js",
   "history": [
+   {
+    "v": "2026.12.27 v11",
+    "at": "2026-12-27T14:52",
+    "line": "Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it"
+   },
    {
     "v": "2026.12.27 v10",
     "at": "2026-12-27T14:15",
