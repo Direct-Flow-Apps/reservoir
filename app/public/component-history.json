@@ -1407,6 +1407,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v16",
+   "at": "2026-12-27T21:07",
+   "line": "Dashboard: The Weather card and the DFP tile are swapped back, the empty card is bottom left and the Hub tile reads The Hub; Top bar: The top bar is a third shorter with Reservoir and the screen name centred and the logo centred with the word Reservoir; The Hub screen: The top bar now names The Hub and the extra header card is gone"
+  },
+  {
    "v": "2026.12.27 v15",
    "at": "2026-12-27T21:00",
    "line": "Top bar: The top bar is twice as tall and holds Reservoir with a thin row line under the word, the screen name straight under it, the logo centred and the swoosh behind; Header bar: The separate header bar is gone from every phone screen and nothing else moves; Dashboard: Weather is on the left, the DFP tile is above Today on the right, the empty card sits top right and Weather, Today and the empty card are the same size; Hub: The Hub moved from the top bar to a tile under Vehicles"
