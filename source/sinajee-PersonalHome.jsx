@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.27-v2
+// sinajee-PersonalHome-2026.12.27-v3
+// log sinajee-PersonalHome-2026.12.27-v3: Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style
 // log sinajee-PersonalHome-2026.12.27-v2: Timesheets list: the Timesheets list is redesigned in the Little Black Dress phone style with This Week, Previous Timesheets and XeroMe Timesheets cards; Add Time: the Add Time and Edit Time screen is redesigned with the start, finish and hours wheels in the phone style; Submit: the Submit button sits on its own under the weekly totals and the confirm box is the standard popup; Timesheet code: the timesheet screens moved out of the old Reservoir code into the phone component
 // log sinajee-PersonalHome-2026.12.27-v1: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
 // log sinajee-PersonalHome-2026.12.26-v2: Access levels: One table of Access0 to Access3 in the core and the Worker, and every screen and server check names only the lowest level it needs, the Entra roles Access0 to Access3 replace T1 to T3 and stored levels are renamed to match; Sub accesses: Every component is gated only at its door, the access checks inside the components are removed; Action buttons: Delete, View, Repeat and Manual are global icon buttons with the line weight from the style sheet, replacing the copies in Finance and Workplace Culture; End of Month planned date: The Choose a planned date and Set planned date on every bill buttons and their functions are removed; Function tiles: The core shows the Dashboard tile and five places, a place with no icon, label or function shows blank, and the placeholder tiles are removed from every component; Dashboard Template: It opens for Access0 only
@@ -38,7 +39,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { lbdIconBtn, hasAccess, isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DIALOG, DOC_VIEW, DOW, DOW_FULL, DialogFrame, Download, EDGE, EditField, FONT, Field, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, LEAVE_TYPES, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, PolicyRow, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDRqSelect, RxDRule, RxDSend, RxDTpLine, RxDTpNote, RxDTpTile, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, ServiceDateBox, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, ViewCard, VoiceCardCtx, WEIGHT, X, XERO_LEAVE_TYPES, ackRequired, addDays, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, isoKeyOf, joinedCard, jsx, jsxs, keyOf, leaveApi, leaveDays, leaveLabel, loadPdfJs, mapsHref, mondayOf, nextPayday, openCardPhoto, parseISO, payDay, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, rcMonthCards, repairActions, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, repairStage, reqApply, reqNorm, rowOf, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, usePolicyHits, useReceiptFiles, useVoice, useXeroStaff, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, xeroHours, fmtDayLong, fmtHours } from "./sinajee-Core.jsx";
+import { hasAccess, isPlumbingAward, leaveLoadingText, ANNUAL_LEAVE_DAYS_PER_YEAR, PERSONAL_LEAVE_DAYS_PER_YEAR, probationEnd, ALLER_FONT, ActionRow, AddressField, BsArrowCounterclockwise, BsCreditCard2Front, BsEye, BsMortarboard, BsPencilSquare, BsPersonBoundingBoxOutline, BsPersonVcard, C, CARD_HEIGHTS, CARD_RADIUS, CARD_SLOTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, CULTURE_ROW_TILES, Clock, DANGER_RED, DOC_VIEW, Download, EDGE, EditField, FONT, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, MenuTile, NOT_RECORDED, OVERLAY, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RADIUS, REPORT_SUBJECTS, REQUEST_SUBJECTS, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, ReportDetail, RxDCard, RxDFField, RxDFRow, RxDFSplit, RxDGrid, RxDHead, RxDLabel, RxDPage, RxDSend, RxDTpNote, RxDTpTile, RxDVrRow, SCREEN_COL, SEED_USER_NAME, SIGNED_IN_AS, STAFF_SEED, Search, SectionDivider, SelectInput, SentNote, ServiceConfirm, SmallButton, SplitRow, SubmittedPopup, TILE, TOP_ROW_TILES, TYPE, TopBar, Upload, VOICE, VoiceCardCtx, WEIGHT, X, buildReceiptRecord, buttonStyle, cardStyle, cardSurface, compressImage, dtBox, expiryTag, fieldRow, fmtDMY, fmtMoney, fmtTime, formCard, fullDriverName, joinedCard, jsx, jsxs, loadPdfJs, mapsHref, nextPayday, openCardPhoto, parseISO, pickFile, pickPhotos, polFetch, preferredFor, preferredFull, profileApi, properCase, rcMonthCards, repairActions, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, repairStage, reqApply, reqNorm, rowOf, savePayslipPdf, shortFundName, tenureParts, to12, todayISO, toolsGet, trainingRow, useDesktop, useLiveTick, useReceiptFiles, useVoice, vehicleOfficeUpdates, vehicleReportsPending, viewDocument, fmtDayLong } from "./sinajee-Core.jsx";
 import { RSV, CID, isoDate, noticeSim } from "./sinajee-Core.jsx";
 
 
@@ -281,113 +282,6 @@ function leaveOfficeRequests(data) {
 }
 
 var LEAVE_REQUEST_KINDS = ["leave", "leavecancel", "leaveedit", "leaveaway"];
-
-function leavePayDay(l) {
-  return payDay(mondayOf(parseISO(l.to)));
-}
-
-function leaveIsPaid(l, now) {
-  return leavePayDay(l) <= now;
-}
-
-function LeaveScreen({ leave, declined, balance, loaded, error, onBack, onRequest, onEdit, onCancel, notice, onDismissNotice }) {
-  const [confirm, setConfirm] = useState(null);
-  const now = new Date();
-  const annualHours = balance && typeof balance.annualHours === "number" ? balance.annualHours : null;
-  const dayHours = balance && balance.dayHours > 0 ? Math.round(balance.dayHours * 100) / 100 : 8;
-  const byFrom = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
-  const approved = leave.filter((l) => l.status === "approved");
-  const pending = leave.filter((l) => l.status === "pending").sort(byFrom);
-  const comingUp = approved.filter((l) => !leaveIsPaid(l, now)).sort(byFrom);
-  const history = approved.filter((l) => leaveIsPaid(l, now)).sort((a, b) => byFrom(b, a));
-  const rxRow = (l, note, tag, i) => {
-    const n = leaveDays(l).length;
-    const range = l.from === l.to ? fmtDMY(parseISO(l.from)) : `${fmtDMY(parseISO(l.from))} to ${fmtDMY(parseISO(l.to))}`;
-    const canCancel = !l.cancelRequested && !l.editRequested && (l.status === "pending" || l.status === "approved" && !leaveIsPaid(l, now) && l.from > todayISO());
-    const lastLine = l.cancelRequested ? "cancellation requested" : l.editRequested ? "edit requested" : note;
-    return jsx(RxDFRow, { first: i === 0, label: leaveLabel(l), value: `${range} [${n} ${n === 1 ? "day" : "days"}]`, tag: tag || void 0, note: lastLine ? properCase(lastLine) : void 0, onEdit: canCancel ? () => onEdit(l) : void 0, extra: canCancel ? [jsx(RxDTpTile, { Icon: X, bg: RXD.ink, onClick: () => setConfirm(l), aria: `Cancel ${leaveLabel(l)}` }, "x")] : void 0 }, l.id);
-  };
-  const rxCard = (key, label, headline, items, tag, emptyText, tint) => jsx(RxDCard, { label, headline, accentColor: tint, ruleColor: tint, children: items.length === 0 ? jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink }, children: emptyText }) : jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: items.map((l, i) => rxRow(l, "", tag, i)) }) }, key);
-  return jsxs("div", { style: { position: "relative", flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
-    jsxs(RxDPage, { onBack, headline: "Leave\n*Details*", children: [
-      error && jsx(RxDTpNote, { red: true, children: error }, "err"),
-      jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-        jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-        jsxs("div", { style: { position: "relative" }, children: [
-          jsx(RxDLabel, { color: RXD.pale, children: "Annual Leave" }),
-          jsx(RxDHead, { text: "Your *Balance*", accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } })
-        ] }),
-        jsxs("div", { style: { position: "relative", display: "flex", alignItems: "baseline", gap: 8, margin: "18px 0 6px" }, children: [
-          annualHours === null ? jsx("span", { style: { fontSize: 18, color: RXD.white }, children: loaded ? "No Balance Yet" : "Reading balance" }) : jsx("span", { style: { fontWeight: 400, fontSize: 80, lineHeight: 1, letterSpacing: "-0.06em", color: RXD.white }, children: fmtHours(annualHours * 60) }),
-          annualHours !== null && jsx("span", { style: { fontWeight: 400, fontSize: 18, color: RXD.pale }, children: "hrs" })
-        ] }),
-        annualHours !== null && jsx("div", { style: { position: "relative", fontSize: 14, color: RXD.pale, lineHeight: 1.25 }, children: `${Math.round(annualHours / dayHours * 10) / 10} days at ${dayHours} hours a day` })
-      ] }, "balance"),
-      jsx(RxDCard, { label: "Leave", headline: "Request New *Leave*", corner: jsx(RxDSend, { onClick: onRequest, aria: "Request Leave" }) }, "requestnew"),
-      rxCard("pending", "Waiting", "*Pending* Leave", pending, void 0, "No pending leave yet", RXD.spareBlue),
-      rxCard("comingup", "Approved", "*Approved* Leave", comingUp, void 0, "No approved leave yet", RXD.spareGreen),
-      rxCard("history", "History", "Leave *History*", history, "Processed", "No leave history yet"),
-      (declined || []).length > 0 && jsx(RxDCard, { label: "Declined", headline: "*Declined* Leave", accentColor: RXD.orange, ruleColor: RXD.orange, children: jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: (declined || []).map((l, i) => {
-        const n = leaveDays(l).length;
-        const range = l.from === l.to ? fmtDMY(parseISO(l.from)) : `${fmtDMY(parseISO(l.from))} to ${fmtDMY(parseISO(l.to))}`;
-        return jsx(RxDFRow, { first: i === 0, label: leaveLabel(l), value: `${range} [${n} ${n === 1 ? "day" : "days"}]`, tag: "Declined", note: l.declineNote ? `Reason: ${l.declineNote}` : void 0 }, l.id);
-      }) }) }, "declined")
-    ] }),
-    confirm && jsx(LeaveCancelPopup, { l: confirm, onKeep: () => setConfirm(null), onConfirm: () => {
-      onCancel(confirm);
-      setConfirm(null);
-    } }),
-    notice && jsx(SubmittedPopup, { onClose: onDismissNotice, title: "Request Sent", message: notice === "edit" ? "Your leave change request has been sent to the office." : "Your leave cancellation request has been sent to the office." })
-  ] });
-}
-
-function LeaveCancelPopup({ l, onKeep, onConfirm }) {
-  const range = l.from === l.to ? fmtDMY(parseISO(l.from)) : `${fmtDMY(parseISO(l.from))} to ${fmtDMY(parseISO(l.to))}`;
-  const pending = l.status === "pending";
-  return jsx(DialogFrame, { buttons: [{ label: "Cancel", aria: "Keep my leave", onClick: onKeep }, { label: "Confirm", onClick: onConfirm }], children: [
-    jsx("div", { style: DIALOG.title, children: "Cancel Leave Request" }),
-    jsx("div", { style: DIALOG.text, children: range }),
-    jsx("div", { style: DIALOG.text, children: pending ? "This leave request is pending. Please confirm you wish to cancel this leave request." : "This leave is approved. Please confirm you wish to cancel your original leave request." })
-    ] });
-}
-
-function LeaveRequest({ editing, onSubmit, onBack }) {
-  const [type, setType] = useState(editing && LEAVE_TYPES[editing.type] ? editing.type : "");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const [from, setFrom] = useState(editing ? editing.from : "");
-  const [to, setTo] = useState(editing ? editing.to : "");
-  const [reason, setReason] = useState("");
-  // Annual leave needs two weeks' notice. Inside that, a reason is needed so the office can consider it. Personal leave always needs a reason.
-  const shortNotice = !editing && type === "annual" && !!from && from < isoKeyOf(addDays(new Date(), 14));
-  const personalReason = !editing && type === "personal";
-  const needReason = shortNotice || personalReason;
-  const ready = !!type && !!from && !!to && to >= from && (!needReason || !!reason.trim());
-  const submit = () => {
-    if (!ready || busy) return;
-    setBusy(true);
-    setErr("");
-    Promise.resolve(onSubmit({ type, from, to, ...needReason ? { reason: reason.trim() } : null })).catch((e) => {
-      setErr(String(e && e.message || e).slice(0, 200) || "That did not go through. Try again.");
-      setBusy(false);
-    });
-  };
-  return jsxs(RxDPage, { onBack, headline: editing ? "Edit\n*Leave*" : "Request\n*Leave*", children: [
-    jsxs(RxDCard, { label: "Leave", headline: "Leave *Details*", children: [
-      jsxs("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: [
-        jsxs("label", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [jsx(RxDLabel, { color: RXD.grey, children: "Leave Type" }), jsx(RxDRqSelect, { aria: "Leave type", value: type, onChange: setType, placeholder: "Select Leave Type", options: XERO_LEAVE_TYPES.map((k) => ({ value: k, label: LEAVE_TYPES[k].label })) })] }),
-        jsx(ServiceDateBox, { label: "From Date", rxd: true, aria: "From date", value: from, onChange: (iso) => { setFrom(iso); if (!to || to < iso) setTo(iso); } }),
-        jsx(ServiceDateBox, { label: "To Date", rxd: true, aria: "To date", min: from, value: to, onChange: setTo }),
-        err && jsx("div", { role: "alert", style: { fontFamily: ALLER_FONT, fontSize: 12, color: RXD.orange, lineHeight: 1.4 }, children: err })
-      ] })
-    ] }),
-    needReason && jsxs(RxDCard, { label: "Details", headline: "Reason for *Leave*", ruleColor: RXD.blue, children: [
-      jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, lineHeight: 1.4, marginBottom: 10 }, children: personalReason ? "Please provide a reason for your personal leave request." : ["Annual leave requires two weeks' notice.", jsx("br", {}, "b"), "Please provide a reason for consideration."] }),
-      jsx("textarea", { "aria-label": "Reason for leave", rows: 3, maxLength: 500, value: reason, onChange: (e) => setReason(e.target.value), style: { display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 10, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 } })
-    ] }, "reason"),
-    jsx(RxDCard, { headline: "Ready to *Submit*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: submit, disabled: !ready || busy, aria: "Submit leave request" }) }, "rd")
-  ] });
-}
 
 // Award links, chosen by the Classification text on the Xero employee record. Add a line here for each award DFP staff are classified under.
 var AWARD_LINKS = [
@@ -1966,4 +1860,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, LeaveScreen, LeaveRequest, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, MakeRequest, VehicleReport, previewReceipts, ReceiptsScreen, PersonalHome });

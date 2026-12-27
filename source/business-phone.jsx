@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, to12, xeroChipStatus, xeroDayHours, xeroHours } from "./sinajee-Core.jsx";
+import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, publicHolidayName, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ bell, hub, onHome }) {
@@ -22,14 +22,12 @@ function PhoneTopBar({ bell, hub, onHome }) {
   ] });
 }
 
-// PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar, the header bar with the screen name, the cards, and the footer (the On-Site screen has only the footer, and no header bar either). There is no menu bar on the phone: the footer is the menu. The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
+// PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar and the footer (both locked in place), and between them the screen body, which holds the header bar with the screen name and the cards and is the only part that scrolls (the On-Site screen has only the footer, and no header bar either). There is no menu bar on the phone: the footer is the menu. The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
 function PhoneTemplate({ title, bell, hub, onHome, footer, accent, onsite, popup, children }) {
   const header = !title ? null : jsxs("section", { className: "lbdp-header", children: [jsx("span", { className: "lbdp-swoosh", "aria-hidden": "true" }), jsx("div", { children: jsx("h1", { children: title }) })] });
   return jsxs("div", { className: "lbdp", children: [
-    jsxs("div", { className: "lbdp-shell", children: [
-      onsite ? null : jsx(PhoneTopBar, { bell, hub, onHome }),
-      jsxs("main", { className: "lbdp-main" + (accent ? " lbdp-accent-" + accent : ""), children: [header, jsx("div", { className: "lbdp-cards", children })] })
-    ] }),
+    onsite ? null : jsx("div", { className: "lbdp-fixed", children: jsx(PhoneTopBar, { bell, hub, onHome }) }),
+    jsx("div", { className: "lbdp-body", children: jsxs("main", { className: "lbdp-main" + (accent ? " lbdp-accent-" + accent : ""), children: [header, jsx("div", { className: "lbdp-cards", children })] }) }),
     footer,
     popup ? jsx("div", { className: accent ? "lbdp-accent-" + accent : "", children: popup }) : null
   ] });
@@ -136,7 +134,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, start
   return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "profile" || view === "records" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" || view === "records" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
 }
 
-// A SCREEN THAT THE CORE OWNS. The core keeps the data and the saving (a timesheet week, say) and draws it in the phone template here: the top bar, the header bar with the screen name, the cards, and the footer. frame carries what the core knows: the unread count, the bell, and what a footer icon does.
+// A SCREEN THAT THE CORE OWNS. The core keeps the data and the saving (a timesheet week, say) and draws it in the phone template here: the top bar and the footer (both locked in place), and between them the screen body, which holds the header bar with the screen name and the cards and is the only part that scrolls. frame carries what the core knows: the unread count, the bell, and what a footer icon does.
 function PhoneScreen({ title, frame, accent, footerId, popup, children }) {
   return jsx(PhoneTemplate, { title, accent, popup, bell: { unreadCount: frame.unread, onBell: frame.onBell }, hub: { active: false, onHub: () => frame.onPick("hub") }, onHome: () => frame.onPick("home"), footer: jsx(PhoneFooter, { accent, active: footerId, onPick: frame.onPick }), children });
 }
@@ -168,10 +166,10 @@ function PhoneDayPick({ aria, onPick, children }) {
 // THE TIMESHEET WEEK, Current Timesheet and the read only Weekly Timesheet from Xero. Card one: the week (dates, status, total) with the Back button. Card two: Daily Hours, a row for each day (date tile, day name, note, hours, and its button), the detail lines under the day, then the totals. Then the Submit button on its own, or the card that says where the week has got to.
 // days: { key, date, name, sub, hours (null hides it), lines: [[label, value]], action (a button, or none) }. totals: { title, rows: [[label, value]] }. submit: { onSubmit, disabled }. done: { title, lines }. popup: the confirm box, when it is open.
 function PhoneWeek({ frame, title, range, total, status, days, totals, notes, submit, done, popup, onBack, scroll }) {
-  // The week is replaced by the Add Time screen and drawn again on return, so the place the person had scrolled to is kept (scroll.onScroll) and put back (scroll.top). The screen scrolls in its own root.
+  // The week is replaced by the Add Time screen and drawn again on return, so the place the person had scrolled to is kept (scroll.onScroll) and put back (scroll.top). The screen body scrolls in its own box, between the top bar and the footer.
   const mark = useRef(null);
   useLayoutEffect(() => {
-    const root = mark.current && mark.current.closest(".lbdp");
+    const root = mark.current && mark.current.closest(".lbdp-body");
     if (!root || !scroll) return void 0;
     root.scrollTop = scroll.top;
     const on = () => scroll.onScroll(root.scrollTop);
@@ -517,4 +515,138 @@ function PhoneEntry({ frame, draft, setDraft, date, isApprentice, onBack, onDone
   ] });
 }
 
-Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry });
+// THE LEAVE SCREENS. Leave (the balance, a card for each kind of leave) and Request Leave (new or edit). Both are drawn here from the core's leave data, and the saving stays in the core.
+const leaveRange = (l) => l.from === l.to ? fmtDMY(parseISO(l.from)) : `${fmtDMY(parseISO(l.from))} to ${fmtDMY(parseISO(l.to))}`;
+// Leave is paid on the pay day of the week it ends in.
+const leavePaid = (l, now) => payDay(mondayOf(parseISO(l.to))) <= now;
+const leaveDayCount = (l) => { const n = leaveDays(l).length; return `[${n} ${n === 1 ? "day" : "days"}]`; };
+
+// props: frame, leave (the person's leave), declined, balance, loaded, error, notice ("edit" or "cancel" when a request has just gone to the office), onDismissNotice, onBack, onRequest, onEdit(leave), onCancel(leave)
+function PhoneLeave({ frame, leave, declined, balance, loaded, error, notice, onDismissNotice, onBack, onRequest, onEdit, onCancel }) {
+  const [confirm, setConfirm] = useState(null);
+  const now = new Date();
+  const annualHours = balance && typeof balance.annualHours === "number" ? balance.annualHours : null;
+  const dayHours = balance && balance.dayHours > 0 ? Math.round(balance.dayHours * 100) / 100 : 8;
+  const byFrom = (a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0;
+  const approved = leave.filter((l) => l.status === "approved");
+  const pending = leave.filter((l) => l.status === "pending").sort(byFrom);
+  const comingUp = approved.filter((l) => !leavePaid(l, now)).sort(byFrom);
+  const history = approved.filter((l) => leavePaid(l, now)).sort((a, b) => byFrom(b, a));
+  // One leave row: the date tile, the kind of leave, the dates and days, a coloured status word and a note, with Edit and Cancel at the right while the leave can still be changed.
+  const leaveRow = (l, tag, status, note) => {
+    const canChange = !l.cancelRequested && !l.editRequested && (l.status === "pending" || l.status === "approved" && !leavePaid(l, now) && l.from > todayISO());
+    const last = l.cancelRequested ? "Cancellation Requested" : l.editRequested ? "Edit Requested" : note;
+    return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+      lbdDateTile(l.from),
+      jsxs("span", { className: "lbd-row-text", children: [
+        jsx("span", { children: leaveLabel(l) }),
+        jsx("span", { children: `${leaveRange(l)} ${leaveDayCount(l)}` }),
+        tag ? jsx("span", { className: "lbdp-status", style: { "--status": statusColour(status) }, children: tag }) : null,
+        last ? jsx("span", { children: last }) : null
+      ] }),
+      canChange ? jsxs("span", { className: "lbd-row-tools", children: [lbdIconBtn("PencilLine", `Edit ${leaveLabel(l)}`, () => onEdit(l)), lbdIconBtn("X", `Cancel ${leaveLabel(l)}`, () => setConfirm(l))] }) : null
+    ] }) }, l.id);
+  };
+  const noteRow = (text) => jsx("div", { className: "lbd-rows", children: jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: text }) }) }) });
+  const listCard = (icon, title, items, tag, status, empty) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
+    phoneHead(icon, title),
+    items.length === 0 ? noteRow(empty) : jsx("div", { className: "lbd-rows", children: items.map((l) => leaveRow(l, tag, status)) })
+  ] }, title);
+  const popup = confirm ? lbdDialog({
+    title: "Cancel Leave Request",
+    icon: iconLibrary("X"),
+    lines: [leaveRange(confirm), confirm.status === "pending" ? "This leave request is pending. Please confirm you wish to cancel this leave request." : "This leave is approved. Please confirm you wish to cancel your original leave request."],
+    onCancel: () => setConfirm(null),
+    okLabel: "Confirm",
+    onOk: () => { onCancel(confirm); setConfirm(null); }
+  }) : notice ? lbdDialog({
+    title: "Request Sent",
+    icon: iconLibrary("CircleCheck"),
+    lines: notice === "edit" ? "Your leave change request has been sent to the office." : "Your leave cancellation request has been sent to the office.",
+    okLabel: "Close",
+    onOk: onDismissNotice
+  }) : null;
+  return jsx(PhoneScreen, { title: "Leave", frame, accent: "bumblebee", footerId: "profile", popup, children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Annual Leave", children: [
+      phoneHead("Leave", "Annual Leave", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
+        jsxs("span", { className: "lbd-row-text", children: [
+          jsx("span", { children: "Your Balance" }),
+          jsx("span", { children: annualHours === null ? (loaded ? "No balance yet" : "Reading balance") : `${Math.round(annualHours / dayHours * 10) / 10} days at ${dayHours} hours a day` })
+        ] }),
+        annualHours === null ? null : jsx("span", { className: "lbd-row-note", children: `${fmtHours(annualHours * 60)} hrs` })
+      ] }) }),
+      lbdErr(error, "error")
+    ] }, "balance"),
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Request Leave", children: [
+      phoneHead("CalendarDays", "Request Leave", lbdIconBtn("Plus", "Request Leave", onRequest))
+    ] }, "request"),
+    listCard("Hourglass", "Pending Leave", pending, "Pending", "submitted", "No pending leave yet"),
+    listCard("CalendarCheck", "Approved Leave", comingUp, "Approved", "approved", "No approved leave yet"),
+    listCard("Archive", "Leave History", history, "Processed", "processed", "No leave history yet"),
+    declined.length > 0 ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Declined Leave", children: [
+      phoneHead("Ban", "Declined Leave"),
+      jsx("div", { className: "lbd-rows", children: declined.map((l) => leaveRow({ ...l, status: "declined" }, "Declined", "rejected", l.declineNote ? `Reason: ${l.declineNote}` : "")) })
+    ] }, "declined") : null
+  ] });
+}
+
+// A date field: it shows the date the way the app writes dates, and the phone's own date picker sits invisibly over it.
+function PhoneDateField({ label, value, min, onChange }) {
+  return jsxs("div", { className: "lbdp-fieldbox", children: [
+    jsx("span", { className: "lbdp-fieldlabel", children: label }),
+    jsxs("span", { className: "lbdp-datebox", children: [
+      jsxs("span", { className: "lbdp-field lbdp-timebtn", children: [jsx("span", { children: value ? fmtDMY(parseISO(value)) : "Select Date" }), jsx(iconLibrary("CalendarDays"), { className: "sx-icon" })] }),
+      jsx("input", { type: "date", "aria-label": label, value, min, onChange: (e) => { if (e.target.value) onChange(e.target.value); } })
+    ] })
+  ] });
+}
+
+// props: frame, editing (the leave being changed, or none), onSubmit({ type, from, to, reason }) returning a promise, onBack
+function PhoneLeaveRequest({ frame, editing, onSubmit, onBack }) {
+  const [type, setType] = useState(editing && LEAVE_TYPES[editing.type] ? editing.type : "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [from, setFrom] = useState(editing ? editing.from : "");
+  const [to, setTo] = useState(editing ? editing.to : "");
+  const [reason, setReason] = useState("");
+  // Annual leave needs two weeks' notice. Inside that, a reason is needed so the office can consider it. Personal leave always needs a reason.
+  const shortNotice = !editing && type === "annual" && !!from && from < isoKeyOf(addDays(new Date(), 14));
+  const personalReason = !editing && type === "personal";
+  const needReason = shortNotice || personalReason;
+  const ready = !!type && !!from && !!to && to >= from && (!needReason || !!reason.trim());
+  const submit = () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setErr("");
+    Promise.resolve(onSubmit({ type, from, to, ...needReason ? { reason: reason.trim() } : null })).catch((e) => {
+      setErr(String(e && e.message || e).slice(0, 200) || "That did not go through. Try again.");
+      setBusy(false);
+    });
+  };
+  return jsx(PhoneScreen, { title: editing ? "Edit Leave" : "Request Leave", frame, accent: "bumblebee", footerId: "profile", children: [
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Leave Details", children: [
+      phoneHead("CalendarDays", "Leave Details", lbdIconBtn("ChevronLeft", "Back", onBack)),
+      jsxs("div", { className: "lbdp-form", children: [
+        jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: "Leave Type" }), jsxs("span", { className: "lbdp-selectbox", children: [
+          jsxs("select", { className: "lbdp-field", "aria-label": "Leave type", value: type, onChange: (e) => setType(e.target.value), children: [
+            jsx("option", { value: "", disabled: true, children: "Select Leave Type" }),
+            ...XERO_LEAVE_TYPES.map((k) => jsx("option", { value: k, children: LEAVE_TYPES[k].label }, k))
+          ] }),
+          jsx(iconLibrary("ChevronDown"), { className: "sx-icon" })
+        ] })] }),
+        jsx(PhoneDateField, { label: "From Date", value: from, onChange: (iso) => { setFrom(iso); if (!to || to < iso) setTo(iso); } }),
+        jsx(PhoneDateField, { label: "To Date", value: to, min: from || void 0, onChange: setTo })
+      ] }),
+      lbdErr(err, "err")
+    ] }, "details"),
+    needReason ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Reason for Leave", children: [
+      phoneHead("FileText", "Reason for Leave"),
+      jsx("p", { className: "lbdp-note", children: personalReason ? "Please provide a reason for your personal leave request." : "Annual leave requires two weeks' notice. Please provide a reason for consideration." }),
+      jsx("div", { className: "lbdp-form", children: jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": "Reason for leave", rows: 3, maxLength: 500, value: reason, onChange: (e) => setReason(e.target.value) }) })
+    ] }, "reason") : null,
+    jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", submit, !ready || busy) }, "submit")
+  ] });
+}
+
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest });

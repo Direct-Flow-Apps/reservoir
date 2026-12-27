@@ -155,6 +155,7 @@
   --lbdp-disabled: 0.5;
 
   /* Form fields and wheels */
+  --lbdp-textarea-h: 96px;                 /* the reason box on Request Leave */
   --lbdp-form-gap: 10px;                   /* between the fields in a card */
   --lbdp-label-gap: 4px;                   /* a field's label to its box */
   --lbdp-wheel-item: var(--lbdp-field-h);  /* one choice on a wheel is as high as a field */
@@ -190,19 +191,19 @@
 
   /* Footer */
   --lbdp-footer-bottom: 30px;
-  --lbdp-footer-ground: var(--lbd-grey-d1);
   --lbdp-footer-x: 3.6%;
   --lbdp-footer-pad: 4px 10px;
   --lbdp-footer-gap: 2px;
   --lbdp-footer-btn-h: 44px;
 }
 
-/* SCREEN. The dark glow behind the screen. The screen is as tall as the phone and scrolls only if its cards do not fit. */
+/* SCREEN. The dark glow behind the screen. The screen is as tall as the phone and never scrolls itself: the top bar and the footer are locked in place and the screen body between them scrolls. */
 .lbdp {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  overflow-y: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
   box-sizing: border-box;
   font-family: var(--lbdp-font-family);
   font-weight: 400;
@@ -214,7 +215,8 @@
 .lbdp :is(h1, h2, h3):not(.xempty) { color: var(--lbd-snowball); }
 .lbdp button { cursor: pointer; border: 0; background: transparent; margin: 0; font: inherit; color: inherit; }
 .lbdp .sx-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-.lbdp-shell { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; padding: var(--lbdp-card-gap) 3.6% 0; }
+.lbdp-fixed { flex: none; width: 100%; padding: var(--lbdp-card-gap) 3.6% 0; }   /* the top bar, locked at the top of the screen */
+.lbdp-body { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; overflow-y: auto; padding: 0 3.6%; }   /* the screen body, the only part that scrolls */
 .lbdp-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }
 /* The cards, one column. The upper part (the calendar, or the card a shortcut opened) takes what is left above the Shortcuts card. */
 .lbdp-cards { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); container-type: inline-size; }
@@ -430,6 +432,10 @@
 .lbdp .lbdp-timebtn .sx-icon { color: var(--accent); }
 .lbdp .lbdp-selectbox { position: relative; display: grid; }
 .lbdp .lbdp-selectbox .sx-icon { position: absolute; right: var(--lbdp-field-pad); top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
+.lbdp .lbdp-datebox { position: relative; display: grid; }   /* a date field: the date and its icon, with the phone's date picker invisible over the top */
+.lbdp .lbdp-datebox input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--lbdp-text-large); }
+.lbdp .lbdp-note { font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--lbd-muted-gray); padding-top: var(--lbdp-row-pad); }   /* a sentence of explanation in a card, wrapped in full */
+.lbdp .lbdp-textarea { height: var(--lbdp-textarea-h); padding: var(--lbdp-field-pad); resize: none; line-height: 1.4; }
 .lbdp .lbdp-pick { position: relative; display: inline-grid; }
 .lbdp .lbdp-pick-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .lbdp .lbdp-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--lbdp-reveal-time) ease; }
@@ -497,7 +503,7 @@
 .lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--lbdp-onsite-word-start) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
 .lbdp .lbdp-onsite-word + .lbdp-onsite-word { margin-left: 0.3em; }
 /* FOOTER. The menu: Dashboard, Profile, Calendar, Email and the Reservoir mark in one card at the bottom of the screen. */
-.lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); background: var(--lbdp-footer-ground); }   /* solid, so the screen's cards stop at the top of the footer and nothing shows around or below it */
+.lbdp-footer { flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); }   /* locked at the bottom of the screen, under the screen body */
 .lbdp-footer-card { display: flex; justify-content: space-between; align-items: center; gap: var(--lbdp-footer-gap); padding: var(--lbdp-footer-pad); background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
 .lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
 .lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */

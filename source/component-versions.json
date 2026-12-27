@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "3e9d4b88945f505203f59eb3ceb2e803617f63da63dc5c829dbd18df1c5ae29a",
-  "file": "BusinessPhone-2026.12.27-v8.js",
+  "hash": "2afff521e1393397a389aec0cd17ed9f36bbccf15bef30905e6c624791a9e827",
+  "file": "BusinessPhone-2026.12.27-v9.js",
   "history": [
+   {
+    "v": "2026.12.27 v9",
+    "at": "2026-12-27T13:54",
+    "line": "Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style"
+   },
    {
     "v": "2026.12.27 v8",
     "at": "2026-12-27T13:35",

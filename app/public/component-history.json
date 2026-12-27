@@ -1402,6 +1402,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v9",
+   "at": "2026-12-27T13:54",
+   "line": "Phone screen layout: the top bar and footer are locked in place and only the screen body between them scrolls; Leave screens: Leave, Request Leave, Edit Leave and their popups redesigned in the Little Black Dress phone style"
+  },
+  {
    "v": "2026.12.27 v8",
    "at": "2026-12-27T13:35",
    "line": "Timesheet history: the phone timesheet list keeps this month and last month only, and older weeks are deleted every day; Phone footer: the footer is solid so screens stop at the top of it and nothing shows beside or below it"
