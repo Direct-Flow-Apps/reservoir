@@ -16,8 +16,8 @@ function PhoneTopBar({ title, accent, bell, onHome }) {
       title ? jsx("h1", { className: "lbd-top-title", children: title }) : null,
       jsxs("div", { className: "lbd-top-actions", children: [
         jsx("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updateWaiting ? " wait" : ""), disabled: !updateWaiting, onClick: () => UPDATE_STATE.reload(), "aria-label": updateWaiting ? "Update waiting, tap to update" : "Up to date", children: icon("updates") }),
-        jsx(LbdSignOutButton, {}),
-        jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] })
+        jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
+        jsx(LbdSignOutButton, {})
       ] }),
     ] }),
     jsxs("div", { className: "lbd-top-alerts", "aria-hidden": "true", children: [

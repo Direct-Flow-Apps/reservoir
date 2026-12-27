@@ -262,7 +262,6 @@
 /* TOP BAR. The Reservoir mark, Reservoir, and the buttons. */
 .lbdp .lbd-topbar {
   position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
   min-height: var(--lbdp-top-height);
@@ -275,14 +274,14 @@
   box-shadow: var(--lbdp-card-shadow);
 }
 /* The whole group is centred on the bar. Row one: the logo, the word Reservoir and the buttons, all centred on the word. Row two: the screen name straight under a thin row line that runs as long as the longer of the two words. */
-.lbdp .lbd-top-group { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto auto 1fr auto; grid-template-rows: var(--lbdp-top-text-line) var(--lbdp-top-text-line); align-items: center; column-gap: var(--lbdp-top-gap); row-gap: calc(var(--lbdp-top-underline-gap) * 2 + 1px); }
+.lbdp .lbd-top-group { position: relative; flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto auto 1fr auto; grid-template-rows: var(--lbdp-top-text-line) var(--lbdp-top-text-line); align-items: center; column-gap: var(--lbdp-top-gap); row-gap: calc(var(--lbdp-top-underline-gap) * 2 + 1px); }
 .lbdp .lbd-top-brand, .lbdp .lbd-top-title { grid-column: 2; margin-left: -1px; font-size: var(--lbdp-brand-font); line-height: var(--lbdp-top-text-line); font-weight: 400; white-space: nowrap; }
 .lbdp .lbd-top-brand { grid-row: 1; position: relative; }
 .lbdp .lbd-top-brand::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + var(--lbdp-top-underline-gap)); border-top: var(--lbdp-row-line); }   /* the line under the word, as wide as the column */
 .lbdp .lbd-top-title { grid-row: 2; }
 .lbdp .lbd-top-logo { grid-row: 1; grid-column: 1; }
 .lbdp .lbd-top-actions { grid-row: 1; grid-column: 4; }
-.lbdp .lbd-top-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.lbdp .lbd-top-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .lbdp .lbd-top-logo { display: grid; place-items: center; padding: var(--lbdp-top-logo-pad); }
 .lbdp .lbd-top-logo :is(img, .lbd-top-mark) { display: block; width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
 .lbdp .lbd-top-actions { display: flex; align-items: center; gap: var(--lbdp-top-actions-gap); flex: none; }

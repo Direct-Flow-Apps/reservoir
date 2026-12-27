@@ -1438,9 +1438,14 @@
   ]
  },
  "phone": {
-  "hash": "3a2df4d6865e7dc7f9d4432b700489d99814f2289d370a4de6ae1df723d20f50",
-  "file": "BusinessPhone-2026.12.27-v16.js",
+  "hash": "2faadfcd03714d16f1ad31cef5f633443c43427329b0bda94da023d04c5ca6aa",
+  "file": "BusinessPhone-2026.12.27-v17.js",
   "history": [
+   {
+    "v": "2026.12.27 v17",
+    "at": "2026-12-27T21:13",
+    "line": "Top bar: The bell and sign out buttons are swapped; Sign out: The sign out question shows in front of the screen again, the top bar no longer traps it behind the tiles"
+   },
    {
     "v": "2026.12.27 v16",
     "at": "2026-12-27T21:07",
