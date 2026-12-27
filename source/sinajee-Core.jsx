@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v3
+// sinajee-Core-2026.12.28-v4
+// log sinajee-Core-2026.12.28-v4: Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance
 // log sinajee-Core-2026.12.28-v3: Workplace Culture Quick Links: the third tile (Test and Tag) is now a blank tile; Operations task Book Water Meters moves to the Support task list by one time server migration
 // log sinajee-Core-2026.12.28-v2: Old Task List removed: the Task List screen, its footer and side menu entries, its component and its server routes are gone; Action Items tasks moved to The Boardroom and Quality tasks moved to Sinajee by one time server migration; the old Task List and its workspaces are deleted
 // log sinajee-Core-2026.12.28-v1: Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)
@@ -1114,6 +1115,11 @@ export var leaveApi = {
     x.cancelRequested = true;
     return Promise.resolve({ ok: true, requested: true });
   },
+  // Approved leave for the calendar: everyone signed in reads it.
+  calendar() {
+    if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/calendar");
+    return Promise.resolve({ items: leaveSim.items.filter((x) => x.status === "approved").map((x) => ({ id: x.id, name: x.name, type: x.type, typeName: x.typeName, from: x.from, to: x.to, status: "approved" })) });
+  },
   office() {
     if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/office");
     const today = todayISO();
@@ -1227,12 +1233,12 @@ export async function profileApi(path, init) {
 }
 
 // ---- Access levels. The one list of levels for the whole app. value is the name of the app role on the Reservoir enterprise app in Entra, rank 0 is the highest, and tiles are the tiles of the old Reservoir menus that the level sees. Anything that needs access names the lowest level it needs and hasAccess decides who passes. The Worker holds its own list of value, name and rank, and the two lists must match. ----
-var SENIOR_TILES = ["staff", "ohs", "injuries", "firstaid", "ppeorders", "expenses", "teamrequests", "timesheets", "policies", "appdetails"];
+var SENIOR_TILES = ["ohs", "injuries", "firstaid", "ppeorders", "expenses", "teamrequests", "timesheets", "policies", "appdetails"];
 
 export var ACCESS_LEVELS = [
   { value: "Access0", name: "Sinajee Development", rank: 0, tiles: SENIOR_TILES },
   { value: "Access1", name: "Senior Team", rank: 1, tiles: SENIOR_TILES },
-  { value: "Access2", name: "Mid Team", rank: 2, tiles: ["staff", "ohs", "injuries", "firstaid", "ppeorders", "teamrequests", "timesheets", "policies"] },
+  { value: "Access2", name: "Mid Team", rank: 2, tiles: ["ohs", "injuries", "firstaid", "ppeorders", "teamrequests", "timesheets", "policies"] },
   { value: "Access3", name: "General Team", rank: 3, tiles: ["timesheets", "policies"] }
 ];
 
@@ -2012,9 +2018,9 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   // Dropped in anywhere: a dashboard can hand it the leave list, otherwise it reads the leave itself.
   const [ownLeave, setOwnLeave] = useState([]);
   useEffect(() => {
-    if (leaveIn !== void 0 || !hasAccess("Access1")) return void 0;
+    if (leaveIn !== void 0) return void 0;
     let live = true;
-    leaveApi.office().then((d) => { if (live) setOwnLeave(lbdLeaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")); }, (e) => console.error("Calendar leave load failed", e));
+    leaveApi.calendar().then((d) => { if (live) setOwnLeave(lbdLeaveOfficeRequests(d)); }, (e) => console.error("Calendar leave load failed", e));
     return () => { live = false; };
   }, []);
   const leave = leaveIn !== void 0 ? leaveIn : ownLeave;
@@ -2044,7 +2050,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
   }, []);
   // The add form loads the apprentices the first time Trade School is picked.
   useEffect(() => {
-    if (!add || add.kind !== "trade" || apprentices.length || !hasAccess("Access2")) return;
+    if (!add || add.kind !== "trade" || apprentices.length) return;
     profileApi("/api/trade-school/apprentices").then((j) => setApprentices(j && Array.isArray(j.names) ? j.names : [])).catch((e) => console.error("Apprentices load failed", e));
   }, [add && add.kind]);
   const saveTrade = async () => {
@@ -2162,7 +2168,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     jsx("span", { className: "xcal-dot event", "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL.event }) }),
     jsx("span", { className: "lbd-row-note", children: x.name }),
-    hasAccess("Access2") && !phone ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
+    !phone ? jsx("button", { type: "button", className: "xcal-edit", "aria-label": `Edit ${x.name}`, onClick: () => { setAddErr(""); setAdd({ kind: "event", id: x.id, title: x.name, date: x.date, details: x.details }); }, children: jsx(tlIcon("PencilLine"), { strokeWidth: 1.4 }) }) : null
   ] }, "event" + x.id)) : [jsxs("div", { className: "lbd-row", children: [
     jsx("span", { className: "xcal-dot " + k, "aria-hidden": "true" }),
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: ROW_LABEL[k] }) }),
@@ -2242,7 +2248,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
       years ? null : jsx("div", { className: "xcal-grid", style: { gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }, children: cells })
     ] }),
     keys ? null : jsxs("section", { className: "rc-body surface lbd-blank-card xcal-day-card", "aria-label": "Day", children: [
-      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(!phone && (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear())) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && hasAccess("Access2") && !phone ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
+      jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxIcon("calendar"), jsx("h2", { children: dayHead })] }), jsxs("span", { className: "xhb", children: [(!phone && (sel !== todayISO() || first.getMonth() !== now.getMonth() || first.getFullYear() !== now.getFullYear())) ? jsx("button", { type: "button", className: "date-tile xcal-today", "aria-label": "Back to today", title: "Back to today", onClick: () => { setYears(false); setSel(todayISO()); setFirst(new Date(now.getFullYear(), now.getMonth(), 1)); }, children: [jsx("strong", { children: now.getDate() }), jsx("small", { children: MON_FULL[now.getMonth()].slice(0, 3) })] }) : null, canAdd && !phone ? jsx("button", { type: "button", className: "ibtn", "aria-label": "Add calendar entry", onClick: () => { setAddErr(""); setKeys(false); setAdd({ kind: "", title: "", date: sel, details: "" }); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }) : null] })] }),
       dayBody
     ] }),
   ] });
@@ -4520,7 +4526,6 @@ function voiceRingPath() {
 }
 
 export var MENU_TILES = [
-  { id: "staff", label: "Team Members" },
   { id: "ohs", label: "OH&S" },
   { id: "injuries", label: "Injury Reports" },
   { id: "expenses", label: "Expenses" },
@@ -4560,10 +4565,6 @@ export var PEOPLE_CULTURE_TILES = [
 
 // ---- Access (Access1 and above). Change a person's access level in Entra and switch single tiles off for them. ----
 var OFF_TILES = [];
-
-export var BUSINESS_ROW_TILES = [
-  { id: "jobcosting", label: "Job Costing" }
-];
 
 export var LICENCE_ROW_TILES = [
   { id: "myfile", label: "Profile", Icon: BsPersonBoundingBoxOutline, labelColor: "@dev" },
@@ -4659,12 +4660,6 @@ export var RXD_TP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export var RXD_TP_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 
-
-export function RxDSplitHead(t) {
-  const w = String(t || "").trim().split(/\s+/);
-  const last = w.pop();
-  return w.length ? `${w.join(" ")} *${last}*` : `*${last}*`;
-}
 
 
 
@@ -7217,15 +7212,6 @@ export function tenureParts(iso, startH = 7, startM = 30, endAt = null) {
   return { y, m, d, h, n, s: t.getSeconds() };
 }
 
-export function tenureText(iso, stacked) {
-  const p = tenureParts(iso);
-  if (!p) return "";
-  const u = (v, w) => `${v} ${w}${v === 1 ? "" : "s"}`;
-  const head = [u(p.y, "year"), u(p.m, "month"), u(p.d, "day")].join(", ");
-  const tail = [u(p.h, "hour"), u(p.n, "minute")].join(", ");
-  return stacked ? `${head},\n${tail}` : `${head}, ${tail}`;
-}
-
 export function ageFrom(iso) {
   const b = parseISO(iso);
   const t = new Date();
@@ -8126,10 +8112,6 @@ function SwatchRow({ colour, first, accent = C.orange, compact }) {
   );
 }
 
-export function staffTextRow(label, v, first, copy = true, up) {
-  return jsx(InfoRow, { compact: true, first, label, value: v || NOT_RECORDED, kind: v && copy ? "copy" : void 0, ...up });
-}
-
 function SplitCell({ c, i, boldLabel, last }) {
   const [copied, setCopied] = useState(false);
   const canCopy = !!c.copy;
@@ -8272,18 +8254,6 @@ export function ServiceDateBox({ label, value, onChange, error, bold = true, ari
       jsx("input", { type: "date", value, min: min || void 0, "aria-label": aria || label, onClick: (e) => { try { e.currentTarget.showPicker(); } catch (x) {} }, onChange: (e) => onChange(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: TYPE.input, border: 0, padding: 0, margin: 0 } })
     ] })
   ] });
-}
-
-export function ServiceConfirm({ lines, onConfirm, onCancel, confirmLabel, alt }) {
-  const buttons = alt ? [
-    { label: "Cancel", onClick: onCancel },
-    { label: alt.label, onClick: alt.onClick },
-    { label: confirmLabel || "Confirm", onClick: onConfirm }
-  ] : [
-    { label: "Cancel", onClick: onCancel },
-    { label: confirmLabel || "Confirm", onClick: onConfirm }
-  ];
-  return jsx(DialogFrame, { buttons, children: lines.map((t, i) => jsx("span", { style: { fontSize: TYPE.body, fontWeight: t.warn ? 700 : CARD_TEXT.weight, color: t.warn ? C.orange : C.text, lineHeight: 1.4 }, children: t.warn ? t.text : t }, i)) });
 }
 
 export var COLLAPSE_MS = 260;
@@ -8534,8 +8504,6 @@ export function SubmittedPopup({ onClose, title = "Request Submitted", message =
 export function RxDCheck({ on, onToggle, label, disabled }) {
   return jsx("button", { type: "button", role: "checkbox", "aria-checked": !!on, "aria-label": label, disabled, onClick: onToggle, style: { width: 22, height: 22, flexShrink: 0, margin: 0, padding: 0, borderRadius: 5, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: on ? RXD.blue : RXD.white, border: `2px solid ${RXD.blue}`, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1 }, children: on ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) : null });
 }
-
-export var RXD_CULT_ACCENT = { main: "#F36C34", light: "#F36C34", dark: "#C9531F", mid: "#F36C34", front: "#F36C34", tail: "#F36C34", sq: "#C9531F" };
 
 export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23", mid: "#2E7D32", front: "#2E7D32", tail: "#2E7D32", sq: "#1F5A23" };
 
@@ -10043,10 +10011,6 @@ function AccessScreen({ onBack }) {
   ] });
 }
 
-export function PeopleTiles({ tiles, counts, onPick }) {
-  return tiles.map((t) => t.blank ? jsx(MenuTile, { blank: true }, t.id) : jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, iconSize: t.iconSize, unavailable: t.unavailable, onClick: t.unavailable ? void 0 : () => onPick(t.id), aria: t.label, badge: counts[t.id] || 0, badgeAria: `${counts[t.id] || 0} waiting` }, t.id));
-}
-
 
 var SANDBOX_LOGO = "data:image/png;base64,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";
 
@@ -10054,7 +10018,6 @@ var SANDBOX_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGgAAABoCAYAAA
 var OPS_DOCUMENTS_URL = "";
 
 export var SENIOR_ROW_TILES = [
-  { id: "staff", label: "DFP Team" },
   { id: "teamrequests", label: "Requests" }
 ];
 
@@ -10188,7 +10151,7 @@ function IncidentOff({ onBack }) {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, AssessScreen, EmailBox, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, IncentivesScreen, GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, renderWorkCover, SectionScreen, StaffList, StaffMember, BusinessHome, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, EmailBox, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, IncentivesScreen, GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, renderWorkCover, SectionScreen, BusinessHome, PayslipList, PF } = RSV;
   const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -10250,8 +10213,6 @@ function ReservoirTeam({ auth }) {
   const [entryDraft, setEntryDraft] = useState(null);
   const [company, setCompany] = useState(COMPANY);
   const [staff, setStaff] = useState(() => STAFF_SEED.map(liveSeed));
-  const [staffSel, setStaffSel] = useState(null);
-  const [staffNote, setStaffNote] = useState("");
   const [homeScreen, setHomeScreen] = useState(xeroBack ? CID.sinajee : auth.signedIn && (whereWasI() || {}).home || "menu");
   // The screen of the phone app the next visit to it opens on (a footer icon pressed on a screen that is not the Dashboard).
   const [phoneStart, setPhoneStart] = useState("");
@@ -10718,7 +10679,7 @@ function ReservoirTeam({ auth }) {
       .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
-  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "staff", "staffmember", "teamrequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "teamrequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
   const requestsLive = !!hasAccess("Access2");
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
@@ -10858,35 +10819,10 @@ function ReservoirTeam({ auth }) {
     })();
     return () => { alive = false; };
   }, [auth.signedIn]);
-  const staffTitlesDone = useRef(false);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access1")) return void 0;
-    if (screen !== "staff" && screen !== "staffmember") return void 0;
-    if (staffTitlesDone.current) return void 0;
-    staffTitlesDone.current = true;
-    let alive = true;
-    (async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/xero/staff`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) { staffTitlesDone.current = false; return; }
-        const rows = (await res.json()).employees || [];
-        if (alive) setStaff((list) => list.map((x) => {
-          const row = rows.find((q) => {
-            const parts = String(q.name || "").trim().split(/\s+/);
-            const alt = q.preferredName && parts.length > 1 ? `${q.preferredName} ${parts[parts.length - 1]}` : "";
-            return normName(q.name) === normName(x.name) || (alt && normName(alt) === normName(x.name));
-          });
-          return row ? { ...x, title: row.title || "", joined: x.joined || row.commenced || "" } : x;
-        }));
-      } catch (e) { staffTitlesDone.current = false; console.error("Staff job titles load failed", e); }
-    })();
-    return () => { alive = false; };
-  }, [auth.signedIn, screen]);
   const fleetAddrDone = useRef(false);
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    if (screen !== CID.boardroom && screen !== "staff" && screen !== "staffmember") return void 0;
+    if (screen !== CID.boardroom) return void 0;
     if (fleetAddrDone.current) return void 0;
     fleetAddrDone.current = true;
     let alive = true;
@@ -11125,7 +11061,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "arobills" && hasAccess("Access1")) setScreen("arobills");
     else if (id === "linktest" && hasAccess("Access1")) setScreen("linktest");
     else if (id === "labourreport" && hasAccess("Access1")) setScreen("labourreport");
-    else if (id === "assess" && hasAccess("Access1")) setScreen("assess");
     else if (id === "aroflopush" && hasAccess("Access1")) setScreen("aroflopush");
     else if (id === "xeroprobe" && hasAccess("Access1")) setScreen("xeroprobe");
     else if (id === "accessadmin" && hasAccess("Access1")) setScreen("accessadmin");
@@ -11139,7 +11074,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "policies") setScreen("all");
     else if (id === "ohs") setScreen("ohs");
     else if (id === "injuries") setScreen("injuries");
-    else if (id === "staff") setScreen("staff");
     else if (id === "teamrequests") setScreen("teamrequests");
     else if (id === "receipts") setScreen("receipts");
     else if (id === "injuryreport") setScreen("injuryreport");
@@ -11272,39 +11206,6 @@ function ReservoirTeam({ auth }) {
         onChange: changeCompany,
         onBack: goHome,
         render: renderWorkCover
-      }
-    );
-  } else if (screen === "staff") {
-    view = jsx(
-      StaffList,
-      {
-        staff,
-        onPick: (name) => {
-          setStaffSel(name);
-          setScreen("staffmember");
-        },
-        onBack: goHome
-      }
-    );
-  } else if (screen === "staffmember" && staff.find((x) => x.name === staffSel)) {
-    view = jsx(
-      StaffMember,
-      {
-        person: staff.find((x) => x.name === staffSel),
-        canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
-        note: staffNote,
-        onChange: (updated) => {
-          const old = staff.find((x) => x.name === updated.name);
-          setStaff((list) => list.map((x) => x.name === updated.name ? updated : x));
-          if (PREVIEW_BYPASS_AUTH || !old) return;
-          const changed = {};
-          PROFILE_KEYS.forEach((k) => { if (JSON.stringify(old[k]) !== JSON.stringify(updated[k])) changed[k] = updated[k]; });
-          if (!Object.keys(changed).length) return;
-          setStaffNote("Saving");
-          profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: updated.name, fields: changed }) })
-            .then(() => setStaffNote("Saved."), (e) => setStaffNote(`Could not save that change. ${String(e && e.message || e).slice(0, 160)} It is only showing on this screen.`));
-        },
-        onBack: () => { setStaffNote(""); setScreen("staff"); }
       }
     );
   } else if (screen === "injuries") {
@@ -11509,8 +11410,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(AroFloBills, { onBack: goHome });
   } else if (screen === "labourreport" && hasAccess("Access1")) {
     view = jsx(LabourReport, { onBack: goHome });
-  } else if (screen === "assess" && hasAccess("Access1")) {
-    view = jsx(AssessScreen, { onBack: goHome });
   } else if (screen === "aroescape" && hasAccess("Access1")) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo") });
   } else if (screen === "arolevonix" && hasAccess("Access1")) {

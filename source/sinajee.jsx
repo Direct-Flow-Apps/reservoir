@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, hasAccess, lbdDialog, lbdChevron, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, SEED_USER_NAME, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -333,7 +333,6 @@ function SinajeeTasks() {
 const SANDBOX_TOOLS = [
   ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["aroflo", "AroFlo"], ["arostatus", "AroFlo Status"], ["arotimesheets", "AroFlo Timesheets"], ["arobills", "AroFlo Bills"], ["linktest", "Link Test"], ["loginas", "Login As"], ["logomaker", "Logo Maker"], ["xeroprobe", "Xero Probe"], ["aroflopush", "AroFlo Push"], ["aroflojob", "AroFlo Job"], ["arobulk", "AroFlo Maintenance"], ["aroclose", "AroFlo Close"], ["aroclosecctv", "AroFlo Close CCTV"]
 ];
-const SANDBOX_OPEN_TO_ALL = ["iconlibrary", "appdetails", "nominate"];
 const SIPHON_TOOLS = [["siphon2", "Siphon Stage 2"], ["siphon3", "Siphon Stage 3"]];
 
 // One card: the heading with its icon, each row as a small accent label over its text (and a note under it), whatever extra the card needs, then its buttons.
@@ -809,14 +808,12 @@ const toolList = (title, icon, tools, onOpen) => jsxs("section", { className: "s
 // SANDBOX: the tool list, and the two tools that open as popups.
 function SandboxView({ onTool }) {
   const [popup, setPopup] = useState("");
-  const mine = /^(tayler|andrey)\b/i.test(SEED_USER_NAME);
-  const tools = SANDBOX_TOOLS.filter(([id]) => mine || SANDBOX_OPEN_TO_ALL.includes(id));
   const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else onTool(id); };
   return jsxs("div", { className: "xcompcol xscroll", children: [
-    toolList("Sandbox", iconLibrary("TestTag"), tools, open),
-    hasAccess("Access1") ? toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open) : null,
-    popup === "loginas" && hasAccess("Access1") ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
-    popup === "logomaker" && hasAccess("Access1") ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
+    toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
+    toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open),
+    popup === "loginas" ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
+    popup === "logomaker" ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
   ] });
 }
 

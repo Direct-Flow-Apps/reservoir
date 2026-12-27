@@ -956,7 +956,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w80";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w81";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10572,6 +10572,12 @@ async function leaveRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, requested: true });
       }
       return reply(env, 409, { error: "That leave can no longer be cancelled" });
+    }
+    // The calendar's leave: approved leave only, name, dates and type, for everyone signed in.
+    if (parts.length === 3 && parts[2] === "calendar" && method === "GET") {
+      const dm = await leaveDayMap(env);
+      const rows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved'").all()).results) || [];
+      return reply(env, 200, { items: rows.map((r) => { const o = leaveOut(r, dm); return { id: o.id, name: o.name, type: o.type, typeName: o.typeName, actualType: o.actualType, from: o.from, to: o.to, status: o.status }; }) });
     }
     if (parts.length === 3 && parts[2] === "office" && method === "GET") {
       if (!office) return reply(env, 403, { error: "forbidden" });

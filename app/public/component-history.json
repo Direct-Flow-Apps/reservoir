@@ -503,6 +503,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.28 v2",
+   "at": "2026-12-28T10:19",
+   "line": "Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance"
+  },
+  {
    "v": "2026.12.28 v1",
    "at": "2026-12-28T09:49",
    "line": "Workplace Culture Quick Links: the third tile (Test and Tag) is now a blank tile; Operations task Book Water Meters moves to the Support task list by one time server migration"
@@ -1325,6 +1330,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.28 v2",
+   "at": "2026-12-28T10:19",
+   "line": "Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance"
+  },
+  {
    "v": "2026.12.28 v1",
    "at": "2026-12-28T09:45",
    "line": "Old Task List removed: the Task List screen, its footer and side menu entries, its component and its server routes are gone; Action Items tasks moved to The Boardroom and Quality tasks moved to Sinajee by one time server migration; the old Task List and its workspaces are deleted"
@@ -1426,6 +1436,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.28 v1",
+   "at": "2026-12-28T10:19",
+   "line": "Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance"
+  },
   {
    "v": "2026.12.27 v18",
    "at": "2026-12-27T21:37",

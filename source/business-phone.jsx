@@ -894,18 +894,11 @@ function PhoneRequestDetail({ frame, r: r0, actions, onBack }) {
   ] });
 }
 
-// A receipt in the history: the date, what it is, who sent it and when, an eye for each file, and Resend to Xero for the office. A declined receipt opens to show why.
+// A receipt in the history: the date, what it is, who sent it and when, and an eye for each file. A declined receipt opens to show why. Sending to Xero again is done on the Finance screen only.
 function PhoneReceiptRow({ r }) {
   const [err, setErr] = useState("");
-  const [resend, setResend] = useState("");
   const [why, setWhy] = useState(false);
   const hasWhy = r.status === "declined" && !!r.declineNote;
-  const canResend = !!hasAccess("Access1") && !VIEW_AS && r.receiptType === "reimbursement" && r.status === "paid";
-  const doResend = async () => {
-    setResend("busy");
-    setErr("");
-    try { await receiptSendXeroAll(r.itemId); setResend("done"); } catch (e) { setResend(""); setErr(e.message || "That did not go to Xero."); }
-  };
   const time = (receiptShownName(r).match(/\d{1,2}:\d{2}/) || [""])[0];
   const title = r.receiptType === "company" ? "Company Receipt" : String(r.id || "").startsWith("inc-") ? "Incentive Reimbursement" : "Reimbursement";
   const lines = [
@@ -919,13 +912,10 @@ function PhoneReceiptRow({ r }) {
         ? jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-expanded": why, onClick: () => setWhy(!why), children: [lbdDateTile(r.date), jsx("span", { className: "lbd-row-text", children: lines })] })
         : jsxs("div", { className: "lbdp-rowopen", children: [lbdDateTile(r.date), jsx("span", { className: "lbd-row-text", children: lines })] }),
       jsxs("span", { className: "lbd-row-tools", children: [
-        ...rcEyes(r, (i, aria) => lbdIconBtn("Eye", aria, () => { setErr(""); openReceipt(r, i).catch((e) => setErr(e.message || "That could not be opened.")); })),
-        canResend ? lbdIconBtn("RefreshCw", "Resend to Xero", () => resend !== "busy" && doResend()) : null
+        ...rcEyes(r, (i, aria) => lbdIconBtn("Eye", aria, () => { setErr(""); openReceipt(r, i).catch((e) => setErr(e.message || "That could not be opened.")); }))
       ] })
     ] }),
     why && hasWhy ? jsx("p", { className: "lbdp-note", children: `Why it was declined: ${r.declineNote}` }) : null,
-    resend === "done" && !r.xero ? jsx("p", { className: "lbdp-note", children: "Sent to Xero again. Checking Xero." }) : null,
-    r.xero === "missing" ? lbdErr("Not seen in Xero. Press send to try again.", "xero") : null,
     lbdErr(err, "err")
   ] });
 }

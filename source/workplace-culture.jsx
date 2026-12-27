@@ -2,11 +2,11 @@
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of lbd-desktop.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
-import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr } from "./sinajee-Core.jsx";
+import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr, lbdSubhead, lbdField, lbdDateField, SIGNED_IN_AS} from "./sinajee-Core.jsx";
 
-const I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_CalStar = iconLibrary("CalendarStar");
+const I_MessagesSquare = iconLibrary("MessagesSquare"), I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_UserRound = iconLibrary("UserRound"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_CalStar = iconLibrary("CalendarStar");
 
-const TILES = [["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["1:2:1", iconLibrary("MessagesSquare")], ["The Hub", iconLibrary("resources"), "policies"]];
+const TILES = [["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["1:2:1", I_MessagesSquare, "assess"], ["The Hub", iconLibrary("resources"), "policies"]];
 
 // The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
 function FlipTile({ value, label, digit, final }) {
@@ -488,16 +488,116 @@ function SxHolidays({ onChanged }) {
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, listCard, dlg] });
 }
 
+
+// 1:2:1. A probationary or annual staff assessment, filled in once a person is chosen. Ratings are one to five under each criterion; the area averages and the overall score are worked out as the boxes are ticked, and the Worker works them out again when the assessment is saved. Only new assessments are made here.
+const ASSESS_SCALE = ["Does Not Meet Expectations", "Below Expectations", "Meets Expectations", "Above Expectations", "Well Above Expectations"];
+const ASSESS_AREAS = [
+  { id: "a", title: "Technical skill and quality of work", sub: "Plumbers and apprentices. Apprentices are rated against their year level.", items: ["Work complies with the plumbing code and regulations", "Hot water installations to code, including clearances and tempering", "Clearances from windows, doors and fixings correct", "Insulation, fixings and finish are complete", "Reads plans and job scope and works to them", "Rework or defects found on inspection, number and seriousness", "Understands the stage: rough in, fit off, appliances"] },
+  { id: "b", title: "Speed and efficiency", sub: "Use the Labour report to compare hours with other jobs of the same stage and crew size.", items: ["Labour hours against other jobs of the same stage and crew size", "Starts on time, on site when expected", "Finishes the stage within the allocated hours", "Plans materials, avoids unnecessary trips", "Time between jobs used well"] },
+  { id: "c", title: "Leadership, initiative and attitude", sub: "Apprentices: rate taking direction and learning. Plumbers: rate leading and solving.", items: ["Solves problems before calling the office or supervisor", "Takes charge of the job and directs the apprentice (plumbers)", "Takes direction, asks good questions, learns from feedback (apprentices)", "Takes responsibility, does not blame others", "Reliable, attendance and punctuality", "Communication with supervisor, builders and the team"] },
+  { id: "d", title: "Paperwork, notes and site care", sub: "", items: ["Job notes and photos completed in AroFlo", "Timesheets accurate and submitted on time", "Site left clean and tidy", "Vehicle and tools looked after", "Safety: PPE, SWMS and site rules followed"] }
+];
+const ASSESS_MATCH = [["yes", "Yes"], ["partly", "Partly"], ["no", "No"]];
+const ASSESS_OUTCOME = [["current", "Confirmed on current terms"], ["new", "Confirmed on a new contract and rate, with a development plan and review"], ["not", "Not confirmed"]];
+
+function SxAssess() {
+  const [people, setPeople] = useState(null);
+  const [personKey, setPersonKey] = useState("");
+  const [atype, setAtype] = useState("");
+  const [adate, setAdate] = useState(todayISO());
+  const [ratings, setRatings] = useState({});
+  const [notes, setNotes] = useState({});
+  const [match, setMatch] = useState("");
+  const [outcome, setOutcome] = useState("");
+  const [locked, setLocked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { profileApi("/api/assess/people").then((r) => setPeople(r && r.ok ? r.people : []), () => setPeople([])); }, []);
+  const who = people && people.find((x) => x.key === personKey);
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const areaAvg = (a) => { const v = a.items.map((_, i) => ratings[a.id + (i + 1)]).filter(Boolean); return v.length ? r2(v.reduce((t, x) => t + x, 0) / v.length) : null; };
+  const avgs = ASSESS_AREAS.map(areaAvg);
+  const got = avgs.filter((x) => x !== null);
+  const overall = got.length ? r2(got.reduce((t, x) => t + x, 0) / got.length) : null;
+  const band = overall === null ? "" : ASSESS_SCALE[Math.min(5, Math.max(1, Math.round(overall))) - 1];
+  const fresh = () => { setRatings({}); setNotes({}); setMatch(""); setOutcome(""); setLocked(false); setMsg(""); setAtype(""); setAdate(todayISO()); };
+  const setNote = (k, v) => setNotes((n) => ({ ...n, [k]: v }));
+  const tick = (key, v) => { if (locked) return; setMsg(""); setRatings((r) => { const n = { ...r }; if (n[key] === v) delete n[key]; else n[key] = v; return n; }); };
+  const save = async () => {
+    if (busy || locked) return;
+    if (!who) { setMsg("Choose the employee"); return; }
+    if (!atype) { setMsg("Choose the assessment type"); return; }
+    if (!Object.keys(ratings).length) { setMsg("Tick at least one rating"); return; }
+    setBusy(true);
+    try {
+      const r = await profileApi("/api/assess/save", { method: "POST", body: JSON.stringify({ personKey: who.key, personName: who.name, atype, adate, ratings, notes: { ...notes, match, outcome } }) });
+      if (r && r.ok) { setMsg("Saved"); setLocked(true); } else setMsg((r && r.error) || "That did not save, try again");
+    } catch (e) { setMsg("That did not save, try again"); }
+    setBusy(false);
+  };
+  const box = (on, text, onClick) => jsx("button", { type: "button", className: "xchk" + (on ? " on" : ""), role: "checkbox", "aria-checked": on, "aria-label": text, disabled: locked, onClick, children: on ? jsx(I_Check, {}) : null });
+  const rateRow = (a, it, i) => { const key = a.id + (i + 1); return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row xarow", children: [
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: it }) }),
+    jsx("span", { className: "xarate", children: [1, 2, 3, 4, 5].map((v) => jsxs("span", { className: "xarc", children: [box(ratings[key] === v, `${it}, ${v}`, () => tick(key, v)), jsx("small", { children: v })] }, v)) })
+  ] }) }, key); };
+  const optRow = (on, text, onClick) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: text }) }), box(on, text, onClick)] }) }, text);
+  const area = (a, ai) => [
+    lbdSubhead(I_ClipboardCheck, `${a.id.toUpperCase()}. ${a.title}`, null, ai ? "xsub" : ""),
+    a.sub ? jsx("div", { className: "xhint", children: a.sub }) : null,
+    jsx("div", { className: "lbd-rows", children: a.items.map((it, i) => rateRow(a, it, i)) }),
+    jsx("div", { className: "lbd-form", children: [
+      jsx("div", { className: "xaavg", children: [jsx("span", { children: "Area Average" }), jsx("span", { children: avgs[ai] === null ? "" : avgs[ai].toFixed(2) })] }),
+      lbdField("Evidence and Comments: date, job number, address, what happened", jsx("textarea", { className: "xin xtxt", readOnly: locked, value: notes["e" + a.id] || "", onChange: (e) => setNote("e" + a.id, e.target.value) }))
+    ] })
+  ];
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "1:2:1", children: jsx("div", { className: "card-heading", children: heading("1:2:1", jsx(I_MessagesSquare, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const bodyCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Staff Assessment", children: [
+    jsx("div", { className: "xelist", children: [
+      lbdSubhead(I_Users, "Who Is Being Assessed"),
+      jsxs("div", { className: "lbd-form", children: [
+        jsxs("div", { className: "xtwo", children: [
+          lbdField("Employee", jsxs("select", { className: "xin", "aria-label": "Employee", value: personKey, disabled: locked, onChange: (e) => { setPersonKey(e.target.value); fresh(); }, children: [jsx("option", { value: "", children: people === null ? "Loading" : "Select Team Member" }), ...(people || []).map((x) => jsx("option", { value: x.key, children: x.name }, x.key))] })),
+          lbdField("Assessment Type", jsxs("select", { className: "xin", "aria-label": "Assessment Type", value: atype, disabled: locked, onChange: (e) => { setAtype(e.target.value); setMsg(""); }, children: [jsx("option", { value: "", children: "Select Type" }), jsx("option", { value: "probationary", children: "Probationary" }), jsx("option", { value: "annual", children: "Annual" })] }))
+        ] }),
+        jsxs("div", { className: "xtwo", children: [
+          lbdDateField("Date of Assessment", adate, locked ? () => {} : setAdate),
+          lbdField("Assessed By", jsx("input", { className: "xin", readOnly: true, tabIndex: -1, "aria-label": "Assessed By", value: SIGNED_IN_AS || "" }))
+        ] })
+      ] }),
+      lbdSubhead(I_ClipboardCheck, "Rating Scale", null, "xsub"),
+      jsx("div", { className: "lbd-rows", children: ASSESS_SCALE.map((t, i) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: t }) }), jsx("span", { className: "lbd-row-note", children: i + 1 })] }) }, t)) }),
+      ...ASSESS_AREAS.flatMap(area),
+      lbdSubhead(I_Users, "Score", null, "xsub"),
+      jsx("div", { className: "lbd-rows", children: [...ASSESS_AREAS.map((a, i) => [a.id.toUpperCase(), avgs[i]]), ["Overall", overall]].map(([k, v]) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: k }) }), jsx("span", { className: "lbd-row-note", children: v === null ? "" : v.toFixed(2) })] }) }, k)) }),
+      band ? jsx("div", { className: "xhint", children: `Nearest rating: ${Math.round(overall)}. ${band}` }) : null,
+      lbdSubhead(I_FileText, "Does the level of work match the current rate?", null, "xsub"),
+      jsx("div", { className: "lbd-rows", children: ASSESS_MATCH.map(([v, t]) => optRow(match === v, t, () => { if (!locked) setMatch(match === v ? "" : v); })) }),
+      lbdSubhead(I_FileText, "Recommended Outcome", null, "xsub"),
+      jsx("div", { className: "lbd-rows", children: ASSESS_OUTCOME.map(([v, t]) => optRow(outcome === v, t, () => { if (!locked) setOutcome(outcome === v ? "" : v); })) }),
+      jsxs("div", { className: "lbd-form", children: [
+        lbdField("Strengths", jsx("textarea", { className: "xin xtxt", readOnly: locked, value: notes.strengths || "", onChange: (e) => setNote("strengths", e.target.value) })),
+        lbdField("Gaps to Work On, Top Three", jsx("textarea", { className: "xin xtxt", readOnly: locked, value: notes.gaps || "", onChange: (e) => setNote("gaps", e.target.value) })),
+        lbdField("Employee Comments on the Last Six Months", jsx("textarea", { className: "xin xtxt", readOnly: locked, value: notes.employee || "", onChange: (e) => setNote("employee", e.target.value) }))
+      ] }),
+      lbdErr(msg && msg !== "Saved" ? msg : "", "m"),
+      msg === "Saved" ? jsx("div", { className: "xhint", children: "Saved" }) : null
+    ] }),
+    jsx("div", { className: "xrbtns", children: locked ? lbdMainBtn("New Assessment", fresh) : lbdSaveBtn(busy, "Submit", save) })
+  ] });
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, bodyCard] });
+}
+
 function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolidays, counts }) {
   const title = "Workplace Culture";
   const [profOn, setProfOn] = useState(false);
   const [lvOn, setLvOn] = useState(false);
   const [holOn, setHolOn] = useState(false);
   const [ppeOn, setPpeOn] = useState(false);
+  const [asOn, setAsOn] = useState(false);
   const lvApi = useCultureLeave(onChanged);
   const [libKind, setLibKind] = useState("");
   const polOn = libKind !== "";
-  useEffect(() => { if (profOn || lvOn || holOn || libKind) setPpeOn(false); }, [profOn, lvOn, holOn, libKind]);
+  useEffect(() => { if (profOn || lvOn || holOn || libKind || asOn) setPpeOn(false); }, [profOn, lvOn, holOn, libKind, asOn]);
   // The policy list is read as soon as the dashboard opens, so it is already here when Policies is tapped.
   const [polAll, setPolAll] = useState(null);
   const [polErr, setPolErr] = useState("");
@@ -697,15 +797,16 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const leftColumn = lbdLeftColumn({
     title,
     tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, id === "leave" ? { count: counts && counts.leave, aria: counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label } : void 0]),
-    active: lvOn ? "leave" : profOn ? "profiles" : libKind === "policy" ? "policies" : !polOn && !holOn && !ppeOn ? "home" : null,
+    active: asOn ? "assess" : lvOn ? "leave" : profOn ? "profiles" : libKind === "policy" ? "policies" : !polOn && !holOn && !ppeOn ? "home" : null,
     onPick: (id) => {
-      if (id === "home") { setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setPpeOn(false); }
-      else if (id === "leave") { setLvOn(true); setHolOn(false); setProfOn(false); setLibKind(""); }
-      else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); }
-      else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); }
+      if (id === "home") { setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setPpeOn(false); setAsOn(false); }
+      else if (id === "leave") { setLvOn(true); setHolOn(false); setProfOn(false); setLibKind(""); setAsOn(false); }
+      else if (id === "assess") { setAsOn(true); setLvOn(false); setHolOn(false); setProfOn(false); setLibKind(""); }
+      else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }
+      else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); setAsOn(false); }
     },
-    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); }, false),
-      jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
+    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }, false),
+      jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setAsOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
   });
   const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
     jsxs("div", { className: "xpick", children: [
@@ -749,7 +850,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       lvOn ? jsx(SxLeave, { ...lvApi }) : null,
       holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
       ppeOn ? jsx(LbdPpeEditor, {}) : null,
-      polOn || lvOn || holOn || ppeOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
+      asOn ? jsx(SxAssess, {}) : null,
+      polOn || lvOn || holOn || ppeOn || asOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
     ],
     after: [docDialog, offDialog]
   });

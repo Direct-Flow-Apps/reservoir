@@ -68,3 +68,12 @@
 
 
 /* Upcoming Leave: the staff member name shows in the component accent colour. */
+
+/* 1:2:1: each criterion row ends in five rating tick boxes with their number beside them; the area average sits right aligned under its rows; the hint is the small line under a subheader. */
+.sx.sx:where(.cul) .xarow{gap:14px}
+.sx.sx:where(.cul) .xarate{flex:none;display:flex;align-items:center;gap:10px}
+.sx.sx:where(.cul) .xarc{display:flex;align-items:center;gap:4px}
+.sx.sx:where(.cul) .xarc small{font-size:var(--lbd-text-tiny);color:var(--muted)}
+.sx.sx:where(.cul) .xaavg{display:flex;align-items:center;justify-content:space-between;font-size:var(--lbd-text-body);color:var(--ink)}
+.sx.sx:where(.cul) .xaavg>span:last-child{color:var(--accent)}
+.sx.sx:where(.cul) .xhint{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.3;padding:0 0 8px}
