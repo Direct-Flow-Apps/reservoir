@@ -1397,6 +1397,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v4",
+   "at": "2026-12-27T11:20",
+   "line": "Dashboard function tiles: DFP tile now starts one row down, in the order DFP, Profile and Timesheets, Leave and a blank tile, Vehicles and Requests, a blank tile and Receipts; Blank function tile: its own named style in the phone sheet"
+  },
+  {
    "v": "2026.12.27 v3",
    "at": "2026-12-27T11:06",
    "line": "Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed"

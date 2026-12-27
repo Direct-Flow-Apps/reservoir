@@ -311,8 +311,8 @@
 .lbdp .tile-readout { gap: var(--lbdp-readout-gap); cursor: default; }
 .lbdp .tile-readout-value { font-size: var(--lbdp-text-large); }
 
-/* DASHBOARD. Shortcuts (six loose tiles, three rows of two) beside an empty card; the Today card and the empty card in half the width. */
-.lbdp .lbdp-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); align-self: end; }
+/* DASHBOARD. Shortcuts (the DFP tile, then loose tiles and blank tiles, two to a row) beside an empty card; the Today card and the empty card in half the width. */
+.lbdp .lbdp-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); align-self: end; margin-bottom: calc((var(--lbdp-tile-h) + var(--lbdp-tile-gap)) * -2); }   /* the last two rows of tiles hang below the empty card, so the DFP tile starts one row lower than the top of the old tiles and the two cards keep their size and place */
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
 .lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-tile-gap); }   /* cards one above the other in half the width */
@@ -321,6 +321,7 @@
 .lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the empty card keeps its place and the Today card takes all the room above it */
 .lbdp .tile-logo { grid-column: 1; }
 .lbdp .tile-logo + .tile { grid-column: 1; }
+.lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
 .lbdp .lbdp-today-card { flex: 1 1 0; min-height: 0; }   /* the Today card fills the gap between the header bar and the empty card */
 .lbdp .lbdp-blank-card { height: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* The empty card beside the shortcut tiles: as tall as the bottom two rows of function tiles */

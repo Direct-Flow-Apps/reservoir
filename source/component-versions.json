@@ -1428,9 +1428,14 @@
   ]
  },
  "phone": {
-  "hash": "97fbae1fcc4fa3128df1b9bc166a5ec020074d22f883c09f4c2ef46bf85b4105",
-  "file": "BusinessPhone-2026.12.27-v3.js",
+  "hash": "e181749a0c8b6037f0af4c948588778b01505c3109fbd63e543ba87097e9d2e0",
+  "file": "BusinessPhone-2026.12.27-v4.js",
   "history": [
+   {
+    "v": "2026.12.27 v4",
+    "at": "2026-12-27T11:20",
+    "line": "Dashboard function tiles: DFP tile now starts one row down, in the order DFP, Profile and Timesheets, Leave and a blank tile, Vehicles and Requests, a blank tile and Receipts; Blank function tile: its own named style in the phone sheet"
+   },
    {
     "v": "2026.12.27 v3",
     "at": "2026-12-27T11:06",
