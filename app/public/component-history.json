@@ -503,6 +503,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.28 v3",
+   "at": "2026-12-28T10:26",
+   "line": "Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report"
+  },
+  {
    "v": "2026.12.28 v2",
    "at": "2026-12-28T10:19",
    "line": "Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance"

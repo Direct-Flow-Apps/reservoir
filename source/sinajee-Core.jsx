@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v4
+// sinajee-Core-2026.12.28-v5
+// log sinajee-Core-2026.12.28-v5: Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report
 // log sinajee-Core-2026.12.28-v4: Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance
 // log sinajee-Core-2026.12.28-v3: Workplace Culture Quick Links: the third tile (Test and Tag) is now a blank tile; Operations task Book Water Meters moves to the Support task list by one time server migration
 // log sinajee-Core-2026.12.28-v2: Old Task List removed: the Task List screen, its footer and side menu entries, its component and its server routes are gone; Action Items tasks moved to The Boardroom and Quality tasks moved to Sinajee by one time server migration; the old Task List and its workspaces are deleted
@@ -4062,19 +4063,6 @@ export function ppeStageText(o) {
 
 export var PPE_SIZE_NAMES = { S: "Small", M: "Medium", L: "Large", XL: "Extra Large" };
 
-function PpeRow({ first, label, sub, subColour, right, children }) {
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", justifyContent: "center", gap: 8, padding: "10px 16px", minHeight: CARD_ROW_HEIGHT, boxSizing: "border-box", fontFamily: FONT, color: C.text, ...first ? {} : DIV() }, children: [
-    jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12 }, children: [
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-        jsx("div", { style: { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, lineHeight: 1.3 }, children: label }),
-        sub && jsx("div", { style: { fontSize: TYPE.small, color: subColour || C.text, lineHeight: 1.3 }, children: sub })
-      ] }),
-      right
-    ] }),
-    children
-  ] });
-}
-
 // =====================================================================================================
 // INCENTIVES. Everything behind a person's incentives, desktop and phone: the card artwork, the dates and the read of one incentive. The send screen (Business) and My Incentives (phone) both use it.
 // =====================================================================================================
@@ -4525,16 +4513,6 @@ function voiceRingPath() {
   return out + "Z";
 }
 
-export var MENU_TILES = [
-  { id: "ohs", label: "OH&S" },
-  { id: "injuries", label: "Injury Reports" },
-  { id: "expenses", label: "Expenses" },
-  { id: "teamrequests", label: "Team Requests" },
-  { id: "appdetails", label: "App Details" },
-  { id: "timesheets", label: "Timesheets" },
-  { id: "policies", label: "Policies" }
-];
-
 export function PpeBagIcon({ size = 40 }) { return jsx(iconLibrary(ppeBagName()), { size }); }
 
 var DUO_ACCENT_RATIO = 0.8;
@@ -4559,11 +4537,10 @@ export var TOP_ROW_TILES = [
 
 export var PEOPLE_CULTURE_TILES = [
   { id: "incentives", label: "Incentives", Icon: BsTrophy },
-  { id: "accessadmin", label: "Access", Icon: BsShieldFillCheck },
   { id: "sendnotice", label: "Send Notice", Icon: BsBell }
 ];
 
-// ---- Access (Access1 and above). Change a person's access level in Entra and switch single tiles off for them. ----
+// ---- Tiles switched off for the signed in person (read from /api/mytiles). ----
 var OFF_TILES = [];
 
 export var LICENCE_ROW_TILES = [
@@ -6787,14 +6764,6 @@ export var arofloApi = {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, steps: ["Not available in preview."], counts: [], imports: [] });
     return profileApi("/api/aroflo/bills-count");
   },
-  labourSync(reset) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, steps: ["Not available in preview."], pending: 0, listDone: true });
-    return profileApi("/api/aroflo/labour-sync" + (reset ? "?reset=1" : ""));
-  },
-  labourReport() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, people: [], signs: [], jobs: [] });
-    return profileApi("/api/aroflo/labour-report");
-  },
   taskFields(number) {
     return profileApi(`/api/aroflo/task-fields?number=${encodeURIComponent(number)}`);
   },
@@ -8674,18 +8643,6 @@ export const TelecaLogo = ({ size = 45 }) => jsx("img", { src: TELECA_LOGO, alt:
 
 const WorkSafeLogo = ({ size = 45 }) => jsx("img", { src: WORKSAFE_LOGO, alt: "", draggable: false, style: { width: size, height: "auto", display: "block", flexShrink: 0 } });
 
-export var PEOPLE_CHANGES_TILES = [
-  { id: "teambank", label: "Account", Icon: BsBank },
-  { id: "teamsuper", label: "Super", Icon: BsGraphUpArrow },
-  { id: "teamprofile", label: "Profile", Icon: BsPersonBoundingBoxOutline }
-];
-
-export var PEOPLE_FINANCE_TILES = [
-  { id: "expenses", label: "Expenses", Icon: BsCoin },
-  { id: "financereceipts", label: "Receipts", Icon: Receipt },
-  { id: "budget", label: "Budget" }
-];
-
 var XERO_SAMPLE_STAFF = [
   { id: "s1", status: "ACTIVE", name: "Mitch Saba", preferredName: "Mitch", title: "Operations Supervisor", address: "6 Alcyone Street, Armstrong Creek VIC 3217", dob: "2000-02-15", mobile: "0400 000 111", email: "mitch@example.com", accountName: "M Saba", bsb: "063-000", accountNumber: "12345678", commenced: "2019-03-04" },
   { id: "s3", status: "ACTIVE", name: "Andrew Wowk", title: "Director", address: "", dob: "", mobile: "", email: "andrew@example.com", accountName: "", bsb: "", accountNumber: "", commenced: "" },
@@ -9436,71 +9393,6 @@ function AroFloBills({ onBack }) {
   ] });
 }
 
-// Labour. Read only. How many hours each person put on Rough In and Fit Off jobs, set against the rest of the team on jobs of the same stage and crew size, plus average sign on and sign off times, all from the labour AroFlo holds.
-function LabourReport({ onBack }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [steps, setSteps] = useState([]);
-  const [rep, setRep] = useState(null);
-  const dmy = (d) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4) : d || "");
-  const load = async () => {
-    try { const r = await arofloApi.labourReport(); setRep(r && r.ok ? r : null); } catch (e) { setRep(null); }
-  };
-  useEffect(() => { load(); }, []);
-  const run = async (reset) => {
-    if (busy) return;
-    setBusy(true);
-    setSteps([]);
-    let last = null;
-    try {
-      for (let i = 0; i < 80; i++) {
-        last = await arofloApi.labourSync(reset && i === 0);
-        setNote(last && last.tasks ? `${last.tasks - (last.pending || 0)} of ${last.tasks} jobs read` : "Reading jobs");
-        if (!last || !last.ok || (last.listDone && !last.pending)) break;
-      }
-      const st = (last && last.steps) || [];
-      setSteps([...(last && last.needs ? [last.needs] : []), ...st, ...(st.length ? [] : ["Answer from the Worker: " + JSON.stringify(last).slice(0, 300)])]);
-    } catch (e) {
-      setSteps([String(e && e.message || e).slice(0, 300)]);
-    }
-    setNote("");
-    await load();
-    setBusy(false);
-  };
-  const copy = () => {
-    if (!rep) return;
-    const t = [
-      "SIGN ON AND OFF", ...(rep.signs || []).map((x) => `${x.who} | ${x.days} days | start ${x.avgStart} | finish ${x.avgEnd} | ${x.avgHours} h a day`),
-      "", "BY PERSON AND STAGE", ...(rep.people || []).flatMap((x) => [`${x.who} | ${x.stage} | ${x.jobs} jobs | ${x.hours} h`, ...x.rows.map((r) => `   crew ${r.crew} | ${r.jobs} jobs | their ${r.theirHours} h | job total ${r.jobTotal} h | team without them ${r.teamJobs} jobs, ${r.teamJobTotal === null ? "none" : r.teamJobTotal + " h"}`)]),
-      "", "JOBS", ...(rep.jobs || []).map((j) => `${dmy(j.date)} | ${j.name} | ${Object.keys(j.people).map((n) => `${n} ${j.people[n]} h`).join(", ")} | total ${j.total} h`)
-    ].join("\n");
-    try { navigator.clipboard.writeText(t); } catch (e) { /* the clipboard may be blocked */ }
-  };
-  const hrs = (v) => (v === null || v === undefined ? "none" : v + " h");
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Labour", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      jsx(ActionRow, { buttons: [
-        { label: busy ? "Reading" : "Read Labour", aria: "Read labour from AroFlo, read only", onClick: () => run(false), disabled: busy },
-        { label: "Read Again", aria: "Clear what was kept and read everything again", onClick: () => run(true), disabled: busy },
-        { label: "Copy Report", aria: "Copy the report", onClick: copy, disabled: busy || !rep }
-      ] }),
-      note && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Progress", value: note }) }),
-      steps.length > 0 && jsx(SectionDivider, { label: "Steps" }),
-      steps.length > 0 && jsx(ViewCard, { children: steps.map((l, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `Step ${i + 1}`, value: l }, "s" + i)) }),
-      rep && jsx(SectionDivider, { label: `Jobs read, ${rep.jobsWithLabour} of ${rep.tasks}` }),
-      rep && rep.pending > 0 && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "Waiting", value: `${rep.pending} jobs not read yet. Tap Read Labour to carry on.` }) }),
-      rep && rep.noHours > 0 && jsx(ViewCard, { children: jsx(InfoRow, { compact: true, first: true, label: "No hours", value: `${rep.noHours} labour lines had no hours and are not counted.` }) }),
-      rep && rep.signs && rep.signs.length > 0 && jsx(SectionDivider, { label: "Average sign on and off" }),
-      rep && rep.signs && rep.signs.length > 0 && jsx(ViewCard, { children: rep.signs.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: x.who, value: `${x.days} days. Start ${x.avgStart || "none"}, finish ${x.avgEnd || "none"}, ${hrs(x.avgHours)} a day` }, "g" + i)) }),
-      rep && rep.people && rep.people.length > 0 && jsx(SectionDivider, { label: "Hours by person and stage" }),
-      rep && rep.people && rep.people.length > 0 && jsx(ViewCard, { children: rep.people.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `${x.who}, ${x.stage}`, value: [`${x.jobs} jobs, ${x.hours} h`, ...x.rows.map((r) => `Crew ${r.crew}: ${r.jobs} jobs, their ${hrs(r.theirHours)}, job total ${hrs(r.jobTotal)}. Other jobs of that size without them: ${r.teamJobs}, total ${hrs(r.teamJobTotal)}`)].join(". ") }, "p" + i)) }),
-      rep && rep.jobs && rep.jobs.length > 0 && jsx(SectionDivider, { label: "Latest jobs" }),
-      rep && rep.jobs && rep.jobs.length > 0 && jsx(ViewCard, { children: rep.jobs.map((j, i) => jsx(InfoRow, { compact: true, first: i === 0, label: `${dmy(j.date)} ${j.stage}`, value: `${j.name}. ${Object.keys(j.people).map((n) => `${n} ${j.people[n]} h`).join(", ")}. Total ${j.total} h` }, "j" + i)) })
-    ] })
-  ] });
-}
-
 function XeroProbe({ onBack }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -9822,55 +9714,11 @@ export var accessApi = {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, roles: ACCESS_LEVELS.map((l) => l.value), people: [{ id: "a1", name: "Tayler", email: "tayler@directflow.com.au", tier: "Access0", direct: "Access0", viaGroup: "", me: true, tilesOff: 0 }, { id: "a2", name: "Mitch", email: "mitch@directflow.com.au", tier: "Access3", direct: "Access3", viaGroup: "", me: false, tilesOff: 2 }, { id: "a3", name: "Casual Cass", email: "cass@directflow.com.au", tier: "", direct: "", viaGroup: "", me: false, tilesOff: 0 }] });
     return profileApi("/api/access/people");
   },
-  setTier(userId, tier) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, tier });
-    return profileApi("/api/access/tier", { method: "POST", body: JSON.stringify({ userId, tier }) });
-  },
-  tiles(email) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ off: ["drivertools"] });
-    return profileApi(`/api/access/tiles?email=${encodeURIComponent(email)}`);
-  },
-  setTiles(email, off) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, off });
-    return profileApi("/api/access/tiles", { method: "POST", body: JSON.stringify({ email, off }) });
-  },
-  setTemp(email, tier, until) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true });
-    return profileApi("/api/access/temp", { method: "POST", body: JSON.stringify({ email, tier, until }) });
-  },
   mine() {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ off: [] });
     return profileApi("/api/mytiles");
   }
 };
-
-function accessTileGroups() {
-  const seen = {};
-  const take = (list) => list.filter((t) => t && t.id && t.label !== "" && !t.blank && !seen[t.id] && (seen[t.id] = 1)).map((t) => [t.id, String(t.label).replace(/\n/g, " ")]);
-  const groups = [
-    ["Team Home", take([{ id: "vehiclereport", label: "Vehicles" }, { id: "makerequest", label: "Requests" }, { id: "timesheets", label: "Timesheets" }, { id: "receipts", label: "Receipts" }, { id: "hazard", label: "Hazardous Materials" }, { id: "ppe", label: "PPE" }, { id: "injuryreport", label: "Report Injury" }])],
-    ["Personal", take([{ id: "myfile", label: "Profile" }, { id: "paydetails", label: "Contract" }, { id: "mylicences", label: "Licences" }, { id: "myquals", label: "Compliance" }, { id: "mytraining", label: "Training" }, { id: "drivertools", label: "Tools" }, { id: "leave", label: "Leave" }, { id: "payslips", label: "Payslips" }, { id: "policies", label: "Policies" }, { id: "handbook", label: "Handbook" }, { id: "incentives", label: "Incentives" }])],
-    ["Operations", take([...SENIOR_ROW_TILES, ...MENU_TILES])],
-    ["Workplace and Payroll", take([...PEOPLE_CULTURE_TILES.filter((t) => t.id !== "accessadmin" && t.id !== "sendnotice"), ...PEOPLE_CHANGES_TILES, ...PEOPLE_FINANCE_TILES])],
-    ["Email Accounts", take(Object.keys(MAIL_LABELS).map((k) => ({ id: "mail:" + k, label: MAIL_LABELS[k] })))]
-  ];
-  return groups.filter((g) => g[1].length);
-}
-
-// One card for the tile switches. Tap it and every group of tick boxes opens underneath, with the Save Tiles button at the bottom.
-function AdditionalAccess({ groups, off, toggle, busy, onSave }) {
-  const [open, setOpen] = useState(false);
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap }, children: [
-    jsx("div", { style: joinedCard, children: jsxs("button", { type: "button", "aria-expanded": open, "aria-label": `${open ? "Collapse" : "Expand"} additional accesses`, onClick: () => setOpen((v) => !v), style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, height: CARD_HEIGHTS.single, boxSizing: "border-box", padding: "0 16px", width: "100%", border: 0, backgroundColor: "transparent", textAlign: "left", fontFamily: FONT, fontSize: TYPE.body, fontWeight: WEIGHT.bold, color: C.text, cursor: "pointer" }, children: [
-      jsx("span", { children: "Additional Accesses" }),
-      jsx(open ? ChevronsDown : ChevronsRight, { strokeWidth: ICON.stroke, size: ICON.size, style: { flexShrink: 0 } })
-    ] }) }),
-    jsx(Collapse, { open, flush: true, children: jsxs("div", { style: { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap }, children: [
-      ...groups.map(([title, list]) => jsx(RepairsCard, { title, children: list.map(([id, label], i) => jsx(PpeRow, { first: i === 0, label, right: jsx(Checkbox, { on: off !== null && !off.includes(id), disabled: off === null, onToggle: () => toggle(id), label: `${label}, shown` }) }, id)) }, title)),
-      jsx(ActionRow, { buttons: [{ label: busy ? "Saving" : "Save Tiles", aria: "Save the tiles", onClick: onSave, disabled: busy || off === null }] })
-    ] }) })
-  ] });
-}
 
 function SendNoticeScreen({ onBack }) {
   const [people, setPeople] = useState(null);
@@ -9915,111 +9763,11 @@ function SendNoticeScreen({ onBack }) {
   ] });
 }
 
-function AccessScreen({ onBack }) {
-  const [data, setData] = useState(null);
-  const [err, setErr] = useState("");
-  const [selId, setSelId] = useState("");
-  const [tier, setTier] = useState("");
-  const [off, setOff] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [tmpTier, setTmpTier] = useState("");
-  const [tmpUntil, setTmpUntil] = useState("");
-  const load = () => accessApi.people().then((r) => { if (r && r.ok) { setData(r); setErr(""); } else setErr((r && r.error) || "Could not read the team."); }, (e) => setErr(String(e && e.message || e).slice(0, 240)));
-  useEffect(() => { load(); }, []);
-  const sel = data && data.people.find((p) => p.id === selId) || null;
-  const choose = (id) => {
-    setSelId(id);
-    setMsg("");
-    setOff(null);
-    const p = data && data.people.find((x) => x.id === id);
-    setTier(p ? p.direct || "" : "");
-    setTmpTier("");
-    setTmpUntil("");
-    if (p && p.email) accessApi.tiles(p.email).then((r) => { setOff(Array.isArray(r && r.off) ? r.off : []); if (r && r.temp) { setTmpTier(r.temp.tier || ""); setTmpUntil(r.temp.until || ""); } }, () => setOff([]));
-  };
-  const saveTemp = async () => {
-    if (busy || !sel || !sel.email) return;
-    setBusy(true);
-    setMsg("");
-    try {
-      const r = await accessApi.setTemp(sel.email, tmpTier, tmpTier ? tmpUntil : "");
-      if (!r || !r.ok) throw new Error((r && r.error) || "Could not save the temporary access.");
-      setMsg(tmpTier ? `${sel.name} is ${tmpTier} ${tmpUntil ? `until 4pm on ${tmpUntil}` : "until you remove it"}.` : "Temporary access removed.");
-      load();
-    } catch (e) {
-      setMsg(String(e && e.message || e).slice(0, 300));
-    }
-    setBusy(false);
-  };
-  const saveTier = async () => {
-    if (busy || !sel) return;
-    setBusy(true);
-    setMsg("");
-    try {
-      const r = await accessApi.setTier(sel.id, tier || "none");
-      if (!r || !r.ok) throw new Error((r && r.error) || "Entra did not accept the change.");
-      setMsg(tier ? `${sel.name} is now ${tier}. It applies the next time the app renews their sign in.` : `${sel.name} has no direct access now.`);
-      await load();
-    } catch (e) {
-      setMsg(String(e && e.message || e).slice(0, 300));
-    }
-    setBusy(false);
-  };
-  const saveTiles = async () => {
-    if (busy || !sel || !sel.email || off === null) return;
-    setBusy(true);
-    setMsg("");
-    try {
-      const r = await accessApi.setTiles(sel.email, off);
-      if (!r || !r.ok) throw new Error((r && r.error) || "Could not save the tiles.");
-      setMsg("Tiles saved.");
-      load();
-    } catch (e) {
-      setMsg(String(e && e.message || e).slice(0, 300));
-    }
-    setBusy(false);
-  };
-  const toggle = (id) => setOff((o) => (o || []).includes(id) ? o.filter((x) => x !== id) : [...o, id]);
-  const roles = (data && data.roles) || [];
-  return jsxs("div", { style: SCREEN_COL, children: [
-    jsx(TopBar, { title: "Access", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      err && jsx(SentNote, { children: err }),
-      !data && !err && jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Team", value: "Reading Entra" }, "l")] }),
-      data && jsx(Field, { label: "Team Member", children: jsxs(SelectInput, { "aria-label": "Team member", value: selId, onChange: (e) => choose(e.target.value), children: [
-        jsx("option", { value: "", children: "Choose a person" }),
-        ...data.people.map((p) => jsx("option", { value: p.id, children: p.name }, p.id))
-      ] }) }),
-      sel && sel.me && jsx(SentNote, { children: "This is you. Your own level can only be changed in Entra." }),
-      sel && jsx(Field, { label: "Access Level", children: jsxs(SelectInput, { "aria-label": "Access level", value: tier, onChange: (e) => setTier(e.target.value), disabled: sel.me, children: [
-        jsx("option", { value: "", children: "No direct access" }),
-        ...roles.map((r) => jsx("option", { value: r, children: r }, r))
-      ] }) }),
-      sel && sel.viaGroup && jsx(SentNote, { children: `Also ${sel.viaGroup} through an Entra group. Groups are changed in Entra and the higher level wins.` }),
-      sel && !sel.me && jsx(ActionRow, { buttons: [{ label: busy ? "Saving" : "Save Level", aria: "Save the access level", onClick: saveTier, disabled: busy || tier === (sel.direct || "") }] }),
-      sel && !sel.email && jsx(SentNote, { children: "No work email found for this person, so tiles cannot be switched." }),
-      sel && sel.email && !sel.me && jsx(Field, { label: "Cover Access Level", children: jsxs(SelectInput, { "aria-label": "Temporary access level", value: tmpTier, onChange: (e) => setTmpTier(e.target.value), children: [
-        jsx("option", { value: "", children: "None" }),
-        ...roles.map((r) => jsx("option", { value: r, children: r }, r))
-      ] }) }),
-      sel && sel.email && !sel.me && tmpTier && formCard([jsx(EditField, { label: "Ends At 4pm On", type: "date", aria: "Temporary access end date", value: tmpUntil, onChange: setTmpUntil })]),
-      sel && sel.email && !sel.me && jsx(ActionRow, { buttons: [{ label: busy ? "Saving" : "Save Cover", aria: "Save the temporary access", onClick: saveTemp, disabled: busy || !!tmpTier && !tmpUntil }] }),
-      sel && sel.email && jsx(AdditionalAccess, { groups: accessTileGroups(), off, toggle, busy, onSave: saveTiles }),
-      msg && jsx(SentNote, { children: msg })
-    ] })
-  ] });
-}
-
 
 var SANDBOX_LOGO = "data:image/png;base64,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";
 
 
 var OPS_DOCUMENTS_URL = "";
-
-export var SENIOR_ROW_TILES = [
-  { id: "teamrequests", label: "Requests" }
-];
 
 
 
@@ -11027,7 +10775,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "myincentives" || (id === "accessadmin" || id === "sendnotice" || id === "incentives") && hasAccess("Access1") || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "myincentives" || (id === "sendnotice" || id === "incentives") && hasAccess("Access1") || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -11060,10 +10808,8 @@ function ReservoirTeam({ auth }) {
     else if (id === "arotimesheets" && hasAccess("Access1")) setScreen("arotimesheets");
     else if (id === "arobills" && hasAccess("Access1")) setScreen("arobills");
     else if (id === "linktest" && hasAccess("Access1")) setScreen("linktest");
-    else if (id === "labourreport" && hasAccess("Access1")) setScreen("labourreport");
     else if (id === "aroflopush" && hasAccess("Access1")) setScreen("aroflopush");
     else if (id === "xeroprobe" && hasAccess("Access1")) setScreen("xeroprobe");
-    else if (id === "accessadmin" && hasAccess("Access1")) setScreen("accessadmin");
     else if (id === "sendnotice" && hasAccess("Access1")) setScreen("sendnotice");
     else if (id === "incentives" && hasAccess("Access1")) setScreen("incentives");
     else if (id === "myincentives") setScreen("myincentives");
@@ -11367,8 +11113,6 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "aroflo" && hasAccess("Access1")) {
     view = jsx(AroFloHome, { onBack: goHome, onOpenProjects: () => setScreen("aroprojects"), onOpenSuburbs: () => setScreen("arosuburbs"), onOpenEscape: () => setScreen("aroescape"), onOpenLevonix: () => setScreen("arolevonix"), onOpenArvee: () => setScreen("aroarvee"), onOpenWyndham: () => setScreen("arowyndham") });
 
-  } else if (screen === "accessadmin" && hasAccess("Access1")) {
-    view = jsx(AccessScreen, { onBack: goHome });
   } else if (screen === "incentives" && hasAccess("Access1")) {
     view = jsx(IncentivesScreen, { onBack: goHome });
   } else if (screen === "myincentives") {
@@ -11408,8 +11152,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(LinkTest, { onBack: goHome });
   } else if (screen === "arobills" && hasAccess("Access1")) {
     view = jsx(AroFloBills, { onBack: goHome });
-  } else if (screen === "labourreport" && hasAccess("Access1")) {
-    view = jsx(LabourReport, { onBack: goHome });
   } else if (screen === "aroescape" && hasAccess("Access1")) {
     view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo") });
   } else if (screen === "arolevonix" && hasAccess("Access1")) {

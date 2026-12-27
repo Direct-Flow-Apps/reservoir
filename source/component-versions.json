@@ -506,9 +506,14 @@
   ]
  },
  "culture": {
-  "hash": "77e67fdccbdc83bacd4642234711f73391fe259773af915eaa37f710dd3152aa",
-  "file": "WorkplaceCulture-2026.12.28-v2.js",
+  "hash": "10e4b036154a8202824fd95d93241ca75f8f1abec4399916dca82317499e903c",
+  "file": "WorkplaceCulture-2026.12.28-v3.js",
   "history": [
+   {
+    "v": "2026.12.28 v3",
+    "at": "2026-12-28T10:26",
+    "line": "Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report"
+   },
    {
     "v": "2026.12.28 v2",
     "at": "2026-12-28T10:19",

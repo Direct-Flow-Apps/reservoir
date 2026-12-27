@@ -956,7 +956,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w81";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w82";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5497,67 +5497,7 @@ async function accessRoutes(request, env, user, url) {
       }
       for (const id of Object.keys(people)) if (!seen[id]) { const p = people[id]; out.push({ id, name: p.name, email: "", tier: p.direct || p.viaGroup, direct: p.direct, viaGroup: p.viaGroup, me: false }); }
       out.sort((a, b) => (a.tier ? 0 : 1) - (b.tier ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
-      const off = await env.DB.prepare("SELECT email, COUNT(*) AS n FROM tile_overrides GROUP BY email").all();
-      const offBy = {};
-      (off.results || []).forEach((r) => { offBy[r.email] = r.n; });
-      out.forEach((p) => { p.tilesOff = offBy[p.email] || 0; });
-      const tmpRows = await env.DB.prepare("SELECT email, tier, until FROM temp_access").all();
-      const tmpBy = {};
-      (tmpRows.results || []).forEach((r) => { if (tempAccessLive(r)) tmpBy[r.email] = r.tier; });
-      out.forEach((p) => { p.temp = tmpBy[p.email] || ""; });
       return reply(env, 200, { ok: true, people: out, roles: ACCESS_LEVELS.map((l) => l.value).filter((v) => idOf[v]), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/access/tier" && request.method === "POST") {
-      const b = await request.json().catch(() => ({}));
-      const userId = String(b.userId || "");
-      const tier = String(b.tier || "");
-      if (!/^[0-9a-f-]{36}$/i.test(userId)) return reply(env, 400, { error: "bad person" });
-      if (tier !== "none" && !idOf[tier]) return reply(env, 200, { ok: false, error: `The role ${tier} does not exist in Entra yet.` });
-      const who = await accessGraph(env, `/users/${userId}?$select=mail,userPrincipalName`);
-      const whoEmail = String((who.json && (who.json.mail || who.json.userPrincipalName)) || "").toLowerCase();
-      if (whoEmail && whoEmail === String(user.email || "").toLowerCase()) return reply(env, 200, { ok: false, error: "You cannot change your own access here. Do that in Entra so you cannot lock yourself out." });
-      const cur = await accessGraph(env, `/users/${userId}/appRoleAssignments?$top=100`);
-      if (!cur.ok) return reply(env, 200, { ok: false, error: `Entra answered ${cur.status}. ${cur.json && cur.json.error ? cur.json.error.message : cur.text.slice(0, 160)}` });
-      const mine = ((cur.json && cur.json.value) || []).filter((a) => a.resourceId === app.id && roleOf[a.appRoleId]);
-      if (mine.length === 1 && roleOf[mine[0].appRoleId] === tier) return reply(env, 200, { ok: true, tier, unchanged: true, worker: WORKER_BUILD });
-      if (tier !== "none") {
-        const add = await accessGraph(env, `/users/${userId}/appRoleAssignments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ principalId: userId, resourceId: app.id, appRoleId: idOf[tier] }) });
-        if (!add.ok) return reply(env, 200, { ok: false, error: `Entra refused the change (${add.status}). ${add.json && add.json.error ? add.json.error.message : add.text.slice(0, 160)}` });
-      }
-      for (const a of mine) {
-        if (tier !== "none" && roleOf[a.appRoleId] === tier) continue;
-        const del = await accessGraph(env, `/users/${userId}/appRoleAssignments/${a.id}`, { method: "DELETE" });
-        if (!del.ok && del.status !== 404) return reply(env, 200, { ok: false, error: `Added the new level but could not remove the old one (${del.status}). ${del.json && del.json.error ? del.json.error.message : ""}` });
-      }
-      accessTiersCache = { at: 0, value: null };
-      return reply(env, 200, { ok: true, tier, worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/access/tiles" && request.method === "GET") {
-      const email = String(url.searchParams.get("email") || "").toLowerCase();
-      const rows = await env.DB.prepare("SELECT tile_id FROM tile_overrides WHERE email = ?").bind(email).all();
-      const t = await env.DB.prepare("SELECT tier, until FROM temp_access WHERE email = ?").bind(email).first();
-      return reply(env, 200, { off: (rows.results || []).map((r) => r.tile_id), temp: t && tempAccessLive(t) ? { tier: t.tier, until: t.until || "" } : null, worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/access/temp" && request.method === "POST") {
-      const b = await request.json().catch(() => ({}));
-      const email = String(b.email || "").toLowerCase();
-      const tier = String(b.tier || "");
-      const until = String(b.until || "");
-      if (!email || (tier && !idOf[tier]) || (until && !/^\d{4}-\d{2}-\d{2}$/.test(until))) return reply(env, 400, { error: "bad request" });
-      if (email === String(user.email || "").toLowerCase()) return reply(env, 200, { ok: false, error: "You cannot lift your own level." });
-      if (!tier) await env.DB.prepare("DELETE FROM temp_access WHERE email = ?").bind(email).run();
-      else await env.DB.prepare("INSERT INTO temp_access (email, tier, until, by_name) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET tier = excluded.tier, until = excluded.until, by_name = excluded.by_name, at = datetime('now')").bind(email, tier, until || null, user.name || "").run();
-      return reply(env, 200, { ok: true, tier, until, worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/access/tiles" && request.method === "POST") {
-      const b = await request.json().catch(() => ({}));
-      const email = String(b.email || "").toLowerCase();
-      if (!email || !Array.isArray(b.off)) return reply(env, 400, { error: "bad request" });
-      const ids = b.off.map((x) => String(x)).filter((x) => /^[a-z0-9:_-]{1,40}$/i.test(x)).slice(0, 80);
-      const stmts = [env.DB.prepare("DELETE FROM tile_overrides WHERE email = ?").bind(email)];
-      ids.forEach((id) => stmts.push(env.DB.prepare("INSERT INTO tile_overrides (email, tile_id, by_name) VALUES (?, ?, ?)").bind(email, id, user.name || "")));
-      await env.DB.batch(stmts);
-      return reply(env, 200, { ok: true, off: ids, worker: WORKER_BUILD });
     }
     return reply(env, 404, { error: "not found" });
   } catch (e) {
@@ -7341,19 +7281,7 @@ async function arofloFindUser(env, user, log) {
   log.push("No AroFlo user matched the email, name and surname initial.");
   return "";
 }
-// ---- Labour report. Read only. For every completed Rough In and Fit Off task, the labour AroFlo holds (who, when, hours) is read once and kept in labour_tasks, so a report never asks AroFlo for the whole history again. The report then compares each person's hours on a stage with the team's, on jobs of the same stage and the same crew size. ----
-const LABOUR_STAGE = /(^|:)\s*(rough[\s-]?in|fit[\s-]?off|appliances?)\s*$/i;
-const LABOUR_FROM = "2026-06-01";
-const LABOUR_LIST_STEP = 8;
-const LABOUR_READ_STEP = 20;
-let labourReady = false;
-async function labourTables(env) {
-  if (labourReady) return;
-  labourReady = true;
-  try {
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS labour_tasks (id TEXT PRIMARY KEY, name TEXT, stage TEXT, address TEXT, date TEXT, labour TEXT, read_at TEXT)").run();
-  } catch (e) { labourReady = false; throw e; }
-}
+// ---- AroFlo labour records. Shared reading helpers for the Quality job labour: find labour records in an AroFlo reply, shape each one, and the routes to try. ----
 // Every list of records inside a reply whose records look like labour: each has an hours or duration field, or a start and an end, and someone's name.
 function labourFind(json) {
   const found = [];
@@ -7435,157 +7363,6 @@ function labourShape(rec) {
 function labourCandidates(id) {
   const t = encodeURIComponent(id);
   return [`/tasks/${t}/labours`, `/tasks/${t}/labour`, `/tasks/${t}/tasklabours`, `/tasks/${t}/timesheets`, `/tasks/${t}/worklogs`, `/labours?taskId=${t}`, `/labour?taskId=${t}`, `/tasklabours?taskId=${t}`, `/timesheets?taskId=${t}`, `/tasks/${t}`];
-}
-// One bounded step of the sync: lists a few more task pages, then reads the labour of a few more tasks. The screen calls it again until nothing is left, so no single call goes over AroFlo's limits.
-async function labourSync(env, reset) {
-  await labourTables(env);
-  const steps = [];
-  const out = { ok: false, steps, listed: 0, tasks: 0, pending: 0, listDone: false, needs: "" };
-  if (reset) { await env.DB.prepare("DELETE FROM labour_tasks").run(); await qualitySet(env, "labour.state2", ""); await qualitySet(env, "labour.route", ""); }
-  let st = null;
-  try { const g = await qualityGet(env, "labour.state2"); st = g && g.value ? JSON.parse(g.value) : null; } catch (e) { st = null; }
-  if (!st) st = { next: 1, done: false, pages: 0, seen: 0, stage: 0, complete: 0, kept: 0 };
-  // AroFlo lists tasks newest first, so the newest pages are page 1 onward. Pages are read until a whole page is older than the start date, or a page is empty.
-  if (!st.done) {
-    try {
-      let pages = 0;
-      while (!st.done && pages < LABOUR_LIST_STEP) {
-        const rp = await arofloGet(env, "/tasks?page=" + st.next);
-        const lp = rp.ok ? arofloList(rp.json) : null;
-        pages++;
-        if (!lp) { steps.push(`Task page ${st.next} answered ${rp.status} with no list. ${rp.text.slice(0, 120)}`); st.done = true; break; }
-        if (!lp.length) { st.done = true; break; }
-        const stmts = [];
-        let dated = 0, old = 0;
-        for (const rec of lp) {
-          st.seen++;
-          const q = qualityShape(rec);
-          const flat = arofloFlat(rec, "", [], 0);
-          const cd = flat.find(([k, v]) => /(^|\.)completionDate$/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v)));
-          const day = cd ? String(cd[1]).slice(0, 10) : q.date;
-          if (day) { dated++; if (day < LABOUR_FROM) old++; }
-          const nm = flat.find(([k]) => /^(name|taskName)$/i.test(k));
-          const name = nm ? String(nm[1]).trim() : q.name;
-          const m = name.match(LABOUR_STAGE);
-          if (!m) continue;
-          st.stage++;
-          const stt = flat.find(([k]) => /^status$/i.test(k));
-          const complete = !!stt && !/(quote|cancel|draft|not.?started|unassigned)/i.test(String(stt[1]));
-          if (!complete) continue;
-          st.complete++;
-          if (day && day < LABOUR_FROM) continue;
-          const tid = String((rec && (rec.id ?? rec.taskId ?? rec.ID)) ?? "");
-          if (!tid) continue;
-          const stage = /rough/i.test(m[2]) ? "Rough In" : /appl/i.test(m[2]) ? "Appliances" : "Fit Off";
-          st.kept++;
-          stmts.push(env.DB.prepare("INSERT OR IGNORE INTO labour_tasks (id, name, stage, address, date) VALUES (?, ?, ?, ?, ?)").bind(tid, name + (q.id ? " (job " + q.id + ")" : ""), stage, q.address, day));
-        }
-        if (stmts.length) await env.DB.batch(stmts);
-        st.pages++;
-        st.next++;
-        if (dated > 0 && old === dated) { st.done = true; steps.push("Reached tasks older than " + LABOUR_FROM + "."); }
-      }
-      steps.push(`Task pages read ${st.pages}, tasks checked ${st.seen}, named Rough In, Fit Off or Appliances ${st.stage}, past the quote stage ${st.complete}, kept ${st.kept}.`);
-      await qualitySet(env, "labour.state2", JSON.stringify(st));
-    } catch (e) { steps.push("Listing stopped: " + String(e && e.message || e).slice(0, 200)); return out; }
-  }
-  out.listDone = !!st.done;
-  if (!steps.length || st.done) steps.push(`Task list ${st.done ? "finished" : "in progress"}: pages read ${st.pages}, tasks checked ${st.seen}, named Rough In, Fit Off or Appliances ${st.stage}, past the quote stage ${st.complete}, kept ${st.kept}.`);
-  // Read the labour of the next few tasks.
-  let route = "";
-  try { const g = await qualityGet(env, "labour.route"); route = g && g.value || ""; } catch (e) { route = ""; }
-  const pend = await env.DB.prepare("SELECT id FROM labour_tasks WHERE labour IS NULL ORDER BY id LIMIT ?").bind(LABOUR_READ_STEP).all();
-  const rows = pend.results || [];
-  let tried = 0;
-  for (const r of rows) {
-    let recs = null;
-    if (route) {
-      const res = await arofloGet(env, route.replace("{id}", encodeURIComponent(r.id)));
-      if (res.ok && res.json) recs = labourFind(res.json);
-      else steps.push(`Task ${r.id}: ${route} answered ${res.status}.`);
-    } else {
-      for (const path of labourCandidates(r.id)) {
-        const res = await arofloGet(env, path);
-        steps.push(`Tried ${path.replace(encodeURIComponent(r.id), "{id}")}: ${res.status}${res.ok ? "" : " " + res.text.slice(0, 80)}`);
-        if (!res.ok || !res.json) continue;
-        const found = labourFind(res.json);
-        if (found.length) { route = path.replace(encodeURIComponent(r.id), "{id}"); recs = found; await qualitySet(env, "labour.route", route); steps.push(`Labour is read from ${route}.`); break; }
-      }
-      tried++;
-      if (!route && tried >= 4) { out.needs = "No AroFlo route returned labour records for four tasks. The steps show what each answered."; break; }
-    }
-    if (recs) {
-      const shaped = recs.map(labourShape).filter((x) => !x.deleted);
-      await env.DB.prepare("UPDATE labour_tasks SET labour = ?, read_at = datetime('now') WHERE id = ?").bind(JSON.stringify(shaped), r.id).run();
-    } else if (route) {
-      await env.DB.prepare("UPDATE labour_tasks SET labour = '[]', read_at = datetime('now') WHERE id = ?").bind(r.id).run();
-    }
-  }
-  const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN labour IS NULL THEN 1 ELSE 0 END) AS p FROM labour_tasks").first();
-  out.tasks = c ? c.n || 0 : 0;
-  out.pending = c ? c.p || 0 : 0;
-  out.ok = !out.needs;
-  out.route = route;
-  return out;
-}
-const labourAvg = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : null;
-// The comparison, worked out from what is kept. A person is compared only with jobs of the same stage and the same crew size (1, 2, 3 or more) that they were not on.
-async function labourReport(env) {
-  await labourTables(env);
-  const res = await env.DB.prepare("SELECT id, name, stage, address, date, labour FROM labour_tasks WHERE labour IS NOT NULL").all();
-  const jobs = [];
-  for (const r of res.results || []) {
-    let recs = [];
-    try { recs = JSON.parse(r.labour) || []; } catch (e) { recs = []; }
-    const people = {};
-    let unknown = 0;
-    recs.forEach((x) => {
-      if (x.hours === null) unknown++;
-      const who = x.who || "Unknown";
-      people[who] = (people[who] || 0) + (x.hours || 0);
-    });
-    const names = Object.keys(people);
-    if (!names.length) continue;
-    const total = Math.round(names.reduce((a, n) => a + people[n], 0) * 100) / 100;
-    jobs.push({ id: r.id, name: r.name, stage: r.stage, address: r.address, date: r.date, crew: names.length, people, total, missingHours: unknown, recs });
-  }
-  const band = (n) => (n >= 3 ? 3 : n);
-  const everyone = Array.from(new Set(jobs.flatMap((j) => Object.keys(j.people)))).sort();
-  const perPerson = [];
-  for (const who of everyone) {
-    for (const stage of ["Rough In", "Fit Off", "Appliances"]) {
-      const mine = jobs.filter((j) => j.stage === stage && j.people[who] !== undefined);
-      if (!mine.length) continue;
-      const rows = [];
-      for (const cb of [1, 2, 3]) {
-        const m = mine.filter((j) => band(j.crew) === cb);
-        if (!m.length) continue;
-        const others = jobs.filter((j) => j.stage === stage && band(j.crew) === cb && j.people[who] === undefined);
-        rows.push({ crew: cb === 3 ? "3 or more" : String(cb), jobs: m.length, theirHours: labourAvg(m.map((j) => j.people[who])), jobTotal: labourAvg(m.map((j) => j.total)), teamJobs: others.length, teamJobTotal: labourAvg(others.map((j) => j.total)) });
-      }
-      perPerson.push({ who, stage, jobs: mine.length, hours: Math.round(mine.reduce((a, j) => a + j.people[who], 0) * 100) / 100, rows });
-    }
-  }
-  // Sign on and sign off by person: the first start and the last end on each day they have labour recorded.
-  const days = {};
-  jobs.forEach((j) => j.recs.forEach((x) => {
-    if (!x.who || !x.day) return;
-    const k = x.who + "|" + x.day;
-    const d = days[k] || (days[k] = { who: x.who, first: null, last: null, hours: 0 });
-    const a = labourMinutes(x.start), b = labourMinutes(x.end);
-    if (a !== null && (d.first === null || a < d.first)) d.first = a;
-    if (b !== null && (d.last === null || b > d.last)) d.last = b;
-    d.hours += x.hours || 0;
-  }));
-  const hm = (m) => m === null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.round(m % 60)).padStart(2, "0");
-  const signs = Array.from(new Set(Object.values(days).map((d) => d.who))).sort().map((who) => {
-    const ds = Object.values(days).filter((d) => d.who === who);
-    const f = ds.map((d) => d.first).filter((v) => v !== null), l = ds.map((d) => d.last).filter((v) => v !== null);
-    const avg = (a) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
-    return { who, days: ds.length, avgStart: hm(avg(f)), avgEnd: hm(avg(l)), avgHours: labourAvg(ds.map((d) => d.hours)) };
-  });
-  const c = await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN labour IS NULL THEN 1 ELSE 0 END) AS p FROM labour_tasks").first();
-  return { ok: true, tasks: c ? c.n || 0 : 0, pending: c ? c.p || 0 : 0, jobsWithLabour: jobs.length, noHours: jobs.reduce((a, j) => a + j.missingHours, 0), people: perPerson, signs, jobs: jobs.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60).map((j) => ({ id: j.id, name: j.name, stage: j.stage, date: j.date, crew: j.crew, total: j.total, people: j.people })), worker: WORKER_BUILD };
 }
 // AroFlo Bulk (AroFlo Maintenance). A job names the project types to change from, the project type to change to and the ending the project name must have. The maintenance job (the AroFlo Maintenance tile) now does Renovation: any client, open and closed, a project name that holds space dash space Renovation and a project type other than Renovation become project type Renovation. Reads live from AroFlo and re-reads every project after the change to prove it.
 const BULK_JOBS = {
@@ -8604,14 +8381,6 @@ async function arofloRoutes(request, env, user, url) {
       const nameFlat = jobFlat.filter(([k, v]) => v !== "" && v !== "(empty list)");
       const taskNameF = nameFlat.find(([k]) => /^(taskName|name|title|summary|description)$/i.test(k)) || nameFlat.find(([k]) => /(^|\.)(taskName|title|summary)$/i.test(k));
       return reply(env, 200, { ok: true, collection: coll, id, taskName: taskNameF ? String(taskNameF[1]).slice(0, 200) : "", description: (() => { const d = nameFlat.find(([k]) => /(^|\.)(description|details|summary|jobDescription|taskDescription)$/i.test(k) && !/(photo|document|note)/i.test(k)); return d ? String(d[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""; })(), number: shape.number || want, client: bestName ? String(bestName[1]) : shape.client, address: siteAddress || shape.address, fields: jobFlat.slice(0, 120), notes: subs.notes || [], documents: subs.documents || subs.attachments || subs.files || subs.photos || [], haveNotes: !!subs.notes, haveDocs: !!(subs.documents || subs.attachments || subs.files || subs.photos), steps, worker: WORKER_BUILD });
-    }
-    // Labour report. Read only. Sync reads a few more tasks' labour into the kept table each time it is called; the report works out the comparison from what is kept.
-    if (url.pathname === "/api/aroflo/labour-sync") {
-      const r = await labourSync(env, url.searchParams.get("reset") === "1");
-      return reply(env, 200, { ...r, worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/labour-report") {
-      return reply(env, 200, await labourReport(env));
     }
     // Timesheet and labour report. Read only: nothing is ever written to AroFlo. Lists every route AroFlo publishes that has to do with time, labour, schedules or users, which methods each route allows (so what could be changed from outside AroFlo), and every field of a live sample record with an example value. Fields in AroFlo's published schema carry its own read only mark where it gives one.
     // Read only. Counts the bills AroFlo holds in each of its four bill statuses (the In Progress, Pending Approval, Approved and Processed tabs), and asks for a few likely Bill Imports routes to see whether AroFlo answers any. Nothing is written to AroFlo.
