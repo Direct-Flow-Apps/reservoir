@@ -506,9 +506,14 @@
   ]
  },
  "culture": {
-  "hash": "4f2ee62ad330a9db2814e2b7fab8574e08e8e47e84a6c4473ecb5db7691e5284",
-  "file": "WorkplaceCulture-2026.12.26-v4.js",
+  "hash": "cdd5ca7d1665910ffc28f0a5c68461dfcae5e97b6d938c426ca28c6769b42d44",
+  "file": "WorkplaceCulture-2026.12.27-v1.js",
   "history": [
+   {
+    "v": "2026.12.27 v1",
+    "at": "2026-12-27T11:06",
+    "line": "Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed"
+   },
    {
     "v": "2026.12.26 v4",
     "at": "2026-12-26T18:12",
@@ -1423,9 +1428,14 @@
   ]
  },
  "phone": {
-  "hash": "88b9a1f88a08e79a857152767a307477fe52cd6fa150917a53813546439ffb19",
-  "file": "BusinessPhone-2026.12.27-v2.js",
+  "hash": "97fbae1fcc4fa3128df1b9bc166a5ec020074d22f883c09f4c2ef46bf85b4105",
+  "file": "BusinessPhone-2026.12.27-v3.js",
   "history": [
+   {
+    "v": "2026.12.27 v3",
+    "at": "2026-12-27T11:06",
+    "line": "Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed"
+   },
    {
     "v": "2026.12.27 v2",
     "at": "2026-12-27T10:54",

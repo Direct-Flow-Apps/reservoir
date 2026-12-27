@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useState } from "react";
-import { COMPANY, DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, useLbdUpdateState, useLocalWeather, uvWord, wxKind, fmtPhone, hasAccess, mapsHref, secretsLoad } from "./sinajee-Core.jsx";
+import { DFP_LOGO_SRC, LbdCalendar, LbdCompany, LbdHub, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ bell, hub, onHome }) {
@@ -63,31 +63,20 @@ const PHONE_CARD_TITLES = { profile: ["Profile", "UserRound"], records: ["Record
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
-// THE COMPANY DETAILS SCREEN, behind the DFP tile. The sections are built from the company record. The Caller ID and the plumbing licence are for Access2 and above, the Director ID is for Access1 and above and is read from the secrets store.
+// THE COMPANY DETAILS SCREEN, behind the DFP tile. Every detail comes from the company details table in Cloudflare; the Worker leaves out the rows this person's access cannot see. A row of kind map opens the address in maps and a row of kind call rings the number.
 function PhoneCompany() {
-  const [directorId, setDirectorId] = useState(COMPANY.directorId);
+  const [rows, setRows] = useState([]);
   useEffect(() => {
-    if (!hasAccess("Access1")) return void 0;
     let alive = true;
-    secretsLoad().then((m) => { if (alive && m["company.directorId"]) setDirectorId(m["company.directorId"]); }).catch(() => {});
+    workerApi("/api/company-details").then((r) => { if (alive) setRows(r.rows || []); }).catch((e) => console.error("Company details load failed", e));
     return () => { alive = false; };
   }, []);
-  const c = COMPANY;
-  const sections = [
-    { key: "names", title: "Business Names", icon: "Landmark", rows: [{ label: "Legal Name", value: c.legalName }, { label: "Trading Name", value: c.tradingName }, { label: "Short Name", value: c.shortName }] },
-    { key: "contact", title: "Contact Details", icon: "Phone", rows: [
-      { label: "Address", value: c.address, kind: "map", href: mapsHref(c.address) },
-      { label: "1300 Number", value: fmtPhone(c.phone), kind: "call", href: `tel:${String(c.phone).replace(/\s/g, "")}` },
-      hasAccess("Access2") ? { label: "1300 Caller ID", value: c.callerId } : null,
-      ...c.emails.map((e) => ({ label: e.label, value: e.value }))
-    ].filter(Boolean) },
-    { key: "numbers", title: "Business Numbers", icon: "FileText", rows: [
-      { label: "ABN", value: c.abn },
-      { label: "ACN", value: c.acn },
-      hasAccess("Access1") ? { label: "Director ID", value: directorId, secret: true } : null,
-      hasAccess("Access2") ? { label: "Plumbing Licence Number", value: c.licence, secret: true } : null
-    ].filter(Boolean) }
-  ];
+  const sections = [];
+  rows.forEach((r) => {
+    let s = sections.find((x) => x.key === r.section);
+    if (!s) { s = { key: r.section, title: r.section_title, icon: r.section_icon, rows: [] }; sections.push(s); }
+    s.rows.push({ label: r.label, value: r.value, secret: r.secret, kind: r.kind || void 0, href: r.kind === "map" ? mapsHref(r.value) : r.kind === "call" ? `tel:${r.value.replace(/\s/g, "")}` : void 0 });
+  });
   return jsx(LbdCompany, { sections });
 }
 

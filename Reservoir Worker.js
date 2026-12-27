@@ -945,7 +945,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w73";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w74";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9058,6 +9058,38 @@ async function partnersRoutes(request, env, user, url) {
   }
   return reply(env, 405, { error: "method not allowed" });
 }
+// ---- Company details: the business names, contact details and business numbers behind the Company Details screen on the phone. One row for each detail. A row names its section, its label and its value, how it behaves (a map link or a call link), whether the value stays hidden until it is revealed, and the lowest access that can see it. The Director ID value is kept in the secrets store and is read from there.
+let companyDetailsReady = false;
+async function companyDetailsTable(env) {
+  if (companyDetailsReady) return;
+  companyDetailsReady = true;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS company_details (key TEXT PRIMARY KEY, section TEXT NOT NULL, section_title TEXT NOT NULL, section_icon TEXT NOT NULL, label TEXT NOT NULL, value TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', kind TEXT NOT NULL DEFAULT '', secret INTEGER NOT NULL DEFAULT 0, access TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL, updated_at TEXT DEFAULT (datetime('now')))").run();
+  const seed = [
+    ["legalName", "names", "Business Names", "Landmark", "Legal Name", "Direct Flow Plumbing Pty Ltd", "", "", 0, "", 10],
+    ["tradingName", "names", "Business Names", "Landmark", "Trading Name", "Direct Flow Plumbing", "", "", 0, "", 20],
+    ["shortName", "names", "Business Names", "Landmark", "Short Name", "DFP", "", "", 0, "", 30],
+    ["address", "contact", "Contact Details", "Phone", "Address", "41 Seaside Parade, North Shore VIC 3214", "", "map", 0, "", 110],
+    ["phone", "contact", "Contact Details", "Phone", "1300 Number", "1300 306 584", "", "call", 0, "", 120],
+    ["callerId", "contact", "Contact Details", "Phone", "1300 Caller ID", "03 8899 9699", "Program this number into your contacts as DFP 1300", "", 0, "Access2", 130],
+    ["emailNewBuilds", "contact", "Contact Details", "Phone", "New Builds", "dfpjobs@directflow.com.au", "", "", 0, "", 140],
+    ["emailAccounts", "contact", "Contact Details", "Phone", "Accounts", "accounts@directflow.com.au", "", "", 0, "", 150],
+    ["abn", "numbers", "Business Numbers", "FileText", "ABN", "96 626 610 900", "", "", 0, "", 210],
+    ["acn", "numbers", "Business Numbers", "FileText", "ACN", "626 610 900", "", "", 0, "", 220],
+    ["directorId", "numbers", "Business Numbers", "FileText", "Director ID", "", "", "", 1, "Access1", 230],
+    ["licence", "numbers", "Business Numbers", "FileText", "Plumbing Licence Number", "108068", "", "", 1, "Access2", 240]
+  ];
+  for (const r of seed) await env.DB.prepare("INSERT OR IGNORE INTO company_details (key, section, section_title, section_icon, label, value, note, kind, secret, access, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(...r).run();
+}
+async function companyDetailsRoutes(request, env, user, url) {
+  if (url.pathname !== "/api/company-details") return null;
+  if (request.method !== "GET") return reply(env, 405, { error: "method not allowed" });
+  await companyDetailsTable(env);
+  const rows = ((await env.DB.prepare("SELECT key, section, section_title, section_icon, label, value, kind, secret, access FROM company_details ORDER BY sort").all()).results) || [];
+  await settingsTable(env);
+  const director = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'secret.company.directorId'").first();
+  const shown = rows.filter((r) => !r.access || hasAccess(user, r.access)).map((r) => ({ ...r, value: r.key === "directorId" ? (director && director.value) || r.value : r.value, secret: !!r.secret }));
+  return reply(env, 200, { rows: shown, worker: WORKER_BUILD });
+}
 // The Action List. Workspaces (a name and who is in it) and action items live here so they survive reloads and everyone sees the same list. Staff see items assigned to them, items they created, and items in workspaces they belong to. The DFP Team workspace shows staff (Access3) only their own items. Only Access2 and above can edit an item; the person it is assigned to, or who created it, can tick it done.
 let todosReady = false;
 async function todosTable(env) {
@@ -13060,6 +13092,8 @@ export default {
     if (reqsReply) return reqsReply;
     const partnersReply = await partnersRoutes(request, env, user, url);
     if (partnersReply) return partnersReply;
+    const companyDetailsReply = await companyDetailsRoutes(request, env, user, url);
+    if (companyDetailsReply) return companyDetailsReply;
     const todosReply = await todosRoutes(request, env, user, url);
     if (todosReply) return todosReply;
     const deptTasksReply = await deptTasksRoutes(request, env, user, url);

@@ -250,10 +250,6 @@
 /* ##################################################################################################
    # SECTION: MAP PIN (the one look for the map pin icon on every Little Black Dress screen)        #
    ################################################################################################## */
-/* Critical red fill with a critical red outline, never the accent colour. Any map pin icon carries the class xmap. */
-.sx.sx.sx .xmap{color:var(--lbd-critical-red)}
-.sx.sx.sx .xmap svg{fill:currentColor;stroke:currentColor}
-.sx.sx.sx .xmap svg circle{fill:var(--card,var(--lbd-near-black));stroke:none}
 
 /* ##################################################################################################
    # SECTION: BLANK CARD (how an empty card looks: gradient, border, corner curve, shadow, stored once) #

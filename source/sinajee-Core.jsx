@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v3
+// sinajee-Core-2026.12.27-v4
+// log sinajee-Core-2026.12.27-v4: Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed
 // log sinajee-Core-2026.12.27-v3: Phone Today Card: the Today card sits at the top of the Dashboard right column, above the empty card, filling the gap under the header bar; DFP Tile: a new function tile with the DFP logo sits at the top of the Dashboard shortcuts, above Profile, and opens Company Details; Company Details: the Company Details screen is rebuilt on the Little Black Dress phone style with global headers, rows and icon buttons, and the old version is deleted; Personal Home Screen: the DFP tile, the Policies tile and the Workplace Culture card are removed; Company Emails: the Maintenance email is removed from Company Details; Phone Clean Up: stray desktop class names are removed from the Hub, Company Details and top bar, and the Today card dots have their own style
 // log sinajee-Core-2026.12.27-v2: Icon Only Tile: a tile with no label, such as First Aid, PPE Bag, Test and Tag or a supplier logo, now sizes its icon automatically to the height of an icon and label together, on the phone and on a computer
 // log sinajee-Core-2026.12.27-v1: Business Phone: the phone is its own file; The phone screens, top bar and footer moved out of the core into their own file, loaded when Reservoir opens on a phone and from More on a computer; Phone Tasks removed: The Tasks icon is gone from the phone footer and the phone task list and Today's Focus are deleted; Phone Dashboard: the Tasks card is an empty card; The card keeps its size and position with nothing in it
@@ -5871,7 +5872,7 @@ export function useLiveTick() {
   return n;
 }
 
-export var secretsLoad = () => workerApi("/api/secrets");
+var secretsLoad = () => workerApi("/api/secrets");
 
 var partnersLoad = () => workerApi("/api/partners");
 
@@ -6014,20 +6015,8 @@ export function ageFrom(iso) {
 
 export var COMPANY = {
   legalName: "Direct Flow Plumbing Pty Ltd",
-  tradingName: "Direct Flow Plumbing",
-  shortName: "DFP",
   address: "41 Seaside Parade, North Shore VIC 3214",
-  phone: "1300 306 584",
-  callerId: "03 8899 9699",
-  callerNote: "Program this number into your contacts as DFP 1300",
   abn: "96 626 610 900",
-  directorId: "",
-  acn: "626 610 900",
-  licence: "108068",
-  emails: [
-    { label: "New Builds", value: "dfpjobs@directflow.com.au" },
-    { label: "Accounts", value: "accounts@directflow.com.au" }
-  ],
   workcover: {
     insurer: "Allianz Workcover",
     customerNumber: "15468828",
@@ -10668,7 +10657,6 @@ function ReservoirTeam({ auth }) {
     setPartners((list) => list.map((p) => !p.server && m[`partner.${p.id}.password`] !== void 0 ? { ...p, password: m[`partner.${p.id}.password`] } : p));
     setCompany((c) => ({
       ...c,
-      directorId: m["company.directorId"] ?? c.directorId,
       workcover: { ...c.workcover, password: m["company.workcover.password"] ?? c.workcover.password },
       teleca: { ...c.teleca, password: m["company.teleca.password"] ?? c.teleca.password },
       vba: { ...c.vba, website: m["company.vba.website"] || c.vba.website, username: m["company.vba.username"] || c.vba.username, password: m["company.vba.password"] ?? c.vba.password }
@@ -10748,7 +10736,6 @@ function ReservoirTeam({ auth }) {
     loadSecrets();
   });
   const changeCompany = (next) => {
-    if (next.directorId !== company.directorId) pushSecret("company.directorId", next.directorId);
     if (next.workcover.password !== company.workcover.password) pushSecret("company.workcover.password", next.workcover.password);
     if (next.teleca.password !== company.teleca.password) pushSecret("company.teleca.password", next.teleca.password);
     ["website", "username", "password"].forEach((k) => { if (next.vba[k] !== company.vba[k]) pushSecret("company.vba." + k, next.vba[k]); });

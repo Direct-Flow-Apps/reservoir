@@ -503,6 +503,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.27 v1",
+   "at": "2026-12-27T11:06",
+   "line": "Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed"
+  },
+  {
    "v": "2026.12.26 v4",
    "at": "2026-12-26T18:12",
    "line": "Next working day: one function finds the next working day and skips weekends and public holidays and the trade break; Worker calls: one function makes every call to the Worker; Live refresh: one hook loads and refreshes every dashboard screen; Budget read: one read serves all three budget loads in Finance; Popups: one popup is used for every confirm and message; Buttons: one Cancel button and one main action button are used on every dashboard; Dashboard page: one function builds the page of every dashboard; Quick Links: one Calendar tile and one set of Templates and Guides tiles and one set of safety tiles; Row parts: one chevron and one day tile and one month group and one error line are used on every dashboard; Alert line: one alert line is used in the Boardroom and Support"
@@ -1391,6 +1396,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.27 v3",
+   "at": "2026-12-27T11:06",
+   "line": "Company Details Table: the company details live in a new Cloudflare table and the Company Details screen reads every detail from it, filtered by access; Part 2 Company Record: the company details are removed from the hard coded company record in the core, and the Director ID is no longer set from the core; Map Pin Icon: the library map pin is now filled Critical Red everywhere, and the xmap style is removed"
+  },
   {
    "v": "2026.12.27 v2",
    "at": "2026-12-27T10:54",
