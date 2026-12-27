@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, hasAccess, lbdDialog, lbdChevron, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, SEED_USER_NAME, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, hasAccess, lbdDialog, lbdChevron, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, SEED_USER_NAME, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -139,7 +139,7 @@ function useComponentTasks(component) {
   const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : (lastWrite.current = Date.now(), workerApi(itemPath(id), { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error(`${component} task save failed`, e); load(); }));
   const bodyOf = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", forComponent: it.forComponent || "", repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
   const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const nextDue = (r, d) => RSV.todoNextDue(r, d);
+  const nextDue = (r, d) => lbdTodoNextDue(r, d);
   const add = (data) => {
     const made = { id: newId(), ...data, group: component, done: false, by: SIGNED_IN_AS, created: todayISO() };
     setTasks((list) => [made, ...list]);

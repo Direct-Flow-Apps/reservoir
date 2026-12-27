@@ -649,11 +649,11 @@ export var SIGNED_IN_AS = "";
 
 export var FLEET_API_URL = "https://reservoir-api.directflow.workers.dev";
 
-// Task List writes in flight, so the live refresh never overwrites a change that has not reached the server yet.
+// Task writes in flight, so the live refresh never overwrites a change that has not reached the server yet.
 var todoWrites = { busy: 0, last: 0 };
 
 export async function workerApi(path, options = {}) {
-  const isTodoWrite = (path.indexOf("/api/todos") === 0 || path.indexOf("/api/dept-tasks") === 0) && options.method && options.method !== "GET";
+  const isTodoWrite = path.indexOf("/api/dept-tasks") === 0 && options.method && options.method !== "GET";
   if (isTodoWrite) { todoWrites.busy += 1; todoWrites.last = Date.now(); }
   try {
     const res = await polFetch(path, { ...options, headers: { "Content-Type": "application/json" } });

@@ -1320,6 +1320,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.28 v1",
+   "at": "2026-12-28T09:45",
+   "line": "Old Task List removed: the Task List screen, its footer and side menu entries, its component and its server routes are gone; Action Items tasks moved to The Boardroom and Quality tasks moved to Sinajee by one time server migration; the old Task List and its workspaces are deleted"
+  },
+  {
    "v": "2026.12.27 v2",
    "at": "2026-12-27T18:42",
    "line": "Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted"

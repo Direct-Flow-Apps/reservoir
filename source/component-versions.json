@@ -1347,9 +1347,14 @@
   ]
  },
  "sinajee": {
-  "hash": "52fb67572ee7cc481e0d5c6bc289629c0ff7d29ea05d412feadd5fa58fa7693c",
-  "file": "Sinajee-2026.12.27-v2.js",
+  "hash": "42d203bd70fdb26384c8e3be51e41e0935476aeee3c45cf755858736251b34f8",
+  "file": "Sinajee-2026.12.28-v1.js",
   "history": [
+   {
+    "v": "2026.12.28 v1",
+    "at": "2026-12-28T09:45",
+    "line": "Old Task List removed: the Task List screen, its footer and side menu entries, its component and its server routes are gone; Action Items tasks moved to The Boardroom and Quality tasks moved to Sinajee by one time server migration; the old Task List and its workspaces are deleted"
+   },
    {
     "v": "2026.12.27 v2",
     "at": "2026-12-27T18:42",

@@ -956,7 +956,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.27-w78";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w79";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9143,12 +9143,11 @@ async function companyDetailsRoutes(request, env, user, url) {
   const shown = rows.filter((r) => !r.access || hasAccess(user, r.access)).map((r) => ({ ...r, value: r.key === "directorId" ? (director && director.value) || r.value : r.value, secret: !!r.secret }));
   return reply(env, 200, { rows: shown, worker: WORKER_BUILD });
 }
-// The Action List. Workspaces (a name and who is in it) and action items live here so they survive reloads and everyone sees the same list. Staff see items assigned to them, items they created, and items in workspaces they belong to. The DFP Team workspace shows staff (Access3) only their own items. Only Access2 and above can edit an item; the person it is assigned to, or who created it, can tick it done.
-let todosReady = false;
-async function todosTable(env) {
-  if (todosReady) return;
-  todosReady = true;
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS todo_workspaces (name TEXT PRIMARY KEY, members TEXT NOT NULL DEFAULT '[]', by_name TEXT, created_at TEXT, updated_at TEXT)").run();
+// The task table. Every task in Reservoir lives in reservoir_task_lists, and the component column says which dashboard it belongs to.
+let taskListsReady = false;
+async function taskListsTable(env) {
+  if (taskListsReady) return;
+  taskListsReady = true;
   // The task list table used to be called todo_items. Renamed once; this does nothing when the old name is already gone.
   try { await env.DB.prepare("ALTER TABLE todo_items RENAME TO reservoir_task_lists").run(); } catch (e) {}
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS reservoir_task_lists (id TEXT PRIMARY KEY, title TEXT NOT NULL, note TEXT, assigned_to TEXT, ws TEXT, due TEXT, repeat TEXT, done INTEGER NOT NULL DEFAULT 0, by_name TEXT, created TEXT, updated_at TEXT)").run();
@@ -9174,101 +9173,11 @@ async function todosTable(env) {
   } catch (e) { /* tried again on the next start */ }
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN component TEXT").run(); } catch (e) {}
 }
-async function todosRoutes(request, env, user, url) {
-  const m = url.pathname.match(/^\/api\/todos(?:\/(items|workspaces)\/([^/]{1,80}))?$/);
-  if (!m) return null;
-  await todosTable(env);
-  const me = String(user.name || "").trim().split(/\s+/)[0];
-  const senior = hasAccess(user, "Access2");
-  const firstOf = (n) => String(n || "").trim().split(/\s+/)[0];
-  if (request.method === "GET" && !m[1]) {
-    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component IS NULL AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(new Date(Date.now() - 92 * 86400000).toISOString()).run();
-    const ws = ((await env.DB.prepare("SELECT name, members FROM todo_workspaces ORDER BY name COLLATE NOCASE").all()).results) || [];
-    const workspaces = {};
-    for (const w of ws) { let a = []; try { a = JSON.parse(w.members || "[]"); } catch (e) { a = []; } workspaces[w.name] = a; }
-    const rows = ((await env.DB.prepare("SELECT id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, done_by, done_on FROM reservoir_task_lists WHERE component IS NULL AND archived = 0 ORDER BY created DESC, rowid DESC").all()).results) || [];
-    const items = rows.filter((r) => {
-      if (senior) return true;
-      const mine = firstOf(r.assigned_to) === me || r.by_name === me;
-      if (mine) return true;
-      if (!r.ws || !(workspaces[r.ws] || []).includes(me)) return false;
-      return r.ws === "DFP Team" ? senior : true;
-    }).map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", group: r.ws || "", due: r.due || "", importance: "date", repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, kind: r.kind || "", by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "" }; });
-    return reply(env, 200, { workspaces, items, worker: WORKER_BUILD });
-  }
-  if (request.method === "PUT" && m[1] === "workspaces") {
-    const name = decodeURIComponent(m[2]).trim().slice(0, 50);
-    let b; try { b = await request.json(); } catch (e) { b = null; }
-    if (b && typeof b.rename === "string") {
-      if (!senior) return reply(env, 403, { error: "forbidden" });
-      const nu = b.rename.trim().slice(0, 50);
-      if (!name || !nu) return reply(env, 400, { error: "bad request" });
-      const clash = await env.DB.prepare("SELECT name FROM todo_workspaces WHERE lower(name) = lower(?) AND name <> ?").bind(nu, name).first();
-      if (clash) return reply(env, 409, { error: "A workspace with that name already exists" });
-      const now = new Date().toISOString();
-      await env.DB.prepare("UPDATE todo_workspaces SET name = ?, updated_at = ? WHERE name = ?").bind(nu, now, name).run();
-      await env.DB.prepare("UPDATE reservoir_task_lists SET ws = ?, updated_at = ? WHERE ws = ?").bind(nu, now, name).run();
-      return reply(env, 200, { ok: true });
-    }
-    if (!name || !b || !Array.isArray(b.members)) return reply(env, 400, { error: "bad request" });
-    const members = [...new Set(b.members.map((x) => String(x || "").trim().slice(0, 40)).filter(Boolean))].slice(0, 60);
-    const cur = await env.DB.prepare("SELECT members FROM todo_workspaces WHERE name = ?").bind(name).first();
-    let curMembers = []; try { curMembers = cur ? JSON.parse(cur.members || "[]") : []; } catch (e) { curMembers = []; }
-    if (!senior && !(cur && curMembers.includes(me))) return reply(env, 403, { error: "forbidden" });
-    const now = new Date().toISOString();
-    await env.DB.prepare("INSERT INTO todo_workspaces (name, members, by_name, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(name) DO UPDATE SET members = excluded.members, updated_at = excluded.updated_at").bind(name, JSON.stringify(members), me, now, now).run();
-    return reply(env, 200, { ok: true });
-  }
-  if (request.method === "DELETE" && m[1] === "workspaces") {
-    if (!senior) return reply(env, 403, { error: "forbidden" });
-    const name = decodeURIComponent(m[2]).trim().slice(0, 50);
-    const openCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservoir_task_lists WHERE ws = ? AND done = 0 AND archived = 0").bind(name).first();
-    if (openCount && openCount.n > 0) return reply(env, 409, { error: "The workspace still has open action items" });
-    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE ws = ? AND done = 1").bind(name).run();
-    await env.DB.prepare("DELETE FROM todo_workspaces WHERE name = ?").bind(name).run();
-    return reply(env, 200, { ok: true });
-  }
-  if (request.method === "DELETE" && m[1] === "items") {
-    if (!senior) return reply(env, 403, { error: "forbidden" });
-    const id = m[2];
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return reply(env, 400, { error: "bad id" });
-    const cur = await env.DB.prepare("SELECT id, title, assigned_to, ws FROM reservoir_task_lists WHERE id = ?").bind(id).first();
-    if (!cur) return reply(env, 200, { ok: true });
-    if (url.searchParams.get("series") === "1") await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE done = 1 AND title = ? AND COALESCE(assigned_to, '') = ? AND COALESCE(ws, '') = ?").bind(cur.title, cur.assigned_to || "", cur.ws || "").run();
-    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ?").bind(id).run();
-    return reply(env, 200, { ok: true });
-  }
-  if (request.method === "PUT" && m[1] === "items") {
-    const id = m[2];
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return reply(env, 400, { error: "bad id" });
-    let b; try { b = await request.json(); } catch (e) { b = null; }
-    if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
-    const cur = await env.DB.prepare("SELECT id, assigned_to, by_name FROM reservoir_task_lists WHERE id = ?").bind(id).first();
-    const now = new Date().toISOString();
-    if (cur) {
-      const mineItem = firstOf(cur.assigned_to) === me || cur.by_name === me;
-      if (senior && b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
-      if (senior && b.title != null) {
-        const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
-        await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, ws = ?, due = ?, repeat = ?, done = ?, ord = ?, kind = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, b.done ? 1 : 0, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), now, id).run();
-        return reply(env, 200, { ok: true });
-      }
-      if (mineItem || senior) { await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, now, id).run(); return reply(env, 200, { ok: true }); }
-      return reply(env, 403, { error: "forbidden" });
-    }
-    const title = String(b.title || "").trim().slice(0, 60);
-    if (!title) return reply(env, 400, { error: "A title is needed" });
-    const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
-    await env.DB.prepare("INSERT INTO reservoir_task_lists (id, title, note, assigned_to, ws, due, repeat, done, ord, kind, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)").bind(id, title, String(b.note || "").slice(0, 2000), String(b.assignedTo || "").slice(0, 80), String(b.group || "").slice(0, 50), String(b.due || "").slice(0, 10), rp, Math.max(0, Math.min(999, Math.round(Number(b.ord) || 0))), String(b.kind || "").slice(0, 3), me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
-    return reply(env, 200, { ok: true });
-  }
-  return reply(env, 405, { error: "method not allowed" });
-}
 // Finance tasks live in reservoir_task_lists with component = 'Finance'. The old dept_tasks table was copied across once (finance_tasks_copy_v1) and, at Tayler's order, is dropped once here, only after that copy is recorded.
 let deptTasksReady = false;
 async function deptTasksTable(env) {
   if (deptTasksReady) return;
-  await todosTable(env);
+  await taskListsTable(env);
   if (!(await migDone(env, "dept_tasks_dropped_v1")) && (await migDone(env, "finance_tasks_copy_v1"))) {
     try {
       await env.DB.prepare("DROP TABLE IF EXISTS dept_tasks").run();
@@ -9282,22 +9191,11 @@ async function deptTasksTable(env) {
       await migMark(env, "operations_tasks_copy_v1", `${(res.meta && res.meta.changes) || 0} tasks copied`);
     } catch (e) { /* tried again on the next start */ }
   }
-  // One time, after the copy above: every task in the Little Black Dress workspaces (the rows with a component) goes to not assigned. The Task List workspaces (no component) are not touched.
+  // One time, after the copy above: every task in the Little Black Dress workspaces (the rows with a component) goes to not assigned. The old Task List rows (no component) are not touched.
   if (!(await migDone(env, "dashboard_tasks_unassigned_v1")) && (await migDone(env, "operations_tasks_copy_v1"))) {
     try {
       const res = await env.DB.prepare("UPDATE reservoir_task_lists SET assigned_to = '' WHERE component IS NOT NULL AND component <> '' AND COALESCE(assigned_to, '') <> ''").run();
       await migMark(env, "dashboard_tasks_unassigned_v1", `${(res.meta && res.meta.changes) || 0} tasks set to not assigned`);
-    } catch (e) { /* tried again on the next start */ }
-  }
-  // One time: the DFP Team workspace of the old Task List goes, because the My Tasks workspace (the My Tasks component) replaces it. It is only removed when it holds no open tasks; its completed tasks go with it, the same as deleting a workspace from the Task List. If it still has open tasks it stays and this is tried again on the next start.
-  if (!(await migDone(env, "dfp_team_workspace_removed_v1"))) {
-    try {
-      const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservoir_task_lists WHERE ws = 'DFP Team' AND done = 0 AND archived = 0").first();
-      if (!open || !open.n) {
-        await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE ws = 'DFP Team' AND done = 1").run();
-        const res = await env.DB.prepare("DELETE FROM todo_workspaces WHERE name = 'DFP Team'").run();
-        await migMark(env, "dfp_team_workspace_removed_v1", `${(res.meta && res.meta.changes) || 0} workspace removed`);
-      }
     } catch (e) { /* tried again on the next start */ }
   }
   // One time: the old My Tasks workspace (the phone's task list) goes with all its tasks. The phone no longer has a task list.
@@ -9305,6 +9203,28 @@ async function deptTasksTable(env) {
     try {
       const res = await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = 'My Tasks'").run();
       await migMark(env, "my_tasks_workspace_removed_v1", `${(res.meta && res.meta.changes) || 0} tasks removed`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time: every task in the old Task List workspace Action Items moves to the Boardroom workspace (the component The Boardroom). The workspace itself goes with them.
+  if (!(await migDone(env, "action_items_to_boardroom_v1"))) {
+    try {
+      const res = await env.DB.prepare("UPDATE reservoir_task_lists SET component = 'The Boardroom', ws = NULL, updated_at = ? WHERE component IS NULL AND ws = 'Action Items'").bind(new Date().toISOString()).run();
+      await migMark(env, "action_items_to_boardroom_v1", `${(res.meta && res.meta.changes) || 0} tasks moved`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time: every task in the Quality workspace moves to the Sinajee workspace, tagged with the component Quality. Quality is left with no tasks.
+  if (!(await migDone(env, "quality_tasks_to_sinajee_v1"))) {
+    try {
+      const res = await env.DB.prepare("UPDATE reservoir_task_lists SET component = 'Sinajee', for_component = 'Quality', updated_at = ? WHERE component = 'Quality'").bind(new Date().toISOString()).run();
+      await migMark(env, "quality_tasks_to_sinajee_v1", `${(res.meta && res.meta.changes) || 0} tasks moved`);
+    } catch (e) { /* tried again on the next start */ }
+  }
+  // One time, only after the Operations copy and the two moves above are recorded: the old Task List is deleted. Every task with no component, and the workspace table, go.
+  if (!(await migDone(env, "old_task_list_deleted_v1")) && (await migDone(env, "operations_tasks_copy_v1")) && (await migDone(env, "action_items_to_boardroom_v1"))) {
+    try {
+      const res = await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component IS NULL OR component = ''").run();
+      await env.DB.prepare("DROP TABLE IF EXISTS todo_workspaces").run();
+      await migMark(env, "old_task_list_deleted_v1", `${(res.meta && res.meta.changes) || 0} tasks deleted`);
     } catch (e) { /* tried again on the next start */ }
   }
   deptTasksReady = true;
@@ -9397,7 +9317,7 @@ async function noticesTable(env) {
   }
 }
 // Push notifications. Which kinds of notice also go to people's phones is decided here, once. Anything marked todo (someone has to act) also pushes. To change what pushes, change this list.
-const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "policy", "dailyops", "mail", "incident", "incentive", "leavedecline", "summerhours"];
+const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "policy", "mail", "incident", "incentive", "leavedecline", "summerhours"];
 const b64uEnc = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const b64uDec = (str) => { const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const concatBytes = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -9705,28 +9625,6 @@ async function notify(env, n) {
   } catch (e) { console.log("notify failed", String(e && e.message || e).slice(0, 200)); return null; }
 }
 const noticeOut = (r) => { let data = null; try { data = r.data ? JSON.parse(r.data) : null; } catch (e) { data = null; } return { id: r.id, kind: r.kind || "info", title: r.title || "", body: r.body || "", todo: r.todo === 1, link: r.link || "", data, by: r.by_name || "", createdAt: r.created_at || "", read: !!r.read_at, done: !!r.done_at, doneBy: r.done_by || "", office: r.to_email === "@office" }; };
-// At 10am on a weekday, if any Daily Operations task is still not ticked, tell the directors (Access1 and above). One alert a day. The cron runs every 30 minutes, so a run between 10:00 and 12:00 sends it if it has not gone yet.
-async function dailyOpsAlert(env) {
-  return; // The Daily Operations alert is switched off for now. Remove this line to turn it back on.
-  const parts = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
-  const get = (t) => (parts.find((x) => x.type === t) || {}).value || "";
-  const mins = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
-  if (["Sat", "Sun"].includes(get("weekday")) || mins < 600 || mins >= 720) return;
-  await todosTable(env);
-  await settingsTable(env);
-  const today = melbourneDay();
-  const sent = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'alert.dailyops'").first();
-  if (sent && sent.value === today) return;
-  const rows = ((await env.DB.prepare("SELECT done, due FROM reservoir_task_lists WHERE ws = 'Daily Operations' AND archived = 0 AND due <> '' AND due <= ?").bind(today).all()).results) || [];
-  const todays = rows.filter((r) => r.done !== 1 || r.due === today);
-  const left = todays.filter((r) => r.done !== 1).length;
-  if (!left) return;
-  const tiers = await accessTiers(env);
-  const to = Object.keys(tiers).filter((e) => hasAccess({ tier: tiers[e] }, "Access1"));
-  let ok = false;
-  for (const e of to) { const id = await notify(env, { to: e, kind: "dailyops", title: `Daily Operations ${left}/${todays.length} Incomplete`, body: "Open the Action List to see what is left.", link: "todo", by: "Reservoir" }); if (id) ok = true; }
-  if (ok) await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('alert.dailyops', ?, 'alert sent', 'Daily Operations alert', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, detail = excluded.detail, at = excluded.at").bind(today).run();
-}
 async function noticesRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/notices")) return null;
   const email = String(user.email || "").toLowerCase();
@@ -12903,7 +12801,6 @@ export default {
     ctx.waitUntil(tsHistoryPurge(env).catch((e) => console.log("timesheet history purge failed", String(e && e.message || e))));
     ctx.waitUntil(tsMondayReminder(env).catch((e) => console.log("monday timesheet reminder failed", String(e && e.message || e))));
     ctx.waitUntil(pushFlushHeld(env));
-    ctx.waitUntil(dailyOpsAlert(env).catch((e) => console.log("daily ops alert failed", String(e && e.message || e))));
     ctx.waitUntil(tsResendSalaried(env).catch((e) => console.log("resend salaried failed", String(e && e.message || e))));
     ctx.waitUntil(tsXeroPullSchedule(env).catch((e) => console.log("timesheet pull failed", String(e && e.message || e))));
     ctx.waitUntil(morningCountPush(env).catch((e) => console.log("morning count failed", String(e && e.message || e))));
@@ -13081,8 +12978,6 @@ export default {
     if (partnersReply) return partnersReply;
     const companyDetailsReply = await companyDetailsRoutes(request, env, user, url);
     if (companyDetailsReply) return companyDetailsReply;
-    const todosReply = await todosRoutes(request, env, user, url);
-    if (todosReply) return todosReply;
     const deptTasksReply = await deptTasksRoutes(request, env, user, url);
     if (deptTasksReply) return deptTasksReply;
     const noticesReply = await noticesRoutes(request, env, user, url);
