@@ -1438,9 +1438,14 @@
   ]
  },
  "phone": {
-  "hash": "acbee91574da850ef9eaa8356ad2db91fadc34df61b35f3064a5edee42b05819",
-  "file": "BusinessPhone-2026.12.27-v14.js",
+  "hash": "c1a9f34ea8a1eb072b869ddf2ed8d7db8cfbd09dd4c311b710e82cd907540533",
+  "file": "BusinessPhone-2026.12.27-v15.js",
   "history": [
+   {
+    "v": "2026.12.27 v15",
+    "at": "2026-12-27T21:00",
+    "line": "Top bar: The top bar is twice as tall and holds Reservoir with a thin row line under the word, the screen name straight under it, the logo centred and the swoosh behind; Header bar: The separate header bar is gone from every phone screen and nothing else moves; Dashboard: Weather is on the left, the DFP tile is above Today on the right, the empty card sits top right and Weather, Today and the empty card are the same size; Hub: The Hub moved from the top bar to a tile under Vehicles"
+   },
    {
     "v": "2026.12.27 v14",
     "at": "2026-12-27T20:39",

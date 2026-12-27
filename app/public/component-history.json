@@ -1407,6 +1407,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v15",
+   "at": "2026-12-27T21:00",
+   "line": "Top bar: The top bar is twice as tall and holds Reservoir with a thin row line under the word, the screen name straight under it, the logo centred and the swoosh behind; Header bar: The separate header bar is gone from every phone screen and nothing else moves; Dashboard: Weather is on the left, the DFP tile is above Today on the right, the empty card sits top right and Weather, Today and the empty card are the same size; Hub: The Hub moved from the top bar to a tile under Vehicles"
+  },
+  {
    "v": "2026.12.27 v14",
    "at": "2026-12-27T20:39",
    "line": "Sign in screens: The sign in, turn on notifications, notifications blocked and tap to unlock screens are rebuilt in the Little Black Dress and sit together in the sign in section of Part 1; Sign in font style: One global sign in font style at 36 for the headlines; Notification bell: The bell is red when notifications are off and green when they are on, with no words; Dashboard: The Today and Weather cards swap places, the empty card moves bottom left, Incentives uses the trophy cup and Timesheets is Bumblebee"

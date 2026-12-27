@@ -67,19 +67,19 @@
   --lbdp-rhead-height: 56px;               /* a card that holds only a main header */
 
   /* Screen header: the screen name on the dark bar, with the swoosh */
-  --lbdp-header-height: 75px;              /* a quarter shorter than the swoosh art, which keeps its own height below */
-  --lbdp-header-padding: 14px;
-  --lbdp-header-gap: 9px;
   --lbdp-header-font: 22px;
   --lbdp-header-line: 1.12;
   --lbdp-header-indent: 15px;
-  --lbdp-header-edge: 6px;
   --lbdp-swoosh-height: 100px;
   --lbdp-swoosh-width: 86%;
 
   /* Top bar */
-  --lbdp-top-height: 52px;
-  --lbdp-top-pad: 6px 10px;
+  --lbdp-top-height: 104px;                /* two rows: the Reservoir row and the screen name row, with the orange line between */
+  --lbdp-top-row: 52px;                    /* the first row: the buttons */
+  --lbdp-header-lift: 23px;                /* every screen keeps its cards where they were with the header bar: the header bar is gone and the top bar grew by 52, which leaves this much (and a card gap) to fill under it */
+  --lbdp-top-text-line: 26px;              /* the height of a line of text in the Reservoir and screen name stack */
+  --lbdp-top-underline-gap: 4px;           /* the word Reservoir and its line, and the line and the screen name */
+  --lbdp-top-pad: 0 10px;
   --lbdp-top-gap: 10px;
   --lbdp-top-bg: linear-gradient(145deg, var(--lbd-grey-d4), var(--lbd-grey-d1));
   --lbdp-top-logo: 30px;                   /* the Reservoir mark, a logo and not an icon */
@@ -247,6 +247,7 @@
 .lbdp-cards { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); container-type: inline-size; }
 .lbdp-upper { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }
 .lbdp-upper-end { justify-content: flex-end; }
+.lbdp-upper:not(.lbdp-upper-end) { padding-top: calc(var(--lbdp-header-lift) + var(--lbdp-card-gap)); }   /* a screen that starts at the top keeps its place with the header bar gone; one that sits at the bottom stays where it is */
 
 /* A screen can point its accent (screen header swoosh, header icons, tile icons) at another colour. The class sits on the main area and the footer; the top bar keeps DFP Orange. */
 .lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
@@ -263,11 +264,14 @@
 /* TOP BAR. The Reservoir mark, Reservoir, and the buttons. */
 .lbdp .lbd-topbar {
   position: relative;
-  display: flex;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: var(--lbdp-top-row) 1fr;
   align-items: center;
   min-height: var(--lbdp-top-height);
   padding: var(--lbdp-top-pad);
-  gap: var(--lbdp-top-gap);
+  column-gap: var(--lbdp-top-gap);
   margin: 0 0 var(--lbdp-card-gap);
   color: var(--lbd-eggshell);
   background: var(--lbdp-top-bg);
@@ -275,12 +279,18 @@
   border-radius: var(--lbdp-card-curve);
   box-shadow: var(--lbdp-card-shadow);
 }
+.lbdp .lbd-top-actions { grid-row: 1; }   /* the buttons stay on the first row */
+.lbdp .lbd-top-logo { grid-row: 1 / 3; }   /* the logo is centred on the whole bar */
+/* Reservoir with a thin row line under the word only, and the screen name straight under that line, in the same font and on the same left edge. */
+.lbdp .lbd-top-text { grid-column: 2; grid-row: 1 / 3; align-self: center; justify-self: start; display: flex; flex-direction: column; }   /* centred on the whole bar, as wide as the longer of the two words so the line under Reservoir runs as long as the longer word */
+.lbdp .lbd-top-text > * { margin-left: -1px; font-size: var(--lbdp-brand-font); line-height: var(--lbdp-top-text-line); font-weight: 400; white-space: nowrap; }
+.lbdp .lbd-top-brand { padding-bottom: var(--lbdp-top-underline-gap); border-bottom: var(--lbdp-row-line); }
+.lbdp .lbd-top-title { padding-top: var(--lbdp-top-underline-gap); }
+.lbdp .lbd-top-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .lbdp .lbd-top-logo { display: grid; place-items: center; padding: var(--lbdp-top-logo-pad); }
 .lbdp .lbd-top-logo :is(img, .lbd-top-mark) { display: block; width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
-.lbdp .lbd-top-brand { margin: 0 auto 0 -1px; font-size: var(--lbdp-brand-font); white-space: nowrap; }
 .lbdp .lbd-top-actions { display: flex; align-items: center; gap: var(--lbdp-top-actions-gap); flex: none; }
 .lbdp .lbd-top-btn { position: relative; display: grid; place-items: center; padding: var(--lbdp-top-btn-pad); }
-.lbdp .lbd-top-hub.on { color: var(--lbd-eggshell); }
 .lbdp .lbd-top-updates.wait { color: var(--lbd-accent-updates); }
 .lbdp .lbd-top-updates:disabled { cursor: default; }
 .lbdp .lbd-top-badge { position: absolute; right: var(--lbdp-badge-right); top: var(--lbdp-badge-top); min-width: var(--lbdp-badge-size); height: var(--lbdp-badge-size); padding: 0 var(--lbdp-badge-pad); border-radius: calc(var(--lbdp-badge-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-text-tiny); line-height: var(--lbdp-badge-size); text-align: center; }
@@ -289,26 +299,8 @@
 .lbdp .lbd-top-alerts span { display: block; height: var(--lbdp-alert-height); border-radius: calc(var(--lbdp-alert-height) / 2); }
 .lbdp .lbd-top-alerts span.bell { background: var(--accent); }
 
-/* SCREEN HEADER. The screen name (Dashboard, Profile, Calendar) on the dark bar, with the swoosh. */
-.lbdp-header {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--lbdp-header-gap);
-  height: var(--lbdp-header-height);
-  padding: var(--lbdp-header-padding);
-  background: var(--lbdp-card-bg);
-  border: var(--lbdp-card-border);
-  border-radius: var(--lbdp-card-curve);
-  box-shadow: var(--lbdp-card-shadow);
-}
-.lbdp-header > div { padding-left: var(--lbdp-header-indent); border-left: var(--lbdp-header-edge) solid transparent; }
-.lbdp-header h1 { font-size: var(--lbdp-header-font); line-height: var(--lbdp-header-line); }
-.lbdp-swoosh { position: absolute; right: 0; bottom: 0; width: var(--lbdp-swoosh-width); height: var(--lbdp-swoosh-height); z-index: -1; pointer-events: none; background: var(--accent); mask: var(--lbd-dh-swoosh-mask) 0 0 / 100% 100% no-repeat; }
+/* The swoosh sits in the top bar, behind the screen name. */
+.lbdp .lbdp-swoosh { position: absolute; right: 0; bottom: 0; width: var(--lbdp-swoosh-width); height: var(--lbdp-swoosh-height); z-index: -1; pointer-events: none; background: var(--accent); mask: var(--lbd-dh-swoosh-mask) 0 0 / 100% 100% no-repeat; }
 
 /* CARDS. Every card is a blank card: the card look, then the padding. */
 .lbdp .lbd-blank-card { background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
@@ -370,13 +362,11 @@
 .lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
 .lbdp .lbdp-left { align-self: end; padding-bottom: calc(var(--lbdp-tile-h) + var(--lbdp-tile-gap)); }   /* one row of tiles short of the bottom */
-.lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the Today card and the tiles keep their place and the Weather card takes all the room above them */
-.lbdp .tile-logo { grid-column: 1; }
-.lbdp .tile-logo + .tile { grid-column: 1; }
+.lbdp .lbdp-right { align-self: stretch; justify-content: flex-end; }   /* the right half is as tall as the Dashboard pair: the cards and tiles sit at the bottom of it, the empty card, the DFP tile, the Today card, then the tiles */
+.lbdp .tile-logo { grid-column: 2; }   /* the DFP tile sits in the right hand column of its row */
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
-.lbdp .lbdp-weather-card { flex: 1 1 0; min-height: 0; }   /* the Weather card fills the gap between the header bar and the Today card */
-.lbdp :is(.lbdp-blank-card, .lbdp-today-card) { height: var(--lbdp-two-rows); }   /* the empty card and the Today card are as tall as two rows of tiles */
+.lbdp :is(.lbdp-blank-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the empty card, the Today card and the Weather card are all as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
