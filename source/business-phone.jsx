@@ -99,16 +99,17 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, start
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
     jsx("div", { className: "quick-grid", children: tiles })
   ] });
-  // Not tappable: the Weather card shows today's temperature with the sky above it and the UV gauge (arc, number, word) straight on the card, the way the Today card shows the date.
+  // Not tappable: the Weather card shows the suburb you are in under its heading, then today's temperature with the sky above it and the UV gauge (arc, number, word) straight on the card, the way the Today card shows the date. The sky and temperature are as tall as the gauge.
   const weather = jsxs("section", { className: "surface lbd-blank-card lbdp-half-card lbdp-weather-card", "aria-label": wx ? `Weather, ${Math.round(wx.temp)} degrees, UV ${wx.uv}, ${uvWord(wx.uv)}` : "Weather, not available", children: [
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
+    wx && wx.place ? jsx("p", { className: "lbdp-weather-place", children: wx.place }) : null,
     jsxs("div", { className: "lbdp-weather", children: [
       jsxs("div", { className: "lbdp-weather-now", children: [wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day, size: 16 }) : null, jsx("span", { className: "lbdp-weather-temp", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" })] }),
       jsx("div", { className: "lbdp-weather-uv", children: jsx(UvGauge, { value: wx ? wx.uv : 0, number: wx ? String(wx.uv) : "--", word: wx ? void 0 : "UV" }) })
     ] })
   ] });
-  // The DFP logo tile, on the right above the Today card, in the right hand column of its row: the logo alone. It opens Company Details.
-  const logoTile = jsx("button", { type: "button", className: "tile tile-logo", "aria-label": "Company Details", onClick: () => setView("company"), children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }, "logo");
+  // The four tiles beside the Weather card: PPE Bag and the DFP logo, then Test and Tag and First Aid. The DFP tile is the logo alone and opens Company Details. The Test and Tag tile is only its logo for now.
+  const logoTile = jsx("button", { type: "button", className: "tile", "aria-label": "Company Details", onClick: () => setView("company"), children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }, "logo");
   // The tiles on the Dashboard are loose tiles, two to a row. The left half: the Weather card, Profile and Timesheets, Leave and Incentives (Leave only shows for someone who has leave; without it its place is a blank tile), then the empty card. The Profile, Timesheets, Leave and Incentives icons are all Bumblebee.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
   const leftHalf = jsxs("div", { className: "lbdp-stack lbdp-left", children: [
@@ -116,11 +117,12 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, start
     jsx("div", { className: "lbdp-tiles", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] }),
     jsx("div", { className: "surface lbd-blank-card lbdp-half-card lbdp-blank-card" })
   ] });
-  // The right half: the DFP tile, the Today card below it, then Vehicles and Requests, Hub and Receipts, First Aid and PPE Bag. Tapping Today opens the calendar.
+  // The right half: the four tiles beside Weather, the Today card below them, then Vehicles and Requests, The Hub and Receipts. Tapping Today opens the calendar.
+  const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
   const rightHalf = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
-    jsx("div", { className: "lbdp-tiles", children: [logoTile] }),
+    jsx("div", { className: "lbdp-tiles", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), logoTile, testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] }),
     jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey),
-    jsx("div", { className: "lbdp-tiles", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["hub", "The Hub", "resources"]), tile(["receipts", "Receipts", "Receipt"]), tile(["injuryreport", "First Aid", "FirstAid"]), tile(["ppe", "PPE Bag", "PPEBag1"])] })
+    jsx("div", { className: "lbdp-tiles", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["hub", "The Hub", "resources"]), tile(["receipts", "Receipts", "Receipt"])] })
   ] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });

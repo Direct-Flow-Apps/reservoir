@@ -1407,6 +1407,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v18",
+   "at": "2026-12-27T21:37",
+   "line": "Weather card: The suburb you are in shows under the heading, the sky picture and temperature are as tall as the UV gauge, and the gap under the heading is half; Dashboard tiles: PPE Bag, DFP, Test and Tag and First Aid sit beside the Weather card; Today card: No events today is centred in DFP Orange; Top bar: The grey line under Reservoir runs to the halfway mark of the card"
+  },
+  {
    "v": "2026.12.27 v17",
    "at": "2026-12-27T21:13",
    "line": "Top bar: The bell and sign out buttons are swapped; Sign out: The sign out question shows in front of the screen again, the top bar no longer traps it behind the tiles"

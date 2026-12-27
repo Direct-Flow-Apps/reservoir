@@ -1438,9 +1438,14 @@
   ]
  },
  "phone": {
-  "hash": "2faadfcd03714d16f1ad31cef5f633443c43427329b0bda94da023d04c5ca6aa",
-  "file": "BusinessPhone-2026.12.27-v17.js",
+  "hash": "69cdb2d8ea310d39da88c10858feb1f842f9f8287c87cdf7c7ccb28edf652927",
+  "file": "BusinessPhone-2026.12.27-v18.js",
   "history": [
+   {
+    "v": "2026.12.27 v18",
+    "at": "2026-12-27T21:37",
+    "line": "Weather card: The suburb you are in shows under the heading, the sky picture and temperature are as tall as the UV gauge, and the gap under the heading is half; Dashboard tiles: PPE Bag, DFP, Test and Tag and First Aid sit beside the Weather card; Today card: No events today is centred in DFP Orange; Top bar: The grey line under Reservoir runs to the halfway mark of the card"
+   },
    {
     "v": "2026.12.27 v17",
     "at": "2026-12-27T21:13",

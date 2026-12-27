@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v14
+// sinajee-Core-2026.12.27-v15
+// log sinajee-Core-2026.12.27-v15: Weather card: The suburb you are in shows under the heading, the sky picture and temperature are as tall as the UV gauge, and the gap under the heading is half; Dashboard tiles: PPE Bag, DFP, Test and Tag and First Aid sit beside the Weather card; Today card: No events today is centred in DFP Orange; Top bar: The grey line under Reservoir runs to the halfway mark of the card
 // log sinajee-Core-2026.12.27-v14: Sign in screens: The sign in, turn on notifications, notifications blocked and tap to unlock screens are rebuilt in the Little Black Dress and sit together in the sign in section of Part 1; Sign in font style: One global sign in font style at 36 for the headlines; Notification bell: The bell is red when notifications are off and green when they are on, with no words; Dashboard: The Today and Weather cards swap places, the empty card moves bottom left, Incentives uses the trophy cup and Timesheets is Bumblebee
 // log sinajee-Core-2026.12.27-v13: Sign in screen: new Reservoir logo, Jump into the Reservoir in the Little Black Dress font, Little Black Dress background, hero squares and developments line removed; Sign in screens: the sign in screen now lives in Part 1
 // log sinajee-Core-2026.12.27-v12: Sign in and session: The sign in and session code moved into the Little Black Dress part of the core, nothing changes on screen; Sleep and idle timer: The tap to unlock timer code moved into its own section, nothing changes on screen; Auto update: The update code moved into its own section, nothing changes on screen; Device setup: The notifications setup code moved into its own section, the screen itself stays where it was; Face and fingerprint unlock removed: The unused face and fingerprint code is gone from the app and the server
@@ -2217,7 +2218,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
         sit.holiday.length ? jsx("span", { className: "lbdp-today-note holiday", children: "Public holiday" }) : null,
         away ? jsx("span", { className: "lbdp-today-note", children: `${away} unavailable` }) : null,
         dots.length ? jsx("div", { className: "lbdp-dots", children: dots.map((k) => jsx("i", { className: "lbdp-dot " + k }, k)) }) : null,
-        rows.length ? null : jsx("span", { className: "lbdp-today-note", children: "No events today" })
+        rows.length ? null : jsx("span", { className: "lbdp-today-note lbdp-today-none", children: "No events today" })
       ] })
     ] });
   }
@@ -2939,15 +2940,15 @@ async function xeroPdf(blob) {
 // WEATHER. The local weather and UV reading on the dashboards and the phone home screen.
 // =====================================================================================================
 
-// Live weather for the dashboards and the phone home screen at the device's GPS position (Open-Meteo, free, no key). Falls back to Geelong if location is refused. Cached for ten minutes.
+// Live weather for the dashboards and the phone home screen at the device's GPS position (Open-Meteo, free, no key), with the suburb the position is in (BigDataCloud, free, no key). Falls back to Geelong if location is refused. Cached for ten minutes.
 var LOCAL_WX = { at: 0, data: null, busy: null };
 
 function wxGetPosition() {
   return new Promise((resolve) => {
-    const fallback = { lat: -38.15, lon: 144.36 };
+    const fallback = { lat: -38.15, lon: 144.36, place: "Geelong" };
     if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(fallback);
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, place: "" }),
       () => resolve(fallback),
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
     );
@@ -2957,11 +2958,12 @@ function wxGetPosition() {
 function wxFetchNow() {
   if (LOCAL_WX.busy) return LOCAL_WX.busy;
   const grab = (p) => fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&current=temperature_2m,weather_code,uv_index,is_day&timezone=auto`).then((r) => { if (!r.ok) throw new Error("wx " + r.status); return r.json(); });
+  const suburb = (p) => p.place ? Promise.resolve(p.place) : fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&localityLanguage=en`).then((r) => r.json()).then((j) => String(j && (j.locality || j.city) || "")).catch(() => "");
   LOCAL_WX.busy = wxGetPosition()
-    .then((p) => grab(p).catch(() => grab({ lat: -38.15, lon: 144.36 })))
-    .then((j) => {
+    .then((p) => Promise.all([grab(p).catch(() => grab({ lat: -38.15, lon: 144.36 })), suburb(p)]))
+    .then(([j, place]) => {
       const c = j && j.current;
-      if (c && typeof c.temperature_2m === "number") { LOCAL_WX.data = { temp: Math.round(c.temperature_2m), uv: Math.round((Number(c.uv_index) || 0) * 10) / 10, code: c.weather_code, day: c.is_day !== 0 }; LOCAL_WX.at = Date.now(); }
+      if (c && typeof c.temperature_2m === "number") { LOCAL_WX.data = { temp: Math.round(c.temperature_2m), uv: Math.round((Number(c.uv_index) || 0) * 10) / 10, code: c.weather_code, day: c.is_day !== 0, place }; LOCAL_WX.at = Date.now(); }
     })
     .catch(() => {})
     .finally(() => { LOCAL_WX.busy = null; });
