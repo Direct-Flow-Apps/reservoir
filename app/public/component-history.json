@@ -1402,6 +1402,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v6",
+   "at": "2026-12-27T12:15",
+   "line": "Dashboard function tiles: First Aid and PPE Bag are function tiles under the blank tile and Receipts, and the Safety card is removed; Dashboard Weather card: it sits on the left, as tall as two rows of tiles, with the temperature and UV gauge straight on the card; Dashboard right half: Vehicles, Requests, the blank tile and Receipts moved to the right half; On-Site animation: the screen stays blank for 1 second before the animation starts"
+  },
+  {
    "v": "2026.12.27 v5",
    "at": "2026-12-27T11:43",
    "line": "Reservoir logo: renamed Reservoir Business Logo, and a copy named Reservoir On-Site Logo with the orange parts in Driftwood; Phone footer: the logo is now the Reservoir On-Site Logo and opens the On-Site screen; On-Site screen: only the footer and the logo at 90 pixels, the four pieces fade in one by one and then Something new is coming fades in a word at a time"

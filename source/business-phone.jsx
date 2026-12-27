@@ -40,7 +40,7 @@ function PhoneFooter({ active, accent, onPick }) {
   return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
 }
 
-// RESERVOIR HOME, the phone home screen for everyone in the app. The Shortcuts card sits on the footer with four tiles (Profile, Safety, Hub, DFP). Above it the DFP Calendar events card, and the calendar fills the rest of the screen. A shortcut tile opens its own card of tiles above the Shortcuts card, and the Home icon in the footer goes back to the calendar.
+// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card, an empty card and the Weather card in two halves; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
 // The tiles Profile opens. A tile whose id is another card (records) opens that card instead of a screen.
 const PHONE_TILES = {
   profile: [
@@ -96,21 +96,27 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave }) {
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
     jsx("div", { className: "quick-grid", children: tiles })
   ] });
-  // Not tappable: today's temperature with the sky in the tile's own picture, and the UV gauge (arc, number, word).
-  const readout = (label, aria, ...children) => jsxs("div", { className: "tile tile-readout", "aria-label": `${label} ${aria}`, children }, label);
-  const temp = readout("Temperature", wx ? `${Math.round(wx.temp)} degrees` : "not available", wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day, size: 16 }) : null, jsx("span", { className: "tile-readout-value", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" }));
-  const uv = readout("UV", wx ? `${wx.uv}, ${uvWord(wx.uv)}` : "not available", jsx(UvGauge, { value: wx ? wx.uv : 0, number: wx ? String(wx.uv) : "--", word: wx ? void 0 : "UV" }));
-  const safety = card("Safety", "ShieldTick", [tile(["injuryreport", "First Aid", "FirstAid"]), tile(["ppe", "PPE Bag", "PPEBag1"])]);
-  const weather = card("Weather", "CloudSun", [temp, uv]);
+  // Not tappable: the Weather card shows today's temperature with the sky above it and the UV gauge (arc, number, word) straight on the card, the way the Today card shows the date.
+  const weather = jsxs("section", { className: "surface lbd-blank-card lbdp-half-card lbdp-weather-card", "aria-label": wx ? `Weather, ${Math.round(wx.temp)} degrees, UV ${wx.uv}, ${uvWord(wx.uv)}` : "Weather, not available", children: [
+    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
+    jsxs("div", { className: "lbdp-weather", children: [
+      jsxs("div", { className: "lbdp-weather-now", children: [wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day, size: 16 }) : null, jsx("span", { className: "lbdp-weather-temp", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" })] }),
+      jsx("div", { className: "lbdp-weather-uv", children: jsx(UvGauge, { value: wx ? wx.uv : 0, number: wx ? String(wx.uv) : "--", word: wx ? void 0 : "UV" }) })
+    ] })
+  ] });
   // The DFP logo tile at the top of the shortcuts, above Profile: the logo alone. It opens Company Details.
   const logoTile = jsx("button", { type: "button", className: "tile tile-logo", "aria-label": "Company Details", onClick: () => setView("company"), children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }, "logo");
-  // The DFP logo tile and the shortcuts are loose tiles, two to a row, beside the Today card and the empty card. They share the width of that column, and the tile ratio gives their height. The rows are: DFP alone, Profile and Timesheets, Leave and a blank tile, Vehicles and Requests, a blank tile and Receipts. Leave only shows for someone who has leave; without it its place is a blank tile. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
+  // The tiles on the Dashboard are loose tiles, two to a row. The left half: the DFP tile alone, Profile and Timesheets, Leave and a blank tile (Leave only shows for someone who has leave; without it its place is a blank tile), then the Weather card. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
-  const shortcuts = jsx("div", { className: "lbdp-shortcuts", children: [logoTile, tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "chartreuse"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), blankTile("blank-a"), tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), blankTile("blank-b"), tile(["receipts", "Receipts", "Receipt"])] });
-  // The right half: the Today card in the top slot, the empty card below it. Tapping Today opens the calendar.
-  const blankCard = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
+  const leftHalf = jsxs("div", { className: "lbdp-stack lbdp-left", children: [
+    jsx("div", { className: "lbdp-tiles", children: [logoTile, tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "chartreuse"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), blankTile("blank-a")] }),
+    weather
+  ] });
+  // The right half: the Today card in the top slot, the empty card below it, then Vehicles and Requests, a blank tile and Receipts, First Aid and PPE Bag. Tapping Today opens the calendar.
+  const rightHalf = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
     jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey),
-    jsx("div", { className: "surface lbd-blank-card lbdp-half-card lbdp-blank-card" })
+    jsx("div", { className: "surface lbd-blank-card lbdp-half-card lbdp-blank-card" }),
+    jsx("div", { className: "lbdp-tiles", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), blankTile("blank-b"), tile(["receipts", "Receipts", "Receipt"]), tile(["injuryreport", "First Aid", "FirstAid"]), tile(["ppe", "PPE Bag", "PPEBag1"])] })
   ] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
@@ -120,11 +126,11 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave }) {
     const [title, icon] = PHONE_CARD_TITLES[view];
     upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave).map((t) => tile(t))) });
   } else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
-  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [shortcuts, blankCard] }) });
+  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [leftHalf, rightHalf] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" || view === "records" ? "bumblebee" : "";
-  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "profile" || view === "records" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" || view === "records" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: view === "home" ? [jsx(Fragment, { children: upper }, "upper"), jsxs("div", { className: "lbdp-pair", children: [jsx("div", { "aria-hidden": "true" }), jsxs("div", { className: "lbdp-stack", children: [weather, safety] })] }, "today")] : [jsx(Fragment, { children: upper }, "upper")] });
+  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "profile" || view === "records" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" || view === "records" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 Object.assign(RSV, { BusinessPhone });

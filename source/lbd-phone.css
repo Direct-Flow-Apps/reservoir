@@ -35,17 +35,15 @@
   --lbdp-icon-tile: 24px;                  /* every function tile that has a label */
   --lbdp-icon-footer: 24px;                /* the footer */
   --lbdp-onsite-logo: 90px;                /* the Reservoir On-Site Logo on the On-Site screen */
+  --lbdp-onsite-lead: 1s;                  /* the screen stays blank this long before the first piece starts */
   --lbdp-onsite-piece-time: 1s;            /* each of the four logo pieces fades in over this long */
   --lbdp-onsite-piece-step: 0.5s;          /* and the next piece starts this long after the one before */
-  --lbdp-onsite-word-start: 4s;            /* the first word starts this long after the screen opens, once the four pieces are in */
+  --lbdp-onsite-word-start: 4s;            /* the first word starts this long after the first piece starts, once the four pieces are in */
   --lbdp-onsite-word-time: 0.6s;           /* each word of the line under the logo fades in over this long */
   --lbdp-onsite-word-step: 0.4s;           /* and the next word starts this long after the one before */
   --lbdp-icon-default: 23px;               /* an icon that no component above gives a size to */
   --lbdp-icon-nav: 18px;                   /* the calendar month arrows */
   --lbdp-icon-row: 16px;                   /* the chevron at the end of a row */
-  --lbdp-icon-weather: 16px;               /* the sky picture on the Temperature tile */
-  --lbdp-gauge-width: 46px;                /* the UV gauge on the UV tile */
-  --lbdp-gauge-height: 27px;
 
   /* Cards */
   --lbdp-card-gap: 10px;
@@ -112,7 +110,6 @@
   --lbdp-tile-bg: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%);
   --lbdp-tile-border: 1px solid var(--lbd-grey-d11);
   --lbdp-tile-shadow: 0 5px 10px var(--lbd-shadow-light);
-  --lbdp-readout-gap: 2px;
   --lbdp-count-x: 5.6cqw;                  /* the count badge on a tile, sized by the tile */
   --lbdp-count-y: 4.9cqw;
   --lbdp-count-size: 14cqw;
@@ -121,6 +118,10 @@
 
   /* Dashboard */
   --lbdp-today-gap: 8px;
+  --lbdp-weather-art: 36px;                /* the sky picture on the Weather card */
+  --lbdp-weather-temp-font: 28px;          /* the temperature under it */
+  --lbdp-weather-uv-zoom: 1.5;             /* the UV gauge is drawn at 46 by 27 and grows by this much on the Weather card */
+  --lbdp-weather-gap: 4px;                 /* the sky picture and the temperature, and the gauge and its word */
   --lbdp-dot-key: 16px;                    /* the dots on the Today card */
   --lbdp-dot-key-gap: 10px;
 
@@ -208,8 +209,6 @@
 .lbdp .lbdp-footer-btn .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
 .lbdp .xcal-nav svg { width: var(--lbdp-icon-nav); height: var(--lbdp-icon-nav); }
 .lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
-.lbdp .tile-readout > svg { width: var(--lbdp-icon-weather); height: var(--lbdp-icon-weather); }
-.lbdp .tile-readout div > svg { width: var(--lbdp-gauge-width); height: var(--lbdp-gauge-height); }
 
 /* TOP BAR. The Reservoir mark, Reservoir, and the buttons. */
 .lbdp .lbd-topbar {
@@ -306,31 +305,30 @@
 }
 .lbdp .tile svg { color: var(--accent); }
 /* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
-.lbdp .tile:not(.tile-readout) > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
-.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(img):not(.count))) { padding-block: 0; }
-.lbdp .tile:not(.tile-readout):not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
+.lbdp .tile > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
+.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) { padding-block: 0; }
+.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
 .lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile.tile-chartreuse svg { color: var(--lbd-chartreuse); }
 .lbdp .tile.tile-chartreuse .count { background: var(--lbd-chartreuse); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
-.lbdp .tile-readout { gap: var(--lbdp-readout-gap); cursor: default; }
-.lbdp .tile-readout-value { font-size: var(--lbdp-text-large); }
 
-/* DASHBOARD. Shortcuts (the DFP tile, then loose tiles and blank tiles, two to a row) beside an empty card; the Today card and the empty card in half the width. */
-.lbdp .lbdp-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); align-self: end; margin-bottom: calc((var(--lbdp-tile-h) + var(--lbdp-tile-gap)) * -2); }   /* the last two rows of tiles hang below the empty card, so the DFP tile starts one row lower than the top of the old tiles and the two cards keep their size and place */
+/* DASHBOARD. Two halves. Left: the DFP tile and loose tiles, then the Weather card. Right: the Today card, the empty card, then loose tiles. Tiles are two to a row. The right half has one more row of tiles than the left half has, so the left half stops one row short of the bottom. */
+.lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
-.lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-tile-gap); }   /* cards one above the other in half the width */
+.lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-tile-gap); }   /* cards and tiles one above the other in half the width */
 .lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
-.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one shortcut tile */
-.lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the empty card keeps its place and the Today card takes all the room above it */
+.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
+.lbdp .lbdp-left { align-self: end; padding-bottom: calc(var(--lbdp-tile-h) + var(--lbdp-tile-gap)); }   /* one row of tiles short of the bottom */
+.lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the empty card and the tiles keep their place and the Today card takes all the room above them */
 .lbdp .tile-logo { grid-column: 1; }
 .lbdp .tile-logo + .tile { grid-column: 1; }
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
 .lbdp .lbdp-today-card { flex: 1 1 0; min-height: 0; }   /* the Today card fills the gap between the header bar and the empty card */
-.lbdp .lbdp-blank-card { height: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* The empty card beside the shortcut tiles: as tall as the bottom two rows of function tiles */
+.lbdp :is(.lbdp-blank-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the empty card and the Weather card are as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }
@@ -342,6 +340,13 @@
 .lbdp .lbdp-dot.personal { background: var(--lbd-ev-personal); }
 .lbdp .lbdp-dot.event { background: var(--lbd-ev-event); }
 .lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
+
+/* Weather: the sky and the temperature at the left, the UV gauge at the right, straight on the card. */
+.lbdp .lbdp-weather { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+.lbdp .lbdp-weather-now, .lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
+.lbdp .lbdp-weather-now > svg { width: var(--lbdp-weather-art); height: var(--lbdp-weather-art); }
+.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: 1; color: var(--lbd-snowball); }
+.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 
 /* CALENDAR. The month, with the dots for who is away, and the day card under it. */
 .lbdp .xcal { display: flex; flex-direction: column; flex: none; gap: var(--lbdp-cal-gap); height: var(--lbdp-calendar-height); }   /* the calendar card is a fixed height, the day card takes the rest */
@@ -414,12 +419,12 @@
 .lbdp .lbdp-onsite-logo { width: var(--lbdp-onsite-logo); height: var(--lbdp-onsite-logo); }
 .lbdp .lbdp-onsite-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
 @keyframes lbdp-onsite-fade { from { opacity: 0; } to { opacity: 1; } }
-.lbdp .lbdp-onsite-logo path { opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-piece-time) ease-out forwards; animation-delay: calc(var(--i) * var(--lbdp-onsite-piece-step)); }   /* the four pieces come in one by one: top left taupe, top right white, bottom left white, bottom right taupe */
+.lbdp .lbdp-onsite-logo path { opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-piece-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--i) * var(--lbdp-onsite-piece-step)); }   /* the four pieces come in one by one: top left taupe, top right white, bottom left white, bottom right taupe */
 .lbdp .lbdp-onsite-logo path:nth-of-type(1) { --i: 0; }
 .lbdp .lbdp-onsite-logo path:nth-of-type(2) { --i: 1; }
 .lbdp .lbdp-onsite-logo path:nth-of-type(3) { --i: 2; }
 .lbdp .lbdp-onsite-logo path:nth-of-type(4) { --i: 3; }
-.lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-word-start) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
+.lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--lbdp-onsite-word-start) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
 .lbdp .lbdp-onsite-word + .lbdp-onsite-word { margin-left: 0.3em; }
 /* FOOTER. The menu: Dashboard, Profile, Calendar, Email and the Reservoir mark in one card at the bottom of the screen. */
 .lbdp-footer { position: sticky; bottom: 0; z-index: 5; flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); }

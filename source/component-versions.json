@@ -1433,9 +1433,14 @@
   ]
  },
  "phone": {
-  "hash": "b8d0bd791e761180abe97c15cbd82cf755f72ac6033c09ed93c71cbebd2eefda",
-  "file": "BusinessPhone-2026.12.27-v5.js",
+  "hash": "1f556763f56deaa40e3f414b59bf4ebb192b92268859ba3fa75aba906d13f889",
+  "file": "BusinessPhone-2026.12.27-v6.js",
   "history": [
+   {
+    "v": "2026.12.27 v6",
+    "at": "2026-12-27T12:15",
+    "line": "Dashboard function tiles: First Aid and PPE Bag are function tiles under the blank tile and Receipts, and the Safety card is removed; Dashboard Weather card: it sits on the left, as tall as two rows of tiles, with the temperature and UV gauge straight on the card; Dashboard right half: Vehicles, Requests, the blank tile and Receipts moved to the right half; On-Site animation: the screen stays blank for 1 second before the animation starts"
+   },
    {
     "v": "2026.12.27 v5",
     "at": "2026-12-27T11:43",
