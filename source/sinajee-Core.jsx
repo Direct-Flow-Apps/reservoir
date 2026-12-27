@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v11
+// sinajee-Core-2026.12.27-v12
+// log sinajee-Core-2026.12.27-v12: Sign in and session: The sign in and session code moved into the Little Black Dress part of the core, nothing changes on screen; Sleep and idle timer: The tap to unlock timer code moved into its own section, nothing changes on screen; Auto update: The update code moved into its own section, nothing changes on screen; Device setup: The notifications setup code moved into its own section, the screen itself stays where it was; Face and fingerprint unlock removed: The unused face and fingerprint code is gone from the app and the server
 // log sinajee-Core-2026.12.27-v11: Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted
 // log sinajee-Core-2026.12.27-v10: Incentives Tile: a yellow Incentives tile sits next to Leave on the phone Dashboard and opens My Incentives; My Incentives: the incentives list, the card that turns over and the receipt upload are rebuilt in the Little Black Dress phone style with their own sizes and styles; Incentives Code: the card artwork, dates and receipt sending live in the Incentives section of the Little Black Dress part of the core; Team Home Screen: the Team Home Screen now holds only the avatar tile and the Culture, Stay Safe, Shortcuts, weather and email tiles and their code are deleted; Little Black Dress Part: the timesheets, leave, vehicles, requests, receipts, PPE bag and weather code is moved out of the current Reservoir part into the Little Black Dress part
 // log sinajee-Core-2026.12.27-v9: Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it
@@ -226,6 +227,536 @@ import { LayoutDashboard as L_LayoutDash, ArrowUpDown as L_Sort, RefreshCw as L_
 // Everything in this part is the new Reservoir. It stores nothing of the old Reservoir. Where a Little Black Dress screen is not built yet, this part only points at the old one in PART 2, CURRENT RESERVOIR, further down this file (the menu list FOOTER_ITEMS and the menu pictures NAV_LOGOS and NavLogo are the pointers so far).
 // As each screen is rebuilt here, its pointer is replaced and the old one is deleted from PART 2. Items move here from PART 2 and are then deleted from PART 2.
 // =====================================================================================================
+
+// =====================================================================================================
+// SIGN IN AND SESSION. Gets people signed in and keeps them signed in: the Microsoft sign in, the session on this device, and who the person is and what they may see.
+// =====================================================================================================
+
+// The Microsoft sign in the session is built on.
+var MSAL_CLIENT_ID = "508fa949-c2c2-4c9e-898b-e8307bb21612";
+
+var MSAL_TENANT_ID = "95fa685c-466b-4dd2-9b1a-7cdb1f8b3c36";
+
+var MSAL_API_SCOPE = `api://${MSAL_CLIENT_ID}/access_as_user`;
+
+var msalLoaded = null;
+
+async function loadMsal() {
+  if (!msalLoaded) {
+    msalLoaded = import("@azure/msal-browser").then(async (lib) => {
+      const app = new lib.PublicClientApplication({
+        auth: { clientId: MSAL_CLIENT_ID, authority: `https://login.microsoftonline.com/${MSAL_TENANT_ID}`, redirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), postLogoutRedirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), navigateToLoginRequestUrl: false },
+        cache: { cacheLocation: "localStorage" }
+      });
+      await app.initialize();
+      return { lib, app };
+    });
+  }
+  return msalLoaded;
+}
+
+// Desktop sign in opens one small window instead of sending the tab away, so a pinned Safari tab no longer spawns extra tabs. The window comes back to this page, hands the answer to the tab that opened it and closes itself. Phones keep the full page sign in. If the window cannot open, the full page sign in is used.
+var SIGNIN_POPUP = (() => {
+  try {
+    if (typeof window === "undefined") return false;
+    for (const raw of [window.location.hash.slice(1), window.location.search.slice(1)]) {
+      const st = new URLSearchParams(raw).get("state");
+      if (!st) continue;
+      const lib = st.split("|")[0].replace(/-/g, "+").replace(/_/g, "/");
+      const meta = JSON.parse(atob(lib + "=".repeat((4 - lib.length % 4) % 4))).meta || {};
+      if (meta.interactionType === "popup") return true;
+    }
+  } catch (e) { /* not a sign in window */ }
+  return false;
+})();
+
+if (SIGNIN_POPUP) import("@azure/msal-browser/redirect-bridge").then((m) => m.broadcastResponseToMainFrame()).catch((e) => console.error("Sign in window failed", e));
+
+var SIGN_IN_REQUEST = { scopes: [MSAL_API_SCOPE], extraScopesToConsent: ["User.Read"], prompt: "select_account" };
+
+// Turns a finished Microsoft sign in into a Reservoir session on this device.
+async function sessionBegin(account) {
+  const { app } = await loadMsal();
+  const t = await app.acquireTokenSilent({ scopes: [MSAL_API_SCOPE], account });
+  const res = await fetch(`${FLEET_API_URL}/api/session/start`, { method: "POST", headers: { Authorization: `Bearer ${t.accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ ua: navigator.userAgent }) });
+  if (!res.ok) throw new Error(`The server answered ${res.status}`);
+  const j = await res.json();
+  sessionWrite({ token: j.token, name: j.name, email: j.email, tier: j.tier });
+  idleWrite(Date.now());
+  sleepWrite(false);
+}
+
+async function startSignIn() {
+  rsvStart();
+  const { app } = await loadMsal();
+  const desk = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
+  if (!desk || pushStandalone()) return app.loginRedirect(SIGN_IN_REQUEST);
+  let result;
+  try {
+    result = await app.loginPopup(SIGN_IN_REQUEST);
+  } catch (e) {
+    if (/user_cancelled/.test(String(e && e.errorCode || ""))) return;
+    return app.loginRedirect(SIGN_IN_REQUEST);
+  }
+  try {
+    await sessionBegin(result.account);
+  } catch (e) {
+    try { sessionStorage.setItem("reservoirSignInFailed", "1"); } catch (x) { /* ignore */ }
+  }
+  window.location.reload();
+}
+
+// The one place that knows the session is gone. The app registers what to do about it.
+var SESSION_DEAD = null;
+
+function watchSession() {
+  if (typeof window === "undefined" || !window.fetch || window.__rsvWatch) return;
+  window.__rsvWatch = true;
+  const real = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const res = await real(input, init);
+    if (res.status === 401 && SESSION_DEAD) {
+      try {
+        const h = init && init.headers || input && input.headers || {};
+        const sent = typeof h.get === "function" ? h.get("Authorization") : h.Authorization || h.authorization || "";
+        const s = sessionRead();
+        if (s && sent === `Bearer ${s.token}`) SESSION_DEAD();
+      } catch (e) { /* not a Reservoir call */ }
+    }
+    return res;
+  };
+}
+
+// Who is signed in and what they may see. The access list is in the ACCESS section below.
+export var EDIT_ACCESS = [];
+
+function applyAccess(tier, name) {
+  ACCESS = accessLevelOf(tier) || LOWEST_ACCESS;
+  SIGNED_IN_AS = String(name || "").split(" ")[0];
+  SEED_USER_NAME = name || "";
+  EDIT_ACCESS = hasAccess("Access2") ? [SIGNED_IN_AS] : [];
+}
+
+// While View As is on, every call to the Worker carries who to run as. One wrapper here covers every screen without touching each call.
+if (typeof window !== "undefined" && window.fetch && !window.__reservoirViewAsFetch) {
+  window.__reservoirViewAsFetch = true;
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    try {
+      const u = typeof input === "string" ? input : input && input.url || "";
+      if (VIEW_AS && u.indexOf(FLEET_API_URL) === 0) {
+        const h = new Headers(init && init.headers || (typeof input !== "string" && input && input.headers) || {});
+        h.set("X-View-As", encodeURIComponent(JSON.stringify({ n: VIEW_AS.name, e: VIEW_AS.email, t: VIEW_AS.tier })));
+        return realFetch(input, { ...init || {}, headers: h });
+      }
+    } catch (e) { /* fall through to the plain call */ }
+    return realFetch(input, init);
+  };
+}
+
+// =====================================================================================================
+// SLEEP AND IDLE TIMER. The tap to unlock screen after 30 minutes without a touch, and the sign out after 30 days without use. The sign out button is in SIGN OUT.
+// =====================================================================================================
+
+var SLEEP_AFTER_MS = 30 * 60 * 1000;
+
+var SESSION_LIFE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function sleepRead() {
+  try { return localStorage.getItem(SLEEP_KEY) === "1"; } catch (e) { return false; }
+}
+
+// Sleep. After 30 minutes without a touch the app shows the tap to unlock screen. The time is kept on the phone as a clock time, so it still counts while the app is closed or frozen in the background. A tap opens the app again where the person was.
+function idleRead() {
+  try {
+    const v = Number(localStorage.getItem(IDLE_KEY) || 0);
+    return v > 0 ? v : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+// The sleep clock. It only runs while the app is hidden or closed: while the app is on screen a steady tick keeps the last active time fresh. After SLEEP_AFTER_MS the tap to unlock screen shows, and after SESSION_LIFE_MS the session is gone.
+function useSleepTimer(authStatus, sessionGone, setAsleep) {
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || authStatus !== "in") return void 0;
+    let lastWrite = 0;
+    const touch = () => {
+      if (sleepRead()) return;
+      const n = Date.now();
+      if (n - lastWrite > 5000) {
+        lastWrite = n;
+        idleWrite(n);
+      }
+    };
+    const check = () => {
+      if (sleepRead()) return;
+      const last = idleRead();
+      if (!last) return;
+      if (Date.now() - last > SESSION_LIFE_MS) { sessionGone(); return; }
+      if (Date.now() - last > SLEEP_AFTER_MS) {
+        sleepWrite(true);
+        setAsleep(true);
+      }
+    };
+    const onBack = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    touch();
+    const events = ["pointerdown", "touchstart", "keydown", "scroll", "click"];
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true, capture: true }));
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    window.addEventListener("pageshow", onBack);
+    let lastTick = Date.now();
+    const tick = () => {
+      const n = Date.now();
+      const steady = n - lastTick < 30000;
+      lastTick = n;
+      if (steady && document.visibilityState === "visible" && !sleepRead()) {
+        idleWrite(n);
+        return;
+      }
+      check();
+    };
+    const timer = setInterval(tick, 5000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
+      document.removeEventListener("visibilitychange", onBack);
+      window.removeEventListener("focus", onBack);
+      window.removeEventListener("pageshow", onBack);
+      clearInterval(timer);
+    };
+  }, [authStatus]);
+}
+
+// =====================================================================================================
+// AUTO UPDATE. How a new version reaches an open window, and where the person lands afterwards.
+// =====================================================================================================
+
+// Weir stays exactly where the person is through an update: the mailbox and folder are noted as they change, and put back after a reload made for a new version.
+function mailKept() {
+  try {
+    const k = Number(sessionStorage.getItem("rsvMailKeep") || 0);
+    if (!k || Date.now() - k > 120000) return null;
+    const p = JSON.parse(sessionStorage.getItem("rsvMailPos") || "null");
+    return p && p.id ? p : null;
+  } catch (e) { return null; }
+}
+
+export async function weirUpdateNow() {
+  try {
+    const res = await fetch(`${window.location.pathname}?chk=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return "error";
+    const m = (await res.text()).match(/src="\/?(Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
+    if (!m) return "error";
+    if (m[1] === APP_VERSION) return "current";
+    if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+    return "updating";
+  } catch (e) { return "error"; }
+}
+
+// After an update reload, go back to the home screen the person was on (not always Team Home). Only used within two minutes of the reload.
+// Wherever the person is, the screen and its home screen are kept for the life of the tab. A reload of any kind (an update, Command R, a refresh) puts them back exactly there. A new tab or a sign out starts at Team Home.
+function whereWasI() {
+  try {
+    const r = JSON.parse(sessionStorage.getItem("reservoirWhere") || "null");
+    if (r && typeof r.sc === "string" && r.sc && r.sc !== "signin") return { sc: r.sc, home: typeof r.home === "string" && r.home ? r.home : "menu" };
+  } catch (e) {
+  }
+  return null;
+}
+
+function resumeScreen() {
+  try {
+    const st = rsvStart();
+    if (st === "mail" && hasAccess("Access2")) return "emailbox";
+  } catch (e) {
+  }
+  const w = whereWasI();
+  return w ? w.sc : "menu";
+}
+
+// An update reload used to flash: the old screen dropped away to the dark start page and the new one came up bare. Now a cover in the app's own colour fades over the screen first, the next page starts in the same colour, and the new screen fades in from it.
+function rsvSoftGo(go) {
+  try {
+    sessionStorage.setItem("rsvFade", C.bg);
+    const v = document.createElement("div");
+    v.style.cssText = `position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:${C.bg};opacity:0;transition:opacity 0.22s ease;pointer-events:none`;
+    document.body.appendChild(v);
+    void v.offsetHeight;
+    v.style.opacity = "1";
+    setTimeout(go, 240);
+  } catch (e) { go(); }
+}
+
+// Updating is manual or overnight. The only things that reload a window are the Update Now button in an Updates column (it calls UPDATE_STATE.reload) and the midnight reload below. Nothing reloads because a new version exists, because someone landed on a home screen, or because of who is signed in.
+function useAutoUpdate() {
+  const reload = () => {
+    let last = 0;
+    try {
+      last = Number(sessionStorage.getItem("reservoirUpdateTry") || 0);
+    } catch (e) {
+    }
+    if (Date.now() - last < 8000) return;
+    try {
+      sessionStorage.setItem("reservoirUpdateTry", String(Date.now()));
+    } catch (e) {
+    }
+    try { sessionStorage.setItem("rsvMailKeep", String(Date.now())); } catch (e) { }
+    const go = () => rsvSoftGo(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
+    try { fetch(window.location.pathname, { cache: "reload" }).then(go, go); } catch (e) { go(); }
+  };
+  UPDATE_STATE.reload = reload;
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || typeof window === "undefined") return;
+    // One minute past midnight Melbourne time every open window (Reservoir and Weir, in front or in the background) reloads itself, new version or not, and lands on its default page. Once a day: the day is marked before the reload so it can never loop. Anything being written is left alone and caught the next time the window comes to the front.
+    const midnightForce = () => {
+      try {
+        const p0 = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+        const gg = (k) => Number((p0.find((x) => x.type === k) || {}).value || 0) % 24;
+        if (gg("hour") * 60 + gg("minute") < 1) return;
+        const day = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+        if (localStorage.getItem("rsvMidnight") === day) return;
+        if (document.querySelector('[contenteditable="true"]')) return;
+        localStorage.setItem("rsvMidnight", day);
+        try { sessionStorage.removeItem("reservoirWhere"); } catch (e) { }
+        const go = () => window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+        try { fetch(window.location.pathname, { cache: "reload" }).then(go, go); } catch (e) { go(); }
+      } catch (e) { }
+    };
+    try { localStorage.setItem("rsvMidnight", new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" })); } catch (e) { }
+    let mid = 0;
+    const armMidnight = () => {
+      const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date());
+      const g = (k) => Number((p.find((x) => x.type === k) || {}).value || 0) % 24;
+      const secs = 86400 - (g("hour") * 3600 + g("minute") * 60 + g("second")) + 60;
+      mid = setTimeout(() => { midnightForce(); armMidnight(); }, Math.max(60, secs) * 1000);
+    };
+    armMidnight();
+    const onVisible = () => { if (document.visibilityState === "visible") midnightForce(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(mid);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+}
+
+// =====================================================================================================
+// DEVICE SETUP. Allowing notifications on this device: the push helpers, what is remembered once setup is done, and the steps. The screen itself is in SIGN IN SCREENS in PART 2C.
+// =====================================================================================================
+
+// Push notifications on this phone. Needs the app saved to the home screen on iPhone. The service worker (sw.js) shows the notification; the worker sends it.
+export var PUSH_B64 = (s) => { const p = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(p + "=".repeat((4 - p.length % 4) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+
+var pushStandalone = () => { try { return !!(window.navigator.standalone || window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } };
+
+export var pushSupported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+var PUSH_FAILED = false;
+
+var pushIsAndroid = () => /Android/i.test(navigator.userAgent || "");
+
+// Android cannot be asked whether its own notification switch is on, so on every open the app registers this phone again if it is missing, then asks the Worker for a silent test push that the service worker has to confirm. No confirmation means the phone is not receiving.
+async function pushLaunchCheck() {
+  try {
+    if (PREVIEW_BYPASS_AUTH || onDesktopNow() || !pushSupported() || Notification.permission !== "granted") return true;
+    const reg = await pushRegistration();
+    let sub = await reg.pushManager.getSubscription();
+    const send = async () => { await profileApi("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), ua: navigator.userAgent, mode: pushTierMode(), app: rsvStart() || "main" }) }); };
+    const fresh = async () => { const { key } = await profileApi("/api/push/key"); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_B64(key) }); await send(); };
+    if (!sub) await fresh();
+    else { const st = await profileApi(`/api/push/status?endpoint=${encodeURIComponent(sub.endpoint)}`); if (!st || !st.subscribed) await send(); }
+    const tryTest = (ep) => new Promise((done) => {
+      const id = String(Date.now()) + Math.random().toString(36).slice(2, 7);
+      let fin = false;
+      const end = (v) => { if (fin) return; fin = true; navigator.serviceWorker.removeEventListener("message", on); clearTimeout(t); done(v); };
+      const on = (ev) => { if (ev.data && ev.data.type === "push-ack" && ev.data.id === id) end(true); };
+      navigator.serviceWorker.addEventListener("message", on);
+      const t = setTimeout(() => end(false), 12000);
+      profileApi("/api/push/test", { method: "POST", body: JSON.stringify({ endpoint: ep, silent: true, id }) }).then((r) => { if (r && r.silent && r.sent === 0) end(false); }).catch(() => end(true));
+    });
+    let ok = await tryTest(sub.endpoint);
+    if (!ok) { try { await sub.unsubscribe(); } catch (e) { /* ignore */ } await fresh(); ok = await tryTest(sub.endpoint); }
+    return ok;
+  } catch (e) { return true; }
+}
+
+var pushIsIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent || "") || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+
+export async function pushRegistration() {
+  const reg = await navigator.serviceWorker.register("sw.js");
+  await navigator.serviceWorker.ready;
+  return reg;
+}
+
+// The access level sets the push hours: Access3 7:00am to 4:30pm weekdays, Access2 6:00am to 6:00pm, Access1 and above all hours.
+function pushTierMode() { return "default"; }
+
+function usePush() {
+  const [state, setState] = useState({ status: PREVIEW_BYPASS_AUTH ? "off" : "loading", note: "" });
+  const set = (status, note = "") => setState({ status, note });
+  const [mode, setMode] = useState(pushTierMode());
+  const [biz, setBiz] = useState(BIZ_HOURS);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH) return void 0;
+    profileApi("/api/push/business").then((b) => { if (b && b.start && b.end) { BIZ_HOURS = { start: b.start, end: b.end }; setBiz(BIZ_HOURS); } }).catch(() => {});
+    let alive = true;
+    (async () => {
+      if (!pushSupported()) { if (alive) set(pushIsIos() && !pushStandalone() ? "needinstall" : "unsupported", "This phone or browser does not offer push here"); return; }
+      try {
+        const reg = await pushRegistration();
+        const sub = await reg.pushManager.getSubscription();
+        if (!alive) return;
+        if (Notification.permission === "denied") set("denied");
+        else if (sub) {
+          const st = await profileApi(`/api/push/status?endpoint=${encodeURIComponent(sub.endpoint)}`);
+          if (!alive) return;
+          if (st && st.subscribed) { setMode(st.mode || pushTierMode()); set("on"); }
+          else { await profileApi("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), ua: navigator.userAgent, mode: pushTierMode(), app: rsvStart() || "main" }) }); if (alive) set("on"); }
+        } else set("off");
+      } catch (e) { if (alive) set("unsupported", String(e && e.message || e).slice(0, 120)); }
+    })();
+    return () => { alive = false; };
+  }, []);
+  // Turn On asks the iPhone for permission straight from the tap, then switches push on at business hours. Change hours is the second card.
+  const enableRef = useRef(null);
+  const enable = () => {
+    if (!enableRef.current) enableRef.current = enableNow().finally(() => { enableRef.current = null; });
+    return enableRef.current;
+  };
+  const enableNow = async () => {
+    if (PREVIEW_BYPASS_AUTH) { setMode(pushTierMode()); set("on"); return; }
+    set("busy");
+    try {
+      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (perm !== "granted") { set("off", "Push was not allowed"); return; }
+      const reg = await pushRegistration();
+      const { key } = await profileApi("/api/push/key");
+      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_B64(key) });
+      await profileApi("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), ua: navigator.userAgent, mode: pushTierMode(), app: rsvStart() || "main" }) });
+      setMode(pushTierMode());
+      set("on");
+    } catch (e) { set("off", "That did not work, try again"); }
+  };
+  const changeHours = async (pick) => {
+    if (PREVIEW_BYPASS_AUTH) { setMode(pick); return; }
+    try {
+      const reg = await pushRegistration();
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      await profileApi("/api/push/hours", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint, mode: pick }) });
+      setMode(pick);
+    } catch (e) { set("on", "That did not work, try again"); }
+  };
+  const disable = async () => {
+    if (PREVIEW_BYPASS_AUTH) { set("off"); return; }
+    set("busy");
+    try {
+      const reg = await pushRegistration();
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await profileApi("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
+      set("off");
+    } catch (e) { set("on", "That did not work, try again"); }
+  };
+  const test = async () => {
+    if (PREVIEW_BYPASS_AUTH) { set("on", "Test sent"); return; }
+    try { const r = await profileApi("/api/push/test", { method: "POST", body: "{}" }); set("on", r && r.sent > 0 ? "Test sent" : "No push went out, turn it off and on again"); }
+    catch (e) { set("on", "Test failed"); }
+  };
+  return { ...state, mode, biz, enable, changeHours, disable, test };
+}
+
+var ONBOARD_VERSION = "2";
+
+var ONBOARD_KEY = "reservoir-onboard";
+
+function onboardDone() { try { return localStorage.getItem(ONBOARD_KEY) === ONBOARD_VERSION; } catch (e) { return false; } }
+
+var onDesktopNow = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
+
+var pushBlocked = () => (!onDesktopNow() || rsvStart() === "mail") && pushSupported() && (Notification.permission !== "granted" || PUSH_FAILED);
+
+function onboardMark() { try { localStorage.setItem(ONBOARD_KEY, ONBOARD_VERSION); } catch (e) { /* ignore */ } }
+
+// Whether device setup is done on this device. Setup shows again when notifications get switched off or stop reaching the phone.
+function useDeviceSetupDone(authStatus) {
+  const [onboarded, setOnboarded] = useState(() => PREVIEW_BYPASS_AUTH || onboardDone() && !pushBlocked());
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH) return void 0;
+    const check = () => { if (document.visibilityState === "visible" && pushBlocked()) setOnboarded(false); };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => { document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); };
+  }, []);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !pushIsAndroid() || authStatus !== "in" || !onboarded) return void 0;
+    let last = 0, alive = true;
+    const run = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 300000) return;
+      last = Date.now();
+      pushLaunchCheck().then((g) => { if (alive && !g) { PUSH_FAILED = true; setOnboarded(false); } });
+    };
+    run();
+    document.addEventListener("visibilitychange", run);
+    return () => { alive = false; document.removeEventListener("visibilitychange", run); };
+  }, [authStatus, onboarded]);
+  return [onboarded, setOnboarded];
+}
+
+// The steps of device setup: which one shows, whether it is done, and what the tap does. Setup is one step, allow notifications on a phone or the installed app. Shown once per device for each ONBOARD_VERSION. Raise the version to show it to everyone again.
+function useDeviceSetup(onDone) {
+  const push = usePush();
+  const [steps, setSteps] = useState(null);
+  const [i, setI] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const list = [];
+      const fresh = !onboardDone();
+      if ((!onDesktopNow() || rsvStart() === "mail") && pushSupported() && (fresh || PUSH_FAILED || Notification.permission !== "granted")) list.push("push");
+      if (!live) return;
+      if (!list.length) { onboardMark(); onDone(); return; }
+      setSteps(list);
+    })();
+    return () => { live = false; };
+  }, []);
+  const step = steps ? steps[i] : "";
+  const [, setTick] = useState(0);
+  const denied = step === "push" && typeof Notification !== "undefined" && Notification.permission === "denied";
+  const ok = step === "push" ? push.status === "on" && typeof Notification !== "undefined" && Notification.permission === "granted" && !PUSH_FAILED : false;
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      setTick((t) => t + 1);
+      if (typeof Notification !== "undefined" && Notification.permission === "granted" && push.status !== "on" && push.status !== "busy") push.enable(); if (PUSH_FAILED && typeof Notification !== "undefined" && Notification.permission === "granted") pushLaunchCheck().then((g) => { if (g) { PUSH_FAILED = false; setTick((t) => t + 1); } });
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, [push.status]);
+  const next = () => { setNote(""); if (!steps || i + 1 >= steps.length) { onboardMark(); onDone(); } else setI(i + 1); };
+  useEffect(() => {
+    if (!ok || !steps) return void 0;
+    const t = setTimeout(next, 3000);
+    return () => clearTimeout(t);
+  }, [ok, i]);
+  const tap = async () => {
+    if (ok || busy) return;
+    setBusy(true);
+    setNote("");
+    if (step === "push") {
+      await push.enable();
+      if (PUSH_FAILED && typeof Notification !== "undefined" && Notification.permission === "granted") { const g = await pushLaunchCheck(); if (g) PUSH_FAILED = false; else setNote("Reservoir still cannot reach this phone. Check the settings above, then tap the shield again."); }
+      setTick((t) => t + 1);
+    }
+    setBusy(false);
+  };
+  return { ready: !!steps, step, ok, denied, busy, note, failed: PUSH_FAILED, tap };
+}
 
 // =====================================================================================================
 // PART 1A, FOUNDATIONS.
@@ -3474,29 +4005,6 @@ export async function sendIncentiveReceipt(it, file) {
 // SIGN OUT. Ending the session on this device, and the one confirm that every top bar asks before it does.
 // =====================================================================================================
 
-// The Microsoft sign in the session is built on.
-var MSAL_CLIENT_ID = "508fa949-c2c2-4c9e-898b-e8307bb21612";
-
-var MSAL_TENANT_ID = "95fa685c-466b-4dd2-9b1a-7cdb1f8b3c36";
-
-var MSAL_API_SCOPE = `api://${MSAL_CLIENT_ID}/access_as_user`;
-
-var msalLoaded = null;
-
-async function loadMsal() {
-  if (!msalLoaded) {
-    msalLoaded = import("@azure/msal-browser").then(async (lib) => {
-      const app = new lib.PublicClientApplication({
-        auth: { clientId: MSAL_CLIENT_ID, authority: `https://login.microsoftonline.com/${MSAL_TENANT_ID}`, redirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), postLogoutRedirectUri: window.location.origin + (window.RSV_API ? "/sandbox" : ""), navigateToLoginRequestUrl: false },
-        cache: { cacheLocation: "localStorage" }
-      });
-      await app.initialize();
-      return { lib, app };
-    });
-  }
-  return msalLoaded;
-}
-
 // What this device remembers about the session: the session itself, the sleep flag and the time of the last tap.
 var SLEEP_KEY = "reservoir-asleep";
 
@@ -5251,47 +5759,6 @@ export function DialogFrame({ children, buttons = [], scroll, atTop, maxWidth: m
 
 const L_TablerLockOpen = ({ size = 24, color = "#fff" }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" }), jsx("path", { d: "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" }), jsx("path", { d: "M8 11v-5a4 4 0 0 1 8 0" })] });
 
-function SignIn({ onSignIn, onUnlock }) {
-  const bigScreen = useDesktop();
-  const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
-  if (rsvStart() === "mail") {
-    const mailCard = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", height: "100%", overflow: "hidden", backgroundColor: C.bg, ...ICON_BG_STYLE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 192, boxSizing: "border-box" }, children: [
-      onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center", filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#434343" }, children: "TAP TO UNLOCK" })] }) : null,
-      jsx("img", { src: WEIR_SIGNIN_LOGO, alt: "Weir", width: 96, height: 96, draggable: false, style: { display: "block", width: 96, height: 96, filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" } }),
-      onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", height: 41, padding: "0 16px", borderRadius: 10, background: "#ffffff", border: "none", boxShadow: "5px 7px 12px rgba(0,0,0,0.28), 0 1px 2px rgba(0,0,0,0.12)", color: "#434343", fontFamily: ALLER_FONT, fontSize: 15, fontWeight: 700, cursor: "pointer" }, children: [
-        jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
-        "Sign in with Microsoft"
-      ] }),
-      jsx("p", { style: { position: "absolute", left: 0, right: 0, bottom: 22, fontFamily: "Arial, sans-serif", fontSize: 12, fontWeight: 700, color: "#434343", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
-    ] });
-    return mailCard;
-  }
-  const card = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column", boxSizing: "border-box" }, children: [
-    jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35, pointerEvents: "none" } }),
-    jsx("img", { alt: "", "aria-hidden": "true", src: RXD_HERO_SRC, width: 280, height: 227, style: { position: "absolute", top: 0, right: 0, pointerEvents: "none" } }),
-    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
-    jsxs("div", { style: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1, padding: "calc(28px + env(safe-area-inset-top, 0px)) 22px 22px", boxSizing: "border-box" }, children: [
-      jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", marginTop: bigScreen ? 60 : 143, marginBottom: bigScreen ? 0 : 105, paddingBottom: bigScreen ? 48 : 81, boxSizing: "border-box" }, children: [
-        jsx("img", { src: DFP_LOGO_SRC, alt: "DFP", width: 96, height: 96, style: { display: "block", width: 96, height: 96, marginBottom: bigScreen ? 64 : 88 } }),
-        jsxs("div", { style: { position: "relative", fontFamily: "'Arial Black','Helvetica Neue',Arial,sans-serif", fontSize: 36, lineHeight: 1, fontWeight: 900, color: "#fff", margin: 0, letterSpacing: "-1.6px" }, children: [
-          "Jump into", jsx("br", {}), "the ", jsx("span", { style: { color: C.orange }, children: "Reservoir." }),
-          onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: 0, top: "calc(100% + 40px)", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
-            jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
-            "Sign in with Microsoft"
-          ] })
-        ] })
-      ] }),
-      jsx("p", { style: { fontFamily: "Arial, sans-serif", fontSize: 12, color: "#D8D8D5", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
-    ] })
-  ] });
-  if (!bigScreen) return card;
-  const pat = () => jsx("div", { "aria-hidden": "true", style: { flex: 1, minWidth: 0, position: "relative", overflow: "hidden", background: "#1c1c1c" }, children: jsx("div", { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35 } }) });
-  return jsxs("div", { style: { flexGrow: 1, minHeight: 0, width: "100%", height: "100%", display: "flex", gap: 16, background: "#636363", boxSizing: "border-box" }, children: [
-    pat(),
-    jsx("div", { style: { width: 860, maxWidth: "70%", flexShrink: 0, position: "relative", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column" }, children: card }),
-    pat()
-  ] });
-}
 
 
 export function policyDotDate(text) {
@@ -5651,13 +6118,9 @@ export function LineHeader({ label, right }) {
 
 
 // Push notifications on this phone. Needs the app saved to the home screen on iPhone. The service worker (sw.js) shows the notification; the worker sends it.
-export var PUSH_B64 = (s) => { const p = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(p + "=".repeat((4 - p.length % 4) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
-var pushStandalone = () => { try { return !!(window.navigator.standalone || window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } };
 
-export var pushSupported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
-var PUSH_FAILED = false;
 
 // Every load starts clean: any cache storage is emptied and the service worker is told to check for a new copy of itself. Nothing is unregistered, so push subscriptions stay.
 (function freshLoad() {
@@ -5669,117 +6132,12 @@ var PUSH_FAILED = false;
 })();
 
 
-var pushIsAndroid = () => /Android/i.test(navigator.userAgent || "");
 
-// Android cannot be asked whether its own notification switch is on, so on every open the app registers this phone again if it is missing, then asks the Worker for a silent test push that the service worker has to confirm. No confirmation means the phone is not receiving.
-async function pushLaunchCheck() {
-  try {
-    if (PREVIEW_BYPASS_AUTH || onDesktopNow() || !pushSupported() || Notification.permission !== "granted") return true;
-    const reg = await pushRegistration();
-    let sub = await reg.pushManager.getSubscription();
-    const send = async () => { await profileApi("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), ua: navigator.userAgent, mode: pushTierMode(), app: rsvStart() || "main" }) }); };
-    const fresh = async () => { const { key } = await profileApi("/api/push/key"); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_B64(key) }); await send(); };
-    if (!sub) await fresh();
-    else { const st = await profileApi(`/api/push/status?endpoint=${encodeURIComponent(sub.endpoint)}`); if (!st || !st.subscribed) await send(); }
-    const tryTest = (ep) => new Promise((done) => {
-      const id = String(Date.now()) + Math.random().toString(36).slice(2, 7);
-      let fin = false;
-      const end = (v) => { if (fin) return; fin = true; navigator.serviceWorker.removeEventListener("message", on); clearTimeout(t); done(v); };
-      const on = (ev) => { if (ev.data && ev.data.type === "push-ack" && ev.data.id === id) end(true); };
-      navigator.serviceWorker.addEventListener("message", on);
-      const t = setTimeout(() => end(false), 12000);
-      profileApi("/api/push/test", { method: "POST", body: JSON.stringify({ endpoint: ep, silent: true, id }) }).then((r) => { if (r && r.silent && r.sent === 0) end(false); }).catch(() => end(true));
-    });
-    let ok = await tryTest(sub.endpoint);
-    if (!ok) { try { await sub.unsubscribe(); } catch (e) { /* ignore */ } await fresh(); ok = await tryTest(sub.endpoint); }
-    return ok;
-  } catch (e) { return true; }
-}
 
-var pushIsIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent || "") || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
 
-export async function pushRegistration() {
-  const reg = await navigator.serviceWorker.register("sw.js");
-  await navigator.serviceWorker.ready;
-  return reg;
-}
 
-// The access level sets the push hours: Access3 7:00am to 4:30pm weekdays, Access2 6:00am to 6:00pm, Access1 and above all hours.
-function pushTierMode() { return "default"; }
 
-function usePush() {
-  const [state, setState] = useState({ status: PREVIEW_BYPASS_AUTH ? "off" : "loading", note: "" });
-  const set = (status, note = "") => setState({ status, note });
-  const [mode, setMode] = useState(pushTierMode());
-  const [biz, setBiz] = useState(BIZ_HOURS);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH) return void 0;
-    profileApi("/api/push/business").then((b) => { if (b && b.start && b.end) { BIZ_HOURS = { start: b.start, end: b.end }; setBiz(BIZ_HOURS); } }).catch(() => {});
-    let alive = true;
-    (async () => {
-      if (!pushSupported()) { if (alive) set(pushIsIos() && !pushStandalone() ? "needinstall" : "unsupported", "This phone or browser does not offer push here"); return; }
-      try {
-        const reg = await pushRegistration();
-        const sub = await reg.pushManager.getSubscription();
-        if (!alive) return;
-        if (Notification.permission === "denied") set("denied");
-        else if (sub) {
-          const st = await profileApi(`/api/push/status?endpoint=${encodeURIComponent(sub.endpoint)}`);
-          if (!alive) return;
-          if (st && st.subscribed) { setMode(st.mode || pushTierMode()); set("on"); }
-          else { await profileApi("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), ua: navigator.userAgent, mode: pushTierMode(), app: rsvStart() || "main" }) }); if (alive) set("on"); }
-        } else set("off");
-      } catch (e) { if (alive) set("unsupported", String(e && e.message || e).slice(0, 120)); }
-    })();
-    return () => { alive = false; };
-  }, []);
-  // Turn On asks the iPhone for permission straight from the tap, then switches push on at business hours. Change hours is the second card.
-  const enableRef = useRef(null);
-  const enable = () => {
-    if (!enableRef.current) enableRef.current = enableNow().finally(() => { enableRef.current = null; });
-    return enableRef.current;
-  };
-  const enableNow = async () => {
-    if (PREVIEW_BYPASS_AUTH) { setMode(pushTierMode()); set("on"); return; }
-    set("busy");
-    try {
-      const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-      if (perm !== "granted") { set("off", "Push was not allowed"); return; }
-      const reg = await pushRegistration();
-      const { key } = await profileApi("/api/push/key");
-      const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: PUSH_B64(key) });
-      await profileApi("/api/push/subscribe", { method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), ua: navigator.userAgent, mode: pushTierMode(), app: rsvStart() || "main" }) });
-      setMode(pushTierMode());
-      set("on");
-    } catch (e) { set("off", "That did not work, try again"); }
-  };
-  const changeHours = async (pick) => {
-    if (PREVIEW_BYPASS_AUTH) { setMode(pick); return; }
-    try {
-      const reg = await pushRegistration();
-      const sub = await reg.pushManager.getSubscription();
-      if (!sub) return;
-      await profileApi("/api/push/hours", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint, mode: pick }) });
-      setMode(pick);
-    } catch (e) { set("on", "That did not work, try again"); }
-  };
-  const disable = async () => {
-    if (PREVIEW_BYPASS_AUTH) { set("off"); return; }
-    set("busy");
-    try {
-      const reg = await pushRegistration();
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) { await profileApi("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }) }); await sub.unsubscribe(); }
-      set("off");
-    } catch (e) { set("on", "That did not work, try again"); }
-  };
-  const test = async () => {
-    if (PREVIEW_BYPASS_AUTH) { set("on", "Test sent"); return; }
-    try { const r = await profileApi("/api/push/test", { method: "POST", body: "{}" }); set("on", r && r.sent > 0 ? "Test sent" : "No push went out, turn it off and on again"); }
-    catch (e) { set("on", "Test failed"); }
-  };
-  return { ...state, mode, biz, enable, changeHours, disable, test };
-}
+
 
 export var PUSH_MODE_LABELS = { "default": "Business hours, Monday to Friday", "0730-1600": "7:30am to 4:00pm weekdays", "0700-1630": "7:00am to 4:30pm, Monday to Friday, not public holidays", "0600-1800": "6:00am to 6:00pm weekdays", "24": "All hours, 24/7" };
 
@@ -6530,7 +6888,6 @@ export function viewAsTierFor(name) {
 // Everyone acknowledges the policies except Andrew, the director.
 export var ackRequired = () => SIGNED_IN_AS !== "Andrew";
 
-export var EDIT_ACCESS = [];
 
 export var DRIVER_NONE = "__unassigned";
 
@@ -11713,96 +12070,89 @@ function ReservoirTeam({ auth }) {
 var PREVIEW_ROLE = "Access0";
 
 
-// Desktop sign in opens one small window instead of sending the tab away, so a pinned Safari tab no longer spawns extra tabs. The window comes back to this page, hands the answer to the tab that opened it and closes itself. Phones keep the full page sign in. If the window cannot open, the full page sign in is used.
-var SIGNIN_POPUP = (() => {
-  try {
-    if (typeof window === "undefined") return false;
-    for (const raw of [window.location.hash.slice(1), window.location.search.slice(1)]) {
-      const st = new URLSearchParams(raw).get("state");
-      if (!st) continue;
-      const lib = st.split("|")[0].replace(/-/g, "+").replace(/_/g, "/");
-      const meta = JSON.parse(atob(lib + "=".repeat((4 - lib.length % 4) % 4))).meta || {};
-      if (meta.interactionType === "popup") return true;
-    }
-  } catch (e) { /* not a sign in window */ }
-  return false;
-})();
 
-if (SIGNIN_POPUP) import("@azure/msal-browser/redirect-bridge").then((m) => m.broadcastResponseToMainFrame()).catch((e) => console.error("Sign in window failed", e));
 
-var SIGN_IN_REQUEST = { scopes: [MSAL_API_SCOPE], extraScopesToConsent: ["User.Read"], prompt: "select_account" };
 
-var SLEEP_AFTER_MS = 30 * 60 * 1000;
-
-var SESSION_LIFE_MS = 30 * 24 * 60 * 60 * 1000;
 
 // =====================================================================================================
-// PART 2C. The shell: session, sign out timers, auto update, onboarding, ReservoirApp and Reservoir.
+// PART 2C. The shell: the sign in screens, the holiday lockout, ReservoirApp, the error catcher and the entry point.
 // =====================================================================================================
 
-function sleepRead() {
-  try { return localStorage.getItem(SLEEP_KEY) === "1"; } catch (e) { return false; }
-}
+// =====================================================================================================
+// SIGN IN SCREENS. Every screen and popup shown before the dashboard: sign in, tap to unlock, sign in problem, no access, device setup (notifications). Old Reservoir look, to be redone in the Little Black Dress.
+// =====================================================================================================
 
-// Turns a finished Microsoft sign in into a Reservoir session on this device.
-async function sessionBegin(account) {
-  const { app } = await loadMsal();
-  const t = await app.acquireTokenSilent({ scopes: [MSAL_API_SCOPE], account });
-  const res = await fetch(`${FLEET_API_URL}/api/session/start`, { method: "POST", headers: { Authorization: `Bearer ${t.accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify({ ua: navigator.userAgent }) });
-  if (!res.ok) throw new Error(`The server answered ${res.status}`);
-  const j = await res.json();
-  sessionWrite({ token: j.token, name: j.name, email: j.email, tier: j.tier });
-  idleWrite(Date.now());
-  sleepWrite(false);
-}
-
-async function startSignIn() {
-  rsvStart();
-  const { app } = await loadMsal();
-  const desk = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
-  if (!desk || pushStandalone()) return app.loginRedirect(SIGN_IN_REQUEST);
-  let result;
-  try {
-    result = await app.loginPopup(SIGN_IN_REQUEST);
-  } catch (e) {
-    if (/user_cancelled/.test(String(e && e.errorCode || ""))) return;
-    return app.loginRedirect(SIGN_IN_REQUEST);
+function SignIn({ onSignIn, onUnlock }) {
+  const bigScreen = useDesktop();
+  const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
+  if (rsvStart() === "mail") {
+    const mailCard = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", height: "100%", overflow: "hidden", backgroundColor: C.bg, ...ICON_BG_STYLE, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingBottom: 192, boxSizing: "border-box" }, children: [
+      onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center", filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#434343" }, children: "TAP TO UNLOCK" })] }) : null,
+      jsx("img", { src: WEIR_SIGNIN_LOGO, alt: "Weir", width: 96, height: 96, draggable: false, style: { display: "block", width: 96, height: 96, filter: "drop-shadow(5px 7px 6px rgba(0,0,0,0.28)) drop-shadow(0 1px 1px rgba(0,0,0,0.12))" } }),
+      onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", height: 41, padding: "0 16px", borderRadius: 10, background: "#ffffff", border: "none", boxShadow: "5px 7px 12px rgba(0,0,0,0.28), 0 1px 2px rgba(0,0,0,0.12)", color: "#434343", fontFamily: ALLER_FONT, fontSize: 15, fontWeight: 700, cursor: "pointer" }, children: [
+        jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
+        "Sign in with Microsoft"
+      ] }),
+      jsx("p", { style: { position: "absolute", left: 0, right: 0, bottom: 22, fontFamily: "Arial, sans-serif", fontSize: 12, fontWeight: 700, color: "#434343", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
+    ] });
+    return mailCard;
   }
-  try {
-    await sessionBegin(result.account);
-  } catch (e) {
-    try { sessionStorage.setItem("reservoirSignInFailed", "1"); } catch (x) { /* ignore */ }
-  }
-  window.location.reload();
+  const card = jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column", boxSizing: "border-box" }, children: [
+    jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35, pointerEvents: "none" } }),
+    jsx("img", { alt: "", "aria-hidden": "true", src: RXD_HERO_SRC, width: 280, height: 227, style: { position: "absolute", top: 0, right: 0, pointerEvents: "none" } }),
+    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
+    jsxs("div", { style: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1, padding: "calc(28px + env(safe-area-inset-top, 0px)) 22px 22px", boxSizing: "border-box" }, children: [
+      jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", marginTop: bigScreen ? 60 : 143, marginBottom: bigScreen ? 0 : 105, paddingBottom: bigScreen ? 48 : 81, boxSizing: "border-box" }, children: [
+        jsx("img", { src: DFP_LOGO_SRC, alt: "DFP", width: 96, height: 96, style: { display: "block", width: 96, height: 96, marginBottom: bigScreen ? 64 : 88 } }),
+        jsxs("div", { style: { position: "relative", fontFamily: "'Arial Black','Helvetica Neue',Arial,sans-serif", fontSize: 36, lineHeight: 1, fontWeight: 900, color: "#fff", margin: 0, letterSpacing: "-1.6px" }, children: [
+          "Jump into", jsx("br", {}), "the ", jsx("span", { style: { color: C.orange }, children: "Reservoir." }),
+          onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: 0, top: "calc(100% + 40px)", display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
+            jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
+            "Sign in with Microsoft"
+          ] })
+        ] })
+      ] }),
+      jsx("p", { style: { fontFamily: "Arial, sans-serif", fontSize: 12, color: "#D8D8D5", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
+    ] })
+  ] });
+  if (!bigScreen) return card;
+  const pat = () => jsx("div", { "aria-hidden": "true", style: { flex: 1, minWidth: 0, position: "relative", overflow: "hidden", background: "#1c1c1c" }, children: jsx("div", { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat", filter: "invert(1)", opacity: 0.35 } }) });
+  return jsxs("div", { style: { flexGrow: 1, minHeight: 0, width: "100%", height: "100%", display: "flex", gap: 16, background: "#636363", boxSizing: "border-box" }, children: [
+    pat(),
+    jsx("div", { style: { width: 860, maxWidth: "70%", flexShrink: 0, position: "relative", overflow: "hidden", background: "#1c1c1c", display: "flex", flexDirection: "column" }, children: card }),
+    pat()
+  ] });
 }
 
-// The one place that knows the session is gone. The app registers what to do about it.
-var SESSION_DEAD = null;
-
-function watchSession() {
-  if (typeof window === "undefined" || !window.fetch || window.__rsvWatch) return;
-  window.__rsvWatch = true;
-  const real = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const res = await real(input, init);
-    if (res.status === 401 && SESSION_DEAD) {
-      try {
-        const h = init && init.headers || input && input.headers || {};
-        const sent = typeof h.get === "function" ? h.get("Authorization") : h.Authorization || h.authorization || "";
-        const s = sessionRead();
-        if (s && sent === `Bearer ${s.token}`) SESSION_DEAD();
-      } catch (e) { /* not a Reservoir call */ }
-    }
-    return res;
-  };
+function AccessMessage({ title, text, onSignOut }) {
+  return jsxs("div", { style: { minHeight: "100vh", boxSizing: "border-box", backgroundColor: C.dark, padding: "calc(56px + env(safe-area-inset-top, 0px)) 28px 36px", display: "flex", flexDirection: "column", gap: 16, fontFamily: FONT }, children: [
+    jsx(LogoMark, { size: 112 }),
+    jsx("span", { style: { fontSize: TYPE.hero, lineHeight: 1.1, fontWeight: CARD_TEXT.weight, color: C.white, marginTop: 32 }, children: title }),
+    jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: text }),
+    onSignOut && jsx(ActionRow, { buttons: [{ label: "Sign out", onClick: onSignOut }] })
+  ] });
 }
 
-function applyAccess(tier, name) {
-  ACCESS = accessLevelOf(tier) || LOWEST_ACCESS;
-  SIGNED_IN_AS = String(name || "").split(" ")[0];
-  SEED_USER_NAME = name || "";
-  EDIT_ACCESS = hasAccess("Access2") ? [SIGNED_IN_AS] : [];
+// The device setup screen, notifications only. Look only: the steps and the tap are in useDeviceSetup, in Part 1.
+function OnboardScreen({ onDone }) {
+  const { ready, step, ok, denied, busy, note, failed, tap } = useDeviceSetup(onDone);
+  if (!ready) return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
+  const copy = { headline: "Turn on\n*Notifications*", label: "Stay informed", title: "Please turn on notifications", line: "Hit the red shield to turn on notifications", text: "You will only receive notifications Monday to Friday, during business hours, on the days you are working." };
+  const tone = ok ? RXD.spareGreen : DANGER_RED;
+  const shield = jsx("button", { type: "button", onClick: tap, disabled: busy, "aria-label": ok ? "Turned on" : "Turn on", style: { position: "absolute", top: RXD_GAP, right: 18, width: 36, height: 36, border: 0, padding: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "flex-end", cursor: "pointer", zIndex: 2 }, children: jsx(ok ? BsShieldFillCheck : BsShieldFill, { size: 28, color: tone }) });
+  const body = { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink };
+  return jsxs("div", { style: { minHeight: "100dvh", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", backgroundColor: RXD.ground }, children: [
+    jsx(RxDPage, { onBack: null, headline: copy.headline, children: jsxs("div", { style: { position: "relative" }, children: [shield, jsxs(RxDCard, { label: copy.label, headline: `*${copy.title}*`, ruleColor: tone, accentColor: tone, children: [
+      jsx("div", { style: { ...body, margin: `${RXD_GAP}px 0 0` }, children: ok ? "Turned on" : denied ? "Notifications are blocked in your phone settings. Turn them on there to continue with Reservoir." : step === "push" && failed ? "Reservoir cannot reach this phone. Open your phone settings, then Apps, Reservoir, Notifications, and turn them on. Make sure battery saver is not limiting Reservoir, then tap the red shield." : copy.line }),
+      jsx("div", { style: { ...body, color: RXD.grey, margin: `${RXD_GAP}px 0 0` }, children: note || copy.text }),
+    ] })] }) }),
+    jsx(RxDBlocks, { flip: true, scale: 1.07, style: { bottom: -40, right: -37, zIndex: 3 } })
+  ] });
 }
+
+// =====================================================================================================
+// HOLIDAY LOCKOUT. Current Reservoir only. Delete this section, and the one line in ReservoirApp that uses it, when the Little Black Dress goes live.
+// =====================================================================================================
 
 // Holiday lockout: while this is true, everyone except Tayler sees the coming soon screen after signing in. Set it to false (and delete this block and ComingSoon) when the new Reservoir goes live.
 var HOLIDAY_LOCKOUT = true;
@@ -11817,253 +12167,15 @@ function ComingSoon() {
   ] }) });
 }
 
-function AccessMessage({ title, text, onSignOut }) {
-  return jsxs("div", { style: { minHeight: "100vh", boxSizing: "border-box", backgroundColor: C.dark, padding: "calc(56px + env(safe-area-inset-top, 0px)) 28px 36px", display: "flex", flexDirection: "column", gap: 16, fontFamily: FONT }, children: [
-    jsx(LogoMark, { size: 112 }),
-    jsx("span", { style: { fontSize: TYPE.hero, lineHeight: 1.1, fontWeight: CARD_TEXT.weight, color: C.white, marginTop: 32 }, children: title }),
-    jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: text }),
-    onSignOut && jsx(ActionRow, { buttons: [{ label: "Sign out", onClick: onSignOut }] })
-  ] });
-}
-
-// Weir stays exactly where the person is through an update: the mailbox and folder are noted as they change, and put back after a reload made for a new version.
-function mailKept() {
-  try {
-    const k = Number(sessionStorage.getItem("rsvMailKeep") || 0);
-    if (!k || Date.now() - k > 120000) return null;
-    const p = JSON.parse(sessionStorage.getItem("rsvMailPos") || "null");
-    return p && p.id ? p : null;
-  } catch (e) { return null; }
-}
-
-export async function weirUpdateNow() {
-  try {
-    const res = await fetch(`${window.location.pathname}?chk=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) return "error";
-    const m = (await res.text()).match(/src="\/?(Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+)\.js"/);
-    if (!m) return "error";
-    if (m[1] === APP_VERSION) return "current";
-    if (UPDATE_STATE.reload) UPDATE_STATE.reload(); else window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
-    return "updating";
-  } catch (e) { return "error"; }
-}
-
-// After an update reload, go back to the home screen the person was on (not always Team Home). Only used within two minutes of the reload.
-// Wherever the person is, the screen and its home screen are kept for the life of the tab. A reload of any kind (an update, Command R, a refresh) puts them back exactly there. A new tab or a sign out starts at Team Home.
-function whereWasI() {
-  try {
-    const r = JSON.parse(sessionStorage.getItem("reservoirWhere") || "null");
-    if (r && typeof r.sc === "string" && r.sc && r.sc !== "signin") return { sc: r.sc, home: typeof r.home === "string" && r.home ? r.home : "menu" };
-  } catch (e) {
-  }
-  return null;
-}
-
-function resumeScreen() {
-  try {
-    const st = rsvStart();
-    if (st === "mail" && hasAccess("Access2")) return "emailbox";
-  } catch (e) {
-  }
-  const w = whereWasI();
-  return w ? w.sc : "menu";
-}
-
-
-// An update reload used to flash: the old screen dropped away to the dark start page and the new one came up bare. Now a cover in the app's own colour fades over the screen first, the next page starts in the same colour, and the new screen fades in from it.
-function rsvSoftGo(go) {
-  try {
-    sessionStorage.setItem("rsvFade", C.bg);
-    const v = document.createElement("div");
-    v.style.cssText = `position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:${C.bg};opacity:0;transition:opacity 0.22s ease;pointer-events:none`;
-    document.body.appendChild(v);
-    void v.offsetHeight;
-    v.style.opacity = "1";
-    setTimeout(go, 240);
-  } catch (e) { go(); }
-}
-
-// Updating is manual or overnight. The only things that reload a window are the Update Now button in an Updates column (it calls UPDATE_STATE.reload) and the midnight reload below. Nothing reloads because a new version exists, because someone landed on a home screen, or because of who is signed in.
-function useAutoUpdate() {
-  const reload = () => {
-    let last = 0;
-    try {
-      last = Number(sessionStorage.getItem("reservoirUpdateTry") || 0);
-    } catch (e) {
-    }
-    if (Date.now() - last < 8000) return;
-    try {
-      sessionStorage.setItem("reservoirUpdateTry", String(Date.now()));
-    } catch (e) {
-    }
-    try { sessionStorage.setItem("rsvMailKeep", String(Date.now())); } catch (e) { }
-    const go = () => rsvSoftGo(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
-    try { fetch(window.location.pathname, { cache: "reload" }).then(go, go); } catch (e) { go(); }
-  };
-  UPDATE_STATE.reload = reload;
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || typeof window === "undefined") return;
-    // One minute past midnight Melbourne time every open window (Reservoir and Weir, in front or in the background) reloads itself, new version or not, and lands on its default page. Once a day: the day is marked before the reload so it can never loop. Anything being written is left alone and caught the next time the window comes to the front.
-    const midnightForce = () => {
-      try {
-        const p0 = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
-        const gg = (k) => Number((p0.find((x) => x.type === k) || {}).value || 0) % 24;
-        if (gg("hour") * 60 + gg("minute") < 1) return;
-        const day = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
-        if (localStorage.getItem("rsvMidnight") === day) return;
-        if (document.querySelector('[contenteditable="true"]')) return;
-        localStorage.setItem("rsvMidnight", day);
-        try { sessionStorage.removeItem("reservoirWhere"); } catch (e) { }
-        const go = () => window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
-        try { fetch(window.location.pathname, { cache: "reload" }).then(go, go); } catch (e) { go(); }
-      } catch (e) { }
-    };
-    try { localStorage.setItem("rsvMidnight", new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" })); } catch (e) { }
-    let mid = 0;
-    const armMidnight = () => {
-      const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(new Date());
-      const g = (k) => Number((p.find((x) => x.type === k) || {}).value || 0) % 24;
-      const secs = 86400 - (g("hour") * 3600 + g("minute") * 60 + g("second")) + 60;
-      mid = setTimeout(() => { midnightForce(); armMidnight(); }, Math.max(60, secs) * 1000);
-    };
-    armMidnight();
-    const onVisible = () => { if (document.visibilityState === "visible") midnightForce(); };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearTimeout(mid);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-}
-
-// While View As is on, every call to the Worker carries who to run as. One wrapper here covers every screen without touching each call.
-if (typeof window !== "undefined" && window.fetch && !window.__reservoirViewAsFetch) {
-  window.__reservoirViewAsFetch = true;
-  const realFetch = window.fetch.bind(window);
-  window.fetch = (input, init) => {
-    try {
-      const u = typeof input === "string" ? input : input && input.url || "";
-      if (VIEW_AS && u.indexOf(FLEET_API_URL) === 0) {
-        const h = new Headers(init && init.headers || (typeof input !== "string" && input && input.headers) || {});
-        h.set("X-View-As", encodeURIComponent(JSON.stringify({ n: VIEW_AS.name, e: VIEW_AS.email, t: VIEW_AS.tier })));
-        return realFetch(input, { ...init || {}, headers: h });
-      }
-    } catch (e) { /* fall through to the plain call */ }
-    return realFetch(input, init);
-  };
-}
-
-// Sleep. After 30 minutes without a touch the app shows the tap to unlock screen. The time is kept on the phone as a clock time, so it still counts while the app is closed or frozen in the background. A tap opens the app again where the person was.
-function idleRead() {
-  try {
-    const v = Number(localStorage.getItem(IDLE_KEY) || 0);
-    return v > 0 ? v : 0;
-  } catch (e) {
-    return 0;
-  }
-}
-
-var ONBOARD_VERSION = "2";
-
-var ONBOARD_KEY = "reservoir-onboard";
-
-function onboardDone() { try { return localStorage.getItem(ONBOARD_KEY) === ONBOARD_VERSION; } catch (e) { return false; } }
-
-var onDesktopNow = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
-
-var pushBlocked = () => (!onDesktopNow() || rsvStart() === "mail") && pushSupported() && (Notification.permission !== "granted" || PUSH_FAILED);
-
-function onboardMark() { try { localStorage.setItem(ONBOARD_KEY, ONBOARD_VERSION); } catch (e) { /* ignore */ } }
-
-// Two steps after the Microsoft sign in, before the Team Home Screen: notifications, then face or fingerprint. Shown once per device for each ONBOARD_VERSION. Raise the version to show them to everyone again.
-function OnboardScreen({ auth, onDone }) {
-  const push = usePush();
-  const [steps, setSteps] = useState(null);
-  const [i, setI] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const list = [];
-      const fresh = !onboardDone();
-      const onDesk = typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)").matches;
-      if ((!onDesk || rsvStart() === "mail") && pushSupported() && (fresh || PUSH_FAILED || Notification.permission !== "granted")) list.push("push");
-      if (!live) return;
-      if (!list.length) { onboardMark(); onDone(); return; }
-      setSteps(list);
-    })();
-    return () => { live = false; };
-  }, []);
-  const step = steps ? steps[i] : "";
-  const [, setTick] = useState(0);
-  const denied = step === "push" && typeof Notification !== "undefined" && Notification.permission === "denied";
-  const ok = step === "push" ? push.status === "on" && typeof Notification !== "undefined" && Notification.permission === "granted" && !PUSH_FAILED : false;
-  useEffect(() => {
-    const back = () => {
-      if (document.visibilityState !== "visible") return;
-      setTick((t) => t + 1);
-      if (typeof Notification !== "undefined" && Notification.permission === "granted" && push.status !== "on" && push.status !== "busy") push.enable(); if (PUSH_FAILED && typeof Notification !== "undefined" && Notification.permission === "granted") pushLaunchCheck().then((g) => { if (g) { PUSH_FAILED = false; setTick((t) => t + 1); } });
-    };
-    document.addEventListener("visibilitychange", back);
-    window.addEventListener("focus", back);
-    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
-  }, [push.status]);
-  const next = () => { setNote(""); if (!steps || i + 1 >= steps.length) { onboardMark(); onDone(); } else setI(i + 1); };
-  useEffect(() => {
-    if (!ok || !steps) return void 0;
-    const t = setTimeout(next, 3000);
-    return () => clearTimeout(t);
-  }, [ok, i]);
-  if (!steps) return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
-  const tap = async () => {
-    if (ok || busy) return;
-    setBusy(true);
-    setNote("");
-    if (step === "push") {
-      await push.enable();
-      if (PUSH_FAILED && typeof Notification !== "undefined" && Notification.permission === "granted") { const g = await pushLaunchCheck(); if (g) PUSH_FAILED = false; else setNote("Reservoir still cannot reach this phone. Check the settings above, then tap the shield again."); }
-      setTick((t) => t + 1);
-    }
-    setBusy(false);
-  };
-  const copy = { headline: "Turn on\n*Notifications*", label: "Stay informed", title: "Please turn on notifications", line: "Hit the red shield to turn on notifications", text: "You will only receive notifications Monday to Friday, during business hours, on the days you are working." };
-  const tone = ok ? RXD.spareGreen : DANGER_RED;
-  const shield = jsx("button", { type: "button", onClick: tap, disabled: busy, "aria-label": ok ? "Turned on" : "Turn on", style: { position: "absolute", top: RXD_GAP, right: 18, width: 36, height: 36, border: 0, padding: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "flex-end", cursor: "pointer", zIndex: 2 }, children: jsx(ok ? BsShieldFillCheck : BsShieldFill, { size: 28, color: tone }) });
-  const body = { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink };
-  return jsxs("div", { style: { minHeight: "100dvh", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", backgroundColor: RXD.ground }, children: [
-    jsx(RxDPage, { onBack: null, headline: copy.headline, children: jsxs("div", { style: { position: "relative" }, children: [shield, jsxs(RxDCard, { label: copy.label, headline: `*${copy.title}*`, ruleColor: tone, accentColor: tone, children: [
-      jsx("div", { style: { ...body, margin: `${RXD_GAP}px 0 0` }, children: ok ? "Turned on" : denied ? "Notifications are blocked in your phone settings. Turn them on there to continue with Reservoir." : step === "push" && PUSH_FAILED ? "Reservoir cannot reach this phone. Open your phone settings, then Apps, Reservoir, Notifications, and turn them on. Make sure battery saver is not limiting Reservoir, then tap the red shield." : copy.line }),
-      jsx("div", { style: { ...body, color: RXD.grey, margin: `${RXD_GAP}px 0 0` }, children: note || copy.text }),
-    ] })] }) }),
-    jsx(RxDBlocks, { flip: true, scale: 1.07, style: { bottom: -40, right: -37, zIndex: 3 } })
-  ] });
-}
+// =====================================================================================================
+// THE APP. ReservoirApp decides what shows, AppBoundary catches a crash and Reservoir is the entry point.
+// =====================================================================================================
 
 function ReservoirApp() {
   const [auth, setAuth] = useState({ status: "loading" });
   const [viewAs, setViewAs] = useState(null);
   const [asleep, setAsleep] = useState(() => !PREVIEW_BYPASS_AUTH && sleepRead() && !!sessionRead());
-  const [onboarded, setOnboarded] = useState(() => PREVIEW_BYPASS_AUTH || onboardDone() && !pushBlocked());
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH) return void 0;
-    const check = () => { if (document.visibilityState === "visible" && pushBlocked()) setOnboarded(false); };
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("focus", check);
-    return () => { document.removeEventListener("visibilitychange", check); window.removeEventListener("focus", check); };
-  }, []);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !pushIsAndroid() || auth.status !== "in" || !onboarded) return void 0;
-    let last = 0, alive = true;
-    const run = () => {
-      if (document.visibilityState !== "visible" || Date.now() - last < 300000) return;
-      last = Date.now();
-      pushLaunchCheck().then((g) => { if (alive && !g) { PUSH_FAILED = true; setOnboarded(false); } });
-    };
-    run();
-    document.addEventListener("visibilitychange", run);
-    return () => { alive = false; document.removeEventListener("visibilitychange", run); };
-  }, [auth.status, onboarded]);
+  const [onboarded, setOnboarded] = useDeviceSetupDone(auth.status);
   useAutoUpdate();
   // The Worker no longer knows this device (30 days unused, or the session was removed): back to the Microsoft sign in.
   const sessionGone = () => {
@@ -12080,7 +12192,7 @@ function ReservoirApp() {
     watchSession();
     return () => { SESSION_DEAD = null; };
   }, []);
-  // A tap on the sleep screen opens the app straight away. No Microsoft, no fingerprint.
+  // A tap on the sleep screen opens the app straight away. No Microsoft.
   const wake = () => {
     sleepWrite(false);
     idleWrite(Date.now());
@@ -12148,57 +12260,7 @@ function ReservoirApp() {
     if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return;
     polFetch("/api/session/me").catch(() => {});
   }, [auth.status]);
-  // Sleep. The clock only runs while the app is hidden or closed: while it is on screen a steady tick keeps the last active time fresh.
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return void 0;
-    let lastWrite = 0;
-    const touch = () => {
-      if (sleepRead()) return;
-      const n = Date.now();
-      if (n - lastWrite > 5000) {
-        lastWrite = n;
-        idleWrite(n);
-      }
-    };
-    const check = () => {
-      if (sleepRead()) return;
-      const last = idleRead();
-      if (!last) return;
-      if (Date.now() - last > SESSION_LIFE_MS) { sessionGone(); return; }
-      if (Date.now() - last > SLEEP_AFTER_MS) {
-        sleepWrite(true);
-        setAsleep(true);
-      }
-    };
-    const onBack = () => {
-      if (document.visibilityState === "visible") check();
-    };
-    touch();
-    const events = ["pointerdown", "touchstart", "keydown", "scroll", "click"];
-    events.forEach((e) => window.addEventListener(e, touch, { passive: true, capture: true }));
-    document.addEventListener("visibilitychange", onBack);
-    window.addEventListener("focus", onBack);
-    window.addEventListener("pageshow", onBack);
-    let lastTick = Date.now();
-    const tick = () => {
-      const n = Date.now();
-      const steady = n - lastTick < 30000;
-      lastTick = n;
-      if (steady && document.visibilityState === "visible" && !sleepRead()) {
-        idleWrite(n);
-        return;
-      }
-      check();
-    };
-    const timer = setInterval(tick, 5000);
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, touch, { capture: true }));
-      document.removeEventListener("visibilitychange", onBack);
-      window.removeEventListener("focus", onBack);
-      window.removeEventListener("pageshow", onBack);
-      clearInterval(timer);
-    };
-  }, [auth.status]);
+  useSleepTimer(auth.status, sessionGone, setAsleep);
   if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
   if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
   if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
@@ -12207,7 +12269,7 @@ function ReservoirApp() {
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;
   applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");
-  if (auth.status === "in" && !asleep && !onboarded) return jsx(OnboardScreen, { auth, onDone: () => setOnboarded(true) });
+  if (auth.status === "in" && !asleep && !onboarded) return jsx(OnboardScreen, { onDone: () => setOnboarded(true) });
   const team = jsx(ReservoirTeam, { key: `${auth.status === "in" ? "in" : "out"}:${viewing ? viewing.email : ""}`, auth: { signedIn: auth.status === "in" } });
   const sleep = auth.status === "in" && asleep ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignIn, { onUnlock: wake }) }) : null;
   if (!sleep) return team;

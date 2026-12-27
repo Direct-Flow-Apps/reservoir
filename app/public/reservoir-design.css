@@ -558,7 +558,7 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   letter-spacing: -.02em;
 }
 .rsv-auth h1 span { color: #ff7134; }
-.rsv-auth :is(.rsv-auth-microsoft, .rsv-auth-unlock) {
+.rsv-auth .rsv-auth-microsoft {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -586,35 +586,6 @@ body.rsv-weir #root :is([role="menu"], [role="dialog"]) {
   flex: none;
   padding-right: 8px;
   border-right: 1px solid #ffffff28;
-}
-.rsv-auth-unlock {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 0;
-  margin-top: clamp(24px, 6vw, 39px);
-  border: none;
-  border-radius: 14px;
-  background: transparent;
-}
-.rsv-auth-fingerprint {
-  display: grid;
-  place-items: center;
-  width: clamp(68px, 18vw, 86px);
-  aspect-ratio: 1;
-  border: 1px solid #c4c9d18c;
-  border-radius: 15px;
-  background:
-    radial-gradient(ellipse at top left, #ffffff36, transparent 40%),
-    linear-gradient(144deg, #30323a, #18191e 50%, #23252c);
-  box-shadow: inset 0 1px 3px #ffffff45, 0 5px 16px #0008;
-}
-.rsv-auth-unlock:hover .rsv-auth-fingerprint { border-color: #ffffffa3; }
-.rsv-auth-fingerprint svg { width: 48%; height: 48%; }
-.rsv-auth-unlock > span:last-child {
-  font-size: .69rem;
-  font-weight: 700;
-  letter-spacing: .18em;
 }
 .rsv-auth-credit {
   position: absolute;
