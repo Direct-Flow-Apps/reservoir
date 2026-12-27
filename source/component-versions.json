@@ -993,9 +993,14 @@
   ]
  },
  "boardroom": {
-  "hash": "27b039a1c40cf8a46c2845bc90321d5f7e02bc505ed3787eab5caac6208560f4",
-  "file": "Boardroom-2026.12.28-v1.js",
+  "hash": "af4ade5acdfc1b3c92509926ddb75b1bcbee0b748a0b9ed703e6c8dfd970e6ec",
+  "file": "Boardroom-2026.12.28-v2.js",
   "history": [
+   {
+    "v": "2026.12.28 v2",
+    "at": "2026-12-28T10:55",
+    "line": "Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile"
+   },
    {
     "v": "2026.12.28 v1",
     "at": "2026-12-28T09:37",
@@ -1275,9 +1280,14 @@
   ]
  },
  "support": {
-  "hash": "29dac923e583f50f382c8af8aa8adf2bcd273c72068220a3385eb0bf4972f646",
-  "file": "Support-2026.12.26-v3.js",
+  "hash": "12f6eba00d9e611a681874fc7ae0aa62bb4802ef9e4d770f39832aa1d0016497",
+  "file": "Support-2026.12.28-v1.js",
   "history": [
+   {
+    "v": "2026.12.28 v1",
+    "at": "2026-12-28T10:55",
+    "line": "Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile"
+   },
    {
     "v": "2026.12.26 v3",
     "at": "2026-12-26T18:12",
@@ -1473,9 +1483,14 @@
   ]
  },
  "phone": {
-  "hash": "d01cdbf162270ebf8b84b59d915994e38889773a854ccee406cb5b5364a3041f",
-  "file": "BusinessPhone-2026.12.28-v1.js",
+  "hash": "731b1b2a9598d16bf26fc514bdc09453242d93fa6cd1d143df7974459e57fbbf",
+  "file": "BusinessPhone-2026.12.28-v2.js",
   "history": [
+   {
+    "v": "2026.12.28 v2",
+    "at": "2026-12-28T10:55",
+    "line": "Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile"
+   },
    {
     "v": "2026.12.28 v1",
     "at": "2026-12-28T10:19",

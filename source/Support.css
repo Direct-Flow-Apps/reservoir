@@ -12,3 +12,8 @@
 .sx.sx:where(.sup) .rw-stage{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:var(--lbd-text-small);border:1px solid var(--lbd-grey-l1);flex:none}
 .sx.sx:where(.sup) .rw-stage.done{background:var(--accent);border-color:var(--accent);color:var(--lbd-snowball)}
 .sx.sx:where(.sup) .rw-stage.booked{background:var(--accent);border-color:var(--accent);color:var(--lbd-espresso)}
+/* REQUESTS pane: the photos on a request and the photo tools of the edit form */
+.sx.sx:where(.sup) .rq-photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sx.sx:where(.sup) .rq-photo{aspect-ratio:3/4;padding:0;border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);background:var(--lbd-grey-d5);overflow:hidden;cursor:pointer}
+.sx.sx:where(.sup) .rq-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sx.sx:where(.sup) .rq-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px}

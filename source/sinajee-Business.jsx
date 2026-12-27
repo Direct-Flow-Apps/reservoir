@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.28-v3
+// sinajee-Business-2026.12.28-v4
+// log sinajee-Business-2026.12.28-v4: Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile
 // log sinajee-Business-2026.12.28-v3: Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report
 // log sinajee-Business-2026.12.28-v2: Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance
 // log sinajee-Business-2026.12.28-v1: Boardroom Fleet: Vehicles and a new Machinery tile now sit in the Boardroom dashboard; Boardroom Tools: DFP Tools, Team Tools and Fleet Finance Details are now the three Quick Links; Operations tiles: Material Order, Business Partners and Supplier Accounts are now function tiles in Operations; Old Operations: the old Operations home screen, Quick Contacts card and everything behind them are removed; Old Documents: the Documents tile on the old Boardroom home screen and the Lease screen behind it are removed; Weir Breakaway: Weir Mail has its own app and Worker origin list (not yet pointed at its own address)
@@ -32,10 +33,8 @@
 // CURRENT RESERVOIR. Old Reservoir code waiting to move into the Little Black Dress core and then be deleted from here. Nothing new is written in this file.
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
-import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { hasAccess, ChevronsLeft, INC_CARDS, ALLER_FONT, ActionRow, BsCheck, BsCopy, BsEye, BsEyeSlash, C, CARD_HEIGHTS, CARD_TEXT, ChevronsRight, EditField, FONT, ICON, IconButton, InfoRow, MenuTile, NOT_RECORDED, PAGE_BODY, PEOPLE_CULTURE_TILES, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDGrid, RxDHead, RxDLabel, RxDPage, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, SmallButton, TYPE, TopBar, ViewCard, WEIGHT, cardStyle, fmtDMY, fmtPhone, jsx, jsxs, openCardPhoto, parseISO, preferredFull, properCase, rowOf, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, profileApi, nowStamp, CARD_SPACE, CHROME, Download, GamesIcon, ICON_BG_STYLE, MON_FULL, OWN_INBOX_SECTIONS, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD_FIN_ACCENT, RepairsCard, ReportDetail, ReportRow, RxDRqArea, RxDRqSelect, RxDTpNote, RxDTpTile, accessApi, auditStamp, fleetLabel, launchStatus, loadPdfJs, polFetch, policyPdfUrl, ppeSim, repairActions, repairDuplicate, repairNorm, reqApply, reqNorm, rxdRqField, savePayslipPdf, vehicleOfficeUpdates, vehicleReportsPending, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
-
-
+import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
+import { ChevronsLeft, ALLER_FONT, ActionRow, BsCheck, BsCopy, BsEye, BsEyeSlash, C, CARD_TEXT, ChevronsRight, EditField, FONT, ICON, IconButton, InfoRow, NOT_RECORDED, PAGE_BODY, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDHead, RxDLabel, RxDPage, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, TYPE, TopBar, ViewCard, WEIGHT, fmtDMY, fmtPhone, jsx, jsxs, parseISO, preferredFull, properCase, rowOf, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, profileApi, CHROME, Download, GamesIcon, ICON_BG_STYLE, MON_FULL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD_FIN_ACCENT, RxDTpNote, RxDTpTile, auditStamp, loadPdfJs, polFetch, policyPdfUrl, savePayslipPdf, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
 
 
 var renderWorkCover = (c, common) => jsx(
@@ -153,20 +152,11 @@ function SecretRow({ label, value, first, boldLabel = true, compact = true }) {
   );
 }
 
-function BusinessHome({ onPick, onBack, attention }) {
-  const reqEls = [jsx(MenuTile, { label: "Requests", onClick: () => onPick("teamrequests"), aria: "Team Requests", badge: attention, badgeAria: `${attention} waiting` }, "teamrequests"), ...(hasAccess("Access1") ? PEOPLE_CULTURE_TILES.filter((t) => t.id === "sendnotice" || t.id === "incentives").map((t) => jsx(MenuTile, { tid: t.id, label: t.label, Icon: t.Icon, onClick: () => onPick(t.id), aria: t.label }, t.id)) : [])];
-  const padC = `${RXD_GAP}px 12px ${RXD_GAP}px`;
-  return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsx(RxDPage, { onBack, home: true, headline: "The Boardroom\n*Home* Screen", children:
-    jsxs("div", { style: { display: "flex", gap: 8, alignItems: "stretch" }, children: [
-      jsx("div", { style: { flex: "1 1 0", minWidth: 0 } }, "space"),
-      jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { dark: true, accentColor: "#D8D8D5", label: "Team", headline: "Team *Requests*", align: "right", pad: padC, children: jsx(RxDGrid, { onGreen: true, cols: 2, quiet: true, children: reqEls }) }) }, "requests")
-    ] })
-  }) });
+function BusinessHome({ onBack }) {
+  return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsx(RxDPage, { onBack, home: true, headline: "The Boardroom\n*Home* Screen", children: null }) });
 }
 
 // ---- Screens moved from the old Workplace Culture file: Team Requests, Leave, PPE Orders, Team Changes inbox, Incentives, Games, policy PDF viewer. ----
-
-
 
 
 // Reads the policy file into memory. Live it comes from the Worker with the person's sign in, in the preview it is the placeholder PDF.
@@ -282,190 +272,7 @@ function PdfViewerScreen({ title, data, onBack, what = "Policy", onRead }) {
 }
 
 // The global list card. One or two lines of text sit snug in a single (48) card, three or more lines go to the single and a half (72) card, never anything in between.
-var LINE_PX = Math.round(TYPE.body * 1.2);
 
-function LineCard({ children, right, style, onClick, ariaLabel }) {
-  const inner = useRef(null);
-  const [tall, setTall] = useState(false);
-  useLayoutEffect(() => {
-    const el = inner.current;
-    if (!el) return;
-    const lines = Math.round(el.getBoundingClientRect().height / LINE_PX);
-    setTall(lines > 2);
-  });
-  const Tag = onClick ? "button" : "div";
-  return jsxs(Tag, { onClick, "aria-label": ariaLabel, style: { ...cardStyle, border: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: tall ? CARD_HEIGHTS.oneAndHalf : CARD_HEIGHTS.single, boxSizing: "border-box", padding: "6px 16px", flexShrink: 0, fontFamily: FONT, textAlign: "left", color: C.text, width: "100%", cursor: onClick ? "pointer" : "default", ...style }, children: [
-    jsx("div", { ref: inner, style: { flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 0, fontSize: TYPE.body, lineHeight: 1.2 }, children }),
-    right || null
-  ] });
-}
-
-function inboxButtons(children) {
-  const found = [];
-  const walk = (c) => {
-    if (!c) return;
-    if (Array.isArray(c)) return c.forEach(walk);
-    if (c.type === Fragment) return walk(c.props.children);
-    if (c.type === SmallButton) found.push(c.props);
-  };
-  walk(children);
-  const danger = found.filter((p) => p.danger);
-  const rest = found.filter((p) => !p.danger);
-  const main = rest.find((p) => !p.secondary);
-  const others = rest.filter((p) => p !== main);
-  const mk = (p, kind) => ({ label: p.children, kind, onClick: p.onClick, aria: p.ariaLabel, disabled: p.disabled });
-  return [...danger.map((p) => mk(p, "danger")), ...others.map((p) => mk(p, "secondary")), ...main ? [mk(main, "primary")] : []];
-}
-
-function InboxRow({ title, sub, first, children }) {
-  const buttons = inboxButtons(children);
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap }, children: [
-    jsxs(LineCard, { children: [
-      jsx("div", { style: { fontWeight: CARD_TEXT.weight }, children: title }),
-      jsx("div", { style: { whiteSpace: "pre-wrap" }, children: sub })
-    ] }),
-    buttons.length > 0 && jsx(ActionRow, { buttons })
-  ] });
-}
-
-function TeamRequests({ requests, setRequests, fleet, setFleet, staff, onProcessDetails, onProcessPpe, canEdit, onBack, onOpenRequest, onSeen, ppeOnly }) {
-  const [procNote, setProcNote] = useState("");
-  const [launch, setLaunch] = useState(null);
-  useEffect(() => {
-    let alive = true;
-    launchStatus().then((l) => { if (alive) setLaunch(l); }, () => { if (alive) setLaunch(null); });
-    return () => { alive = false; };
-  }, []);
-  // Only a director, and only until the go live lock is on. If the lock status cannot be read the button stays hidden.
-  const canRemove = !!hasAccess("Access1") && !!launch && !launch.requestsLocked;
-  const ppeStep = (r, status) => {
-    setProcNote("");
-    Promise.resolve(onProcessPpe(r, status)).catch((e) => setProcNote(`Could not update that PPE order. ${String(e && e.message || e).slice(0, 160)}`));
-  };
-  const processOne = (r) => {
-    setProcNote("");
-    Promise.resolve(onProcessDetails(r)).catch((e) => setProcNote(`Could not apply that change. ${String(e && e.message || e).slice(0, 160)}`));
-  };
-  const patch = (id, fn) => setRequests((list) => list.map((r) => r.id === id ? fn(r) : r));
-  // Remove on a closed request. Details changes and PPE orders live in the database, so they are deleted there first and only leave the list once that worked. Everything else is held in the app only.
-  const drop = (r) => {
-    const gone = () => setRequests((list) => list.filter((x) => x.id !== r.id));
-    setProcNote("");
-    if (PREVIEW_BYPASS_AUTH) {
-      if (r.kind === "ppe") ppeSim.orders = ppeSim.orders.filter((o) => o.id !== r.id);
-      gone();
-      return;
-    }
-    if (r.server && (r.kind === "detailschange" || r.kind === "ppe")) {
-      const path = r.kind === "ppe" ? `/api/ppe/orders/${encodeURIComponent(r.id)}` : `/api/profile/requests/${encodeURIComponent(r.id)}`;
-      profileApi(path, { method: "DELETE" }).then(gone).catch((e) => setProcNote(`Could not remove that request. ${String(e && e.message || e).slice(0, 160)}`));
-      return;
-    }
-    gone();
-  };
-  const patchRepair = (fid, rid, fn) => setFleet((list) => list.map((f) => f.id === fid ? { ...f, repairs: (f.repairs || []).map((r) => r.id === rid ? fn(repairNorm(r)) : r) } : f));
-  const reqs = requests.filter((r) => r.kind === "request").map(reqNorm);
-  const patchReq = (id, fn) => setRequests((list) => list.map((x) => x.id === id && x.kind === "request" ? reqApply(x, fn(reqNorm(x))) : x));
-  const dropReq = (id) => setRequests((list) => list.filter((x) => x.id !== id));
-  const dupReq = (id) => setRequests((list) => {
-    const x = list.find((y) => y.id === id && y.kind === "request");
-    return x ? [repairDuplicate(x), ...list] : list;
-  });
-  const dropRepair = (fid, rid) => setFleet((list) => list.map((f) => f.id === fid ? { ...f, repairs: (f.repairs || []).filter((r) => r.id !== rid) } : f));
-  const dupRepair = (fid, rid) => setFleet((list) => list.map((f) => {
-    if (f.id !== fid) return f;
-    const x = (f.repairs || []).find((r) => r.id === rid);
-    return x ? { ...f, repairs: [repairDuplicate(x), ...(f.repairs || [])] } : f;
-  }));
-  const [openReqId, setOpenReqId] = useState(null);
-  useEffect(() => { if (openReqId && onSeen) onSeen(); }, [openReqId]);
-  const [openVeh, setOpenVeh] = useState(null);
-  const injuries = requests.filter((r) => r.kind === "injury");
-  const changes = requests.filter((r) => r.kind === "detailschange" && !OWN_INBOX_SECTIONS.includes(r.section));
-  const newChanges = changes.filter((r) => r.status === "new");
-  const ppeOrders = requests.filter((r) => r.kind === "ppe");
-  const newPpe = ppeOrders.filter((r) => r.status === "requested");
-  const ppeOpen = ppeOrders.filter((r) => r.status === "approved" || r.status === "provided");
-  const ppeTitle = (r) => `PPE order, ${preferredFull(r.byName || r.by)}`;
-  const ppeSub = (r) => `${fmtDMY(parseISO(r.date))}${r.source === "bag check" ? ", from bag check" : ""}. ${r.text}`;
-  const ppeOpenSub = (r) => {
-    const line = r.status === "provided" ? "Provided, waiting for them to confirm" : "Approved, to get ready";
-    return `${line}. ${r.text}`;
-  };
-  const vehicles = vehicleReportsPending(fleet);
-  const subOf = (r) => `${preferredFull(r.by)}, ${fmtDMY(parseISO(r.date))}. ${r.text}`;
-  const titleOf = (r) => `${r.type}${r.amount ? `, $${r.amount}` : ""}`;
-  const set = (id, status) => patch(id, (x) => ({ ...x, status, ...status === "actioned" ? { doneDate: nowStamp() } : {} }));
-  const newReqs = reqs.filter((r) => r.status === "pending");
-  const reqUpdates = reqs.filter((r) => r.status === "approved" && r.officeAlert);
-  const reqApproved = reqs.filter((r) => r.status === "approved");
-  const reqHistory = reqs.filter((r) => r.status === "completed" || r.status === "declined").sort((x, y) => String(y.doneDate || y.date || "").localeCompare(String(x.doneDate || x.date || "")));
-  const newInjuries = injuries.filter((r) => r.status === "new");
-  const reqLive = reqApproved.filter((r) => !r.officeAlert);
-  const attention = newReqs.length + reqLive.length + newInjuries.length + newChanges.length + vehicles.length + vehicleOfficeUpdates(fleet).length + reqUpdates.length + newPpe.length;
-  const nothing = !attention && !ppeOpen.length && !reqApproved.length && !reqHistory.length;
-  if (ppeOnly) {
-    return jsxs("div", { children: [
-      jsx(TopBar, { title: "PPE Orders", onBack }),
-      jsxs("div", { style: PAGE_BODY, children: [
-        procNote && jsx(SentNote, { children: procNote }),
-        newPpe.length === 0 && ppeOpen.length === 0 && jsx(RepairsCard, { title: "Inbox", children: jsx("div", { style: { ...rowOf(true), fontSize: TYPE.body }, children: "No PPE Orders" }) }),
-        newPpe.length > 0 && jsx(RepairsCard, { title: "New Orders", cards: true, children: newPpe.map((r, i) => jsx(InboxRow, { first: i === 0, title: ppeTitle(r), sub: ppeSub(r), children: canEdit && jsxs(Fragment, { children: [
-          jsx(SmallButton, { onClick: () => ppeStep(r, "approved"), ariaLabel: `Approve ${ppeTitle(r)}`, children: "Approve" }),
-          jsx(SmallButton, { onClick: () => ppeStep(r, "declined"), ariaLabel: `Decline ${ppeTitle(r)}`, children: "Decline" })
-        ] }) }, r.id)) }),
-        ppeOpen.length > 0 && jsx(RepairsCard, { title: "PPE In Progress", cards: true, children: ppeOpen.map((r, i) => jsx(InboxRow, { first: i === 0, title: ppeTitle(r), sub: ppeOpenSub(r), children: canEdit && r.status === "approved" && jsx(SmallButton, { onClick: () => ppeStep(r, "provided"), ariaLabel: `Mark ${ppeTitle(r)} provided`, children: "Provided" }) }, r.id)) })
-      ] })
-    ] });
-  }
-  const openReq = reqs.find((r) => r.id === openReqId);
-  if (openReq) return jsx(ReportDetail, { r: openReq, canEdit, isDriver: openReq.by === SIGNED_IN_AS, simple: true, ...repairActions(openReq, patchReq, dropReq, null, staff, canEdit, dupReq), onBack: () => setOpenReqId(null) });
-  const vehF = openVeh && (fleet || []).find((f) => f.id === openVeh.fid);
-  const vehR = vehF && (vehF.repairs || []).find((r) => r.id === openVeh.rid);
-  if (vehR) return jsx(ReportDetail, { r: vehR, canEdit, isDriver: false, ...repairActions(repairNorm(vehR), (id, fn) => patchRepair(vehF.id, id, fn), (id) => dropRepair(vehF.id, id), vehF, staff, canEdit, (id) => dupRepair(vehF.id, id)), onBack: () => setOpenVeh(null) });
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Team Requests", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      procNote && jsx(SentNote, { children: procNote }),
-      nothing && jsx(RepairsCard, { title: "Inbox", children: jsx("div", { style: { ...rowOf(true), fontSize: TYPE.body }, children: "No Items Waiting Yet" }) }),
-      attention > 0 && jsxs(RepairsCard, { title: "Current Requests", cards: true, children: [
-        [...newReqs, ...reqLive].map((r) => jsx("div", { style: { ...cardStyle, padding: 0, overflow: "hidden" }, children: jsx(ReportRow, { first: true, r, onOpen: setOpenReqId, onDelete: () => dropReq(r.id) }) }, r.id)),
-        reqUpdates.map((r) => jsx(InboxRow, { first: false, title: `${r.type}${r.amount ? `, $${r.amount}` : ""}`, sub: `${preferredFull(r.by)} has replied. Open it to read and answer.`, children: jsx(SmallButton, { onClick: () => setOpenReqId(r.id), ariaLabel: `Open ${r.type} request`, children: "Open" }) }, r.id)),
-        newInjuries.map((r, i) => jsx(
-          InboxRow,
-          {
-            first: i === 0 && !newReqs.length,
-            title: `Injury report${r.treated === "Yes" ? ", medical attention" : ""}`,
-            sub: `${preferredFull(r.by)}, ${fmtDMY(parseISO(r.date))}${r.where ? `. ${r.where}` : ""}. ${r.text}`,
-            children: canEdit && jsx(SmallButton, { onClick: () => set(r.id, "reviewed"), ariaLabel: "Mark injury report reviewed", children: "Mark Reviewed" })
-          },
-          r.id
-        )),
-        newChanges.map((r, i) => jsx(
-          InboxRow,
-          {
-            first: i === 0 && !newReqs.length && !newInjuries.length,
-            title: r.report ? `${r.sectionTitle} could not be loaded` : `Details change, ${r.sectionTitle}`,
-            sub: r.report ? `${preferredFull(r.by)}, ${fmtDMY(parseISO(r.date))}. ${r.text}` : `${preferredFull(r.by)}, ${fmtDMY(parseISO(r.date))}. ${r.fields.map((f) => `${f.label}: ${/mobile|phone/i.test(f.label) ? fmtPhone(f.from) : f.from} to ${/mobile|phone/i.test(f.label) ? fmtPhone(f.to) : f.to}`).join(". ")}`,
-            children: canEdit && jsxs(Fragment, { children: [
-              ...(r.fields || []).filter((f) => /Copy$/.test(f.key) && r.values && r.values[f.key]).map((f) => jsx(SmallButton, { onClick: () => openCardPhoto(r.values[f.key], f.label).catch((e) => setProcNote(`Could not open the photo. ${String(e && e.message || e).slice(0, 160)}`)), ariaLabel: `View ${f.label}`, children: `View ${f.label}` }, f.key)),
-              jsx(SmallButton, { onClick: () => processOne(r), ariaLabel: `Mark ${r.sectionTitle} change processed`, children: "Mark Processed" })
-            ] })
-          },
-          r.id
-        )),
-        vehicles.map(({ f, r }) => jsx("div", { style: { ...cardStyle, padding: 0, overflow: "hidden", flexDirection: "column", alignItems: "stretch" }, children: jsx(ReportRow, { first: true, r, onOpen: () => setOpenVeh({ fid: f.id, rid: r.id }) }) }, r.id)),
-        vehicleOfficeUpdates(fleet).map(({ f, r }, i) => jsx(InboxRow, { first: false, title: `${f.rego || fleetLabel(f)}: ${r.subject || "Request"}`, sub: `${preferredFull(r.by)} has replied. Open it to read and answer.`, children: jsx(SmallButton, { onClick: () => onOpenRequest && onOpenRequest(f.id, r.id), ariaLabel: `Open ${f.rego || fleetLabel(f)} request`, children: "Open" }) }, r.id)),
-        newPpe.map((r, i) => jsx(InboxRow, { first: i === 0 && !newReqs.length && !newInjuries.length && !newChanges.length && !vehicles.length, title: ppeTitle(r), sub: ppeSub(r), children: canEdit && jsxs(Fragment, { children: [
-          jsx(SmallButton, { onClick: () => ppeStep(r, "approved"), ariaLabel: `Approve ${ppeTitle(r)}`, children: "Approve" }),
-          jsx(SmallButton, { onClick: () => ppeStep(r, "declined"), ariaLabel: `Decline ${ppeTitle(r)}`, children: "Decline" })
-        ] }) }, r.id))
-      ] }),
-      ppeOpen.length > 0 && jsx(RepairsCard, { title: "PPE In Progress", cards: true, children: ppeOpen.map((r, i) => jsx(InboxRow, { first: i === 0, title: ppeTitle(r), sub: ppeOpenSub(r), children: canEdit && r.status === "approved" && jsx(SmallButton, { onClick: () => ppeStep(r, "provided"), ariaLabel: `Mark ${ppeTitle(r)} provided`, children: "Provided" }) }, r.id)) }),
-      reqHistory.length > 0 && jsx(RepairsCard, { title: "Request History", children: reqHistory.map((r, i) => jsx(ReportRow, { first: i === 0, r, onOpen: setOpenReqId, onDelete: () => dropReq(r.id) }, r.id)) })
-    ] })
-  ] });
-}
 
 // Bank and Super screens: the inbox of changes waiting for the director, then the permanent history of every change below it.
 function ChangesInbox({ sections, title, requests, onProcess, onBack }) {
@@ -531,91 +338,6 @@ function ChangeHistRow({ h, first }) {
   ] });
 }
 
-function IncentivesScreen({ onBack }) {
-  const [people, setPeople] = useState(null);
-  const [kinds, setKinds] = useState(["Lunch", "Voucher"]);
-  const [items, setItems] = useState([]);
-  const [who, setWho] = useState("");
-  const [kind, setKind] = useState("");
-  const [note, setNote] = useState("");
-  const [design, setDesign] = useState("feast");
-  const [amount, setAmount] = useState("");
-  const [msg, setMsg] = useState("");
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const loadList = () => { if (PREVIEW_BYPASS_AUTH) return; profileApi("/api/incentives").then((r) => { if (r && r.ok) { setItems(r.items || []); if (Array.isArray(r.kinds) && r.kinds.length) setKinds(r.kinds); } }).catch(() => {}); };
-  useEffect(() => {
-    accessApi.people().then((r) => { setPeople(r && r.ok ? r.people.filter((x) => !/andrew\s+wowk/i.test(String(x.name || ""))) : []); }, () => setPeople([]));
-    loadList();
-  }, []);
-  const list = (people || []).map((x) => ({ ...x, shown: preferredFull(x.name) })).sort((a, b) => a.shown.localeCompare(b.shown));
-  const chosen = list.find((x) => x.id === who) || null;
-  const needsValue = /voucher/i.test(kind);
-  const ready = !!chosen && !!kind && (!needsValue || Number(amount) > 0) && note.trim().length > 0 && !busy;
-  const save = async () => {
-    if (!ready) return;
-    setBusy(true);
-    try {
-      if (!PREVIEW_BYPASS_AUTH) {
-        const r = await profileApi("/api/incentives", { method: "POST", body: JSON.stringify({ name: chosen.shown, email: chosen.email || "", kind, note: note.trim(), design, amount: needsValue ? Number(amount) || 0 : 0 }) });
-        if (!r || !r.ok) throw new Error("no");
-      }
-      setMsg(""); setSent(true);
-      setWho(""); setKind(""); setNote(""); setAmount("");
-      loadList();
-    } catch (e) { setMsg("That did not work, try again"); }
-    setBusy(false);
-  };
-  const when = (t) => { const d = new Date(String(t || "").replace(" ", "T") + "Z"); return isNaN(d) ? "" : d.toLocaleDateString("en-AU", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Australia/Melbourne" }).replace(/\//g, "."); };
-  const rowBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.white, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
-  const pick = jsx("div", { style: { position: "relative", margin: "18px 0 0" }, children: jsxs("div", { style: rowBox, children: [
-    jsx("span", { children: "Select an Option" }),
-    jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-    jsxs("select", { "aria-label": "Incentive type", value: "", onChange: (e) => { setKind(e.target.value); setSent(false); setMsg(""); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-      jsx("option", { value: "", disabled: true, children: "Select an Option" }),
-      ...kinds.map((k) => jsx("option", { value: k, children: k }, k))
-    ] })
-  ] }) });
-  const darkTop = jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-    jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-    jsx(RxDLabel, { color: RXD.pale, children: "Incentive" }),
-    jsx(RxDHead, { text: "Send an *Incentive*", accent: RXD.white, color: RXD.white, size: 18, style: { marginTop: 6 } }),
-    pick
-  ] });
-  const history = items.length > 0 ? jsx(RxDCard, { label: "History", headline: "Given *So Far*", children: jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: items.map((it, i) => jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: i ? "1px solid rgba(0,0,0,0.12)" : 0, fontFamily: ALLER_FONT, letterSpacing: "-0.02em" }, children: [
-      jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [
-        jsx("div", { style: { fontSize: 16, lineHeight: 1.15, color: RXD.ink }, children: `${String(it.name || "").split(" ")[0]}, ${it.kind}` }),
-        jsx("div", { style: { fontSize: 13, lineHeight: 1.2, color: RXD.grey, marginTop: 2 }, children: when(it.at) })
-      ] }),
-      jsx("div", { style: { fontSize: 14, color: it.status === "redeemed" ? RXD.spareGreen : it.status === "expired" ? DANGER_RED : RXD.spareBlue }, children: it.status === "redeemed" ? "Redeemed" : it.status === "expired" ? "Expired" : "Current" })
-    ] }, it.id)) }) }) : null;
-  if (!kind) return jsxs(RxDPage, { onBack, headline: "Team\n*Incentives*", children: [
-    sent ? jsx(RxDTpNote, { children: "Incentive sent." }, "note") : null,
-    darkTop,
-    history
-  ] });
-  return jsxs(RxDPage, { onBack: () => { setKind(""); setMsg(""); }, headline: `Send\n*${kind}*`, children: [
-    jsxs(RxDCard, { label: "Incentive", headline: "Team *Member*", children: [
-      jsxs("div", { style: { marginTop: 10 }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Team Member" }),
-        jsx("div", { style: { marginTop: 6 }, children: jsx(RxDRqSelect, { aria: "Team member", value: who, onChange: (v) => { setWho(v); setMsg(""); }, options: list.map((x) => ({ value: x.id, label: x.shown })), placeholder: people ? "Choose a person" : "Reading the team" }) })
-      ] }),
-      needsValue ? jsxs("div", { style: { marginTop: 10 }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Value (dollars)" }),
-        jsx("div", { style: { marginTop: 6 }, children: jsx("input", { "aria-label": "Value in dollars", inputMode: "numeric", value: amount, placeholder: "How much, for example 25", onChange: (e) => { setAmount(String(e.target.value).replace(/[^0-9]/g, "").slice(0, 4)); setMsg(""); }, style: { ...rxdRqField(), height: 52, padding: "0 16px", fontSize: 14 } }) })
-      ] }) : null,
-      jsxs("div", { style: { marginTop: 10 }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Card" }),
-        jsx("div", { style: { marginTop: 6 }, children: jsx(RxDRqSelect, { aria: "Card design", value: design, onChange: (v) => setDesign(v), options: INC_CARDS.map((c) => ({ value: c.id, label: c.name })), placeholder: "Choose a card" }) })
-      ] }),
-      jsxs("div", { style: { marginTop: 10 }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Why" }),
-        jsx("div", { style: { marginTop: 6 }, children: jsx(RxDRqArea, { aria: "Why this incentive", value: note, onChange: (v) => { setNote(v); setMsg(""); }, placeholder: "Say why you are giving it", rows: 4 }) })
-      ] }),
-    ] }),
-    jsx(RxDCard, { headline: "Ready to *Send*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: save, disabled: !ready, aria: "Send incentive" }), children: msg ? jsx("div", { style: { marginTop: 10, fontFamily: ALLER_FONT, fontSize: 14, color: msg === "Saved" ? RXD.spareGreen : DANGER_RED }, children: msg }) : void 0 })
-  ] });
-}
 
 // Friday card game. One board of 25 cards (12 pairs plus a joker in a random spot that never matches), three turns of two flips, prize pairs win. Board and turns are kept per person per Friday on this device. Edit GAMES_PRIZES to change what can be won; every pair that is not a prize is a no prize pair. More prizes in the list means more matches pay out.
 var GAMES_TEST = true;
@@ -906,7 +628,6 @@ function GamesScreen({ onBack }) {
     jsx(RxDCard, { label: friday ? "Today" : "Locked", headline: friday ? "Ready To *Play*" : "Back *Soon*", corner: friday ? jsx(RxDSend, { onClick: () => setView("play"), aria: "Play the card game", Icon: GamesIcon }) : void 0 }, "ready")
   ] });
 }
-
 
 
 // Payslip history: the Payslips tile on the Business home opens this screen. Moved from the old PayrollFinance file with its tile.
@@ -1457,4 +1178,4 @@ function PayslipScreen({ id, onBack, jobTitle }) {
 }
 
 
-Object.assign(RSV, { PayslipList, renderWorkCover, SectionScreen, BusinessHome, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, IncentivesScreen, GamesScreen });
+Object.assign(RSV, { PayslipList, renderWorkCover, SectionScreen, BusinessHome, fetchPolicyPdf, PdfViewerScreen, ChangesInbox, GamesScreen });

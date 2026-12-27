@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v5
+// sinajee-Core-2026.12.28-v6
+// log sinajee-Core-2026.12.28-v6: Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile
 // log sinajee-Core-2026.12.28-v5: Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report
 // log sinajee-Core-2026.12.28-v4: Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance
 // log sinajee-Core-2026.12.28-v3: Workplace Culture Quick Links: the third tile (Test and Tag) is now a blank tile; Operations task Book Water Meters moves to the Support task list by one time server migration
@@ -4254,8 +4255,6 @@ var FOOTER_ITEMS = [
 ];
 
 
-
-
 export var CARD_RADIUS = 5;
 
 // The only corner radii in the app. Cards, fields, buttons and tiles use card; chips, badges and the back button are square; dots are round.
@@ -4363,8 +4362,6 @@ var WEIR_BG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABOwAAATsCAYAAAAzRR2
 export var ICON_BG_STYLE = { backgroundImage: `url(${WEIR_BG})`, backgroundSize: 420, backgroundRepeat: "repeat" };
 
 var PaneHalf = createContext(0);
-
-
 
 
 // Vehicle screens in the DFP block style. Presentation only: every handler and rule stays where it was.
@@ -4535,11 +4532,6 @@ export var TOP_ROW_TILES = [
   { id: "timesheets", label: "Timesheets", Icon: BsClockHistory }
 ];
 
-export var PEOPLE_CULTURE_TILES = [
-  { id: "incentives", label: "Incentives", Icon: BsTrophy },
-  { id: "sendnotice", label: "Send Notice", Icon: BsBell }
-];
-
 // ---- Tiles switched off for the signed in person (read from /api/mytiles). ----
 var OFF_TILES = [];
 
@@ -4584,10 +4576,6 @@ function rxdShade(hex, f) {
 export function RxDLabel({ children, color }) {
   return jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 10, fontWeight: 400, letterSpacing: "0.18em", textTransform: "uppercase", color }, children });
 }
-
-
-
-
 
 
 var RxDDarkCtx = createContext(false);
@@ -4635,11 +4623,6 @@ function RxDTsBack({ onBack }) {
 // The small pieces of the old DFP block style (RxDTp...) that other old screens still use. The Timesheets week screens no longer use it: they are drawn by the phone component.
 export var RXD_TP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export var RXD_TP_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-
-
-
-
 
 
 export var MX_PENDING = { v: "" };
@@ -5165,9 +5148,6 @@ export function RxDTpNote({ children, red }) {
   return jsx("section", { style: { borderRadius: 7, padding: "16px 18px", backgroundColor: red ? DANGER_RED : RXD.white, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, lineHeight: 1.4, color: red ? RXD.white : RXD.ink }, children });
 }
 
-export function RxDTrash({ onClick, disabled, aria = "Delete", armed, size = 34 }) {
-  return jsx(RxDTpTile, { Icon: BsTrash3, bg: DANGER_RED, onClick, disabled, aria, size });
-}
 
 export function RxDSend({ onClick, disabled, aria = "Send", Icon: SendIcon }) {
   return jsx("button", { type: "button", onClick, disabled, "aria-label": aria, style: { width: 34, height: 34, flexShrink: 0, boxSizing: "border-box", border: 0, padding: 0, borderRadius: 7, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1 }, children: jsx(SendIcon || BsSendBase, { size: 18, color: RXD.white }) });
@@ -5180,7 +5160,6 @@ export function GamesIcon({ size = 28 }) {
     jsx("polygon", { points: "20,11 21.6,14.4 25.2,14.8 22.5,17.2 23.3,20.8 20,19 16.7,20.8 17.5,17.2 14.8,14.8 18.4,14.4", fill: RXD.orange, transform: "rotate(14 20 16)" })
   ] });
 }
-
 
 
 // The Team Home Screen. It holds the one tile for now: the person's own avatar, which opens their Personal Home Screen.
@@ -5226,7 +5205,6 @@ function getBrandColour(name, fallback, companyOverride) {
   const found = source.find((c) => c.name === name);
   return found ? found.hex : fallback;
 }
-
 
 
 // Phone numbers shown the one way everywhere. Mobiles (04), 1300 and 1800 numbers read xxxx xxx xxx. Any other ten digit number reads xx xxxx xxxx. Six digit 13 numbers read 13 xx xx.
@@ -5821,8 +5799,6 @@ export function DialogFrame({ children, buttons = [], scroll, atTop, maxWidth: m
 }
 
 
-
-
 export function policyDotDate(text) {
   const pad = (n) => String(n).padStart(2, "0");
   if (!text) return "";
@@ -6062,10 +6038,6 @@ function NotesInput({ value, onChange, aria, placeholder, error }) {
 }
 
 
-
-
-
-
 // A date with its time, written the one way everywhere: 21.10.2026 07:30 AM.
 export function fmtStamp(d) {
   return `${fmtDMY(d)} ${fmtTime(d.getHours() * 60 + d.getMinutes())}`;
@@ -6073,9 +6045,6 @@ export function fmtStamp(d) {
 
 
 var AUTO_BREAK = 30;
-
-
-
 
 
 var DEFAULT_START = 450;
@@ -6094,34 +6063,12 @@ function loadBizHours() {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
 // ---- Timesheet helpers. Read by the core and by the phone timesheet screens (business-phone.jsx). ----
 
 
 export function fmtDayLong(d) {
   return `${DOW_FULL[d.getDay()]} ${fmtDMY(d)}`;
 }
-
-
-
-
-
-
-
-
-
-
-
 
 
 // Where the week screen was scrolled to, so it is put back when the person comes back from Add Time.
@@ -6177,11 +6124,7 @@ export function LineHeader({ label, right }) {
 }
 
 
-
-
 // Push notifications on this phone. Needs the app saved to the home screen on iPhone. The service worker (sw.js) shows the notification; the worker sends it.
-
-
 
 
 // Every load starts clean: any cache storage is emptied and the service worker is told to check for a new copy of itself. Nothing is unregistered, so push subscriptions stay.
@@ -6192,13 +6135,6 @@ export function LineHeader({ label, right }) {
     if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.update().catch(() => {}))).catch(() => {});
   } catch (e) { /* ignore */ }
 })();
-
-
-
-
-
-
-
 
 
 export var PUSH_MODE_LABELS = { "default": "Business hours, Monday to Friday", "0730-1600": "7:30am to 4:00pm weekdays", "0700-1630": "7:00am to 4:30pm, Monday to Friday, not public holidays", "0600-1800": "6:00am to 6:00pm weekdays", "24": "All hours, 24/7" };
@@ -6327,7 +6263,6 @@ export function shortFundName(raw) {
 
 // The payslip on screen as a whole A4 page shrunk to fit the phone, with a button that saves the PDF to Files.
 export var PDF_FLOAT = { open: false };
-
 
 
 // Policy and Handbook file helpers: the accepted file types, the file type to send, a title read from a file name, and the PDF text the Worker needs to read the policy dates. Shared by the Policies screen (Workplace Culture) and the Handbook admin screen.
@@ -6788,7 +6723,6 @@ export var arofloApi = {
 var AROFLO_CACHE = { projects: null };
 
 
-
 export function nextPayday() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -6806,7 +6740,6 @@ export function pickFile(onFile, accept) {
   };
   input.click();
 }
-
 
 
 export function trainingRow(t, i, first, onUpload, copyName) {
@@ -6926,7 +6859,6 @@ export function RxDFField({ label, value, onChange, type = "text", upper, aria, 
 }
 
 
-
 var VIEW_AS_SET = null;
 
 var VIEW_AS_TIER_KEY = "reservoir-viewas-tiers";
@@ -7015,10 +6947,6 @@ export var PARTNERS_SEED = [
 ].map((p) => ({ phone: "", notes: "", ...p }));
 
 
-
-
-
-
 export async function docUpload(vehicleId, file, replace, folder) {
   const token = await getApiToken();
   const res = await fetch(`${FLEET_API_URL}/api/fleet/${encodeURIComponent(vehicleId)}/docs?name=${encodeURIComponent(file.name)}${replace ? "&replace=1" : ""}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", Authorization: `Bearer ${token}` }, body: file });
@@ -7063,18 +6991,6 @@ export async function contactSearch(q) {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 // Live refresh. One timer in the app calls every subscriber, so each screen that reads from the database can read again.
 var liveSubs = new Set();
 
@@ -7097,7 +7013,6 @@ export var partnerDelete = (id) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : wor
 export var partnerSave = (p) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/partners/${encodeURIComponent(p.id)}`, { method: "PUT", body: JSON.stringify({ kind: p.kind || "", name: p.name, phone: p.phone || "", website: p.website || "", address: p.address || "", account: p.account || "", username: p.username || "", password: p.password || "", email: p.email || "", notes: p.notes || "" }) });
 
 var secretSave = (key, value) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/secrets/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) });
-
 
 
 var staffPerson = (name, group, dob, o = {}) => ({
@@ -8178,8 +8093,6 @@ export function SplitRow({ cells, first, cols, boldLabel = true, inset }) {
 }
 
 
-
-
 // The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
 // The Plumbing and Fire Sprinklers Award (MA000036). LeavePlus only applies to people on it.
 export function isPlumbingAward(classification) { return /plumbing|MA000036/i.test(String(classification || "")); }
@@ -8200,13 +8113,6 @@ export function RepairsCard({ title, children, cards }) {
     cards ? jsx("div", { style: { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap * 2 }, children }) : jsx("div", { style: joinedCard, children })
   ] });
 }
-
-
-
-
-
-
-
 
 
 // The one box a date or time is shown in: the standard input box, the value on the left and the icon on the right.
@@ -8255,20 +8161,6 @@ export function ExpenseCheck({ checked, label, onClick }) {
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export var OWN_INBOX_SECTIONS = ["bank", "super", "personal", "emergency"];
 
 // orange: the faded banner with orange, centred writing, used for the change request banners.
@@ -8276,191 +8168,10 @@ export function SentNote({ children, orange }) {
   return jsx("div", { role: "status", style: { ...cardSurface, ...rowOf(true), fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, ...orange ? { color: C.orange, justifyContent: "center", textAlign: "center" } : {} }, children });
 }
 
-export function ReportRow({ r: r0, first, onOpen, flag, onDelete }) {
-  const r = repairNorm(r0);
-  const when = fmtDMY(parseISO(r.date));
-  const text = jsxs("span", { style: { flexGrow: 1, minWidth: 0, overflow: "hidden" }, children: [
-    jsx("span", { style: { display: "block", fontSize: TYPE.body, fontWeight: WEIGHT.bold, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: r.subject || "Request" }),
-    jsx("span", { style: { display: "block", fontSize: TYPE.small, color: flag ? C.orange : C.mid, fontWeight: flag ? 700 : 400, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: flag ? "Updated, tap to read" : `Requested by ${preferredFull(r.by)} on ${when}${r.time ? ` at ${r.time}` : ""}` })
-  ] });
-  const rowBox = { display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", minHeight: CARD_ROW_HEIGHT, border: 0, ...(first ? {} : DIV()), backgroundColor: "transparent", width: "100%", boxSizing: "border-box", textAlign: "left", fontFamily: FONT, color: C.text, cursor: "pointer" };
-  if (!onDelete) return jsxs("button", { onClick: () => onOpen(r.id), "aria-label": `Open request from ${preferredFull(r.by)}`, style: rowBox, children: [text, jsx(ChevronsRight, { strokeWidth: ICON.stroke, size: ICON.size, style: { flexShrink: 0 } })] });
-  return jsxs("div", { style: { ...rowBox, cursor: "default" }, children: [
-    jsx("button", { type: "button", onClick: () => onOpen(r.id), "aria-label": `Open request from ${preferredFull(r.by)}`, style: { flexGrow: 1, minWidth: 0, border: 0, padding: 0, background: "transparent", display: "flex", alignItems: "center", textAlign: "left", fontFamily: FONT, color: C.text, cursor: "pointer", alignSelf: "stretch" }, children: text }),
-    jsxs("div", { style: { display: "flex", flexShrink: 0 }, children: [
-      jsx(IconButton, { Icon: BsTrash3, onClick: onDelete, aria: `Delete request ${r.type || ""}`, tone: "danger" }),
-      jsx(IconButton, { Icon: ChevronsRight, onClick: () => onOpen(r.id), aria: `Open request from ${preferredFull(r.by)}` })
-    ] })
-  ] });
-}
 
 // Request screen pieces in the DFP block style. Presentation only.
 export var rxdRqField = () => ({ display: "block", width: "100%", boxSizing: "border-box", border: 0, outline: "none", resize: "none", borderRadius: 7, padding: 14, backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, lineHeight: 1.35 });
 
-export function RxDRqArea({ value, onChange, aria, placeholder, rows = 4 }) {
-  return jsx("textarea", { "aria-label": aria, rows, value, placeholder, onChange: (e) => onChange(e.target.value), style: rxdRqField() });
-}
-
-export function RxDRqSelect({ value, onChange, options, aria, placeholder }) {
-  const shown = options.find((o) => o.value === value);
-  return jsxs("div", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 16px", backgroundColor: "#ececea", color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" }, children: [
-    jsx("span", { style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: shown ? shown.label : placeholder || "Select an Option" }),
-    jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue, style: { flexShrink: 0 } }),
-    jsxs("select", { "aria-label": aria, value: value || "", onChange: (e) => onChange(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-      !shown && jsx("option", { value: "", disabled: true, children: placeholder || "Select an Option" }),
-      ...options.map((o) => jsx("option", { value: o.value, children: o.label }, o.value))
-    ] })
-  ] });
-}
-
-function RxDRqSubject({ value, onChange, subjects }) {
-  const list = subjects || [];
-  const [typing, setTyping] = useState(false);
-  const extra = value && !typing && !list.includes(value) ? [value] : [];
-  const opts = [...list, ...extra].filter((n) => n !== "Other").map((n) => ({ value: n, label: n }));
-  opts.push({ value: "Other", label: "Other" });
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 8 }, children: [
-    jsx(RxDRqSelect, { aria: "Subject", value: typing ? "Other" : value, onChange: (v) => {
-      if (v === "Other") { setTyping(true); onChange(""); } else { setTyping(false); onChange(v); }
-    }, options: opts }),
-    typing && jsx("input", { "aria-label": "New subject", value, onChange: (e) => onChange(e.target.value), placeholder: "Type the Subject", style: { ...rxdRqField(), height: 52, padding: "0 16px", fontSize: 16 } })
-  ] });
-}
-
-function RxDRqThumb({ p, onRemove, removeLabel }) {
-  const full = p.view || p.thumb;
-  const name = p.name || p.file && p.file.name || "Photo";
-  return jsxs("div", { style: { position: "relative", width: "100%", aspectRatio: "3 / 4", borderRadius: 7, backgroundColor: RXD.pale, overflow: "hidden" }, children: [
-    jsx("button", { type: "button", onClick: () => full && DOC_VIEW.open && DOC_VIEW.open({ title: name, kind: "image", float: true, url: full }), "aria-label": `Open ${name}`, style: { display: "block", width: "100%", height: "100%", border: 0, padding: 0, background: "transparent", cursor: full ? "pointer" : "default" }, children: p.thumb ? jsx("img", { src: p.thumb, alt: name, style: { width: "100%", height: "100%", objectFit: "cover", display: "block" } }) : null }),
-    onRemove && jsx("button", { type: "button", onClick: onRemove, "aria-label": removeLabel, style: { position: "absolute", top: 4, right: 4, width: 24, height: 24, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 14, strokeWidth: ICON.stroke, color: DANGER_RED }) })
-  ] });
-}
-
-function RxDRqAddPhoto({ setPhotos }) {
-  return jsx(RxDTpTile, { Icon: Upload, bg: RXD.ink, onClick: () => pickPhotos((results) => setPhotos((list) => [...list, ...results])), aria: "Add a photo" });
-}
-
-function RxDRqPhotos({ photos, setPhotos }) {
-  const removePhoto = (i) => setPhotos((list) => list.filter((_, idx) => idx !== i));
-  return photos.length > 0 ? jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }, children: photos.map((p, i) => jsx(RxDRqThumb, { p, onRemove: () => removePhoto(i), removeLabel: `Remove ${p.name || p.file && p.file.name || "photo"}` }, `${p.name || p.file && p.file.name || "photo"}-${i}`)) }) : null;
-}
-
-export function ReportDetail({ r: r0, canEdit, isDriver, simple, onApprove, onDecline, onComplete, onNote, onConfirm, onSeen, onRemove, onBack, onEdit, onSetPhotos, onDone, onDuplicate, staffNames, subjects }) {
-  const r = repairNorm(r0);
-  const [note, setNote] = useState("");
-  const [mode, setMode] = useState("");
-  const [kind, setKind] = useState("");
-  const [ticked, setTicked] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [dBy, setDBy] = useState("");
-  const [dSubject, setDSubject] = useState("");
-  const [aSubject, setASubject] = useState(null);
-  const [dText, setDText] = useState("");
-  const [dupMade, setDupMade] = useState(false);
-  const [notePhotos, setNotePhotos] = useState([]);
-  const startEdit = () => {
-    setDBy(r.by || "");
-    setDSubject(r.subject || "");
-    setDText(r.text || "");
-    setDupMade(false);
-    setEditing(true);
-  };
-  const saveEdit = () => {
-    onEdit({ by: dBy.trim() || r.by, subject: dSubject.trim() || r.subject, text: dText });
-    setEditing(false);
-  };
-  const fieldLabel = (t) => jsx("span", { style: { fontSize: TYPE.small, color: C.text, fontFamily: FONT, fontWeight: CARD_TEXT.weight }, children: t });
-  useEffect(() => {
-    if (isDriver && r0.driverAlert) onSeen("driver");
-    if (canEdit && r0.officeAlert) onSeen("office");
-  }, [r0.id]);
-  const when = fmtDMY(parseISO(r.date));
-  const awaiting = r.status === "completed" && r.kind === "receipt" && !r.confirmed;
-  const canNote = (r.status === "approved" || r.status === "pending") && (canEdit || isDriver) && !mode && !editing && !(simple && canEdit && r.status === "approved") && !(simple && !canEdit && !(r.notes || []).some((n) => n.role === "office"));
-  const asking = r.status === "pending" && canEdit;
-  const sendNote = () => {
-    if (!note.trim()) return;
-    onNote(canEdit ? "office" : "driver", note.trim(), notePhotos);
-    setNote("");
-    setNotePhotos([]);
-  };
-  const rm = { label: "Remove", aria: "Remove", onClick: () => { onRemove(); onBack(); } };
-  let btns = [];
-  if (canEdit) {
-    if (r.status === "pending" && !mode) btns = [{ label: "Decline", aria: "Decline", onClick: () => setMode("decline") }, { label: "Approve", aria: "Approve", onClick: () => { if (simple) onApprove(null, ""); else setMode("approve"); } }];
-    else if (r.status === "pending" && mode === "decline") btns = [...simple ? [] : [{ label: "Cancel", aria: "Cancel decline", onClick: () => setMode("") }], { label: "Confirm Decline", aria: "Confirm decline", disabled: !note.trim(), onClick: () => { if (note.trim()) { onDecline(note.trim()); onBack(); } } }];
-    else if (r.status === "pending" && mode === "approve") btns = [{ label: "Cancel", aria: "Cancel approval", onClick: () => setMode("") }, { label: "Confirm Approval", aria: "Confirm approval", disabled: !simple && !kind, onClick: () => { if (simple || kind) { if (aSubject !== null && aSubject.trim() && aSubject.trim() !== r.subject) onEdit && onEdit({ subject: aSubject.trim() }); onApprove(simple ? null : kind, note.trim()); onBack(); } } }];
-    else if (r.status === "approved") btns = [...simple ? [] : [rm], { label: "Mark Completed", aria: "Mark completed", onClick: () => { onComplete(note.trim()); onBack(); } }];
-    else btns = simple ? [] : [rm];
-  }
-  const rqIcon = (l) => l === "Remove" ? null : /^(Decline|Cancel)/.test(l) ? X : l === "Edit Request" ? L_SquarePen : l === "Duplicate" ? BsCopy : L_Check;
-  const rqBtns = (list, headline) => list.length > 0 ? jsx(RxDCard, { label: "Actions", headline: headline || "Next *Step*", corner: jsx("div", { style: { display: "flex", gap: 14, alignItems: "flex-start" }, children: list.map((b, i) => jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }, children: [
-    rqIcon(b.label) ? jsx(RxDTpTile, { Icon: rqIcon(b.label), bg: i === list.length - 1 && !/^(Cancel|Decline)/.test(b.label) ? RXD.orange : RXD.ink, onClick: b.onClick, disabled: b.disabled, aria: b.aria || b.label }) : jsx(RxDTrash, { onClick: b.onClick, disabled: b.disabled, aria: b.aria || b.label }),
-    jsx("div", { style: { fontFamily: ALLER_FONT, fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", color: RXD.grey, whiteSpace: "nowrap" }, children: b.label })
-  ] }, b.label)) }) }) : null;
-  const stripColor = r.status === "declined" ? DANGER_RED : r.status === "pending" ? RXD.orange : RXD.spareGreen;
-  const subjectHead = `${(r.subject || "Request").replace(/\*/g, "")}`;
-  const subjectWords = subjectHead.split(/\s+/);
-  const subjectAccent = subjectWords.length > 1 ? `${subjectWords.slice(0, -1).join(" ")} *${subjectWords[subjectWords.length - 1]}*` : `*${subjectWords[0]}*`;
-  const noteCard = (label, headline, placeholder, withPhotos, sendLabel) => jsxs(RxDCard, { label, headline, corner: jsxs("div", { style: { display: "flex", gap: 10 }, children: [withPhotos ? jsx(RxDRqAddPhoto, { setPhotos: setNotePhotos }) : null, jsx(RxDSend, { onClick: sendNote, disabled: !note.trim(), aria: sendLabel })] }), children: [
-    jsx(RxDRqArea, { aria: placeholder, value: note, onChange: setNote, placeholder }),
-    withPhotos && notePhotos.length > 0 && jsx("div", { style: { marginTop: 12 }, children: jsx(RxDRqPhotos, { photos: notePhotos, setPhotos: setNotePhotos }) })
-  ] });
-  return jsxs(RxDPage, { onBack, headline: "Request\n*Details*", children: [
-    editing && jsxs(RxDCard, { label: "Editing", headline: "Edit *Request*", corner: jsx(RxDRqAddPhoto, { setPhotos: (fn) => onSetPhotos(fn(r.photos || [])) }), children: [
-      jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 14 }, children: [
-        jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-          jsx(RxDLabel, { color: RXD.grey, children: "Requested By" }),
-          jsx(RxDRqSelect, { aria: "Requested by", value: dBy, onChange: setDBy, options: [...new Set([...(staffNames || []), ...(dBy ? [dBy] : [])])].map((n) => ({ value: n, label: n })) })
-        ] }),
-        jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-          jsx(RxDLabel, { color: RXD.grey, children: "Subject" }),
-          jsx(RxDRqSubject, { value: dSubject, onChange: setDSubject, subjects })
-        ] }),
-        jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-          jsx(RxDLabel, { color: RXD.grey, children: "Details" }),
-          jsx(RxDRqArea, { aria: "Request details", value: dText, onChange: setDText, rows: 5 })
-        ] }),
-        jsx(RxDRqPhotos, { photos: r.photos || [], setPhotos: (fn) => onSetPhotos(fn(r.photos || [])) })
-      ] })
-    ] }),
-    !editing && jsxs(RxDCard, { label: `Status: ${repairStatusText(r)}`, headline: subjectAccent, strip: stripColor, children: [
-      jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-        jsx("div", { style: { fontSize: 12, color: RXD.grey, lineHeight: 1.3 }, children: `Requested by ${preferredFull(r.by)} on ${when}${r.time || stampClock(r.date) ? ` at ${r.time || stampClock(r.date)}` : ""}` }),
-        jsx("div", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.4, whiteSpace: "pre-wrap" }, children: r.text }),
-        r.status === "completed" && r.doneDate && jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: `Completed on ${fmtDMY(parseISO(r.doneDate))}` }),
-        r.status === "completed" && r.kind === "receipt" && r.confirmed && r.confirmedDate && jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: `Reimbursement confirmed on ${fmtDMY(parseISO(r.confirmedDate))}` }),
-        r.photos && r.photos.length > 0 && jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8, marginTop: 4 }, children: r.photos.map((p, i) => jsx(RxDRqThumb, { p }, `${p.name}-${i}`)) })
-      ] })
-    ] }),
-    canEdit && simple && !mode && r.status === "pending" && rqBtns(btns, "Your *Decision*"),
-    canEdit && onEdit && !editing && !simple && rqBtns([{ label: "Edit Request", aria: "Edit request", onClick: startEdit }], "Change the *Request*"),
-    editing && rqBtns([{ label: "Cancel", aria: "Cancel editing", onClick: () => setEditing(false) }, { label: "Save Changes", aria: "Save changes", onClick: saveEdit }], "Save your *Changes*"),
-    editing && onDuplicate && rqBtns([{ label: "Duplicate", aria: "Duplicate request", onClick: () => { onDuplicate(); setDupMade(true); } }], "Make a *Copy*"),
-    editing && dupMade && jsx(RxDTpNote, { children: "A copy is now waiting in Current Requests. Edit this one and the copy down to one job each." }),
-    canEdit && onDone && !editing && !simple && r.status !== "declined" && jsx(RxDCard, { label: "Progress", headline: "Job *Status*", children: jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [
-      jsx("span", { children: "We have done this" }),
-      jsx(RxDCheck, { on: r.status === "completed", onToggle: () => onDone(r.status !== "completed"), label: "We have done this" })
-    ] }) }),
-    r.notes.length > 0 && jsx(RxDCard, { label: "Notes", headline: "Request *Notes*", children: jsx("div", { style: { display: "flex", flexDirection: "column", fontFamily: ALLER_FONT, fontWeight: 400 }, children: r.notes.map((n, i) => jsxs("div", { style: { padding: `${RXD_GAP}px 0`, borderTop: i === 0 ? 0 : `1px solid ${RXD.pale}`, paddingTop: i === 0 ? 0 : RXD_GAP, display: "flex", flexDirection: "column", gap: 4 }, children: [
-      jsx("div", { style: { fontSize: 12, color: n.role === "office" ? RXD.orange : RXD.grey }, children: `${n.role === "office" ? "Office" : preferredFull(n.by)}, ${fmtDMY(parseISO(n.date))}${n.time || stampClock(n.date) ? ` at ${n.time || stampClock(n.date)}` : ""}` }),
-      jsx("div", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.4, whiteSpace: "pre-wrap" }, children: n.text })
-    ] }, n.id)) }) }),
-    canEdit && onEdit && !simple && r.status === "pending" && mode === "approve" && jsx(RxDCard, { label: "Subject", headline: "Confirm the *Subject*", children: jsx(RxDRqSubject, { value: aSubject === null ? r.subject || "" : aSubject, onChange: setASubject, subjects }) }),
-    canEdit && !simple && r.status === "pending" && mode === "approve" && jsx(RxDCard, { label: "Approval Type", headline: "How It *Happens*", children: jsx(RxDRqSelect, { aria: "Approval type", value: kind, onChange: setKind, placeholder: "Select an Option", options: ["receipt", "organise"].map((k) => ({ value: k, label: REPAIR_KINDS[k] })) }) }),
-    canEdit && r.status === "pending" && mode && jsx(RxDCard, { label: mode === "decline" ? "Reason For Declining" : `Note To The ${simple ? "Requester" : "Driver"}`, headline: mode === "decline" ? "Why It Was *Declined*" : "Add a *Note*", children: jsx(RxDRqArea, { aria: mode === "decline" ? "Reason for declining (required)" : `Add a note for the ${simple ? "requester" : "driver"} (optional)`, value: note, onChange: setNote, placeholder: mode === "decline" ? "Reason for declining (required)" : `Add a note for the ${simple ? "requester" : "driver"} (optional)` }) }),
-    canNote && simple && !canEdit && noteCard("Reply", "Reply to the *Office*", "Reply to the office", false, "Send reply"),
-    canNote && !(simple && !canEdit) && (simple && canEdit
-      ? noteCard(asking ? "Further Information Required" : "Add A Note", asking ? "Ask for *Details*" : "Add a *Note*", asking ? "Ask the requester for more information" : "Add a note for the requester", false, "Send note")
-      : noteCard(asking ? "Ask Before You Decide" : "Add A Note", asking ? "Ask Before You *Decide*" : "Add a *Note*", canEdit ? (asking ? `Ask the ${simple ? "requester" : "driver"} for more information or a photo` : `Add a note for the ${simple ? "requester" : "driver"}`) : "Add a note for the office", true, asking ? "Send note" : "Add note")),
-    awaiting && isDriver && jsx(RxDCard, { label: "Reimbursement", headline: "Money *Received*", children: jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink }, children: [
-      jsx("span", { children: "I have received my reimbursement" }),
-      jsx(RxDCheck, { on: ticked, onToggle: () => setTicked((v) => !v), label: "I have received my reimbursement" })
-    ] }) }),
-    awaiting && isDriver && rqBtns([{ label: "Confirm", aria: "Confirm reimbursement received", disabled: !ticked, onClick: () => { if (ticked) { onConfirm(); onBack(); } } }], "Confirm *Payment*"),
-    btns.length > 0 && !editing && !(canEdit && simple && !mode && r.status === "pending") && rqBtns(btns, r.status === "pending" && !mode ? "Your *Decision*" : r.status === "approved" ? "Job *Done?*" : "Confirm *Action*")
-  ] });
-}
 
 export function SubmittedPopup({ onClose, title = "Request Submitted", message = "Your request has been submitted. Thank you." }) {
   return jsx(DialogFrame, { buttons: [{ label: "OK", onClick: onClose }], children: [
@@ -8469,10 +8180,6 @@ export function SubmittedPopup({ onClose, title = "Request Submitted", message =
     ] });
 }
 
-
-export function RxDCheck({ on, onToggle, label, disabled }) {
-  return jsx("button", { type: "button", role: "checkbox", "aria-checked": !!on, "aria-label": label, disabled, onClick: onToggle, style: { width: 22, height: 22, flexShrink: 0, margin: 0, padding: 0, borderRadius: 5, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: on ? RXD.blue : RXD.white, border: `2px solid ${RXD.blue}`, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1 }, children: on ? jsx(L_Check, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) : null });
-}
 
 export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23", mid: "#2E7D32", front: "#2E7D32", tail: "#2E7D32", sq: "#1F5A23" };
 
@@ -8493,26 +8200,6 @@ function voiceKeyFor(screen, homeScreen) {
 }
 
 var VOICE_HOMES = { menu: "Team Home Screen", personal: "Personal Home Screen", operations: "Operations Home Screen", [CID.business]: "Company Home Screen", [CID.finance]: "Payroll and Finance" };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 function Checkbox({ on, onToggle, label, disabled }) {
@@ -8638,7 +8325,6 @@ export const PartnersIcon = ({ size = 22, color }) => { const fit = iconFit("Par
 export const SuppliersIcon = ({ size = 22, color }) => jsx("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox: "184.22 -19.295 782.7 782.7", width: size, height: size, fill: color || ICON.colour, "aria-hidden": "true", style: { flexShrink: 0, display: "block" }, children: jsx("path", { d: "M534.0 712.9C540.3 711.7 547.2 709.9 549.2 708.9C551.3 707.8 553.5 707.0 554.3 707.0C555.7 707.0 568.4 700.6 570.4 698.8C571.0 698.3 573.9 696.1 576.9 693.9C585.1 687.9 587.7 685.5 592.6 679.8C614.4 654.5 622.8 621.5 615.6 589.6C614.1 583.0 612.2 576.7 611.4 575.6C610.6 574.5 610.0 572.9 610.0 572.0C610.0 571.2 609.3 569.1 608.4 567.5C607.5 565.9 606.0 563.1 605.2 561.5C599.9 551.1 577.5 527.0 573.2 527.0C572.7 527.0 571.7 526.4 571.1 525.7C570.0 524.3 561.8 520.0 552.5 516.0C539.2 510.1 510.9 507.2 499.0 510.3C496.0 511.2 491.6 512.1 489.3 512.4C485.0 513.0 481.3 514.5 469.0 520.4C460.8 524.3 453.5 529.1 445.7 536.0C441.9 539.3 430.0 553.5 430.0 554.8C430.0 555.3 429.3 556.3 428.5 557.0C427.0 558.2 423.2 565.7 419.0 575.5C416.0 582.6 412.8 598.0 412.3 608.2C411.7 618.3 415.0 638.9 418.2 645.2C419.2 647.3 420.0 649.5 420.0 650.3C420.0 651.9 425.9 663.3 429.6 668.7C444.2 690.3 470.3 708.3 492.3 712.0C495.7 712.6 500.1 713.4 502.0 713.9C508.4 715.5 522.2 715.1 534.0 712.9ZM529.8 641.2C535.6 638.4 543.5 630.5 545.7 625.2C550.8 613.1 547.3 597.2 537.5 587.4C526.4 576.4 505.2 576.6 492.9 587.8C485.2 594.7 483.5 599.0 483.5 612.0C483.5 624.4 484.7 627.6 492.0 635.0C501.7 644.9 517.2 647.4 529.8 641.2ZM652.6 609.4C656.3 608.6 660.2 607.4 661.1 606.9C662.1 606.4 666.3 605.3 670.4 604.5C674.5 603.8 678.8 602.6 679.9 602.0C681.0 601.5 685.0 600.3 688.7 599.5C692.4 598.7 700.5 596.7 706.5 595.0C712.5 593.3 720.9 591.1 725.0 590.2C729.1 589.2 733.1 588.1 733.7 587.7C734.4 587.2 737.8 586.3 741.2 585.6C747.1 584.3 754.7 582.3 770.0 577.9C773.6 576.9 779.2 575.3 782.5 574.5C785.8 573.6 792.5 571.8 797.5 570.5C802.5 569.2 808.5 567.5 811.0 566.9C813.5 566.3 819.1 564.8 823.5 563.5C834.8 560.4 843.5 558.1 850.8 556.4C854.3 555.6 858.7 554.3 860.6 553.5C862.4 552.8 866.1 551.8 868.7 551.4C871.3 551.0 874.6 550.3 876.0 549.7C878.9 548.6 893.3 544.7 904.0 542.1C908.1 541.1 913.8 539.6 916.5 538.7C922.8 536.7 931.7 534.3 939.7 532.5C960.3 527.8 972.5 505.6 964.4 487.5C958.7 474.4 947.8 467.0 934.5 467.0C929.7 467.0 913.3 470.2 910.5 471.7C909.4 472.3 906.2 473.1 903.5 473.5C900.8 474.0 896.7 474.9 894.5 475.7C892.3 476.5 887.1 478.0 883.0 479.0C871.6 481.8 864.1 483.8 857.0 485.9C847.2 488.9 839.2 491.0 832.0 492.6C828.4 493.4 822.8 494.9 819.5 496.0C813.4 497.9 805.3 500.0 794.6 502.5C791.4 503.2 787.5 504.4 786.0 505.0C784.4 505.6 779.7 507.0 775.3 508.0C761.3 511.4 754.6 513.1 749.0 515.0C746.0 516.0 741.7 517.1 739.5 517.5C737.3 517.8 733.0 518.9 730.0 519.9C727.0 521.0 721.6 522.6 718.0 523.5C689.9 530.6 681.4 532.8 674.2 535.0C670.8 536.1 667.1 537.0 666.0 537.0C664.9 537.0 661.7 537.9 658.8 538.9C655.9 540.0 651.7 541.2 649.5 541.5C647.3 541.9 643.0 543.0 640.0 544.0C637.0 545.0 632.6 546.3 630.2 546.9C627.9 547.6 626.0 548.5 626.0 548.9C626.0 550.0 628.5 556.3 630.9 561.5C634.6 569.4 638.0 581.8 639.9 595.0C641.4 605.0 642.3 608.8 643.6 609.7C645.7 611.3 644.6 611.3 652.6 609.4ZM621.7 525.1C624.9 524.0 630.1 522.6 633.3 522.1C636.4 521.5 639.9 520.6 640.9 520.0C642.0 519.5 645.7 518.4 649.2 517.6C655.3 516.3 664.5 513.9 678.0 510.0C681.6 509.0 687.2 507.4 690.5 506.5C693.8 505.6 700.5 503.8 705.5 502.4C710.5 501.0 717.6 499.3 721.5 498.5C725.4 497.7 730.1 496.3 732.0 495.5C733.9 494.7 738.1 493.6 741.3 493.1C744.4 492.5 747.9 491.6 749.0 491.0C750.0 490.4 754.4 489.3 758.7 488.4C763.0 487.5 767.3 486.4 768.2 485.9C769.1 485.4 773.1 484.3 777.1 483.5C781.1 482.6 784.8 481.6 785.4 481.1C786.0 480.6 789.2 479.7 792.5 479.0C795.8 478.4 801.2 477.0 804.5 476.0C807.8 475.0 813.4 473.4 817.0 472.5C831.4 468.9 838.9 467.0 848.0 464.4C853.2 463.0 860.2 461.2 863.5 460.4C866.8 459.6 872.2 458.1 875.5 457.0C878.8 456.0 884.2 454.6 887.5 454.0C890.7 453.3 894.8 452.2 896.5 451.4C898.1 450.7 900.6 449.9 902.0 449.6C907.3 448.4 907.5 448.0 905.6 438.4C904.6 433.5 903.2 428.4 902.5 427.0C901.8 425.6 900.9 422.5 900.6 420.0C900.2 417.5 899.1 413.0 898.0 410.0C897.0 407.0 895.5 401.6 894.6 398.0C891.3 384.5 889.9 379.3 888.1 373.0C887.0 369.4 885.4 363.8 884.5 360.5C882.9 354.8 881.9 350.7 876.9 331.0C875.8 326.3 874.2 320.9 873.4 319.0C872.7 317.1 871.5 312.6 870.9 309.0C870.2 305.4 869.2 301.4 868.5 300.0C867.8 298.6 866.9 295.5 866.6 293.0C866.2 290.5 865.1 286.0 864.0 283.0C862.1 277.3 860.3 270.5 856.9 256.2C855.0 248.1 852.0 240.7 850.1 239.6C849.0 238.9 843.4 240.1 831.5 243.5C823.2 245.9 814.4 248.2 805.0 250.4C798.4 252.0 785.9 255.4 777.0 258.1C768.9 260.5 760.9 262.6 750.1 265.1C740.2 267.4 732.3 271.1 732.9 273.1C733.1 273.9 734.1 277.9 735.0 282.0C736.0 286.1 737.3 290.8 738.0 292.5C738.6 294.1 739.7 298.4 740.5 302.0C741.2 305.6 742.5 310.5 743.3 313.0C745.1 318.2 747.3 326.8 750.2 339.5C752.6 350.2 751.6 354.6 745.9 357.5C742.2 359.5 732.0 358.4 722.6 355.0C719.8 354.0 714.6 352.4 711.0 351.5C707.4 350.7 702.2 349.3 699.5 348.6C696.8 347.9 693.5 347.6 692.3 347.9C691.1 348.2 682.5 356.0 673.3 365.1C655.8 382.4 653.5 383.9 647.1 382.5C642.7 381.5 639.3 377.5 638.1 371.9C637.5 369.1 636.5 366.0 636.0 365.0C635.4 363.9 634.3 360.0 633.5 356.3C632.7 352.6 630.7 344.6 629.0 338.5C627.3 332.4 625.1 323.9 624.0 319.5C622.1 311.1 618.8 302.6 617.2 301.6C616.7 301.3 614.3 301.7 611.9 302.4C606.2 304.2 596.6 306.7 586.5 308.9C582.1 309.9 577.6 311.1 576.5 311.7C575.4 312.3 572.2 313.3 569.5 313.8C564.1 314.8 552.0 318.1 542.5 321.0C539.2 322.0 534.1 323.3 531.2 323.9C528.2 324.5 525.0 325.5 524.0 326.0C522.9 326.6 518.6 327.7 514.4 328.5C504.9 330.3 498.4 334.1 499.9 336.9C500.5 337.9 501.8 342.5 502.9 347.1C505.3 357.4 507.4 365.4 509.9 374.0C511.9 380.8 513.9 388.4 516.9 401.0C517.9 405.1 519.4 410.8 520.3 413.5C522.1 419.2 524.3 427.0 527.0 438.0C528.1 442.1 530.0 449.6 531.4 454.5C532.7 459.4 535.0 468.0 536.4 473.5C537.9 479.0 539.8 484.5 540.8 485.8C542.4 488.1 549.2 491.0 557.5 493.1C559.7 493.7 562.4 494.7 563.5 495.4C564.6 496.1 567.3 497.3 569.5 498.0C571.7 498.7 574.6 500.1 576.0 501.0C577.4 501.9 580.5 504.0 583.0 505.6C588.3 508.9 596.4 515.4 603.7 522.2C609.7 527.8 612.4 528.2 621.7 525.1ZM459.6 499.0C462.3 497.8 465.3 496.4 466.4 495.9C473.3 492.0 488.0 488.5 505.3 486.5C514.6 485.4 515.5 483.0 511.4 468.7C510.5 465.8 509.2 460.8 508.4 457.5C507.6 454.2 506.2 449.2 505.3 446.5C504.4 443.8 503.1 439.0 502.4 436.0C500.4 427.5 497.9 418.0 496.3 413.0C495.5 410.5 494.0 405.1 493.0 401.0C489.9 388.7 488.1 381.9 486.1 375.0C485.0 371.4 483.9 366.9 483.5 365.0C483.2 363.1 482.0 358.8 481.0 355.5C479.9 352.2 478.4 346.8 477.6 343.5C476.9 340.2 475.0 333.2 473.6 328.0C472.2 322.8 470.3 315.8 469.5 312.5C468.6 309.2 467.1 303.7 466.0 300.2C464.9 296.8 464.0 293.1 464.0 292.1C464.0 291.1 463.3 288.3 462.4 285.9C461.5 283.5 460.0 278.1 459.0 274.0C456.6 264.5 454.5 256.4 452.0 247.5C449.7 239.2 447.5 230.8 445.4 222.5C444.6 219.2 443.1 213.6 442.0 210.0C439.3 200.9 437.1 192.8 435.1 184.0C434.1 179.8 432.8 175.5 432.3 174.5C431.7 173.4 430.9 170.5 430.5 168.0C430.1 165.5 428.7 159.7 427.4 155.0C424.4 144.7 421.5 134.4 419.6 127.0C413.1 102.2 409.8 91.6 407.2 87.7C404.6 83.8 395.6 76.0 393.6 76.0C393.0 76.0 391.2 75.3 389.7 74.5C388.1 73.7 383.6 72.4 379.6 71.6C375.7 70.7 370.8 69.4 369.0 68.6C367.1 67.9 363.5 66.9 361.0 66.6C358.5 66.2 354.9 65.2 353.0 64.4C351.1 63.7 346.6 62.3 343.0 61.5C333.9 59.5 324.3 57.0 319.0 55.3C316.5 54.5 311.6 53.2 308.0 52.5C304.4 51.7 299.9 50.5 298.0 49.7C296.1 48.9 292.2 47.9 289.5 47.5C286.8 47.1 282.5 46.0 280.0 45.0C277.5 44.1 273.7 43.0 271.5 42.6C269.3 42.2 264.8 41.0 261.5 40.0C258.2 38.9 252.8 37.4 249.5 36.6C241.4 34.6 232.6 32.3 226.4 30.5C215.0 27.2 202.9 30.4 194.2 39.1C180.9 52.4 180.9 71.8 194.2 85.6C197.0 88.6 199.9 91.0 200.5 91.0C201.0 91.0 203.2 91.9 205.1 92.9C207.1 94.0 211.6 95.4 215.1 96.0C218.6 96.7 221.9 97.5 222.5 98.0C223.1 98.4 227.0 99.5 231.3 100.4C235.6 101.3 239.9 102.4 241.0 103.0C242.0 103.5 245.2 104.5 248.2 105.1C251.1 105.7 256.2 107.0 259.5 108.0C262.8 109.0 268.4 110.6 272.0 111.5C284.2 114.5 292.5 116.8 295.2 117.9C296.7 118.5 301.0 119.5 304.7 120.1C308.5 120.7 312.6 121.8 314.0 122.5C315.4 123.2 318.5 124.1 320.9 124.5C323.4 124.9 327.7 126.0 330.5 127.0C333.3 128.0 337.6 129.1 340.1 129.5C349.9 131.0 354.5 136.7 357.5 150.8C358.3 154.8 359.4 158.9 359.9 159.8C360.4 160.7 361.3 164.2 362.0 167.5C362.6 170.8 364.0 176.2 365.0 179.5C367.2 186.4 369.4 194.4 372.0 205.0C374.6 215.4 376.8 223.6 378.7 229.5C379.6 232.2 380.9 237.0 381.5 240.0C382.8 245.8 385.9 257.3 389.1 268.0C391.3 275.6 393.2 283.0 396.1 295.4C397.2 300.3 398.3 304.8 398.7 305.3C399.2 306.1 402.0 316.3 406.0 332.0C407.0 336.1 409.3 344.4 411.0 350.5C412.7 356.6 414.7 364.2 415.5 367.5C416.2 370.8 417.4 374.9 418.0 376.5C418.6 378.1 419.8 382.5 420.6 386.3C421.4 390.1 422.5 394.0 423.0 395.0C423.6 396.1 424.5 399.3 425.0 402.2C425.5 405.1 426.8 410.4 427.9 414.0C430.6 422.6 434.1 435.9 438.6 454.0C439.4 457.6 441.0 463.0 442.0 466.0C443.0 469.0 444.3 474.1 444.9 477.3C445.5 480.4 446.4 483.8 446.9 484.9C447.5 485.9 448.6 489.9 449.5 493.8C451.4 502.0 451.8 502.2 459.6 499.0ZM671.3 334.4L683.0 322.7L690.7 323.3C695.0 323.6 700.4 324.6 702.7 325.5C710.1 328.5 718.8 329.9 720.9 328.4C722.9 327.0 722.0 320.2 718.1 307.5C717.0 304.2 714.9 296.8 713.4 291.0C709.8 277.3 709.5 276.7 706.2 277.3C698.5 278.9 679.4 283.9 669.0 287.1C665.4 288.2 660.2 289.5 657.5 290.0C652.2 290.9 643.6 294.3 642.7 295.7C642.1 296.7 644.2 307.5 646.3 314.0C648.1 319.5 650.6 329.3 652.6 338.0C653.4 341.6 654.3 345.1 654.5 345.9C655.6 348.7 660.0 345.7 671.3 334.4ZM504.5 307.4C506.7 306.5 510.5 305.4 513.0 304.9C515.5 304.3 521.1 302.8 525.5 301.6C529.9 300.3 535.5 298.7 538.0 298.1C540.5 297.4 546.5 295.8 551.5 294.5C556.5 293.2 563.2 291.4 566.5 290.6C569.8 289.7 574.6 288.4 577.1 287.5C579.6 286.7 584.5 285.4 588.1 284.6C597.7 282.3 607.0 279.9 612.0 278.3C614.5 277.5 619.9 276.0 624.0 275.0C634.1 272.5 642.1 270.4 650.5 268.0C654.4 266.9 660.1 265.3 663.2 264.5C666.4 263.7 671.6 262.3 674.8 261.5C677.9 260.7 683.4 259.1 687.0 258.1C690.6 257.0 696.2 255.5 699.5 254.7C702.8 253.9 709.8 252.0 715.0 250.6C720.2 249.1 728.1 247.1 732.5 246.1C741.6 243.9 747.5 241.9 749.2 240.2C750.7 238.7 748.9 230.7 742.9 211.0C741.8 207.4 740.5 202.1 740.0 199.2C739.5 196.3 738.6 193.1 738.0 192.0C737.4 190.9 736.3 186.6 735.4 182.3C734.5 178.0 733.4 174.0 732.9 173.4C732.4 172.8 731.5 169.6 730.9 166.4C730.4 163.1 729.0 157.8 728.0 154.5C727.0 151.2 724.9 143.8 723.4 138.0C722.0 132.2 720.1 125.2 719.3 122.5C718.4 119.8 716.9 114.1 715.9 110.0C712.2 94.9 710.7 89.3 708.4 81.7C707.1 77.4 706.0 73.0 706.0 72.0C706.0 67.8 700.6 58.8 698.5 59.4C697.4 59.7 693.5 60.6 689.9 61.4C686.2 62.2 681.5 63.6 679.4 64.4C677.2 65.2 673.2 66.3 670.5 66.8C661.2 68.5 632.9 76.9 631.4 78.4C630.1 79.6 632.1 89.2 636.0 101.5C637.1 104.8 638.4 110.1 639.0 113.4C639.5 116.6 640.4 119.8 640.9 120.4C641.4 121.0 642.3 124.2 643.0 127.5C643.6 130.8 645.1 136.2 646.2 139.5C647.6 143.4 648.3 148.2 648.4 153.3C648.5 161.1 648.5 161.2 645.0 164.1C640.6 167.8 633.1 167.1 615.0 161.0C612.0 159.9 607.5 158.8 605.1 158.4C602.7 158.1 598.9 157.0 596.7 156.0C590.8 153.3 589.5 154.2 571.0 172.4C550.4 192.8 548.1 194.1 541.0 188.8C538.1 186.7 532.1 171.0 532.0 165.5C531.9 164.4 531.2 161.7 530.4 159.5C529.6 157.3 528.0 152.1 527.0 148.0C526.0 143.9 524.4 137.6 523.5 134.0C522.6 130.4 521.2 125.5 520.4 123.0C519.5 120.5 518.5 117.0 518.0 115.2C516.6 109.7 515.7 109.2 509.3 110.2C506.1 110.7 501.0 111.9 498.0 112.9C495.0 113.9 490.5 115.1 488.0 115.5C485.5 115.9 482.6 116.7 481.5 117.3C480.4 117.9 476.1 119.1 472.0 120.1C444.5 126.3 443.4 127.0 446.0 135.8C447.8 142.3 451.6 156.3 453.5 163.5C454.3 166.8 455.9 172.4 456.9 176.0C458.0 179.6 459.5 185.2 460.3 188.5C461.1 191.8 463.0 198.8 464.4 204.0C465.9 209.2 467.9 217.1 469.0 221.5C471.3 231.1 473.4 239.2 476.1 248.0C478.4 256.0 480.5 263.9 483.1 274.9C484.2 279.5 485.4 284.0 485.9 284.9C486.4 285.8 487.5 289.7 488.3 293.5C489.9 300.6 492.2 306.8 493.6 308.2C494.8 309.5 500.2 309.0 504.5 307.4ZM566.5 144.2C581.4 129.4 585.0 127.7 593.7 131.1C597.8 132.8 614.1 137.1 617.0 137.3C619.4 137.5 619.5 137.3 619.3 132.0C619.2 128.9 618.2 123.7 617.1 120.5C616.0 117.2 614.6 111.8 614.0 108.5C613.3 105.2 612.1 101.3 611.4 99.8C610.6 98.3 610.0 96.3 610.0 95.3C610.0 85.9 606.3 83.9 595.0 87.0C588.0 89.0 582.6 90.3 566.0 94.5C548.7 98.9 540.0 101.9 540.0 103.4C540.0 106.0 542.8 119.0 544.3 123.1C545.1 125.5 546.5 130.4 547.4 134.0C553.3 158.4 552.6 158.1 566.5 144.2Z" }) });
 
 export const TelecaLogo = ({ size = 45 }) => jsx("img", { src: TELECA_LOGO, alt: "", draggable: false, style: { width: size, height: "auto", display: "block", flexShrink: 0 } });
-
 
 
 const WorkSafeLogo = ({ size = 45 }) => jsx("img", { src: WORKSAFE_LOGO, alt: "", draggable: false, style: { width: size, height: "auto", display: "block", flexShrink: 0 } });
@@ -9720,55 +9406,11 @@ export var accessApi = {
   }
 };
 
-function SendNoticeScreen({ onBack }) {
-  const [people, setPeople] = useState(null);
-  const [to, setTo] = useState("");
-  const [text, setText] = useState("");
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { accessApi.people().then((r) => setPeople(r && r.ok ? r.people.filter((p) => p.email) : []), () => setPeople([])); }, []);
-  const rowBox = { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, height: 52, borderRadius: 7, padding: "0 18px", backgroundColor: RXD.pale, color: RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, boxSizing: "border-box" };
-  const who = people && people.find((p) => p.email === to);
-  const send = async () => {
-    if (busy) return;
-    if (!to || !text.trim()) { setMsg("Choose a person and write a message"); return; }
-    setBusy(true);
-    try {
-      const r = PREVIEW_BYPASS_AUTH ? { ok: true } : await profileApi("/api/notices/send", { method: "POST", body: JSON.stringify({ to, message: text.trim() }) });
-      if (!r || !r.ok) throw new Error("no");
-      setMsg(`Sent to ${who ? who.name : "them"}`);
-      setText("");
-    } catch (e) { setMsg("That did not work, try again"); }
-    setBusy(false);
-  };
-  return jsxs(RxDPage, { onBack, headline: "Send\n*Notice*", children: [
-    jsxs(RxDCard, { label: "Reservoir notification", headline: "Message a *Team Member*", children: [
-      jsxs("div", { style: { marginTop: 10 }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Team member" }),
-        jsx("div", { style: { position: "relative", marginTop: 6 }, children: jsxs("div", { style: rowBox, children: [
-          jsx("span", { children: who ? who.name : "Choose a person" }),
-          jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.blue }),
-          jsx("select", { "aria-label": "Team member", value: to, onChange: (e) => { setTo(e.target.value); setMsg(""); }, style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [jsx("option", { value: "", children: "Choose a person" }, "none"), ...(people || []).map((p) => jsx("option", { value: p.email, children: p.name }, p.id))] })
-        ] }) })
-      ] }),
-      jsxs("div", { style: { marginTop: 10 }, children: [
-        jsx(RxDLabel, { color: RXD.grey, children: "Message" }),
-        jsx("textarea", { "aria-label": "Message", rows: 3, maxLength: 200, value: text, placeholder: "Short message", onChange: (e) => { setText(e.target.value); setMsg(""); }, style: { width: "100%", boxSizing: "border-box", marginTop: 6, border: 0, borderRadius: 7, backgroundColor: RXD.pale, padding: 12, fontFamily: ALLER_FONT, fontSize: 14, color: RXD.blue, resize: "none" } })
-      ] }),
-      jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: RXD_GAP }, children: [
-        jsx("span", { style: { fontFamily: ALLER_FONT, fontSize: 14, color: /^Sent/.test(msg) ? RXD.spareGreen : msg ? DANGER_RED : RXD.grey }, children: msg || "Goes to their Reservoir notices" }),
-        jsx(RxDSend, { onClick: send, disabled: busy, aria: "Send the notice" })
-      ] })
-    ] })
-  ] });
-}
-
 
 var SANDBOX_LOGO = "data:image/png;base64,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";
 
 
 var OPS_DOCUMENTS_URL = "";
-
 
 
 // THE one home screen tile. Size, colour, corner radius, border, shadow, icon size, icon colour and label font all come from here (TILE and the global tokens), on every screen. A tile may only differ by what is stipulated: its label tone (dev green or cancel red), an alert border, a badge count, or the unavailable state.
@@ -9899,7 +9541,7 @@ function IncidentOff({ onBack }) {
 }
 
 function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, EmailBox, fetchPolicyPdf, PdfViewerScreen, TeamRequests, ChangesInbox, IncentivesScreen, GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, renderWorkCover, SectionScreen, BusinessHome, PayslipList, PF } = RSV;
+  const { deptAlerts, deptOldest, EmailBox, fetchPolicyPdf, PdfViewerScreen, ChangesInbox, GamesScreen, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, renderWorkCover, SectionScreen, BusinessHome, PayslipList, PF } = RSV;
   const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -9964,6 +9606,10 @@ function ReservoirTeam({ auth }) {
   const [homeScreen, setHomeScreen] = useState(xeroBack ? CID.sinajee : auth.signedIn && (whereWasI() || {}).home || "menu");
   // The screen of the phone app the next visit to it opens on (a footer icon pressed on a screen that is not the Dashboard).
   const [phoneStart, setPhoneStart] = useState("");
+  // The pane a notice link opens inside Support or The Boardroom. The counter makes the dashboard start again when the link is tapped while it is already open.
+  const [openPane, setOpenPane] = useState({ comp: "", pane: "", n: 0 });
+  const openAt = (comp, pane) => { setOpenPane((o) => ({ comp, pane, n: o.n + 1 })); setHomeScreen(comp); setScreen(comp); };
+  const paneFor = (comp) => openPane.comp === comp ? openPane.pane : "";
   useEffect(() => {
     try {
       if (screen === "signin") sessionStorage.removeItem("reservoirWhere");
@@ -10351,7 +9997,6 @@ function ReservoirTeam({ auth }) {
   useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
   const [reportItem, setReportItem] = useState("");
   const [reportJustSubmitted, setReportJustSubmitted] = useState(false);
-  const [openRepairId, setOpenRepairId] = useState(null);
   const appRootBack = useRef(() => setConfirmOut(true)).current;
   const goHome = appRoot ? appRootBack : () => setScreen(homeScreen);
   const goHomeRef = useRef(goHome);
@@ -10427,7 +10072,7 @@ function ReservoirTeam({ auth }) {
       .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
       .catch((e) => console.error("Could not record that the banner was seen", e));
   };
-  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "teamrequests", "ppeorders", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const profileScreen = ["myfile", "mylicences", "myquals", "mytraining", "wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
   const requestsLive = !!hasAccess("Access2");
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
@@ -10480,7 +10125,7 @@ function ReservoirTeam({ auth }) {
   // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
   const reqSyncRef = useRef({});
   useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access2") && !["menu", "makerequest", "teamrequests"].includes(screen)) return void 0;
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access2") && !["menu", "makerequest"].includes(screen)) return void 0;
     let alive = true;
     profileApi("/api/requests").then((d) => {
       if (!alive) return;
@@ -10493,7 +10138,7 @@ function ReservoirTeam({ auth }) {
       setRequests((list) => [...got, ...list.filter((x) => x.kind !== "request" || !ids.has(x.id) && !x.server)]);
     }, (e) => console.error("Requests load failed", e));
     return () => { alive = false; };
-  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || ["menu", "makerequest", "teamrequests"].includes(screen) ? liveTick : 0]);
+  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || ["menu", "makerequest"].includes(screen) ? liveTick : 0]);
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return;
     const seen = reqSyncRef.current;
@@ -10513,7 +10158,7 @@ function ReservoirTeam({ auth }) {
   }, [requests, auth.signedIn]);
   // The office sees every PPE order. Others see only their own, on the PPE screen.
   useEffect(() => {
-    if (!auth.signedIn || !hasAccess("Access2") || profileScreen !== "teamrequests" && profileScreen !== "ppeorders") return void 0;
+    if (!auth.signedIn || !hasAccess("Access2") || screen !== CID.support) return void 0;
     let alive = true;
     (async () => {
       try {
@@ -10522,7 +10167,7 @@ function ReservoirTeam({ auth }) {
       } catch (e) { console.error("PPE orders load failed", e); }
     })();
     return () => { alive = false; };
-  }, [auth.signedIn, profileScreen, profileScreen === "teamrequests" || profileScreen === "ppeorders" ? liveTick : 0]);
+  }, [auth.signedIn, screen, screen === CID.support ? liveTick : 0]);
   // The office sees leave waiting on them. Read from the database on every screen, because the Workplace Culture menu line depends on it.
   const loadOfficeLeave = () => leaveApi.office().then((d) => {
     setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
@@ -10614,9 +10259,11 @@ function ReservoirTeam({ auth }) {
     const L = String(link || "");
     const mm = /^emailbox(?::([a-z0-9]+))?(?::([a-z]+))?$/.exec(L);
     if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
+    if (L === "teamrequests" && hasAccess("Access2")) { openAt(CID.support, "requests"); return; }
+    if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
     const alias = { policies: "all", profile: "myfile" };
     const sc = alias[L] || L;
-    const gated = { incentives: hasAccess("Access1") };
+    const gated = { teamrequests: hasAccess("Access2"), incentives: hasAccess("Access1") };
     if (!/^[a-z]+$/.test(sc) || sc === "notices" || (sc in gated && !gated[sc])) { openNotices(); return; }
     setMailFolder("");
     setScreen(sc);
@@ -10740,6 +10387,7 @@ function ReservoirTeam({ auth }) {
       setScreen(CID.ops);
     }
     else if (id === CID.support && hasAccess("Access2")) {
+      setOpenPane((o) => ({ ...o, comp: "", pane: "" }));
       setHomeScreen(CID.support);
       setScreen(CID.support);
     }
@@ -10752,6 +10400,7 @@ function ReservoirTeam({ auth }) {
       setScreen(CID.phone);
     }
     else if (id === CID.boardroom && hasAccess("Access1")) {
+      setOpenPane((o) => ({ ...o, comp: "", pane: "" }));
       setHomeScreen(CID.boardroom);
       setScreen(CID.boardroom);
     }
@@ -10775,7 +10424,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "myincentives" || (id === "sendnotice" || id === "incentives") && hasAccess("Access1") || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "payslips" || id === "leave" || id === "paydetails" || id === "mydocs" || id === "mytraining" || id === "myfile" || id === "personal" || id === "drivertools" || id === "mylicences" || id === "games" || id === "myquals" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon2" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10810,8 +10459,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "linktest" && hasAccess("Access1")) setScreen("linktest");
     else if (id === "aroflopush" && hasAccess("Access1")) setScreen("aroflopush");
     else if (id === "xeroprobe" && hasAccess("Access1")) setScreen("xeroprobe");
-    else if (id === "sendnotice" && hasAccess("Access1")) setScreen("sendnotice");
-    else if (id === "incentives" && hasAccess("Access1")) setScreen("incentives");
     else if (id === "myincentives") setScreen("myincentives");
     else if (id === "xerostaff" && hasAccess("Access1")) setScreen("xerostaff");
     else if (id === "teambank" && hasAccess("Access1")) setScreen("teambank");
@@ -10820,11 +10467,9 @@ function ReservoirTeam({ auth }) {
     else if (id === "policies") setScreen("all");
     else if (id === "ohs") setScreen("ohs");
     else if (id === "injuries") setScreen("injuries");
-    else if (id === "teamrequests") setScreen("teamrequests");
     else if (id === "receipts") setScreen("receipts");
     else if (id === "injuryreport") setScreen("injuryreport");
     else if (id === "ppe") setScreen("ppe");
-    else if (id === "ppeorders") setScreen("ppeorders");
     else if (id === "vehiclereport") setScreen("vehiclefleet");
     else if (id === "appdetails") setScreen("appdetails");
     else if (id === "iconlibrary") setScreen("iconlibrary");
@@ -10878,9 +10523,9 @@ function ReservoirTeam({ auth }) {
   LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
   DEPT_ALERT = hasAccess("Access2") ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = hasAccess("Access2") ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
-  DEPT_ALERT[CID.boardroom] = DEPT_ALERT[CID.business];
+  DEPT_ALERT[CID.support] = DEPT_ALERT[CID.business];
   DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
-  DEPT_SINCE[CID.boardroom] = DEPT_SINCE[CID.business];
+  DEPT_SINCE[CID.support] = DEPT_SINCE[CID.business];
   DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
   const critDue = hasAccess("Access2") && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
   let view = null;
@@ -10902,18 +10547,15 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     }, hasLeave: leaveAvailable, salaried: isSalaried });
   } else if (screen === CID.business && hasAccess("Access1")) {
-    view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, attention: requestsAttention(requests, fleet), onPick: (id) => {
-      setHomeScreen(CID.business);
-      onMenuTile(id);
-    } });
+    view = jsx(BusinessHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); } });
   } else if (screen === CID.culture && hasAccess("Access1")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.boardroom && hasAccess("Access1")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS) } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) } }, "boardroom" + openPane.n) });
   } else if (screen === CID.ops && hasAccess("Access2")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), onMail: () => onFooter(CID.weir) } }) });
   } else if (screen === CID.support && hasAccess("Access2")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), startPane: paneFor(CID.support), attention: requestsAttention(requests, fleet), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } }, "support" + openPane.n) });
   } else if (screen === CID.quality && hasAccess("Access2")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "quality", exportName: "QualityDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && hasAccess("Access0")) {
@@ -10956,29 +10598,6 @@ function ReservoirTeam({ auth }) {
     );
   } else if (screen === "injuries") {
     view = jsx(IncidentOff, { onBack: goHome });
-  } else if (screen === "teamrequests" || screen === "ppeorders") {
-    view = jsx(
-      TeamRequests,
-      {
-        ppeOnly: screen === "ppeorders",
-        onSeen: () => seenLink("teamrequests"),
-        requests,
-        setRequests,
-        fleet,
-        setFleet,
-        staff,
-        onProcessDetails: processDetails,
-        onProcessPpe: processPpe,
-        canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
-        onOpenRequest: (fid, rid) => {
-          setReportItem(fid);
-          setOpenRepairId(rid);
-          setScreen("vehiclehistory");
-        },
-        onBack: goHome
-      }
-    );
-
   } else if (screen === "receipts") {
     view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneReceipts", props: {
       frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
@@ -11024,18 +10643,13 @@ function ReservoirTeam({ auth }) {
       justSubmitted: reportJustSubmitted,
       onDismissSubmitted: () => setReportJustSubmitted(false),
       staff,
-      initialOpenId: openRepairId,
       onReport: (id) => {
-        setOpenRepairId(null);
         setReportItem(id);
         setReportJustSubmitted(false);
         setScreen("vehiclereport");
       },
-      onBack: () => {
-        setOpenRepairId(null);
-        setScreen("vehiclefleet");
-      }
-    } }, `${reportItem}-${openRepairId || ""}`);
+      onBack: () => setScreen("vehiclefleet")
+    } }, reportItem);
   } else if (screen === "vehiclereport") {
     view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleReport", props: {
       frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
@@ -11113,15 +10727,11 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "aroflo" && hasAccess("Access1")) {
     view = jsx(AroFloHome, { onBack: goHome, onOpenProjects: () => setScreen("aroprojects"), onOpenSuburbs: () => setScreen("arosuburbs"), onOpenEscape: () => setScreen("aroescape"), onOpenLevonix: () => setScreen("arolevonix"), onOpenArvee: () => setScreen("aroarvee"), onOpenWyndham: () => setScreen("arowyndham") });
 
-  } else if (screen === "incentives" && hasAccess("Access1")) {
-    view = jsx(IncentivesScreen, { onBack: goHome });
   } else if (screen === "myincentives") {
     view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneIncentives", props: {
       frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
       onBack: goHome
     } });
-  } else if (screen === "sendnotice" && hasAccess("Access1")) {
-    view = jsx(SendNoticeScreen, { onBack: goHome });
   } else if (screen === "myemail") {
     view = jsx(EmailBox, { key: "mymail", initial: "", personalOnly: true, onBack: () => goHome() });
   } else if (screen === CID.finance && hasAccess("Access1")) {
@@ -11481,10 +11091,6 @@ function ReservoirTeam({ auth }) {
 }
 
 var PREVIEW_ROLE = "Access0";
-
-
-
-
 
 
 // =====================================================================================================

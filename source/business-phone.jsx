@@ -1228,10 +1228,10 @@ function PhoneReportDetail({ frame, r: r0, canEdit, isDriver, actions, onBack })
   ] });
 }
 
-// One vehicle: who drives it, its details, a new request, its tools, and its requests in three cards. props: frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, initialOpenId, onReport(vehicle id), onBack
-function PhoneVehicleHistory({ frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, initialOpenId, onReport, onBack }) {
+// One vehicle: who drives it, its details, a new request, its tools, and its requests in three cards. props: frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, onReport(vehicle id), onBack
+function PhoneVehicleHistory({ frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, onReport, onBack }) {
   const f = fleet.find((x) => x.id === itemId);
-  const [openId, setOpenId] = useState(initialOpenId || null);
+  const [openId, setOpenId] = useState(null);
   const [view, setView] = useState("");
   if (!f) return null;
   const isVehicle = f.group === "Vehicles";

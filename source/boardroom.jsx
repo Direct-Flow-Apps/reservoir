@@ -2,12 +2,12 @@
 // The Boardroom dashboard: its own file, built to its own JS file (Boardroom-date-vN.js) that the core loads when the Boardroom menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture and the Dashboard Template. It is a copy of the Dashboard Template made 20.12.2026, so it starts as a flat dashboard with no sub screens and no functions. It draws no styles of its own: every style comes from lbd-desktop.css. Only Core (and React) are imported.
 import { useEffect, useRef, useState } from "react";
 import BOARDROOM_CSS from "./Boardroom.css";
-import { useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, lbdAlert, imagePages, buildImagesPdf, toolsAdmin, toolsAdminList, teamToolsAdmin, teamToolsList, TEAM_TOOLS_GROUPS } from "./sinajee-Core.jsx";
+import { useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, fmtPhone, mapsHref, expiryTag, byShown, DRIVER_NONE, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, pickFile, docOpen, docDelete, docUpload, docSendXero, repairsList, repairAdd, contactSearch, lbdAlert, imagePages, buildImagesPdf, toolsAdmin, toolsAdminList, teamToolsAdmin, teamToolsList, TEAM_TOOLS_GROUPS, accessApi, INC_CARDS, statusColour } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "The Boardroom";
 
-const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], [], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Machinery", iconLibrary("DoubleCog"), "machinery"]];
+const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], ["Incentives", iconLibrary("Trophy"), "incentives"], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Machinery", iconLibrary("DoubleCog"), "machinery"]];
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
 const vhIn = (d, set, key, label, o = {}) => lbdField(label, jsx("input", { className: "xin" + (key === "rego" ? " lbd-rego" : ""), "aria-label": label, value: d[key] || "", inputMode: o.digits ? "numeric" : void 0, onChange: (e) => set({ [key]: o.digits ? e.target.value.replace(/\D/g, "") : e.target.value }) }));
@@ -680,9 +680,73 @@ function TradeBreakSection() {
   ] });
 }
 
-function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff }) {
+// INCENTIVES: give a team member a lunch or a voucher with a reason (it goes to their Reservoir notices and the phone Incentives screen), and the list of everything given so far. Opens in the right hand column.
+const INC_STATUS = { redeemed: ["Redeemed", "approved"], expired: ["Expired", "rejected"] };
+function IncentivesPane() {
+  const [people, setPeople] = useState(null);
+  const [kinds, setKinds] = useState(["Lunch", "Voucher"]);
+  const [items, setItems] = useState([]);
+  const [who, setWho] = useState("");
+  const [kind, setKind] = useState("");
+  const [note, setNote] = useState("");
+  const [design, setDesign] = useState("feast");
+  const [amount, setAmount] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const loadList = () => { if (PREVIEW_BYPASS_AUTH) return; profileApi("/api/incentives").then((r) => { if (r && r.ok) { setItems(r.items || []); if (Array.isArray(r.kinds) && r.kinds.length) setKinds(r.kinds); } }).catch(() => {}); };
+  useEffect(() => {
+    accessApi.people().then((r) => { setPeople(r && r.ok ? r.people.filter((x) => !/andrew\s+wowk/i.test(String(x.name || ""))) : []); }, () => setPeople([]));
+    loadList();
+  }, []);
+  const list = (people || []).map((x) => ({ ...x, shown: preferredFull(x.name) })).sort((a, b) => a.shown.localeCompare(b.shown));
+  const chosen = list.find((x) => x.id === who) || null;
+  const needsValue = /voucher/i.test(kind);
+  const ready = !!chosen && !!kind && (!needsValue || Number(amount) > 0) && note.trim().length > 0 && !busy;
+  const clear = () => { setWho(""); setKind(""); setNote(""); setAmount(""); setMsg(""); setOk(false); };
+  const save = async () => {
+    if (!ready) return;
+    setBusy(true);
+    try {
+      if (!PREVIEW_BYPASS_AUTH) {
+        const r = await profileApi("/api/incentives", { method: "POST", body: JSON.stringify({ name: chosen.shown, email: chosen.email || "", kind, note: note.trim(), design, amount: needsValue ? Number(amount) || 0 : 0 }) });
+        if (!r || !r.ok) throw new Error("no");
+      }
+      setWho(""); setKind(""); setNote(""); setAmount("");
+      setMsg("Incentive sent"); setOk(true);
+      loadList();
+    } catch (e) { setMsg("That did not work, try again"); setOk(false); }
+    setBusy(false);
+  };
+  const when = (t) => { const d = new Date(String(t || "").replace(" ", "T") + "Z"); return isNaN(d) ? "" : d.toLocaleDateString("en-AU", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Australia/Melbourne" }).replace(/\//g, "."); };
+  const select = (label, value, onChange, options, first) => lbdField(label, jsx("select", { className: "xin", value, onChange: (e) => { onChange(e.target.value); setMsg(""); setOk(false); }, children: [first ? jsx("option", { value: "", children: first }, "none") : null, ...options.map(([v, l]) => jsx("option", { value: v, children: l }, v))] }));
+  const histRow = (it) => { const [label, hue] = INC_STATUS[it.status] || ["Current", "submitted"]; return jsxs("div", { className: "lbd-row", children: [
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: `${String(it.name || "").split(" ")[0]}, ${it.kind}` }), jsx("small", { children: when(it.at) })] }),
+    jsx("span", { className: "lbd-row-note", style: { color: statusColour(hue) }, children: label })
+  ] }, it.id); };
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
+    lbdPaneHead("Incentives", "Trophy"),
+    jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Incentives", children: jsxs("div", { className: "vh-scroll", children: [
+      jsxs("div", { className: "vh-sec", children: [
+        lbdSubhead(iconLibrary("Trophy"), "Send An Incentive"),
+        jsxs("div", { className: "vh-form", children: [
+          select("Incentive", kind, setKind, kinds.map((k) => [k, k]), "Select an Option"),
+          select("Team Member", who, setWho, list.map((x) => [x.id, x.shown]), people ? "Choose a person" : "Loading"),
+          needsValue ? lbdField("Value (Dollars)", jsx("input", { className: "xin", inputMode: "numeric", value: amount, placeholder: "How much, for example 25", onChange: (e) => { setAmount(String(e.target.value).replace(/[^0-9]/g, "").slice(0, 4)); setMsg(""); setOk(false); } })) : null,
+          select("Card", design, setDesign, INC_CARDS.map((c) => [c.id, c.name])),
+          lbdField("Why", jsx("textarea", { className: "xin xtxt", value: note, placeholder: "Say why you are giving it", onChange: (e) => { setNote(e.target.value); setMsg(""); setOk(false); } })),
+          jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Goes to their Reservoir notices" }),
+          jsxs("div", { className: "xtiles", children: [lbdCancelBtn(clear, busy), lbdMainBtn(busy ? "Sending" : "Send Incentive", save, !ready)] })
+        ] })
+      ] }),
+      items.length > 0 ? jsxs("div", { className: "vh-sec", children: [lbdSubhead(iconLibrary("CalendarDays"), "Given So Far"), jsx("div", { className: "lbd-rows", children: items.map(histRow) })] }) : null
+    ] }) })
+  ] });
+}
+
+function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, startPane = "" }) {
   const [calOn, setCalOn] = useState(false);
-  const [pane, setPane] = useState(null);
+  const [pane, setPane] = useState(startPane || null);
   // The Quick Links: DFP Tools, Team Tools and Fleet Finance Details open their panes in the right hand column; Calendar is the shared one.
   const quickTile = (id, iconName, label) => jsxs("button", { type: "button", className: pane === id ? "tile on" : "tile", "aria-current": pane === id ? "page" : void 0, "aria-label": label, onClick: () => { setCalOn(false); setPane(pane === id ? null : id); }, children: [jsx(iconLibrary(iconName), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, id);
   return lbdComponentPage({
@@ -694,7 +758,7 @@ function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff }) {
       onPick: (id) => { setCalOn(false); setPane(id === "home" ? null : id); },
       quick: [quickTile("tools", "Wrench", "DFP Tools"), quickTile("teamtools", "Hammer", "Team Tools"), quickTile("finance", "Landmark", "Fleet Finance"), lbdCalendarTile(calOn, () => { setPane(null); setCalOn(!calOn); })]
     }),
-    right: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "vehicles" ? jsx(FleetPane, { group: "Vehicles", fleet, setFleet, staff }) : pane === "machinery" ? jsx(FleetPane, { group: "Machinery", fleet, setFleet, staff }) : pane === "tools" ? jsx(ToolsPane, { key: "tools" }) : pane === "teamtools" ? jsx(ToolsPane, { key: "teamtools", team: true }) : pane === "finance" ? jsx(FinancePane, { fleet, setFleet }) : lbdBlankCards()
+    right: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "incentives" ? jsx(IncentivesPane, {}) : pane === "vehicles" ? jsx(FleetPane, { group: "Vehicles", fleet, setFleet, staff }) : pane === "machinery" ? jsx(FleetPane, { group: "Machinery", fleet, setFleet, staff }) : pane === "tools" ? jsx(ToolsPane, { key: "tools" }) : pane === "teamtools" ? jsx(ToolsPane, { key: "teamtools", team: true }) : pane === "finance" ? jsx(FinancePane, { fleet, setFleet }) : lbdBlankCards()
   });
 }
 
