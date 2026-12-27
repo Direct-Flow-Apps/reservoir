@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.27-v13
+// sinajee-Core-2026.12.27-v14
+// log sinajee-Core-2026.12.27-v14: Sign in screens: The sign in, turn on notifications, notifications blocked and tap to unlock screens are rebuilt in the Little Black Dress and sit together in the sign in section of Part 1; Sign in font style: One global sign in font style at 36 for the headlines; Notification bell: The bell is red when notifications are off and green when they are on, with no words; Dashboard: The Today and Weather cards swap places, the empty card moves bottom left, Incentives uses the trophy cup and Timesheets is Bumblebee
 // log sinajee-Core-2026.12.27-v13: Sign in screen: new Reservoir logo, Jump into the Reservoir in the Little Black Dress font, Little Black Dress background, hero squares and developments line removed; Sign in screens: the sign in screen now lives in Part 1
 // log sinajee-Core-2026.12.27-v12: Sign in and session: The sign in and session code moved into the Little Black Dress part of the core, nothing changes on screen; Sleep and idle timer: The tap to unlock timer code moved into its own section, nothing changes on screen; Auto update: The update code moved into its own section, nothing changes on screen; Device setup: The notifications setup code moved into its own section, the screen itself stays where it was; Face and fingerprint unlock removed: The unused face and fingerprint code is gone from the app and the server
 // log sinajee-Core-2026.12.27-v11: Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted
@@ -545,7 +546,7 @@ function useAutoUpdate() {
 }
 
 // =====================================================================================================
-// DEVICE SETUP. Allowing notifications on this device: the push helpers, what is remembered once setup is done, and the steps. The screen itself is in SIGN IN SCREENS in PART 2C.
+// DEVICE SETUP. Allowing notifications on this device: the push helpers, what is remembered once setup is done, and the steps. The screens themselves are in SIGN IN SCREENS, below.
 // =====================================================================================================
 
 // Push notifications on this phone. Needs the app saved to the home screen on iPhone. The service worker (sw.js) shows the notification; the worker sends it.
@@ -781,30 +782,56 @@ function useDeviceSetup(onDone) {
 }
 
 // =====================================================================================================
-// SIGN IN SCREENS. The Little Black Dress sign in screen, and the tap to unlock cover that shows the same screen. Phone and desktop share it.
+// SIGN IN SCREENS. The four Little Black Dress screens: sign in, turn on notifications, notifications blocked and tap to unlock. Phone and desktop share them.
 // =====================================================================================================
 
 const L_TablerLockOpen = ({ size = 24, color = "#fff" }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [jsx("path", { d: "M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" }), jsx("path", { d: "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" }), jsx("path", { d: "M8 11v-5a4 4 0 0 1 8 0" })] });
 
-function SignIn({ onSignIn, onUnlock }) {
+// The one sign in screen layout: logo, two line headline, then the action button under it.
+function SignInCard({ words, action, lines }) {
   const bigScreen = useDesktop();
-  const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
-  const card = jsxs("div", { className: "sx lbd-screen-background", style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", display: "flex", flexDirection: "column", boxSizing: "border-box" }, children: [
-    onUnlock ? jsxs("button", { type: "button", "aria-label": "Tap to unlock", onClick: onUnlock, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: "68%", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 14, margin: 0, padding: 0, border: 0, background: "none", cursor: "pointer" }, children: [jsx("div", { style: { width: 86, height: 86, borderRadius: 22, backgroundColor: "#F36C34", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(L_TablerLockOpen, { size: 31, color: "#fff" }) }), jsx("span", { style: { fontFamily: "Arial, sans-serif", fontSize: 10, fontWeight: 700, letterSpacing: 1.2, color: "#D8D8D5" }, children: "TAP TO UNLOCK" })] }) : null,
-    jsxs("div", { style: { position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1, padding: "calc(28px + env(safe-area-inset-top, 0px)) 22px 22px", boxSizing: "border-box" }, children: [
-      jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", marginTop: bigScreen ? 60 : 143, marginBottom: bigScreen ? 0 : 105, paddingBottom: (bigScreen ? 48 : 81) + 94, boxSizing: "border-box" }, children: [
-        jsx(iconLibrary("Reservoir Business Logo"), { size: 96, role: "img", "aria-label": "Reservoir", style: { display: "block", marginBottom: 40 } }),
-        jsxs("div", { className: "lbd-signin-title", style: { position: "relative", fontSize: 36, lineHeight: 1, color: "#fff", margin: 0, textAlign: "center" }, children: [
-          "Jump into", jsx("br", {}), "the ", jsx("span", { style: { color: C.orange }, children: "Reservoir." }),
-          onUnlock ? null : jsxs("button", { type: "button", onClick: onSignIn, style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: `calc(100% + ${bigScreen ? 64 : 88}px)`, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, boxSizing: "border-box", margin: 0, height: 41, padding: "0 12px", borderRadius: 0, background: "#2F2F2F", border: "1px solid #2F2F2F", color: "#fff", cursor: "pointer", fontFamily: "'Segoe UI', Arial, sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.2, letterSpacing: "normal", whiteSpace: "nowrap" }, children: [
-            jsxs("span", { "aria-hidden": "true", style: { display: "inline-grid", gridTemplateColumns: "10px 10px", gap: 1, flexShrink: 0 }, children: [sq("#F25022"), sq("#7FBA00"), sq("#00A4EF"), sq("#FFB900")] }),
-            "Sign in with Microsoft"
-          ] })
-        ] })
+  const card = jsxs("div", { className: "sx lbd-screen-background", style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }, children: [
+    jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", marginTop: bigScreen ? 66 : 149, marginBottom: bigScreen ? 0 : 105, paddingBottom: (bigScreen ? 48 : 81) + 94, boxSizing: "border-box" }, children: [
+      jsx(iconLibrary("Reservoir Business Logo"), { size: 96, role: "img", "aria-label": "Reservoir", style: { display: "block", marginBottom: 40 } }),
+      jsxs("div", { className: "lbd-signin-title", style: { position: "relative", lineHeight: 1, color: "#fff", textAlign: "center" }, children: [
+        words,
+        lines,
+        !action ? null : jsx("div", { className: "lbd-signin-action", children: action })
       ] })
     ] })
   ] });
   return card;
+}
+
+// The sign in screen. When the phone wakes from sleep the same screen comes back with the unlock icon in place of the Sign In button.
+function SignIn({ onSignIn, onUnlock }) {
+  const words = ["Jump into", jsx("br", { key: "br" }), "the ", jsx("span", { key: "orange", style: { color: C.orange }, children: "Reservoir." })];
+  const action = onUnlock
+    ? jsx("button", { type: "button", className: "abtn lbd-signin-btn icon-only unlock", "aria-label": "Tap to unlock", onClick: onUnlock, children: jsx(iconLibrary("lock-open"), {}) })
+    : jsxs("button", { type: "button", className: "abtn lbd-signin-btn", onClick: onSignIn, children: [
+        jsx(iconLibrary("Microsoft"), { "aria-hidden": "true" }),
+        jsx("span", { className: "lbd-signin-btn-label", children: "Sign In" })
+      ] });
+  return jsx(SignInCard, { words, action });
+}
+
+// The turn on notifications screen, shown once the Microsoft sign in has happened. Same screen as the sign in, with the bell action button in place of the Sign In button. The bell is red until notifications are on, then turns green, and the screen moves on by itself. The steps and the tap are in useDeviceSetup.
+function TurnOnNotificationsScreen({ onDone }) {
+  const { ready, ok, denied, busy, tap } = useDeviceSetup(onDone);
+  const words = ["Turn on", jsx("br", { key: "br" }), jsx("span", { key: "orange", style: { color: C.orange }, children: "Notifications." })];
+  const action = ready ? jsx("button", { type: "button", className: ok ? "abtn lbd-signin-btn icon-only on" : "abtn lbd-signin-btn icon-only off", "aria-label": ok ? "Notifications on" : "Turn on notifications", disabled: busy, onClick: tap, children: jsx(iconLibrary("bell"), {}) }) : null;
+  return denied ? jsx(NotificationsBlockedScreen, { busy, tap }) : jsx(SignInCard, { words, action });
+}
+
+// The notifications blocked screen, shown instead of the turn on notifications screen when notifications are turned off in the phone settings. A copy of that screen with two lines of text in the space between the headline and the action button, which stays where it is, and the same bell, red until notifications are on and then green.
+function NotificationsBlockedScreen({ busy, tap }) {
+  const words = ["Turn on", jsx("br", { key: "br" }), jsx("span", { key: "orange", style: { color: C.orange }, children: "Notifications." })];
+  const lines = jsxs("div", { className: "lbd-signin-lines", children: [
+    jsx("p", { children: "Notifications are blocked in your phone settings." }),
+    jsx("p", { children: "Turn them on there to continue with Reservoir." })
+  ] });
+  const action = jsx("button", { type: "button", className: "abtn lbd-signin-btn icon-only off", "aria-label": "Notifications blocked", disabled: busy, onClick: tap, children: jsx(iconLibrary("bell"), {}) });
+  return jsx(SignInCard, { words, lines, action });
 }
 
 // =====================================================================================================
@@ -12107,7 +12134,7 @@ var PREVIEW_ROLE = "Access0";
 // =====================================================================================================
 
 // =====================================================================================================
-// SIGN IN SCREENS, still in the old part. The Weir Mail sign in, the no access screen and the device setup look. The Little Black Dress sign in is in PART 1, under SIGN IN SCREENS.
+// SIGN IN SCREENS, still in the old part. The Weir Mail sign in and the no access screen. The four Little Black Dress screens (sign in, turn on notifications, notifications blocked, tap to unlock) are in PART 1, under SIGN IN SCREENS.
 // =====================================================================================================
 
 // Which sign in screen shows: Weir Mail keeps its own, everything else gets the Little Black Dress one.
@@ -12136,23 +12163,6 @@ function AccessMessage({ title, text, onSignOut }) {
     jsx("span", { style: { fontSize: TYPE.hero, lineHeight: 1.1, fontWeight: CARD_TEXT.weight, color: C.white, marginTop: 32 }, children: title }),
     jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: text }),
     onSignOut && jsx(ActionRow, { buttons: [{ label: "Sign out", onClick: onSignOut }] })
-  ] });
-}
-
-// The device setup screen, notifications only. Look only: the steps and the tap are in useDeviceSetup, in Part 1.
-function OnboardScreen({ onDone }) {
-  const { ready, step, ok, denied, busy, note, failed, tap } = useDeviceSetup(onDone);
-  if (!ready) return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
-  const copy = { headline: "Turn on\n*Notifications*", label: "Stay informed", title: "Please turn on notifications", line: "Hit the red shield to turn on notifications", text: "You will only receive notifications Monday to Friday, during business hours, on the days you are working." };
-  const tone = ok ? RXD.spareGreen : DANGER_RED;
-  const shield = jsx("button", { type: "button", onClick: tap, disabled: busy, "aria-label": ok ? "Turned on" : "Turn on", style: { position: "absolute", top: RXD_GAP, right: 18, width: 36, height: 36, border: 0, padding: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "flex-end", cursor: "pointer", zIndex: 2 }, children: jsx(ok ? BsShieldFillCheck : BsShieldFill, { size: 28, color: tone }) });
-  const body = { fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink };
-  return jsxs("div", { style: { minHeight: "100dvh", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden", backgroundColor: RXD.ground }, children: [
-    jsx(RxDPage, { onBack: null, headline: copy.headline, children: jsxs("div", { style: { position: "relative" }, children: [shield, jsxs(RxDCard, { label: copy.label, headline: `*${copy.title}*`, ruleColor: tone, accentColor: tone, children: [
-      jsx("div", { style: { ...body, margin: `${RXD_GAP}px 0 0` }, children: ok ? "Turned on" : denied ? "Notifications are blocked in your phone settings. Turn them on there to continue with Reservoir." : step === "push" && failed ? "Reservoir cannot reach this phone. Open your phone settings, then Apps, Reservoir, Notifications, and turn them on. Make sure battery saver is not limiting Reservoir, then tap the red shield." : copy.line }),
-      jsx("div", { style: { ...body, color: RXD.grey, margin: `${RXD_GAP}px 0 0` }, children: note || copy.text }),
-    ] })] }) }),
-    jsx(RxDBlocks, { flip: true, scale: 1.07, style: { bottom: -40, right: -37, zIndex: 3 } })
   ] });
 }
 
@@ -12275,7 +12285,7 @@ function ReservoirApp() {
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;
   applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");
-  if (auth.status === "in" && !asleep && !onboarded) return jsx(OnboardScreen, { onDone: () => setOnboarded(true) });
+  if (auth.status === "in" && !asleep && !onboarded) return jsx(TurnOnNotificationsScreen, { onDone: () => setOnboarded(true) });
   const team = jsx(ReservoirTeam, { key: `${auth.status === "in" ? "in" : "out"}:${viewing ? viewing.email : ""}`, auth: { signedIn: auth.status === "in" } });
   const sleep = auth.status === "in" && asleep ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignInScreen, { onUnlock: wake }) }) : null;
   if (!sleep) return team;

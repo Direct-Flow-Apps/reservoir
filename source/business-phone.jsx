@@ -107,16 +107,16 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, start
   ] });
   // The DFP logo tile at the top of the shortcuts, above Profile: the logo alone. It opens Company Details.
   const logoTile = jsx("button", { type: "button", className: "tile tile-logo", "aria-label": "Company Details", onClick: () => setView("company"), children: jsx("img", { src: DFP_LOGO_SRC, alt: "" }) }, "logo");
-  // The tiles on the Dashboard are loose tiles, two to a row. The left half: the DFP tile alone, Profile and Timesheets, Leave and a blank tile (Leave only shows for someone who has leave; without it its place is a blank tile), then the Weather card. Profile and Leave icons are Bumblebee, Timesheets is Chartreuse.
+  // The tiles on the Dashboard are loose tiles, two to a row. The left half: the DFP tile alone, Profile and Timesheets, Leave and a blank tile (Leave only shows for someone who has leave; without it its place is a blank tile), then the empty card. The Profile, Timesheets, Leave and Incentives icons are all Bumblebee.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
   const leftHalf = jsxs("div", { className: "lbdp-stack lbdp-left", children: [
-    jsx("div", { className: "lbdp-tiles", children: [logoTile, tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "chartreuse"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Coins"], "bumblebee")] }),
-    weather
+    jsx("div", { className: "lbdp-tiles", children: [logoTile, tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] }),
+    jsx("div", { className: "surface lbd-blank-card lbdp-half-card lbdp-blank-card" })
   ] });
-  // The right half: the Today card in the top slot, the empty card below it, then Vehicles and Requests, a blank tile and Receipts, First Aid and PPE Bag. Tapping Today opens the calendar.
+  // The right half: the Weather card in the top slot, the Today card below it, then Vehicles and Requests, a blank tile and Receipts, First Aid and PPE Bag. Tapping Today opens the calendar.
   const rightHalf = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
+    weather,
     jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey),
-    jsx("div", { className: "surface lbd-blank-card lbdp-half-card lbdp-blank-card" }),
     jsx("div", { className: "lbdp-tiles", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), blankTile("blank-b"), tile(["receipts", "Receipts", "Receipt"]), tile(["injuryreport", "First Aid", "FirstAid"]), tile(["ppe", "PPE Bag", "PPEBag1"])] })
   ] });
   let upper;

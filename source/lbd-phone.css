@@ -360,8 +360,6 @@
 .lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
 .lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
-.lbdp .tile.tile-chartreuse svg { color: var(--lbd-chartreuse); }
-.lbdp .tile.tile-chartreuse .count { background: var(--lbd-chartreuse); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
 /* DASHBOARD. Two halves. Left: the DFP tile and loose tiles, then the Weather card. Right: the Today card, the empty card, then loose tiles. Tiles are two to a row. The right half has one more row of tiles than the left half has, so the left half stops one row short of the bottom. */
@@ -372,13 +370,13 @@
 .lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
 .lbdp .lbdp-left { align-self: end; padding-bottom: calc(var(--lbdp-tile-h) + var(--lbdp-tile-gap)); }   /* one row of tiles short of the bottom */
-.lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the empty card and the tiles keep their place and the Today card takes all the room above them */
+.lbdp .lbdp-right { align-self: stretch; }   /* the right half is as tall as the Dashboard pair: the Today card and the tiles keep their place and the Weather card takes all the room above them */
 .lbdp .tile-logo { grid-column: 1; }
 .lbdp .tile-logo + .tile { grid-column: 1; }
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
-.lbdp .lbdp-today-card { flex: 1 1 0; min-height: 0; }   /* the Today card fills the gap between the header bar and the empty card */
-.lbdp :is(.lbdp-blank-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the empty card and the Weather card are as tall as two rows of tiles */
+.lbdp .lbdp-weather-card { flex: 1 1 0; min-height: 0; }   /* the Weather card fills the gap between the header bar and the Today card */
+.lbdp :is(.lbdp-blank-card, .lbdp-today-card) { height: var(--lbdp-two-rows); }   /* the empty card and the Today card are as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-header-font); line-height: 1.1; color: var(--lbd-snowball); white-space: nowrap; }

@@ -1407,6 +1407,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.27 v14",
+   "at": "2026-12-27T20:39",
+   "line": "Sign in screens: The sign in, turn on notifications, notifications blocked and tap to unlock screens are rebuilt in the Little Black Dress and sit together in the sign in section of Part 1; Sign in font style: One global sign in font style at 36 for the headlines; Notification bell: The bell is red when notifications are off and green when they are on, with no words; Dashboard: The Today and Weather cards swap places, the empty card moves bottom left, Incentives uses the trophy cup and Timesheets is Bumblebee"
+  },
+  {
    "v": "2026.12.27 v13",
    "at": "2026-12-27T18:42",
    "line": "Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted"
