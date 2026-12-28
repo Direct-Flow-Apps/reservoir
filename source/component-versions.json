@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "63c054e7a3dca8b0435a0c4fbac00ed306a70e552bc44084a58d9d6f0dac434c",
-  "file": "BusinessPhone-2026.12.29-v2.js",
+  "hash": "cb548bd166a0c22d5a693f290bda436a8d81bd37c0d38f1a2a23f9dfaf7cb683",
+  "file": "BusinessPhone-2026.12.29-v3.js",
   "history": [
+   {
+    "v": "2026.12.29 v3",
+    "at": "2026-12-29T10:49",
+    "line": "Weir on the phone: the Email button now opens Weir at its own web address"
+   },
    {
     "v": "2026.12.29 v2",
     "at": "2026-12-29T08:15",

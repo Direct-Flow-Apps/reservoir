@@ -2,22 +2,12 @@
  "finance": "Finance-2026.12.29-v3.js",
  "culture": "WorkplaceCulture-2026.12.29-v1.js",
  "core": "Reservoir-2026.12.29-v5",
- "affects": [
-  "finance",
-  "culture",
-  "boardroom",
-  "template",
-  "operations",
-  "support",
-  "quality",
-  "sinajee",
-  "phone"
- ],
+ "affects": [],
  "template": "DashboardTemplate-2026.12.26-v3.js",
  "operations": "Operations-2026.12.29-v1.js",
  "support": "Support-2026.12.28-v1.js",
  "quality": "Quality-2026.12.26-v3.js",
  "boardroom": "Boardroom-2026.12.28-v4.js",
  "sinajee": "Sinajee-2026.12.28-v6.js",
- "phone": "BusinessPhone-2026.12.29-v2.js"
+ "phone": "BusinessPhone-2026.12.29-v3.js"
 }

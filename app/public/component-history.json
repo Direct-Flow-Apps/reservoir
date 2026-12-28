@@ -1532,6 +1532,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v3",
+   "at": "2026-12-29T10:49",
+   "line": "Weir on the phone: the Email button now opens Weir at its own web address"
+  },
+  {
    "v": "2026.12.29 v2",
    "at": "2026-12-29T08:15",
    "line": "App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile"
