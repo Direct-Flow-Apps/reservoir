@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.29-v1
+// sinajee-PersonalHome-2026.12.29-v2
+// log sinajee-PersonalHome-2026.12.29-v2: App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile
 // log sinajee-PersonalHome-2026.12.29-v1: Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself
 // log sinajee-PersonalHome-2026.12.28-v4: Personal Home Screen removed: the Personal Home Screen, its Leave tile and the code only it used are gone; Left menu: every current Reservoir screen is listed in the left menu by its screen name
 // log sinajee-PersonalHome-2026.12.28-v3: Profile and Contract moved into the phone: the Profile and Employment Contract screens now live in the Profile tab with the same rows, name and date of birth on shared lines; Payslips moved into the phone: payslips open inside the tile with a Back button; Licences, Compliance and Training moved into the phone Records tab: same sections, rows, photos and scanning; Old screens removed: the old Profile, Contract, Payslips, Licences, Compliance and Training screens and the My Records card are gone from the Personal Home Screen
@@ -47,14 +48,14 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, ActionRow, BsArrowCounterclockwise, BsPencilSquare, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, Clock, Download, EditField, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, NOT_RECORDED, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD, RXD_GAP, RxDTpNote, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SentNote, SplitRow, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, fmtDMY, fmtMoney, formCard, jsx, jsxs, loadPdfJs, nextPayday, parseISO, polFetch, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, todayISO, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument } from "./sinajee-Core.jsx";
+import { useDesktop, usePinch, ViewerClose, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, ActionRow, BsArrowCounterclockwise, BsPencilSquare, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, Clock, Download, EditField, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, NOT_RECORDED, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD, RXD_GAP, RxDTpNote, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SentNote, SplitRow, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, fmtDMY, fmtMoney, formCard, jsx, jsxs, loadPdfJs, nextPayday, parseISO, polFetch, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, todayISO, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument } from "./sinajee-Core.jsx";
 import { RSV, CID, noticeSim, rowOf, buttonStyle } from "./sinajee-Core.jsx";
 
 
 
 
-// A signed document (the employment contract) opened the same way as a payslip: a full screen blurred layer with a Back tile and a Download tile, the PDF pages fitted to the screen width in portrait or landscape.
-function StaffDocFloat({ id, title, blob: given, load, onClose }) {
+// A document or payslip on a full screen blurred layer with a Download tile and a way out (a red cross in the app, a Back tile on the desktop), the PDF pages fitted to the screen width in portrait or landscape.
+function StaffDocFloat({ title, blob: given, load, onClose }) {
   useEffect(() => {
     PDF_FLOAT.open = true;
     CHROME.hide = true;
@@ -65,28 +66,8 @@ function StaffDocFloat({ id, title, blob: given, load, onClose }) {
       if (CHROME.notify) CHROME.notify();
     };
   }, []);
-  const [t, setT] = useState({ s: 1, x: 0, y: 0 });
-  const g = useRef({ mode: "", d: 0, s: 1, x: 0, y: 0, px: 0, py: 0 });
-  const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-  const tStart = (e) => {
-    const k = g.current;
-    if (e.touches.length === 2) { k.mode = "pinch"; k.d = dist(e); k.s = t.s; k.x = t.x; k.y = t.y; }
-    else if (e.touches.length === 1) { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; }
-  };
-  const tMove = (e) => {
-    const k = g.current;
-    if (k.mode === "pinch" && e.touches.length === 2) {
-      const sc = Math.min(4, Math.max(1, k.s * dist(e) / k.d));
-      setT((c) => ({ ...c, s: sc, ...(sc === 1 ? { x: 0, y: 0 } : {}) }));
-    } else if (k.mode === "pan" && e.touches.length === 1 && t.s > 1) {
-      setT((c) => ({ ...c, x: k.x + e.touches[0].clientX - k.px, y: k.y + e.touches[0].clientY - k.py }));
-    }
-  };
-  const tEnd = (e) => {
-    const k = g.current;
-    if (e.touches.length === 1) { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; }
-    else if (e.touches.length === 0) k.mode = "";
-  };
+  const app = !useDesktop();
+  const { t, touch } = usePinch(4);
   const [state, setState] = useState({ status: "loading", why: "" });
   const [note, setNote] = useState("");
   const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
@@ -108,8 +89,8 @@ function StaffDocFloat({ id, title, blob: given, load, onClose }) {
     if (given) { blobRef.current = given; setBlobReady(true); return () => { alive = false; }; }
     (async () => {
       try {
-        // A document the app builds itself (a payslip) hands over its file and file name; a stored one is fetched by its id.
-        const made = load ? await load() : { blob: await (await polFetch(`/api/staffdocs/${encodeURIComponent(id)}/file`)).blob() };
+        // The caller hands over how to get the file: a stored document is fetched, a payslip is built, with its own file name.
+        const made = await load();
         blobRef.current = made.blob;
         fileName.current = made.name || "";
         if (alive) setBlobReady(true);
@@ -118,7 +99,7 @@ function StaffDocFloat({ id, title, blob: given, load, onClose }) {
       }
     })();
     return () => { alive = false; };
-  }, [id]);
+  }, []);
   useEffect(() => {
     const blob = blobRef.current;
     if (!blobReady || !blob) return void 0;
@@ -176,10 +157,10 @@ function StaffDocFloat({ id, title, blob: given, load, onClose }) {
   };
   return jsxs("div", { role: "dialog", "aria-modal": "true", style: { position: "fixed", inset: 0, zIndex: 1000, display: "flex", flexDirection: "column", backgroundColor: "rgba(216,216,213,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }, children: [
     jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)", flexShrink: 0, position: "relative", zIndex: 2 }, children: [
-      jsx("button", { type: "button", onClick: onClose, "aria-label": "Back", style: { width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) }),
-      jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` })
+      app ? jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` }) : jsx("button", { type: "button", onClick: onClose, "aria-label": "Back", style: { width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) }),
+      app ? jsx(ViewerClose, { onClose }) : jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` })
     ] }),
-    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: t.s > 1 ? "hidden" : "auto", overflowX: "hidden", padding: `0 ${width > 700 ? "10%" : "5%"} ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: t.s > 1 ? "none" : "pan-y" }, onTouchStart: tStart, onTouchMove: tMove, onTouchEnd: tEnd, children: [
+    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: t.s > 1 ? "hidden" : "auto", overflowX: "hidden", padding: `0 ${width > 700 ? "10%" : "5%"} ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: t.s > 1 ? "none" : "pan-y" }, ...touch, children: [
       state.status === "loading" && jsx(RxDTpNote, { children: "Loading" }),
       state.status === "failed" && jsx(RxDTpNote, { red: true, children: `Could not load this document. ${state.why}` }),
       jsx("div", { ref: host, "data-testid": "pdf-pages", style: { width: "100%", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center top" } }),

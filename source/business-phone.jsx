@@ -42,7 +42,7 @@ function PhoneFooter({ active, accent, onPick }) {
   return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
 }
 
-// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card, an empty card and the Weather card in two halves; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
+// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with the Daily DFP card under them; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
@@ -778,7 +778,6 @@ function ProfileSections({ sections, p, groups }) {
 // The Contract tile, the old Employment Contract screen moved here in the same order and on the same rows: the signed documents, the job and its dates with the time with DFP, the pay rates, the award and the leave.
 function ProfileContract({ p }) {
   const [docs, setDocs] = useState([]);
-  const [open, setOpen] = useState(null);
   const tick = useLiveTick();
   useEffect(() => {
     let alive = true;
@@ -790,12 +789,11 @@ function ProfileContract({ p }) {
   const slots = Object.values(EMPLOYMENT_DOC_SLOTS);
   const row = (label, value, extra) => jsxs("div", { className: "lbd-row", children: [infoText(label, value || NOT_RECORDED), extra || null] }, label);
   const split = (cols, cells) => jsx("div", { className: "lbd-row lbdp-split", "data-cols": cols, children: cells.map(([label, value]) => jsx("div", { className: "lbdp-split-cell", children: infoText(label, value || NOT_RECORDED) }, label)) }, cols + cells[0][0]);
-  const eye = (doc, label) => jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${label}`, () => setOpen({ id: doc.id, title: label })) });
+  const eye = (doc, label) => jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${label}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: label, load: async () => ({ blob: await (await polFetch(`/api/staffdocs/${encodeURIComponent(doc.id)}/file`)).blob() }) })) });
   const award = pay && pay.classification ? awardLinkFor(pay.classification) : null;
   const cells = contractRateCells(pay);
   const head = (icon, text) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), text] });
   return [
-    open ? jsx(RSV.StaffDocFloat, { id: open.id, title: open.title, onClose: () => setOpen(null) }, "doc") : null,
     head("FileSignature", "Signed Documents"),
     jsxs("div", { className: "lbd-rows", children: [
       ...EMPLOYMENT_DOCUMENTS.map((label) => {
@@ -1018,7 +1016,6 @@ const payslipFileName = (p) => `DFP Payslip WE ${p.period && p.period.end ? fmtD
 // The Payslips tile: the pay days, each financial year's totals, then every payslip by the month it was paid. The view button on a payslip opens the payslip itself.
 function ProfilePayslips({ p }) {
   const [state, setState] = useState({ status: "loading", slips: [], fy: [], why: "" });
-  const [openSlip, setOpenSlip] = useState(null);
   const [openFy, setOpenFy] = useState("");
   useEffect(() => {
     let alive = true;
@@ -1030,11 +1027,11 @@ function ProfilePayslips({ p }) {
     return () => { alive = false; };
   }, []);
   // The payslip is the A4 document, built from the Xero figures when it is opened.
-  const slipFile = async () => {
-    const slip = await loadPayslip(openSlip, p.jobTitle);
+  const viewSlip = (id) => DOC_VIEW.open && DOC_VIEW.open({ title: "Payslip", load: async () => {
+    const slip = await loadPayslip(id, p.jobTitle);
     await loadJsPDF();
     return { blob: makePayslipPdf(slip), name: payslipFileName(slip) };
-  };
+  } });
   if (state.status === "loading") return [jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
   if (state.status !== "ok") return [lbdErr(state.why, "err")];
   const money = (n) => n === null || n === void 0 ? NOT_RECORDED : fmtMoney(n);
@@ -1059,9 +1056,8 @@ function ProfilePayslips({ p }) {
     ] }, f.fy)) }, "rf") : null,
     ...(groups.length ? groups.flatMap((g) => [
       jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), g.label] }, "h" + g.label),
-      jsx("div", { className: "lbd-rows", children: g.items.map((s) => line(`${s.filed ? "Paid" : "Due"} ${fmtDMY(s.paid)}, ${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, `Total Pay ${money(s.net)}`, jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View payslip paid ${fmtDMY(s.paid)}`, () => setOpenSlip(s.id)) }))) }, "r" + g.label)
-    ]) : [jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }, "none")]),
-    openSlip ? jsx(RSV.StaffDocFloat, { title: "Payslip", load: slipFile, onClose: () => setOpenSlip(null) }, "slip") : null
+      jsx("div", { className: "lbd-rows", children: g.items.map((s) => line(`${s.filed ? "Paid" : "Due"} ${fmtDMY(s.paid)}, ${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, `Total Pay ${money(s.net)}`, jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View payslip paid ${fmtDMY(s.paid)}`, () => viewSlip(s.id)) }))) }, "r" + g.label)
+    ]) : [jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }, "none")])
   ];
 }
 
@@ -1083,7 +1079,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   useEffect(() => { if (onProfileView) onProfileView(view === "profile"); return () => { if (onProfileView) onProfileView(false); }; }, [view]);
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
-  const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (id === "profile" || id === "hub") setView(id); else onPick(id); }, children: [
+  const tile = ([id, label, icon], accent, place) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : "") + (place ? " " + place : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (id === "profile" || id === "hub") setView(id); else onPick(id); }, children: [
     jsx(iconLibrary(icon), { className: "sx-icon" }),
     PHONE_ICON_ONLY.includes(id) ? null : jsx("span", { children: label }),
     counts[id] > 0 ? jsx("span", { className: "count", children: counts[id] }) : null
@@ -1099,19 +1095,23 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   ] });
   // The four tiles beside the Weather card: PPE Bag and the DFP logo, then Test and Tag and First Aid. The DFP tile is the logo alone and opens Company Details. The Test and Tag tile is only its logo for now.
   const logoTile = jsx("button", { type: "button", className: "tile", "aria-label": "Company Details", onClick: () => setView("company"), children: jsx(iconLibrary("DFP"), {}) }, "logo");
-  // The tiles on the Dashboard are loose tiles, two to a row. The left half: the Weather card, Profile and Timesheets, Leave and Incentives (Leave only shows for someone who has leave; without it its place is a blank tile), then the empty card. The Profile, Timesheets, Leave and Incentives icons are all Bumblebee.
+  // The tiles on the Dashboard are loose tiles, two to a row. The left half: the Weather card, Profile and Timesheets, Leave and Incentives (Leave only shows for someone who has leave; without it its place is a blank tile). The Profile, Timesheets, Leave and Incentives icons are all Bumblebee.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
   const leftHalf = jsxs("div", { className: "lbdp-stack lbdp-left", children: [
     weather,
-    jsx("div", { className: "lbdp-tiles", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] }),
-    jsx("div", { className: "surface lbd-blank-card lbdp-half-card lbdp-blank-card" })
+    jsx("div", { className: "lbdp-tiles", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] })
   ] });
-  // The right half: the four tiles beside Weather, the Today card below them, then Vehicles and Requests, The Hub and Receipts. Tapping Today opens the calendar.
+  // The right half: The Hub on its own above the DFP tile, the four tiles beside Weather, then the Today card. Tapping Today opens the calendar.
   const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
+  const hubTile = tile(["hub", "The Hub", "resources"], "", "lbdp-tile-end");
   const rightHalf = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
-    jsx("div", { className: "lbdp-tiles", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), logoTile, testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] }),
-    jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey),
-    jsx("div", { className: "lbdp-tiles", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["hub", "The Hub", "resources"]), tile(["receipts", "Receipts", "Receipt"])] })
+    jsx("div", { className: "lbdp-tiles", children: [hubTile, tile(["ppe", "PPE Bag", "PPEBag1"]), logoTile, testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] }),
+    jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey)
+  ] });
+  // The Daily DFP card sits across the screen under both halves, its three tiles sharing the width.
+  const daily = jsxs("section", { className: "surface lbd-blank-card lbdp-daily-card", "aria-label": "Daily DFP", children: [
+    jsx("h3", { className: "xh3", children: "Daily DFP" }),
+    jsx("div", { className: "lbdp-tiles lbdp-tiles-three", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"])] })
   ] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
@@ -1119,7 +1119,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   else if (view === "onsite") upper = jsxs("div", { className: "lbdp-upper lbdp-onsite", children: [jsx(iconLibrary("Reservoir On-Site Logo"), { className: "lbdp-onsite-logo" }), jsx("p", { className: "lbdp-onsite-note", children: ["Something", "new", "is", "coming."].map((w, i) => jsx("span", { className: "lbdp-onsite-word", style: { "--i": i }, children: w }, w)) })] });
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
-  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [leftHalf, rightHalf] }) });
+  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [leftHalf, rightHalf, daily] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" ? "bumblebee" : "";

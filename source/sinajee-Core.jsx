@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v20
+// sinajee-Core-2026.12.29-v1
+// log sinajee-Core-2026.12.29-v1: App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile
 // log sinajee-Core-2026.12.28-v20: Personal Home Screen removed: the Personal Home Screen, its Leave tile and the code only it used are gone; Left menu: every current Reservoir screen is listed in the left menu by its screen name
 // log sinajee-Core-2026.12.28-v19: Profile and Contract moved into the phone: the Profile and Employment Contract screens now live in the Profile tab with the same rows, name and date of birth on shared lines; Payslips moved into the phone: payslips open inside the tile with a Back button; Licences, Compliance and Training moved into the phone Records tab: same sections, rows, photos and scanning; Old screens removed: the old Profile, Contract, Payslips, Licences, Compliance and Training screens and the My Records card are gone from the Personal Home Screen
 // log sinajee-Core-2026.12.28-v18: Phone Profile tile: Now the current Profile screen converted to Little Black Dress, same sections, fields and order as before, including the age tiles that count to the second and tap round to days, hours and minutes alive; Phone Contract tile: Now the current Employment Contract screen converted to Little Black Dress, same sections and order, with the time with DFP tiles; Phone profile details: The staff record, bank, super and pay rates now load when the phone Profile opens, so nothing shows Not Recorded that is on file; Time of birth and home address: Edited on the phone with the same wheel and address check as the current Profile
@@ -6036,11 +6037,42 @@ export async function postPolicyText(id, file) {
 }
 
 // The receipt itself, floating at up to 80 percent of the screen over a blurred screen, with a drop shadow so it stands above. One finger drags when zoomed in, two fingers pinch, 1x to 5x. The red cross sits in the photo's top corner and is the only way to close it; tapping outside does nothing. No file name, no white bars.
+// Pinch to zoom and drag, shared by every document viewer. The page itself cannot be pinched (the app fixes its scale), so the viewers do it.
+export function usePinch(max) {
+  const [t, setT] = useState({ s: 1, x: 0, y: 0 });
+  const g = useRef({ mode: "", d: 0, s: 1, x: 0, y: 0, px: 0, py: 0 });
+  const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  const grab = (k, e) => { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; };
+  const start = (e) => {
+    const k = g.current;
+    if (e.touches.length === 2) { k.mode = "pinch"; k.d = dist(e); k.s = t.s; k.x = t.x; k.y = t.y; }
+    else if (e.touches.length === 1) grab(k, e);
+  };
+  const move = (e) => {
+    const k = g.current;
+    if (k.mode === "pinch" && e.touches.length === 2) {
+      const sc = Math.min(max, Math.max(1, k.s * dist(e) / k.d));
+      setT((c) => ({ ...c, s: sc, ...(sc === 1 ? { x: 0, y: 0 } : {}) }));
+    } else if (k.mode === "pan" && e.touches.length === 1 && t.s > 1) {
+      setT((c) => ({ ...c, x: k.x + e.touches[0].clientX - k.px, y: k.y + e.touches[0].clientY - k.py }));
+    }
+  };
+  const end = (e) => {
+    const k = g.current;
+    if (e.touches.length === 1) grab(k, e);
+    else if (e.touches.length === 0) k.mode = "";
+  };
+  return { t, moving: () => !!g.current.mode, touch: { onTouchStart: start, onTouchMove: move, onTouchEnd: end, onTouchCancel: end } };
+}
+
+// The red cross that closes a viewer.
+export function ViewerClose({ onClose, style }) {
+  return jsx("button", { type: "button", onClick: onClose, onTouchStart: (e) => e.stopPropagation(), "aria-label": "Close", style: { width: 36, height: 36, flexShrink: 0, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer", ...style }, children: jsx(X, { size: 20, strokeWidth: ICON.stroke, color: DANGER_RED }) });
+}
+
 function ReceiptFloat({ url, alt, onClose, closing }) {
   const host = useRef(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const [t, setT] = useState({ s: 1, x: 0, y: 0 });
-  const g = useRef({ mode: "", d: 0, s: 1, x: 0, y: 0, px: 0, py: 0 });
   useLayoutEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -6049,29 +6081,23 @@ function ReceiptFloat({ url, alt, onClose, closing }) {
     window.addEventListener("resize", read);
     return () => window.removeEventListener("resize", read);
   }, []);
-  const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-  const start = (e) => {
-    const k = g.current;
-    if (e.touches.length === 2) { k.mode = "pinch"; k.d = dist(e); k.s = t.s; k.x = t.x; k.y = t.y; }
-    else if (e.touches.length === 1) { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; }
-  };
-  const move = (e) => {
-    const k = g.current;
-    if (k.mode === "pinch" && e.touches.length === 2) {
-      const sc = Math.min(5, Math.max(1, k.s * dist(e) / k.d));
-      setT((c) => ({ ...c, s: sc, ...(sc === 1 ? { x: 0, y: 0 } : {}) }));
-    } else if (k.mode === "pan" && e.touches.length === 1 && t.s > 1) {
-      setT((c) => ({ ...c, x: k.x + e.touches[0].clientX - k.px, y: k.y + e.touches[0].clientY - k.py }));
-    }
-  };
-  const end = (e) => {
-    const k = g.current;
-    if (e.touches.length === 1) { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; }
-    else if (e.touches.length === 0) k.mode = "";
-  };
-  return jsx("div", { ref: host, style: { position: "absolute", inset: 0, zIndex: 20, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", opacity: closing ? 0 : 1, transition: "opacity 200ms ease" }, children: jsxs("div", { onTouchStart: start, onTouchMove: move, onTouchEnd: end, onTouchCancel: end, style: { position: "relative", overflow: "hidden", borderRadius: 7, boxShadow: "0 12px 32px rgba(0,0,0,0.45), 0 3px 8px rgba(0,0,0,0.3)", touchAction: "none", lineHeight: 0 }, children: [
-    jsx("img", { src: url, alt, draggable: false, style: { display: "block", maxWidth: box.w * 0.8 || "80%", maxHeight: box.h * 0.8 || "80%", width: "auto", height: "auto", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center center", transition: g.current.mode ? "none" : "transform 160ms ease" } }),
-    jsx("button", { type: "button", onClick: onClose, onTouchStart: (e) => e.stopPropagation(), "aria-label": "Close", style: { position: "absolute", top: 8, right: 8, zIndex: 2, width: 36, height: 36, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer" }, children: jsx(X, { size: 20, strokeWidth: ICON.stroke, color: DANGER_RED }) })
+  const app = !useDesktop();
+  const { t, moving, touch } = usePinch(5);
+  // In the app the viewer takes over the whole screen and the phone may be turned sideways.
+  useEffect(() => {
+    if (!app) return void 0;
+    PDF_FLOAT.open = true;
+    CHROME.hide = true;
+    if (CHROME.notify) CHROME.notify();
+    return () => {
+      PDF_FLOAT.open = false;
+      CHROME.hide = false;
+      if (CHROME.notify) CHROME.notify();
+    };
+  }, [app]);
+  return jsx("div", { ref: host, style: { position: app ? "fixed" : "absolute", inset: 0, zIndex: app ? 1000 : 20, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", opacity: closing ? 0 : 1, transition: "opacity 200ms ease" }, children: jsxs("div", { ...touch, style: { position: "relative", overflow: "hidden", borderRadius: 7, boxShadow: "0 12px 32px rgba(0,0,0,0.45), 0 3px 8px rgba(0,0,0,0.3)", touchAction: "none", lineHeight: 0 }, children: [
+    jsx("img", { src: url, alt, draggable: false, style: { display: "block", maxWidth: box.w * 0.8 || "80%", maxHeight: box.h * 0.8 || "80%", width: "auto", height: "auto", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center center", transition: moving() ? "none" : "transform 160ms ease" } }),
+    jsx(ViewerClose, { onClose, style: { position: "absolute", top: 8, right: 8, zIndex: 2 } })
   ] }) });
 }
 
@@ -8963,7 +8989,9 @@ function PdfViewerScreen({ title, data, onBack, what = "Policy", onRead }) {
   const [note, setNote] = useState("");
   const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
   const [zoom, setZoom] = useState(1);
-  const deskView = width > 700;
+  const app = !useDesktop();
+  const { t, touch } = usePinch(4);
+  const deskView = !app && width > 700;
   const fitW = deskView ? Math.max(320, Math.round(Math.min(width * 0.7, (window.innerHeight - 110) * 0.7071))) : 0;
   const [state, setState] = useState({ status: "loading", pages: 0, done: 0 });
   useEffect(() => {
@@ -9026,8 +9054,8 @@ function PdfViewerScreen({ title, data, onBack, what = "Policy", onRead }) {
   };
   return jsxs("div", { role: "dialog", "aria-modal": "true", style: { position: deskView ? "absolute" : "fixed", inset: 0, zIndex: deskView ? 5 : 1000, display: "flex", flexDirection: "column", backgroundColor: "rgba(216,216,213,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }, children: [
     jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)", flexShrink: 0, position: "relative", zIndex: 2 }, children: [
-      jsx("button", { type: "button", onClick: onBack, "aria-label": "Back", style: { width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) }),
-      jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+      app ? jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` }) : jsx("button", { type: "button", onClick: onBack, "aria-label": "Back", style: { width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) }),
+      app ? jsx(ViewerClose, { onClose: onBack }) : jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
         deskView ? jsx(RxDTpTile, { Icon: L_Minus, bg: RXD.ink, onClick: () => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100)), aria: "Zoom out" }) : null,
         deskView ? jsx("span", { style: { minWidth: 44, textAlign: "center", fontSize: 13, color: RXD.ink }, children: `${Math.round(zoom * 100)}%` }) : null,
         deskView ? jsx(RxDTpTile, { Icon: L_Plus, bg: RXD.ink, onClick: () => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100)), aria: "Zoom in" }) : null,
@@ -9035,10 +9063,10 @@ function PdfViewerScreen({ title, data, onBack, what = "Policy", onRead }) {
         deskView ? jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: onBack, aria: "Close" }) : null
       ] })
     ] }),
-    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: deskView ? "auto" : "hidden", padding: deskView ? `0 16px ${RXD_GAP}px` : `0 5% ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: "pan-x pan-y pinch-zoom" }, children: [
+    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: app && t.s > 1 ? "hidden" : "auto", overflowX: deskView ? "auto" : "hidden", padding: deskView ? `0 16px ${RXD_GAP}px` : `0 5% ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: app ? t.s > 1 ? "none" : "pan-y" : "pan-x pan-y pinch-zoom" }, ...(app ? touch : null), children: [
       state.status === "loading" && jsx(RxDTpNote, { children: "Loading" }),
       state.status === "failed" && jsx(RxDTpNote, { red: true, children: `This ${what.toLowerCase()} could not be shown. Go back and try again.` }),
-      jsx("div", { ref: host, "data-testid": "pdf-pages", style: deskView ? { width: Math.round(fitW * zoom), flexShrink: 0, margin: "0 auto" } : { width: "100%" } }),
+      jsx("div", { ref: host, "data-testid": "pdf-pages", style: deskView ? { width: Math.round(fitW * zoom), flexShrink: 0, margin: "0 auto" } : { width: "100%", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center top" } }),
       onRead ? jsx("div", { ref: endRef, "aria-hidden": "true", style: { height: 1 } }) : null,
       note && jsx(RxDTpNote, { children: note })
     ] }),
@@ -10986,8 +11014,8 @@ function ReservoirTeam({ auth }) {
                           jsx("span", { style: DIALOG.text, children: "You are about to sign out of Reservoir." })
                         ] }, "chromeout"),
                         docView && docView.float && jsx(ReceiptFloat, { url: docView.url, alt: "Receipt", onClose: closeDocView, closing: docClosing }, "docfloat"),
-                        docView && !docView.float && docView.blob && jsx(StaffDocFloat, { title: docView.title, blob: docView.blob, onClose: closeDocView }, "docfloatpdf"),
-                        docView && !docView.float && !docView.blob && jsx(
+                        docView && !docView.float && (docView.blob || docView.load) && jsx(StaffDocFloat, { title: docView.title, blob: docView.blob, load: docView.load, onClose: closeDocView }, "docfloatpdf"),
+                        docView && !docView.float && !docView.blob && !docView.load && jsx(
                           "div",
                           {
                             className: "dfp-screen",

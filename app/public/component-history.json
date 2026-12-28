@@ -1512,6 +1512,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v2",
+   "at": "2026-12-29T08:15",
+   "line": "App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile"
+  },
+  {
    "v": "2026.12.29 v1",
    "at": "2026-12-29T07:57",
    "line": "Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself"

@@ -1543,9 +1543,14 @@
   ]
  },
  "phone": {
-  "hash": "7df27e397ec1f072ad7b64166e40f992f34bec3722a2240fb3134fa0b2f24f87",
-  "file": "BusinessPhone-2026.12.29-v1.js",
+  "hash": "63c054e7a3dca8b0435a0c4fbac00ed306a70e552bc44084a58d9d6f0dac434c",
+  "file": "BusinessPhone-2026.12.29-v2.js",
   "history": [
+   {
+    "v": "2026.12.29 v2",
+    "at": "2026-12-29T08:15",
+    "line": "App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile"
+   },
    {
     "v": "2026.12.29 v1",
     "at": "2026-12-29T07:57",

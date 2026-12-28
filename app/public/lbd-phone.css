@@ -373,14 +373,18 @@
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
-/* DASHBOARD. Two halves. Left: the DFP tile and loose tiles, then the Weather card. Right: the Today card, the empty card, then loose tiles. Tiles are two to a row. The right half has one more row of tiles than the left half has, so the left half stops one row short of the bottom. */
+/* DASHBOARD. Two halves of loose tiles and cards, tiles two to a row, with the Daily DFP card across the screen under them. The right half has one more row of tiles than the left: The Hub, on its own above the DFP tile. */
 .lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
 .lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-tile-gap); }   /* cards and tiles one above the other in half the width */
 .lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
-.lbdp :is(.lbdp-left, .lbdp-right) { align-self: end; padding-bottom: calc(var(--lbdp-tile-h) + var(--lbdp-tile-gap)); }   /* both halves are six rows tall and sit one row of tiles short of the bottom, so the four tiles beside the Weather card line up with it */
+.lbdp :is(.lbdp-left, .lbdp-right) { align-self: end; }
+.lbdp .lbdp-pair-dash { grid-template-rows: auto auto minmax(0, var(--lbdp-tile-h)); align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the empty third row keeps one row of tiles clear at the bottom, and closes up on a short screen */
+.lbdp .lbdp-daily-card { grid-column: 1 / -1; }   /* across both halves */
+.lbdp .lbdp-tiles.lbdp-tiles-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lbdp .lbdp-tile-end { grid-column: 2; }   /* a tile on its own in the right hand place of its row */
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 
 /* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
@@ -388,7 +392,7 @@
 .lbdp .tile.on { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint), var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint-end), var(--lbd-grey-d5)) 80%); border: var(--lbd-ql-on-border-width) solid var(--accent); padding: var(--lbd-ql-on-padding); }
 .lbdp .xh3 .lbdp-sub-tools { margin-left: auto; display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); }   /* the pencil at the right of a section heading */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
-.lbdp :is(.lbdp-blank-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the empty card, the Today card and the Weather card are all as tall as two rows of tiles */
+.lbdp :is(.lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the Today card and the Weather card are both as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--lbdp-today-gap); }   /* straight under the main header, on its left edge */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); color: var(--lbd-snowball); white-space: nowrap; }
