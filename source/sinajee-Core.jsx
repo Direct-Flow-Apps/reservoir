@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v19
+// sinajee-Core-2026.12.28-v20
+// log sinajee-Core-2026.12.28-v20: Personal Home Screen removed: the Personal Home Screen, its Leave tile and the code only it used are gone; Left menu: every current Reservoir screen is listed in the left menu by its screen name
 // log sinajee-Core-2026.12.28-v19: Profile and Contract moved into the phone: the Profile and Employment Contract screens now live in the Profile tab with the same rows, name and date of birth on shared lines; Payslips moved into the phone: payslips open inside the tile with a Back button; Licences, Compliance and Training moved into the phone Records tab: same sections, rows, photos and scanning; Old screens removed: the old Profile, Contract, Payslips, Licences, Compliance and Training screens and the My Records card are gone from the Personal Home Screen
 // log sinajee-Core-2026.12.28-v18: Phone Profile tile: Now the current Profile screen converted to Little Black Dress, same sections, fields and order as before, including the age tiles that count to the second and tap round to days, hours and minutes alive; Phone Contract tile: Now the current Employment Contract screen converted to Little Black Dress, same sections and order, with the time with DFP tiles; Phone profile details: The staff record, bank, super and pay rates now load when the phone Profile opens, so nothing shows Not Recorded that is on file; Time of birth and home address: Edited on the phone with the same wheel and address check as the current Profile
 // log sinajee-Core-2026.12.28-v17: Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed
@@ -483,7 +484,8 @@ export async function weirUpdateNow() {
 function whereWasI() {
   try {
     const r = JSON.parse(sessionStorage.getItem("reservoirWhere") || "null");
-    if (r && typeof r.sc === "string" && r.sc && r.sc !== "signin") return { sc: r.sc, home: typeof r.home === "string" && r.home ? r.home : "menu" };
+    // The Personal Home Screen is gone; anyone who was on it, or on a screen opened from it, comes back to the Team Home Screen.
+    if (r && typeof r.sc === "string" && r.sc && r.sc !== "signin") return { sc: r.sc === "personal" ? "menu" : r.sc, home: typeof r.home === "string" && r.home && r.home !== "personal" ? r.home : "menu" };
   } catch (e) {
   }
   return null;
@@ -1831,24 +1833,6 @@ export function LbdComponentTasks({ tl }) {
         focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
       ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: lbdTaskEmpty(focus, fOpenToday.length, fDoneToday.length) })
     ] });
-}
-
-let allerReady = null;
-
-// The font itself is loaded by the style sheet (the FONT section of lbd-desktop.css). This only waits until Aller is ready, so a name is measured in Aller and not in the font that stands in while it loads.
-function loadAller() {
-  if (!allerReady) allerReady = typeof document === "undefined" || !document.fonts ? Promise.resolve(true) : document.fonts.load("400 16px Aller").then(() => true, () => true);
-  return allerReady;
-}
-
-function useAllerAvatar() {
-  const [ok, setOk] = useState(false);
-  useEffect(() => {
-    let live = true;
-    loadAller().then(() => { if (live) setOk(true); });
-    return () => { live = false; };
-  }, []);
-  return ok;
 }
 
 // A person's avatar: the SVG file named after them. Onboarding makes one for every person, so there is no other avatar.
@@ -4600,11 +4584,6 @@ const LeaveDuo = (p) => jsx(DuoIcon, { ...p, name: "LeaveDuo", base: [["path", {
 
 export const Fleet = (p) => jsx(DuoIcon, { ...p, name: "Fleet", base: [["path", { d: "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" }], ["circle", { cx: 7, cy: 17, r: 2 }], ["path", { d: "M9 17h6" }], ["circle", { cx: 17, cy: 17, r: 2 }]], accent: [["path", { d: "M2 22.5h20" }]] });
 
-export var TOP_ROW_TILES = [
-  { id: "leave", label: "Leave", Icon: (p) => jsx(LeaveDuo, { ...p, accentColor: p.color }) },
-  { id: "timesheets", label: "Timesheets", Icon: BsClockHistory }
-];
-
 // ---- Tiles switched off for the signed in person (read from /api/mytiles). ----
 var OFF_TILES = [];
 
@@ -4887,15 +4866,6 @@ var IMPORTANT_TILES = [
   { id: "injuryreport", label: "", aria: "Report Injury", Icon: FirstAidIcon, iconSize: 45 }
 ];
 
-function PickName({ name }) {
-  const ready = useAllerAvatar();
-  const ref = useRef(null);
-  const [fit, setFit] = useState(1);
-  const first = preferredFull(String(name || "")).trim().split(/\s+/)[0] || "";
-  useLayoutEffect(() => { if (!ref.current) return; const w = ref.current.scrollWidth; setFit(w > 60 ? 60 / w : 1); }, [first, ready]);
-  return jsx("span", { ref, style: { fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 18 * fit, letterSpacing: "-0.055em", lineHeight: 1, color: RXD.white, whiteSpace: "nowrap" }, children: first });
-}
-
 export function MenuTile({ label, Icon, iconSize, onClick, aria, badge, badgeAria, tone, unavailable: unavailableIn, blank, column, still, oneLine, tid }) {
   const unavailable = unavailableIn || tid === "drivertools" || tid === "hazard" || !!(tid && OFF_TILES.includes(tid));
   const box = { ...cardStyle, justifyContent: "center", alignItems: "center", gap: 4, width: 70, height: 60, boxSizing: "border-box", padding: 4, fontFamily: FONT, textAlign: "center", color: C.text, position: "relative", boxShadow: SHADOW.lift, borderRadius: RADIUS.card, border: unavailable ? `1px dashed ${C.field}` : `1px solid ${C.dark}`, cursor: blank || unavailable ? "default" : "pointer", ...column ? { gridColumn: column } : {} };
@@ -4995,14 +4965,6 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
   return (still || unavailable) && !hasAccess("Access1") ? tileEl : jsx(VoiceHold, { label: label || aria, child: tileEl, inert: !!(still || unavailable) });
 }
 
-export function RxDGrid({ onGreen, children, offset = 0, cols = 4, quiet, noPad, squeeze }) {
-  const list = flattenKids(children).filter(Boolean);
-  // squeeze: more tiles than columns in the normal four column width. The row keeps the same outer edges as a four column row and the extra tile fits between them.
-  if (squeeze) return jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${list.length}, max-content)`, justifyContent: "space-between", width: "calc(75% + 70px)", margin: "0 auto" }, children: list.map((el, k) => jsx(RxDTile, { ...el.props, i: k + offset, onGreen }, el.key || k)) });
-  while (!noPad && list.length % cols !== 0) list.push(jsx(MenuTile, { blank: true, quiet }, `pad${list.length}`));
-  return jsx("div", { style: { display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, rowGap: 8, columnGap: cols === 4 ? 8 : 4, justifyItems: "center" }, children: list.map((el, k) => jsx(RxDTile, { ...el.props, i: k + offset, onGreen }, el.key || k)) });
-}
-
 export function RxDCard({ tile, bg, dark, orange, accentColor, ruleColor, label, headline, accent, corner, cornerOut, headRight, strip, align, pad, noRule, onClick, children }) {
   const ac = useContext(RxDAccentCtx);
   const onDarkCard = !!(dark && !bg && !orange);
@@ -5096,15 +5058,10 @@ export function GamesIcon({ size = 28 }) {
 }
 
 
-// The Team Home Screen. It holds the one tile for now: the person's own avatar, which opens their Personal Home Screen.
-function Menu({ onPick }) {
+// The Team Home Screen of the laptop and tablet app: a page with no tiles yet (the phone Dashboard is the phone's home).
+function Menu() {
   useChrome(null, "signout");
-  return jsxs(RxDPage, { onBack: null, home: true, headline: "Team\n*Home* Screen", children: [
-    jsxs("div", { style: { display: "flex", gap: 8, alignItems: "flex-start" }, children: [
-      jsx("div", { style: { flex: "1 1 0", minWidth: 0, display: "flex" }, children: jsx(RxDCard, { tile: true, label: String(preferredFull(SEED_USER_NAME) || SIGNED_IN_AS || "").split(" ")[0], headline: "*Welcome* Back", align: "left", pad: `${RXD_GAP}px 12px ${RXD_GAP}px`, children: jsx(RxDGrid, { onGreen: true, cols: 2, noPad: true, children: [jsx(MenuTile, { tid: "personal", aria: "Personal Home Screen", Icon: () => jsx(PickName, { name: SEED_USER_NAME || SIGNED_IN_AS }), onClick: () => onPick("personal") }, "pickme")] }) }) }),
-      jsx("div", { style: { flex: "1 1 0", minWidth: 0 } })
-    ] })
-  ] });
+  return jsx(RxDPage, { onBack: null, home: true, headline: "Team\n*Home* Screen", children: null });
 }
 
 
@@ -7783,7 +7740,7 @@ function voiceKeyFor(screen, homeScreen) {
   return k;
 }
 
-var VOICE_HOMES = { menu: "Team Home Screen", personal: "Personal Home Screen", operations: "Operations Home Screen", [CID.finance]: "Payroll and Finance" };
+var VOICE_HOMES = { menu: "Team Home Screen", operations: "Operations Home Screen", [CID.finance]: "Payroll and Finance" };
 
 
 function Checkbox({ on, onToggle, label, disabled }) {
@@ -9453,6 +9410,26 @@ function GamesScreen({ onBack }) {
 // PART 2B. The old side nav, footer bar and ReservoirTeam, the old Team Home screen.
 // =====================================================================================================
 
+// Every screen of the current Reservoir, one entry each in the left menu on a computer. The label is the screen's name; a screen that needs something chosen first (a policy, a vehicle, a week) opens blank until it is reached the normal way. lowest is the least access that sees the entry.
+var OLD_SCREENS = [
+  { id: "teambank", label: "Team Bank", lowest: "Access1" }, { id: "teamsuper", label: "Team Super", lowest: "Access1" }, { id: "teamprofile", label: "Team Profile", lowest: "Access1" }, { id: "xerostaff", label: "Xero Staff", lowest: "Access1" },
+  { id: "appdetails", label: "App Details" }, { id: "iconlibrary", label: "Icon Library" },
+  { id: "ohs", label: "OHS" }, { id: "injuries", label: "Injuries" }, { id: "injuryreport", label: "Injury Report" }, { id: "ppe", label: "PPE" },
+  { id: "receipts", label: "Receipts" }, { id: "makerequest", label: "Make Request" },
+  { id: "vehiclefleet", label: "Vehicle Fleet" }, { id: "vehiclehistory", label: "Vehicle History" }, { id: "vehiclereport", label: "Vehicle Report" }, { id: "drivertools", label: "Driver Tools" },
+  { id: "all", label: "All Policies" }, { id: "policy", label: "Policy" }, { id: "policyview", label: "Policy View" },
+  { id: "timesheets", label: "Timesheets" }, { id: "period", label: "Timesheet Week" }, { id: "entry", label: "Timesheet Entry" }, { id: "xerosheet", label: "Xero Timesheet" },
+  { id: "notices", label: "Notices" }, { id: "myincentives", label: "My Incentives" }, { id: "games", label: "Games" }, { id: "mydocs", label: "My Documents" },
+  { id: "myemail", label: "My Email" }, { id: "emailbox", label: "Email Box" },
+  { id: "wages", label: "Wages" }, { id: "leave", label: "Leave" }, { id: "leaverequest", label: "Leave Request" },
+  { id: "aroflo", label: "AroFlo", lowest: "Access1" }, { id: "aroflopush", label: "AroFlo Push", lowest: "Access1" }, { id: "aroflojob", label: "AroFlo Job", lowest: "Access1" }, { id: "arobulk", label: "AroFlo Bulk", lowest: "Access1" },
+  { id: "aroclose", label: "AroFlo Close", lowest: "Access1" }, { id: "aroclosecctv", label: "AroFlo Close CCTV", lowest: "Access1" }, { id: "arostatus", label: "AroFlo Status", lowest: "Access1" }, { id: "arotimesheets", label: "AroFlo Timesheets", lowest: "Access1" },
+  { id: "arobills", label: "AroFlo Bills", lowest: "Access1" }, { id: "aroescape", label: "AroFlo Escape", lowest: "Access1" }, { id: "arolevonix", label: "AroFlo Levonix", lowest: "Access1" }, { id: "aroarvee", label: "AroFlo Arvee", lowest: "Access1" },
+  { id: "arowyndham", label: "AroFlo Wyndham", lowest: "Access1" }, { id: "arosuburbs", label: "AroFlo Suburbs", lowest: "Access1" }, { id: "aroprojects", label: "AroFlo Projects", lowest: "Access1" }, { id: "aroproject", label: "AroFlo Project", lowest: "Access1" },
+  { id: "siphon3", label: "Siphon 3", lowest: "Access1" }, { id: "xeroprobe", label: "Xero Probe", lowest: "Access1" }, { id: "linktest", label: "Link Test", lowest: "Access1" }
+].map((x) => ({ ...x, Icon: (p) => jsx(iconLibrary("FileText"), p) }));
+var OLD_SCREEN_IDS = OLD_SCREENS.map((x) => x.id);
+
 function SideNav({ active, onPick, company }) {
   const navItem = ({ id, label, Icon: Icon0 }) => {
       const Icon2 = NAV_LOGOS[id] ? (() => jsx(NavLogo, { id, on: active === id })) : Icon0;
@@ -9467,7 +9444,8 @@ function SideNav({ active, onPick, company }) {
   const navGroup = (ids) => ids.map((i) => FOOTER_ITEMS.find((f) => f.id === i)).filter((f) => f && (!f.lowest || hasAccess(f.lowest))).map(navItem);
   return jsxs("nav", { "aria-label": "Main menu", style: { flex: "0 0 210px", width: 210, boxSizing: "border-box", backgroundColor: C.white, borderRight: `1px solid ${C.dark}`, display: "flex", flexDirection: "column", padding: "20px 12px", gap: 6, overflowY: "auto" }, children: [
     jsx("div", { style: { height: 54, margin: "-20px -12px 8px", padding: "0 22px", display: "flex", alignItems: "center", boxSizing: "border-box", fontFamily: TOP_HEADER.fontFamily, letterSpacing: TOP_HEADER.letterSpacing, fontSize: TOP_HEADER.titleSize, fontWeight: TOP_HEADER.titleWeight, color: C.text, borderBottom: `1px solid ${C.line}` }, children: window.RSV_API ? "Sandbox" : "Reservoir" }),
-    ...navGroup([CID.home, CID.finance])
+    ...navGroup([CID.home, CID.finance]),
+    ...OLD_SCREENS.filter((f) => !f.lowest || hasAccess(f.lowest)).map(navItem)
   ] });
 }
 
@@ -9660,28 +9638,6 @@ function ReservoirTeam({ auth }) {
   const [xeroMe, setXeroMe] = useState("loading");
   const [payStatus, setPayStatus] = useState("loading");
   const [payRates, setPayRates] = useState(null);
-  const [isSalaried, setIsSalaried] = useState(false);
-  useEffect(() => {
-    if (screen !== "menu") return void 0;
-    let alive = true;
-    if (PREVIEW_BYPASS_AUTH) {
-      setIsSalaried(typeof location !== "undefined" && new URLSearchParams(location.search).get("pay") === "annual");
-      return void 0;
-    }
-    (async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/xero/pay`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (alive && data.found) setIsSalaried(data.annualSalary > 0);
-      } catch (e) {
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [screen]);
   useEffect(() => {
     if (!staffDataWanted) {
       setPayStatus("loading");
@@ -10430,6 +10386,10 @@ function ReservoirTeam({ auth }) {
       setHomeScreen(CID.boardroom);
       setScreen(CID.boardroom);
     }
+    else if (OLD_SCREENS.some((x) => x.id === id && (!x.lowest || hasAccess(x.lowest)))) {
+      setHomeScreen("menu");
+      setScreen(id);
+    }
   };
   // The phone footer on a screen the core owns (the Timesheets week): Email opens the personal mail, every other icon returns to the phone app on its own screen.
   const isApprentice = (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice");
@@ -10463,14 +10423,13 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "personal" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
     else if (id === "wages") setScreen("wages");
     else if (id === "leave") setScreen("leave");
     else if (id === "mydocs") setScreen("mydocs");
-    else if (id === "personal") setScreen("personal");
     else if (id === "drivertools") setScreen("drivertools");
     else if (id === "opsdocs") {
       if (OPS_DOCUMENTS_URL) {
@@ -10506,7 +10465,7 @@ function ReservoirTeam({ auth }) {
     else if (id === "appdetails") setScreen("appdetails");
     else if (id === "iconlibrary") setScreen("iconlibrary");
   };
-  const footerActive = screen === "myemail" ? CID.home : screen === "menu" || screen === "personal" ? CID.home : hasAccess("Access1") && screen === CID.dt ? CID.dt : hasAccess("Access1") && screen === CID.sinajee ? CID.sinajee : hasAccess("Access1") && screen === CID.culture ? CID.culture : hasAccess("Access1") && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
+  const footerActive = OLD_SCREEN_IDS.includes(screen) ? screen : screen === "menu" ? CID.home : hasAccess("Access1") && screen === CID.dt ? CID.dt : hasAccess("Access1") && screen === CID.sinajee ? CID.sinajee : hasAccess("Access1") && screen === CID.culture ? CID.culture : hasAccess("Access1") && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
   const landscapeNow = useLandscape();
   const desktop = useDesktop();
   // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
@@ -10567,23 +10526,15 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === "menu") {
-    view = jsx(Menu, { onPick: (id) => {
-      setHomeScreen("menu");
-      onMenuTile(id);
-    } });
-  } else if (screen === "personal") {
-    view = jsx(PersonalHome, { onBack: () => { setHomeScreen("menu"); setScreen("menu"); }, onPick: (id) => {
-      setHomeScreen("personal");
-      onMenuTile(id);
-    }, hasLeave: leaveAvailable, salaried: isSalaried });
+    view = jsx(Menu, {});
   } else if (screen === CID.culture && hasAccess("Access1")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.boardroom && hasAccess("Access1")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) } }, "boardroom" + openPane.n) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) } }, "boardroom" + openPane.n) });
   } else if (screen === CID.ops && hasAccess("Access2")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.support && hasAccess("Access2")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), startPane: paneFor(CID.support), attention: requestsAttention(requests, fleet), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } }, "support" + openPane.n) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), startPane: paneFor(CID.support), attention: requestsAttention(requests, fleet), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } }, "support" + openPane.n) });
   } else if (screen === CID.quality && hasAccess("Access2")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "quality", exportName: "QualityDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === CID.dt && hasAccess("Access0")) {
@@ -10594,7 +10545,7 @@ function ReservoirTeam({ auth }) {
       onMenuTile(id);
     }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === CID.sinajee && hasAccess("Access0")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
+    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
   } else if (screen === "teambank" && hasAccess("Access1")) {
     view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
   } else if (screen === "teamsuper" && hasAccess("Access1")) {
@@ -10933,7 +10884,7 @@ function ReservoirTeam({ auth }) {
             overflow: "hidden"
           },
           children: [
-            desktop && showFooter && screen !== CID.finance && screen !== CID.dt && screen !== CID.sinajee && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && screen !== CID.phone && jsx(SideNav, { active: footerActive, onPick: onFooter, company }),
+            desktop && !appRoot && screen !== "signin" && screen !== CID.finance && screen !== CID.dt && screen !== CID.sinajee && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && screen !== CID.phone && jsx(SideNav, { active: footerActive, onPick: onFooter, company }),
             jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
             VIEW_AS && jsx(ViewAsBanner, {}),
             jsxs(
@@ -11067,7 +11018,7 @@ function ReservoirTeam({ auth }) {
                 ]
               }
             ),
-            showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => setScreen("personal"), active: footerActive, onPick: onFooter, company }),
+            showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => phonePick("profile"), active: footerActive, onPick: onFooter, company }),
             ] })
           ]
         }
