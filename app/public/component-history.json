@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.29 v3",
+   "at": "2026-12-29T09:21",
+   "line": "Reimbursements added from Finance: they now go to Xero as approved bills, or drafts if Xero will not approve them"
+  },
+  {
    "v": "2026.12.29 v2",
    "at": "2026-12-29T09:10",
    "line": "Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them"

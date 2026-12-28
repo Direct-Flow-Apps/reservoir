@@ -784,6 +784,17 @@ async function reimbContact(env, name) {
   return hit.contact_id;
 }
 // Makes one draft bill and its processed record. The id comes from the form, so the same receipt sent twice makes one bill.
+// Sends one reimbursement bill to Xero. "refused" means Xero looked at it and said no; anything else that goes wrong is thrown. The idempotency key follows the exact request, so a repeat cannot make a second bill and a corrected one is not mistaken for the first.
+async function reimbBill(env, id, invoice) {
+  const body = JSON.stringify({ Invoices: [invoice] });
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body)))].slice(0, 12).map((n) => n.toString(16).padStart(2, "0")).join("");
+  const res = await xeroFetch(env, "api.xro/2.0/Invoices?summarizeErrors=false", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": `reimb-${id}-${hash}` }, body });
+  if (res.status === 400) return { refused: await xeroWhy(res) };
+  if (!res.ok) throw new Error(await xeroWhy(res));
+  const inv = (((await res.json()).Invoices) || [])[0] || {};
+  if (!inv.InvoiceID || /^0+(-0+)*$/.test(inv.InvoiceID) || inv.StatusAttributeString === "ERROR") return { refused: (inv.ValidationErrors || []).map((e) => e.Message).join("; ") || "Xero did not save the bill." };
+  return { billId: inv.InvoiceID };
+}
 async function reimbCreate(env, user, q, pdf) {
   const id = String(q.get("id") || "");
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return { status: 400, error: "bad id" };
@@ -809,28 +820,29 @@ async function reimbCreate(env, user, q, pdf) {
   const first = person.name.split(" ")[0];
   await env.DB.prepare("INSERT INTO receipt_records (id, by_name, by_email, type, amount, note, item_id, file_name, status, view, sent_date, done_date) VALUES (?, ?, ?, 'reimbursement', ?, ?, ?, ?, 'submitted', '', ?, '')")
     .bind(id, first, person.email, amount.toFixed(2), description, itemId, txt(q.get("fileName"), 200), melbStamp()).run();
-  let billId = "";
+  let billId = "", notApproved = "";
   try {
     await reimbursementRefs(env);
     const own = await env.DB.prepare("SELECT ref FROM receipt_records WHERE id = ?").bind(id).first();
     const ref = txt(q.get("reference"), 40).trim() || (own && own.ref) || "";
     const line = { Description: description, Quantity: 1, UnitAmount: amount, AccountCode: account.code, TaxType: gst > 0 ? "INPUT" : "EXEMPTEXPENSES", ...(gst > 0 ? { TaxAmount: gst } : {}) };
-    const res = await xeroFetch(env, "api.xro/2.0/Invoices?summarizeErrors=false", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": `reimb-${id}` }, body: JSON.stringify({ Invoices: [{ Type: "ACCPAY", Contact: { ContactID: contactId }, InvoiceNumber: ref, Date: date, DueDate: date, LineAmountTypes: "Inclusive", Status: "DRAFT", LineItems: [line] }] }) });
-    if (!res.ok) throw new Error(await xeroWhy(res));
-    const inv = (((await res.json()).Invoices) || [])[0] || {};
-    if (!inv.InvoiceID || /^0+(-0+)*$/.test(inv.InvoiceID) || inv.StatusAttributeString === "ERROR") throw new Error((inv.ValidationErrors || []).map((e) => e.Message).join("; ") || "Xero did not save the bill.");
-    billId = inv.InvoiceID;
+    const bill = { Type: "ACCPAY", Contact: { ContactID: contactId }, InvoiceNumber: ref, Date: date, DueDate: date, LineAmountTypes: "Inclusive", LineItems: [line] };
+    // Approved first. Only when Xero refuses to approve it does the same bill go in as a draft.
+    let made = await reimbBill(env, id, { ...bill, Status: "AUTHORISED" });
+    if (made.refused) { notApproved = made.refused; made = await reimbBill(env, id, { ...bill, Status: "DRAFT" }); }
+    if (made.refused) throw new Error(made.refused);
+    billId = made.billId;
   } catch (e) {
     await env.DB.prepare("DELETE FROM receipt_records WHERE id = ?").bind(id).run();
     throw e;
   }
   await env.DB.prepare("UPDATE receipt_records SET status = 'paid', done_date = ?, xero_bill = ?, xero_state = 'ok' WHERE id = ?").bind(melbStamp(), billId, id).run();
-  let warning = "";
+  const warnings = notApproved ? [`Xero would not approve the bill, so it is in drafts. ${notApproved}`] : [];
   try {
     const at = await xeroFetch(env, `api.xro/2.0/Invoices/${billId}/Attachments/receipt-${id}.pdf`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf });
-    if (!at.ok) warning = `The bill is in Xero but the receipt did not attach (Xero ${at.status}).`;
-  } catch (e) { warning = "The bill is in Xero but the receipt did not attach."; }
-  return { status: 200, id, warning };
+    if (!at.ok) warnings.push(`The bill is in Xero but the receipt did not attach (Xero ${at.status}).`);
+  } catch (e) { warnings.push("The bill is in Xero but the receipt did not attach."); }
+  return { status: 200, id, warning: warnings.join(" ") };
 }
 // One notification for everything just processed for one person, with the total.
 async function reimbNotify(env, user, email, ids) {
@@ -1069,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w89";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w90";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";

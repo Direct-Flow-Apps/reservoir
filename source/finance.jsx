@@ -251,7 +251,7 @@ async function receiptDelete(r) {
   await profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}`, { method: "DELETE" });
 }
 
-// Adding a reimbursement for a team member: drop in one or more receipts, check what was read from each, then Processed once it has been paid. Each receipt becomes its own draft bill in Xero and its own history record, and the person gets one notification with the total.
+// Adding a reimbursement for a team member: drop in one or more receipts, check what was read from each, then Processed once it has been paid. Each receipt becomes its own approved bill in Xero (a draft if Xero will not approve it) and its own history record, and the person gets one notification with the total.
 const RM_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const rmApi = {
   setup: () => PREVIEW_BYPASS_AUTH ? Promise.resolve({ team: [{ name: "Sample Person", email: "sample@example.com" }], accounts: [{ code: "000", name: "Sample Account" }] }) : profileApi("/api/reimbursements/setup"),
@@ -413,7 +413,7 @@ function SxReimbAdd({ onCancel, onDone }) {
         lbdMainBtn(busy ? "Processing" : "Processed", () => setAsk(true), !ready)
       ] })
     ] }),
-    ask ? lbdDialog({ title: "Reimbursement Processed", icon: SxCheck, lines: [`Confirm you have paid ${who.name} ${fmtMoney(total)}.`, `${items.length > 1 ? `${items.length} draft bills` : "A draft bill"} will be made in Xero and ${who.name} will be notified.`], onCancel: () => setAsk(false), onOk: process }) : null
+    ask ? lbdDialog({ title: "Reimbursement Processed", icon: SxCheck, lines: [`Confirm you have paid ${who.name} ${fmtMoney(total)}.`, `${items.length > 1 ? `${items.length} approved bills` : "An approved bill"} will be made in Xero and ${who.name} will be notified.`], onCancel: () => setAsk(false), onOk: process }) : null
   ] });
 }
 

@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "587cd8069a443e210af1d0ad4969f8de135301009b7fc43460858f916b5dc63d",
-  "file": "Finance-2026.12.29-v2.js",
+  "hash": "c033748a7b5137403d07de60095b4c55da16db519dfbd89d3e735fe31960628c",
+  "file": "Finance-2026.12.29-v3.js",
   "history": [
+   {
+    "v": "2026.12.29 v3",
+    "at": "2026-12-29T09:21",
+    "line": "Reimbursements added from Finance: they now go to Xero as approved bills, or drafts if Xero will not approve them"
+   },
    {
     "v": "2026.12.29 v2",
     "at": "2026-12-29T09:10",
