@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v3
+// sinajee-Core-2026.12.29-v4
+// log sinajee-Core-2026.12.29-v4: Expense Transfer: when its date is a public holiday it now falls due the business day before
 // log sinajee-Core-2026.12.29-v3: Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them
 // log sinajee-Core-2026.12.29-v2: Full week timesheets: a week made up entirely of public holidays or approved leave is approved in Reservoir with nothing sent to Xero; Task due dates: a task is due on the next day the assigned person is available; Revert To Draft: a submitted or approved timesheet can be returned to draft from Finance, in Xero too, unless the pay run is posted
 // log sinajee-Core-2026.12.29-v1: App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile
@@ -1029,9 +1030,17 @@ export function nextBusinessDay(iso, who) {
   return isoKeyOf(d);
 }
 // The date an open task falls due: its own date moved to the person's next business day. A task already past that day waits for their next day here if today is not one.
-export function taskDueOn(due, who, today) {
+// The Expense Transfer is the other way round on a public holiday: it funds the bills that come out next, so it moves back to the business day before the holiday and stays there until it is done.
+export function taskDueOn(due, who, today, title) {
+  if (publicHolidayName(due) && /expense transfer\s*$/i.test(String(title || ""))) return previousBusinessDay(due, who);
   const on = nextBusinessDay(due, who);
   return on && on < today && !isBusinessDay(today, who) ? nextBusinessDay(today, who) : on;
+}
+// The last business day for that person before the date given.
+export function previousBusinessDay(iso, who) {
+  let d = addDays(parseISO(iso), -1);
+  for (let i = 0; i < 400 && !isBusinessDay(isoKeyOf(d), who); i++) d = addDays(d, -1);
+  return isoKeyOf(d);
 }
 
 var ANNUAL_LEAVE_BALANCE_HOURS = 106.4;
@@ -1674,7 +1683,7 @@ export function useLbdTaskLists(component, decorate) {
   const fApi = { people, tasks: decorate ? decorate(store.tasks) : store.tasks, onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
   const tdy = todayISO();
   // shownDue is the date an open task falls due for its person. due stays as saved, for the edit form.
-  const fTasks = fApi.tasks && fApi.tasks.map((t) => ({ ...t, shownDue: t.done || !t.due ? t.due : taskDueOn(t.due, t.assignedTo, tdy) }));
+  const fTasks = fApi.tasks && fApi.tasks.map((t) => ({ ...t, shownDue: t.done || !t.due ? t.due : taskDueOn(t.due, t.assignedTo, tdy, t.title) }));
   useEffect(() => { setDetId(null); }, [focus]);
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
   const fOpenToday = fOpen.filter((t) => t.due && t.shownDue <= tdy);
