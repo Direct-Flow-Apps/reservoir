@@ -7,7 +7,7 @@ import { useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs,
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "The Boardroom";
 
-const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], ["Incentives", iconLibrary("Trophy"), "incentives"], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Machinery", iconLibrary("DoubleCog"), "machinery"]];
+const TILES = [["DFP Hours", iconLibrary("Clock"), "hours"], ["Incentives", iconLibrary("Trophy"), "incentives"], ["Vehicles", iconLibrary("Car"), "vehicles"], ["Machinery", iconLibrary("Machines"), "machinery"]];
 
 // VEHICLES: the Vehicles tile as panes in the right hand column. The list of DFP vehicles with a search, a vehicle's details (details, registration, servicing, repairs and maintenance), the service history with its add and edit form (service document, extra documents, tax invoice to Xero) and the add repair form. It reads and writes the same fleet records and documents as the old Vehicles screens: the fleet list and its save come from the core as props, the documents and Xero contacts go through the core's document and repair calls.
 const vhIn = (d, set, key, label, o = {}) => lbdField(label, jsx("input", { className: "xin" + (key === "rego" ? " lbd-rego" : ""), "aria-label": label, value: d[key] || "", inputMode: o.digits ? "numeric" : void 0, onChange: (e) => set({ [key]: o.digits ? e.target.value.replace(/\D/g, "") : e.target.value }) }));

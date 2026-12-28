@@ -993,9 +993,14 @@
   ]
  },
  "boardroom": {
-  "hash": "af4ade5acdfc1b3c92509926ddb75b1bcbee0b748a0b9ed703e6c8dfd970e6ec",
-  "file": "Boardroom-2026.12.28-v2.js",
+  "hash": "4494a8d5e9df2601751ef11e57475fda56f20b496d4193c5e72df4e2cc90b790",
+  "file": "Boardroom-2026.12.28-v3.js",
   "history": [
+   {
+    "v": "2026.12.28 v3",
+    "at": "2026-12-28T12:17",
+    "line": "Boardroom menu icon: The Boardroom menu icon is now the Buildings icon from the Little Black Dress icon library; Machinery tile icon: The Machinery tile in the Boardroom now uses the Machines icon; Vehicles icon: The Car icon in the library is now the fleet picture, so every Vehicles tile picks it up; Mail icon: The Mail icon in the library is now the Weir envelope"
+   },
    {
     "v": "2026.12.28 v2",
     "at": "2026-12-28T10:55",

@@ -982,6 +982,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.28 v3",
+   "at": "2026-12-28T12:17",
+   "line": "Boardroom menu icon: The Boardroom menu icon is now the Buildings icon from the Little Black Dress icon library; Machinery tile icon: The Machinery tile in the Boardroom now uses the Machines icon; Vehicles icon: The Car icon in the library is now the fleet picture, so every Vehicles tile picks it up; Mail icon: The Mail icon in the library is now the Weir envelope"
+  },
+  {
    "v": "2026.12.28 v2",
    "at": "2026-12-28T10:55",
    "line": "Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile"
