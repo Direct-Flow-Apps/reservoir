@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v1
+// sinajee-Core-2026.12.29-v2
+// log sinajee-Core-2026.12.29-v2: Full week timesheets: a week made up entirely of public holidays or approved leave is approved in Reservoir with nothing sent to Xero; Task due dates: a task is due on the next day the assigned person is available; Revert To Draft: a submitted or approved timesheet can be returned to draft from Finance, in Xero too, unless the pay run is posted
 // log sinajee-Core-2026.12.29-v1: App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile
 // log sinajee-Core-2026.12.28-v20: Personal Home Screen removed: the Personal Home Screen, its Leave tile and the code only it used are gone; Left menu: every current Reservoir screen is listed in the left menu by its screen name
 // log sinajee-Core-2026.12.28-v19: Profile and Contract moved into the phone: the Profile and Employment Contract screens now live in the Profile tab with the same rows, name and date of birth on shared lines; Payslips moved into the phone: payslips open inside the tile with a Back button; Licences, Compliance and Training moved into the phone Records tab: same sections, rows, photos and scanning; Old screens removed: the old Profile, Contract, Payslips, Licences, Compliance and Training screens and the My Records card are gone from the Personal Home Screen
@@ -1009,19 +1010,27 @@ export function timesheetHoliday(dateKey) {
   return NO_PUBLIC_HOLIDAYS ? null : publicHolidayName(dateKey);
 }
 
-// BUSINESS DAYS: a business day is not a weekend, not a Victorian public holiday and not in the trade break. The trade break dates are loaded by the task code further down.
-var TASK_BREAK = { from: "", to: "" };
-export function isBusinessDay(iso) {
+// BUSINESS DAYS: a business day for a person is not a weekend, not a Victorian public holiday and not a day they are away (approved leave, trade school or the trade break). who is the person a task is assigned to. A task assigned to nobody belongs to the component, so it follows whoever is signed in and looking at it. The away list is loaded by the task code further down.
+var TASK_AWAY = [];
+const firstName = (n) => String(n || "").trim().split(/\s+/)[0].toLowerCase();
+export function isBusinessDay(iso, who) {
   const g = parseISO(iso).getDay();
-  return g !== 0 && g !== 6 && !publicHolidayName(iso) && !(TASK_BREAK.from && iso >= TASK_BREAK.from && iso <= TASK_BREAK.to);
+  if (g === 0 || g === 6 || publicHolidayName(iso)) return false;
+  const name = firstName(who || SIGNED_IN_AS);
+  return !TASK_AWAY.some((a) => iso >= a.from && iso <= a.to && a.names.includes(name));
 }
-// The one next working day function: the day itself if it is a business day, otherwise the next one. A task or a due date that falls on a day nobody works is therefore due on the next working day, and a daily task whose days all fall in a closed stretch shows once, on the first day back.
-export function nextBusinessDay(iso) {
+// The one next working day function: the day itself if it is a business day for that person, otherwise their next one.
+export function nextBusinessDay(iso, who) {
   if (!iso) return iso;
   let d = parseISO(iso);
   if (!d || isNaN(d.getTime())) return iso;
-  for (let i = 0; i < 400 && !isBusinessDay(isoKeyOf(d)); i++) d = addDays(d, 1);
+  for (let i = 0; i < 400 && !isBusinessDay(isoKeyOf(d), who); i++) d = addDays(d, 1);
   return isoKeyOf(d);
+}
+// The date an open task falls due: its own date moved to the person's next business day. A task already past that day waits for their next day here if today is not one.
+export function taskDueOn(due, who, today) {
+  const on = nextBusinessDay(due, who);
+  return on && on < today && !isBusinessDay(today, who) ? nextBusinessDay(today, who) : on;
 }
 
 var ANNUAL_LEAVE_BALANCE_HOURS = 106.4;
@@ -1469,11 +1478,12 @@ export var UPDATE_STATE = { reload: null };
 // Notifications and the task list. In the preview they are kept in memory.
 export var noticeSim = { list: PREVIEW_BYPASS_AUTH ? [{ id: "summer1", kind: "summerhours", title: "Summer hours have been approved", body: "Open Reservoir to read the start date and hours, and acknowledge.", createdAt: new Date().toISOString(), todo: false, read: false, link: "", data: null }] : [] };
 
-export function lbdTodoNextDue(r, due) {
+export function lbdTodoNextDue(r, due, who) {
   const t = todayISO();
   const base = parseISO(due || t);
   if (r.type === "daily") {
-    return nextBusinessDay(isoDate(addDays(base, 1)));
+    // Counted from the day the task actually fell due, so days nobody was there do not pile up.
+    return nextBusinessDay(isoDate(addDays(parseISO(nextBusinessDay(due || t, who)), 1)), who);
   }
   if (r.type === "weekly") {
     let d = addDays(base, 1);
@@ -1483,12 +1493,12 @@ export function lbdTodoNextDue(r, due) {
   if (r.type === "quarterly" || r.type === "yearly") {
     const step = r.type === "quarterly" ? 3 : 12;
     const last = new Date(base.getFullYear(), base.getMonth() + step + 1, 0).getDate();
-    return nextBusinessDay(isoDate(new Date(base.getFullYear(), base.getMonth() + step, Math.min(Number(r.dom) || 1, last))));
+    return nextBusinessDay(isoDate(new Date(base.getFullYear(), base.getMonth() + step, Math.min(Number(r.dom) || 1, last))), who);
   }
   for (let k = 0; k < 14; k++) {
     const last = new Date(base.getFullYear(), base.getMonth() + k + 1, 0).getDate();
     const d = new Date(base.getFullYear(), base.getMonth() + k, Math.min(Number(r.dom) || 1, last));
-    const nd = nextBusinessDay(isoDate(d));
+    const nd = nextBusinessDay(isoDate(d), who);
     if (parseISO(nd) > base) return nd;
   }
   return isoDate(addDays(base, 30));
@@ -1530,26 +1540,25 @@ export function useCheckHold() {
 export const checkHoldThen = (fn) => setTimeout(fn, CHECK_HOLD_MS);
 
 // COMPONENT TASKS: the one set of task functions every dashboard uses (Today's Focus and Due Today). A dashboard calls this with its own component name (for example "Dashboard Template"). Every task it saves carries that name in the component column of reservoir_task_lists, and it only ever reads back the rows with that name. A new dashboard needs nothing added here or in the Worker.
-// TASK DURATION: a task can stay due for a number of business days before it is overdue. Business days skip weekends, public holidays and the trade break.
-var taskBreakLoaded = false;
+// TASK DURATION: a task can stay due for a number of business days before it is overdue. Business days are the assigned person's (isBusinessDay).
 // The last day of the task's window: its date plus the duration in business days. A duration of 0 is the date itself.
-export function taskDeadline(due, duration) {
+export function taskDeadline(due, duration, who) {
   const n = Math.floor(Number(duration) || 0);
   if (!due || n <= 0) return due || "";
   let d = parseISO(due), left = n;
   for (let i = 0; i < 1500 && left > 0; i++) {
     d = addDays(d, 1);
-    if (isBusinessDay(isoKeyOf(d))) left--;
+    if (isBusinessDay(isoKeyOf(d), who)) left--;
   }
   return isoKeyOf(d);
 }
 // Business days still left in the window after today, 0 on its last day.
-export function taskDaysLeft(due, duration, today) {
-  const end = taskDeadline(due, duration);
+export function taskDaysLeft(due, duration, today, who) {
+  const end = taskDeadline(due, duration, who);
   let d = parseISO(today), left = 0;
   for (let i = 0; i < 1500 && isoKeyOf(d) < end; i++) {
     d = addDays(d, 1);
-    if (isBusinessDay(isoKeyOf(d))) left++;
+    if (isBusinessDay(isoKeyOf(d), who)) left++;
   }
   return left;
 }
@@ -1574,7 +1583,7 @@ export function useComponentTasks(component) {
   const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : (lastWrite.current = Date.now(), workerApi(itemPath(id), { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error(`${component} task save failed`, e); load(); }));
   const bodyOf = (it) => ({ title: it.title, note: it.note || "", assignedTo: it.assignedTo || "", due: it.due || "", duration: Number(it.duration) || 0, repeat: it.repeat || null, ord: Number(it.ord) || 0, created: it.created || "" });
   const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const nextDue = (r, d) => lbdTodoNextDue(r, d);
+  const nextDue = (r, d, who) => lbdTodoNextDue(r, d, who);
   const add = (data) => {
     const made = { id: newId(), ...data, group: component, done: false, by: SIGNED_IN_AS, created: todayISO() };
     setTasks((list) => [made, ...list]);
@@ -1590,7 +1599,7 @@ export function useComponentTasks(component) {
     if (old && old.done && old.repeat && old.repeat.type) return;
     let next = null;
     if (old && !old.done && old.repeat && old.repeat.type) {
-      const nd = nextDue(old.repeat, old.due);
+      const nd = nextDue(old.repeat, old.due, old.assignedTo);
       if (!ref.current.some((x) => !x.done && x.id !== id && x.title === old.title && x.assignedTo === old.assignedTo && x.due === nd)) next = { ...old, id: newId(), due: nd, done: false, by: SIGNED_IN_AS, created: todayISO() };
     }
     setTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: !x.done, doneBy: x.done ? "" : SIGNED_IN_AS, doneOn: x.done ? "" : nowStamp() } : x); return next ? [next, ...l] : l; });
@@ -1602,7 +1611,7 @@ export function useComponentTasks(component) {
     if (!old || !old.done) return;
     let drop = null;
     if (old.repeat && old.repeat.type) {
-      const nd = nextDue(old.repeat, old.due);
+      const nd = nextDue(old.repeat, old.due, old.assignedTo);
       drop = ref.current.find((x) => !x.done && x.id !== id && x.title === old.title && x.due === nd) || null;
     }
     setTasks((list) => list.filter((x) => !drop || x.id !== drop.id).map((x) => x.id === id ? { ...x, done: false, doneBy: "", doneOn: "" } : x));
@@ -1646,12 +1655,12 @@ export function useLbdTaskLists(component, decorate) {
   const [orderKind, setOrderKind] = useState("");
   const [dragO, setDragO] = useState(null);
   const [nt, setNt] = useState({ title: "", due: "", dur: "0", note: "", rep: "", who: "" });
-  const [, setBreakTick] = useState(0);
+  const [, setAwayTick] = useState(0);
   useEffect(() => {
-    if (taskBreakLoaded || PREVIEW_BYPASS_AUTH) return void 0;
-    taskBreakLoaded = true;
-    profileApi("/api/push/trade-break").then((b) => { if (b && b.from && b.to) { TASK_BREAK = { from: b.from, to: b.to }; setBreakTick((n) => n + 1); } }).catch(() => { taskBreakLoaded = false; });
-    return void 0;
+    if (PREVIEW_BYPASS_AUTH || !hasAccess("Access2")) return void 0;
+    let live = true;
+    profileApi("/api/team/away").then((j) => { if (live && j && Array.isArray(j.entries)) { TASK_AWAY = j.entries; setAwayTick((n) => n + 1); } }).catch((e) => console.error("Team away load failed", e));
+    return () => { live = false; };
   }, []);
   const [editOrig, setEditOrig] = useState(null);
   const [editId, setEditId] = useState(null);
@@ -1662,15 +1671,16 @@ export function useLbdTaskLists(component, decorate) {
   const [detId, setDetId] = useState(null);
   const store = useComponentTasks(component);
   const fApi = { people, tasks: decorate ? decorate(store.tasks) : store.tasks, onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
-  const fTasks = fApi.tasks;
-  useEffect(() => { setDetId(null); }, [focus]);
   const tdy = todayISO();
+  // shownDue is the date an open task falls due for its person. due stays as saved, for the edit form.
+  const fTasks = fApi.tasks && fApi.tasks.map((t) => ({ ...t, shownDue: t.done || !t.due ? t.due : taskDueOn(t.due, t.assignedTo, tdy) }));
+  useEffect(() => { setDetId(null); }, [focus]);
   const fOpen = fTasks ? fTasks.filter((t) => !t.done) : [];
-  const fOpenToday = fOpen.filter((t) => t.due && nextBusinessDay(t.due) <= tdy);
+  const fOpenToday = fOpen.filter((t) => t.due && t.shownDue <= tdy);
   const byTitle = (x, y) => String(x.title).localeCompare(String(y.title), void 0, { sensitivity: "base", numeric: true });
   const kindRank = (t) => { const k = t.repeat && t.repeat.type; return k === "daily" ? 0 : k === "weekly" ? 1 : k === "monthly" ? 2 : 3; };
   const ordOf = (t) => Number(t.ord) > 0 ? Number(t.ord) : 1e9;
-  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && nextBusinessDay(t.due) <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
+  const fToday = (fTasks ? fTasks.filter((t) => (!t.done && t.due && t.shownDue <= tdy) || tickHold.includes(t.id)) : fOpenToday).slice().sort((x, y) => (kindRank(x) - kindRank(y)) || (kindRank(x) < 3 ? ordOf(x) - ordOf(y) : 0) || byTitle(x, y));
   const fTotal = fOpen.slice().sort(byTitle);
   const dailyList = fOpen.filter((t) => !!(t.repeat && t.repeat.type === (orderKind || "daily"))).map((t, i) => ({ t, i })).sort((a, b) => ((Number(a.t.ord) > 0 ? Number(a.t.ord) : 1e9) - (Number(b.t.ord) > 0 ? Number(b.t.ord) : 1e9)) || a.i - b.i).map((o) => o.t);
   const tickTask = (t) => { setDetId(null); setTickedIds((l) => l.includes(t.id) ? l : [...l, t.id]); tickHoldFn.hold(t.id); fApi.onToggle(t.id); };
@@ -1685,7 +1695,7 @@ export function useLbdTaskLists(component, decorate) {
     const dd = nt.due ? parseISO(nt.due) : null;
     const o = (editId ? editOrig : null) || {};
     const repeat = nt.rep === "daily" ? { type: "daily" } : nt.rep === "weekly" ? { type: "weekly", dow: o.type === "weekly" ? o.dow : dd ? (dd.getDay() + 6) % 7 : 0 } : ["monthly", "quarterly", "yearly"].includes(nt.rep) ? { type: nt.rep, dom: o.type === nt.rep ? o.dom : dd ? dd.getDate() : 1 } : null;
-    const data = { title, note: nt.note.trim(), due: ["monthly", "quarterly", "yearly"].includes(nt.rep) && nt.due ? nextBusinessDay(nt.due) : nt.due || "", duration: Math.min(400, Math.max(0, Math.floor(Number(nt.dur) || 0))), repeat, assignedTo: nt.who || "" };
+    const data = { title, note: nt.note.trim(), due: ["monthly", "quarterly", "yearly"].includes(nt.rep) && nt.due ? nextBusinessDay(nt.due, nt.who) : nt.due || "", duration: Math.min(400, Math.max(0, Math.floor(Number(nt.dur) || 0))), repeat, assignedTo: nt.who || "" };
     if (editId) fApi.onEdit(editId, data); else fApi.onAdd(data);
     closeForm();
   };
@@ -1829,7 +1839,7 @@ export function LbdComponentTasks({ tl }) {
       ] }),
       editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
-        focus === "today" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && taskDeadline(t.due, t.duration) < tdy ? " xover" : ""), children: !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.due, t.duration) >= tdy ? (taskDaysLeft(t.due, t.duration, tdy) === 0 ? "Last Day" : `${taskDaysLeft(t.due, t.duration, tdy)} ${taskDaysLeft(t.due, t.duration, tdy) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.due)) }, "d")] : focus === "done" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "lbd-row-note xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue xhd" + (!t.done && t.due && t.due < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" }, "d")] : jsxs("span", { className: "lbd-row-text", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.due < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.due)) : "No Due Date" })] }),
+        focus === "today" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && taskDeadline(t.shownDue, t.duration, t.assignedTo) < tdy ? " xover" : ""), children: !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.shownDue, t.duration, t.assignedTo) >= tdy ? (taskDaysLeft(t.shownDue, t.duration, tdy, t.assignedTo) === 0 ? "Last Day" : `${taskDaysLeft(t.shownDue, t.duration, tdy, t.assignedTo)} ${taskDaysLeft(t.shownDue, t.duration, tdy, t.assignedTo) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.shownDue)) }, "d")] : focus === "done" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "lbd-row-note xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue xhd" + (!t.done && t.due && t.shownDue < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.shownDue)) : "No Due Date" }, "d")] : jsxs("span", { className: "lbd-row-text", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.shownDue < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.shownDue)) : "No Due Date" })] }),
         focus === "all" ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_PencilLine, { className: "sx-icon" }) })) : null,
         focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
       ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: lbdTaskEmpty(focus, fOpenToday.length, fDoneToday.length) })

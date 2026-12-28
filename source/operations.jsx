@@ -266,20 +266,15 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const [st, setSt] = useState(null);
   useLbdLive((live) => profileApi("/api/operations/aroflo-statuses").then((r) => { if (live()) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live()) setSt(false); }));
 
-  // Team availability: who is in today. Leave comes from the same office leave list the Calendar reads, trade school from the calendar's trade school list. Public holidays and weekends count as in, the same as the calendar.
+  // Team availability: who is in today, from the one away list (/api/team/away) that task due dates also read. Public holidays and weekends count as in, the same as the calendar, unless the trade break is on.
   const [av, setAv] = useState(null);
   useLbdLive((live) => {
-    Promise.all([loadHolidays().catch(() => {}), profileApi("/api/leave/office"), profileApi("/api/trade-school").catch(() => ({ entries: [] })), profileApi("/api/push/trade-break").catch(() => ({}))]).then(([, lv, ts, tb]) => {
+    Promise.all([loadHolidays().catch(() => {}), profileApi("/api/team/away")]).then(([, r]) => {
       if (!live()) return;
       const today = todayISO(), wk = parseISO(today).getDay(), off = wk === 0 || wk === 6 || publicHolidayName(today);
-      const fn = (n) => String(n || "").trim().split(/\s+/)[0].toLowerCase();
+      const LABEL = { annual: "Annual Leave", personal: "Personal Leave", trade: "Trade School", break: "Trade Break" };
       const away = {};
-      if (!off) {
-        RSV.leaveOfficeRequests(lv).filter((x) => x.kind === "leave" && x.status === "approved" && x.from && x.to && x.from <= today && today <= x.to).forEach((x) => { away[fn(x.byName || x.by)] = { type: (x.leaveType || x.type) === "annual" ? "annual" : (x.leaveType || x.type) === "trade_school" ? "trade" : "personal", label: (x.leaveType || x.type) === "annual" ? "Annual Leave" : (x.leaveType || x.type) === "trade_school" ? "Trade School" : "Personal Leave", to: x.to }; });
-        ((ts && ts.entries) || []).filter((t) => t.from <= today && today <= t.to).forEach((t) => { away[fn(t.name)] = { type: "trade", label: "Trade School", to: t.to }; });
-      }
-      // Trade break on: everybody is on it except Tayler.
-      if (tb && tb.from && tb.to && tb.from <= today && today <= tb.to) ["tyler", "chad", "mark", "hamish", "mitch", "andrey", "andrew"].forEach((k) => { away[k] = { type: "break", label: "Trade Break", to: tb.to }; });
+      ((r && r.entries) || []).filter((x) => x.from <= today && today <= x.to && (!off || x.type === "break")).forEach((x) => x.names.forEach((n) => { away[n] = { type: x.type, label: LABEL[x.type], to: x.to }; }));
       setAv(away);
     }).catch(() => { if (live()) setAv(false); });
   });

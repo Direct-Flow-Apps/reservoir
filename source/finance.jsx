@@ -604,10 +604,18 @@ function useFinanceTimesheets(on) {
     await load();
     setBusy("");
   };
-  return { data, busy, error, onApprove: approve, onSubmitFor: submitFor };
+  // Puts a submitted or approved week back to draft, in Reservoir and in Xero.
+  const revert = async (email, week) => {
+    setBusy(email);
+    setError("");
+    try { await profileApi("/api/timesheets/revert", { method: "POST", body: JSON.stringify({ email, week }) }); } catch (e) { setError(String(e && e.message || e)); }
+    await load();
+    setBusy("");
+  };
+  return { data, busy, error, onApprove: approve, onSubmitFor: submitFor, onRevert: revert };
 }
 
-function SxTimesheets({ data, busy, error, onApprove, onSubmitFor }) {
+function SxTimesheets({ data, busy, error, onApprove, onSubmitFor, onRevert }) {
   const [pick, setPick] = useState(null);
   const headCard = (label) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": label, children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(I_Clock, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: label }) })] }) }) });
   const rangeOf = (week) => { const m = parseISO(week); return `${fmtDMY(m)} to ${fmtDMY(addDays(m, 6))}`; };
@@ -657,6 +665,7 @@ function SxTimesheets({ data, busy, error, onApprove, onSubmitFor }) {
         lbdErr(error),
         jsxs("div", { className: "xrbtns", children: [
           lbdCancelBtn(() => setPick(null), void 0, "Back"),
+          c.revert ? lbdMainBtn("Revert To Draft", () => onRevert(c.email, w.week), !!busy || c.revert === "posted") : null,
           c.state === "pending" ? lbdMainBtn("Approve", () => onApprove(c.id), !!busy) : null,
           (c.state === "notsubmitted" || c.state === "xerodraft") && c.email && !String(c.id || "").startsWith("xero:") ? lbdMainBtn("Submit", () => onSubmitFor(c.email, w.week), !!busy) : null
         ] })
