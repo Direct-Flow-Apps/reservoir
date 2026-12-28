@@ -1528,9 +1528,14 @@
   ]
  },
  "phone": {
-  "hash": "e67b10b494d36571421dff776805add6d076df20246376c58ea6d615229d2e7b",
-  "file": "BusinessPhone-2026.12.28-v3.js",
+  "hash": "def2d88ede8f52df70562648f9687a896478a973978582b3a04aa40a8fc85a79",
+  "file": "BusinessPhone-2026.12.28-v4.js",
   "history": [
+   {
+    "v": "2026.12.28 v4",
+    "at": "2026-12-28T12:58",
+    "line": "Notifications moved into the Little Black Dress: the notifications screen is now its own section in Part 1 of the core, redesigned in the Little Black Dress style (To Do, Unread and Earlier lists, notification hours, reset card dialog) and opens in the right column on dashboards and as a phone screen; Old notifications screen removed: the old Current Reservoir notifications screen and its helper code are deleted"
+   },
    {
     "v": "2026.12.28 v3",
     "at": "2026-12-28T12:37",

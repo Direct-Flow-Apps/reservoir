@@ -1149,6 +1149,10 @@ button.lbd-row{cursor:pointer}
 .sx.sx .xcal-day-card .card-heading>.xhb{margin-left:auto}
 /* The Hub search box: a little air above and below. */
 .sx.sx .lbd-hub-q{display:block;width:100%;box-sizing:border-box;margin-block:8px 10px}
+/* Notifications: the notice text under its title, and the buttons under a to do (action tiles, bottom right, 15px under the text). */
+.sx.sx .lbd-notice .lbd-notice-body{white-space:normal;overflow-wrap:anywhere}
+.sx.sx .lbd-notice .xnacts{justify-content:flex-end;gap:10px;margin:0 0 15px}
+.sx.sx .lbd-notice .xnacts .abtn{margin-top:0}
 /* The Hub: each document type has its own colour (policies DFP Orange, guides Bluebird, SOPs Critical Red). It colours the subheading icon and the circle in front of every document name. */
 .sx .xh3.hubk-policy .xhi{color:var(--lbd-dfp-orange);margin-left:-2px}
 .sx .xh3.hubk-guide .xhi{color:var(--lbd-bluebird);margin-left:-2px}

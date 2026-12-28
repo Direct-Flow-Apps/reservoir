@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v11
+// sinajee-Core-2026.12.28-v12
+// log sinajee-Core-2026.12.28-v12: Notifications moved into the Little Black Dress: the notifications screen is now its own section in Part 1 of the core, redesigned in the Little Black Dress style (To Do, Unread and Earlier lists, notification hours, reset card dialog) and opens in the right column on dashboards and as a phone screen; Old notifications screen removed: the old Current Reservoir notifications screen and its helper code are deleted
 // log sinajee-Core-2026.12.28-v11: Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again
 // log sinajee-Core-2026.12.28-v10: Hero artwork removed: the hero squares artwork, voice speaker tile and secret menu are deleted from the old Reservoir header with all code behind them; Left menu: the Powered by Sinajee text and logo are removed from the bottom of the left menu
 // log sinajee-Core-2026.12.28-v9: Boardroom menu icon: The Boardroom menu icon is now the Buildings icon from the Little Black Dress icon library; Machinery tile icon: The Machinery tile in the Boardroom now uses the Machines icon; Vehicles icon: The Car icon in the library is now the fleet picture, so every Vehicles tile picks it up; Mail icon: The Mail icon in the library is now the Weir envelope
@@ -2002,6 +2003,7 @@ var lbdUpdSubs = new Set();
 export function lbdUpdSet(v) {
   if (lbdUpdOpen === v) return;
   lbdUpdOpen = v;
+  if (v) lbdNoticesSet(false);
   lbdUpdSubs.forEach((f) => f(v));
 }
 export function useLbdUpdatesOpen() {
@@ -2463,7 +2465,7 @@ var lbdHubSubs = new Set();
 function lbdHubSet(v) {
   if (lbdHubOpen === v) return;
   lbdHubOpen = v;
-  if (v) lbdUpdSet(false);
+  if (v) { lbdUpdSet(false); lbdNoticesSet(false); }
   lbdHubSubs.forEach((f) => f(v));
 }
 function useLbdHubOpen() {
@@ -2502,6 +2504,115 @@ export function LbdHub() {
     ] }) }, "hb")
   ] });
 }
+// =====================================================================================================
+// SECTION: NOTIFICATIONS. The bell in every top bar. The notices themselves (loading, counts, the push taps that open a screen) are kept by the core root, which hands the list and what each button does to lbdNoticesFeed. Everything on screen lives here: on a computer the screen takes over the right hand column the way The Hub does, on a phone the same screen sits in the phone template (PhoneNotifications).
+// =====================================================================================================
+var lbdNoticeOpen = false;
+var lbdNoticeSubs = new Set();
+var lbdNoticeListSubs = new Set();
+var lbdSlotCount = 0;
+var LBD_NOTICES = { list: [], act: {} };
+// The core root calls this after every change to the notices. act is what each button does: onRead, onDone, onDelete, onOpen, onViewPhoto, onReset.
+export function lbdNoticesFeed(list, act) {
+  LBD_NOTICES.act = act;
+  if (LBD_NOTICES.list === list) return;
+  LBD_NOTICES.list = list;
+  lbdNoticeListSubs.forEach((f) => f(list));
+}
+function lbdNoticesSet(v) {
+  if (lbdNoticeOpen === v) return;
+  lbdNoticeOpen = v;
+  if (v) { lbdUpdSet(false); lbdHubSet(false); }
+  lbdNoticeSubs.forEach((f) => f(v));
+}
+// The bell on a dashboard opens and closes the screen in its right hand column. False when no dashboard is on screen, so the core opens the phone screen instead.
+export function lbdNoticesToggle() {
+  if (!lbdSlotCount) return false;
+  lbdNoticesSet(!lbdNoticeOpen);
+  return true;
+}
+function useLbdNoticesOpen() {
+  const [o, setO] = useState(lbdNoticeOpen);
+  useEffect(() => { lbdNoticeSubs.add(setO); setO(lbdNoticeOpen); return () => { lbdNoticeSubs.delete(setO); }; }, []);
+  return o;
+}
+function useLbdNotices() {
+  const [l, setL] = useState(LBD_NOTICES.list);
+  useEffect(() => { lbdNoticeListSubs.add(setL); setL(LBD_NOTICES.list); return () => { lbdNoticeListSubs.delete(setL); }; }, []);
+  return l;
+}
+// The notification hours a person can pick (Access2 and above). The value is what the Worker stores.
+var LBD_PUSH_HOURS = [["default", "Business hours, Monday to Friday"], ["0600-1800", "6:00am to 6:00pm, Monday to Friday"], ["24", "All hours, 24/7"]];
+// What each push problem says on screen.
+var LBD_PUSH_PLAIN = { denied: "Push notifications are blocked in your phone settings.", needinstall: "Save Reservoir to your home screen, then open it from there to get push notifications.", unsupported: "Push notifications could not start on this phone." };
+// The day, dots between, and the time a notice came in. The Worker stores it as UTC.
+function lbdNoticeStamp(n) {
+  const d = new Date(String(n.createdAt).includes("T") ? n.createdAt : `${String(n.createdAt).replace(" ", "T")}Z`);
+  return Number.isNaN(d.getTime()) ? "" : `${fmtDMY(d)} ${fmtTime(d.getHours() * 60 + d.getMinutes())}`;
+}
+export function LbdNotifications() {
+  const notices = useLbdNotices();
+  const push = usePush();
+  const [earlierOpen, setEarlierOpen] = useState(false);
+  const [resetFor, setResetFor] = useState(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const act = () => LBD_NOTICES.act;
+  useEffect(() => { if (act().onShow) act().onShow(); }, []);
+  const todos = notices.filter((n) => n.todo && !n.done);
+  const unread = notices.filter((n) => !n.todo && !n.read);
+  const earlier = notices.filter((n) => !n.todo && n.read).slice(0, 20);
+  const plain = LBD_PUSH_PLAIN[push.status];
+  const hoursOn = push.status === "on" && hasAccess("Access2");
+  const sxi = (name) => jsx(iconLibrary(name), { className: "sx-icon" });
+  const none = (text) => jsx("div", { className: "lbd-rows", children: jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: text }) }) }) });
+  const text = (n) => jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: n.title }), n.body ? jsx("span", { className: "lbd-notice-body", children: n.body }) : null, jsx("span", { children: lbdNoticeStamp(n) })] });
+  // The buttons on a to do: what the notice asks for, then delete.
+  const todoActs = (n) => {
+    const a = act(), out = [];
+    if (n.kind === "card" && n.office) {
+      if (n.data && n.data.photo) out.push(lbdActionBtn("view", `View ${n.data.label} photo`, () => a.onViewPhoto(n)));
+      out.push(lbdActionBtn("repeat", "Reset card", () => { setNote(""); setResetFor(n); }));
+      out.push(lbdActionBtn("manual", "Acknowledge", () => a.onDone(n)));
+    } else if (n.link) out.push(lbdIconBtn("ChevronRight", `Go to ${n.title}`, () => a.onOpen(n.link)));
+    else out.push(lbdActionBtn("manual", n.kind === "vba" ? "Acknowledge" : "Mark done", () => a.onDone(n)));
+    out.push(lbdActionBtn("delete", "Delete notice", () => a.onDelete(n)));
+    return out;
+  };
+  const item = (n, kind) => {
+    const a = act();
+    const head = kind === "unread"
+      ? jsx("button", { type: "button", className: "lbd-row", "aria-label": `Read ${n.title}`, onClick: () => { a.onRead(n); if (n.link) a.onOpen(n.link); }, children: text(n) })
+      : jsx("div", { className: "lbd-row", children: text(n) });
+    const acts = kind === "todo" ? todoActs(n) : kind === "unread" ? [lbdActionBtn("delete", "Delete notice", () => a.onDelete(n))] : [];
+    return jsxs("div", { className: "lbd-item lbd-notice" + (kind === "earlier" ? " muted" : ""), children: [head, acts.length ? jsx("div", { className: "xtiles xnacts", children: acts }) : null] }, n.id);
+  };
+  const sendReset = () => {
+    if (busy || !resetFor) return;
+    setBusy(true);
+    Promise.resolve(act().onReset(resetFor, note.trim())).finally(() => { setBusy(false); setResetFor(null); });
+  };
+  return jsxs("div", { className: "dates xf xovw xovt vh-col lbd-notif", children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Notifications", children: jsx("div", { className: "card-heading", children: heading("Notifications", sxi("bell")) }) }, "nh"),
+    jsx("section", { className: "surface lbd-blank-card vh-body", "aria-label": "Notices", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { children: [
+      lbdAlert(plain),
+      hoursOn ? [lbdSubhead(iconLibrary("Clock"), "Notification Hours"), lbdField("Hours", jsx("select", { className: "xin", "aria-label": "Change notification hours", value: push.mode === "0600-1800" || push.mode === "24" ? push.mode : "default", onChange: (e) => push.changeHours(e.target.value), children: LBD_PUSH_HOURS.map(([v, l]) => jsx("option", { value: v, children: l }, v)) }))] : null,
+      todos.length ? [lbdSubhead(iconLibrary("ClipboardCheck"), "To Do"), jsx("div", { className: "lbd-rows", children: todos.map((n) => item(n, "todo")) })] : null,
+      lbdSubhead(iconLibrary("bell"), "Unread"),
+      unread.length ? jsx("div", { className: "lbd-rows", children: unread.map((n) => item(n, "unread")) }) : none("No new notices"),
+      earlier.length ? jsxs("div", { className: "lbd-item", children: [
+        jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": earlierOpen, "aria-label": earlierOpen ? "Hide earlier notices" : "Show earlier notices", onClick: () => setEarlierOpen((o) => !o), children: [
+          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: "Earlier" }) }),
+          jsx("span", { className: "lbd-row-note", children: `${earlier.length} ${earlier.length === 1 ? "notice" : "notices"}` }),
+          lbdChevron()
+        ] }),
+        jsx("div", { className: "xslide" + (earlierOpen ? " open" : ""), children: jsx("div", { children: jsx("div", { className: "lbd-row-body", children: jsx("div", { className: "lbd-rows", children: earlier.map((n) => item(n, "earlier")) }) }) }) })
+      ] }) : null
+    ] }) }) }, "nb"),
+    resetFor ? lbdDialog({ title: "Reset Card", icon: iconLibrary("RefreshCw"), lines: `Send ${resetFor.data && resetFor.data.label ? resetFor.data.label : "this card"} back to be done again.`, note: "Tell them what to fix (optional)", onNote: setNote, noteValue: note, onCancel: () => setResetFor(null), cancelOff: busy, okLabel: "Send Reset", onOk: sendReset, okOff: busy }) : null
+  ] });
+}
+
 // COMPANY DETAILS, the phone screen behind the DFP tile on the Dashboard. One card of global subheaders and rows (the header bar above it reads Company Details). It is handed its sections as data: each row has a label and a value, and may carry a link (call or map) and a secret flag (the value stays dots until the eye is tapped). Every row can be copied.
 export function LbdCompany({ sections }) {
   const [shown, setShown] = useState({});
@@ -2534,13 +2645,15 @@ export function LbdUpdatesSlot({ children }) {
   const key = useContext(LbdDashCtx);
   const open = useLbdUpdatesOpen();
   const hubOpen = useLbdHubOpen();
+  const noticesOpen = useLbdNoticesOpen();
   useEffect(() => {
-    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t) { lbdUpdSet(false); lbdHubSet(false); } };
+    lbdSlotCount++;
+    const away = (e) => { const t = e.target && e.target.closest ? e.target.closest(".shortcuts .tile, .quick-grid .tile") : null; if (t) { lbdUpdSet(false); lbdHubSet(false); lbdNoticesSet(false); } };
     document.addEventListener("click", away, true);
-    return () => { document.removeEventListener("click", away, true); lbdUpdSet(false); lbdHubSet(false); };
+    return () => { lbdSlotCount--; document.removeEventListener("click", away, true); lbdUpdSet(false); lbdHubSet(false); lbdNoticesSet(false); };
   }, []);
   useEffect(() => { document.body.classList.toggle("lbd-updates-open", open); return () => document.body.classList.remove("lbd-updates-open"); }, [open]);
-  return open ? jsx(LbdUpdates, { name: (LBD_DASH[key] || { name: String(key) }).name, version: lbdDashVersion(key), mkey: key }) : hubOpen ? jsx(LbdHub, {}) : (Array.isArray(children) ? jsxs : jsx)(Fragment, { children });
+  return open ? jsx(LbdUpdates, { name: (LBD_DASH[key] || { name: String(key) }).name, version: lbdDashVersion(key), mkey: key }) : hubOpen ? jsx(LbdHub, {}) : noticesOpen ? jsx(LbdNotifications, {}) : (Array.isArray(children) ? jsxs : jsx)(Fragment, { children });
 }
 export function LbdUpdates({ name, version, mkey }) {
   const upd = useLbdUpdateState(mkey, version);
@@ -4919,10 +5032,6 @@ export function RxDTsPill({ status, color }) {
   return jsx("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", textAlign: "center", flexShrink: 0, width: 80, boxSizing: "border-box", height: 24, padding: "0 6px", borderRadius: 7, backgroundColor: color && status === "approved" ? color : RXD_TS_PILL[status] || RXD.grey, color: RXD.white, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap" }, children: s.label });
 }
 
-export function RxDTsNote({ children }) {
-  return jsx("section", { style: { borderRadius: 7, padding: "16px 18px", backgroundColor: RXD.white, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, lineHeight: 1.4, color: RXD.ink }, children });
-}
-
 // item: { key, monday, hours (text), status, onOpen }
 export function RxDTsHero({ item }) {
   return jsxs("button", { type: "button", onClick: item.onOpen, "aria-label": `Timesheet ${fmtRange(item.monday)}`, style: { display: "block", width: "100%", textAlign: "left", border: 0, margin: 0, cursor: "pointer", position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
@@ -5081,7 +5190,7 @@ var POLICIES = [
 var SCREEN_OUT_MS = 140;
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
-var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest", "ppe", "vehiclefleet", "vehiclehistory", "vehiclereport", "drivertools", "myincentives"];
+var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest", "ppe", "vehiclefleet", "vehiclehistory", "vehiclereport", "drivertools", "myincentives", "notices"];
 var DARK_GROUND = "#1b1c20";
 
 function LogoMark({ size = 44 }) {
@@ -5947,114 +6056,6 @@ export function LineHeader({ label, right }) {
 
 export var PUSH_MODE_LABELS = { "default": "Business hours, Monday to Friday", "0730-1600": "7:30am to 4:00pm weekdays", "0700-1630": "7:00am to 4:30pm, Monday to Friday, not public holidays", "0600-1800": "6:00am to 6:00pm weekdays", "24": "All hours, 24/7" };
 
-// Notifications in the DFP block style: push settings, then what is waiting, the notices, and what is done. Same handlers as before, only the look changes.
-function RxDBtn({ label, onClick, disabled, aria, tone }) {
-  return jsx("button", { type: "button", onClick, disabled, "aria-label": aria || label, style: { flex: "1 1 0", minWidth: 0, minHeight: 52, borderRadius: 7, border: 0, padding: "0 14px", boxSizing: "border-box", backgroundColor: tone === "dark" ? RXD.blue : RXD.white, color: tone === "dark" ? RXD.white : RXD.blue, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.55 : 1 }, children: label });
-}
-
-function RxDNoticeRow({ n, first, onOpen, onDone, onRead, onViewPhoto, onReset }) {
-  const [resetting, setResetting] = useState(false);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const when = (() => { const d = new Date(String(n.createdAt).includes("T") ? n.createdAt : `${String(n.createdAt).replace(" ", "T")}Z`); return Number.isNaN(d.getTime()) ? "" : fmtStamp(d); })();
-  const buttons = [];
-  if (n.todo && !n.done) {
-    if (n.kind === "card" && n.office) {
-      if (resetting) {
-        buttons.push({ label: "Cancel", aria: "Cancel reset", onClick: () => { setResetting(false); setNote(""); } });
-        buttons.push({ label: "Send Reset", aria: "Send reset", disabled: busy, tone: "dark", onClick: () => { setBusy(true); Promise.resolve(onReset(n, note.trim())).finally(() => setBusy(false)); } });
-      } else {
-        if (n.data && n.data.photo) buttons.push({ label: "View Photo", aria: `View ${n.data.label} photo`, onClick: () => onViewPhoto(n) });
-        buttons.push({ label: "Reset", aria: "Reset card", onClick: () => setResetting(true) });
-        buttons.push({ label: "Acknowledge", aria: "Acknowledge", tone: "dark", onClick: () => onDone(n) });
-      }
-    } else if (n.link) buttons.push({ label: "Go There", aria: `Go to ${n.title}`, tone: "dark", onClick: () => onOpen(n.link) });
-    else buttons.push({ label: n.kind === "vba" ? "Acknowledge" : "Done", aria: n.kind === "vba" ? "Acknowledge" : "Mark done", tone: "dark", onClick: () => onDone(n) });
-  }
-  const tappable = !n.todo && !n.read;
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10, padding: `${RXD_GAP}px 0`, justifyContent: "center", boxSizing: "border-box", borderTop: first ? 0 : `1px solid ${RXD.pale}`, opacity: n.done ? 0.65 : 1 }, children: [
-    jsxs("div", { onClick: tappable ? () => onRead(n) : void 0, style: { display: "flex", flexDirection: "column", gap: 3, cursor: tappable ? "pointer" : "default" }, children: [
-      jsx("div", { style: { fontSize: 15, letterSpacing: "-0.02em", color: RXD.ink, fontWeight: n.read || n.done ? 400 : 700, lineHeight: 1.2 }, children: n.title }),
-      n.body ? jsx("div", { style: { fontSize: 13, color: RXD.grey, whiteSpace: "pre-wrap", lineHeight: 1.3 }, children: n.body }) : null,
-      jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: n.done ? `Done${n.doneBy ? `, ${n.doneBy}` : ""}. ${when}` : when })
-    ] }),
-    resetting ? jsx("textarea", { value: note, onChange: (e) => setNote(e.target.value), placeholder: "Tell them what to fix (optional)", rows: 3, style: { width: "100%", boxSizing: "border-box", borderRadius: 7, border: `1px solid ${RXD.pale}`, padding: 12, fontFamily: ALLER_FONT, fontSize: 16, color: RXD.ink, resize: "none", outline: "none" } }) : null,
-    buttons.length > 0 ? jsx("div", { style: { display: "flex", gap: 8 }, children: buttons.map((b) => jsx(RxDBtn, { ...b, key: b.label })) }) : null
-  ] });
-}
-
-function RxDInfoRow({ n, first, onOpen, onRead, past }) {
-  const when = (() => { const d = new Date(String(n.createdAt).includes("T") ? n.createdAt : `${String(n.createdAt).replace(" ", "T")}Z`); return Number.isNaN(d.getTime()) ? "" : fmtStamp(d); })();
-  const go = () => { if (past) return; onRead(n); if (n.link) onOpen(n.link); };
-  return jsxs("div", { onClick: !past ? go : void 0, style: { display: "flex", alignItems: "center", gap: 12, padding: `${RXD_GAP}px 0`, boxSizing: "border-box", borderTop: first ? 0 : `1px solid ${RXD.pale}`, opacity: past ? 0.65 : 1, cursor: !past ? "pointer" : "default", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsxs("div", { style: { flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }, children: [
-      jsx("div", { style: { fontSize: 15, letterSpacing: "-0.02em", color: RXD.ink, fontWeight: past ? 400 : 700, lineHeight: 1.2 }, children: n.title }),
-      n.body ? jsx("div", { style: { fontSize: 13, color: RXD.grey, whiteSpace: "pre-wrap", lineHeight: 1.3 }, children: n.body }) : null,
-      jsx("div", { style: { fontSize: 12, color: RXD.grey }, children: when })
-    ] }),
-    past ? null : jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.grey, style: { flexShrink: 0 } })
-  ] });
-}
-
-// Swipe a row left to acknowledge and read it, right to delete it. The row follows the finger and a coloured strip shows what the swipe will do.
-function RxDSwipe({ onLeft, onRight, children }) {
-  const [dx, setDx] = useState(0);
-  const [out, setOut] = useState(0);
-  const st = useRef(null);
-  const moved = useRef(false);
-  const LIMIT = 90;
-  const start = (e) => { const t = e.touches[0]; st.current = { x: t.clientX, y: t.clientY, lock: null }; moved.current = false; };
-  const move = (e) => {
-    const s0 = st.current; if (!s0) return;
-    const t = e.touches[0]; const mx = t.clientX - s0.x, my = t.clientY - s0.y;
-    if (!s0.lock) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; s0.lock = Math.abs(mx) > Math.abs(my) ? "x" : "y"; }
-    if (s0.lock !== "x") return;
-    moved.current = true;
-    setDx(Math.max(-160, Math.min(160, mx)));
-  };
-  const end = () => {
-    const d = dx; st.current = null;
-    if (d <= -LIMIT) { setOut(-1); setDx(-400); setTimeout(() => { onLeft(); setDx(0); setOut(0); }, 160); }
-    else if (d >= LIMIT) { setOut(1); setDx(400); setTimeout(() => { onRight(); setDx(0); setOut(0); }, 160); }
-    else setDx(0);
-  };
-  const show = dx > 0 ? "right" : dx < 0 ? "left" : "";
-  return jsxs("div", { style: { position: "relative", overflow: "hidden" }, children: [
-    show ? jsx("div", { "aria-hidden": "true", style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: show === "right" ? "flex-start" : "flex-end", padding: "0 22px", backgroundColor: show === "right" ? DANGER_RED : RXD.spareGreen }, children: show === "right" ? jsx(BsTrash3, { size: 22, color: "#ffffff" }) : jsx(BsCheck, { size: 34, color: "#ffffff" }) }) : null,
-    jsx("div", { onTouchStart: start, onTouchMove: move, onTouchEnd: end, onTouchCancel: end, onClickCapture: (e) => { if (moved.current) { e.stopPropagation(); e.preventDefault(); moved.current = false; } }, style: { position: "relative", backgroundColor: RXD.white, transform: `translateX(${dx}px)`, transition: st.current ? "none" : "transform 160ms ease-out", opacity: out ? 0.2 : 1, touchAction: "pan-y" }, children })
-  ] });
-}
-
-function NotificationsScreen({ notices, onBack, onOpen, onDone, onRead, onDelete, onReadAll, onViewPhoto, onReset }) {
-  const todos = notices.filter((n) => n.todo && !n.done);
-  const info = notices.filter((n) => !n.todo && !n.read);
-  const earlier = notices.filter((n) => !n.todo && n.read).slice(0, 20);
-  const [openEarlier, setOpenEarlier] = useState(false);
-  const push = usePush();
-  const isOn = push.status === "on";
-  const canToggle = push.status === "off" || isOn || push.status === "busy";
-  const toggle = async () => {
-    if (isOn) await push.disable(); else await push.enable();
-  };
-  const plain = { denied: "Push notifications are blocked in your phone settings.", needinstall: "Save Reservoir to your home screen, then open it from there to get push notifications.", unsupported: "Push notifications could not start on this phone." }[push.status];
-  const none = (t) => jsx("div", { style: { padding: `${RXD_GAP}px 0`, display: "flex", alignItems: "center", fontFamily: ALLER_FONT, fontSize: 14, color: RXD.grey }, children: t });
-  const list = (kids) => jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP, marginBottom: -RXD_GAP }, children: kids });
-  const tone = RXD.spareGreen;
-  return jsxs(RxDPage, { onBack, headline: "Your\n*Notifications*", children: [
-    plain ? jsx(RxDTsNote, { children: plain }) : null,
-    isOn && hasAccess("Access2") ? jsx(RxDCard, { label: "Push", headline: "Notification *Hours*", ruleColor: tone, accentColor: tone, corner: jsxs("span", { style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, flexShrink: 0 }, children: [
-      jsx(BsShieldFillCheck, { size: 30, color: RXD.spareGreen }),
-      jsxs("select", { "aria-label": "Change notification hours", value: push.mode === "0600-1800" || push.mode === "24" ? push.mode : "default", onChange: (e) => e.target.value && push.changeHours(e.target.value), style: { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", fontSize: 16 }, children: [
-        jsx("option", { value: "default", children: "Business hours, Monday to Friday" }, "d"),
-        jsx("option", { value: "0600-1800", children: "6:00am to 6:00pm, Monday to Friday" }, "s"),
-        jsx("option", { value: "24", children: "All hours, 24/7" }, "a")
-      ] })
-    ] }) }) : null,
-    jsx(RxDCard, { label: "Unread", headline: "*Notices*", ruleColor: tone, accentColor: tone, children: list(info.length === 0 ? none("No new notices") : info.map((n, i) => jsx(RxDSwipe, { onLeft: () => onRead(n), onRight: () => onDelete(n), children: jsx(RxDInfoRow, { n, first: i === 0, onOpen, onRead }) }, n.id))) }),
-    todos.length > 0 ? jsx(RxDCard, { label: "Waiting on You", headline: "To *Do*", ruleColor: RXD.orange, children: list(todos.map((n, i) => jsx(RxDSwipe, { onLeft: () => onDone(n), onRight: () => onDelete(n), children: jsx(RxDNoticeRow, { n, first: i === 0, onOpen, onDone, onRead, onViewPhoto, onReset }) }, n.id))) }) : null,
-    earlier.length > 0 ? jsx("div", { role: "button", tabIndex: 0, "aria-expanded": openEarlier, "aria-label": openEarlier ? "Hide earlier notices" : "Show earlier notices", onClick: () => setOpenEarlier((o) => !o), onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") setOpenEarlier((o) => !o); }, style: { cursor: "pointer" }, children: jsx(RxDCard, { label: "Earlier", headline: "*Read* Notices", ruleColor: RXD.orange, accentColor: RXD.orange, corner: openEarlier ? void 0 : jsx("span", {}), children: openEarlier ? jsx("div", { style: { display: "flex", flexDirection: "column", marginTop: -RXD_GAP }, children: earlier.map((n, i) => jsx(RxDInfoRow, { n, first: i === 0, past: true, onOpen, onRead }, n.id)) }) : null }) }) : null
-  ] });
-}
 
 // The super fund line on a payslip: the short fund name and the member number, for example "Panorama Super - 404109910".
 // Funds are registered under a long legal name with the trustee in brackets, so anything in brackets is dropped. The USI is not shown.
@@ -9517,6 +9518,18 @@ function ReservoirTeam({ auth }) {
     loadNotices();
     return void 0;
   }, [auth.signedIn, liveTick, viewName, screen === "notices"]);
+  // What each button on the Notifications screen does. The screen itself is in Part 1 (LbdNotifications); it reads the list and these from lbdNoticesFeed.
+  useEffect(() => {
+    lbdNoticesFeed(notices, {
+      onShow: loadNotices,
+      onOpen: (link) => openPushRef.current(link, ""),
+      onRead: (n) => noticesApi.read(n.id).then(() => setNotices((c) => c.map((x) => x.id === n.id ? { ...x, read: true } : x)), () => {}),
+      onDelete: (n) => { setNotices((c) => c.filter((x) => x.id !== n.id)); noticesApi.remove(n.id).catch(() => loadNotices()); },
+      onDone: (n) => PREVIEW_BYPASS_AUTH ? setNotices((c) => c.map((x) => x.id === n.id ? { ...x, done: true, doneBy: "Tayler" } : x)) : noticesApi.done(n.id).then(loadNotices, () => {}),
+      onViewPhoto: (n) => openCardPhoto(n.data.photo, `${n.data.label}, ${String(n.data.name || "").split(" ")[0]}`).catch(() => {}),
+      onReset: (n, note) => noticesApi.resetCard(n, note).then(loadNotices, (e) => console.error("Reset failed", e))
+    });
+  });
   // A declined leave request raises a notice. The person has to acknowledge it before carrying on, and then lands on their leave screen.
   const leaveDeclined = notices.find((n) => n.kind === "leavedecline" && !n.read);
   const ackLeaveDeclined = () => {
@@ -9869,6 +9882,7 @@ function ReservoirTeam({ auth }) {
     return () => { alive = false; };
   }, [auth.signedIn, screen]);
   const openNotices = () => {
+    if (lbdNoticesToggle()) return;
     setScreen("notices");
   };
   // Opening a request clears the notices that pointed to that screen.
@@ -10129,7 +10143,7 @@ function ReservoirTeam({ auth }) {
     };
   }, []);
   const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && screen !== "notices" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
   const navRef = useRef({ key: screenKey, outgoing: null });
   const screenRef = useRef(null);
@@ -10342,7 +10356,9 @@ function ReservoirTeam({ auth }) {
       }
     } });
   } else if (screen === "notices") {
-    view = jsx(NotificationsScreen, { notices, onBack: goHome, onDelete: (n) => { setNotices((c) => c.filter((x) => x.id !== n.id)); noticesApi.remove(n.id).catch(() => loadNotices()); }, onOpen: (link) => openPushRef.current(link, ""), onRead: (n) => noticesApi.read(n.id).then(() => setNotices((c) => c.map((x) => x.id === n.id ? { ...x, read: true } : x)), () => {}), onReadAll: (clear) => noticesApi.readAll(clear).then(() => setNotices((c) => c.map((n) => n.todo && !clear ? n : { ...n, read: true, done: n.todo ? true : n.done })), () => {}), onDone: (n) => PREVIEW_BYPASS_AUTH ? setNotices((c) => c.map((x) => x.id === n.id ? { ...x, done: true, doneBy: "Tayler" } : x)) : noticesApi.done(n.id).then(loadNotices, () => {}), onViewPhoto: (n) => openCardPhoto(n.data.photo, `${n.data.label}, ${String(n.data.name || "").split(" ")[0]}`).catch(() => {}), onReset: (n, note) => noticesApi.resetCard(n, note).then(loadNotices, (e) => console.error("Reset failed", e)) });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneNotifications", props: {
+      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }
+    } });
   } else if (screen === "aroflo" && hasAccess("Access1")) {
     view = jsx(AroFloHome, { onBack: goHome, onOpenProjects: () => setScreen("aroprojects"), onOpenSuburbs: () => setScreen("arosuburbs"), onOpenEscape: () => setScreen("aroescape"), onOpenLevonix: () => setScreen("arolevonix"), onOpenArvee: () => setScreen("aroarvee"), onOpenWyndham: () => setScreen("arowyndham") });
 

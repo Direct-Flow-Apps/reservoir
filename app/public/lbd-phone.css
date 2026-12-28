@@ -431,6 +431,9 @@
 
 /* BUTTONS. Cancel and Main Action, the same look as LBD Desktop with the phone height. Main Action takes the screen's accent. */
 .lbdp .abtn { display: inline-grid; place-items: center; flex: none; height: var(--lbdp-field-h); min-width: var(--lbdp-button-min); padding: 0 var(--lbdp-field-pad); border-radius: var(--lbd-action-radius); border: var(--lbdp-tile-border); background: var(--lbdp-tile-bg); box-shadow: var(--lbdp-tile-shadow); color: var(--lbd-eggshell); font-size: var(--lbdp-button-font); white-space: nowrap; }
+/* Notifications: the action buttons under a notice are icon squares. */
+.lbdp .lbd-notice .xnacts { justify-content: flex-end; }
+.lbdp .lbd-notice .xnacts .abtn { min-width: 0; width: var(--lbdp-field-h); padding: 0; margin: 0; }
 .lbdp .abtn.main-action { background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
 .lbdp .abtn:disabled { opacity: var(--lbdp-disabled); cursor: default; }
 /* An action button sits on its own under the last card, to the right, outside any card. The card gap above it is part of the global gap. */
