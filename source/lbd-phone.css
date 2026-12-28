@@ -285,7 +285,7 @@
 .lbdp .lbd-top-actions { grid-row: 1; grid-column: 4; }
 .lbdp .lbd-top-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .lbdp .lbd-top-logo { display: grid; place-items: center; padding: 0 var(--lbdp-top-logo-pad-r) 0 var(--lbdp-top-logo-pad-l); }
-.lbdp .lbd-top-logo :is(img, .lbd-top-mark) { display: block; width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
+.lbdp .lbd-top-logo .lbd-top-mark { display: block; width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
 .lbdp .lbd-top-actions { display: flex; align-items: center; gap: var(--lbdp-top-actions-gap); flex: none; }
 .lbdp .lbd-top-btn { position: relative; display: grid; place-items: center; padding: var(--lbdp-top-btn-pad); }
 .lbdp .lbd-top-updates.wait { color: var(--lbd-accent-updates); }

@@ -516,7 +516,7 @@ function ToolsPane({ team }) {
   };
   const open = (t) => { setOpenId(t.id); setName(t.item); setSpec(t.spec || ""); setAskDel(false); setMsg(""); };
   const items = state.items;
-  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": title, children: jsx("div", { className: "card-heading", children: heading(title, jsx(iconLibrary(team ? "Hammer" : "Wrench"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": title, children: jsx("div", { className: "card-heading", children: heading(title, jsx(iconLibrary("BsTools"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
   const addCard = jsxs("section", { className: "surface lbd-blank-card xppecard", "aria-label": "Add Tool", children: [
     jsx("div", { className: "card-heading", children: heading("Add Tool", jsx(iconLibrary("Plus"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }),
     jsxs("div", { className: "xppefields", children: [
@@ -541,7 +541,7 @@ function ToolsPane({ team }) {
     ] }) : null
   ] }, t.id);
   const listCard = jsx("section", { className: "surface lbd-blank-card", "aria-label": title, children: jsxs("div", { className: "xelist", children: [
-    lbdSubhead(iconLibrary(team ? "Hammer" : "Wrench"), `${team ? "Assigned Driver Tools" : "DFP Provided Tools"}, ${items.length} tools`),
+    lbdSubhead(iconLibrary("BsTools"), `${team ? "Assigned Driver Tools" : "DFP Provided Tools"}, ${items.length} tools`),
     jsx("div", { className: "lbd-rows", children: items.map(itemRow) }),
     state.status === "loading" ? jsx("div", { className: "xempty", children: "Loading" }) : null,
     state.status === "failed" ? jsx("div", { className: "xerr", children: state.why }) : null,
@@ -756,7 +756,7 @@ function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, start
       tiles: TILES,
       active: ["tools", "teamtools", "finance"].includes(pane) ? null : pane || (calOn ? null : "home"),
       onPick: (id) => { setCalOn(false); setPane(id === "home" ? null : id); },
-      quick: [quickTile("tools", "Wrench", "DFP Tools"), quickTile("teamtools", "Hammer", "Team Tools"), quickTile("finance", "Landmark", "Fleet Finance"), lbdCalendarTile(calOn, () => { setPane(null); setCalOn(!calOn); })]
+      quick: [quickTile("tools", "BsTools", "DFP Tools"), quickTile("teamtools", "BsTools", "Team Tools"), quickTile("finance", "Landmark", "Fleet Finance"), lbdCalendarTile(calOn, () => { setPane(null); setCalOn(!calOn); })]
     }),
     right: calOn ? jsx(LbdCalendar, {}) : pane === "hours" ? jsx(HoursPane, {}) : pane === "incentives" ? jsx(IncentivesPane, {}) : pane === "vehicles" ? jsx(FleetPane, { group: "Vehicles", fleet, setFleet, staff }) : pane === "machinery" ? jsx(FleetPane, { group: "Machinery", fleet, setFleet, staff }) : pane === "tools" ? jsx(ToolsPane, { key: "tools" }) : pane === "teamtools" ? jsx(ToolsPane, { key: "teamtools", team: true }) : pane === "finance" ? jsx(FinancePane, { fleet, setFleet }) : lbdBlankCards()
   });

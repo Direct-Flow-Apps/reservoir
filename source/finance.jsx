@@ -728,7 +728,7 @@ function FinanceDashboard({ nav, bell, onAvatar, counts, onChanged }) {
     tiles: [...PAYFIN_TILES.slice(0, 2), TIMESHEETS_TILE, PAYROLL_TILE, ...PAYFIN_TILES.slice(2)].map(([id, label, Icon, sub]) => { const n = counts && counts[id] || 0; return [label, Icon, id, { count: n, aria: `${label}, ${n} ${sub}` }]; }),
     active: payOn ? "payroll" : tsOn ? "timesheets" : expOn ? "expenses" : rcpOn ? "financereceipts" : eomOn ? "financeeom" : !calOn && !payOn && !expOn && !rcpOn && !eomOn && !tsOn ? "home" : null,
     onPick: tileGo,
-    quick: [...SX_QUICK.map(([l, g, url]) => url ? jsxs("button", { type: "button", className: "tile", "aria-label": `${l}, opens in a new tab`, onClick: () => window.open(url, "_blank", "noopener,noreferrer"), children: [sxIcon(g, "sx-icon finance-logo"), jsx("span", { children: sxIcon(g + "Word", "finance-wordmark " + l.toLowerCase()) })] }, l) : jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], lbdCalendarTile(calOn, () => { const next = !calOn; tileGo("home"); setCalOn(next); })]
+    quick: [...SX_QUICK.map(([l, g, url]) => url ? jsxs("button", { type: "button", className: "tile", "aria-label": `${l}, opens in a new tab`, onClick: () => window.open(url, "_blank", "noopener,noreferrer"), children: [sxIcon(g, "sx-icon finance-logo"), jsx("span", { children: l })] }, l) : jsxs("button", { type: "button", className: "tile", children: [sxIcon(g), jsx("span", { children: l })] }, l)), LBD_BLANK_QUICK[0], lbdCalendarTile(calOn, () => { const next = !calOn; tileGo("home"); setCalOn(next); })]
   });
   const monthName = new Date().toLocaleString("en-AU", { month: "long" });
   const FD = fin && fin.ok ? fin : null;

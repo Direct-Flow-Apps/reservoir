@@ -567,7 +567,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx.sx .lbd-topbar button{cursor:pointer;border:0;background:transparent;margin:0;color:inherit;font:inherit}
 .sx.sx .lbd-topbar .sx-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .sx.sx .lbd-top-logo{display:grid;place-items:center;padding:3px 7px 3px 4px;border-right:1px solid var(--lbd-grey-d11)}
-.sx.sx .lbd-top-logo img{width:34px;height:34px;border-radius:0;display:block}
+.sx.sx .lbd-top-logo .lbd-top-mark{width:34px;height:34px;border-radius:0;display:block}
 .sx.sx .lbd-top-brand{margin:0 auto 0 calc(clamp(13px,2.2vw,35px) / -2);font-size:var(--lbd-brand-font);white-space:nowrap}
 .sx.sx .lbd-top-search{display:flex;align-items:center;gap:9px;border:1px solid var(--lbd-grey-d12);border-radius:24px;padding:0 12px;background:var(--lbd-grey-d5);width:32%}
 .sx.sx .lbd-top-search input{flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;padding:9px 0}
@@ -605,7 +605,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 @media (max-width:700px){
 .sx.sx .lbd-topbar{min-height:52px;padding:6px 10px;gap:10px;margin:0 0 14px}
 .sx.sx .lbd-top-logo{padding:3px 13px 3px 2px}
-.sx.sx .lbd-top-logo img{width:30px;height:30px}
+.sx.sx .lbd-top-logo .lbd-top-mark{width:30px;height:30px}
 .sx.sx .lbd-top-brand{display:none}
 .sx.sx .lbd-top-search{flex:1 1 auto;width:auto;min-width:0}
 .sx.sx .lbd-top-avatar{width:34px;height:34px}

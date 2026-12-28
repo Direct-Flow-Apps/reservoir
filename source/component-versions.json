@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "8c77597ec2ed7e7fb713ee9df9a64f4411d31de69ee8043757446797bb534c1c",
-  "file": "Finance-2026.12.26-v4.js",
+  "hash": "a907a7d723592ec4b019b6cc569c077a717672fb800d093097f8fcfa3c258bb8",
+  "file": "Finance-2026.12.28-v1.js",
   "history": [
+   {
+    "v": "2026.12.28 v1",
+    "at": "2026-12-28T12:37",
+    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
+   },
    {
     "v": "2026.12.26 v4",
     "at": "2026-12-26T18:12",
@@ -993,9 +998,14 @@
   ]
  },
  "boardroom": {
-  "hash": "4494a8d5e9df2601751ef11e57475fda56f20b496d4193c5e72df4e2cc90b790",
-  "file": "Boardroom-2026.12.28-v3.js",
+  "hash": "fe355b99547b7026dbcda8f43bcee1f9f6ffb56f9453dd7bafba8d096d603b2d",
+  "file": "Boardroom-2026.12.28-v4.js",
   "history": [
+   {
+    "v": "2026.12.28 v4",
+    "at": "2026-12-28T12:37",
+    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
+   },
    {
     "v": "2026.12.28 v3",
     "at": "2026-12-28T12:17",
@@ -1104,9 +1114,14 @@
   ]
  },
  "operations": {
-  "hash": "3076b6cfa67614e11a5ec3cc9253a041c29981e8cedfa03d1f5589eb0d36f6f1",
-  "file": "Operations-2026.12.28-v1.js",
+  "hash": "a1946e2ee620a26a081ad07f7f10a89be1efd70068a0d07cd3c652074be42942",
+  "file": "Operations-2026.12.28-v2.js",
   "history": [
+   {
+    "v": "2026.12.28 v2",
+    "at": "2026-12-28T12:37",
+    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
+   },
    {
     "v": "2026.12.28 v1",
     "at": "2026-12-28T09:37",
@@ -1377,9 +1392,14 @@
   ]
  },
  "sinajee": {
-  "hash": "fb686d5f0c2d6042894ff596ab79808c0720feb00caa4150e9c0cb136141d50b",
-  "file": "Sinajee-2026.12.28-v5.js",
+  "hash": "660ac48781dac13606689359901c1ffc557f193fd896b9454f9819edd8bdd5c8",
+  "file": "Sinajee-2026.12.28-v6.js",
   "history": [
+   {
+    "v": "2026.12.28 v6",
+    "at": "2026-12-28T12:37",
+    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
+   },
    {
     "v": "2026.12.28 v5",
     "at": "2026-12-28T12:05",
@@ -1503,9 +1523,14 @@
   ]
  },
  "phone": {
-  "hash": "731b1b2a9598d16bf26fc514bdc09453242d93fa6cd1d143df7974459e57fbbf",
-  "file": "BusinessPhone-2026.12.28-v2.js",
+  "hash": "e67b10b494d36571421dff776805add6d076df20246376c58ea6d615229d2e7b",
+  "file": "BusinessPhone-2026.12.28-v3.js",
   "history": [
+   {
+    "v": "2026.12.28 v3",
+    "at": "2026-12-28T12:37",
+    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
+   },
    {
     "v": "2026.12.28 v2",
     "at": "2026-12-28T10:55",

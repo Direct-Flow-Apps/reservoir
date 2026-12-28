@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -334,6 +334,13 @@ function SinajeeTasks() {
 const SANDBOX_TOOLS = [
   ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["aroflo", "AroFlo"], ["arostatus", "AroFlo Status"], ["arotimesheets", "AroFlo Timesheets"], ["arobills", "AroFlo Bills"], ["linktest", "Link Test"], ["loginas", "Login As"], ["logomaker", "Logo Maker"], ["xeroprobe", "Xero Probe"], ["aroflopush", "AroFlo Push"], ["aroflojob", "AroFlo Job"], ["arobulk", "AroFlo Maintenance"], ["aroclose", "AroFlo Close"], ["aroclosecctv", "AroFlo Close CCTV"]
 ];
+// ICON LIBRARY SECTIONS: the icons that sit under their own subheader in the Icon Library screen. Every other icon sits under LBD Icons. A name here is the icon file name without .svg.
+const ICON_SECTIONS = [
+  ["Avatars", ["Andrew", "Andrey", "Chad", "Hamish", "Mark", "Mitch", "Tayler", "Tyler", "Zac"]],
+  ["Safety", ["FireSafety", "FirstAid", "Hazard", "PPEBag1", "PPEBag2", "PPEBag3", "PPEBag4", "TestTag"]],
+  ["Logos", ["Burnetts", "DFP", "Microsoft", "NAB", "OneDrive", "Reece", "Reservoir Business Logo", "Reservoir On-Site Logo", "Samios", "Sinajee logo", "Teleca", "Tradelink", "VBA", "WorkSafe"]]
+];
+
 const SIPHON_TOOLS = [["aroprojects", "AroFlo Projects"], ["siphon3", "Siphon Stage 3"]];
 
 // One card: the heading with its icon, each row as a small accent label over its text (and a note under it), whatever extra the card needs, then its buttons.
@@ -904,11 +911,13 @@ function SinajeeDashboard({ nav, bell, onTool }) {
   const compTiles = jsx("section", { className: "shortcuts xcomp", "aria-label": "Components", children: Object.keys(COMPONENT_ICON).map((n) => jsx("button", { type: "button", className: pick === n ? "tile on" : "tile", "aria-label": n, "aria-pressed": pick === n, title: n, onClick: () => setPick(n), children: jsx("span", { className: "sjbox", children: jsx(COMPONENT_ICON[n], { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) }, n)) });
   const compBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": pick || "Component" });
   const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
-  // ICON LIBRARY: three cards like every right hand screen. The header card and the LBD Icons card heading stay put; only the icons scroll, inside the body card. Every icon in the Little Black Dress library, A to Z, six to a row, each with the file name it is saved under (name.svg). The library has no sections, so there is one grid.
+  // ICON LIBRARY: three cards like every right hand screen. The header card and the LBD Icons subheader stay put; only the icons scroll, inside the body card. Every icon in the Little Black Dress library, A to Z, six to a row, each with the file name it is saved under (name.svg). The icons in ICON_SECTIONS sit under their own subheader after the general icons.
+  const sectioned = ICON_SECTIONS.flatMap(([, names]) => names), allIcons = iconLibraryNames();
+  const iconGrid = (names) => jsx("div", { className: "shortcuts xicons", children: names.map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [jsx(iconLibrary(n), {}), jsx("span", { children: n + ".svg" })] }, n)) });
   const iconsHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Icon Library", children: jsx("div", { className: "card-heading", children: heading("Icon Library", jsx(iconLibrary("grid"), { className: "sx-icon" })) }) });
   const iconsBody = jsxs("section", { className: "rc-body xicbody surface lbd-blank-card", "aria-label": "LBD Icons", children: [
-    jsx("div", { className: "card-heading", children: heading("LBD Icons", jsx(iconLibrary("grid"), { className: "sx-icon" })) }),
-    jsx("div", { className: "xiconscroll", children: jsx("div", { className: "shortcuts xicons", children: iconLibraryNames().map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [jsx(iconLibrary(n), {}), jsx("span", { children: n + ".svg" })] }, n)) }) })
+    lbdSubhead(iconLibrary("grid"), "LBD Icons"),
+    jsxs("div", { className: "xiconscroll", children: [iconGrid(allIcons.filter((n) => !sectioned.includes(n))), ICON_SECTIONS.map(([title, names]) => jsxs(Fragment, { children: [lbdSubhead(iconLibrary("grid"), title), iconGrid(allIcons.filter((n) => names.includes(n)))] }, title))] })
   ] });
   const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [

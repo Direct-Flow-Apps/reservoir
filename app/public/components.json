@@ -1,7 +1,7 @@
 {
- "finance": "Finance-2026.12.26-v4.js",
+ "finance": "Finance-2026.12.28-v1.js",
  "culture": "WorkplaceCulture-2026.12.28-v3.js",
- "core": "Reservoir-2026.12.28-v11",
+ "core": "Reservoir-2026.12.28-v12",
  "affects": [
   "finance",
   "culture",
@@ -14,10 +14,10 @@
   "phone"
  ],
  "template": "DashboardTemplate-2026.12.26-v3.js",
- "operations": "Operations-2026.12.28-v1.js",
+ "operations": "Operations-2026.12.28-v2.js",
  "support": "Support-2026.12.28-v1.js",
  "quality": "Quality-2026.12.26-v3.js",
- "boardroom": "Boardroom-2026.12.28-v3.js",
- "sinajee": "Sinajee-2026.12.28-v5.js",
- "phone": "BusinessPhone-2026.12.28-v2.js"
+ "boardroom": "Boardroom-2026.12.28-v4.js",
+ "sinajee": "Sinajee-2026.12.28-v6.js",
+ "phone": "BusinessPhone-2026.12.28-v3.js"
 }
