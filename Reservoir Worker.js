@@ -572,6 +572,20 @@ async function receiptRecordsTable(env) {
   try {
     if (!(await migDone(env, "timesheet_approve_20261221"))) await migMark(env, "timesheet_approve_20261221", await tsApproveFromXero(env, "2026-12-21"));
   } catch (e) { /* tried again on the next start */ }
+  // One time (28.12.2026): Andrey's week of 21.12.2026 goes back to draft and every sign that it was approved automatically is removed: his submission record, the approved marks on his own record of the week and the "Timesheet approved" notice. Only Reservoir's record changes, nothing in Xero is touched. What was removed is kept in the flag.
+  try {
+    if (!(await migDone(env, "timesheet_rewind_andrey_20261221"))) {
+      const removed = await tsRewindWeek(env, "2026-12-21", ["andrey%"]);
+      await noticesTable(env);
+      const who = ((await env.DB.prepare("SELECT lower(email) AS email FROM xero_payroll WHERE lower(name) LIKE 'andrey%'").all()).results) || [];
+      let gone = 0;
+      for (const w of who) {
+        const res = await env.DB.prepare("DELETE FROM notices WHERE kind = 'timesheet' AND title = 'Timesheet approved' AND lower(to_email) = ? AND body = ?").bind(w.email, `Your timesheet for ${tsDmy("2026-12-21")} to ${tsDmy("2026-12-27")} has been approved.`).run();
+        gone += (res.meta && res.meta.changes) || 0;
+      }
+      await migMark(env, "timesheet_rewind_andrey_20261221", `${removed}; ${gone} notices removed`);
+    }
+  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -956,7 +970,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w83";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w84";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
