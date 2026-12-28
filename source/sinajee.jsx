@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -876,8 +876,16 @@ function DevelopmentView({ onTool }) {
   ] });
 }
 
-// The sixteen function tiles: Dashboard, a blank tile, Components and Weir first, then the rest in their old order.
-const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["", null], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
+// ICON LIBRARY: every icon in the Little Black Dress library, A to Z, six to a row, each with the file name it is saved under (name.svg). The library has no sections, so there is one grid.
+function IconLibraryView() {
+  return jsxs("div", { className: "xcompcol xscroll", children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Icon Library", children: jsx("div", { className: "card-heading", children: heading("Icon Library", jsx(iconLibrary("grid"), { className: "sx-icon" })) }) }),
+    jsx("section", { className: "surface lbd-blank-card", "aria-label": "Icons", children: jsx("div", { className: "shortcuts xicons", children: iconLibraryNames().map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [jsx(iconLibrary(n), {}), jsx("span", { children: n + ".svg" })] }, n)) }) })
+  ] });
+}
+
+// The sixteen function tiles: Dashboard, Icons, Components and Weir first, then the rest in their old order.
+const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
 const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Sandbox", iconLibrary("TestTag"), "sandbox"], ["Development", iconLibrary("cogs"), "development"]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
@@ -904,7 +912,7 @@ function SinajeeDashboard({ nav, bell, onTool }) {
   const compTiles = jsx("section", { className: "shortcuts xcomp", "aria-label": "Components", children: Object.keys(COMPONENT_ICON).map((n) => jsx("button", { type: "button", className: pick === n ? "tile on" : "tile", "aria-label": n, "aria-pressed": pick === n, title: n, onClick: () => setPick(n), children: jsx("span", { className: "sjbox", children: jsx(COMPONENT_ICON[n], { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) }, n)) });
   const compBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": pick || "Component" });
   const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
-  const rightCards = view === "components" ? [compCol] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
+  const rightCards = view === "components" ? [compCol] : view === "icons" ? [jsx(IconLibraryView, {}, "icons")] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [

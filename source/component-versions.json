@@ -1372,9 +1372,14 @@
   ]
  },
  "sinajee": {
-  "hash": "167647852075655fbb02dab5f585b0e866cb0774f639149863f1cbd36c78d191",
-  "file": "Sinajee-2026.12.28-v3.js",
+  "hash": "28f8099290e0e2e70e2f6cd5d13f964d9802b7889e02fb2e57868613757f422d",
+  "file": "Sinajee-2026.12.28-v4.js",
   "history": [
+   {
+    "v": "2026.12.28 v4",
+    "at": "2026-12-28T11:57",
+    "line": "Unlock screen padlock: The open padlock on the Weir unlock screen now comes from the Little Black Dress icon library; Dashboard Template icon: The Dashboard Template entry now draws the Little Black Dress dashboard icon; Home logo: The Home row in the More panel now shows the Reservoir logo in place of the old house picture; More button: The More button in the top bar now shows for Access0 only; News icon removed: The unused news icon is deleted from the icon library; Icon Library: The Icons tile in Sinajee opens the Icon Library, every library icon A to Z six to a row with its saved file name"
+   },
    {
     "v": "2026.12.28 v3",
     "at": "2026-12-28T11:35",
