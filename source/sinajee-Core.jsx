@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v14
+// sinajee-Core-2026.12.28-v15
+// log sinajee-Core-2026.12.28-v15: Public holidays for casuals: whether a person gets public holidays is now read when they sign in, so their timesheet week never shows a public holiday they are not eligible for
 // log sinajee-Core-2026.12.28-v14: Public holidays for casuals: a person recorded as not eligible for public holidays (Andrey) has no public holiday on their timesheet and every weekday is an ordinary work day; Andrey Friday: the Friday of Andrey's week of 21.12.2026 is cleared so he can fill in his week and submit it
 // log sinajee-Core-2026.12.28-v13: Business file moved into the core: the code that was in the Business file (section editor and WorkCover, policy PDF viewer, changes inbox, Games screen, payslips) now sits in its own Business section in Part 2 of the core; Business and TBC files deleted: the two files are removed and the unused payslip full screen is deleted
 // log sinajee-Core-2026.12.28-v12: Notifications moved into the Little Black Dress: the notifications screen is now its own section in Part 1 of the core, redesigned in the Little Black Dress style (To Do, Unread and Earlier lists, notification hours, reset card dialog) and opens in the right column on dashboards and as a phone screen; Old notifications screen removed: the old Current Reservoir notifications screen and its helper code are deleted
@@ -993,7 +994,7 @@ export function publicHolidayName(dateKey) {
   return HOLIDAYS[dateKey] || null;
 }
 
-// A person who is not eligible for public holidays (a casual, recorded in the database) has no holiday on their timesheet. The core sets this when their pay details load.
+// A person who is not eligible for public holidays (a casual, recorded in the database) has no holiday on their timesheet. The core sets this at sign in, when it reads their pay details.
 var NO_PUBLIC_HOLIDAYS = false;
 export function setNoPublicHolidays(v) {
   NO_PUBLIC_HOLIDAYS = !!v;
@@ -10416,7 +10417,7 @@ function ReservoirTeam({ auth }) {
         const data = await res.json();
         if (!alive) return;
         if (data.found) {
-          setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", noPublicHolidays: data.noPublicHolidays === true, leaveLoading: data.leaveLoading === true, leaveLoadingRate: data.leaveLoadingRate > 0 ? data.leaveLoadingRate : null, superSacrifice: data.superSacrifice > 0 ? data.superSacrifice : null, superMemberships: data.superMemberships || [] });
+          setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", leaveLoading: data.leaveLoading === true, leaveLoadingRate: data.leaveLoadingRate > 0 ? data.leaveLoadingRate : null, superSacrifice: data.superSacrifice > 0 ? data.superSacrifice : null, superMemberships: data.superMemberships || [] });
           setPayStatus("ok");
         } else {
           setPayStatus("failed");
@@ -10491,12 +10492,10 @@ function ReservoirTeam({ auth }) {
   const [, setOvertimeTick] = useState(0);
   const viewName = VIEW_AS ? VIEW_AS.name : "";
   const casualNow = !!(payRates && payRates.employmentType === "CASUAL");
-  const noHolidaysNow = !!(payRates && payRates.noPublicHolidays);
   useEffect(() => {
     CASUAL_STAFF = casualNow;
-    setNoPublicHolidays(noHolidaysNow);
     setOvertimeTick((n) => n + 1);
-  }, [casualNow, noHolidaysNow]);
+  }, [casualNow]);
   useEffect(() => {
     if (!auth.signedIn) return void 0;
     let alive = true;
@@ -10512,6 +10511,8 @@ function ReservoirTeam({ auth }) {
     profileApi("/api/xero/pay").then((d) => {
       // A working day is 8 hours for everyone except the Plumbing and Fire Sprinklers Award, which is 7.6. The Worker decides which.
       if (d && d.found && d.dayHours > 0) { OWN_DAY_MINS = Math.round(d.dayHours * 60); ORD_MINS = OWN_DAY_MINS; }
+      // Whether this person gets public holidays on their timesheet is known from sign in, before any timesheet week is opened.
+      setNoPublicHolidays(!!(d && d.found && d.noPublicHolidays === true));
       apply(!!(d && d.found && d.hasOvertime === false));
     }, () => {});
     return () => { alive = false; };
