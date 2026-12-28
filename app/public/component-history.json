@@ -1507,6 +1507,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.28 v9",
+   "at": "2026-12-28T22:45",
+   "line": "Profile and Contract moved into the phone: the Profile and Employment Contract screens now live in the Profile tab with the same rows, name and date of birth on shared lines; Payslips moved into the phone: payslips open inside the tile with a Back button; Licences, Compliance and Training moved into the phone Records tab: same sections, rows, photos and scanning; Old screens removed: the old Profile, Contract, Payslips, Licences, Compliance and Training screens and the My Records card are gone from the Personal Home Screen"
+  },
+  {
    "v": "2026.12.28 v8",
    "at": "2026-12-28T15:01",
    "line": "Phone Profile tile: Now the current Profile screen converted to Little Black Dress, same sections, fields and order as before, including the age tiles that count to the second and tap round to days, hours and minutes alive; Phone Contract tile: Now the current Employment Contract screen converted to Little Black Dress, same sections and order, with the time with DFP tiles; Phone profile details: The staff record, bank, super and pay rates now load when the phone Profile opens, so nothing shows Not Recorded that is on file; Time of birth and home address: Edited on the phone with the same wheel and address check as the current Profile"

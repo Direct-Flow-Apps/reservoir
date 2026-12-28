@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { addrCase, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
+import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, savePayslipPdf, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -73,7 +73,11 @@ const shownDate = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
 // A section is { id, title, icon, rows, edit }. A row is { label, key or get, kind (call, map, mail, copy), expiry }. An edit field is { key, label, date, type }; a section with direct saves on the spot, one with card saves through the card route, any other goes to the office as a change request.
 const PROFILE_SECTIONS = [
   { id: "personal", title: "Personal Details", icon: "UserRound",
-    rows: [{ label: "Name", get: (d) => d.fullName || d.name }, { label: "Preferred Name", key: "preferredName" }, { label: "Date Of Birth", get: (d) => d.dob ? fmtDayLong(parseISO(d.dob)) : "" }, { label: "Zodiac", get: (d) => d.dob ? RSV.starSign(parseISO(d.dob)) : "" }, { label: "Generation", get: (d) => d.dob ? RSV.generationShort(parseISO(d.dob).getFullYear()) : "" }, { flips: "age" }, { label: "Home Address", key: "address", kind: "map" }, { label: "Mobile Number", key: "mobile", kind: "call" }, { label: "Personal Email", key: "personalEmail", kind: "mail" }],
+    rows: [
+      { split: [{ label: "Name", get: (d) => d.fullName || d.name }, { label: "Preferred Name", key: "preferredName", blank: true }], cols: "2-1" },
+      { split: [{ label: "Date Of Birth", get: (d) => d.dob ? fmtDayLong(parseISO(d.dob)) : "", blank: true }, { label: "Zodiac", get: (d) => d.dob ? starSign(parseISO(d.dob)) : "", blank: true }, { label: "Generation", get: (d) => d.dob ? generationShort(parseISO(d.dob).getFullYear()) : "", blank: true }], cols: "2-1-1" },
+      { flips: "age" },
+      { label: "Home Address", key: "address", kind: "map" }, { label: "Mobile Number", key: "mobile", kind: "call" }, { label: "Personal Email", key: "personalEmail", kind: "mail" }],
     edit: [{ key: "preferredName", label: "Preferred Name" }, { key: "birthTime", label: "Time Of Birth", direct: true, time: true, clearable: true, needs: "dob" }, { key: "address", label: "Home Address", address: true }, { key: "mobile", label: "Mobile Number" }, { key: "personalEmail", label: "Personal Email", type: "email" }] },
   { id: "bank", title: "Bank Details", icon: "Landmark",
     rows: [{ label: "Account Name", key: "accountName" }, { label: "BSB", key: "bsb", kind: "copy" }, { label: "Account Number", key: "accountNumber", kind: "copy" }],
@@ -85,7 +89,7 @@ const PROFILE_SECTIONS = [
   { id: "leaveplus", title: "LeavePlus", icon: "Leave", show: (d) => isPlumbingAward(d.classification),
     rows: [{ label: "LeavePlus", key: "leavePlus", kind: "copy" }], edit: [] },
   { id: "super", title: "Superannuation", icon: "Coins",
-    rows: [{ label: "Fund Name", key: "superFund" }, { label: "Member Number", key: "superMember", kind: "copy" }, { label: "USI", key: "superUsi", kind: "copy" }],
+    rows: [{ label: "Fund Name", key: "superFund" }, { split: [{ label: "Member Number", key: "superMember", kind: "copy" }, { label: "USI", key: "superUsi", kind: "copy" }], cols: "1-1" }],
     edit: [{ key: "superFund", label: "Fund Name" }, { key: "superMember", label: "Member Number" }, { key: "superUsi", label: "USI" }],
     valid: (dr, d) => ["superFund", "superMember", "superUsi"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "").trim()) && ["superFund", "superMember", "superUsi"].every((k) => String(dr[k] || "").trim() !== "") },
   { id: "emergency", title: "Emergency Contact", icon: "Phone",
@@ -94,59 +98,197 @@ const PROFILE_SECTIONS = [
   { id: "work", title: "Work Details", icon: "Mail",
     rows: [{ label: "Work Email", key: "email", kind: "mail" }], edit: [] },
   { id: "uniform", title: "Uniform Sizes", icon: "UserRoundCog",
-    rows: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }],
+    rows: [{ split: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }], cols: "1-1-1" }],
     edit: [{ key: "polo", label: "Polo", direct: true }, { key: "jumper", label: "Jumper", direct: true }, { key: "jacket", label: "Jacket/Vest", direct: true }] }
+];
+// The Records tile, the old Licences, Compliance and Training screens moved here: the same sections, rows and order. A section only shows once it has something on file; the ones that have nothing come from the picker. A card (licence or registration) saves straight away with its photo; anything else goes to the office as a change request.
+const cardRows = (slot, label, numberKey, expiryKey, expiryLabel) => [
+  { label: `${label} Number`, key: numberKey, kind: "copy", card: slot },
+  { label: expiryLabel || `${label} Expiry`, key: expiryKey, date: true }
+];
+const cardEdit = (slot, label, numberKey, expiryKey, noun, expiryLabel) => [
+  { key: numberKey, label: `${label} Number`, pair: true },
+  { key: expiryKey, label: expiryLabel || `${label} Expiry`, pair: true, date: true },
+  { key: `${slot}Copy`, label: `${label} Photo`, photo: true, slot, noun }
 ];
 const RECORD_SECTIONS = [
   { id: "plumbReg", title: "Plumbing Registration", icon: "ClipboardCheck", card: true,
-    rows: [{ label: "Plumbing Registration Number", key: "plumbRegNo", kind: "copy" }, { label: "Plumbing Registration Expiry", key: "plumbRegExpiry", date: true }],
-    edit: [{ key: "plumbRegNo", label: "Plumbing Registration Number" }, { key: "plumbRegExpiry", label: "Plumbing Registration Expiry", date: true }] },
+    rows: cardRows("plumbReg", "Plumbing Registration", "plumbRegNo", "plumbRegExpiry"),
+    edit: cardEdit("plumbReg", "Plumbing Registration", "plumbRegNo", "plumbRegExpiry", "Card") },
   { id: "driver", title: "Driver Licence", icon: "Car", card: true,
-    rows: [{ label: "Driver Licence Number", key: "driverNo", kind: "copy" }, { label: "Driver Licence Expiry", key: "driverExpiry", date: true }],
-    edit: [{ key: "driverNo", label: "Driver Licence Number" }, { key: "driverExpiry", label: "Driver Licence Expiry", date: true }] },
+    rows: cardRows("driver", "Driver Licence", "driverNo", "driverExpiry"),
+    edit: cardEdit("driver", "Driver Licence", "driverNo", "driverExpiry", "Licence") },
   { id: "truck", title: "Truck Licence", icon: "Truck", card: true,
-    rows: [{ label: "Truck Licence Class", key: "truckClass" }, { label: "Truck Licence Number", key: "truckNo", kind: "copy" }, { label: "Truck Licence Expiry", key: "truckExpiry", date: true }],
-    edit: [{ key: "truckClass", label: "Truck Licence Class" }, { key: "truckNo", label: "Truck Licence Number" }, { key: "truckExpiry", label: "Truck Licence Expiry", date: true }] },
+    rows: [{ label: "Truck Licence Class", key: "truckClass" }, ...cardRows("truck", "Truck Licence", "truckNo", "truckExpiry")],
+    edit: [{ key: "truckClass", label: "Truck Licence Class" }, ...cardEdit("truck", "Truck Licence", "truckNo", "truckExpiry", "Licence")] },
   { id: "forklift", title: "Forklift Licence", icon: "Machines", card: true,
-    rows: [{ label: "Forklift Licence Number", key: "forkliftNo", kind: "copy" }, { label: "Forklift Expiry", key: "forkliftExpiry", date: true }],
-    edit: [{ key: "forkliftNo", label: "Forklift Licence Number" }, { key: "forkliftExpiry", label: "Forklift Expiry", date: true }] },
+    rows: cardRows("forklift", "Forklift Licence", "forkliftNo", "forkliftExpiry", "Forklift Expiry"),
+    edit: cardEdit("forklift", "Forklift Licence", "forkliftNo", "forkliftExpiry", "Licence", "Forklift Expiry") },
   { id: "excavator", title: "Excavator Licence", icon: "DoubleCog", card: true,
-    rows: [{ label: "Excavator Licence Number", key: "excavatorNo", kind: "copy" }, { label: "Excavator Expiry", key: "excavatorExpiry", date: true }],
-    edit: [{ key: "excavatorNo", label: "Excavator Licence Number" }, { key: "excavatorExpiry", label: "Excavator Expiry", date: true }] },
-  { id: "numbers", title: "White Card", icon: "FileText",
-    rows: [{ label: "White Card", key: "whiteCard", kind: "copy" }], edit: [{ key: "whiteCard", label: "White Card" }] },
-  { id: "wwcc", title: "Working With Children", icon: "ShieldTick",
-    rows: [{ label: "Card Number", key: "wwccNo", kind: "copy" }, { label: "Expiry", key: "wwccExpiry", date: true }],
+    rows: cardRows("excavator", "Excavator Licence", "excavatorNo", "excavatorExpiry", "Excavator Expiry"),
+    edit: cardEdit("excavator", "Excavator Licence", "excavatorNo", "excavatorExpiry", "Licence", "Excavator Expiry") },
+  { id: "numbers", title: "White Card", icon: "FileText", uploadTitle: "Identification Numbers", uploads: [["whiteCard", "White Card Copy"]],
+    rows: [{ label: "White Card", key: "whiteCard", kind: "copy", copy: "whiteCardCopy" }], edit: [{ key: "whiteCard", label: "White Card" }] },
+  { id: "wwcc", title: "Working With Children", icon: "ShieldTick", uploads: [["wwcc", "Working With Children Copy"]],
+    rows: [{ label: "Card Number", key: "wwccNo", kind: "copy", copy: "wwccCopy" }, { label: "Expiry", key: "wwccExpiry", date: true }],
     edit: [{ key: "wwccNo", label: "Card Number" }, { key: "wwccExpiry", label: "Expiry", date: true }] },
-  { id: "tickets", title: "First Aid And CPR", icon: "FirstAid",
-    rows: [{ label: "First Aid Expiry", key: "firstAidExpiry", date: true }, { label: "CPR Expiry", key: "cprExpiry", date: true }],
-    edit: [{ key: "firstAidExpiry", label: "First Aid Expiry", date: true }, { key: "cprExpiry", label: "CPR Expiry", date: true }] },
-  { id: "usi", title: "Unique Student Identifier", icon: "BookOpen",
+  { id: "usi", title: "USI", heading: "Unique Student Identifier", icon: "BookOpen",
     rows: [{ label: "USI", key: "usi", kind: "copy" }], edit: [{ key: "usi", label: "USI" }] },
-  { id: "training", title: "Additional Training", icon: "BookOpen",
-    rows: (d) => (d.training || []).filter((t) => t && t.name).map((t) => ({ label: t.name, get: () => [t.completed ? `Completed ${shownDate(t.completed)}` : "", t.expiry ? `Expires ${shownDate(t.expiry)}` : ""].filter(Boolean).join(", "), expiry: t.expiry })),
+  { id: "tickets", title: "First Aid and CPR", icon: "FirstAid", uploads: [["firstAid", "First Aid Copy"], ["cpr", "CPR Copy"]],
+    rows: [{ label: "First Aid Expiry", key: "firstAidExpiry", date: true, copy: "firstAidCopy" }, { label: "CPR Expiry", key: "cprExpiry", date: true, copy: "cprCopy" }],
+    edit: [{ key: "firstAidExpiry", label: "First Aid Expiry", date: true }, { key: "cprExpiry", label: "CPR Expiry", date: true }] },
+  { id: "training", title: "Training", heading: "Additional Training", icon: "BookOpen",
+    has: (d) => (d.training || []).some((t) => t && t.name),
+    uploads: (d) => (d.training || []).map((t, i) => t && t.name ? [`train${i}`, `${t.name} Copy`] : null).filter(Boolean),
+    rows: (d) => (d.training || []).map((t, i) => t && t.name ? { label: t.name, get: () => t.completed ? `Completed ${shownDate(t.completed)}` : NOT_RECORDED, expiry: t.expiry, note: [t.expiry ? `Expires ${shownDate(t.expiry)}` : "", d[`train${i}Copy`] ? `Copy on file: ${d[`train${i}Copy`]}` : ""].filter(Boolean).join(". ") } : null).filter(Boolean),
     edit: [{ key: "trainName", label: "Training Name" }, { key: "trainCompleted", label: "Date Completed", date: true }, { key: "trainExpiry", label: "Expiry (If Any)", date: true }],
     valid: (dr) => !!(dr.trainName || "").trim() && !!dr.trainCompleted,
     build: (dr, d) => ({ training: [...d.training || [], { name: dr.trainName.trim(), completed: dr.trainCompleted, expiry: dr.trainExpiry || "" }] }) }
 ];
-// The age tiles only show when a date of birth is on record.
+// The three groups on the Records tile, each with the words that go over its picker.
+const RECORD_GROUPS = [
+  { id: "licences", title: "Licences", add: "Add a Licence", choose: "Choose licence to add", icon: "ClipboardCheck", ids: ["plumbReg", "driver", "truck", "forklift", "excavator"] },
+  { id: "compliance", title: "Compliance", add: "Add a Card", choose: "Choose compliance type to add", icon: "ShieldTick", ids: ["numbers", "wwcc"] },
+  { id: "training", title: "Training", add: "Add Training", choose: "Choose training details to add", icon: "BookOpen", ids: ["usi", "tickets", "training"] }
+];
+// The age tiles only show when a date of birth is on record. A split row is several cells that share one line.
 const sectionRows = (sec, d) => (typeof sec.rows === "function" ? sec.rows(d) : sec.rows).filter((r) => !r.flips || d.dob);
 const sectionValue = (r, d) => r.get ? r.get(d) : r.key ? d[r.key] : "";
-const sectionHasData = (sec, d) => sectionRows(sec, d).some((r) => !!(r.get ? r.get(d) : d[r.key]));
+// A Records section has something on file when any field it edits, its card photo included, is filled in.
+const sectionHasData = (sec, d) => sec.has ? sec.has(d) : sec.edit.some((f) => !!d[f.key]);
+const sectionHeading = (sec) => sec.heading || sec.title;
 
-// The age tiles and the time with DFP tiles: a title over a row of flip tiles. Age is tapped round its views (years, months and days; then days, hours and minutes alive). The numbers come from the same live state the old Profile used. The sizes a row of tiles has to fit are the tile and its gaps.
+// The age tiles and the time with DFP tiles: a title over a row of flip tiles. Age is tapped round its views (years, months and days; then days, hours and minutes alive). The sizes a row of tiles has to fit are the tile and its gaps.
 const FLIP_FIT = { row: 300, gap: 4, dot: 10, tile: 45, least: 14 };
+const ALIVE_WORDS = [null, "Days Alive", "Hours Alive", "Minutes Alive"];
+
+function starSign(d) {
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const signs = [
+    [1, 19, "Capricorn"], [2, 18, "Aquarius"], [3, 20, "Pisces"], [4, 19, "Aries"], [5, 20, "Taurus"], [6, 20, "Gemini"],
+    [7, 22, "Cancer"], [8, 22, "Leo"], [9, 22, "Virgo"], [10, 22, "Libra"], [11, 21, "Scorpio"], [12, 21, "Sagittarius"]
+  ];
+  for (const [sm, sd, name] of signs) {
+    if (m < sm || m === sm && day <= sd) return name;
+  }
+  return "Capricorn";
+}
+
+function generationShort(year) {
+  if (year >= 2013) return "Gen Alpha";
+  if (year >= 1997) return "Gen Z";
+  if (year >= 1981) return "Millennial";
+  if (year >= 1965) return "Gen X";
+  if (year >= 1946) return "Boomer";
+  return "Silent";
+}
+
+function birthMoment(iso, birthTime) {
+  const b = parseISO(iso);
+  if (!b || isNaN(b.getTime())) return null;
+  const t = /^(\d{2}):(\d{2})$/.exec(birthTime || "");
+  return { date: b, timed: !!t, at: t ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), Number(t[1]), Number(t[2]), 0) : b };
+}
+
+function ageParts(iso, birthTime) {
+  const bm = birthMoment(iso, birthTime);
+  if (!bm) return null;
+  const now = new Date();
+  const to = bm.timed ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (to < bm.at) return null;
+  let y = to.getFullYear() - bm.at.getFullYear();
+  let m = to.getMonth() - bm.at.getMonth();
+  let d = to.getDate() - bm.at.getDate();
+  let h = bm.timed ? to.getHours() - bm.at.getHours() : 0;
+  let n = bm.timed ? to.getMinutes() - bm.at.getMinutes() : 0;
+  let sec = bm.timed ? to.getSeconds() - bm.at.getSeconds() : 0;
+  if (sec < 0) { sec += 60; n -= 1; }
+  if (n < 0) { n += 60; h -= 1; }
+  if (h < 0) { h += 24; d -= 1; }
+  if (d < 0) {
+    m -= 1;
+    d += new Date(to.getFullYear(), to.getMonth(), 0).getDate();
+  }
+  if (m < 0) {
+    y -= 1;
+    m += 12;
+  }
+  return { y, m, d, h, n, s: sec, timed: bm.timed, days: Math.floor((to - bm.at) / 864e5), hoursAlive: Math.floor((now - bm.at) / 36e5), minsAlive: Math.floor((now - bm.at) / 6e4) };
+}
+
+function contractRateCells(pay) {
+  const rates = pay && pay.rates;
+  const overtime = !!(pay && pay.hasOvertime);
+  const salaried = !!(pay && pay.annualSalary > 0);
+  const perHour = (v) => v === null || v === void 0 ? NOT_RECORDED : `${fmtMoney(v)} per hour`;
+  const cells = salaried ? [
+    { label: "Annual Salary", value: fmtMoney(pay.annualSalary).replace(/\.00$/, "") },
+    { label: "Weekly Gross", value: fmtMoney(pay.annualSalary / 52) },
+    ...pay.weekHours > 0 ? [{ label: "Hourly Rate", value: perHour(pay.annualSalary / 52 / pay.weekHours) }] : []
+  ] : [
+    { label: "Ordinary", value: perHour(rates && rates.ordinary) },
+    ...overtime ? [{ label: "Overtime < 2 Hours", value: perHour(rates && rates.ot15) }, { label: "Overtime > 2 Hours", value: perHour(rates && rates.ot2) }] : []
+  ];
+  if (pay && pay.superPct > 0) cells.push({ label: "Superannuation - Statutory Rate", value: `${Math.round(pay.superPct * 10) / 10}%` });
+  if (pay && pay.superSacrifice > 0) cells.push({ label: "Superannuation - Salary Sacrifice", value: fmtMoney(pay.superSacrifice) });
+  if (pay && pay.leaveLoading === true) cells.push({ label: "Annual Leave Loading", value: leaveLoadingText(pay.leaveLoadingRate) });
+  return cells;
+}
+
+// The live numbers behind the age and time with DFP tiles: the parts, the view the person has tapped round to, and the tiles that view shows.
+function useFlipState({ iso, startH = 7, startM = 30, age, birthTime }) {
+  const calc = () => age ? ageParts(iso, birthTime) : tenureParts(iso, startH, startM);
+  const [p, setP] = useState(calc);
+  const [view, setView] = useState(0);
+  const next = () => setView((v) => (v + 1) % 4);
+  const totalDays = view > 0;
+  const live = !age || !!birthTime;
+  useEffect(() => {
+    setP(calc());
+    const id = setInterval(() => setP(calc()), live ? 500 : 60000);
+    return () => clearInterval(id);
+  }, [iso, startH, startM, age, birthTime]);
+  const base = p && age ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], ...(p.timed ? [[p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [])] : [];
+  const tiles = p ? age ? totalDays ? String([null, p.days, p.hoursAlive, p.minsAlive][view]).split("").map((ch, i, all) => [Number(ch), "", `${all.length - i}`]) : base : [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
+  return { p, view, next, totalDays, tiles, aliveWord: ALIVE_WORDS[view] };
+}
+
+// One flip tile: the number on a hinged card that turns over when it changes. Its width comes from the tile row (--flip-w) and every look from the style sheet.
+function PhoneFlipTile({ value, label, digit, w }) {
+  const text = digit ? String(value) : String(value).padStart(2, "0");
+  const [shown, setShown] = useState(text);
+  const [prev, setPrev] = useState(null);
+  useEffect(() => {
+    if (text === shown) return void 0;
+    setPrev(shown);
+    setShown(text);
+    const id = setTimeout(() => setPrev(null), 650);
+    return () => clearTimeout(id);
+  }, [text]);
+  const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
+  return jsxs("div", { className: "lbdp-flip-cell" + (w < FLIP_FIT.tile ? " narrow" : ""), style: { "--flip-w": `${w}px` }, children: [
+    jsxs("div", { className: "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
+      jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
+      jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
+      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
+      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-back", children: face(shown) }, `b${shown}`)
+    ] }),
+    label ? jsx("div", { className: "lbdp-flip-label", children: label }) : null
+  ] });
+}
+
 function PhoneFlips({ iso, age, birthTime, title }) {
-  const f = RSV.useFlipState({ iso, age, birthTime });
+  const f = useFlipState({ iso, age, birthTime });
   const tap = age && f.p;
   const key = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.next(); } };
   return jsxs("div", { className: "lbd-row lbdp-flips" + (tap ? " tap" : ""), ...(tap ? { onClick: f.next, role: "button", tabIndex: 0, "aria-label": f.view === 0 ? "Age, tap for days alive" : `${f.aliveWord}, tap for the next view`, onKeyDown: key } : {}), children: [
     jsx("span", { className: "lbdp-flips-title", children: age && f.totalDays ? f.aliveWord : title }),
-    f.p ? jsx("div", { className: "lbdp-flips-tiles", style: age ? { height: RSV.AGE_TILES_H } : void 0, children: f.tiles.flatMap(([v, l, k], i, all) => {
+    f.p ? jsx("div", { className: "lbdp-flips-tiles", children: f.tiles.flatMap(([v, l, k], i, all) => {
       const dotsN = Math.floor((all.length - 1) / 3);
       const long = age && f.totalDays;
       const w = long ? Math.max(FLIP_FIT.least, Math.min(FLIP_FIT.tile, Math.floor((FLIP_FIT.row - FLIP_FIT.gap * (all.length - 1) - dotsN * FLIP_FIT.dot) / all.length))) : FLIP_FIT.tile;
-      const out = [jsx(RSV.FlipTile, { value: v, label: l, digit: long, w, labelClass: "lbdp-flip-label" }, k || l)];
+      const out = [jsx(PhoneFlipTile, { value: v, label: l, digit: long, w }, k || l)];
       // Days, hours and minutes alive are long numbers: a grey dot sits where a comma would go, every three digits from the right.
       if (long && i < all.length - 1 && (all.length - 1 - i) % 3 === 0) out.push(jsx("div", { className: "lbdp-flip-dot", "aria-hidden": "true" }, `dot${i}`));
       return out;
@@ -200,39 +342,360 @@ function PhoneAddressField({ label, value, onChange }) {
   ] });
 }
 
-// One detail row: the value over its label, with the call, map, mail or copy button at the right, and the expiry warning when a date is close or past.
-function ProfileRow({ r, d }) {
+// CARD-SCAN-BEGIN
+// Straightens a photographed licence or registration card. The person lines the card up in a frame, so the card is known to be near that frame. The four edges are found by looking for the strongest change in brightness near each side of the frame, a straight line is fitted to each edge, the four corners are where those lines cross, and the card is stretched flat into a rectangle. No outside library is used. If any edge cannot be found with confidence the framed area is used as it is.
+var CARD_OUT_W = 1026;
+
+var CARD_OUT_H = 647;
+
+function cardSolveHomography(src, dst) {
+  const A = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c;
+    for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+    }
+  }
+  return A.map((row, i) => row[8] / row[i]);
+}
+
+function cardFitLine(pts) {
+  // Robust straight line through points [t, v] as v = a * t + b. Tries many pairs of points and keeps the line most points agree with, then refines with every point that agrees.
+  if (pts.length < 5) return null;
+  let best = null;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const dt = pts[j][0] - pts[i][0];
+      if (Math.abs(dt) < 1e-6) continue;
+      const a = (pts[j][1] - pts[i][1]) / dt, b = pts[i][1] - a * pts[i][0];
+      if (Math.abs(a) > 0.6) continue;
+      let n = 0;
+      for (const p of pts) if (Math.abs(p[1] - (a * p[0] + b)) <= 2.2) n++;
+      if (!best || n > best.n) best = { a, b, n };
+    }
+  }
+  if (!best || best.n < Math.max(5, pts.length * 0.5)) return null;
+  const inl = pts.filter((p) => Math.abs(p[1] - (best.a * p[0] + best.b)) <= 2.2);
+  const mt = inl.reduce((s, p) => s + p[0], 0) / inl.length, mv = inl.reduce((s, p) => s + p[1], 0) / inl.length;
+  let sxx = 0, sxy = 0;
+  for (const p of inl) { sxx += (p[0] - mt) * (p[0] - mt); sxy += (p[0] - mt) * (p[1] - mv); }
+  if (sxx < 1e-6) return null;
+  const a = sxy / sxx;
+  return { a, b: mv - a * mt, n: inl.length };
+}
+
+function cardFindCorners(canvas, hint, bandScale = 1) {
+  // Work on a small copy so it is quick on a phone.
+  const scale = Math.min(1, 520 / Math.max(canvas.width, canvas.height));
+  const W = Math.max(8, Math.round(canvas.width * scale)), H = Math.max(8, Math.round(canvas.height * scale));
+  const small = document.createElement("canvas");
+  small.width = W; small.height = H;
+  small.getContext("2d").drawImage(canvas, 0, 0, W, H);
+  const px = small.getContext("2d").getImageData(0, 0, W, H).data;
+  const g = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  // A light blur so print and glare do not count as edges.
+  const b = new Float32Array(W * H);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    let s = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += g[(y + dy) * W + x + dx];
+    b[y * W + x] = s / 9;
+  }
+  const gx = (x, y) => (b[y * W + x + 1] - b[y * W + x - 1]) * 0.5 + 0.25 * ((b[(y - 1) * W + x + 1] - b[(y - 1) * W + x - 1]) + (b[(y + 1) * W + x + 1] - b[(y + 1) * W + x - 1]));
+  const gy = (x, y) => (b[(y + 1) * W + x] - b[(y - 1) * W + x]) * 0.5 + 0.25 * ((b[(y + 1) * W + x - 1] - b[(y - 1) * W + x - 1]) + (b[(y + 1) * W + x + 1] - b[(y - 1) * W + x + 1]));
+  const hx = hint.x * scale, hy = hint.y * scale, hw = hint.w * scale, hh = hint.h * scale;
+  const bandX = hw * 0.2 * bandScale, bandY = hh * 0.22 * bandScale;
+  const N = 17;
+  const clampI = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+  // Strongest edge along one scan line. dir 1 means look for brightness that rises going inwards, -1 falling, so a light card on a dark table and a dark card on a light table are both found: the sign that wins is taken once from the whole side.
+  const scanSide = (side) => {
+    const horiz = side === "top" || side === "bottom";
+    const pts = { pos: [], neg: [] };
+    for (let k = 0; k < N; k++) {
+      const f = 0.12 + 0.76 * (k / (N - 1));
+      let best = { pos: null, neg: null };
+      const start = horiz ? (side === "top" ? hy - bandY : hy + hh - bandY) : (side === "left" ? hx - bandX : hx + hw - bandX);
+      const len = horiz ? bandY * 2 : bandX * 2;
+      for (let s = 0; s <= len; s++) {
+        const x = clampI(horiz ? hx + hw * f : start + s, 1, W - 2), y = clampI(horiz ? start + s : hy + hh * f, 1, H - 2);
+        const v = horiz ? gy(x, y) : gx(x, y);
+        const dist = Math.abs(s - len / 2) / (len / 2);
+        const w = 1 - 0.35 * dist;
+        // inward direction: for top and left, brightness change going down or right.
+        const inward = side === "top" || side === "left" ? v : -v;
+        if (inward > 0 && (!best.pos || inward * w > best.pos.m)) best.pos = { m: inward * w, raw: inward, t: horiz ? x : y, p: horiz ? y : x };
+        if (inward < 0 && (!best.neg || -inward * w > best.neg.m)) best.neg = { m: -inward * w, raw: -inward, t: horiz ? x : y, p: horiz ? y : x };
+      }
+      const inside = (q) => q.p > 3 && q.p < (horiz ? H : W) - 4 && q.t > 3 && q.t < (horiz ? W : H) - 4;
+      if (best.pos && best.pos.raw > 6 && inside(best.pos)) pts.pos.push([best.pos.t, best.pos.p, best.pos.m]);
+      if (best.neg && best.neg.raw > 6 && inside(best.neg)) pts.neg.push([best.neg.t, best.neg.p, best.neg.m]);
+    }
+    return pts;
+  };
+  const sides = {};
+  for (const side of ["top", "bottom", "left", "right"]) sides[side] = scanSide(side);
+  // Light card on a darker table or dark card on a lighter one: whichever direction gives the stronger edges over all four sides, used for every side.
+  const total = (key) => ["top", "bottom", "left", "right"].reduce((s, side) => s + sides[side][key].reduce((q, p) => q + p[2], 0), 0);
+  const key = total("pos") >= total("neg") ? "pos" : "neg";
+  const lines = {};
+  for (const side of ["top", "bottom", "left", "right"]) {
+    const l = cardFitLine(sides[side][key].map((p) => [p[0], p[1]]));
+    if (!l) return null;
+    lines[side] = l;
+  }
+  const cross = (h, v) => {
+    const d = 1 - h.a * v.a;
+    if (Math.abs(d) < 1e-6) return null;
+    const y = (h.a * v.b + h.b) / d;
+    return [v.a * y + v.b, y];
+  };
+  const tl = cross(lines.top, lines.left), tr = cross(lines.top, lines.right), br = cross(lines.bottom, lines.right), bl = cross(lines.bottom, lines.left);
+  if (!tl || !tr || !br || !bl) return null;
+  const quad = [tl, tr, br, bl];
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const topW = dist(tl, tr), botW = dist(bl, br), lefH = dist(tl, bl), rigH = dist(tr, br);
+  const area = 0.5 * Math.abs((tl[0] * tr[1] - tr[0] * tl[1]) + (tr[0] * br[1] - br[0] * tr[1]) + (br[0] * bl[1] - bl[0] * br[1]) + (bl[0] * tl[1] - tl[0] * bl[1]));
+  const ratio = ((topW + botW) / 2) / ((lefH + rigH) / 2);
+  const expected = hw * hh;
+  if (area < expected * 0.55 || area > expected * 1.45) return null;
+  if (ratio < 1.586 * 0.8 || ratio > 1.586 * 1.2) return null;
+  if (Math.abs(topW - botW) / Math.max(topW, botW) > 0.25 || Math.abs(lefH - rigH) / Math.max(lefH, rigH) > 0.25) return null;
+  for (const p of quad) if (p[0] < -W * 0.02 || p[1] < -H * 0.02 || p[0] > W * 1.02 || p[1] > H * 1.02) return null;
+  return quad.map((p) => [p[0] / scale, p[1] / scale]);
+}
+
+function cardWarp(canvas, quad) {
+  // Stretches the four corners of the card out to a flat rectangle.
+  const H = cardSolveHomography([[0, 0], [CARD_OUT_W, 0], [CARD_OUT_W, CARD_OUT_H], [0, CARD_OUT_H]], quad);
+  const out = document.createElement("canvas");
+  out.width = CARD_OUT_W; out.height = CARD_OUT_H;
+  if (!H) return null;
+  const sw = canvas.width, sh = canvas.height;
+  const sp = canvas.getContext("2d").getImageData(0, 0, sw, sh).data;
+  const oc = out.getContext("2d");
+  const od = oc.createImageData(CARD_OUT_W, CARD_OUT_H);
+  for (let v = 0; v < CARD_OUT_H; v++) for (let u = 0; u < CARD_OUT_W; u++) {
+    const d = H[6] * u + H[7] * v + 1;
+    const x = (H[0] * u + H[1] * v + H[2]) / d, y = (H[3] * u + H[4] * v + H[5]) / d;
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const o = (v * CARD_OUT_W + u) * 4;
+    if (x0 < 0 || y0 < 0 || x0 >= sw - 1 || y0 >= sh - 1) { od.data[o] = od.data[o + 1] = od.data[o + 2] = 255; od.data[o + 3] = 255; continue; }
+    const i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+    for (let c = 0; c < 3; c++) od.data[o + c] = sp[i00 + c] * (1 - fx) * (1 - fy) + sp[i10 + c] * fx * (1 - fy) + sp[i01 + c] * (1 - fx) * fy + sp[i11 + c] * fx * fy;
+    od.data[o + 3] = 255;
+  }
+  oc.putImageData(od, 0, 0);
+  return out;
+}
+
+// Takes a picture (canvas) and where the card is expected to be in it. Gives back a flat card, and whether the edges were found (straightened) or the framed area was used as it was.
+function cardStraighten(canvas, hint) {
+  let quad;
+  try { quad = hint ? cardFindCorners(canvas, hint) : null; } catch (e) { quad = null; }
+  if (!hint) {
+    // A picked photo has no frame, so the card could be anywhere in it. Try cards of a few sizes around the middle with a wider search.
+    for (const sc of [0.62, 0.8, 0.48]) {
+      const w = Math.min(canvas.width * sc, canvas.height * sc * 856 / 540), h = w * 540 / 856;
+      try { quad = cardFindCorners(canvas, { x: (canvas.width - w) / 2, y: (canvas.height - h) / 2, w, h }, 1.7); } catch (e) { quad = null; }
+      if (quad) break;
+    }
+    if (!quad) {
+      const k = Math.min(1, CARD_OUT_W / canvas.width);
+      const flat = document.createElement("canvas");
+      flat.width = Math.round(canvas.width * k); flat.height = Math.round(canvas.height * k);
+      flat.getContext("2d").drawImage(canvas, 0, 0, flat.width, flat.height);
+      return { canvas: flat, ok: false };
+    }
+  }
+  const ok = !!quad;
+  if (!quad) quad = [[hint.x, hint.y], [hint.x + hint.w, hint.y], [hint.x + hint.w, hint.y + hint.h], [hint.x, hint.y + hint.h]];
+  return { canvas: cardWarp(canvas, quad), ok };
+}
+
+// CARD-SCAN-END
+function cardCanvasOut(res, name) {
+  const small = (maxW, q) => {
+    const c = document.createElement("canvas");
+    c.width = maxW; c.height = Math.round(maxW * res.height / res.width);
+    c.getContext("2d").drawImage(res, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", q);
+  };
+  return new Promise((resolve) => res.toBlob((blob) => resolve({ file: new File([blob], name, { type: "image/jpeg", lastModified: Date.now() }), thumb: small(240, 0.7), view: small(900, 0.6) }), "image/jpeg", 0.82));
+}
+
+// Full screen camera with a card shaped frame. The person holds the card inside the frame and takes the picture. The scanner stops where the footer starts, so the footer menu is never covered.
+function CardScanner({ side, onDone, onCancel }) {
+  const videoRef = useRef(null);
+  const boxRef = useRef(null);
+  const frameRef = useRef(null);
+  const streamRef = useRef(null);
+  const [mode, setMode] = useState("starting");
+  const [shot, setShot] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [foot] = useState(() => {
+    const nav = document.querySelector('nav[aria-label="Quick options"]');
+    return nav ? Math.max(0, window.innerHeight - nav.getBoundingClientRect().top) : 0;
+  });
+  const stop = () => { if (streamRef.current) { streamRef.current.getTracks().forEach((t) => t.stop()); streamRef.current = null; } };
+  const start = () => {
+    setMode("starting");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setMode("nocam"); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then((stream) => {
+      streamRef.current = stream;
+      if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}); }
+      setMode("live");
+    }, () => setMode("nocam"));
+  };
+  useEffect(() => { start(); return stop; }, []);
+  const finish = (canvas, hint) => {
+    setBusy(true);
+    setTimeout(() => {
+      const r = cardStraighten(canvas, hint);
+      cardCanvasOut(r.canvas, `${side}.jpg`).then((out) => { setShot({ ...out, straight: r.ok }); setBusy(false); setMode("review"); stop(); });
+    }, 30);
+  };
+  const capture = () => {
+    const v = videoRef.current, box = boxRef.current, frame = frameRef.current;
+    if (!v || !box || !frame || !v.videoWidth) return;
+    const cw = box.clientWidth, ch = box.clientHeight, vw = v.videoWidth, vh = v.videoHeight;
+    const s = Math.max(cw / vw, ch / vh);
+    const ox = (vw * s - cw) / 2, oy = (vh * s - ch) / 2;
+    // The frame as it is drawn on the screen, so the picture is cut from exactly what the person lined the card up with.
+    const fr = frame.getBoundingClientRect(), br = box.getBoundingClientRect();
+    const fw = fr.width, fh = fr.height, fx = fr.left - br.left, fy = fr.top - br.top;
+    // The frame in the camera's own pixels, with room around it so the card edges are inside the picture.
+    const m = fw * 0.14 / s;
+    const x0 = Math.max(0, (fx + ox) / s - m), y0 = Math.max(0, (fy + oy) / s - m);
+    const x1 = Math.min(vw, (fx + fw + ox) / s + m), y1 = Math.min(vh, (fy + fh + oy) / s + m);
+    const c = document.createElement("canvas");
+    c.width = Math.round(x1 - x0); c.height = Math.round(y1 - y0);
+    c.getContext("2d").drawImage(v, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    finish(c, { x: (fx + ox) / s - x0, y: (fy + oy) / s - y0, w: fw / s, h: fh / s });
+  };
+  const word = side === "back" ? "back" : "front";
+  const say = (t) => jsx("p", { className: "lbdp-scan-say", children: t });
+  if (mode === "review" && shot) return jsxs("div", { role: "dialog", "aria-label": `Check the ${word} photo`, className: "lbdp-scan lbdp-scan-review", style: { "--scan-foot": `${foot}px` }, children: [
+    say(`Check the ${word} of the card`),
+    jsx("img", { className: "lbdp-scan-img", src: shot.view, alt: `${word} of the card` }),
+    !shot.straight ? jsx("p", { className: "lbdp-scan-say lbdp-scan-small", children: "The edges of the card could not be found, so the framed area was used. Retake it if any of the card is cut off." }) : null,
+    phoneButtons([{ label: "Retake", onClick: () => { setShot(null); start(); } }, { label: "Use Photo", onClick: () => onDone(shot) }])
+  ] });
+  return jsxs("div", { role: "dialog", "aria-label": `Photograph the ${word} of the card`, className: "lbdp-scan", style: { "--scan-foot": `${foot}px` }, children: [
+    say(mode === "nocam" ? "The camera could not be used. Close this and choose Take photo or choose file instead." : `Fit the ${word} of the card inside the frame, then take the picture`),
+    jsxs("div", { ref: boxRef, className: "lbdp-scan-view", children: [
+      jsx("video", { ref: videoRef, className: "lbdp-scan-video", playsInline: true, muted: true, autoPlay: true, hidden: mode === "nocam" }),
+      mode !== "nocam" ? jsx("div", { ref: frameRef, className: "lbdp-scan-frame" }) : null,
+      mode === "live" ? jsx("button", { type: "button", className: "lbdp-scan-shutter", onClick: capture, disabled: busy, "aria-label": "Take the picture" }) : null,
+      busy ? jsx("div", { className: "lbdp-scan-busy", children: "Straightening the card" }) : null
+    ] }),
+    phoneButtons([{ label: "Cancel", onClick: () => { stop(); onCancel(); } }])
+  ] });
+}
+
+// Photo of one card: the front first, then the back if there is one. Take a photo or choose files (two chosen at once fill front then back), or scan the card with the camera.
+function CardPhotoField({ title, noun = "Licence", value, onChange }) {
+  const [scanning, setScanning] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const v = value || {};
+  const side = !v.front ? "front" : !v.back ? "back" : null;
+  const picked = (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 2);
+    e.target.value = "";
+    if (!files.length || !side) return;
+    const sides = side === "front" ? ["front", "back"] : ["back"];
+    const used = files.slice(0, sides.length);
+    setBusy(true);
+    Promise.all(used.map((f) => compressImage(f, 1600, 0.8))).then((rs) => {
+      setBusy(false);
+      if (rs.some((r) => !r.thumb)) { setErr("A file could not be read as a photo. Choose images or screenshots."); return; }
+      const next = { ...v };
+      rs.forEach((r, i) => { next[sides[i]] = { ...r, file: new File([r.file], `${sides[i]}.jpg`, { type: r.file.type || "image/jpeg" }) }; });
+      onChange(next);
+    }, () => { setBusy(false); setErr("That photo could not be read. Try another."); });
+  };
+  const tile = (key, label) => v[key] ? jsxs("div", { className: "lbdp-card-thumb", children: [
+    jsx("img", { src: v[key].thumb, alt: `${label} of the card` }),
+    lbdIconBtn("X", `Remove the ${label.toLowerCase()} photo`, () => { const n = { ...v }; delete n[key]; if (key === "front") delete n.back; onChange(n.front ? n : null); })
+  ] }, key) : null;
+  return jsxs("div", { className: "lbdp-card-photo", children: [
+    jsx("span", { className: "lbdp-fieldlabel", children: side ? `${title}${side === "back" ? ", back of the card (optional)" : ""}` : `${title}, front and back added` }),
+    side ? jsx("div", { className: "lbd-rows", children: [
+      jsxs("div", { className: "lbd-row lbdp-pick", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: busy ? "Reading" : "Take photo or choose file" }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }), jsx("input", { type: "file", accept: "image/*", multiple: true, className: "lbdp-pick-input", "aria-label": `Choose photos for the ${side} of the card`, onChange: picked, disabled: busy })] }, "file"),
+      jsxs("button", { type: "button", className: "lbd-row", onClick: () => { setErr(""); setScanning(side); }, children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `Scan ${noun}` }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })] }, "scan")
+    ] }) : null,
+    err ? lbdErr(err, "err") : null,
+    v.front || v.back ? jsx("div", { className: "lbdp-card-thumbs", children: [tile("front", "Front"), tile("back", "Back")] }) : null,
+    scanning ? jsx(CardScanner, { side: scanning, onDone: (r) => { onChange({ ...v, [scanning]: r }); setScanning(null); }, onCancel: () => setScanning(null) }) : null
+  ] });
+}
+
+// Sends the photos of one card to the office's file store and returns their ids, front then back, joined with a bar.
+async function uploadCardPhoto(slot, set) {
+  const one = async (p) => {
+    if (PREVIEW_BYPASS_AUTH) return p.view || "preview";
+    const res = await polFetch(`/api/profile/photo?slot=${encodeURIComponent(slot)}&name=${encodeURIComponent(p.file.name || "card.jpg")}`, { method: "POST", headers: { "Content-Type": p.file.type || "image/jpeg" }, body: p.file });
+    return (await res.json()).id;
+  };
+  const ids = [await one(set.front)];
+  if (set.back) ids.push(await one(set.back));
+  return ids.join("|");
+}
+
+// One detail cell: the value over its label, with the call, map, mail, copy or photo button at the right, the note about a copy on file under it, and the expiry warning when a date is close or past. A row is one cell; a split row puts several cells on one line.
+function ProfileCell({ r, d, onView }) {
   const [copied, setCopied] = useState(false);
   let v = sectionValue(r, d);
   if (r.date && v) v = shownDate(v);
-  const raw = r.get ? "" : d[r.key];
   const note = r.date ? expiryTag(d[r.key]) : r.expiry ? expiryTag(r.expiry) : null;
+  const under = r.note || (r.copy && d[r.copy] ? `Copy on file: ${d[r.copy]}` : "");
   const tool = (icon, label, fn) => lbdIconBtn(icon, label, fn);
   const href = r.kind === "map" ? mapsHref(v) : r.kind === "call" ? `tel:${String(v).replace(/[^0-9+]/g, "")}` : r.kind === "mail" ? `mailto:${v}` : "";
   const copy = () => { try { navigator.clipboard && navigator.clipboard.writeText(v); } catch (e) {} setCopied(true); setTimeout(() => setCopied(false), 1500); };
-  return jsxs("div", { className: "lbd-row", children: [
-    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: copied ? "Copied" : v || NOT_RECORDED }), jsx("span", { children: r.label })] }),
+  const photo = r.card && d[`${r.card}Copy`] && onView;
+  return jsxs(Fragment, { children: [
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: copied ? "Copied" : v || (r.blank ? "" : NOT_RECORDED) }), jsx("span", { children: r.label }), under ? jsx("span", { children: under }) : null] }),
     note ? jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": "var(--lbd-critical-red)" }, children: note }) : null,
-    v && (href || r.kind === "copy") ? jsxs("span", { className: "lbd-row-tools", children: [
-      href ? tool(r.kind === "map" ? "MapPin" : r.kind === "call" ? "Phone" : "Mail", r.kind === "map" ? `Open ${r.label} in maps` : r.kind === "call" ? `Call ${r.label}` : `Email ${r.label}`, () => { if (/^https?:/.test(href)) window.open(href, "_blank", "noreferrer"); else window.location.href = href; }) : null,
-      r.kind === "copy" || r.kind === "call" ? tool("Copy", `Copy ${r.label}`, copy) : null
+    v && (href || r.kind === "copy") || photo ? jsxs("span", { className: "lbd-row-tools", children: [
+      photo ? tool("Eye", `View ${r.label} photo`, () => onView(r.card, r.label)) : null,
+      v && href ? tool(r.kind === "map" ? "MapPin" : r.kind === "call" ? "Phone" : "Mail", r.kind === "map" ? `Open ${r.label} in maps` : r.kind === "call" ? `Call ${r.label}` : `Email ${r.label}`, () => { if (/^https?:/.test(href)) window.open(href, "_blank", "noreferrer"); else window.location.href = href; }) : null,
+      v && (r.kind === "copy" || r.kind === "call") ? tool("Copy", `Copy ${r.label}`, copy) : null
     ] }) : null
   ] });
 }
 
-// The Profile tile and the Records tile: sections of detail rows, each with a pencil that turns its rows into fields.
-function ProfileSections({ sections, p, empties }) {
+function ProfileRow({ r, d, onView }) {
+  if (r.split) return jsx("div", { className: "lbd-row lbdp-split", "data-cols": r.cols, children: r.split.map((c) => jsx("div", { className: "lbdp-split-cell", children: jsx(ProfileCell, { r: c, d, onView }) }, c.label)) });
+  return jsx("div", { className: "lbd-row", children: jsx(ProfileCell, { r, d, onView }) });
+}
+
+// The Profile tile and the Records tile: sections of detail rows, each with a pencil that turns its rows into fields. With groups (the Records tile) the sections sit in groups; a section shows only once it has something on file, and the ones with nothing come from the picker at the top of their group.
+function ProfileSections({ sections, p, groups }) {
   const d = p.details;
   const [editing, setEditing] = useState("");
   const [draft, setDraft] = useState({});
+  const [photos, setPhotos] = useState({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const pending = (sec) => (p.requests || []).some((r) => r.kind === "detailschange" && r.by === SIGNED_IN_AS && r.section === sec.id && r.status === "new");
-  const start = (sec) => { const dr = {}; fieldsOf(sec).forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setErr(""); setEditing(sec.id); };
-  const fieldsOf = (sec) => sec.edit.filter((f) => !f.needs || d[f.needs]);
+  const fieldsOf = (sec) => sec.edit.filter((f) => !f.photo && (!f.needs || d[f.needs]));
+  const photoFieldsOf = (sec) => sec.edit.filter((f) => f.photo);
+  const photosFor = (sec) => photoFieldsOf(sec).filter((f) => photos[f.slot] && photos[f.slot].front);
+  const start = (sec) => { const dr = {}; fieldsOf(sec).forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setPhotos({}); setErr(""); setEditing(sec.id); };
   const changed = (sec) => fieldsOf(sec).filter((f) => (draft[f.key] || "").trim() !== (d[f.key] || "") && ((draft[f.key] || "").trim() !== "" || f.clearable));
-  const ready = (sec) => sec.valid ? sec.valid(draft, d) : changed(sec).length > 0;
-  // Fields marked direct (time of birth, uniform sizes) are saved on the spot; anything else in the section goes to the office as a change request, and a card section saves through the card route.
+  const ready = (sec) => sec.valid ? sec.valid(draft, d) : changed(sec).length > 0 || photosFor(sec).length > 0;
+  const request = (sec, fields, values) => Promise.resolve(p.onSubmit({ id: `d${Date.now()}`, kind: "detailschange", type: "Details Change", section: sec.id, sectionTitle: sec.uploadTitle || sec.title, fields, values, text: fields.map((f) => `${f.label}: ${f.to}`).join(". "), status: "new", by: SIGNED_IN_AS, date: nowStamp() }));
+  // Fields marked direct (time of birth, uniform sizes) are saved on the spot; a card goes up with its photos and saves straight away; anything else goes to the office as a change request.
   const send = (sec) => {
     if (!ready(sec) || busy) return;
     setBusy(true); setErr("");
@@ -243,40 +706,70 @@ function ProfileSections({ sections, p, empties }) {
     const valuesOf = (list) => { const v = {}; list.forEach((f) => { v[f.key] = draft[f.key].trim(); }); return v; };
     const submitRest = () => {
       const values = valuesOf(rest);
-      if (sec.card) return Promise.resolve(p.onSaveCard({ card: sec.id, values }));
+      if (sec.card) {
+        const sent = photosFor(sec);
+        return Promise.all(sent.map((f) => uploadCardPhoto(f.slot, photos[f.slot]))).then((ids) => { sent.forEach((f, i) => { values[f.key] = ids[i]; }); return p.onSaveCard({ card: sec.id, values }); });
+      }
       const fields = rest.map((f) => ({ key: f.key, label: f.label, from: f.date ? shownDate(d[f.key]) || NOT_RECORDED : d[f.key] || NOT_RECORDED, to: f.date ? shownDate(draft[f.key].trim()) : draft[f.key].trim() }));
-      return Promise.resolve(p.onSubmit({ id: `d${Date.now()}`, kind: "detailschange", type: "Details Change", section: sec.id, sectionTitle: sec.title, fields, values: sec.build ? sec.build(draft, d) : values, text: fields.map((f) => `${f.label}: ${f.to}`).join(". "), status: "new", by: SIGNED_IN_AS, date: nowStamp() }));
+      return request(sec, fields, sec.build ? sec.build(draft, d) : values);
     };
     const first = direct.length ? Promise.resolve(p.onSaveDirect(valuesOf(direct))) : Promise.resolve();
-    first.then(() => rest.length ? submitRest() : null).then(() => fin(), fin);
+    first.then(() => rest.length || photosFor(sec).length ? submitRest() : null).then(() => fin(), fin);
   };
+  // A copy of a card, certificate or training record is sent to the office by name as a change request.
+  const upload = (sec, key, label) => pickFile((file) => {
+    setErr("");
+    request(sec, [{ key: `${key}Copy`, label, from: NOT_RECORDED, to: file.name }], { [`${key}Copy`]: file.name }).catch((e) => setErr(`Could not send the change request. ${String(e && e.message || e).slice(0, 160)}`));
+  });
+  const view = (slot, label) => openCardPhoto(d[`${slot}Copy`], label).catch((e) => setErr(`Could not open the photo. ${String(e && e.message || e).slice(0, 160)}`));
   const setField = (f, v) => setDraft({ ...draft, [f.key]: v });
   const field = (sec, f) => f.date ? jsx(PhoneDateField, { label: f.label, value: draft[f.key] || "", onChange: (iso) => setField(f, iso) }, f.key)
     : f.time ? jsx(PhoneBirthTime, { label: f.label, value: draft[f.key] || "", onChange: (v) => setField(f, v) }, f.key)
     : f.address ? jsx(PhoneAddressField, { label: f.label, value: draft[f.key] || "", onChange: (v) => setField(f, v) }, f.key)
     : jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: f.label }), jsx("input", { className: "lbdp-field", "aria-label": f.label, type: f.type || "text", inputMode: PROFILE_NUMERIC.includes(f.key) ? "numeric" : void 0, value: draft[f.key] || "", onChange: (e) => setField(f, PROFILE_UPPER.includes(f.key) ? e.target.value.toUpperCase() : e.target.value) })] }, f.key);
+  // Fields marked pair sit two to a line, so a licence number and its expiry share one line.
+  const fieldList = (sec) => {
+    const out = [];
+    const fs = sec.edit.filter((f) => !f.needs || d[f.needs]);
+    for (let i = 0; i < fs.length; i++) {
+      const f = fs[i];
+      if (f.photo) out.push(jsx(CardPhotoField, { title: f.label, noun: f.noun, value: photos[f.slot] || null, onChange: (v) => setPhotos((cur) => { const o = { ...cur }; if (v) o[f.slot] = v; else delete o[f.slot]; return o; }) }, f.key));
+      else if (f.pair && fs[i + 1] && fs[i + 1].pair) { out.push(jsx("div", { className: "lbdp-form-pair", children: [field(sec, f), field(sec, fs[i + 1])] }, `pair${i}`)); i++; }
+      else out.push(field(sec, f));
+    }
+    return out;
+  };
   const pencil = (sec, label) => editing === "" && !pending(sec) && fieldsOf(sec).length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec)) : null;
-  const head = (sec, tool) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(sec.icon), { className: "xhi" }), sec.title, tool ? jsx("span", { className: "xhb lbdp-sub-tools", children: tool }) : null] });
-  const live = sections.filter((sec) => !sec.show || sec.show(d));
-  const shownSecs = live.filter((sec) => !empties || sectionHasData(sec, d) || editing === sec.id);
-  const addSecs = empties ? live.filter((sec) => !sectionHasData(sec, d) && editing !== sec.id) : [];
-  const body = shownSecs.map((sec) => jsxs(Fragment, { children: [
+  const head = (sec, tool) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(sec.icon), { className: "xhi" }), sectionHeading(sec), tool ? jsx("span", { className: "xhb lbdp-sub-tools", children: tool }) : null] });
+  const uploadRows = (sec) => (typeof sec.uploads === "function" ? sec.uploads(d) : sec.uploads || []).map(([k, lab]) => jsxs("button", { type: "button", className: "lbd-row", onClick: () => upload(sec, k, lab), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: d[`${k}Copy`] ? `Replace ${lab}` : `Add ${lab}` }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })] }, `up${k}`));
+  const block = (sec) => jsxs(Fragment, { children: [
     head(sec, pencil(sec)),
     pending(sec) && editing !== sec.id ? jsx("p", { className: "lbdp-note", children: PROFILE_SENT }) : null,
     editing === sec.id ? jsxs(Fragment, { children: [
-      jsx("div", { className: "lbdp-form", children: fieldsOf(sec).map((f) => field(sec, f)) }),
+      uploadRows(sec).length ? jsx("div", { className: "lbd-rows", children: uploadRows(sec) }) : null,
+      jsx("div", { className: "lbdp-form", children: fieldList(sec) }),
       lbdErr(err, "err"),
       phoneButtons([{ label: "Cancel", onClick: () => setEditing(""), disabled: busy }, { label: busy ? "Saving" : sec.card ? "Save" : "Submit", onClick: () => send(sec), disabled: !ready(sec) || busy }])
-    ] }) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => r.flips ? jsx(PhoneFlips, { iso: d.dob, age: true, birthTime: d.birthTime || "", title: "Age" }, r.flips) : jsx(ProfileRow, { r, d }, r.label)) })
-  ] }, sec.id));
-  const adds = addSecs.length && editing === "" ? [
-    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Plus"), { className: "xhi" }), "Add Details"] }, "addh"),
-    jsx("div", { className: "lbd-rows", children: addSecs.map((sec) => jsx("button", { type: "button", className: "lbd-row", disabled: pending(sec), onClick: () => start(sec), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: sec.title }) }), jsx(iconLibrary("Plus"), { className: "sx-icon" })] }, sec.id)) }, "addrows")
-  ] : [];
-  return [...body, ...adds];
+    ] }) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => r.flips ? jsx(PhoneFlips, { iso: d.dob, age: true, birthTime: d.birthTime || "", title: "Age" }, r.flips) : jsx(ProfileRow, { r, d, onView: view }, r.label || r.split[0].label)) })
+  ] }, sec.id);
+  const live = sections.filter((sec) => !sec.show || sec.show(d));
+  if (!groups) return live.map(block);
+  return groups.flatMap((g) => {
+    const mine = g.ids.map((id) => live.find((sec) => sec.id === id)).filter(Boolean);
+    const missing = mine.filter((sec) => !sectionHasData(sec, d) && editing !== sec.id);
+    return [
+      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(g.icon), { className: "xhi" }), missing.length ? g.add : `${g.title} on File`] }, `${g.id}h`),
+      missing.length ? jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row lbdp-pick", children: [
+        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: g.choose }) }),
+        jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }),
+        jsxs("select", { className: "lbdp-pick-input", "aria-label": g.choose, value: "", disabled: editing !== "", onChange: (e) => { const sec = missing.find((x) => x.id === e.target.value); if (sec) start(sec); }, children: [jsx("option", { value: "", disabled: true, children: "Choose" }), ...missing.map((sec) => jsx("option", { value: sec.id, children: sectionHeading(sec) }, sec.id))] })
+      ] }) }, `${g.id}p`) : null,
+      ...mine.filter((sec) => sectionHasData(sec, d) || editing === sec.id).map(block)
+    ];
+  });
 }
 
-// The Contract tile, the old Employment Contract screen in the same order: the signed documents, the job and its dates with the time with DFP, the pay rates, the award and the leave.
+// The Contract tile, the old Employment Contract screen moved here in the same order and on the same rows: the signed documents, the job and its dates with the time with DFP, the pay rates, the award and the leave.
 function ProfileContract({ p }) {
   const [docs, setDocs] = useState([]);
   const [open, setOpen] = useState(null);
@@ -288,29 +781,28 @@ function ProfileContract({ p }) {
   }, [tick]);
   const d = p.contract, pay = p.pay;
   const end = probationEnd(d.commenced);
-  const slots = Object.values(RSV.EMPLOYMENT_DOC_SLOTS);
+  const slots = Object.values(EMPLOYMENT_DOC_SLOTS);
   const row = (label, value, extra) => jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }), extra || null] }, label);
+  const split = (cols, cells) => jsx("div", { className: "lbd-row lbdp-split", "data-cols": cols, children: cells.map(([label, value]) => jsx("div", { className: "lbdp-split-cell", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }) }, label)) }, cols + cells[0][0]);
   const eye = (doc, label) => jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${label}`, () => setOpen({ id: doc.id, title: label })) });
-  const award = pay && pay.classification ? RSV.awardLinkFor(pay.classification) : null;
-  const cells = RSV.contractRateCells(pay);
+  const award = pay && pay.classification ? awardLinkFor(pay.classification) : null;
+  const cells = contractRateCells(pay);
   const head = (icon, text) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), text] });
   return [
     open ? jsx(RSV.StaffDocFloat, { id: open.id, title: open.title, onClose: () => setOpen(null) }, "doc") : null,
     head("FileSignature", "Signed Documents"),
     jsxs("div", { className: "lbd-rows", children: [
-      ...RSV.EMPLOYMENT_DOCUMENTS.map((label) => {
-        const doc = docs.filter((x) => x.slot === RSV.EMPLOYMENT_DOC_SLOTS[label])[0];
-        return row(label, doc ? RSV.isoShown(doc.docDate) || "On File" : "", doc ? eye(doc, label) : null);
+      ...EMPLOYMENT_DOCUMENTS.map((label) => {
+        const doc = docs.filter((x) => x.slot === EMPLOYMENT_DOC_SLOTS[label])[0];
+        return row(label, doc ? isoShown(doc.docDate) || "On File" : "", doc ? eye(doc, label) : null);
       }),
-      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", RSV.isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document"))),
-      ...RSV.MY_DOCUMENTS.notices.map((x) => row("Formal Notice", x.name))
+      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document"))),
+      ...MY_DOCUMENTS.notices.map((x) => row("Formal Notice", x.name))
     ] }, "r1"),
     head("briefcase", "Employment Details"),
     jsxs("div", { className: "lbd-rows", children: [
-      row("Job Title", d.title),
-      row("Employment Basis", d.employmentBasis),
-      row("Date Commenced", shownDate(d.commenced)),
-      row(end && todayISO() > end ? "Probation Completed" : "Probation Completion Date", shownDate(end)),
+      split("1-1", [["Job Title", d.title], ["Employment Basis", d.employmentBasis]]),
+      split("1-1", [["Date Commenced", shownDate(d.commenced)], [end && todayISO() > end ? "Probation Completed" : "Probation Completion Date", shownDate(end)]]),
       jsx(PhoneFlips, { iso: d.commenced || "", title: "Time with DFP" }, "tenure")
     ] }, "r2"),
     head("Wallet", "Pay Rates"),
@@ -324,8 +816,261 @@ function ProfileContract({ p }) {
     ] }, "r4") : null,
     p.hasLeave ? jsxs(Fragment, { children: [
       head("Leave", "Leave Entitlements"),
-      jsxs("div", { className: "lbd-rows", children: [row("Annual Leave", `${ANNUAL_LEAVE_DAYS_PER_YEAR} days a year`), row("Personal Leave", `${PERSONAL_LEAVE_DAYS_PER_YEAR} days a year`)] })
+      jsx("div", { className: "lbd-rows", children: split("1-1", [["Annual Leave", `${ANNUAL_LEAVE_DAYS_PER_YEAR} days a year`], ["Personal Leave", `${PERSONAL_LEAVE_DAYS_PER_YEAR} days a year`]]) })
     ] }, "r5") : null
+  ];
+}
+
+// The payslip as a real A4 PDF, drawn at A4 size in millimetres. Opened for viewing like a policy, never through a print dialog.
+// The Direct Flow Plumbing main logo (wordmark). A logo uploaded on the Development tab, Files card, replaces it on every payslip.
+var PAYSLIP_LOGO_SRC = "data:image/png;base64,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";
+
+var logoFormat = (src) => /^data:image\/jpe?g/i.test(String(src || "")) ? "JPEG" : "PNG";
+
+// The employee address over two lines: street first, then suburb, state and postcode.
+function addrLines(a) {
+  const parts = String(a || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return parts;
+  return [parts.slice(0, -1).join(", "), parts[parts.length - 1]];
+}
+
+var BASIS_LABEL = { FULLTIME: "Full Time", PARTTIME: "Part Time", CASUAL: "Casual", LABOURHIRE: "Labour Hire" };
+
+// Employment Details: job title and employment basis on the first line, pay frequency on the second.
+function employmentLines(emp) {
+  const first = [emp.jobTitle || "", BASIS_LABEL[emp.employmentType] || ""].filter(Boolean).join(", ");
+  return [first, emp.frequency ? `Paid ${String(emp.frequency).toLowerCase()}` : ""].filter(Boolean);
+}
+
+function superFundLine(sup) {
+  const name = shortFundName(sup && sup.fund);
+  return [name || NOT_RECORDED, sup && sup.member ? String(sup.member).trim() : ""].filter(Boolean).join(" - ");
+}
+
+// jsPDF is loaded only when a payslip is opened, so the rest of the app loads (and previews) without it.
+var jsPDFClass = null;
+
+async function loadJsPDF() {
+  if (!jsPDFClass) {
+    const m = await import("jspdf");
+    jsPDFClass = m.jsPDF || m.default;
+  }
+  return jsPDFClass;
+}
+
+function makePayslipPdf(p) {
+  const doc = new jsPDFClass({ unit: "mm", format: "a4", orientation: "portrait" });
+  const L = 12, W = 186, R = L + W;
+  const INK = "#2b2b2b", DARK = "#434343", MID = "#636363", ORANGE = "#F36C34", RULE = "#d6d5d1", FILL = C.well;
+  const e = p.employer || {};
+  const emp = p.employee || {};
+  const sup = p.super || {};
+  const bank = p.bank || {};
+  const ytd = p.ytd || {};
+  const m = (n) => fmtMoney(Number(n) || 0);
+  const mx = (n) => n === null || n === undefined ? NOT_RECORDED : m(n);
+  const d = (iso) => iso ? fmtDMY(parseISO(iso)) : NOT_RECORDED;
+  const y = (k) => ytd.complete === false ? "Not Complete" : m(ytd[k]);
+  const txtc = (hex) => doc.setTextColor(hex);
+  const put = (t, x, yy, o = {}) => {
+    doc.setFont("helvetica", o.bold ? "bold" : "normal");
+    doc.setFontSize(o.size || 10);
+    txtc(o.color || INK);
+    doc.text(String(t), x, yy, { align: o.align || "left", baseline: "alphabetic" });
+  };
+  const wrap = (t, w, size, bold) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFontSize(size);
+    return doc.splitTextToSize(String(t), w);
+  };
+  const hline = (yy, x1, x2, hex, wd) => { doc.setDrawColor(hex || RULE); doc.setLineWidth(wd || 0.25); doc.line(x1, yy, x2, yy); };
+  const boxAt = (x, yy, w, h, fill) => { doc.setDrawColor(RULE); doc.setLineWidth(0.25); if (fill) { doc.setFillColor(fill); doc.rect(x, yy, w, h, "FD"); } else doc.rect(x, yy, w, h); };
+  // Logo, employee name and address on the left
+  const logoSrc = p.logo || PAYSLIP_LOGO_SRC;
+  let logoW = 26, logoH = 26;
+  try { const ip = doc.getImageProperties(logoSrc); const k = Math.min(62 / ip.width, 26 / ip.height); logoW = ip.width * k; logoH = ip.height * k; } catch (err) { /* keep square */ }
+  try { doc.addImage(logoSrc, logoFormat(logoSrc), L, 12, logoW, logoH); } catch (err) { /* no logo */ }
+  put(emp.name || NOT_RECORDED, L, 52, { bold: true, size: 14 });
+  addrLines(emp.address).forEach((t, i) => put(t, L, 58 + i * 5, { size: 10 }));
+  // Paid By and Employment Details on the right
+  const bx = 106, bw = R - bx;
+  const paidLines = [].concat(wrap(e.name || "", bw - 8, 10), wrap(e.address || "", bw - 8, 10), e.abn ? [`ABN ${e.abn}`] : []);
+  const paidH = 12 + paidLines.length * 5;
+  boxAt(bx, 12, bw, paidH);
+  put("Paid By", bx + 4, 18, { bold: true, size: 9, color: DARK });
+  paidLines.forEach((t, i) => put(t, bx + 4, 24 + i * 5));
+  const empLines = employmentLines(emp);
+  const ey = 12 + paidH + 3;
+  const empH = 12 + Math.max(1, empLines.length) * 5;
+  boxAt(bx, ey, bw, empH);
+  put("Employment Details", bx + 4, ey + 6, { bold: true, size: 9, color: DARK });
+  empLines.forEach((t, i) => put(t, bx + 4, ey + 12 + i * 5));
+  // Summary bar
+  const sy = Math.max(ey + empH, 70) + 8;
+  doc.setFillColor(FILL); doc.setDrawColor(RULE); doc.setLineWidth(0.25); doc.rect(L, sy, W, 17, "FD");
+  const cells = [["PAY PERIOD", `${d(p.period && p.period.start)} to ${d(p.period && p.period.end)}`], ["PAYMENT DATE", d(p.paymentDate)], ["TOTAL EARNINGS", mx(p.gross)], ["NET PAY", mx(p.net)]];
+  // Pay Period takes the width its dates need on one line, the other three share what is left equally.
+  doc.setFont("helvetica", "bold"); doc.setFontSize(10.5);
+  const w0 = Math.min(W * 0.5, Math.max(doc.getTextWidth(cells[0][1]) + 8, 44));
+  const cwOf = (i) => i === 0 ? w0 : (W - w0) / 3;
+  let cx = L;
+  cells.forEach((c, i) => {
+    if (i) { doc.setDrawColor(RULE); doc.line(cx, sy, cx, sy + 17); }
+    put(c[0], cx + 4, sy + 6, { bold: true, size: 7.5, color: MID });
+    put(c[1], cx + 4, sy + 13, { bold: true, size: i === 0 ? 10.5 : 12 });
+    cx += cwOf(i);
+  });
+  let yy = sy + 17 + 10;
+  const need = (h) => { if (yy + h > 276) { doc.addPage(); yy = 14; } };
+  const section = (name) => {
+    need(28);
+    put(name, L, yy, { bold: true, size: 12, color: DARK });
+    hline(yy + 2.2, L, R, ORANGE, 0.7);
+    yy += 2.2;
+  };
+  // A table. cols are [x offset from L as a fraction, align]; rows are arrays of strings.
+  const table = (cols, head, rows, totalRow) => {
+    const xs = []; let acc = 0;
+    cols.forEach((c) => { xs.push(acc); acc += c; });
+    const posX = (i) => i === 0 ? L : L + W * (xs[i] + cols[i]);
+    const draw = (cells, bold, h, hdr) => {
+      need(h + 2);
+      cells.forEach((c, i) => {
+        const o = { bold, size: hdr ? 7.5 : 10, color: hdr ? MID : INK, align: i === 0 ? "left" : "right" };
+        if (i === 0) wrap(c, W * cols[0] - 4, hdr ? 7.5 : 10, bold).slice(0, 2).forEach((t, k) => put(t, L, yy + 6 + k * 4.5, o));
+        else put(c, posX(i), yy + 6, o);
+      });
+      yy += h;
+      hline(yy, L, R);
+    };
+    draw(head, true, 8.5, true);
+    rows.forEach((r) => draw(r, false, 9.5));
+    if (totalRow) draw(totalRow, true, 9.5);
+  };
+  section("Salary and Wages");
+  table([0.44, 0.14, 0.10, 0.16, 0.16], ["DESCRIPTION", "RATE", "HOURS", "THIS PAY", "YTD"],
+    (p.lines || []).map((l) => [l.label, l.rate ? m(l.rate) : "", l.hours ? String(l.hours) : "", m(l.amount), ""]),
+    ["TOTAL", "", "", mx(p.gross), y("gross")]);
+  yy += 8;
+  section("Tax");
+  table([0.52, 0.24, 0.24], ["DESCRIPTION", "THIS PAY", "YTD"],
+    (Array.isArray(p.taxLines) ? p.taxLines : []).map((t) => [t.label, m(t.amount), ""]),
+    ["TOTAL", mx(p.tax), y("tax")]);
+  yy += 8;
+  if (Array.isArray(p.deductions) && p.deductions.length) {
+    section("Deductions");
+    table([0.76, 0.24], ["DESCRIPTION", "THIS PAY"], p.deductions.map((x) => [x.label, m(x.amount)]), ["TOTAL", m(p.deductionsTotal)]);
+    yy += 8;
+  }
+  if (Array.isArray(p.reimbursements) && p.reimbursements.length) {
+    section("Reimbursements");
+    table([0.76, 0.24], ["DESCRIPTION", "THIS PAY"], p.reimbursements.map((x) => [x.label, m(x.amount)]), ["TOTAL", m(p.reimbursementsTotal)]);
+    yy += 8;
+  }
+  section("Superannuation");
+  const supLine = superFundLine(sup);
+  const supWrapped = wrap(supLine, W, 10);
+  supWrapped.forEach((t, i) => put(t, L, yy + 6 + i * 4.8));
+  yy += 3 + supWrapped.length * 4.8 + 2;
+  hline(yy, L, R);
+  table([0.52, 0.24, 0.24], ["DESCRIPTION", "THIS PAY", "YTD"],
+    (Array.isArray(sup.lines) ? sup.lines : []).map((x) => [x.label, m(x.amount), ""]),
+    ["TOTAL", mx(sup.amount), y("super")]);
+  yy += 8;
+  section("Payment Details");
+  table([0.27, 0.15, 0.20, 0.20, 0.18], ["ACCOUNT NAME", "BSB", "ACCOUNT NUMBER", "REFERENCE", "AMOUNT"],
+    [[bank.accountName || NOT_RECORDED, bank.bsb || NOT_RECORDED, bank.masked || NOT_RECORDED, p.reference || NOT_RECORDED, mx(p.net)]]);
+  if (Array.isArray(p.warnings) && p.warnings.length) {
+    yy += 8;
+    need(20);
+    put("Check with the office", L, yy, { bold: true, size: 9, color: ORANGE });
+    p.warnings.forEach((w, i) => wrap(w, W, 8.5).forEach((t, k) => put(t, L, yy + 5 + (i + k) * 4, { size: 8.5, color: MID })));
+  }
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    put([e.name, e.abn ? `ABN ${e.abn}` : "", e.address].filter(Boolean).join(", "), 105, 288, { size: 8, color: MID, align: "center" });
+  }
+  return doc.output("blob");
+}
+
+// Fetches one payslip for the view and the PDF: the figures from Xero and the payslip logo (the one uploaded on the Development tab, else the built in one).
+async function loadPayslip(id, jobTitle) {
+  const j = await workerApi(`/api/xero/payslips/${encodeURIComponent(id)}`);
+  if (!j || !j.payslip) throw new Error(j && (j.error || j.reason) || "The payslip could not be loaded");
+  let logo = "";
+  try {
+    const lj = await workerApi("/api/files/payslip-logo");
+    if (lj && lj.found && /^data:image\/(png|jpeg);base64,/.test(lj.data || "")) logo = lj.data;
+  } catch (e) { /* the built in logo is used */ }
+  const slip = { ...j.payslip, logo, employer: { name: COMPANY.legalName, abn: COMPANY.abn, address: COMPANY.address } };
+  return { ...slip, employee: { ...(slip.employee || {}), jobTitle: (slip.employee && slip.employee.jobTitle) || jobTitle || "" } };
+}
+
+const payslipFileName = (p) => `DFP Payslip WE ${p.period && p.period.end ? fmtDMY(parseISO(p.period.end)) : NOT_RECORDED}.pdf`;
+
+// One payslip inside the Payslips tile, in the phone style: the pay period and totals, salary and wages, tax, deductions, reimbursements, superannuation and payment details, one row per line. The back button takes you to the list and the download button saves the A4 PDF.
+function PayslipView({ id, jobTitle, onBack }) {
+  const [state, setState] = useState({ status: "loading", slip: null, why: "" });
+  const [note, setNote] = useState("");
+  const blobRef = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const slip = await loadPayslip(id, jobTitle);
+        await loadJsPDF();
+        blobRef.current = makePayslipPdf(slip);
+        if (alive) setState({ status: "ok", slip, why: "" });
+      } catch (e) {
+        if (alive) setState({ status: "failed", slip: null, why: String(e && e.message || e).slice(0, 200) });
+      }
+    })();
+    return () => { alive = false; };
+  }, [id]);
+  const download = async () => {
+    setNote("");
+    if (!blobRef.current) return;
+    const r = await savePayslipPdf(blobRef.current, payslipFileName(state.slip));
+    if (r === "saved") setNote("Saved to your downloads.");
+  };
+  const head = (icon, text, tools) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), text, tools ? jsx("span", { className: "xhb lbdp-sub-tools", children: tools }) : null] });
+  const top = head("FileText", "Payslip", [lbdIconBtn("ChevronLeft", "Back to payslips", onBack), state.status === "ok" ? lbdIconBtn("download", "Download payslip", download) : null]);
+  if (state.status === "loading") return [top, jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
+  if (state.status !== "ok") return [top, lbdErr(`Could not load this payslip. ${state.why}`, "err")];
+  const p = state.slip;
+  const e = p.employer || {}, emp = p.employee || {}, sup = p.super || {}, bank = p.bank || {}, ytd = p.ytd || {};
+  const m = (n) => fmtMoney(Number(n) || 0);
+  const mx = (n) => n === null || n === void 0 ? NOT_RECORDED : m(n);
+  const d = (iso) => iso ? fmtDMY(parseISO(iso)) : NOT_RECORDED;
+  const y = (k) => ytd.complete === false ? "Not Complete" : m(ytd[k]);
+  const cell = ([label, value]) => jsx("div", { className: "lbdp-split-cell", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }) }, label);
+  const row = (label, value) => jsx("div", { className: "lbd-row", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }) }, label + value);
+  const split = (cols, cells) => jsx("div", { className: "lbd-row lbdp-split", "data-cols": cols, children: cells.map(cell) }, cols + cells[0][0]);
+  const rows = (key, list) => jsx("div", { className: "lbd-rows", children: list }, key);
+  const lines = (list, key) => (list || []).map((l, i) => row(l.rate && l.hours ? `${l.label}, ${l.hours} hours at ${m(l.rate)}` : l.label, m(l.amount)));
+  const warnings = Array.isArray(p.warnings) ? p.warnings : [];
+  return [
+    top,
+    note ? jsx("p", { className: "lbdp-note", children: note }, "note") : null,
+    rows("a", [split("1-1", [["Pay Period", `${d(p.period && p.period.start)} to ${d(p.period && p.period.end)}`], ["Payment Date", d(p.paymentDate)]]), split("1-1", [["Total Earnings", mx(p.gross)], ["Net Pay", mx(p.net)]])]),
+    head("UserRound", "Employee"),
+    rows("b", [row("Name", emp.name), ...addrLines(emp.address).map((t, i) => row(i === 0 ? "Address" : "Suburb", t)), ...employmentLines(emp).map((t, i) => row(i === 0 ? "Employment Details" : "Pay Frequency", t))]),
+    head("Landmark", "Paid By"),
+    rows("c", [row("Name", e.name), row("Address", e.address), row("ABN", e.abn)]),
+    head("Wallet", "Salary And Wages"),
+    rows("d", [...lines(p.lines), row("Total, Year To Date " + y("gross"), mx(p.gross))]),
+    head("Coins", "Tax"),
+    rows("e", [...lines(Array.isArray(p.taxLines) ? p.taxLines : []), row("Total, Year To Date " + y("tax"), mx(p.tax))]),
+    Array.isArray(p.deductions) && p.deductions.length ? head("FileText", "Deductions") : null,
+    Array.isArray(p.deductions) && p.deductions.length ? rows("f", [...lines(p.deductions), row("Total", m(p.deductionsTotal))]) : null,
+    Array.isArray(p.reimbursements) && p.reimbursements.length ? head("Receipt", "Reimbursements") : null,
+    Array.isArray(p.reimbursements) && p.reimbursements.length ? rows("g", [...lines(p.reimbursements), row("Total", m(p.reimbursementsTotal))]) : null,
+    head("Coins", "Superannuation"),
+    rows("h", [row("Fund", superFundLine(sup)), ...lines(Array.isArray(sup.lines) ? sup.lines : []), row("Total, Year To Date " + y("super"), mx(sup.amount))]),
+    head("Landmark", "Payment Details"),
+    rows("i", [row("Account Name", bank.accountName), split("1-1", [["BSB", bank.bsb], ["Account Number", bank.masked]]), split("1-1", [["Reference", p.reference], ["Amount", mx(p.net)]])]),
+    ...warnings.map((w, i) => jsx("p", { className: "lbdp-note", children: `Check with the office: ${w}` }, "w" + i))
   ];
 }
 
@@ -343,6 +1088,7 @@ function ProfilePayslips({ p }) {
     }).catch((e) => { if (alive) setState({ status: "failed", slips: [], fy: [], why: String(e && e.message || e).slice(0, 200) }); });
     return () => { alive = false; };
   }, []);
+  if (openSlip) return jsx(PayslipView, { id: openSlip, jobTitle: p.jobTitle, onBack: () => setOpenSlip(null) });
   if (state.status === "loading") return [jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
   if (state.status !== "ok") return [lbdErr(state.why, "err")];
   const money = (n) => n === null || n === void 0 ? NOT_RECORDED : fmtMoney(n);
@@ -358,7 +1104,6 @@ function ProfilePayslips({ p }) {
   const fyRows = (f) => [["Gross Pay", money(f.gross)], ["Tax Withheld", money(f.tax)], ["Net Pay", money(f.net)], ["Super Paid", money(f.super)], ["Pays", String(f.runs)], ["First Paid", shownDate(f.firstPaid)], [f.closed ? "Final Paid" : "Last Paid", shownDate(f.lastPaid)], ["Total Hours Worked", Number(f.worked || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]];
   const line = (label, value, extra, onClick) => jsxs(onClick ? "button" : "div", { type: onClick ? "button" : void 0, className: "lbd-row", onClick, children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value }), jsx("span", { children: label })] }), extra || null] }, label + value);
   return [
-    openSlip ? p.payslip(openSlip, () => setOpenSlip(null)) : null,
     jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("CalendarDays"), { className: "xhi" }), "Pay Days"] }, "hd"),
     jsx("div", { className: "lbd-rows", children: line("Paid every Thursday", `Next pay day ${nd.getTime() === new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() ? "is today" : fmtDMY(nd)}`) }, "rd"),
     state.fy.length ? jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("finance"), { className: "xhi" }), "Financial Years"] }, "hf") : null,
@@ -375,7 +1120,7 @@ function ProfilePayslips({ p }) {
 
 function PhoneProfile({ p, tab, setTab }) {
   const bar = jsx("section", { className: "surface lbd-blank-card lbdp-profile-tabs", "aria-label": "Profile Sections", children: jsx("div", { className: "lbdp-tabtiles", children: PROFILE_TILES.map(([id, label, icon]) => jsxs("button", { type: "button", className: "tile tile-bumblebee" + (tab === id ? " on" : ""), "aria-current": tab === id ? "page" : void 0, "aria-label": label, onClick: () => setTab(id), children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("span", { children: label })] }, id)) }) });
-  const content = tab === "contract" ? jsx(ProfileContract, { p }, "contract") : tab === "payslips" ? jsx(ProfilePayslips, { p }, "payslips") : tab === "records" ? jsx(ProfileSections, { sections: RECORD_SECTIONS, p, empties: true }, "records") : jsx(ProfileSections, { sections: PROFILE_SECTIONS, p }, "profile");
+  const content = tab === "contract" ? jsx(ProfileContract, { p }, "contract") : tab === "payslips" ? jsx(ProfilePayslips, { p }, "payslips") : tab === "records" ? jsx(ProfileSections, { sections: RECORD_SECTIONS, groups: RECORD_GROUPS, p }, "records") : jsx(ProfileSections, { sections: PROFILE_SECTIONS, p }, "profile");
   const body = jsx("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": PROFILE_TILES.find((t) => t[0] === tab)[1], children: content });
   return jsxs(Fragment, { children: [bar, body] });
 }

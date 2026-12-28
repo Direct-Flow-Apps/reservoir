@@ -170,6 +170,21 @@
   --lbdp-flip-dot: 5px;                    /* the grey dot between every three digits of days, hours or minutes alive */
   --lbdp-flip-dot-lane: 6px;               /* the width the dot takes between two tiles */
   --lbdp-flip-dot-drop: 20px;              /* the dot sits this far down the tile */
+  --lbdp-flip-tiles-h: calc(45px + var(--lbdp-flip-gap) + 1.1 * var(--lbdp-text-small));   /* one height for every view of the flip tiles, so tapping round them never moves the card */
+  --lbdp-split-gap: 12px;                  /* between the cells of a split row (cells that share one line) */
+  --lbdp-pair-gap: 10px;                   /* between the two fields that share a line (a licence number and its expiry) */
+  --lbdp-card-thumbs-gap: 8px;             /* between the front and back photo of a card */
+  --lbdp-card-thumb-ratio: 856 / 540;      /* the shape of a bank card, for every card photo */
+  --lbdp-card-thumb-radius: 7px;
+  --lbdp-card-thumb-tool: 8px;             /* the remove button's distance from the corner of a card photo */
+  --lbdp-scan-bg: #000;                    /* the card scanner's screen */
+  --lbdp-scan-frame-w: 86%;                /* the card frame, as a share of the camera width (the picture is cut from the frame as drawn) */
+  --lbdp-scan-frame-border: 3px solid var(--lbd-eggshell);
+  --lbdp-scan-frame-radius: 12px;
+  --lbdp-scan-dim: 3000px;                 /* how far the dimming around the frame reaches */
+  --lbdp-scan-shutter: 68px;
+  --lbdp-scan-shutter-border: 4px solid var(--lbd-eggshell);
+  --lbdp-scan-pad: 16px;
   --lbdp-wheel-item: var(--lbdp-field-h);  /* one choice on a wheel is as high as a field */
   --lbdp-wheel-gap: 4px;
   --lbdp-wheel-cap-shift: 22px;            /* the small word beside the picked choice on the hours and minutes wheels */
@@ -500,7 +515,39 @@
 .lbdp .lbd-row.lbdp-flips { flex-direction: column; align-items: center; justify-content: center; gap: var(--lbdp-flip-title-gap); }   /* the age and time with DFP tiles: a title over a row of flip tiles */
 .lbdp .lbdp-flips.tap { cursor: pointer; }
 .lbdp .lbdp-flips-title { font-size: var(--lbdp-row-font); color: var(--ink); text-align: center; }
-.lbdp .lbdp-flips-tiles { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-flip-gap); }
+.lbdp .lbdp-flips-tiles { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-flip-gap); min-height: var(--lbdp-flip-tiles-h); }
+.lbdp .lbdp-flip-cell { flex: 0 0 var(--flip-w); width: var(--flip-w); text-align: center; }
+.lbdp .lbdp-flip-cell.narrow .dfp-flip { width: var(--flip-w); font-size: max(11px, calc(var(--flip-w) * 0.5)); }
+.lbdp .lbd-row.lbdp-split { display: grid; align-items: center; gap: var(--lbdp-split-gap); }   /* a split row: several cells on one line */
+.lbdp .lbdp-split[data-cols="1-1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lbdp .lbdp-split[data-cols="2-1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.lbdp .lbdp-split[data-cols="1-1-1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lbdp .lbdp-split[data-cols="2-1-1"] { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr); }
+.lbdp .lbdp-split-cell { display: flex; align-items: center; gap: var(--lbdp-row-gap); min-width: 0; }
+.lbdp .lbdp-split-cell .lbd-row-text > :first-child { white-space: normal; overflow-wrap: anywhere; }
+
+/* RECORDS. The picker row, two fields on one line, a card's photos and the card scanner. */
+.lbdp .lbdp-pick { position: relative; }
+.lbdp .lbdp-pick-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: var(--lbdp-text-large); }
+.lbdp .lbdp-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-pair-gap); }
+.lbdp .lbdp-card-photo { display: grid; gap: var(--lbdp-label-gap); }
+.lbdp .lbdp-card-thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-thumbs-gap); padding-top: var(--lbdp-row-pad); }
+.lbdp .lbdp-card-thumb { position: relative; aspect-ratio: var(--lbdp-card-thumb-ratio); border-radius: var(--lbdp-card-thumb-radius); overflow: hidden; background: var(--lbdp-field-bg); }
+.lbdp .lbdp-card-thumb > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lbdp .lbdp-card-thumb > .abtn, .lbdp .lbdp-card-thumb > button { position: absolute; top: var(--lbdp-card-thumb-tool); right: var(--lbdp-card-thumb-tool); }
+.lbdp .lbdp-scan { position: fixed; top: 0; right: 0; bottom: var(--scan-foot, 0px); left: 0; z-index: var(--lbdp-dialog-z); display: flex; flex-direction: column; background: var(--lbdp-scan-bg); color: var(--ink); box-sizing: border-box; }
+.lbdp .lbdp-scan-review { justify-content: center; gap: var(--lbdp-scan-pad); padding: var(--lbdp-scan-pad); }
+.lbdp .lbdp-scan-say { margin: 0; padding: calc(env(safe-area-inset-top) + var(--lbdp-scan-pad)) var(--lbdp-scan-pad) var(--lbdp-card-gap); text-align: center; font-size: var(--lbdp-text-body); }
+.lbdp .lbdp-scan-review .lbdp-scan-say { padding: 0; }
+.lbdp .lbdp-scan-small { font-size: var(--lbdp-text-small); padding: 0; }
+.lbdp .lbdp-scan-img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: var(--lbdp-card-thumb-radius); background: var(--lbdp-field-bg); }
+.lbdp .lbdp-scan > .lbdp-actions { padding: var(--lbdp-scan-pad); }
+.lbdp .lbdp-scan-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.lbdp .lbdp-scan-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.lbdp .lbdp-scan-video[hidden] { display: none; }
+.lbdp .lbdp-scan-frame { position: absolute; top: 50%; left: 50%; width: var(--lbdp-scan-frame-w); aspect-ratio: var(--lbdp-card-thumb-ratio); transform: translate(-50%, -50%); border: var(--lbdp-scan-frame-border); border-radius: var(--lbdp-scan-frame-radius); box-shadow: 0 0 0 var(--lbdp-scan-dim) var(--lbd-shadow-heavy); pointer-events: none; box-sizing: border-box; }
+.lbdp .lbdp-scan-shutter { position: absolute; bottom: var(--lbdp-scan-pad); left: 50%; transform: translateX(-50%); width: var(--lbdp-scan-shutter); height: var(--lbdp-scan-shutter); padding: 0; border: var(--lbdp-scan-shutter-border); border-radius: 50%; background: var(--lbd-shadow-heavy); cursor: pointer; }
+.lbdp .lbdp-scan-busy { position: absolute; inset: 0; display: grid; place-items: center; background: var(--lbd-shadow-deep); font-size: var(--lbdp-text-body); }
 .lbdp .lbdp-flips-tiles > div { text-align: center; }
 .lbdp .lbdp-flip-label { margin-top: var(--lbdp-flip-gap); font-size: var(--lbdp-text-small); line-height: 1.1; color: var(--ink); white-space: nowrap; }
 .lbdp .lbdp-flip-dot { flex: 0 0 var(--lbdp-flip-dot-lane); display: flex; justify-content: center; align-items: flex-start; padding-top: var(--lbdp-flip-dot-drop); }
