@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "a907a7d723592ec4b019b6cc569c077a717672fb800d093097f8fcfa3c258bb8",
-  "file": "Finance-2026.12.28-v1.js",
+  "hash": "a9d0f740eec431a2086371ba661c1523a416bed47e2627678e239be756b564c2",
+  "file": "Finance-2026.12.28-v2.js",
   "history": [
+   {
+    "v": "2026.12.28 v2",
+    "at": "2026-12-28T12:42",
+    "line": "Finance Quick Links: the Xero and NAB tiles show the icon only, with no label"
+   },
    {
     "v": "2026.12.28 v1",
     "at": "2026-12-28T12:37",

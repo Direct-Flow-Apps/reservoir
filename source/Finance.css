@@ -5,7 +5,7 @@
 .sx .payroll-tile-label{font-size:var(--lbd-pt-label-font);color:var(--muted);white-space:nowrap;text-align:center}
 .sx .payroll-tile-value{font-size:var(--lbd-dollar-font);white-space:nowrap;text-align:center}
 .sx .payroll-tile-value.xtoday{color:var(--accent)}
-/* FINANCE ONLY: the Xero and NAB Quick Links tiles are built like Links and Updates: the logo sits as a normal tile icon with its name as the label. */
+/* FINANCE ONLY: the Xero and NAB Quick Links tiles are built like Links and Updates: the logo sits as a normal tile icon on its own, with no label. */
 :root{--finance-logo-pad:calc(var(--lbd-ql-icon-ratio) * 0.0585)}
 .sx.sx .quick-grid .tile svg.finance-logo{box-sizing:border-box;padding:var(--finance-logo-pad);overflow:visible}
 .sx.sx .xexpc .xclh .xhi{color:var(--muted)}
