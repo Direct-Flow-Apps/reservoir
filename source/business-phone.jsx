@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
+import { addrCase, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -73,11 +73,8 @@ const shownDate = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
 // A section is { id, title, icon, rows, edit }. A row is { label, key or get, kind (call, map, mail, copy), expiry }. An edit field is { key, label, date, type }; a section with direct saves on the spot, one with card saves through the card route, any other goes to the office as a change request.
 const PROFILE_SECTIONS = [
   { id: "personal", title: "Personal Details", icon: "UserRound",
-    rows: [{ label: "Name", get: (d) => d.fullName || d.name }, { label: "Preferred Name", key: "preferredName" }, { label: "Date Of Birth", get: (d) => shownDate(d.dob) }, { label: "Home Address", key: "address", kind: "map" }, { label: "Mobile Number", key: "mobile", kind: "call" }, { label: "Personal Email", key: "personalEmail", kind: "mail" }],
-    edit: [{ key: "preferredName", label: "Preferred Name" }, { key: "address", label: "Home Address" }, { key: "mobile", label: "Mobile Number" }, { key: "personalEmail", label: "Personal Email", type: "email" }] },
-  { id: "emergency", title: "Emergency Contact", icon: "Phone",
-    rows: [{ label: "Name", key: "emName" }, { label: "Relationship", key: "emRelationship" }, { label: "Phone Number", key: "emMobile", kind: "call" }, { label: "Email", key: "emEmail", kind: "mail" }],
-    edit: [{ key: "emName", label: "Name" }, { key: "emRelationship", label: "Relationship" }, { key: "emMobile", label: "Phone Number" }, { key: "emEmail", label: "Email", type: "email" }] },
+    rows: [{ label: "Name", get: (d) => d.fullName || d.name }, { label: "Preferred Name", key: "preferredName" }, { label: "Date Of Birth", get: (d) => d.dob ? fmtDayLong(parseISO(d.dob)) : "" }, { label: "Zodiac", get: (d) => d.dob ? RSV.starSign(parseISO(d.dob)) : "" }, { label: "Generation", get: (d) => d.dob ? RSV.generationShort(parseISO(d.dob).getFullYear()) : "" }, { flips: "age" }, { label: "Home Address", key: "address", kind: "map" }, { label: "Mobile Number", key: "mobile", kind: "call" }, { label: "Personal Email", key: "personalEmail", kind: "mail" }],
+    edit: [{ key: "preferredName", label: "Preferred Name" }, { key: "birthTime", label: "Time Of Birth", direct: true, time: true, clearable: true, needs: "dob" }, { key: "address", label: "Home Address", address: true }, { key: "mobile", label: "Mobile Number" }, { key: "personalEmail", label: "Personal Email", type: "email" }] },
   { id: "bank", title: "Bank Details", icon: "Landmark",
     rows: [{ label: "Account Name", key: "accountName" }, { label: "BSB", key: "bsb", kind: "copy" }, { label: "Account Number", key: "accountNumber", kind: "copy" }],
     edit: [{ key: "accountName", label: "Account Name" }, { key: "bsb", label: "BSB" }, { key: "accountNumber", label: "Account Number" }],
@@ -85,15 +82,20 @@ const PROFILE_SECTIONS = [
       const bsb = String(dr.bsb || "").replace(/\D/g, ""), num = String(dr.accountNumber || "").replace(/\D/g, "");
       return ["accountName", "bsb", "accountNumber"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "")) && bsb.length === 6 && num.length >= 6 && num.length <= 9 && String(dr.accountName || "").trim() !== "";
     } },
+  { id: "leaveplus", title: "LeavePlus", icon: "Leave", show: (d) => isPlumbingAward(d.classification),
+    rows: [{ label: "LeavePlus", key: "leavePlus", kind: "copy" }], edit: [] },
   { id: "super", title: "Superannuation", icon: "Coins",
     rows: [{ label: "Fund Name", key: "superFund" }, { label: "Member Number", key: "superMember", kind: "copy" }, { label: "USI", key: "superUsi", kind: "copy" }],
     edit: [{ key: "superFund", label: "Fund Name" }, { key: "superMember", label: "Member Number" }, { key: "superUsi", label: "USI" }],
     valid: (dr, d) => ["superFund", "superMember", "superUsi"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "").trim()) && ["superFund", "superMember", "superUsi"].every((k) => String(dr[k] || "").trim() !== "") },
-  { id: "uniform", title: "Uniform Sizes", icon: "UserRoundCog", direct: true,
-    rows: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }],
-    edit: [{ key: "polo", label: "Polo" }, { key: "jumper", label: "Jumper" }, { key: "jacket", label: "Jacket/Vest" }] },
+  { id: "emergency", title: "Emergency Contact", icon: "Phone",
+    rows: [{ label: "Name", key: "emName" }, { label: "Relationship", key: "emRelationship" }, { label: "Phone Number", key: "emMobile", kind: "call" }, { label: "Email", key: "emEmail", kind: "mail" }],
+    edit: [{ key: "emName", label: "Name" }, { key: "emRelationship", label: "Relationship" }, { key: "emMobile", label: "Phone Number" }, { key: "emEmail", label: "Email", type: "email" }] },
   { id: "work", title: "Work Details", icon: "Mail",
-    rows: [{ label: "Work Email", key: "email", kind: "mail" }, { label: "LeavePlus", key: "leavePlus", kind: "copy" }], edit: [] }
+    rows: [{ label: "Work Email", key: "email", kind: "mail" }], edit: [] },
+  { id: "uniform", title: "Uniform Sizes", icon: "UserRoundCog",
+    rows: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }],
+    edit: [{ key: "polo", label: "Polo", direct: true }, { key: "jumper", label: "Jumper", direct: true }, { key: "jacket", label: "Jacket/Vest", direct: true }] }
 ];
 const RECORD_SECTIONS = [
   { id: "plumbReg", title: "Plumbing Registration", icon: "ClipboardCheck", card: true,
@@ -127,9 +129,76 @@ const RECORD_SECTIONS = [
     valid: (dr) => !!(dr.trainName || "").trim() && !!dr.trainCompleted,
     build: (dr, d) => ({ training: [...d.training || [], { name: dr.trainName.trim(), completed: dr.trainCompleted, expiry: dr.trainExpiry || "" }] }) }
 ];
-const sectionRows = (sec, d) => typeof sec.rows === "function" ? sec.rows(d) : sec.rows;
+// The age tiles only show when a date of birth is on record.
+const sectionRows = (sec, d) => (typeof sec.rows === "function" ? sec.rows(d) : sec.rows).filter((r) => !r.flips || d.dob);
 const sectionValue = (r, d) => r.get ? r.get(d) : r.key ? d[r.key] : "";
 const sectionHasData = (sec, d) => sectionRows(sec, d).some((r) => !!(r.get ? r.get(d) : d[r.key]));
+
+// The age tiles and the time with DFP tiles: a title over a row of flip tiles. Age is tapped round its views (years, months and days; then days, hours and minutes alive). The numbers come from the same live state the old Profile used. The sizes a row of tiles has to fit are the tile and its gaps.
+const FLIP_FIT = { row: 300, gap: 4, dot: 10, tile: 45, least: 14 };
+function PhoneFlips({ iso, age, birthTime, title }) {
+  const f = RSV.useFlipState({ iso, age, birthTime });
+  const tap = age && f.p;
+  const key = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.next(); } };
+  return jsxs("div", { className: "lbd-row lbdp-flips" + (tap ? " tap" : ""), ...(tap ? { onClick: f.next, role: "button", tabIndex: 0, "aria-label": f.view === 0 ? "Age, tap for days alive" : `${f.aliveWord}, tap for the next view`, onKeyDown: key } : {}), children: [
+    jsx("span", { className: "lbdp-flips-title", children: age && f.totalDays ? f.aliveWord : title }),
+    f.p ? jsx("div", { className: "lbdp-flips-tiles", style: age ? { height: RSV.AGE_TILES_H } : void 0, children: f.tiles.flatMap(([v, l, k], i, all) => {
+      const dotsN = Math.floor((all.length - 1) / 3);
+      const long = age && f.totalDays;
+      const w = long ? Math.max(FLIP_FIT.least, Math.min(FLIP_FIT.tile, Math.floor((FLIP_FIT.row - FLIP_FIT.gap * (all.length - 1) - dotsN * FLIP_FIT.dot) / all.length))) : FLIP_FIT.tile;
+      const out = [jsx(RSV.FlipTile, { value: v, label: l, digit: long, w, labelClass: "lbdp-flip-label" }, k || l)];
+      // Days, hours and minutes alive are long numbers: a grey dot sits where a comma would go, every three digits from the right.
+      if (long && i < all.length - 1 && (all.length - 1 - i) % 3 === 0) out.push(jsx("div", { className: "lbdp-flip-dot", "aria-hidden": "true" }, `dot${i}`));
+      return out;
+    }) }) : jsx("span", { children: NOT_RECORDED })
+  ] });
+}
+
+// Time of birth on the same wheels as the timesheet times. It is optional: until one is chosen the age stays at years, months and days.
+function PhoneBirthTime({ label, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const mins = /^\d{2}:\d{2}$/.test(value) ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : 720;
+  const toValue = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return jsxs("div", { className: "lbdp-fieldbox", children: [
+    jsx("span", { className: "lbdp-fieldlabel", children: label }),
+    jsxs("button", { type: "button", className: "lbdp-field lbdp-timebtn" + (open ? " on" : ""), "aria-label": label, "aria-expanded": open, onClick: () => setOpen(!open), children: [jsx("span", { children: value ? fmtTime(mins) : "Select Time" }), jsx(iconLibrary("Clock"), { className: "sx-icon" })] }),
+    jsx("div", { className: "lbdp-reveal" + (open ? " open" : ""), children: jsxs("div", { "aria-hidden": !open, children: [
+      jsx(PhoneTimePicker, { value: mins, onChange: (m) => onChange(toValue(m)) }),
+      phoneButtons([{ label: value ? "Clear" : "Use This Time", onClick: () => onChange(value ? "" : toValue(mins)) }])
+    ] }) })
+  ] });
+}
+
+// The home address, checked against the Australian address list as it is typed. A match is picked from the list under the field.
+function PhoneAddressField({ label, value, onChange }) {
+  const [picked, setPicked] = useState(null);
+  const [touched, setTouched] = useState(false);
+  const [options, setOptions] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const reqId = useRef(0);
+  useEffect(() => {
+    if (!touched) return void 0;
+    const q = value.trim();
+    if (q.length < 3 || q === picked) { setOptions([]); return void 0; }
+    const id = ++reqId.current;
+    const timer = setTimeout(() => {
+      workerApi(`/api/address?q=${encodeURIComponent(q.slice(0, 50))}`).then((data) => {
+        if (id !== reqId.current) return;
+        setOptions((data.options || []).filter(Boolean).map(addrCase));
+        setFailed(false);
+      }).catch(() => { if (id === reqId.current) { setOptions([]); setFailed(true); } });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [value, touched, picked]);
+  const verified = picked !== null && value === picked;
+  const hint = verified ? "Verified Australian address" : touched && value.trim() && failed ? "Could not reach the address service. You can still type it in." : touched && value.trim().length >= 3 && !options.length ? "No match yet. Pick a suggestion to verify it." : "";
+  return jsxs("div", { className: "lbdp-fieldbox", children: [
+    jsx("span", { className: "lbdp-fieldlabel", children: label }),
+    jsx("input", { className: "lbdp-field", "aria-label": label, autoComplete: "off", placeholder: "Street address, suburb", value, onChange: (e) => { setTouched(true); onChange(e.target.value); } }),
+    options.length ? jsx("div", { className: "lbd-rows lbdp-suggest", children: options.map((o) => jsx("button", { type: "button", className: "lbd-row", onClick: () => { setPicked(o); onChange(o); setOptions([]); }, children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: o }) }) }, o)) }) : null,
+    hint ? jsx("p", { className: "lbdp-note", children: hint }) : null
+  ] });
+}
 
 // One detail row: the value over its label, with the call, map, mail or copy button at the right, and the expiry warning when a date is close or past.
 function ProfileRow({ r, d }) {
@@ -159,33 +228,46 @@ function ProfileSections({ sections, p, empties }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const pending = (sec) => (p.requests || []).some((r) => r.kind === "detailschange" && r.by === SIGNED_IN_AS && r.section === sec.id && r.status === "new");
-  const start = (sec) => { const dr = {}; sec.edit.forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setErr(""); setEditing(sec.id); };
-  const changed = (sec) => sec.edit.filter((f) => (draft[f.key] || "").trim() !== (d[f.key] || "") && (draft[f.key] || "").trim() !== "");
+  const start = (sec) => { const dr = {}; fieldsOf(sec).forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setErr(""); setEditing(sec.id); };
+  const fieldsOf = (sec) => sec.edit.filter((f) => !f.needs || d[f.needs]);
+  const changed = (sec) => fieldsOf(sec).filter((f) => (draft[f.key] || "").trim() !== (d[f.key] || "") && ((draft[f.key] || "").trim() !== "" || f.clearable));
   const ready = (sec) => sec.valid ? sec.valid(draft, d) : changed(sec).length > 0;
+  // Fields marked direct (time of birth, uniform sizes) are saved on the spot; anything else in the section goes to the office as a change request, and a card section saves through the card route.
   const send = (sec) => {
     if (!ready(sec) || busy) return;
     setBusy(true); setErr("");
     const fin = (e) => { setBusy(false); if (e) setErr(`Could not save. ${String(e && e.message || e).slice(0, 160)}`); else setEditing(""); };
-    const fields = changed(sec).map((f) => ({ key: f.key, label: f.label, from: f.date ? shownDate(d[f.key]) || NOT_RECORDED : d[f.key] || NOT_RECORDED, to: f.date ? shownDate(draft[f.key].trim()) : draft[f.key].trim() }));
-    const values = {};
-    changed(sec).forEach((f) => { values[f.key] = draft[f.key].trim(); });
-    if (sec.direct) { Promise.resolve(p.onSaveDirect(values)).then(() => fin(), fin); return; }
-    if (sec.card) { Promise.resolve(p.onSaveCard({ card: sec.id, values })).then(() => fin(), fin); return; }
-    Promise.resolve(p.onSubmit({ id: `d${Date.now()}`, kind: "detailschange", type: "Details Change", section: sec.id, sectionTitle: sec.title, fields, values: sec.build ? sec.build(draft, d) : values, text: fields.map((f) => `${f.label}: ${f.to}`).join(". "), status: "new", by: SIGNED_IN_AS, date: nowStamp() })).then(() => fin(), fin);
+    const all = changed(sec);
+    const direct = p.onSaveDirect ? all.filter((f) => f.direct) : [];
+    const rest = all.filter((f) => !direct.includes(f));
+    const valuesOf = (list) => { const v = {}; list.forEach((f) => { v[f.key] = draft[f.key].trim(); }); return v; };
+    const submitRest = () => {
+      const values = valuesOf(rest);
+      if (sec.card) return Promise.resolve(p.onSaveCard({ card: sec.id, values }));
+      const fields = rest.map((f) => ({ key: f.key, label: f.label, from: f.date ? shownDate(d[f.key]) || NOT_RECORDED : d[f.key] || NOT_RECORDED, to: f.date ? shownDate(draft[f.key].trim()) : draft[f.key].trim() }));
+      return Promise.resolve(p.onSubmit({ id: `d${Date.now()}`, kind: "detailschange", type: "Details Change", section: sec.id, sectionTitle: sec.title, fields, values: sec.build ? sec.build(draft, d) : values, text: fields.map((f) => `${f.label}: ${f.to}`).join(". "), status: "new", by: SIGNED_IN_AS, date: nowStamp() }));
+    };
+    const first = direct.length ? Promise.resolve(p.onSaveDirect(valuesOf(direct))) : Promise.resolve();
+    first.then(() => rest.length ? submitRest() : null).then(() => fin(), fin);
   };
-  const field = (sec, f) => f.date ? jsx(PhoneDateField, { label: f.label, value: draft[f.key] || "", onChange: (iso) => setDraft({ ...draft, [f.key]: iso }) }, f.key) : jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: f.label }), jsx("input", { className: "lbdp-field", "aria-label": f.label, type: f.type || "text", inputMode: PROFILE_NUMERIC.includes(f.key) ? "numeric" : void 0, value: draft[f.key] || "", onChange: (e) => setDraft({ ...draft, [f.key]: PROFILE_UPPER.includes(f.key) ? e.target.value.toUpperCase() : e.target.value }) })] }, f.key);
-  const pencil = (sec, label) => editing === "" && !pending(sec) && sec.edit.length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec)) : null;
+  const setField = (f, v) => setDraft({ ...draft, [f.key]: v });
+  const field = (sec, f) => f.date ? jsx(PhoneDateField, { label: f.label, value: draft[f.key] || "", onChange: (iso) => setField(f, iso) }, f.key)
+    : f.time ? jsx(PhoneBirthTime, { label: f.label, value: draft[f.key] || "", onChange: (v) => setField(f, v) }, f.key)
+    : f.address ? jsx(PhoneAddressField, { label: f.label, value: draft[f.key] || "", onChange: (v) => setField(f, v) }, f.key)
+    : jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: f.label }), jsx("input", { className: "lbdp-field", "aria-label": f.label, type: f.type || "text", inputMode: PROFILE_NUMERIC.includes(f.key) ? "numeric" : void 0, value: draft[f.key] || "", onChange: (e) => setField(f, PROFILE_UPPER.includes(f.key) ? e.target.value.toUpperCase() : e.target.value) })] }, f.key);
+  const pencil = (sec, label) => editing === "" && !pending(sec) && fieldsOf(sec).length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec)) : null;
   const head = (sec, tool) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(sec.icon), { className: "xhi" }), sec.title, tool ? jsx("span", { className: "xhb lbdp-sub-tools", children: tool }) : null] });
-  const shownSecs = sections.filter((sec) => !empties || sectionHasData(sec, d) || editing === sec.id);
-  const addSecs = empties ? sections.filter((sec) => !sectionHasData(sec, d) && editing !== sec.id) : [];
+  const live = sections.filter((sec) => !sec.show || sec.show(d));
+  const shownSecs = live.filter((sec) => !empties || sectionHasData(sec, d) || editing === sec.id);
+  const addSecs = empties ? live.filter((sec) => !sectionHasData(sec, d) && editing !== sec.id) : [];
   const body = shownSecs.map((sec) => jsxs(Fragment, { children: [
     head(sec, pencil(sec)),
     pending(sec) && editing !== sec.id ? jsx("p", { className: "lbdp-note", children: PROFILE_SENT }) : null,
     editing === sec.id ? jsxs(Fragment, { children: [
-      jsx("div", { className: "lbdp-form", children: sec.edit.map((f) => field(sec, f)) }),
+      jsx("div", { className: "lbdp-form", children: fieldsOf(sec).map((f) => field(sec, f)) }),
       lbdErr(err, "err"),
-      phoneButtons([{ label: "Cancel", onClick: () => setEditing(""), disabled: busy }, { label: busy ? "Saving" : sec.direct || sec.card ? "Save" : "Submit", onClick: () => send(sec), disabled: !ready(sec) || busy }])
-    ] }) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => jsx(ProfileRow, { r, d }, r.label)) })
+      phoneButtons([{ label: "Cancel", onClick: () => setEditing(""), disabled: busy }, { label: busy ? "Saving" : sec.card ? "Save" : "Submit", onClick: () => send(sec), disabled: !ready(sec) || busy }])
+    ] }) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => r.flips ? jsx(PhoneFlips, { iso: d.dob, age: true, birthTime: d.birthTime || "", title: "Age" }, r.flips) : jsx(ProfileRow, { r, d }, r.label)) })
   ] }, sec.id));
   const adds = addSecs.length && editing === "" ? [
     jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Plus"), { className: "xhi" }), "Add Details"] }, "addh"),
@@ -194,43 +276,54 @@ function ProfileSections({ sections, p, empties }) {
   return [...body, ...adds];
 }
 
-// The Contract tile: the signed contract on file, the job, the pay and the leave it carries.
+// The Contract tile, the old Employment Contract screen in the same order: the signed documents, the job and its dates with the time with DFP, the pay rates, the award and the leave.
 function ProfileContract({ p }) {
   const [docs, setDocs] = useState([]);
   const [open, setOpen] = useState(null);
+  const tick = useLiveTick();
   useEffect(() => {
     let alive = true;
     workerApi("/api/staffdocs/me").then((r) => { if (alive) setDocs(r.docs || []); }).catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [tick]);
   const d = p.contract, pay = p.pay;
   const end = probationEnd(d.commenced);
   const slots = Object.values(RSV.EMPLOYMENT_DOC_SLOTS);
   const row = (label, value, extra) => jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }), extra || null] }, label);
   const eye = (doc, label) => jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${label}`, () => setOpen({ id: doc.id, title: label })) });
-  const contract = docs.filter((x) => x.slot === "contract")[0];
   const award = pay && pay.classification ? RSV.awardLinkFor(pay.classification) : null;
   const cells = RSV.contractRateCells(pay);
+  const head = (icon, text) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), text] });
   return [
     open ? jsx(RSV.StaffDocFloat, { id: open.id, title: open.title, onClose: () => setOpen(null) }, "doc") : null,
-    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileSignature"), { className: "xhi" }), "Signed Documents"] }, "h1"),
+    head("FileSignature", "Signed Documents"),
     jsxs("div", { className: "lbd-rows", children: [
-      row("Employment Contract", contract ? RSV.isoShown(contract.docDate) || "On File" : "", contract ? eye(contract, "Employment Contract") : null),
-      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", RSV.isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document")))
+      ...RSV.EMPLOYMENT_DOCUMENTS.map((label) => {
+        const doc = docs.filter((x) => x.slot === RSV.EMPLOYMENT_DOC_SLOTS[label])[0];
+        return row(label, doc ? RSV.isoShown(doc.docDate) || "On File" : "", doc ? eye(doc, label) : null);
+      }),
+      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", RSV.isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document"))),
+      ...RSV.MY_DOCUMENTS.notices.map((x) => row("Formal Notice", x.name))
     ] }, "r1"),
-    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("briefcase"), { className: "xhi" }), "Employment Details"] }, "h2"),
-    jsxs("div", { className: "lbd-rows", children: [row("Job Title", d.title), row("Employment Basis", d.employmentBasis), row("Date Commenced", shownDate(d.commenced)), row(end && todayISO() > end ? "Probation Completed" : "Probation Completion Date", shownDate(end))] }, "r2"),
-    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Wallet"), { className: "xhi" }), "Pay Rates"] }, "h3"),
-    jsx("div", { className: "lbd-rows", children: (cells.length ? cells : [{ label: "Pay", value: "" }]).map((c) => row(c.label, c.value)) }, "r3"),
+    head("briefcase", "Employment Details"),
+    jsxs("div", { className: "lbd-rows", children: [
+      row("Job Title", d.title),
+      row("Employment Basis", d.employmentBasis),
+      row("Date Commenced", shownDate(d.commenced)),
+      row(end && todayISO() > end ? "Probation Completed" : "Probation Completion Date", shownDate(end)),
+      jsx(PhoneFlips, { iso: d.commenced || "", title: "Time with DFP" }, "tenure")
+    ] }, "r2"),
+    head("Wallet", "Pay Rates"),
+    jsx("div", { className: "lbd-rows", children: cells.map((c) => row(c.label, c.value)) }, "r3"),
     pay && (pay.classification || pay.hasOvertime) ? jsxs(Fragment, { children: [
-      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), "Award And Allowances"] }),
+      head("FileText", "Award And Allowances"),
       jsxs("div", { className: "lbd-rows", children: [
         pay.classification ? row("Award", pay.classification, award ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("external", "Open the award", () => window.open(award.url, "_blank", "noopener")) }) : null) : null,
         pay.hasOvertime ? row("Allowances", "Eligible allowances are included in your hourly pay.") : null
       ] })
     ] }, "r4") : null,
     p.hasLeave ? jsxs(Fragment, { children: [
-      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Leave"), { className: "xhi" }), "Leave Entitlements"] }),
+      head("Leave", "Leave Entitlements"),
       jsxs("div", { className: "lbd-rows", children: [row("Annual Leave", `${ANNUAL_LEAVE_DAYS_PER_YEAR} days a year`), row("Personal Leave", `${PERSONAL_LEAVE_DAYS_PER_YEAR} days a year`)] })
     ] }, "r5") : null
   ];
@@ -287,13 +380,15 @@ function PhoneProfile({ p, tab, setTab }) {
   return jsxs(Fragment, { children: [bar, body] });
 }
 
-function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profile, startView, onStarted }) {
+function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profile, onProfileView, startView, onStarted }) {
   const bell = { unreadCount: unread, onBell };
   const wx = useLocalWeather();
   // A screen that is not the Dashboard (the Timesheets week) hands the person back to the phone app on the screen its footer icon stands for.
   const [view, setView] = useState(startView || "home");
   const [profileTab, setProfileTab] = useState("profile");
   useEffect(() => { if (onStarted) onStarted(); }, []);
+  // The core fetches the staff record and the pay rates while the Profile screen is open.
+  useEffect(() => { if (onProfileView) onProfileView(view === "profile"); return () => { if (onProfileView) onProfileView(false); }; }, [view]);
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
   const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (id === "profile" || id === "hub") setView(id); else onPick(id); }, children: [

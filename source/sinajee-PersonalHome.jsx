@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.28-v1
+// sinajee-PersonalHome-2026.12.28-v2
+// log sinajee-PersonalHome-2026.12.28-v2: Phone Profile tile: Now the current Profile screen converted to Little Black Dress, same sections, fields and order as before, including the age tiles that count to the second and tap round to days, hours and minutes alive; Phone Contract tile: Now the current Employment Contract screen converted to Little Black Dress, same sections and order, with the time with DFP tiles; Phone profile details: The staff record, bank, super and pay rates now load when the phone Profile opens, so nothing shows Not Recorded that is on file; Time of birth and home address: Edited on the phone with the same wheel and address check as the current Profile
 // log sinajee-PersonalHome-2026.12.28-v1: Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed
 // log sinajee-PersonalHome-2026.12.27-v6: Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted
 // log sinajee-PersonalHome-2026.12.27-v5: Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it
@@ -1445,7 +1446,7 @@ function TimePicker({ value, onChange }) {
   ] });
 }
 
-function FlipTile({ value, label, digit, w = 45 }) {
+function FlipTile({ value, label, digit, w = 45, labelClass }) {
   const text = digit ? String(value) : String(value).padStart(2, "0");
   const [shown, setShown] = useState(text);
   const [prev, setPrev] = useState(null);
@@ -1464,21 +1465,22 @@ function FlipTile({ value, label, digit, w = 45 }) {
       prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
       prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-back", children: face(shown) }, `b${shown}`)
     ] }),
-    label && jsx("div", { style: { marginTop: 4, whiteSpace: "nowrap", fontSize: TILE.labelSize, color: C.text, fontWeight: WEIGHT.bold, lineHeight: 1.1 }, children: label })
+    label && (labelClass ? jsx("div", { className: labelClass, children: label }) : jsx("div", { style: { marginTop: 4, whiteSpace: "nowrap", fontSize: TILE.labelSize, color: C.text, fontWeight: WEIGHT.bold, lineHeight: 1.1 }, children: label }))
   ] });
 }
 
 // One height for the age tiles in every view (years to seconds, or the long days, hours and minutes alive numbers), so tapping round the views never moves the card: tile 45, gap 4, label line.
 var AGE_TILES_H = 45 + 4 + Math.ceil(TILE.labelSize * 1.1);
 
-function TenureFlip({ iso, first, label = "Time with DFP", head, startH = 7, startM = 30, age, birthTime, plain }) {
+// The live numbers behind the age and time with DFP tiles: the parts, the view the person has tapped round to, and the tiles that view shows. Age can be tapped round four views: years, months and days, then days alive, hours alive and minutes alive.
+var ALIVE_WORDS = [null, "Days Alive", "Hours Alive", "Minutes Alive"];
+
+function useFlipState({ iso, startH = 7, startM = 30, age, birthTime }) {
   const calc = () => age ? ageParts(iso, birthTime) : tenureParts(iso, startH, startM);
   const [p, setP] = useState(calc);
-  // Age can be tapped round four views: years, months and days, then days alive, hours alive and minutes alive.
   const [view, setView] = useState(0);
   const next = () => setView((v) => (v + 1) % 4);
   const totalDays = view > 0;
-  const ALIVE = [null, "Days Alive", "Hours Alive", "Minutes Alive"];
   const live = !age || !!birthTime;
   useEffect(() => {
     setP(calc());
@@ -1487,8 +1489,13 @@ function TenureFlip({ iso, first, label = "Time with DFP", head, startH = 7, sta
   }, [iso, startH, startM, age, birthTime]);
   const base = p && age ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], ...(p.timed ? [[p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [])] : [];
   const tiles = p ? age ? totalDays ? String([null, p.days, p.hoursAlive, p.minsAlive][view]).split("").map((ch, i, all) => [Number(ch), "", `${all.length - i}`]) : base : [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
-  return jsxs("div", { style: { ...rowOf(first, head ? "double" : "single"), height: "auto", flexDirection: "column", alignItems: head ? "center" : "stretch", justifyContent: "center", gap: head ? (age ? 4 : 12) : 8, padding: plain ? (first ? 0 : `${RXD_GAP}px 0 0`) : head ? `6px ${EDGE}px 8px` : `8px ${EDGE}px 10px`, ...plain ? { minHeight: 0, borderTop: first ? 0 : `1px solid ${RXD.pale}`, borderBottom: 0, boxShadow: "none", background: "none" } : {}, ...age && p ? { cursor: "pointer" } : {} }, ...age && p ? { onClick: next, role: "button", tabIndex: 0, "aria-label": view === 0 ? "Age, tap for days alive" : `${ALIVE[view]}, tap for the next view`, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } } } : {}, children: [
-    jsx("span", { style: head ? { fontSize: TYPE.body, fontWeight: WEIGHT.bold, lineHeight: 1.2, textAlign: "center" } : ROW_LABEL, children: age && totalDays ? ALIVE[view] : head || label }),
+  return { p, view, next, totalDays, tiles, aliveWord: ALIVE_WORDS[view] };
+}
+
+function TenureFlip({ iso, first, label = "Time with DFP", head, startH = 7, startM = 30, age, birthTime, plain }) {
+  const { p, view, next, totalDays, tiles } = useFlipState({ iso, startH, startM, age, birthTime });
+  return jsxs("div", { style: { ...rowOf(first, head ? "double" : "single"), height: "auto", flexDirection: "column", alignItems: head ? "center" : "stretch", justifyContent: "center", gap: head ? (age ? 4 : 12) : 8, padding: plain ? (first ? 0 : `${RXD_GAP}px 0 0`) : head ? `6px ${EDGE}px 8px` : `8px ${EDGE}px 10px`, ...plain ? { minHeight: 0, borderTop: first ? 0 : `1px solid ${RXD.pale}`, borderBottom: 0, boxShadow: "none", background: "none" } : {}, ...age && p ? { cursor: "pointer" } : {} }, ...age && p ? { onClick: next, role: "button", tabIndex: 0, "aria-label": view === 0 ? "Age, tap for days alive" : `${ALIVE_WORDS[view]}, tap for the next view`, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } } } : {}, children: [
+    jsx("span", { style: head ? { fontSize: TYPE.body, fontWeight: WEIGHT.bold, lineHeight: 1.2, textAlign: "center" } : ROW_LABEL, children: age && totalDays ? ALIVE_WORDS[view] : head || label }),
     p ? jsx("div", { style: { display: "flex", gap: 4, justifyContent: "center", ...age ? { height: AGE_TILES_H, alignItems: "center" } : {} }, children: tiles.flatMap(([v, l, k], i, all) => {
       const dotsN = Math.floor((all.length - 1) / 3);
       const tw = age && totalDays ? Math.max(14, Math.min(45, Math.floor((300 - 4 * (all.length - 1) - dotsN * 10) / all.length))) : 45;
@@ -1594,4 +1601,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, contractRateCells, isoShown, awardLinkFor, EMPLOYMENT_DOC_SLOTS, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome });
+Object.assign(RSV, { EMPLOYMENT_DOCUMENTS, MY_DOCUMENTS, TenureFlip, useFlipState, FlipTile, AGE_TILES_H, starSign, generationShort, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, contractRateCells, isoShown, awardLinkFor, EMPLOYMENT_DOC_SLOTS, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome });

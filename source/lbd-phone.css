@@ -165,6 +165,11 @@
   --lbdp-notes-gap: 4px;                   /* a note's who and when line to its words */
   --lbdp-form-gap: 10px;                   /* between the fields in a card */
   --lbdp-label-gap: 4px;                   /* a field's label to its box */
+  --lbdp-flip-gap: 4px;                    /* the flip tiles (age, time with DFP): between the tiles */
+  --lbdp-flip-title-gap: 8px;              /* the flip tiles' title to the tiles */
+  --lbdp-flip-dot: 5px;                    /* the grey dot between every three digits of days, hours or minutes alive */
+  --lbdp-flip-dot-lane: 6px;               /* the width the dot takes between two tiles */
+  --lbdp-flip-dot-drop: 20px;              /* the dot sits this far down the tile */
   --lbdp-wheel-item: var(--lbdp-field-h);  /* one choice on a wheel is as high as a field */
   --lbdp-wheel-gap: 4px;
   --lbdp-wheel-cap-shift: 22px;            /* the small word beside the picked choice on the hours and minutes wheels */
@@ -492,6 +497,15 @@
 .lbdp .lbd-row-note { flex: none; margin-left: auto; font-size: var(--lbdp-row-note-font); color: var(--lbd-muted-gray); white-space: nowrap; }
 .lbdp .lbd-row > .sx-icon:last-child { margin-left: auto; }
 .lbdp .lbd-row-tools { display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); flex: none; margin-left: auto; }   /* the buttons at the right of a row */
+.lbdp .lbd-row.lbdp-flips { flex-direction: column; align-items: center; justify-content: center; gap: var(--lbdp-flip-title-gap); }   /* the age and time with DFP tiles: a title over a row of flip tiles */
+.lbdp .lbdp-flips.tap { cursor: pointer; }
+.lbdp .lbdp-flips-title { font-size: var(--lbdp-row-font); color: var(--ink); text-align: center; }
+.lbdp .lbdp-flips-tiles { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-flip-gap); }
+.lbdp .lbdp-flips-tiles > div { text-align: center; }
+.lbdp .lbdp-flip-label { margin-top: var(--lbdp-flip-gap); font-size: var(--lbdp-text-small); line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.lbdp .lbdp-flip-dot { flex: 0 0 var(--lbdp-flip-dot-lane); display: flex; justify-content: center; align-items: flex-start; padding-top: var(--lbdp-flip-dot-drop); }
+.lbdp .lbdp-flip-dot::before { content: ""; width: var(--lbdp-flip-dot); height: var(--lbdp-flip-dot); border-radius: 50%; background: var(--lbd-muted-gray); }
+.lbdp .lbdp-suggest { display: grid; }   /* the address matches under the address field */
 .lbdp .ibtn { display: inline-grid; place-items: center; width: var(--lbd-icon-btn); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-snowball); flex: none; cursor: pointer; }   /* the global icon button */
 .lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
 .lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */

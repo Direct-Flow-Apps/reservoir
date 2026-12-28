@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v17
+// sinajee-Core-2026.12.28-v18
+// log sinajee-Core-2026.12.28-v18: Phone Profile tile: Now the current Profile screen converted to Little Black Dress, same sections, fields and order as before, including the age tiles that count to the second and tap round to days, hours and minutes alive; Phone Contract tile: Now the current Employment Contract screen converted to Little Black Dress, same sections and order, with the time with DFP tiles; Phone profile details: The staff record, bank, super and pay rates now load when the phone Profile opens, so nothing shows Not Recorded that is on file; Time of birth and home address: Edited on the phone with the same wheel and address check as the current Profile
 // log sinajee-Core-2026.12.28-v17: Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed
 // log sinajee-Core-2026.12.28-v16: Weir removed from the left menu: the Weir entry, its footer item and its right click menu are gone from the current Reservoir; My Email on the phone moved into the phone component; Bell removed: the notifications bell in the top right of the current Reservoir screens is gone; Material Order: saving the order PDF only saves it and no longer opens Weir
 // log sinajee-Core-2026.12.28-v15: Public holidays for casuals: whether a person gets public holidays is now read when they sign in, so their timesheet week never shows a public holiday they are not eligible for
@@ -7504,7 +7505,7 @@ var SAMPLE_ADDRESSES = [
   "21 Thomson Street, Belmont VIC 3216"
 ];
 
-function addrCase(a) {
+export function addrCase(a) {
   return String(a || "").toLowerCase().replace(/(^|[\s,\-\/(])([a-z])/g, (m, b, c) => b + c.toUpperCase()).replace(/\b(Vic|Nsw|Qld|Sa|Wa|Tas|Nt|Act)\b/g, (m) => m.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (m, n, x) => n + x.toLowerCase());
 }
 
@@ -10310,6 +10311,9 @@ function ReservoirTeam({ auth }) {
   MAIL_ME.name = fileDetails.name || ""; MAIL_ME.fullName = fileDetails.fullName || ""; MAIL_ME.preferredName = fileDetails.preferredName || ""; MAIL_ME.title = fileDetails.title || ""; MAIL_ME.mobile = fileDetails.mobile || ""; MAIL_ME.email = fileDetails.email || "";
   const tagWide = useDesktop();
   useEffect(() => { if (!tagWide) return void 0; const tag = () => document.querySelectorAll("button[aria-label]:not([title])").forEach((b) => { if (!b.textContent.trim()) b.title = b.getAttribute("aria-label"); }); tag(); const mo = new MutationObserver(tag); mo.observe(document.body, { childList: true, subtree: true }); return () => mo.disconnect(); }, [tagWide]);
+  // True while the phone app has its Profile screen open. The staff record and the pay rates are fetched for it exactly as for the old Profile, Contract and Wages screens.
+  const [phoneProfileOpen, setPhoneProfileOpen] = useState(false);
+  const staffDataWanted = screen === "myfile" || screen === "wages" || screen === "paydetails" || phoneProfileOpen;
   const [xeroMe, setXeroMe] = useState("loading");
   const [payStatus, setPayStatus] = useState("loading");
   const [payRates, setPayRates] = useState(null);
@@ -10336,7 +10340,7 @@ function ReservoirTeam({ auth }) {
     };
   }, [screen]);
   useEffect(() => {
-    if (screen !== "paydetails" && screen !== "wages" && screen !== "myfile") {
+    if (!staffDataWanted) {
       setPayStatus("loading");
       return void 0;
     }
@@ -10369,9 +10373,9 @@ function ReservoirTeam({ auth }) {
     return () => {
       alive = false;
     };
-  }, [screen]);
+  }, [staffDataWanted]);
   useEffect(() => {
-    if (screen !== "myfile" && screen !== "wages" && screen !== "paydetails") {
+    if (!staffDataWanted) {
       setXeroMe("loading");
       return void 0;
     }
@@ -10404,7 +10408,7 @@ function ReservoirTeam({ auth }) {
     return () => {
       alive = false;
     };
-  }, [screen]);
+  }, [staffDataWanted]);
   const [leaveData, setLeaveData] = useState({ items: [], declined: [], balance: null, loaded: false, error: "" });
   const [leaveEditing, setLeaveEditing] = useState(null);
   const [leaveNotice, setLeaveNotice] = useState(null);
@@ -11223,7 +11227,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen("menu");
       onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, startView: phoneStart, onStarted: () => setPhoneStart("") } });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === "menu") {
     view = jsx(Menu, { onPick: (id) => {
       setHomeScreen("menu");
@@ -11250,7 +11254,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen(CID.phone);
       onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === CID.sinajee && hasAccess("Access0")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
   } else if (screen === "teambank" && hasAccess("Access1")) {
