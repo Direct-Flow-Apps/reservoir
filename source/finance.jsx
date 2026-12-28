@@ -4,7 +4,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import FIN_CSS from "./Finance.css";
-import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdDialog, statusLabel, statusColour, nowStamp, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdCalendar, LBD_BLANK_QUICK, sxIcon, lbdIco, lbdLeftColumn, lbdPayDue, isoDate, lbdTaskDecorSet, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, rsvFront, todayISO, lbdComponentPage, lbdCalendarTile, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr } from "./sinajee-Core.jsx";
+import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdDialog, statusLabel, statusColour, nowStamp, CID, DOW_FULL, byShown, timesheetApi, to12, xeroHours, checkHoldThen, useCheckHold, LbdCalendar, LBD_BLANK_QUICK, sxIcon, lbdIco, lbdLeftColumn, lbdPayDue, isoDate, lbdTaskDecorSet, MON_FULL, NOT_RECORDED, PREVIEW_BYPASS_AUTH, RSV, VIEW_AS, addDays, fmtDMY, fmtMoney, iconLibrary, jsx, jsxs, openReceipt, parseISO, preferredFull, profileApi, rcItems, receiptSendXeroAll, receiptUpload, xeroPdf, loadPdfJs, rsvFront, todayISO, lbdComponentPage, lbdCalendarTile, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr } from "./sinajee-Core.jsx";
 
 // Icons come from the icon library (source/icons), by name.
 const I_Banknote = iconLibrary("CircleDollarSign"), I_Clock = iconLibrary("Clock"), I_CalendarCheck = iconLibrary("CalendarCheck"), I_CalendarDays = iconLibrary("CalendarDays"), I_Check = iconLibrary("Check"), I_CircleCheck = iconLibrary("CircleCheck"), I_Circle = iconLibrary("Circle"), I_FileText = iconLibrary("FileText"), I_Gauge = iconLibrary("Gauge"), I_Hg = iconLibrary("Hourglass"), I_Landmark = iconLibrary("Landmark"), I_Marker = iconLibrary("TriangleMarker"), I_DotMarker = iconLibrary("DotMarker"), I_LineMarker = iconLibrary("LineMarker"), I_Receipt = iconLibrary("Receipt"), I_Wallet = iconLibrary("Wallet"), I_Wl = iconLibrary("Wallet"), SxArchive = iconLibrary("Archive"), SxCal = iconLibrary("CalendarDays"), SxCalCheck = iconLibrary("CalendarCheck"), SxCheck = iconLibrary("Check"), SxPlus = iconLibrary("Plus"), SxReceipt = iconLibrary("Receipt"), SxUpload = iconLibrary("Upload"), SxWallet = iconLibrary("Wallet"), SxX = iconLibrary("X"), SxBan = iconLibrary("Ban"), SxPencilLine = iconLibrary("PencilLine");
@@ -251,6 +251,172 @@ async function receiptDelete(r) {
   await profileApi(`/api/receipt-records/${encodeURIComponent(r.id)}`, { method: "DELETE" });
 }
 
+// Adding a reimbursement for a team member: drop in one or more receipts, check what was read from each, then Processed once it has been paid. Each receipt becomes its own draft bill in Xero and its own history record, and the person gets one notification with the total.
+const RM_ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
+const rmApi = {
+  setup: () => PREVIEW_BYPASS_AUTH ? Promise.resolve({ team: [{ name: "Sample Person", email: "sample@example.com" }], accounts: [{ code: "000", name: "Sample Account" }] }) : profileApi("/api/reimbursements/setup"),
+  read: (image) => PREVIEW_BYPASS_AUTH ? Promise.resolve({}) : profileApi("/api/reimbursements/read", { method: "POST", body: JSON.stringify({ image }) }),
+  upload: (file) => receiptUpload(file, { kind: "reimbursement" }),
+  create: async (query, file) => PREVIEW_BYPASS_AUTH ? {} : profileApi(`/api/reimbursements?${new URLSearchParams(query)}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: await xeroPdf(file) }),
+  notify: (email, ids) => PREVIEW_BYPASS_AUTH ? Promise.resolve({}) : profileApi("/api/reimbursements/notify", { method: "POST", body: JSON.stringify({ email, ids }) })
+};
+// The picture of a receipt that is read and shown as its thumbnail. A PDF gives its first three pages, one under the other.
+async function rmPicture(file) {
+  const sheets = [];
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    const pdfjs = await loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    for (let n = 1; n <= Math.min(doc.numPages, 3); n++) {
+      const page = await doc.getPage(n);
+      const view = page.getViewport({ scale: 1100 / page.getViewport({ scale: 1 }).width });
+      const c = document.createElement("canvas");
+      c.width = Math.round(view.width);
+      c.height = Math.round(view.height);
+      const x = c.getContext("2d");
+      x.fillStyle = "#FFFFFF";
+      x.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: x, viewport: view }).promise;
+      sheets.push(c);
+    }
+  } else sheets.push(await createImageBitmap(file));
+  const w = Math.max(...sheets.map((x) => x.width)), h = sheets.reduce((t, x) => t + x.height, 0);
+  const draw = (max, quality) => {
+    const k = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * k));
+    c.height = Math.max(1, Math.round(h * k));
+    const x = c.getContext("2d");
+    x.fillStyle = "#FFFFFF";
+    x.fillRect(0, 0, c.width, c.height);
+    let y = 0;
+    sheets.forEach((sh) => { x.drawImage(sh, 0, y * k, sh.width * k, sh.height * k); y += sh.height; });
+    return c.toDataURL("image/jpeg", quality);
+  };
+  return { read: draw(2200, 0.85), thumb: draw(320, 0.7) };
+}
+const rmName = (file, i) => {
+  const now = new Date();
+  const ext = (/\.([A-Za-z0-9]{2,5})$/.exec(file.name) || [0, file.type === "application/pdf" ? "pdf" : "jpg"])[1].toLowerCase();
+  return `Reimbursement ${fmtDMY(now)}${i ? ` ${i + 1}` : ""} ${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}.${ext}`;
+};
+const rmReady = (x) => !x.reading && !!x.date && Number(x.amount) > 0 && x.gst !== "" && Number(x.gst) >= 0 && Number(x.gst) <= Number(x.amount) / 11 + 0.05 && !!x.description.trim() && !!x.account;
+function SxReimbAdd({ onCancel, onDone }) {
+  const [setup, setSetup] = useState({ team: [], accounts: [], why: "", ready: false });
+  const [email, setEmail] = useState("");
+  const [items, setItems] = useState([]);
+  const [sel, setSel] = useState("");
+  const [over, setOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [ask, setAsk] = useState(false);
+  const count = useRef(0);
+  useEffect(() => {
+    rmApi.setup().then((d) => setSetup({ team: d.team || [], accounts: d.accounts || [], why: "", ready: true }), (e) => setSetup((x) => ({ ...x, why: e.message || "The team and accounts could not be loaded." })));
+  }, []);
+  const patch = (key, fn) => setItems((list) => list.map((x) => x.key === key ? { ...x, ...fn(x) } : x));
+  const add = (files) => {
+    if (busy) return;
+    const all = Array.from(files || []);
+    const good = all.filter((f) => /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type) && f.size <= 25 * 1024 * 1024);
+    setError(good.length < all.length ? "Only JPG, PNG, WEBP or PDF files up to 25 MB can be added." : "");
+    good.forEach((file) => {
+      const n = count.current++;
+      const key = `r${Date.now().toString(36)}-${n}-${Math.random().toString(36).slice(2, 8)}`;
+      setItems((list) => [...list, { key, file, fileName: rmName(file, n), thumb: "", reading: true, date: "", amount: "", gst: "", reference: "", description: "", account: "", note: "", error: "", itemId: "" }]);
+      setSel((x) => x || key);
+      rmPicture(file).then((pic) => {
+        patch(key, () => ({ thumb: pic.thumb }));
+        return rmApi.read(pic.read);
+      }).then((d) => patch(key, (x) => ({ reading: false, date: x.date || d.date || "", amount: x.amount || (d.total != null ? Number(d.total).toFixed(2) : ""), gst: x.gst || (d.gst != null ? Number(d.gst).toFixed(2) : ""), reference: x.reference || d.reference || "", description: x.description || d.description || "" })), (e) => patch(key, () => ({ reading: false, note: "This receipt could not be read. Enter the details." })));
+    });
+  };
+  const choose = () => {
+    if (busy) return;
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.accept = RM_ACCEPT;
+    input.onchange = () => add(input.files);
+    input.click();
+  };
+  const who = setup.team.find((p) => p.email === email);
+  const total = items.reduce((t, x) => t + (Number(x.amount) || 0), 0);
+  const cur = items.find((x) => x.key === sel) || items[0] || null;
+  const ready = !busy && !!who && items.length > 0 && items.every(rmReady);
+  const remove = (key) => { if (!busy) { setItems((list) => list.filter((x) => x.key !== key)); if (sel === key) setSel(""); } };
+  const process = async () => {
+    setAsk(false);
+    setBusy(true);
+    setError("");
+    const sent = [];
+    const warnings = [];
+    let failed = 0;
+    for (const x of items) {
+      patch(x.key, () => ({ error: "" }));
+      try {
+        let itemId = x.itemId;
+        if (!itemId) {
+          const up = await rmApi.upload(new File([x.file], x.fileName, { type: x.file.type }));
+          itemId = up.itemId;
+          patch(x.key, () => ({ itemId }));
+        }
+        const res = await rmApi.create({ id: x.key, email, itemId, fileName: x.fileName, date: x.date, amount: x.amount, gst: x.gst, reference: x.reference, description: x.description, account: x.account }, x.file);
+        if (res.warning) warnings.push(res.warning);
+        sent.push(x.key);
+        setItems((list) => list.filter((y) => y.key !== x.key));
+      } catch (e) {
+        failed++;
+        patch(x.key, () => ({ error: e.message || "That did not go through. Try again." }));
+        setSel(x.key);
+      }
+    }
+    if (sent.length) {
+      try { await rmApi.notify(email, sent); } catch (e) { warnings.push(`${who.name} was not notified.`); }
+    }
+    setBusy(false);
+    if (failed) setError([sent.length ? `${sent.length} processed and ${failed} not. Press Processed to try the rest again.` : "", ...warnings].filter(Boolean).join(" "));
+    else onDone(warnings.join(" "));
+  };
+  const field = (label, child, cls) => jsxs("label", { className: "input-field-label" + (cls ? " " + cls : ""), children: [label, child] });
+  const text = (label, k, o = {}) => field(label, jsx("input", { className: "xin", "aria-label": label, value: cur[k], disabled: busy, inputMode: o.money ? "decimal" : void 0, placeholder: o.placeholder, onChange: (ev) => { const v = o.money ? ev.target.value.replace(/[^0-9.]/g, "") : ev.target.value; patch(cur.key, () => ({ [k]: v })); } }), o.cls);
+  const gstHigh = cur && cur.gst !== "" && Number(cur.amount) > 0 && Number(cur.gst) > Number(cur.amount) / 11 + 0.05;
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Add A Reimbursement", children: [
+    jsxs("h3", { className: "xh3", children: [jsx(SxPlus, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Add A Reimbursement"] }),
+    jsxs("div", { className: "xexpbody xrmform", children: [
+      field("Reimbursement For", jsxs("select", { className: "xin", "aria-label": "Reimbursement for", value: email, disabled: busy, onChange: (ev) => setEmail(ev.target.value), children: [jsx("option", { value: "", disabled: true, children: "Select Team Member" }), ...setup.team.map((p) => jsx("option", { value: p.email, children: p.name }, p.email))] })),
+      setup.why ? jsx("div", { className: "xrmfull", children: lbdErr(setup.why) }) : null,
+      jsxs("div", { className: "lbd-drop xrmfull" + (over ? " over" : ""), role: "button", tabIndex: 0, "aria-label": "Add receipts", onClick: choose, onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } }, onDragOver: (e) => { e.preventDefault(); setOver(true); }, onDragLeave: () => setOver(false), onDrop: (e) => { e.preventDefault(); setOver(false); add(e.dataTransfer && e.dataTransfer.files); }, children: [
+        jsxs("div", { children: [jsx("span", { children: "Drop receipts here" }), jsx("small", { children: "Or click to choose one or more" })] }),
+        jsx(SxUpload, { strokeWidth: 1.2, absoluteStrokeWidth: true })
+      ] }),
+      items.length ? jsx("div", { className: "xrmfull xrmthumbs", children: items.map((x, i) => jsx("button", { type: "button", className: "xrmthumb" + (cur && cur.key === x.key ? " on" : "") + (x.error ? " bad" : rmReady(x) ? " ok" : ""), "aria-label": `Receipt ${i + 1}`, "aria-pressed": !!(cur && cur.key === x.key), onClick: () => setSel(x.key), children: x.thumb ? jsx("img", { src: x.thumb, alt: "" }) : jsx(SxReceipt, { strokeWidth: 1.2, absoluteStrokeWidth: true }) }, x.key)) }) : null,
+      cur ? jsxs("div", { className: "xrmfull lbd-row", children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: `Receipt ${items.indexOf(cur) + 1} of ${items.length}` }), jsx("small", { className: cur.note ? "late" : "", children: cur.reading ? "Reading the receipt" : cur.note || "Check the details" })] }),
+        jsx("span", { className: "lbd-row-tools", children: lbdActionBtn("delete", "Remove this receipt", () => remove(cur.key), busy) })
+      ] }) : null,
+      cur ? field("Date", jsxs("div", { className: "xdate", children: [
+        jsx("input", { className: "xin", "aria-label": "Date", type: "date", value: cur.date, disabled: busy, onClick: (ev) => { try { ev.currentTarget.showPicker && ev.currentTarget.showPicker(); } catch (_) {} }, onChange: (ev) => patch(cur.key, () => ({ date: ev.target.value })) }),
+        jsx("span", { className: "xdtxt" + (cur.date ? "" : " ph"), children: cur.date ? fmtDMY(parseISO(cur.date)) : "Select Date" }),
+        jsx(SxCal, { className: "xdico", strokeWidth: 1.4 })
+      ] })) : null,
+      cur ? text("Reference", "reference", { placeholder: "Blank uses Reservoir's number" }) : null,
+      cur ? text("Amount", "amount", { money: true, placeholder: "$0.00" }) : null,
+      cur ? text("GST", "gst", { money: true, placeholder: "$0.00" }) : null,
+      cur ? text("Description", "description", { cls: "xrmfull" }) : null,
+      cur ? field("Account", jsxs("select", { className: "xin", "aria-label": "Account", value: cur.account, disabled: busy, onChange: (ev) => patch(cur.key, () => ({ account: ev.target.value })), children: [jsx("option", { value: "", disabled: true, children: "Select Account" }), ...setup.accounts.map((a) => jsx("option", { value: a.code, children: `${a.code} ${a.name}` }, a.code))] }), "xrmfull") : null,
+      gstHigh ? jsx("div", { className: "xrmfull", children: lbdErr("The GST cannot be more than one eleventh of the amount.") }) : null,
+      cur && cur.error ? jsx("div", { className: "xrmfull", children: lbdErr(cur.error) }) : null,
+      items.length > 1 ? jsxs("div", { className: "xrmfull lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `Total of ${items.length} receipts` }) }), jsx("span", { className: "lbd-row-value", children: fmtMoney(total) })] }) : null,
+      error ? jsx("div", { className: "xrmfull", children: lbdErr(error) }) : null,
+      jsxs("div", { className: "xrow", children: [
+        lbdCancelBtn(() => { if (!busy) onCancel(); }),
+        lbdMainBtn(busy ? "Processing" : "Processed", () => setAsk(true), !ready)
+      ] })
+    ] }),
+    ask ? lbdDialog({ title: "Reimbursement Processed", icon: SxCheck, lines: [`Confirm you have paid ${who.name} ${fmtMoney(total)}.`, `${items.length > 1 ? `${items.length} draft bills` : "A draft bill"} will be made in Xero and ${who.name} will be notified.`], onCancel: () => setAsk(false), onOk: process }) : null
+  ] });
+}
+
 // Receipts in the Little Black Dress (Finance dashboard right column): waiting reimbursements, history by month, add form and every popup. Same data and rules as FinanceReceipts.
 function SxReceipts({ requests, setRequests }) {
   const [openMon, setOpenMon] = useState(null);
@@ -260,6 +426,8 @@ function SxReceipts({ requests, setRequests }) {
   const [errs, setErrs] = useState({});
   const [dnote, setDnote] = useState("");
   const [fin, setFin] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [done1, setDone1] = useState("");
   const all = (requests || []).filter((r) => r.kind === "receipt" && r.receiptType === "reimbursement");
   const waiting = all.filter((r) => r.status === "submitted" || r.status === "checking");
   const done = all.filter((r) => r.status === "paid" || r.status === "declined");
@@ -353,13 +521,17 @@ function SxReceipts({ requests, setRequests }) {
     ] }, r.id);
   };
   const monRow = (g) => lbdMonthRow(g, effMon === g.key, () => setOpenMon(effMon === g.key ? "" : g.key), "Receipt", histRow);
-  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }) }) });
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reimbursement Receipts", children: jsxs("div", { className: "card-heading", children: [
+    jsxs("div", { className: "heading-label", children: [jsx(SxReceipt, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Reimbursement Receipts" }) })] }),
+    adding ? null : jsx("button", { type: "button", className: "ibtn", "aria-label": "Add reimbursement", onClick: () => { setSel(""); setDone1(""); setAdding(true); }, children: jsx(SxPlus, { strokeWidth: 1.4 }) })
+  ] }) });
   // The one subheader on show stays locked to the card, outside the scrolling list. With both Pending Requests and History showing, they scroll with the list.
   const pendHead = jsxs("h3", { className: "xh3", children: [jsx(SxReceipt, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true, style: { color: statusColour("submitted") } }), "Pending Requests"] }, "ph");
   const histHead = jsxs("h3", { className: "xh3 xsub", children: [lbdIco(SxCalCheck), "History"] }, "hh");
   const loneHead = waiting.length ? (selRec ? pendHead : null) : histHead;
   const recCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Reimbursement Receipts", children: [
     loneHead,
+    lbdErr(done1),
     jsx("div", { className: "xelist", children: [
       waiting.length && !selRec ? pendHead : null,
       waiting.length ? jsx("div", { className: "lbd-rows", children: shown.map(waitRow) }, "pr") : null,
@@ -369,7 +541,9 @@ function SxReceipts({ requests, setRequests }) {
     selRec ? waitBtns(selRec) : null
   ] });
   const dlg = ask ? lbdDialog({ title: ask.title, icon: ask.icon, lines: ask.lines, note: ask.note, noteValue: dnote, onNote: setDnote, onCancel: () => setAsk(null), onOk: () => ask.go(dnote) }) : null;
-  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, recCard, dlg] });
+  // What was just added is read back at once, so it is in History without waiting for the next refresh.
+  const added = (warning) => { setAdding(false); setDone1(warning); if (!PREVIEW_BYPASS_AUTH) profileApi("/api/receipt-records").then((d) => setRequests(d.receipts || []), () => {}); };
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: adding ? [headCard, jsx(SxReimbAdd, { onCancel: () => setAdding(false), onDone: added }, "add")] : [headCard, recCard, dlg] });
 }
 
 // End of Month: check a supplier statement PDF against the bills in Xero.

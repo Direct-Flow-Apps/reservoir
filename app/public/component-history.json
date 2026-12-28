@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.29 v2",
+   "at": "2026-12-29T09:10",
+   "line": "Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them"
+  },
+  {
    "v": "2026.12.29 v1",
    "at": "2026-12-29T08:56",
    "line": "Full week timesheets: a week made up entirely of public holidays or approved leave is approved in Reservoir with nothing sent to Xero; Task due dates: a task is due on the next day the assigned person is available; Revert To Draft: a submitted or approved timesheet can be returned to draft from Finance, in Xero too, unless the pay run is posted"

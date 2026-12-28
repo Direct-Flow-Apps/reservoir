@@ -1113,6 +1113,13 @@ button.lbd-row{cursor:pointer}
 .sx.sx .abtn{margin-top:15px}
 .sx.sx :is(.lbd-row,.lbd-row-tools) .abtn{margin-top:0}
 .sx.sx .xrbtns .abtn.delete{margin-right:auto}
+/* Add A Reimbursement (Finance): full width parts of the two column form, and the receipt thumbnails under the drop box. */
+.sx.sx .xrmform>.xrmfull{grid-column:1/-1;margin:0}
+.sx.sx .xrmthumbs{display:flex;flex-wrap:wrap;gap:10px}
+.sx.sx .xrmthumb{display:grid;place-items:center;width:64px;height:84px;padding:0;overflow:hidden;border:1px solid var(--lbd-grey-d12);border-radius:var(--lbd-field-radius);background:var(--lbd-grey-d5);color:var(--muted);cursor:pointer}
+.sx.sx .xrmthumb img{width:100%;height:100%;object-fit:cover;object-position:top}
+.sx.sx .xrmthumb.on{border:2px solid var(--accent)}
+.sx.sx .xrmthumb.bad{border-color:var(--lbd-critical-red)}
 
 /* A vehicle registration number is shown with its characters spaced out wherever it appears. */
 

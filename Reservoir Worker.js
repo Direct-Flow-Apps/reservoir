@@ -544,7 +544,7 @@ async function receiptRecordsTable(env) {
   if (receiptRecordsReady) return;
   receiptRecordsReady = true;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS receipt_records (id TEXT PRIMARY KEY, by_name TEXT, by_email TEXT, type TEXT, amount TEXT, note TEXT, item_id TEXT, file_name TEXT, status TEXT, view TEXT, sent_date TEXT, done_date TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
-  for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT", "decline_note TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["xero_name TEXT", "xero_at TEXT", "xero_state TEXT", "ref TEXT", "decline_note TEXT", "xero_bill TEXT"]) { try { await env.DB.prepare(`ALTER TABLE receipt_records ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
   // One time (19.12.2026): each receipt already stored gets its sent time back from the moment it was saved, so sent_date holds the date and time like every new one. A done_date saved before this has no time recorded and stays as it is.
   try {
     if (!(await migDone(env, "receipt_sent_stamp_v1"))) {
@@ -748,6 +748,103 @@ async function paygBill(env, runId, status, replace) {
   const at = await xeroFetch(env, `api.xro/2.0/Invoices/${inv.InvoiceID}/Attachments/${encodeURIComponent(ref + ".pdf")}`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf });
   return { ok: true, status: inv.Status, id: inv.InvoiceID, note: `${ref} $${amount.toFixed(2)} ${inv.Status}${at.ok ? "" : ", PDF not attached (Xero " + at.status + ")"}` };
 }
+// ---- A reimbursement the director adds for a team member on the Finance dashboard. Each receipt is read for its details, then becomes one draft bill in Xero with the file attached and one processed record under that person. ----
+// The accounts offered on the form, by Xero account code. An empty list offers every active expense account.
+const REIMB_ACCOUNT_CODES = ["310", "417", "420", "429", "44901", "451", "473", "490", "493"];
+const REIMB_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const REIMB_READ_PROMPT = "You read one shop receipt or tax invoice from an Australian business. Reply with one JSON object and nothing else, with these keys: date (the purchase date as YYYY-MM-DD, Australian dates are day first), total (the total paid including GST, as a number), gst (the GST amount printed on the receipt, as a number, 0 only if the receipt says it has no GST), reference (the invoice, receipt or order number), description (a few words saying what was bought, with the shop name). Use null for anything that is not clearly printed. Never guess or calculate a value.";
+function reimbReadOut(answer) {
+  const text = typeof answer === "string" ? answer : String((answer && (answer.response || (((answer.choices || [])[0] || {}).message || {}).content)) || "");
+  const found = typeof (answer && answer.response) === "object" && answer.response ? answer.response : (() => { const m = /\{[\s\S]*\}/.exec(text); try { return m ? JSON.parse(m[0]) : null; } catch (e) { return null; } })();
+  if (!found) return null;
+  const num = (v) => { if (v === null || v === undefined || v === "") return null; const n = Number(String(v).replace(/[$,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; };
+  const word = (v, max) => (v === null || v === undefined || String(v).trim().toLowerCase() === "null" ? "" : String(v).replace(/\s+/g, " ").trim().slice(0, max));
+  const d = word(found.date, 10);
+  const real = /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d + "T00:00:00Z").toISOString().slice(0, 10) === d;
+  return { date: real ? d : "", total: num(found.total), gst: num(found.gst), reference: word(found.reference, 40), description: word(found.description, 200) };
+}
+async function reimbAccounts(env) {
+  const res = await xeroFetch(env, "api.xro/2.0/Accounts");
+  if (!res.ok) throw new Error(await xeroWhy(res));
+  return (((await res.json()).Accounts) || [])
+    .filter((a) => a.Status === "ACTIVE" && a.Code && (REIMB_ACCOUNT_CODES.length ? REIMB_ACCOUNT_CODES.includes(String(a.Code)) : a.Class === "EXPENSE"))
+    .map((a) => ({ code: String(a.Code), name: String(a.Name || "") }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+async function reimbPerson(env, email) {
+  const person = await env.DB.prepare("SELECT name, email FROM dfp_xero WHERE lower(email) = ?").bind(String(email || "").trim().toLowerCase()).first();
+  return person && person.name ? { name: String(person.name).trim(), email: String(person.email).toLowerCase() } : null;
+}
+async function reimbContact(env, name) {
+  await xeroContactsTable(env);
+  const look = () => env.DB.prepare("SELECT contact_id FROM xero_contacts WHERE name_lc = ?").bind(name.toLowerCase()).first();
+  let hit = await look();
+  if (!hit) { await xeroContactsSync(env); hit = await look(); }
+  if (!hit) throw new Error(`There is no contact called ${name} in Xero.`);
+  return hit.contact_id;
+}
+// Makes one draft bill and its processed record. The id comes from the form, so the same receipt sent twice makes one bill.
+async function reimbCreate(env, user, q, pdf) {
+  const id = String(q.get("id") || "");
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return { status: 400, error: "bad id" };
+  const person = await reimbPerson(env, q.get("email"));
+  if (!person) return { status: 400, error: "That team member was not found." };
+  const date = String(q.get("date") || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return { status: 400, error: "Choose the receipt date." };
+  const amount = Math.round(Number(q.get("amount")) * 100) / 100;
+  if (!(amount > 0 && amount <= 100000)) return { status: 400, error: "Enter the amount." };
+  const gstText = String(q.get("gst") || "").trim();
+  const gst = Math.round(Number(gstText) * 100) / 100;
+  if (!gstText || !(gst >= 0 && gst <= amount / 11 + 0.05)) return { status: 400, error: "The GST cannot be more than one eleventh of the amount." };
+  const description = txt(q.get("description"), 200).trim();
+  if (!description) return { status: 400, error: "Enter a description." };
+  const account = (await reimbAccounts(env)).find((a) => a.code === String(q.get("account") || ""));
+  if (!account) return { status: 400, error: "Choose an account." };
+  await receiptRecordsTable(env);
+  if (await env.DB.prepare("SELECT id FROM receipt_records WHERE id = ?").bind(id).first()) return { status: 200, id };
+  if (!pdf || !pdf.byteLength) return { status: 400, error: "The receipt file is missing." };
+  if (pdf.byteLength > MAX_UPLOAD) return { status: 413, error: "That file is too large. The limit is 25 MB." };
+  const contactId = await reimbContact(env, person.name);
+  const itemId = txt(q.get("itemId"), 200);
+  const first = person.name.split(" ")[0];
+  await env.DB.prepare("INSERT INTO receipt_records (id, by_name, by_email, type, amount, note, item_id, file_name, status, view, sent_date, done_date) VALUES (?, ?, ?, 'reimbursement', ?, ?, ?, ?, 'submitted', '', ?, '')")
+    .bind(id, first, person.email, amount.toFixed(2), description, itemId, txt(q.get("fileName"), 200), melbStamp()).run();
+  let billId = "";
+  try {
+    await reimbursementRefs(env);
+    const own = await env.DB.prepare("SELECT ref FROM receipt_records WHERE id = ?").bind(id).first();
+    const ref = txt(q.get("reference"), 40).trim() || (own && own.ref) || "";
+    const line = { Description: description, Quantity: 1, UnitAmount: amount, AccountCode: account.code, TaxType: gst > 0 ? "INPUT" : "EXEMPTEXPENSES", ...(gst > 0 ? { TaxAmount: gst } : {}) };
+    const res = await xeroFetch(env, "api.xro/2.0/Invoices?summarizeErrors=false", { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": `reimb-${id}` }, body: JSON.stringify({ Invoices: [{ Type: "ACCPAY", Contact: { ContactID: contactId }, InvoiceNumber: ref, Date: date, DueDate: date, LineAmountTypes: "Inclusive", Status: "DRAFT", LineItems: [line] }] }) });
+    if (!res.ok) throw new Error(await xeroWhy(res));
+    const inv = (((await res.json()).Invoices) || [])[0] || {};
+    if (!inv.InvoiceID || /^0+(-0+)*$/.test(inv.InvoiceID) || inv.StatusAttributeString === "ERROR") throw new Error((inv.ValidationErrors || []).map((e) => e.Message).join("; ") || "Xero did not save the bill.");
+    billId = inv.InvoiceID;
+  } catch (e) {
+    await env.DB.prepare("DELETE FROM receipt_records WHERE id = ?").bind(id).run();
+    throw e;
+  }
+  await env.DB.prepare("UPDATE receipt_records SET status = 'paid', done_date = ?, xero_bill = ?, xero_state = 'ok' WHERE id = ?").bind(melbStamp(), billId, id).run();
+  let warning = "";
+  try {
+    const at = await xeroFetch(env, `api.xro/2.0/Invoices/${billId}/Attachments/receipt-${id}.pdf`, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf });
+    if (!at.ok) warning = `The bill is in Xero but the receipt did not attach (Xero ${at.status}).`;
+  } catch (e) { warning = "The bill is in Xero but the receipt did not attach."; }
+  return { status: 200, id, warning };
+}
+// One notification for everything just processed for one person, with the total.
+async function reimbNotify(env, user, email, ids) {
+  const person = await reimbPerson(env, email);
+  const list = (Array.isArray(ids) ? ids : []).map(String).filter((x) => /^[A-Za-z0-9_-]{8,64}$/.test(x)).slice(0, 30);
+  if (!person || !list.length) return false;
+  await receiptRecordsTable(env);
+  const rows = ((await env.DB.prepare(`SELECT amount FROM receipt_records WHERE by_email = ? AND status = 'paid' AND id IN (${list.map(() => "?").join(",")})`).bind(person.email, ...list).all()).results) || [];
+  if (!rows.length) return false;
+  const total = rows.reduce((t, r) => t + (Number(r.amount) || 0), 0);
+  await notify(env, { to: person.email, kind: "receipt", title: "Reimbursement request processed", body: `Your reimbursement of $${total.toFixed(2)} has been paid. Open Receipts to see it.`, link: "receipts", by: user.name || "Reservoir" });
+  return true;
+}
+
 // Xero never replies to the bills inbox email, so Reservoir looks in Xero for the bill it made from each file sent. A reimbursement is only processed once its bill has appeared in Xero. Until then it stays waiting. If nothing has appeared after 10 minutes it is marked missing and the office is pinged.
 let xeroVerifyAt = 0;
 async function receiptSettle(env, id, status, doneOn, who, note) {
@@ -823,6 +920,8 @@ async function xeroVerify(env) {
   if (!res.ok) return;
   const stamp = (v) => { const m = /\/Date\((-?\d+)/.exec(String(v || "")); return m ? Number(m[1]) : (Date.parse(String(v || "")) || 0); };
   const drafts = (((await res.json()).Invoices) || []).filter((d) => d.Status !== "DELETED" && d.Status !== "VOIDED").map((d) => ({ id: d.InvoiceID, dateString: d.DateString, reference: String(d.Reference || "").trim(), at: stamp(d.UpdatedDateUTC), total: Number(d.Total) || 0, used: false }));
+  const own = new Set((((await env.DB.prepare("SELECT xero_bill FROM receipt_records WHERE xero_bill IS NOT NULL AND xero_bill <> ''").all()).results) || []).map((r) => r.xero_bill));
+  drafts.forEach((d) => { if (own.has(d.id)) d.used = true; });
   const day = new Date(Date.now() + 11 * 3600000).toISOString().slice(0, 10);
   for (const r of rows) {
     const since = Date.parse(r.xero_at) - 120000;
@@ -970,7 +1069,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w88";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w89";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -14683,6 +14782,39 @@ export default {
       }
       await env.DB.prepare("DELETE FROM receipt_records WHERE id = ?").bind(rdel[1]).run();
       return reply(env, 200, { ok: true });
+    }
+
+    if (url.pathname === "/api/reimbursements" || url.pathname.startsWith("/api/reimbursements/")) {
+      // Adding a reimbursement for a team member. Access1 and above, never while viewing as someone.
+      if (!hasAccess(user, "Access1") || user.viewAs) return reply(env, 403, { error: "forbidden" });
+      try {
+        if (url.pathname === "/api/reimbursements/setup" && request.method === "GET") {
+          await reservoirTables(env);
+          const team = ((await env.DB.prepare("SELECT name, email FROM dfp_xero WHERE name IS NOT NULL AND name <> '' AND email IS NOT NULL AND email <> '' AND upper(COALESCE(status, 'ACTIVE')) = 'ACTIVE' ORDER BY name").all()).results) || [];
+          return reply(env, 200, { team: team.map((p) => ({ name: p.name, email: String(p.email).toLowerCase() })), accounts: await reimbAccounts(env) });
+        }
+        if (url.pathname === "/api/reimbursements/read" && request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          const image = String((body && body.image) || "");
+          if (!/^data:image\/(jpeg|png);base64,/.test(image) || image.length > 6000000) return reply(env, 400, { error: "bad picture" });
+          if (!env.AI) return reply(env, 503, { error: "Receipt reading is not switched on." });
+          const answer = await env.AI.run(REIMB_MODEL, { messages: [{ role: "system", content: REIMB_READ_PROMPT }, { role: "user", content: [{ type: "text", text: "Read this receipt." }, { type: "image_url", image_url: { url: image } }] }], max_tokens: 500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+          const found = reimbReadOut(answer);
+          return found ? reply(env, 200, found) : reply(env, 422, { error: "The receipt could not be read." });
+        }
+        if (url.pathname === "/api/reimbursements/notify" && request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          return reply(env, 200, { ok: await reimbNotify(env, user, body.email, body.ids) });
+        }
+        if (url.pathname === "/api/reimbursements" && request.method === "POST") {
+          const out = await reimbCreate(env, user, url.searchParams, await request.arrayBuffer());
+          return out.status === 200 ? reply(env, 200, { ok: true, id: out.id, warning: out.warning || "" }) : reply(env, out.status, { error: out.error });
+        }
+        return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
+      } catch (e) {
+        console.log("reimbursement failed", String(e && e.message || e).slice(0, 300));
+        return reply(env, 502, { error: String(e && e.message || e).slice(0, 240) });
+      }
     }
 
     const rrm = url.pathname.match(/^\/api\/receipt-records(?:\/([A-Za-z0-9_-]{1,64})\/status)?$/);

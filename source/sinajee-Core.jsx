@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v2
+// sinajee-Core-2026.12.29-v3
+// log sinajee-Core-2026.12.29-v3: Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them
 // log sinajee-Core-2026.12.29-v2: Full week timesheets: a week made up entirely of public holidays or approved leave is approved in Reservoir with nothing sent to Xero; Task due dates: a task is due on the next day the assigned person is available; Revert To Draft: a submitted or approved timesheet can be returned to draft from Finance, in Xero too, unless the pay run is posted
 // log sinajee-Core-2026.12.29-v1: App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile
 // log sinajee-Core-2026.12.28-v20: Personal Home Screen removed: the Personal Home Screen, its Leave tile and the code only it used are gone; Left menu: every current Reservoir screen is listed in the left menu by its screen name
@@ -3065,7 +3066,7 @@ async function lightenPdf(blob) {
 }
 
 // What goes to Xero for a stored receipt: always a PDF, always light. A PDF is sent as it is unless it is dark. A photo or screenshot becomes A5 wide PDF pages, reversed if dark. The stored original is never changed.
-async function xeroPdf(blob) {
+export async function xeroPdf(blob) {
   const head = new TextDecoder().decode(new Uint8Array(await blob.slice(0, 5).arrayBuffer()));
   if (head.startsWith("%PDF")) return (await lightenPdf(blob)) || blob;
   try {
@@ -3931,7 +3932,7 @@ export function launchLockRequests() {
 // RECEIPTS. Everything behind receipts, desktop and phone: uploading, sending to Xero, the saved record and the receipt files.
 // =====================================================================================================
 
-async function receiptUpload(file, meta) {
+export async function receiptUpload(file, meta) {
   if (PREVIEW_BYPASS_AUTH) return { itemId: `pv-${Date.now()}`, name: file.name };
   const token = await getApiToken();
   const q = new URLSearchParams({ name: file.name, kind: meta.kind, amount: meta.amount || "", note: meta.note || "" });

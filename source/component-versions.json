@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "aeec7c638e8e3141d0075e45070ee0210efa541189e244eb224047308ee0a611",
-  "file": "Finance-2026.12.29-v1.js",
+  "hash": "587cd8069a443e210af1d0ad4969f8de135301009b7fc43460858f916b5dc63d",
+  "file": "Finance-2026.12.29-v2.js",
   "history": [
+   {
+    "v": "2026.12.29 v2",
+    "at": "2026-12-29T09:10",
+    "line": "Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them"
+   },
    {
     "v": "2026.12.29 v1",
     "at": "2026-12-29T08:56",
