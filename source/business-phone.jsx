@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, savePayslipPdf, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
+import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -80,7 +80,7 @@ const PROFILE_SECTIONS = [
       { label: "Home Address", key: "address", kind: "map" }, { label: "Mobile Number", key: "mobile", kind: "call" }, { label: "Personal Email", key: "personalEmail", kind: "mail" }],
     edit: [{ key: "preferredName", label: "Preferred Name" }, { key: "birthTime", label: "Time Of Birth", direct: true, time: true, clearable: true, needs: "dob" }, { key: "address", label: "Home Address", address: true }, { key: "mobile", label: "Mobile Number" }, { key: "personalEmail", label: "Personal Email", type: "email" }] },
   { id: "bank", title: "Bank Details", icon: "Landmark",
-    rows: [{ label: "Account Name", key: "accountName" }, { label: "BSB", key: "bsb", kind: "copy" }, { label: "Account Number", key: "accountNumber", kind: "copy" }],
+    rows: [{ label: "Account Name", key: "accountName" }, { split: [{ label: "BSB", key: "bsb", kind: "copy" }, { label: "Account Number", key: "accountNumber", kind: "copy" }], cols: "1-1" }],
     edit: [{ key: "accountName", label: "Account Name" }, { key: "bsb", label: "BSB" }, { key: "accountNumber", label: "Account Number" }],
     valid: (dr, d) => {
       const bsb = String(dr.bsb || "").replace(/\D/g, ""), num = String(dr.accountNumber || "").replace(/\D/g, "");
@@ -93,7 +93,7 @@ const PROFILE_SECTIONS = [
     edit: [{ key: "superFund", label: "Fund Name" }, { key: "superMember", label: "Member Number" }, { key: "superUsi", label: "USI" }],
     valid: (dr, d) => ["superFund", "superMember", "superUsi"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "").trim()) && ["superFund", "superMember", "superUsi"].every((k) => String(dr[k] || "").trim() !== "") },
   { id: "emergency", title: "Emergency Contact", icon: "Phone",
-    rows: [{ label: "Name", key: "emName" }, { label: "Relationship", key: "emRelationship" }, { label: "Phone Number", key: "emMobile", kind: "call" }, { label: "Email", key: "emEmail", kind: "mail" }],
+    rows: [{ split: [{ label: "Name", key: "emName" }, { label: "Relationship", key: "emRelationship" }], cols: "1-1" }, { label: "Phone Number", key: "emMobile", kind: "call" }, { label: "Email", key: "emEmail", kind: "mail" }],
     edit: [{ key: "emName", label: "Name" }, { key: "emRelationship", label: "Relationship" }, { key: "emMobile", label: "Phone Number" }, { key: "emEmail", label: "Email", type: "email" }] },
   { id: "work", title: "Work Details", icon: "Mail",
     rows: [{ label: "Work Email", key: "email", kind: "mail" }], edit: [] },
@@ -652,7 +652,13 @@ async function uploadCardPhoto(slot, set) {
   return ids.join("|");
 }
 
-// One detail cell: the value over its label, with the call, map, mail, copy or photo button at the right, the note about a copy on file under it, and the expiry warning when a date is close or past. A row is one cell; a split row puts several cells on one line.
+// The Information Row text: the label on top with its information underneath, and a note line under that when there is one.
+const infoText = (label, value, under) => jsxs("span", { className: "lbd-info-text", children: [jsx("span", { className: "lbd-info-label", children: label }), jsx("span", { className: "lbd-info-value", children: value }), under ? jsx("span", { className: "lbd-info-label", children: under }) : null] });
+
+// The Pay Rates Row: the label on the left, the figure on the right.
+const rateRow = (label, value, key) => jsxs("div", { className: "lbd-row lbd-rate-row", children: [jsx("span", { className: "lbd-rate-label", children: label }), jsx("span", { className: "lbd-rate-value", children: value || NOT_RECORDED })] }, key || label);
+
+// One detail cell: the label over its information, with the call, map, mail, copy or photo button at the right, the note about a copy on file under it, and the expiry warning when a date is close or past. A row is one cell; a split row puts several cells on one line.
 function ProfileCell({ r, d, onView }) {
   const [copied, setCopied] = useState(false);
   let v = sectionValue(r, d);
@@ -664,7 +670,7 @@ function ProfileCell({ r, d, onView }) {
   const copy = () => { try { navigator.clipboard && navigator.clipboard.writeText(v); } catch (e) {} setCopied(true); setTimeout(() => setCopied(false), 1500); };
   const photo = r.card && d[`${r.card}Copy`] && onView;
   return jsxs(Fragment, { children: [
-    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: copied ? "Copied" : v || (r.blank ? "" : NOT_RECORDED) }), jsx("span", { children: r.label }), under ? jsx("span", { children: under }) : null] }),
+    infoText(r.label, copied ? "Copied" : v || (r.blank ? "\u00a0" : NOT_RECORDED), under),
     note ? jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": "var(--lbd-critical-red)" }, children: note }) : null,
     v && (href || r.kind === "copy") || photo ? jsxs("span", { className: "lbd-row-tools", children: [
       photo ? tool("Eye", `View ${r.label} photo`, () => onView(r.card, r.label)) : null,
@@ -782,8 +788,8 @@ function ProfileContract({ p }) {
   const d = p.contract, pay = p.pay;
   const end = probationEnd(d.commenced);
   const slots = Object.values(EMPLOYMENT_DOC_SLOTS);
-  const row = (label, value, extra) => jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }), extra || null] }, label);
-  const split = (cols, cells) => jsx("div", { className: "lbd-row lbdp-split", "data-cols": cols, children: cells.map(([label, value]) => jsx("div", { className: "lbdp-split-cell", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }) }, label)) }, cols + cells[0][0]);
+  const row = (label, value, extra) => jsxs("div", { className: "lbd-row", children: [infoText(label, value || NOT_RECORDED), extra || null] }, label);
+  const split = (cols, cells) => jsx("div", { className: "lbd-row lbdp-split", "data-cols": cols, children: cells.map(([label, value]) => jsx("div", { className: "lbdp-split-cell", children: infoText(label, value || NOT_RECORDED) }, label)) }, cols + cells[0][0]);
   const eye = (doc, label) => jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${label}`, () => setOpen({ id: doc.id, title: label })) });
   const award = pay && pay.classification ? awardLinkFor(pay.classification) : null;
   const cells = contractRateCells(pay);
@@ -806,7 +812,7 @@ function ProfileContract({ p }) {
       jsx(PhoneFlips, { iso: d.commenced || "", title: "Time with DFP" }, "tenure")
     ] }, "r2"),
     head("Wallet", "Pay Rates"),
-    jsx("div", { className: "lbd-rows", children: cells.map((c) => row(c.label, c.value)) }, "r3"),
+    jsx("div", { className: "lbd-rows", children: cells.map((c) => rateRow(c.label, c.value)) }, "r3"),
     pay && (pay.classification || pay.hasOvertime) ? jsxs(Fragment, { children: [
       head("FileText", "Award And Allowances"),
       jsxs("div", { className: "lbd-rows", children: [
@@ -1009,72 +1015,7 @@ async function loadPayslip(id, jobTitle) {
 
 const payslipFileName = (p) => `DFP Payslip WE ${p.period && p.period.end ? fmtDMY(parseISO(p.period.end)) : NOT_RECORDED}.pdf`;
 
-// One payslip inside the Payslips tile, in the phone style: the pay period and totals, salary and wages, tax, deductions, reimbursements, superannuation and payment details, one row per line. The back button takes you to the list and the download button saves the A4 PDF.
-function PayslipView({ id, jobTitle, onBack }) {
-  const [state, setState] = useState({ status: "loading", slip: null, why: "" });
-  const [note, setNote] = useState("");
-  const blobRef = useRef(null);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const slip = await loadPayslip(id, jobTitle);
-        await loadJsPDF();
-        blobRef.current = makePayslipPdf(slip);
-        if (alive) setState({ status: "ok", slip, why: "" });
-      } catch (e) {
-        if (alive) setState({ status: "failed", slip: null, why: String(e && e.message || e).slice(0, 200) });
-      }
-    })();
-    return () => { alive = false; };
-  }, [id]);
-  const download = async () => {
-    setNote("");
-    if (!blobRef.current) return;
-    const r = await savePayslipPdf(blobRef.current, payslipFileName(state.slip));
-    if (r === "saved") setNote("Saved to your downloads.");
-  };
-  const head = (icon, text, tools) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), text, tools ? jsx("span", { className: "xhb lbdp-sub-tools", children: tools }) : null] });
-  const top = head("FileText", "Payslip", [lbdIconBtn("ChevronLeft", "Back to payslips", onBack), state.status === "ok" ? lbdIconBtn("download", "Download payslip", download) : null]);
-  if (state.status === "loading") return [top, jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
-  if (state.status !== "ok") return [top, lbdErr(`Could not load this payslip. ${state.why}`, "err")];
-  const p = state.slip;
-  const e = p.employer || {}, emp = p.employee || {}, sup = p.super || {}, bank = p.bank || {}, ytd = p.ytd || {};
-  const m = (n) => fmtMoney(Number(n) || 0);
-  const mx = (n) => n === null || n === void 0 ? NOT_RECORDED : m(n);
-  const d = (iso) => iso ? fmtDMY(parseISO(iso)) : NOT_RECORDED;
-  const y = (k) => ytd.complete === false ? "Not Complete" : m(ytd[k]);
-  const cell = ([label, value]) => jsx("div", { className: "lbdp-split-cell", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }) }, label);
-  const row = (label, value) => jsx("div", { className: "lbd-row", children: jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }) }, label + value);
-  const split = (cols, cells) => jsx("div", { className: "lbd-row lbdp-split", "data-cols": cols, children: cells.map(cell) }, cols + cells[0][0]);
-  const rows = (key, list) => jsx("div", { className: "lbd-rows", children: list }, key);
-  const lines = (list, key) => (list || []).map((l, i) => row(l.rate && l.hours ? `${l.label}, ${l.hours} hours at ${m(l.rate)}` : l.label, m(l.amount)));
-  const warnings = Array.isArray(p.warnings) ? p.warnings : [];
-  return [
-    top,
-    note ? jsx("p", { className: "lbdp-note", children: note }, "note") : null,
-    rows("a", [split("1-1", [["Pay Period", `${d(p.period && p.period.start)} to ${d(p.period && p.period.end)}`], ["Payment Date", d(p.paymentDate)]]), split("1-1", [["Total Earnings", mx(p.gross)], ["Net Pay", mx(p.net)]])]),
-    head("UserRound", "Employee"),
-    rows("b", [row("Name", emp.name), ...addrLines(emp.address).map((t, i) => row(i === 0 ? "Address" : "Suburb", t)), ...employmentLines(emp).map((t, i) => row(i === 0 ? "Employment Details" : "Pay Frequency", t))]),
-    head("Landmark", "Paid By"),
-    rows("c", [row("Name", e.name), row("Address", e.address), row("ABN", e.abn)]),
-    head("Wallet", "Salary And Wages"),
-    rows("d", [...lines(p.lines), row("Total, Year To Date " + y("gross"), mx(p.gross))]),
-    head("Coins", "Tax"),
-    rows("e", [...lines(Array.isArray(p.taxLines) ? p.taxLines : []), row("Total, Year To Date " + y("tax"), mx(p.tax))]),
-    Array.isArray(p.deductions) && p.deductions.length ? head("FileText", "Deductions") : null,
-    Array.isArray(p.deductions) && p.deductions.length ? rows("f", [...lines(p.deductions), row("Total", m(p.deductionsTotal))]) : null,
-    Array.isArray(p.reimbursements) && p.reimbursements.length ? head("Receipt", "Reimbursements") : null,
-    Array.isArray(p.reimbursements) && p.reimbursements.length ? rows("g", [...lines(p.reimbursements), row("Total", m(p.reimbursementsTotal))]) : null,
-    head("Coins", "Superannuation"),
-    rows("h", [row("Fund", superFundLine(sup)), ...lines(Array.isArray(sup.lines) ? sup.lines : []), row("Total, Year To Date " + y("super"), mx(sup.amount))]),
-    head("Landmark", "Payment Details"),
-    rows("i", [row("Account Name", bank.accountName), split("1-1", [["BSB", bank.bsb], ["Account Number", bank.masked]]), split("1-1", [["Reference", p.reference], ["Amount", mx(p.net)]])]),
-    ...warnings.map((w, i) => jsx("p", { className: "lbdp-note", children: `Check with the office: ${w}` }, "w" + i))
-  ];
-}
-
-// The Payslips tile: the pay days, each financial year's totals, then every payslip by the month it was paid. Tapping a payslip opens it.
+// The Payslips tile: the pay days, each financial year's totals, then every payslip by the month it was paid. The view button on a payslip opens the payslip itself.
 function ProfilePayslips({ p }) {
   const [state, setState] = useState({ status: "loading", slips: [], fy: [], why: "" });
   const [openSlip, setOpenSlip] = useState(null);
@@ -1088,7 +1029,12 @@ function ProfilePayslips({ p }) {
     }).catch((e) => { if (alive) setState({ status: "failed", slips: [], fy: [], why: String(e && e.message || e).slice(0, 200) }); });
     return () => { alive = false; };
   }, []);
-  if (openSlip) return jsx(PayslipView, { id: openSlip, jobTitle: p.jobTitle, onBack: () => setOpenSlip(null) });
+  // The payslip is the A4 document, built from the Xero figures when it is opened.
+  const slipFile = async () => {
+    const slip = await loadPayslip(openSlip, p.jobTitle);
+    await loadJsPDF();
+    return { blob: makePayslipPdf(slip), name: payslipFileName(slip) };
+  };
   if (state.status === "loading") return [jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
   if (state.status !== "ok") return [lbdErr(state.why, "err")];
   const money = (n) => n === null || n === void 0 ? NOT_RECORDED : fmtMoney(n);
@@ -1102,7 +1048,7 @@ function ProfilePayslips({ p }) {
   });
   const nd = nextPayday();
   const fyRows = (f) => [["Gross Pay", money(f.gross)], ["Tax Withheld", money(f.tax)], ["Net Pay", money(f.net)], ["Super Paid", money(f.super)], ["Pays", String(f.runs)], ["First Paid", shownDate(f.firstPaid)], [f.closed ? "Final Paid" : "Last Paid", shownDate(f.lastPaid)], ["Total Hours Worked", Number(f.worked || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]];
-  const line = (label, value, extra, onClick) => jsxs(onClick ? "button" : "div", { type: onClick ? "button" : void 0, className: "lbd-row", onClick, children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value }), jsx("span", { children: label })] }), extra || null] }, label + value);
+  const line = (label, value, extra, onClick) => jsxs(onClick ? "button" : "div", { type: onClick ? "button" : void 0, className: "lbd-row", onClick, children: [infoText(label, value), extra || null] }, label + value);
   return [
     jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("CalendarDays"), { className: "xhi" }), "Pay Days"] }, "hd"),
     jsx("div", { className: "lbd-rows", children: line("Paid every Thursday", `Next pay day ${nd.getTime() === new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() ? "is today" : fmtDMY(nd)}`) }, "rd"),
@@ -1113,8 +1059,9 @@ function ProfilePayslips({ p }) {
     ] }, f.fy)) }, "rf") : null,
     ...(groups.length ? groups.flatMap((g) => [
       jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), g.label] }, "h" + g.label),
-      jsx("div", { className: "lbd-rows", children: g.items.map((s) => line(`${s.filed ? "Paid" : "Due"} ${fmtDMY(s.paid)}, ${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, `Total Pay ${money(s.net)}`, jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }), () => setOpenSlip(s.id))) }, "r" + g.label)
-    ]) : [jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }, "none")])
+      jsx("div", { className: "lbd-rows", children: g.items.map((s) => line(`${s.filed ? "Paid" : "Due"} ${fmtDMY(s.paid)}, ${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, `Total Pay ${money(s.net)}`, jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View payslip paid ${fmtDMY(s.paid)}`, () => setOpenSlip(s.id)) }))) }, "r" + g.label)
+    ]) : [jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }, "none")]),
+    openSlip ? jsx(RSV.StaffDocFloat, { title: "Payslip", load: slipFile, onClose: () => setOpenSlip(null) }, "slip") : null
   ];
 }
 

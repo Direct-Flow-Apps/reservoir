@@ -699,31 +699,31 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     setDocBusy("");
   };
   const setSheet = (p) => setDocSheet((s) => s && { ...s, ...p });
-  const pAct = (kind, v) => !v ? null : jsx("a", { className: "xpact", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
-  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { children: l }), jsx("span", { className: (over ? "xover" : "") + (v ? "" : " none"), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
-  const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "xprw xpair" : "xprw", children: cells }, k);
+  const pAct = (kind, v) => !v ? null : jsx("a", { className: "lbd-info-act", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
+  const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "lbd-info", children: [jsxs("div", { className: "lbd-info-text", children: [jsx("span", { className: "lbd-info-label", children: l }), jsx("span", { className: "lbd-info-value" + (over ? " xover" : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
+  const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "lbd-info-row pair" : "lbd-info-row", children: cells }, k);
   const pl = (l, v) => pline("l" + l, [pcell(l, v, 0, 0, 1)]);
   // One card's builders. Its label and value classes are named after the card (personal-details-label, personal-details-value).
   const mk = (name) => {
-    const cell = (l, v, over, kind, grow, blank, mark) => jsxs("div", { className: "xcl", children: [jsxs("div", { children: [jsx("small", { className: mark ? name + "-label " + mark : name + "-label", children: l }), jsx("span", { className: name + "-value" + (over ? " xover" : "") + (v ? "" : " none") + (mark ? " " + mark : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
+    const cell = (l, v, over, kind, grow, blank, mark) => jsxs("div", { className: "lbd-info", children: [jsxs("div", { className: "lbd-info-text", children: [jsx("span", { className: "lbd-info-label " + name + "-label" + (mark ? " " + mark : ""), children: l }), jsx("span", { className: "lbd-info-value " + name + "-value" + (over ? " xover" : "") + (mark ? " " + mark : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
     return {
       cell,
       one: (l, v) => pline("l" + l, [cell(l, v, 0, 0, 1)]),
-      rate: (l, v) => jsxs("div", { className: "xprw xprate", children: [jsx("span", { className: name + "-label", children: l }), jsx("span", { className: name + "-value", children: v || NOT_RECORDED })] }, "r" + l)
+      rate: (l, v) => jsxs("div", { className: "lbd-rate-row", children: [jsx("span", { className: "lbd-rate-label " + name + "-label", children: l }), jsx("span", { className: "lbd-rate-value " + name + "-value", children: v || NOT_RECORDED })] }, "r" + l)
     };
   };
   const PD = mk("personal-details"), EC = mk("emergency-contact"), EM = mk("employment"), BK = mk("bank-details"), LP = mk("leaveplus"), SU = mk("superannuation"), PR = mk("pay-rates"), LB = mk("leave-balances"), LE = mk("leave-entitlements");
   const pcard = (k, I, t, lines, extra) => jsxs("div", { className: "xpcard " + k + "-card", children: [jsxs("h3", { className: "xh3", children: [lbdIco(I), t, extra || null] }), ...lines] }, k);
   const docBtn = (I, label, fn) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: !!docBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
-  const docRow = (k, label, value, d) => jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
-    jsxs("div", { children: [jsx("small", { children: label }), jsx("span", { className: value ? "" : "none", children: value || NOT_RECORDED })] }),
+  const docRow = (k, label, value, d) => jsx("div", { className: "lbd-info-row", children: jsxs("div", { className: "lbd-info", children: [
+    jsxs("div", { className: "lbd-info-text", children: [jsx("span", { className: "lbd-info-label", children: label }), jsx("span", { className: "lbd-info-value", children: value || NOT_RECORDED })] }),
     d ? jsxs("span", { className: "xhb", children: [docBtn(I_Eye, "View", () => openDoc(d, label)), docBtn(I_Trash, "Delete", () => setDocDel(d))] }) : null] }) }, k);
   const contractDoc = docs.filter((x) => x.slot === "contract")[0];
   const extraDocs = docs.filter((x) => x.slot !== "contract").sort((a, b) => String(a.label || "").localeCompare(String(b.label || ""), "en-AU", { sensitivity: "base" }) || String(b.docDate || "").localeCompare(String(a.docDate || "")));
   const docCards = [
     pcard("contract", I_FileSignature, "Employment Contract", [
       docRow("cr", "Employment Contract", contractDoc ? isoShown(contractDoc.docDate) || "On File" : "", contractDoc),
-      docProb ? jsx("div", { className: "xprw", children: lbdErr(docProb) }, "cp") : null,
+      docProb ? jsx("div", { className: "lbd-info-row", children: lbdErr(docProb) }, "cp") : null,
       jsx(DocDrop, { label: "Drag and drop a file here", aria: "Upload the original employment contract", onFile: dropContract, busy: docBusy }, "cd")].filter(Boolean)),
     pcard("extras", I_FileText, "Additional Documents", [
       ...extraDocs.map((d) => docRow(d.id, d.label || "Document", isoShown(d.docDate) || "No date", d)),
@@ -756,13 +756,13 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     profileApi("/api/profile/person", { method: "PUT", body: JSON.stringify({ name: profWho.name, fields: { leavePlus: v } }) }).then((j) => { if (j && j.saved) { setLpSaved((o) => ({ ...o, [lpKey]: v.toUpperCase() })); setLpEdit(false); setLpVal(""); setLpErr(""); } else setLpErr(`Not saved. ${j && j.error || "No answer from the server."}${j && j.detail ? " " + j.detail : ""}`); }).catch((e) => setLpErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setLpBusy(false));
   };
   const lpBtn = (I, label, fn) => jsx("button", { type: "button", className: "ibtn", "aria-label": label, disabled: lpBusy, onClick: fn, children: jsx(I, { strokeWidth: 1.4 }) }, label);
-  const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "xprw", children: jsxs("div", { className: "xcl", children: [
-    jsxs("div", { children: [jsx("small", { className: "leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "leaveplus-value none", children: NOT_RECORDED }), lbdErr(lpErr)] }),
+  const lpLine = lpCur ? LP.one("LeavePlus", lpCur) : jsx("div", { className: "lbd-info-row", children: jsxs("div", { className: "lbd-info", children: [
+    jsxs("div", { className: "lbd-info-text", children: [jsx("span", { className: "lbd-info-label leaveplus-label", children: "LeavePlus" }), lpEdit ? jsx("input", { className: "xin", autoFocus: true, value: lpVal, "aria-label": "LeavePlus", onChange: (e) => setLpVal(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") lpSave(); } }) : jsx("span", { className: "lbd-info-value leaveplus-value", children: NOT_RECORDED }), lbdErr(lpErr)] }),
     lpEdit ? jsxs("span", { className: "xhb", children: [lpBtn(I_X, "Cancel", () => { setLpEdit(false); setLpVal(""); }), lpBtn(I_Check, "Save", lpSave)] }) : lpBtn(I_Plus, "Add LeavePlus", () => setLpEdit(true))] }) }, "lpl");
   const profTabs = [["Personal", [
       pcard("personal-details", I_UserRound, "Personal Details", [
         pline("n", [PD.cell("Name", W.name, 0, 0, 1), PD.cell("Preferred Name", W.preferredName, 0, 0, 1, 1)]),
-        pline("m", [jsxs("div", { className: "xgrp", children: [PD.cell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), PD.cell("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), PD.cell("Mobile", W.mobile, 0, "call", 1)]),
+        pline("m", [jsxs("div", { className: "lbd-info-group", children: [PD.cell("Date Of Birth", W.dob ? pdmy(W.dob) : "", 0, 0, 1.3), PD.cell("Age", W.dob ? String(ageFrom(W.dob)) : "", 0, 0, 0.7)] }), PD.cell("Mobile", W.mobile, 0, "call", 1)]),
         pline("a", [PD.cell("Address", W.address, 0, "map", 1)]),
         pline("pe", [PD.cell("Personal Email", W.personalEmail, 0, "mail", 1)]),
         pline("we", [PD.cell("Work Email", W.email, 0, "mail", 1)])
@@ -775,8 +775,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
-        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? (W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : jsxs("div", { className: "xgrp", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), lbdMainBtn("Offboard", () => { setOffErr(""); setOffAsk(true); }, void 0, "xfinal")] }, "fd")) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
-        W.commenced ? jsx("div", { className: "xprw xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
+        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? (W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : jsxs("div", { className: "lbd-info-group", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), lbdMainBtn("Offboard", () => { setOffErr(""); setOffAsk(true); }, void 0, "xfinal")] }, "fd")) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
+        W.commenced ? jsx("div", { className: "lbd-info-row xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
       ]),
       ...docCards
     ]],

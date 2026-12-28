@@ -8,19 +8,7 @@
 
 /* Team Profiles: information cards and rows on each tab. */
 .sx.sx:where(.cul) .xpcard+.xpcard>.xh3{margin-top:var(--lbd-sub-top-next)}
-.sx.sx:where(.cul) .xprw{display:flex;gap:14px;border-bottom:1px solid var(--lbd-row-divider);padding:8px 0;min-height:46px;box-sizing:border-box;align-items:center}
-.sx.sx:where(.cul) .xprw.xpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.sx.sx:where(.cul) .xprw.xprate{justify-content:space-between;align-items:center;gap:14px}
-.sx.sx:where(.cul) .xprw.xprate>span{font-size:var(--lbd-text-body);line-height:1.2;color:var(--ink)}
-.sx.sx:where(.cul) .xprw.xprate>span:last-child{text-align:right}
-.sx.sx:where(.cul) .xprw.xpair>.xgrp{display:flex;gap:14px;min-width:0}
-.sx.sx:where(.cul) .xgrp>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex:1 1 0}
-.sx.sx:where(.cul) .xprw>.xcl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex:1 1 0}
-.sx.sx:where(.cul) .xcl>div{display:flex;flex-direction:column;gap:5px;min-width:0}
-.sx.sx:where(.cul) .xcl small{font-size:var(--lbd-text-tiny);color:var(--muted)}
-.sx.sx:where(.cul) .xcl span{font-size:var(--lbd-text-body);color:var(--muted);overflow-wrap:anywhere}
-.sx.sx:where(.cul) .xcl span.none{color:var(--muted)}
-.sx.sx:where(.cul) .xprw.xpflip{display:block}
+.sx.sx:where(.cul) .lbd-info-row.xpflip{display:block}
 .sx.sx:where(.cul) .xten{display:flex;flex-direction:column;gap:8px;width:100%}
 .sx.sx:where(.cul) .xten>small{font-size:var(--lbd-text-tiny);color:var(--muted);line-height:1.2}
 .sx.sx:where(.cul) .xten>span{font-size:var(--lbd-text-body);color:var(--muted)}
@@ -28,16 +16,11 @@
 /* Final Day style: a past team member's Team Profiles screens (xpast) take DFP Orange as their accent. Anything marked xfinal (the Final Day label and date, the Time with DFP numbers, the Offboard button) points to DFP Orange. That is all it says: DFP Orange (a button keeps its own text colour and takes the orange as its fill). */
 .sx.sx.sx:where(.cul) :is(.xfinal,.xpast){--accent:var(--lbd-dfp-orange)}
 .sx.sx.sx:where(.cul) .xfinal:not(.abtn){color:var(--lbd-dfp-orange)}
-.sx.sx:where(.cul) .xgrp>.abtn.xfinal{margin-top:0;align-self:center}
+.sx.sx:where(.cul) .lbd-info-group>.abtn.xfinal{margin-top:0;align-self:center}
 /* Probation Passed style: the Probation Completed label and date point to Chartreuse. */
 .sx.sx.sx:where(.cul) .xpassed{color:var(--lbd-chartreuse)}
 .sx.sx:where(.cul) .xten .xtiles>div{flex:0 0 45px;width:45px;text-align:center}
 .sx.sx:where(.cul) .xten .xtiles>div>div:last-child{margin-top:4px;white-space:nowrap;font-size:var(--lbd-text-micro);line-height:1.1;color:var(--ink)}
-.sx.sx:where(.cul) .xcl .xin{height:32px;min-height:32px;margin-top:4px;font-size:var(--lbd-text-body)}
-.sx.sx:where(.cul) .xcl>.xhb{margin-left:auto;align-self:center}
-
-.sx.sx:where(.cul) .xpact{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
-.sx.sx:where(.cul) .xpact:hover{background:var(--lbd-hover)}
 
 
 /* ##################################################################################################

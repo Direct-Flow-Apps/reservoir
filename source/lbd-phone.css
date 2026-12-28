@@ -524,7 +524,15 @@
 .lbdp .lbdp-split[data-cols="1-1-1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lbdp .lbdp-split[data-cols="2-1-1"] { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr); }
 .lbdp .lbdp-split-cell { display: flex; align-items: center; gap: var(--lbdp-row-gap); min-width: 0; }
-.lbdp .lbdp-split-cell .lbd-row-text > :first-child { white-space: normal; overflow-wrap: anywhere; }
+
+/* INFORMATION ROW. Details about one record: the label on top with its information underneath, the same sizes and colours as the dashboards. A list of items uses the row text above instead. */
+.lbdp .lbd-info-text { display: grid; gap: var(--lbd-info-gap); flex: 1 1 0; min-width: 0; }
+.lbdp .lbd-info-label { min-width: 0; font-size: var(--lbd-info-label-font); color: var(--lbd-info-label-color); overflow-wrap: anywhere; }
+.lbdp .lbd-info-value { min-width: 0; font-size: var(--lbd-info-font); color: var(--lbd-info-color); overflow-wrap: anywhere; }
+
+/* PAY RATES ROW. A pay rate or a pay amount: the label on the left and the figure on the right, the same size and colour as the dashboards. */
+.lbdp .lbd-rate-label { flex: 1 1 0; min-width: 0; font-size: var(--lbd-rate-font); color: var(--lbd-rate-color); overflow-wrap: anywhere; }
+.lbdp .lbd-rate-value { flex: none; margin-left: auto; font-size: var(--lbd-rate-font); color: var(--lbd-rate-color); text-align: right; white-space: nowrap; }
 
 /* RECORDS. The picker row, two fields on one line, a card's photos and the card scanner. */
 .lbdp .lbdp-pick { position: relative; }

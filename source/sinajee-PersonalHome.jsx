@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.28-v4
+// sinajee-PersonalHome-2026.12.29-v1
+// log sinajee-PersonalHome-2026.12.29-v1: Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself
 // log sinajee-PersonalHome-2026.12.28-v4: Personal Home Screen removed: the Personal Home Screen, its Leave tile and the code only it used are gone; Left menu: every current Reservoir screen is listed in the left menu by its screen name
 // log sinajee-PersonalHome-2026.12.28-v3: Profile and Contract moved into the phone: the Profile and Employment Contract screens now live in the Profile tab with the same rows, name and date of birth on shared lines; Payslips moved into the phone: payslips open inside the tile with a Back button; Licences, Compliance and Training moved into the phone Records tab: same sections, rows, photos and scanning; Old screens removed: the old Profile, Contract, Payslips, Licences, Compliance and Training screens and the My Records card are gone from the Personal Home Screen
 // log sinajee-PersonalHome-2026.12.28-v2: Phone Profile tile: Now the current Profile screen converted to Little Black Dress, same sections, fields and order as before, including the age tiles that count to the second and tap round to days, hours and minutes alive; Phone Contract tile: Now the current Employment Contract screen converted to Little Black Dress, same sections and order, with the time with DFP tiles; Phone profile details: The staff record, bank, super and pay rates now load when the phone Profile opens, so nothing shows Not Recorded that is on file; Time of birth and home address: Edited on the phone with the same wheel and address check as the current Profile
@@ -53,7 +54,7 @@ import { RSV, CID, noticeSim, rowOf, buttonStyle } from "./sinajee-Core.jsx";
 
 
 // A signed document (the employment contract) opened the same way as a payslip: a full screen blurred layer with a Back tile and a Download tile, the PDF pages fitted to the screen width in portrait or landscape.
-function StaffDocFloat({ id, title, blob: given, onClose }) {
+function StaffDocFloat({ id, title, blob: given, load, onClose }) {
   useEffect(() => {
     PDF_FLOAT.open = true;
     CHROME.hide = true;
@@ -92,6 +93,7 @@ function StaffDocFloat({ id, title, blob: given, onClose }) {
   const host = useRef(null);
   const blobRef = useRef(null);
   const [blobReady, setBlobReady] = useState(false);
+  const fileName = useRef("");
   useEffect(() => {
     const onSize = () => setWidth(window.innerWidth);
     window.addEventListener("resize", onSize);
@@ -106,9 +108,10 @@ function StaffDocFloat({ id, title, blob: given, onClose }) {
     if (given) { blobRef.current = given; setBlobReady(true); return () => { alive = false; }; }
     (async () => {
       try {
-        const res = await polFetch(`/api/staffdocs/${encodeURIComponent(id)}/file`);
-        const blob = await res.blob();
-        blobRef.current = blob;
+        // A document the app builds itself (a payslip) hands over its file and file name; a stored one is fetched by its id.
+        const made = load ? await load() : { blob: await (await polFetch(`/api/staffdocs/${encodeURIComponent(id)}/file`)).blob() };
+        blobRef.current = made.blob;
+        fileName.current = made.name || "";
         if (alive) setBlobReady(true);
       } catch (e) {
         if (alive) setState({ status: "failed", why: String(e && e.message || e).slice(0, 200) });
@@ -168,7 +171,7 @@ function StaffDocFloat({ id, title, blob: given, onClose }) {
     setNote("");
     const blob = blobRef.current;
     if (!blob) return;
-    const r = await savePayslipPdf(blob, `${String(title || "Document").replace(/\.pdf$/i, "")}.pdf`);
+    const r = await savePayslipPdf(blob, fileName.current || `${String(title || "Document").replace(/\.pdf$/i, "")}.pdf`);
     if (r === "saved") setNote("Saved to your downloads.");
   };
   return jsxs("div", { role: "dialog", "aria-modal": "true", style: { position: "fixed", inset: 0, zIndex: 1000, display: "flex", flexDirection: "column", backgroundColor: "rgba(216,216,213,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }, children: [

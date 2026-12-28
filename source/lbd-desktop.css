@@ -223,6 +223,17 @@
   --lbd-text-body: 14px;
   --lbd-text-large: 15px;
 
+  /* INFORMATION ROW: the sizes, colours and gap of a label with its information, on the dashboards and the phone (see INFORMATION ROW). */
+  --lbd-info-label-font: var(--lbd-text-tiny);
+  --lbd-info-label-color: var(--lbd-muted-gray);
+  --lbd-info-font: var(--lbd-text-body);
+  --lbd-info-color: var(--lbd-muted-gray);
+  --lbd-info-gap: 5px;
+
+  /* PAY RATES ROW: the size and colour of a pay label and its amount, on the dashboards and the phone (see PAY RATES ROW). */
+  --lbd-rate-font: var(--lbd-text-body);
+  --lbd-rate-color: var(--lbd-eggshell);
+
   /* SIGN IN FONT STYLE: the two line headline on the sign in screens (Jump into the Reservoir, Turn on Notifications). */
   --lbd-text-sign-in: 36px;
 
@@ -706,6 +717,24 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-row[aria-expanded="true"] .lbd-row-chev{transform:rotate(180deg)}
 .sx .lbd-row-sub{display:flex;align-items:center;gap:10px;padding:0 0 var(--lbd-row-pad) 26px}
 .sx .lbd-row-sub .lbd-row-text>:first-child{font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color)}
+/* INFORMATION ROW: details about one record (a name, a date, an address). The label sits on top with its information underneath. A list of items uses ROW instead.
+   Build it as <div class="lbd-info-row"> (add "pair" for two on a line) holding <div class="lbd-info">, which holds <div class="lbd-info-text"> (lbd-info-label then lbd-info-value) and any buttons. */
+.sx .lbd-info-row{display:flex;gap:14px;border-bottom:1px solid var(--lbd-row-divider);padding:8px 0;min-height:46px;box-sizing:border-box;align-items:center}
+.sx .lbd-info-row.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.sx .lbd-info-row.pair>.lbd-info-group{display:flex;gap:14px;min-width:0}
+.sx .lbd-info-row>.lbd-info,.sx .lbd-info-group>.lbd-info{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex:1 1 0}
+.sx .lbd-info-text{display:flex;flex-direction:column;gap:var(--lbd-info-gap);min-width:0}
+.sx .lbd-info-label{font-size:var(--lbd-info-label-font);color:var(--lbd-info-label-color)}
+.sx .lbd-info-value{font-size:var(--lbd-info-font);color:var(--lbd-info-color);overflow-wrap:anywhere}
+.sx .lbd-info .xin{height:32px;min-height:32px;margin-top:4px;font-size:var(--lbd-info-font)}
+.sx .lbd-info>.xhb{margin-left:auto;align-self:center}
+.sx .lbd-info-act{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--accent)}
+.sx .lbd-info-act:hover{background:var(--lbd-hover)}
+/* PAY RATES ROW: a pay rate or a pay amount. The label is on the left and the figure on the right, on one line.
+   Build it as <div class="lbd-rate-row"> holding lbd-rate-label then lbd-rate-value. */
+.sx .lbd-rate-row{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--lbd-row-divider);padding:8px 0;min-height:46px;box-sizing:border-box}
+.sx .lbd-rate-label,.sx .lbd-rate-value{font-size:var(--lbd-rate-font);line-height:1.2;color:var(--lbd-rate-color)}
+.sx .lbd-rate-value{text-align:right}
 .sx .lbd-row .acc,.sx .lbd-row-text>.acc{color:var(--accent)}
 .sx .lbd-row.next .lbd-row-text>*,.sx .lbd-row.next .lbd-row-value{color:var(--lbd-bumblebee);font-size:var(--lbd-row-next-font)}
 .sx .lbd-row.next .xchk{border-color:var(--lbd-bumblebee)}

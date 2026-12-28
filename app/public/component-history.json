@@ -513,6 +513,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.29 v1",
+   "at": "2026-12-29T07:57",
+   "line": "Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself"
+  },
+  {
    "v": "2026.12.28 v4",
    "at": "2026-12-28T14:48",
    "line": "Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed"
@@ -1506,6 +1511,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.29 v1",
+   "at": "2026-12-29T07:57",
+   "line": "Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself"
+  },
   {
    "v": "2026.12.28 v9",
    "at": "2026-12-28T22:45",
