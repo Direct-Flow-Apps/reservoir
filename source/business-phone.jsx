@@ -149,6 +149,11 @@ function PhoneNotifications({ frame }) {
   return jsx(PhoneScreen, { title: "Notifications", frame, footerId: "home", children: jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdNotifications, {}) }) });
 }
 
+// MY EMAIL: the Email button of the phone footer. It is Weir's mail box opened on the signed in person's own mailbox only.
+function PhoneEmail({ onBack }) {
+  return jsx(RSV.EmailBox, { initial: "", personalOnly: true, onBack });
+}
+
 // The icon each timesheet status shows in its card header.
 const PHONE_STATUS_ICON = { notstarted: "Circle", draft: "PencilLine", submitted: "Hourglass", approved: "CircleCheck", processed: "CircleCheck", rejected: "X" };
 
@@ -1542,4 +1547,4 @@ function PhoneIncentives({ frame, onBack }) {
   return jsx(PhoneScreen, { title: "Incentives", frame, footerId: "home", children: items === null ? [jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Incentives", children: [phoneHead("Coins", "Incentives", lbdIconBtn("ChevronLeft", "Back", onBack)), jsx("p", { className: "lbdp-note", children: "Reading yours" })] }, "wait")] : [card("Coins", "Current Incentives", cur, "No current incentives yet"), card("Archive", "Incentive History", hist, "No history yet")] });
 }
 
-Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleHistory, PhoneVehicleReport, PhoneDriverTools, PhonePpe, PhoneIncentives, PhoneNotifications });
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleHistory, PhoneVehicleReport, PhoneDriverTools, PhonePpe, PhoneIncentives, PhoneNotifications, PhoneEmail });

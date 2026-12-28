@@ -1119,9 +1119,14 @@
   ]
  },
  "operations": {
-  "hash": "a1946e2ee620a26a081ad07f7f10a89be1efd70068a0d07cd3c652074be42942",
-  "file": "Operations-2026.12.28-v2.js",
+  "hash": "745a2c93dcb0e03eac49dee572d4cb5c87b87c10d474e931c36330c1f3d40b1f",
+  "file": "Operations-2026.12.28-v3.js",
   "history": [
+   {
+    "v": "2026.12.28 v3",
+    "at": "2026-12-28T14:05",
+    "line": "Weir removed from the left menu: the Weir entry, its footer item and its right click menu are gone from the current Reservoir; My Email on the phone moved into the phone component; Bell removed: the notifications bell in the top right of the current Reservoir screens is gone; Material Order: saving the order PDF only saves it and no longer opens Weir"
+   },
    {
     "v": "2026.12.28 v2",
     "at": "2026-12-28T12:37",
@@ -1528,9 +1533,14 @@
   ]
  },
  "phone": {
-  "hash": "375f13580bbba0f796fa09eaaa23ca6dd2ecd241121262a25b856345f72f01d9",
-  "file": "BusinessPhone-2026.12.28-v5.js",
+  "hash": "d1acdf4516222c90c012f6dc797cda5c3905dcfd6447297ab17eb7342cdc5d9b",
+  "file": "BusinessPhone-2026.12.28-v6.js",
   "history": [
+   {
+    "v": "2026.12.28 v6",
+    "at": "2026-12-28T14:05",
+    "line": "Weir removed from the left menu: the Weir entry, its footer item and its right click menu are gone from the current Reservoir; My Email on the phone moved into the phone component; Bell removed: the notifications bell in the top right of the current Reservoir screens is gone; Material Order: saving the order PDF only saves it and no longer opens Weir"
+   },
    {
     "v": "2026.12.28 v5",
     "at": "2026-12-28T13:21",

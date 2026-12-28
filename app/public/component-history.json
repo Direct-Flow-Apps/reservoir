@@ -1104,6 +1104,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.28 v3",
+   "at": "2026-12-28T14:05",
+   "line": "Weir removed from the left menu: the Weir entry, its footer item and its right click menu are gone from the current Reservoir; My Email on the phone moved into the phone component; Bell removed: the notifications bell in the top right of the current Reservoir screens is gone; Material Order: saving the order PDF only saves it and no longer opens Weir"
+  },
+  {
    "v": "2026.12.28 v2",
    "at": "2026-12-28T12:37",
    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
@@ -1496,6 +1501,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.28 v6",
+   "at": "2026-12-28T14:05",
+   "line": "Weir removed from the left menu: the Weir entry, its footer item and its right click menu are gone from the current Reservoir; My Email on the phone moved into the phone component; Bell removed: the notifications bell in the top right of the current Reservoir screens is gone; Material Order: saving the order PDF only saves it and no longer opens Weir"
+  },
   {
    "v": "2026.12.28 v5",
    "at": "2026-12-28T13:21",

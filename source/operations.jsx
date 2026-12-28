@@ -1,6 +1,6 @@
 // operations
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import OPS_CSS from "./Operations.css";
 import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete, secretsLoad, PREVIEW_BYPASS_AUTH } from "./sinajee-Core.jsx";
 
@@ -157,18 +157,8 @@ function BpcPane() {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }
 
-// MATERIAL ORDER: the DFP Material Order Form (V2.2) is its own page, shown here inside the right hand column. When the form finishes it posts the order as a PDF; the PDF is handed to Weir as a new message with the PDF already attached, and Weir opens.
-function MaterialOrderPane({ onMail }) {
-  useEffect(() => {
-    const got = (e) => {
-      const m = e.data;
-      if (e.origin !== window.location.origin || !m || m.type !== "dfp-order-pdf") return;
-      window.__mxHandoff = { subject: m.subject, files: [{ name: m.name, type: "application/pdf", size: m.size, data: m.data }] };
-      if (onMail) onMail();
-    };
-    window.addEventListener("message", got);
-    return () => window.removeEventListener("message", got);
-  }, []);
+// MATERIAL ORDER: the DFP Material Order Form (V2.2) is its own page, shown here inside the right hand column. When the form finishes it saves the order as a PDF.
+function MaterialOrderPane() {
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Material Order", children: jsx("div", { className: "card-heading", children: heading("Material Order", jsx(iconLibrary("Package"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
   const body = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Material Order Form", children: jsx("iframe", { className: "ops-order-frame", src: "DFP-Material-Order-Form.html", title: "Material Order Form" }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
@@ -268,7 +258,7 @@ function PartnersPane({ supplier }) {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head(title, null, lbdIconBtn("Plus", supplier ? "Add supplier" : "Add partner", () => setAdding({ ...PARTNER_BLANK }))), searchCard, listCard, addDlg] });
 }
 
-function OperationsDashboard({ nav, bell, onAvatar, onMail }) {
+function OperationsDashboard({ nav, bell, onAvatar }) {
   const [supOn, setSupOn] = useState(false);
   const [calOn, setCalOn] = useState(false);
   const [bpcOn, setBpcOn] = useState(false);
@@ -322,7 +312,7 @@ function OperationsDashboard({ nav, bell, onAvatar, onMail }) {
   return lbdComponentPage({
     cls: "ops", css: OPS_CSS, nav, bell, onAvatar, self: CID.ops,
     left: leftColumn,
-    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "order" ? jsx(MaterialOrderPane, { onMail }) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }, "stack"), teamCard]
+    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "order" ? jsx(MaterialOrderPane, {}) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }, "stack"), teamCard]
   });
 }
 
