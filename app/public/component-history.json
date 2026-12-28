@@ -1345,6 +1345,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.28 v5",
+   "at": "2026-12-28T12:05",
+   "line": "Icon Library cards: The Icon Library header and the LBD Icons card heading stay fixed and only the icons scroll inside the body card; Icon Library help card: The blank card at the bottom of the Icon Library screen is restored"
+  },
+  {
    "v": "2026.12.28 v4",
    "at": "2026-12-28T11:57",
    "line": "Unlock screen padlock: The open padlock on the Weir unlock screen now comes from the Little Black Dress icon library; Dashboard Template icon: The Dashboard Template entry now draws the Little Black Dress dashboard icon; Home logo: The Home row in the More panel now shows the Reservoir logo in place of the old house picture; More button: The More button in the top bar now shows for Access0 only; News icon removed: The unused news icon is deleted from the icon library; Icon Library: The Icons tile in Sinajee opens the Icon Library, every library icon A to Z six to a row with its saved file name"

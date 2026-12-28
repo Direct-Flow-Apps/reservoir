@@ -1372,9 +1372,14 @@
   ]
  },
  "sinajee": {
-  "hash": "28f8099290e0e2e70e2f6cd5d13f964d9802b7889e02fb2e57868613757f422d",
-  "file": "Sinajee-2026.12.28-v4.js",
+  "hash": "fb686d5f0c2d6042894ff596ab79808c0720feb00caa4150e9c0cb136141d50b",
+  "file": "Sinajee-2026.12.28-v5.js",
   "history": [
+   {
+    "v": "2026.12.28 v5",
+    "at": "2026-12-28T12:05",
+    "line": "Icon Library cards: The Icon Library header and the LBD Icons card heading stay fixed and only the icons scroll inside the body card; Icon Library help card: The blank card at the bottom of the Icon Library screen is restored"
+   },
    {
     "v": "2026.12.28 v4",
     "at": "2026-12-28T11:57",

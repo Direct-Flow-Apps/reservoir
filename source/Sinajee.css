@@ -57,6 +57,8 @@
 .sx.sx.sjn .xcompcol.xscroll{overflow-y:auto}
 .sx.sx.sjn .xcompcol.xscroll>:where(.lbd-blank-card){flex:none}
 .sx.sx.sjn .xcompcol.xscroll .xtiles{flex-wrap:wrap}
+.sx.sx.sjn .rc-body.xicbody{overflow:hidden}
+.sx.sx.sjn .rc-body.xicbody>.xiconscroll{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
 .sx.sx.sjn .shortcuts.xicons{--lbd-ft-columns:6;height:auto;grid-template-rows:none;grid-auto-rows:auto;align-content:start}
 .sx.sx.sjn .shortcuts.xicons .tile{aspect-ratio:auto;min-height:0;overflow:visible}
 .sx.sx.sjn .shortcuts.xicons .tile>span{max-width:100%;overflow-wrap:anywhere;font-size:var(--lbd-text-micro)} /* the Icon Library grid: six to a row, as many rows as there are icons, the saved file name under each icon */

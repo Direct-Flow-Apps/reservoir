@@ -876,14 +876,6 @@ function DevelopmentView({ onTool }) {
   ] });
 }
 
-// ICON LIBRARY: every icon in the Little Black Dress library, A to Z, six to a row, each with the file name it is saved under (name.svg). The library has no sections, so there is one grid.
-function IconLibraryView() {
-  return jsxs("div", { className: "xcompcol xscroll", children: [
-    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Icon Library", children: jsx("div", { className: "card-heading", children: heading("Icon Library", jsx(iconLibrary("grid"), { className: "sx-icon" })) }) }),
-    jsx("section", { className: "surface lbd-blank-card", "aria-label": "Icons", children: jsx("div", { className: "shortcuts xicons", children: iconLibraryNames().map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [jsx(iconLibrary(n), {}), jsx("span", { children: n + ".svg" })] }, n)) }) })
-  ] });
-}
-
 // The sixteen function tiles: Dashboard, Icons, Components and Weir first, then the rest in their old order.
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
 const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Sandbox", iconLibrary("TestTag"), "sandbox"], ["Development", iconLibrary("cogs"), "development"]];
@@ -912,7 +904,13 @@ function SinajeeDashboard({ nav, bell, onTool }) {
   const compTiles = jsx("section", { className: "shortcuts xcomp", "aria-label": "Components", children: Object.keys(COMPONENT_ICON).map((n) => jsx("button", { type: "button", className: pick === n ? "tile on" : "tile", "aria-label": n, "aria-pressed": pick === n, title: n, onClick: () => setPick(n), children: jsx("span", { className: "sjbox", children: jsx(COMPONENT_ICON[n], { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) }, n)) });
   const compBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": pick || "Component" });
   const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
-  const rightCards = view === "components" ? [compCol] : view === "icons" ? [jsx(IconLibraryView, {}, "icons")] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
+  // ICON LIBRARY: three cards like every right hand screen. The header card and the LBD Icons card heading stay put; only the icons scroll, inside the body card. Every icon in the Little Black Dress library, A to Z, six to a row, each with the file name it is saved under (name.svg). The library has no sections, so there is one grid.
+  const iconsHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Icon Library", children: jsx("div", { className: "card-heading", children: heading("Icon Library", jsx(iconLibrary("grid"), { className: "sx-icon" })) }) });
+  const iconsBody = jsxs("section", { className: "rc-body xicbody surface lbd-blank-card", "aria-label": "LBD Icons", children: [
+    jsx("div", { className: "card-heading", children: heading("LBD Icons", jsx(iconLibrary("grid"), { className: "sx-icon" })) }),
+    jsx("div", { className: "xiconscroll", children: jsx("div", { className: "shortcuts xicons", children: iconLibraryNames().map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [jsx(iconLibrary(n), {}), jsx("span", { children: n + ".svg" })] }, n)) }) })
+  ] });
+  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [
