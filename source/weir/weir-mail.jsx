@@ -174,7 +174,54 @@ function mailFrameDoc(html, hidePics, pic) {
     } catch (e) { /* the style rule below still hides the pictures */ }
   }
   const csp = "default-src 'none'; img-src https: http: data: blob:; style-src 'unsafe-inline'; font-src https: data:";
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%!important}body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}table{table-layout:auto;width:auto!important}td,th{white-space:normal!important}pre,pre *{white-space:pre-wrap!important}${hidePics ? "img:not([data-av]){display:none!important}img[data-av]{width:46px!important;height:46px!important;border-radius:10px;object-fit:contain;display:block}" : ""}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
+  // The sender's own layout is left alone. These are only the starting defaults, which the email's own styles override.
+  const base = "html,body{margin:0;padding:0;background:#fff;color:#222;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}img{max-width:100%}pre{white-space:pre-wrap}";
+  // The last resort, switched on by mailFit only for an email that is still too wide after it has been shrunk as far as it may be.
+  const tight = "html.rx-tight body{overflow-wrap:anywhere;word-break:break-word}html.rx-tight img{max-width:100%!important}html.rx-tight body *{max-width:100%!important;min-width:0!important;box-sizing:border-box;white-space:normal!important}html.rx-tight table{table-layout:auto;width:auto!important}html.rx-tight pre,html.rx-tight pre *{white-space:pre-wrap!important}";
+  const pics = hidePics ? "img:not([data-av]){display:none!important}img[data-av]{width:46px!important;height:46px!important;border-radius:10px;object-fit:contain;display:block}" : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_blank"><style>${base}${tight}${pics}</style></head><body><div style="padding:18px;box-sizing:border-box">${html}</div></body></html>`;
+}
+
+// Lets the endless lines in an email wrap, and nothing else: a long line told not to wrap, a long run of non breaking spaces, and a long unbroken word such as a web address. Short items told not to wrap (a button, an amount) stay as the sender made them.
+var MAIL_LONG_LINE = 90;
+var MAIL_LONG_WORD = 45;
+function mailWrapLong(d) {
+  const view = d.defaultView;
+  const walk = d.createTreeWalker(d.body, 4);
+  const texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  for (const t of texts) {
+    const el = t.parentElement;
+    if (!el || el.tagName === "STYLE") continue;
+    const v = t.nodeValue.replace(/[^ \t\r\n]+/g, (w) => w.length >= MAIL_LONG_LINE && w.includes("\u00a0") ? w.replace(/\u00a0/g, " ") : w);
+    if (v !== t.nodeValue) t.nodeValue = v;
+    if (v.split(/\s+/).some((w) => w.length >= MAIL_LONG_WORD)) el.style.setProperty("overflow-wrap", "anywhere", "important");
+    if (v.trim().length < MAIL_LONG_LINE) continue;
+    const ws = view.getComputedStyle(el).whiteSpace;
+    if (ws === "nowrap") el.style.setProperty("white-space", "normal", "important");
+    else if (ws === "pre") el.style.setProperty("white-space", "pre-wrap", "important");
+  }
+}
+
+// Fits an email into the room it has. In order: the sender's layout as it is; if that is too wide, the endless lines wrap; the whole email is then shrunk to fit, to no less than MAIL_MIN_SCALE; only an email still too wide after that is forced to reflow. Returns the frame's width, height and scale.
+var MAIL_MIN_SCALE = 0.73;
+function mailFit(f, room) {
+  const d = f.contentDocument;
+  const need = () => Math.max(d.documentElement.scrollWidth, d.body.scrollWidth);
+  d.documentElement.classList.remove("rx-tight");
+  f.style.transform = "none";
+  f.style.width = `${room}px`;
+  f.style.height = "10px";
+  if (need() > room + 1) mailWrapLong(d);
+  if (need() > room / MAIL_MIN_SCALE + 1) d.documentElement.classList.add("rx-tight");
+  let w = need();
+  if (w > room + 1) { f.style.width = `${w}px`; w = Math.max(w, need()); } else w = room;
+  const h = Math.max(120, d.documentElement.scrollHeight, d.body.scrollHeight);
+  const k = Math.max(MAIL_MIN_SCALE, Math.min(1, Math.floor(room / w * 10000) / 10000));
+  f.style.width = `${w}px`;
+  f.style.height = `${h}px`;
+  f.style.transform = k < 1 ? `scale(${k})` : "none";
+  return { w, h, k };
 }
 
 // Mailbox. Its own look, not the Reservoir block style: soft red, rounded cards, circle buttons. Every call to mailApi and every rule stays as it was.
@@ -1893,20 +1940,13 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const fit = (e) => {
     const f = e.target;
     try { const d0 = f.contentDocument; if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
-    // Fit to width: the email is laid out at the width it really needs, then the whole frame is scaled down to the card. The room comes from the card, never from the frame, because an iPhone can stretch a frame to its content.
+    // Fit to width (see mailFit). The room comes from the card, never from the frame, because an iPhone can stretch a frame to its content.
     const go = () => { try {
       const d = f.contentDocument, host = f.parentElement;
       const room = host ? host.clientWidth : 0;
       if (!d || !d.documentElement || !d.body || !room) return;
-      const need = () => Math.max(d.documentElement.scrollWidth, d.body.scrollWidth);
-      const base = room;
-      f.style.transform = "none"; f.style.width = `${base}px`; f.style.height = "10px";
-      let w = need();
-      if (w > base + 1) { f.style.width = `${w}px`; w = Math.max(w, need()); } else w = base > room ? base : 0;
-      const tall = Math.max(120, d.documentElement.scrollHeight, d.body.scrollHeight);
-      const k = w ? Math.max(0.73, Math.floor(room / w * 10000) / 10000) : 1;
-      f.style.width = w ? `${w}px` : "100%"; f.style.height = `${tall}px`; f.style.transform = k < 1 ? `scale(${k})` : "none";
-      setFrame((p) => p.w === w && p.h === tall && p.k === k ? p : { w, h: tall, k });
+      const { w, h, k } = mailFit(f, room);
+      setFrame((p) => p.w === w && p.h === h && p.k === k ? p : { w, h, k });
     } catch (x) {} };
     if (!f.rxFit) { f.rxFit = true; const rs = () => { if (f.isConnected) { go(); setTimeout(go, 150); setTimeout(go, 600); } else { window.removeEventListener("resize", rs); window.removeEventListener("orientationchange", rs); } }; window.addEventListener("resize", rs); window.addEventListener("orientationchange", rs); }
     go();
