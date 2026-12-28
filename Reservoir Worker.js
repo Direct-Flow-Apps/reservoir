@@ -586,6 +586,29 @@ async function receiptRecordsTable(env) {
       await migMark(env, "timesheet_rewind_andrey_20261221", `${removed}; ${gone} notices removed`);
     }
   } catch (e) { /* tried again on the next start */ }
+  // One time (28.12.2026): Andrey is a casual and is not eligible for public holidays. He is recorded as not eligible, and the Friday of his week of 21.12.2026 (Christmas Day) goes back to an ordinary empty work day, so he can fill in his own week and submit it. Only Reservoir's record changes, nothing in Xero is touched.
+  try {
+    if (!(await migDone(env, "no_public_holidays_andrey_20261228"))) {
+      await reservoirTables(env);
+      const people = ((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE lower(name) LIKE 'andrey%'").all()).results) || [];
+      const done = [];
+      for (const w of people) {
+        const email = String(w.email || "").toLowerCase();
+        const key = profileKey(w.name);
+        await env.DB.prepare("INSERT OR IGNORE INTO dfp_reservoir (person_key, name, email, source, updated_by) VALUES (?, ?, ?, 'no public holidays', 'no public holidays')").bind(key, w.name, email).run();
+        await env.DB.prepare("UPDATE dfp_reservoir SET no_public_holidays = '1' WHERE person_key = ? OR lower(email) = ?").bind(key, email).run();
+        const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, "2026-12-21").first();
+        let period = null;
+        try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
+        if (period && Array.isArray(period.days) && period.days[4]) {
+          period.days[4] = { type: "work", holiday: null, entries: [], breakMins: 0 };
+          await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), email, "2026-12-21").run();
+          done.push(`${email} Friday cleared`);
+        } else done.push(`${email} no Friday to clear`);
+      }
+      await migMark(env, "no_public_holidays_andrey_20261228", done.join("; ") || "nobody found");
+    }
+  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -970,7 +993,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w84";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w85";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1023,7 +1046,7 @@ async function reservoirTables(env) {
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS dfp_reservoir_email ON dfp_reservoir (email)").run();
   // Preferred name, time of birth and the emergency contact: DFP's own details, never sent to or read from Xero.
   // Driver licence number and expiry, and the id of the photo of each licence or registration card (profile_photos), were added after the table was first made.
-  for (const col of ["day_hours", "driver_no", "driver_expiry", "driver_copy", "truck_copy", "forklift_copy", "excavator_copy", "plumb_reg_copy"]) { try { await env.DB.prepare(`ALTER TABLE dfp_reservoir ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["day_hours", "no_public_holidays", "driver_no", "driver_expiry", "driver_copy", "truck_copy", "forklift_copy", "excavator_copy", "plumb_reg_copy"]) { try { await env.DB.prepare(`ALTER TABLE dfp_reservoir ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
   for (const col of OWN_COLS) { try { await env.DB.prepare(`ALTER TABLE dfp_reservoir ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
   await settingsTable(env);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_requests (id TEXT PRIMARY KEY, person_key TEXT, name TEXT, email TEXT, section TEXT, section_title TEXT, fields TEXT, vals TEXT, text TEXT, status TEXT NOT NULL DEFAULT 'new', created_at TEXT DEFAULT (datetime('now')), processed_by TEXT, processed_at TEXT)").run();
@@ -3105,6 +3128,21 @@ const leaveDayFrom = (m, email, name) => {
   const e = String(email || "").toLowerCase(), k = profileKey(name);
   return m.get(e) || m.get(`k:${k}`) || m.get(`c:${e}`) || m.get(`ck:${k}`) || LEAVE_DAY_HOURS;
 };
+// PUBLIC HOLIDAYS: a person recorded as not eligible (dfp_reservoir.no_public_holidays = '1', a casual for example) has no public holiday on their timesheet. Every weekday is an ordinary work day for them.
+async function tsNoHolidayPeople(env) {
+  await reservoirTables(env);
+  const rows = ((await env.DB.prepare("SELECT email, person_key FROM dfp_reservoir WHERE no_public_holidays = '1'").all()).results) || [];
+  const set = new Set();
+  for (const r of rows) {
+    if (r.email) set.add(String(r.email).toLowerCase());
+    if (r.person_key) set.add(`k:${r.person_key}`);
+  }
+  return set;
+}
+const tsNoHolidayIn = (set, email, name) => set.has(String(email || "").toLowerCase()) || set.has(`k:${profileKey(name)}`);
+async function tsNoHoliday(env, email, name) {
+  return tsNoHolidayIn(await tsNoHolidayPeople(env), email, name);
+}
 async function leaveDayHours(env, email) {
   const m = await leaveDayMap(env);
   const pay = await env.DB.prepare("SELECT name FROM xero_payroll WHERE lower(email) = ?").bind(String(email || "").toLowerCase()).first();
@@ -8723,7 +8761,8 @@ async function tsApproveFromXero(env, week) {
 }
 // A week where every weekday is a public holiday or approved leave, with no other hours, is Xero's already: it holds the leave and the holidays itself. Such a week is approved without anyone looking at it and nothing is sent.
 async function tsAutomaticWeek(env, email, week, days, dayTypes) {
-  const holiday = (i) => i < 5 && !!TS_HOLIDAYS[tsAddDays(week, i)];
+  const noHoliday = await tsNoHoliday(env, email, (await env.DB.prepare("SELECT name FROM xero_payroll WHERE lower(email) = ?").bind(String(email).toLowerCase()).first() || {}).name);
+  const holiday = (i) => i < 5 && !noHoliday && !!TS_HOLIDAYS[tsAddDays(week, i)];
   if (days.some((d, i) => !holiday(i) && d.ord + d.ot15 + d.ot2 > 0)) return false;
   let period = null;
   try {
@@ -8755,7 +8794,8 @@ async function tsPushXero(env, sub) {
   // Salaried people are sent too, as an approved timesheet at their set hours, so Xero holds the hours. Check the draft pay run in Xero before posting that the salary line is unchanged.
   // Public holidays and approved leave are already in Xero, so a public holiday day is never sent. Reservoir keeps its hours for the screen only. The two on a fixed 40 hours are the exception: their holiday is an ordinary day and is sent.
   const flat = tsIsFlat(sub.name);
-  const isHoliday = days.map((d, i) => i < 5 && !flat && !!TS_HOLIDAYS[tsAddDays(sub.week_start, i)]);
+  const noHoliday = await tsNoHoliday(env, sub.email, sub.name);
+  const isHoliday = days.map((d, i) => i < 5 && !flat && !noHoliday && !!TS_HOLIDAYS[tsAddDays(sub.week_start, i)]);
   const rest = days.map((d, i) => isHoliday[i] ? { ord: 0, ot15: 0, ot2: 0 } : d);
   const sum = (k) => rest.reduce((a, d) => a + d[k], 0);
   const lines = [];
@@ -9536,12 +9576,14 @@ async function tsSyncDrafts(env, onlyEmail) {
   const weeks = tsAddDays(lastMonday, 10) >= today ? [lastMonday, thisMonday] : [thisMonday];
   const staff = (((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []);
   const leavers = await tsLeavers(env);
+  const noHol = await tsNoHolidayPeople(env);
   const dm = await leaveDayMap(env);
   const lrows = ((await env.DB.prepare("SELECT * FROM xero_leave WHERE status = 'approved' AND to_date >= ? AND from_date <= ?").bind(lastMonday, tsAddDays(thisMonday, 6)).all()).results) || [];
   const done = [];
   for (const who of staff) {
     const email = String(who.email).toLowerCase();
     if (onlyEmail && email !== onlyEmail) continue;
+    const noHoliday = tsNoHolidayIn(noHol, email, who.name);
     const leaveOn = new Map();
     for (const r of lrows) {
       if (String(r.email || "").toLowerCase() !== email) continue;
@@ -9566,7 +9608,7 @@ async function tsSyncDrafts(env, onlyEmail) {
       for (let i = 0; i < 6; i++) {
         const day = period.days[i];
         const date = tsAddDays(monday, i);
-        const ph = i < 5 ? (TS_HOLIDAYS[date] || null) : null;
+        const ph = i < 5 && !noHoliday ? (TS_HOLIDAYS[date] || null) : null;
         if ((day.holiday || null) !== ph) { day.holiday = ph; changed = true; }
         if ((Array.isArray(day.entries) && day.entries.length) || day.breakMins || day.type === "trade_school") continue;
         const lv = !ph && i < 5 ? leaveOn.get(date) : null;
@@ -9936,8 +9978,10 @@ async function tsAutoRun(env) {
   const people = (((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []);
   try { await tsSyncDrafts(env); } catch (e) { out.push(`draft sync failed. ${String(e && e.message || e).slice(0, 120)}`); }
   const leavers = await tsLeavers(env);
+  const noHol = await tsNoHolidayPeople(env);
   for (const who of people) {
     const email = String(who.email).toLowerCase();
+    const noHoliday = tsNoHolidayIn(noHol, email, who.name);
     const isAuto = tsIsFlat(who.name);
     const ignoresLeave = tsIgnoresLeave(who.name);
     for (const monday of weeks) {
@@ -9959,7 +10003,7 @@ async function tsAutoRun(env) {
       if (ds.length < 5 || !ds.slice(0, 5).every(system) || !ds.slice(5).every(quiet)) continue;
     }
     if (!period) period = { key, status: "draft", days: [] };
-    while (period.days.length < 6) { const i = period.days.length; period.days.push({ type: "work", holiday: TS_HOLIDAYS[tsAddDays(monday, i)] || null, entries: [], breakMins: 0 }); }
+    while (period.days.length < 6) { const i = period.days.length; period.days.push({ type: "work", holiday: noHoliday ? null : TS_HOLIDAYS[tsAddDays(monday, i)] || null, entries: [], breakMins: 0 }); }
     const leave = ((await env.DB.prepare("SELECT from_date, to_date, type FROM xero_leave WHERE email = ? AND status = 'approved' AND to_date >= ? AND from_date <= ?").bind(email, monday, sunday).all()).results) || [];
     let changed = !row;
     for (let i = 0; i < (isAuto ? 5 : 0); i++) {
@@ -10061,7 +10105,7 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
     // Casual staff are not paid public holidays, so those days go through as zero.
     try {
       const basis = await env.DB.prepare("SELECT employment_basis FROM xero_payroll WHERE lower(email) = ?").bind(email).first();
-      if (basis && /casual/i.test(String(basis.employment_basis || ""))) days.forEach((d, i) => { if (TS_HOLIDAYS[tsAddDays(week, i)]) { d.ord = 0; d.ot15 = 0; d.ot2 = 0; } });
+      if (basis && /casual/i.test(String(basis.employment_basis || "")) && !(await tsNoHoliday(env, email, user.name))) days.forEach((d, i) => { if (TS_HOLIDAYS[tsAddDays(week, i)]) { d.ord = 0; d.ot15 = 0; d.ot2 = 0; } });
     } catch (e) { /* the app already shows those days as zero */ }
     const automatic = await tsAutomaticWeek(env, email, week, days, body.dayTypes);
     if (tsTotal(days) <= 0 && !automatic) return reply(env, 400, { error: "There are no hours to submit." });
@@ -13495,7 +13539,7 @@ export default {
         if (!row0) return reply(env, 200, { found: false, reason: NOT_IN_RESERVOIR });
         const row = await salarySacrificeFor(env, row0);
         const dm = await leaveDayMap(env);
-        return reply(env, 200, { ...dfpPayOut(row), leaveLoadingRate: await annualLeaveLoadingRate(env), dayHours: leaveDayFrom(dm, email, row.name || user.name) });
+        return reply(env, 200, { ...dfpPayOut(row), leaveLoadingRate: await annualLeaveLoadingRate(env), dayHours: leaveDayFrom(dm, email, row.name || user.name), noPublicHolidays: await tsNoHoliday(env, email, row.name || user.name) });
       } catch (e) {
         console.log("pay error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
@@ -13514,6 +13558,7 @@ export default {
         const out = dfpPayOut(row);
         out.leaveLoadingRate = await annualLeaveLoadingRate(env);
         out.dayHours = leaveDayFrom(await leaveDayMap(env), row.email, row.name);
+        out.noPublicHolidays = await tsNoHoliday(env, row.email, row.name);
         let lb = [];
         try { lb = JSON.parse(row.leave_balances || "[]"); } catch (e) { lb = []; }
         out.leave = { hasLeave: Array.isArray(lb) && lb.length > 0, annualHours: null, personalHours: null };

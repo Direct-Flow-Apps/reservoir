@@ -1528,9 +1528,14 @@
   ]
  },
  "phone": {
-  "hash": "def2d88ede8f52df70562648f9687a896478a973978582b3a04aa40a8fc85a79",
-  "file": "BusinessPhone-2026.12.28-v4.js",
+  "hash": "375f13580bbba0f796fa09eaaa23ca6dd2ecd241121262a25b856345f72f01d9",
+  "file": "BusinessPhone-2026.12.28-v5.js",
   "history": [
+   {
+    "v": "2026.12.28 v5",
+    "at": "2026-12-28T13:21",
+    "line": "Public holidays for casuals: a person recorded as not eligible for public holidays (Andrey) has no public holiday on their timesheet and every weekday is an ordinary work day; Andrey Friday: the Friday of Andrey's week of 21.12.2026 is cleared so he can fill in his week and submit it"
+   },
    {
     "v": "2026.12.28 v4",
     "at": "2026-12-28T12:58",
