@@ -516,9 +516,14 @@
   ]
  },
  "culture": {
-  "hash": "10e4b036154a8202824fd95d93241ca75f8f1abec4399916dca82317499e903c",
-  "file": "WorkplaceCulture-2026.12.28-v3.js",
+  "hash": "7ac23fb91450a1bff41c0018877bb59f45c2b7ee1b346917958fb3444afe5e71",
+  "file": "WorkplaceCulture-2026.12.28-v4.js",
   "history": [
+   {
+    "v": "2026.12.28 v4",
+    "at": "2026-12-28T14:48",
+    "line": "Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed"
+   },
    {
     "v": "2026.12.28 v3",
     "at": "2026-12-28T10:26",
@@ -1533,9 +1538,14 @@
   ]
  },
  "phone": {
-  "hash": "d1acdf4516222c90c012f6dc797cda5c3905dcfd6447297ab17eb7342cdc5d9b",
-  "file": "BusinessPhone-2026.12.28-v6.js",
+  "hash": "bd1335db30ddfa69c6c93a48e9388d926331c46f501042fb5428f1def2059566",
+  "file": "BusinessPhone-2026.12.28-v7.js",
   "history": [
+   {
+    "v": "2026.12.28 v7",
+    "at": "2026-12-28T14:48",
+    "line": "Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed"
+   },
    {
     "v": "2026.12.28 v6",
     "at": "2026-12-28T14:05",

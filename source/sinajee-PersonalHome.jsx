@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.27-v6
+// sinajee-PersonalHome-2026.12.28-v1
+// log sinajee-PersonalHome-2026.12.28-v1: Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed
 // log sinajee-PersonalHome-2026.12.27-v6: Dev List removed: the Dev List menu item and all the code behind it are deleted; Administration removed: the Administration label and icon are deleted from the side menu; Sign out: the sign out button and its code are in Part 1 of the core with a sign out icon next to Updates in the top bar on desktop and phone; Sinajee Wall: Sandbox and Development are tiles on the Sinajee Wall in the Little Black Dress style; Contract screen: rowOf and buttonStyle are imported again so the Contract screen and Choose Photo no longer crash; Payslip landscape: the Back button imports its icon again; Weir reply menu: the removed Send to Xero and Process remittance entries are deleted
 // log sinajee-PersonalHome-2026.12.27-v5: Vehicles on the phone: Vehicles, vehicle pages, requests, tools and the new request form redrawn in the Little Black Dress; PPE Bag on the phone: PPE Bag handover, audit, orders and history redrawn in the Little Black Dress; PPE and vehicle data code: moved into the core so the phone screens and the dashboards share it
 // log sinajee-PersonalHome-2026.12.27-v4: Requests in the Little Black Dress: My Requests, the new request forms, request details and the reply to the office are redrawn for the phone; Receipts in the Little Black Dress: Add a Receipt, Your Uploads, the confirm popup and the receipt history by month are redrawn for the phone
@@ -475,6 +476,26 @@ function MyDocumentsScreen({ onBack, embedded }) {
   ] });
 }
 
+// The pay rate lines of a contract: salary or hourly rates, super, and leave loading. The Contract screen and the phone Profile both show these.
+function contractRateCells(pay) {
+  const rates = pay && pay.rates;
+  const overtime = !!(pay && pay.hasOvertime);
+  const salaried = !!(pay && pay.annualSalary > 0);
+  const perHour = (v) => v === null || v === void 0 ? NOT_RECORDED : `${fmtMoney(v)} per hour`;
+  const cells = salaried ? [
+    { label: "Annual Salary", value: fmtMoney(pay.annualSalary).replace(/\.00$/, "") },
+    { label: "Weekly Gross", value: fmtMoney(pay.annualSalary / 52) },
+    ...pay.weekHours > 0 ? [{ label: "Hourly Rate", value: perHour(pay.annualSalary / 52 / pay.weekHours) }] : []
+  ] : [
+    { label: "Ordinary", value: perHour(rates && rates.ordinary) },
+    ...overtime ? [{ label: "Overtime < 2 Hours", value: perHour(rates && rates.ot15) }, { label: "Overtime > 2 Hours", value: perHour(rates && rates.ot2) }] : []
+  ];
+  if (pay && pay.superPct > 0) cells.push({ label: "Superannuation - Statutory Rate", value: `${Math.round(pay.superPct * 10) / 10}%` });
+  if (pay && pay.superSacrifice > 0) cells.push({ label: "Superannuation - Salary Sacrifice", value: fmtMoney(pay.superSacrifice) });
+  if (pay && pay.leaveLoading === true) cells.push({ label: "Annual Leave Loading", value: leaveLoadingText(pay.leaveLoadingRate) });
+  return cells;
+}
+
 // The Contract screen in the DFP block style. Read only: the contract details, pay rates, award, leave entitlements and the signed contract on file.
 function ContractScreen({ onBack, details, pay, hasLeave = true }) {
   const [docs, setDocs] = useState([]);
@@ -486,22 +507,9 @@ function ContractScreen({ onBack, details, pay, hasLeave = true }) {
     polFetch("/api/staffdocs/me").then((r) => r.json()).then((d) => { if (alive) setDocs(d.docs || []); }).catch(() => {});
     return () => { alive = false; };
   }, [tick]);
-  const rates = pay && pay.rates;
   const overtime = !!(pay && pay.hasOvertime);
-  const salaried = !!(pay && pay.annualSalary > 0);
-  const perHour = (v) => v === null || v === void 0 ? NOT_RECORDED : `${fmtMoney(v)} per hour`;
   const end = probationEnd(details.commenced);
-  const rateCells = salaried ? [
-    { label: "Annual Salary", value: fmtMoney(pay.annualSalary).replace(/\.00$/, "") },
-    { label: "Weekly Gross", value: fmtMoney(pay.annualSalary / 52) },
-    ...pay.weekHours > 0 ? [{ label: "Hourly Rate", value: perHour(pay.annualSalary / 52 / pay.weekHours) }] : []
-  ] : [
-    { label: "Ordinary", value: perHour(rates && rates.ordinary) },
-    ...overtime ? [{ label: "Overtime < 2 Hours", value: perHour(rates && rates.ot15) }, { label: "Overtime > 2 Hours", value: perHour(rates && rates.ot2) }] : []
-  ];
-  if (pay && pay.superPct > 0) rateCells.push({ label: "Superannuation - Statutory Rate", value: `${Math.round(pay.superPct * 10) / 10}%` });
-  if (pay && pay.superSacrifice > 0) rateCells.push({ label: "Superannuation - Salary Sacrifice", value: fmtMoney(pay.superSacrifice) });
-  if (pay && pay.leaveLoading === true) rateCells.push({ label: "Annual Leave Loading", value: leaveLoadingText(pay.leaveLoadingRate) });
+  const rateCells = contractRateCells(pay);
   const col = { display: "flex", flexDirection: "column", gap: RXD_GAP };
   const award = pay && pay.classification ? awardLinkFor(pay.classification) : null;
   return jsxs(Fragment, { children: [openDoc && jsx(StaffDocFloat, { id: openDoc.id, title: openDoc.title, onClose: () => setOpenDoc(null) }, "docfloat"), jsxs(RxDPage, { onBack, headline: "Employment\n*Contract*", children: [
@@ -1586,4 +1594,4 @@ function PersonalHome({ onPick, onBack, hasLeave = true, salaried = false }) {
   ] });
 }
 
-Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome });
+Object.assign(RSV, { TenureFlip, deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, ContractScreen, contractRateCells, isoShown, awardLinkFor, EMPLOYMENT_DOC_SLOTS, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, FileScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome });

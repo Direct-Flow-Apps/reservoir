@@ -513,6 +513,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.28 v4",
+   "at": "2026-12-28T14:48",
+   "line": "Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed"
+  },
+  {
    "v": "2026.12.28 v3",
    "at": "2026-12-28T10:26",
    "line": "Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report"
@@ -1501,6 +1506,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.28 v7",
+   "at": "2026-12-28T14:48",
+   "line": "Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed"
+  },
   {
    "v": "2026.12.28 v6",
    "at": "2026-12-28T14:05",

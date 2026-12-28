@@ -49,6 +49,7 @@
   --lbdp-card-gap: 10px;
   --lbdp-card-x: 12px;
   --lbdp-card-bottom: 15px;
+  --lbdp-card-bare-top: var(--lbdp-card-bottom);   /* a card with no header and no subheader: the top gap equals the bottom gap */
   --lbdp-card-curve: 15px;
   --lbdp-card-bg: linear-gradient(145deg, var(--lbd-grey-d6), var(--lbd-grey-d3) 83%);
   --lbdp-card-border: 1px solid var(--lbd-grey-d10);
@@ -302,6 +303,7 @@
 /* CARDS. Every card is a blank card: the card look, then the padding. */
 .lbdp .lbd-blank-card { background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
 .lbdp .surface { min-width: 0; padding: 0 var(--lbdp-card-x) var(--lbdp-card-bottom); }
+.lbdp .surface:where(:not(:has(.card-heading, .xh3, .xcal-head))) { padding-top: var(--lbdp-card-bare-top); }   /* a card with no header and no subheader keeps a top gap as well as a bottom gap: the same rule as the desktop, written once */
 .lbdp .xempty { flex: 1; display: grid; place-items: center; text-align: center; padding: var(--lbdp-empty-pad); color: var(--accent); font-size: var(--lbdp-text-large); }
 /* A card that holds only a main header takes no space above or under it */
 .lbdp .lbd-rhead { --lbdp-head-top: 0px; --lbdp-head-under: 0px; display: flex; align-items: center; align-self: stretch; flex: none; min-height: var(--lbdp-rhead-height); }
@@ -360,6 +362,11 @@
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
 .lbdp :is(.lbdp-left, .lbdp-right) { align-self: end; padding-bottom: calc(var(--lbdp-tile-h) + var(--lbdp-tile-gap)); }   /* both halves are six rows tall and sit one row of tiles short of the bottom, so the four tiles beside the Weather card line up with it */
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
+
+/* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
+.lbdp .lbdp-tabtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
+.lbdp .tile.on { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint), var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint-end), var(--lbd-grey-d5)) 80%); border: var(--lbd-ql-on-border-width) solid var(--accent); padding: var(--lbd-ql-on-padding); }
+.lbdp .xh3 .lbdp-sub-tools { margin-left: auto; display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); }   /* the pencil at the right of a section heading */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
 .lbdp :is(.lbdp-blank-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the empty card, the Today card and the Weather card are all as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */

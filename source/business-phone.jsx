@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
+import { ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -43,24 +43,6 @@ function PhoneFooter({ active, accent, onPick }) {
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card, an empty card and the Weather card in two halves; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
-// The tiles Profile opens. A tile whose id is another card (records) opens that card instead of a screen.
-const PHONE_TILES = {
-  profile: [
-    ["myfile", "Profile", "PersonBoundingBox"],
-    ["paydetails", "Contract", "FileSignature"],
-    ["payslips", "Payslips", "FileText"],
-    ["leave", "Leave", "Leave"],
-    ["records", "Records", "Archive"],
-    ["timesheets", "Timesheets", "Clock"]
-  ],
-  records: [
-    ["mylicences", "Licences", "ClipboardCheck"],
-    ["myquals", "Compliance", "FileText"],
-    ["mytraining", "Training", "BookOpen"]
-  ]
-};
-const PHONE_CARD_TITLES = { profile: ["Profile", "UserRound"], records: ["Records", "Archive"] };
-
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
@@ -81,24 +63,244 @@ function PhoneCompany() {
   return jsx(LbdCompany, { sections });
 }
 
-function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, startView, onStarted }) {
+// THE PROFILE SCREEN. One card of four tiles (Profile, Contract, Payslips, Records), the one you are on lit, and under it one card that takes the rest of the screen and shows what is behind that tile. Everything comes from the core as props.profile.
+const PROFILE_TILES = [["profile", "Profile", "PersonBoundingBox"], ["contract", "Contract", "FileSignature"], ["payslips", "Payslips", "FileText"], ["records", "Records", "Archive"]];
+const PROFILE_SENT = "Your changes have gone through to the office for processing.";
+// Values kept in capitals, and values that bring up the number keyboard.
+const PROFILE_UPPER = ["polo", "jumper", "jacket", "whiteCard", "usi", "leavePlus", "wwccNo", "driverNo", "truckClass", "truckNo", "forkliftNo", "excavatorNo", "plumbRegNo"];
+const PROFILE_NUMERIC = ["driverNo", "truckNo", "forkliftNo", "excavatorNo", "plumbRegNo", "bsb", "accountNumber", "emMobile", "mobile", "superMember"];
+const shownDate = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
+// A section is { id, title, icon, rows, edit }. A row is { label, key or get, kind (call, map, mail, copy), expiry }. An edit field is { key, label, date, type }; a section with direct saves on the spot, one with card saves through the card route, any other goes to the office as a change request.
+const PROFILE_SECTIONS = [
+  { id: "personal", title: "Personal Details", icon: "UserRound",
+    rows: [{ label: "Name", get: (d) => d.fullName || d.name }, { label: "Preferred Name", key: "preferredName" }, { label: "Date Of Birth", get: (d) => shownDate(d.dob) }, { label: "Home Address", key: "address", kind: "map" }, { label: "Mobile Number", key: "mobile", kind: "call" }, { label: "Personal Email", key: "personalEmail", kind: "mail" }],
+    edit: [{ key: "preferredName", label: "Preferred Name" }, { key: "address", label: "Home Address" }, { key: "mobile", label: "Mobile Number" }, { key: "personalEmail", label: "Personal Email", type: "email" }] },
+  { id: "emergency", title: "Emergency Contact", icon: "Phone",
+    rows: [{ label: "Name", key: "emName" }, { label: "Relationship", key: "emRelationship" }, { label: "Phone Number", key: "emMobile", kind: "call" }, { label: "Email", key: "emEmail", kind: "mail" }],
+    edit: [{ key: "emName", label: "Name" }, { key: "emRelationship", label: "Relationship" }, { key: "emMobile", label: "Phone Number" }, { key: "emEmail", label: "Email", type: "email" }] },
+  { id: "bank", title: "Bank Details", icon: "Landmark",
+    rows: [{ label: "Account Name", key: "accountName" }, { label: "BSB", key: "bsb", kind: "copy" }, { label: "Account Number", key: "accountNumber", kind: "copy" }],
+    edit: [{ key: "accountName", label: "Account Name" }, { key: "bsb", label: "BSB" }, { key: "accountNumber", label: "Account Number" }],
+    valid: (dr, d) => {
+      const bsb = String(dr.bsb || "").replace(/\D/g, ""), num = String(dr.accountNumber || "").replace(/\D/g, "");
+      return ["accountName", "bsb", "accountNumber"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "")) && bsb.length === 6 && num.length >= 6 && num.length <= 9 && String(dr.accountName || "").trim() !== "";
+    } },
+  { id: "super", title: "Superannuation", icon: "Coins",
+    rows: [{ label: "Fund Name", key: "superFund" }, { label: "Member Number", key: "superMember", kind: "copy" }, { label: "USI", key: "superUsi", kind: "copy" }],
+    edit: [{ key: "superFund", label: "Fund Name" }, { key: "superMember", label: "Member Number" }, { key: "superUsi", label: "USI" }],
+    valid: (dr, d) => ["superFund", "superMember", "superUsi"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "").trim()) && ["superFund", "superMember", "superUsi"].every((k) => String(dr[k] || "").trim() !== "") },
+  { id: "uniform", title: "Uniform Sizes", icon: "UserRoundCog", direct: true,
+    rows: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }],
+    edit: [{ key: "polo", label: "Polo" }, { key: "jumper", label: "Jumper" }, { key: "jacket", label: "Jacket/Vest" }] },
+  { id: "work", title: "Work Details", icon: "Mail",
+    rows: [{ label: "Work Email", key: "email", kind: "mail" }, { label: "LeavePlus", key: "leavePlus", kind: "copy" }], edit: [] }
+];
+const RECORD_SECTIONS = [
+  { id: "plumbReg", title: "Plumbing Registration", icon: "ClipboardCheck", card: true,
+    rows: [{ label: "Plumbing Registration Number", key: "plumbRegNo", kind: "copy" }, { label: "Plumbing Registration Expiry", key: "plumbRegExpiry", date: true }],
+    edit: [{ key: "plumbRegNo", label: "Plumbing Registration Number" }, { key: "plumbRegExpiry", label: "Plumbing Registration Expiry", date: true }] },
+  { id: "driver", title: "Driver Licence", icon: "Car", card: true,
+    rows: [{ label: "Driver Licence Number", key: "driverNo", kind: "copy" }, { label: "Driver Licence Expiry", key: "driverExpiry", date: true }],
+    edit: [{ key: "driverNo", label: "Driver Licence Number" }, { key: "driverExpiry", label: "Driver Licence Expiry", date: true }] },
+  { id: "truck", title: "Truck Licence", icon: "Truck", card: true,
+    rows: [{ label: "Truck Licence Class", key: "truckClass" }, { label: "Truck Licence Number", key: "truckNo", kind: "copy" }, { label: "Truck Licence Expiry", key: "truckExpiry", date: true }],
+    edit: [{ key: "truckClass", label: "Truck Licence Class" }, { key: "truckNo", label: "Truck Licence Number" }, { key: "truckExpiry", label: "Truck Licence Expiry", date: true }] },
+  { id: "forklift", title: "Forklift Licence", icon: "Machines", card: true,
+    rows: [{ label: "Forklift Licence Number", key: "forkliftNo", kind: "copy" }, { label: "Forklift Expiry", key: "forkliftExpiry", date: true }],
+    edit: [{ key: "forkliftNo", label: "Forklift Licence Number" }, { key: "forkliftExpiry", label: "Forklift Expiry", date: true }] },
+  { id: "excavator", title: "Excavator Licence", icon: "DoubleCog", card: true,
+    rows: [{ label: "Excavator Licence Number", key: "excavatorNo", kind: "copy" }, { label: "Excavator Expiry", key: "excavatorExpiry", date: true }],
+    edit: [{ key: "excavatorNo", label: "Excavator Licence Number" }, { key: "excavatorExpiry", label: "Excavator Expiry", date: true }] },
+  { id: "numbers", title: "White Card", icon: "FileText",
+    rows: [{ label: "White Card", key: "whiteCard", kind: "copy" }], edit: [{ key: "whiteCard", label: "White Card" }] },
+  { id: "wwcc", title: "Working With Children", icon: "ShieldTick",
+    rows: [{ label: "Card Number", key: "wwccNo", kind: "copy" }, { label: "Expiry", key: "wwccExpiry", date: true }],
+    edit: [{ key: "wwccNo", label: "Card Number" }, { key: "wwccExpiry", label: "Expiry", date: true }] },
+  { id: "tickets", title: "First Aid And CPR", icon: "FirstAid",
+    rows: [{ label: "First Aid Expiry", key: "firstAidExpiry", date: true }, { label: "CPR Expiry", key: "cprExpiry", date: true }],
+    edit: [{ key: "firstAidExpiry", label: "First Aid Expiry", date: true }, { key: "cprExpiry", label: "CPR Expiry", date: true }] },
+  { id: "usi", title: "Unique Student Identifier", icon: "BookOpen",
+    rows: [{ label: "USI", key: "usi", kind: "copy" }], edit: [{ key: "usi", label: "USI" }] },
+  { id: "training", title: "Additional Training", icon: "BookOpen",
+    rows: (d) => (d.training || []).filter((t) => t && t.name).map((t) => ({ label: t.name, get: () => [t.completed ? `Completed ${shownDate(t.completed)}` : "", t.expiry ? `Expires ${shownDate(t.expiry)}` : ""].filter(Boolean).join(", "), expiry: t.expiry })),
+    edit: [{ key: "trainName", label: "Training Name" }, { key: "trainCompleted", label: "Date Completed", date: true }, { key: "trainExpiry", label: "Expiry (If Any)", date: true }],
+    valid: (dr) => !!(dr.trainName || "").trim() && !!dr.trainCompleted,
+    build: (dr, d) => ({ training: [...d.training || [], { name: dr.trainName.trim(), completed: dr.trainCompleted, expiry: dr.trainExpiry || "" }] }) }
+];
+const sectionRows = (sec, d) => typeof sec.rows === "function" ? sec.rows(d) : sec.rows;
+const sectionValue = (r, d) => r.get ? r.get(d) : r.key ? d[r.key] : "";
+const sectionHasData = (sec, d) => sectionRows(sec, d).some((r) => !!(r.get ? r.get(d) : d[r.key]));
+
+// One detail row: the value over its label, with the call, map, mail or copy button at the right, and the expiry warning when a date is close or past.
+function ProfileRow({ r, d }) {
+  const [copied, setCopied] = useState(false);
+  let v = sectionValue(r, d);
+  if (r.date && v) v = shownDate(v);
+  const raw = r.get ? "" : d[r.key];
+  const note = r.date ? expiryTag(d[r.key]) : r.expiry ? expiryTag(r.expiry) : null;
+  const tool = (icon, label, fn) => lbdIconBtn(icon, label, fn);
+  const href = r.kind === "map" ? mapsHref(v) : r.kind === "call" ? `tel:${String(v).replace(/[^0-9+]/g, "")}` : r.kind === "mail" ? `mailto:${v}` : "";
+  const copy = () => { try { navigator.clipboard && navigator.clipboard.writeText(v); } catch (e) {} setCopied(true); setTimeout(() => setCopied(false), 1500); };
+  return jsxs("div", { className: "lbd-row", children: [
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: copied ? "Copied" : v || NOT_RECORDED }), jsx("span", { children: r.label })] }),
+    note ? jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": "var(--lbd-critical-red)" }, children: note }) : null,
+    v && (href || r.kind === "copy") ? jsxs("span", { className: "lbd-row-tools", children: [
+      href ? tool(r.kind === "map" ? "MapPin" : r.kind === "call" ? "Phone" : "Mail", r.kind === "map" ? `Open ${r.label} in maps` : r.kind === "call" ? `Call ${r.label}` : `Email ${r.label}`, () => { if (/^https?:/.test(href)) window.open(href, "_blank", "noreferrer"); else window.location.href = href; }) : null,
+      r.kind === "copy" || r.kind === "call" ? tool("Copy", `Copy ${r.label}`, copy) : null
+    ] }) : null
+  ] });
+}
+
+// The Profile tile and the Records tile: sections of detail rows, each with a pencil that turns its rows into fields.
+function ProfileSections({ sections, p, empties }) {
+  const d = p.details;
+  const [editing, setEditing] = useState("");
+  const [draft, setDraft] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const pending = (sec) => (p.requests || []).some((r) => r.kind === "detailschange" && r.by === SIGNED_IN_AS && r.section === sec.id && r.status === "new");
+  const start = (sec) => { const dr = {}; sec.edit.forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setErr(""); setEditing(sec.id); };
+  const changed = (sec) => sec.edit.filter((f) => (draft[f.key] || "").trim() !== (d[f.key] || "") && (draft[f.key] || "").trim() !== "");
+  const ready = (sec) => sec.valid ? sec.valid(draft, d) : changed(sec).length > 0;
+  const send = (sec) => {
+    if (!ready(sec) || busy) return;
+    setBusy(true); setErr("");
+    const fin = (e) => { setBusy(false); if (e) setErr(`Could not save. ${String(e && e.message || e).slice(0, 160)}`); else setEditing(""); };
+    const fields = changed(sec).map((f) => ({ key: f.key, label: f.label, from: f.date ? shownDate(d[f.key]) || NOT_RECORDED : d[f.key] || NOT_RECORDED, to: f.date ? shownDate(draft[f.key].trim()) : draft[f.key].trim() }));
+    const values = {};
+    changed(sec).forEach((f) => { values[f.key] = draft[f.key].trim(); });
+    if (sec.direct) { Promise.resolve(p.onSaveDirect(values)).then(() => fin(), fin); return; }
+    if (sec.card) { Promise.resolve(p.onSaveCard({ card: sec.id, values })).then(() => fin(), fin); return; }
+    Promise.resolve(p.onSubmit({ id: `d${Date.now()}`, kind: "detailschange", type: "Details Change", section: sec.id, sectionTitle: sec.title, fields, values: sec.build ? sec.build(draft, d) : values, text: fields.map((f) => `${f.label}: ${f.to}`).join(". "), status: "new", by: SIGNED_IN_AS, date: nowStamp() })).then(() => fin(), fin);
+  };
+  const field = (sec, f) => f.date ? jsx(PhoneDateField, { label: f.label, value: draft[f.key] || "", onChange: (iso) => setDraft({ ...draft, [f.key]: iso }) }, f.key) : jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: f.label }), jsx("input", { className: "lbdp-field", "aria-label": f.label, type: f.type || "text", inputMode: PROFILE_NUMERIC.includes(f.key) ? "numeric" : void 0, value: draft[f.key] || "", onChange: (e) => setDraft({ ...draft, [f.key]: PROFILE_UPPER.includes(f.key) ? e.target.value.toUpperCase() : e.target.value }) })] }, f.key);
+  const pencil = (sec, label) => editing === "" && !pending(sec) && sec.edit.length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec)) : null;
+  const head = (sec, tool) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(sec.icon), { className: "xhi" }), sec.title, tool ? jsx("span", { className: "xhb lbdp-sub-tools", children: tool }) : null] });
+  const shownSecs = sections.filter((sec) => !empties || sectionHasData(sec, d) || editing === sec.id);
+  const addSecs = empties ? sections.filter((sec) => !sectionHasData(sec, d) && editing !== sec.id) : [];
+  const body = shownSecs.map((sec) => jsxs(Fragment, { children: [
+    head(sec, pencil(sec)),
+    pending(sec) && editing !== sec.id ? jsx("p", { className: "lbdp-note", children: PROFILE_SENT }) : null,
+    editing === sec.id ? jsxs(Fragment, { children: [
+      jsx("div", { className: "lbdp-form", children: sec.edit.map((f) => field(sec, f)) }),
+      lbdErr(err, "err"),
+      phoneButtons([{ label: "Cancel", onClick: () => setEditing(""), disabled: busy }, { label: busy ? "Saving" : sec.direct || sec.card ? "Save" : "Submit", onClick: () => send(sec), disabled: !ready(sec) || busy }])
+    ] }) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => jsx(ProfileRow, { r, d }, r.label)) })
+  ] }, sec.id));
+  const adds = addSecs.length && editing === "" ? [
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Plus"), { className: "xhi" }), "Add Details"] }, "addh"),
+    jsx("div", { className: "lbd-rows", children: addSecs.map((sec) => jsx("button", { type: "button", className: "lbd-row", disabled: pending(sec), onClick: () => start(sec), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: sec.title }) }), jsx(iconLibrary("Plus"), { className: "sx-icon" })] }, sec.id)) }, "addrows")
+  ] : [];
+  return [...body, ...adds];
+}
+
+// The Contract tile: the signed contract on file, the job, the pay and the leave it carries.
+function ProfileContract({ p }) {
+  const [docs, setDocs] = useState([]);
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    workerApi("/api/staffdocs/me").then((r) => { if (alive) setDocs(r.docs || []); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const d = p.contract, pay = p.pay;
+  const end = probationEnd(d.commenced);
+  const slots = Object.values(RSV.EMPLOYMENT_DOC_SLOTS);
+  const row = (label, value, extra) => jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value || NOT_RECORDED }), jsx("span", { children: label })] }), extra || null] }, label);
+  const eye = (doc, label) => jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${label}`, () => setOpen({ id: doc.id, title: label })) });
+  const contract = docs.filter((x) => x.slot === "contract")[0];
+  const award = pay && pay.classification ? RSV.awardLinkFor(pay.classification) : null;
+  const cells = RSV.contractRateCells(pay);
+  return [
+    open ? jsx(RSV.StaffDocFloat, { id: open.id, title: open.title, onClose: () => setOpen(null) }, "doc") : null,
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileSignature"), { className: "xhi" }), "Signed Documents"] }, "h1"),
+    jsxs("div", { className: "lbd-rows", children: [
+      row("Employment Contract", contract ? RSV.isoShown(contract.docDate) || "On File" : "", contract ? eye(contract, "Employment Contract") : null),
+      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", RSV.isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document")))
+    ] }, "r1"),
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("briefcase"), { className: "xhi" }), "Employment Details"] }, "h2"),
+    jsxs("div", { className: "lbd-rows", children: [row("Job Title", d.title), row("Employment Basis", d.employmentBasis), row("Date Commenced", shownDate(d.commenced)), row(end && todayISO() > end ? "Probation Completed" : "Probation Completion Date", shownDate(end))] }, "r2"),
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Wallet"), { className: "xhi" }), "Pay Rates"] }, "h3"),
+    jsx("div", { className: "lbd-rows", children: (cells.length ? cells : [{ label: "Pay", value: "" }]).map((c) => row(c.label, c.value)) }, "r3"),
+    pay && (pay.classification || pay.hasOvertime) ? jsxs(Fragment, { children: [
+      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), "Award And Allowances"] }),
+      jsxs("div", { className: "lbd-rows", children: [
+        pay.classification ? row("Award", pay.classification, award ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("external", "Open the award", () => window.open(award.url, "_blank", "noopener")) }) : null) : null,
+        pay.hasOvertime ? row("Allowances", "Eligible allowances are included in your hourly pay.") : null
+      ] })
+    ] }, "r4") : null,
+    p.hasLeave ? jsxs(Fragment, { children: [
+      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("Leave"), { className: "xhi" }), "Leave Entitlements"] }),
+      jsxs("div", { className: "lbd-rows", children: [row("Annual Leave", `${ANNUAL_LEAVE_DAYS_PER_YEAR} days a year`), row("Personal Leave", `${PERSONAL_LEAVE_DAYS_PER_YEAR} days a year`)] })
+    ] }, "r5") : null
+  ];
+}
+
+// The Payslips tile: the pay days, each financial year's totals, then every payslip by the month it was paid. Tapping a payslip opens it.
+function ProfilePayslips({ p }) {
+  const [state, setState] = useState({ status: "loading", slips: [], fy: [], why: "" });
+  const [openSlip, setOpenSlip] = useState(null);
+  const [openFy, setOpenFy] = useState("");
+  useEffect(() => {
+    let alive = true;
+    workerApi("/api/xero/payslips").then((data) => {
+      if (!alive) return;
+      if (data && data.found) setState({ status: "ok", slips: (data.slips || []).map((x) => ({ id: x.id, start: parseISO(x.start), end: parseISO(x.end), paid: parseISO(x.paid), net: x.net, filed: x.filed !== false })), fy: Array.isArray(data.fyStats) ? data.fyStats : [], why: "" });
+      else setState({ status: "failed", slips: [], fy: [], why: data && data.reason || "No matching Xero record" });
+    }).catch((e) => { if (alive) setState({ status: "failed", slips: [], fy: [], why: String(e && e.message || e).slice(0, 200) }); });
+    return () => { alive = false; };
+  }, []);
+  if (state.status === "loading") return [jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
+  if (state.status !== "ok") return [lbdErr(state.why, "err")];
+  const money = (n) => n === null || n === void 0 ? NOT_RECORDED : fmtMoney(n);
+  const groups = [];
+  const next = state.slips.filter((s) => !s.filed);
+  if (next.length) groups.push({ label: "Next Pay", items: next });
+  state.slips.filter((s) => s.filed).forEach((s) => {
+    const label = `${MON_FULL[s.paid.getMonth()]} ${s.paid.getFullYear()}`;
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(s); else groups.push({ label, items: [s] });
+  });
+  const nd = nextPayday();
+  const fyRows = (f) => [["Gross Pay", money(f.gross)], ["Tax Withheld", money(f.tax)], ["Net Pay", money(f.net)], ["Super Paid", money(f.super)], ["Pays", String(f.runs)], ["First Paid", shownDate(f.firstPaid)], [f.closed ? "Final Paid" : "Last Paid", shownDate(f.lastPaid)], ["Total Hours Worked", Number(f.worked || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]];
+  const line = (label, value, extra, onClick) => jsxs(onClick ? "button" : "div", { type: onClick ? "button" : void 0, className: "lbd-row", onClick, children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: value }), jsx("span", { children: label })] }), extra || null] }, label + value);
+  return [
+    openSlip ? p.payslip(openSlip, () => setOpenSlip(null)) : null,
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("CalendarDays"), { className: "xhi" }), "Pay Days"] }, "hd"),
+    jsx("div", { className: "lbd-rows", children: line("Paid every Thursday", `Next pay day ${nd.getTime() === new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() ? "is today" : fmtDMY(nd)}`) }, "rd"),
+    state.fy.length ? jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("finance"), { className: "xhi" }), "Financial Years"] }, "hf") : null,
+    state.fy.length ? jsx("div", { className: "lbd-rows", children: state.fy.map((f) => jsxs(Fragment, { children: [
+      line("Financial Year", f.closed ? f.label : `${f.label}, So Far`, jsx(iconLibrary(openFy === f.fy ? "ChevronDown" : "ChevronRight"), { className: "sx-icon" }), () => setOpenFy(openFy === f.fy ? "" : f.fy)),
+      openFy === f.fy ? fyRows(f).map(([l, v]) => line(l, v)) : null
+    ] }, f.fy)) }, "rf") : null,
+    ...(groups.length ? groups.flatMap((g) => [
+      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), g.label] }, "h" + g.label),
+      jsx("div", { className: "lbd-rows", children: g.items.map((s) => line(`${s.filed ? "Paid" : "Due"} ${fmtDMY(s.paid)}, ${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, `Total Pay ${money(s.net)}`, jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }), () => setOpenSlip(s.id))) }, "r" + g.label)
+    ]) : [jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }, "none")])
+  ];
+}
+
+function PhoneProfile({ p, tab, setTab }) {
+  const bar = jsx("section", { className: "surface lbd-blank-card lbdp-profile-tabs", "aria-label": "Profile Sections", children: jsx("div", { className: "lbdp-tabtiles", children: PROFILE_TILES.map(([id, label, icon]) => jsxs("button", { type: "button", className: "tile tile-bumblebee" + (tab === id ? " on" : ""), "aria-current": tab === id ? "page" : void 0, "aria-label": label, onClick: () => setTab(id), children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("span", { children: label })] }, id)) }) });
+  const content = tab === "contract" ? jsx(ProfileContract, { p }, "contract") : tab === "payslips" ? jsx(ProfilePayslips, { p }, "payslips") : tab === "records" ? jsx(ProfileSections, { sections: RECORD_SECTIONS, p, empties: true }, "records") : jsx(ProfileSections, { sections: PROFILE_SECTIONS, p }, "profile");
+  const body = jsx("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": PROFILE_TILES.find((t) => t[0] === tab)[1], children: content });
+  return jsxs(Fragment, { children: [bar, body] });
+}
+
+function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profile, startView, onStarted }) {
   const bell = { unreadCount: unread, onBell };
   const wx = useLocalWeather();
   // A screen that is not the Dashboard (the Timesheets week) hands the person back to the phone app on the screen its footer icon stands for.
   const [view, setView] = useState(startView || "home");
+  const [profileTab, setProfileTab] = useState("profile");
   useEffect(() => { if (onStarted) onStarted(); }, []);
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
   const [calKey, setCalKey] = useState(0);
-  const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (PHONE_TILES[id] || id === "hub") setView(id); else onPick(id); }, children: [
+  const tile = ([id, label, icon], accent) => jsxs("button", { type: "button", className: "tile" + (accent ? " tile-" + accent : ""), "aria-label": counts[id] > 0 ? `${label}, ${counts[id]} waiting` : label, onClick: () => { if (id === "profile" || id === "hub") setView(id); else onPick(id); }, children: [
     jsx(iconLibrary(icon), { className: "sx-icon" }),
     PHONE_ICON_ONLY.includes(id) ? null : jsx("span", { children: label }),
     counts[id] > 0 ? jsx("span", { className: "count", children: counts[id] }) : null
   ] }, id);
-  // A card with a subheader and a grid of tiles.
-  const card = (title, icon, tiles, cls) => jsxs("section", { className: "quick-links surface lbd-blank-card" + (cls ? " " + cls : ""), "aria-label": title, children: [
-    jsxs("div", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
-    jsx("div", { className: "quick-grid", children: tiles })
-  ] });
   // Not tappable: the Weather card shows the suburb you are in under its heading, then today's temperature with the sky above it and the UV gauge (arc, number, word) straight on the card, the way the Today card shows the date. The sky and temperature are as tall as the gauge.
   const weather = jsxs("section", { className: "surface lbd-blank-card lbdp-half-card lbdp-weather-card", "aria-label": wx ? `Weather, ${Math.round(wx.temp)} degrees, UV ${wx.uv}, ${uvWord(wx.uv)}` : "Weather, not available", children: [
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
@@ -128,15 +330,13 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, start
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (view === "company") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneCompany, {}) });
   else if (view === "onsite") upper = jsxs("div", { className: "lbdp-upper lbdp-onsite", children: [jsx(iconLibrary("Reservoir On-Site Logo"), { className: "lbdp-onsite-logo" }), jsx("p", { className: "lbdp-onsite-note", children: ["Something", "new", "is", "coming."].map((w, i) => jsx("span", { className: "lbdp-onsite-word", style: { "--i": i }, children: w }, w)) })] });
-  else if (PHONE_TILES[view]) {
-    const [title, icon] = PHONE_CARD_TITLES[view];
-    upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: card(title, icon, PHONE_TILES[view].filter(([id]) => id !== "leave" || hasLeave).map((t) => tile(t))) });
-  } else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
+  else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
+  else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
   else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [leftHalf, rightHalf] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
-  const accent = view === "profile" || view === "records" ? "bumblebee" : "";
-  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "hub" ? "The Hub" : view === "profile" || view === "records" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" || view === "records" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
+  const accent = view === "profile" ? "bumblebee" : "";
+  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "hub" ? "The Hub" : view === "profile" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 // A SCREEN THAT THE CORE OWNS. The core keeps the data and the saving (a timesheet week, say) and draws it in the phone template here: the top bar and the footer (both locked in place), and between them the screen body, which holds the header bar with the screen name and the cards and is the only part that scrolls. frame carries what the core knows: the unread count, the bell, and what a footer icon does.

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.28-v16
+// sinajee-Core-2026.12.28-v17
+// log sinajee-Core-2026.12.28-v17: Phone Profile: a card of four tiles (Profile, Contract, Payslips, Records) with the details behind each tile in the Little Black Dress style, Timesheets and Leave tiles removed from Profile; Card gap: every card with no header or subheader keeps a top and bottom gap from one global rule, the copies on Team Profiles, Operations, Suppliers and Recycled Water removed
 // log sinajee-Core-2026.12.28-v16: Weir removed from the left menu: the Weir entry, its footer item and its right click menu are gone from the current Reservoir; My Email on the phone moved into the phone component; Bell removed: the notifications bell in the top right of the current Reservoir screens is gone; Material Order: saving the order PDF only saves it and no longer opens Weir
 // log sinajee-Core-2026.12.28-v15: Public holidays for casuals: whether a person gets public holidays is now read when they sign in, so their timesheet week never shows a public holiday they are not eligible for
 // log sinajee-Core-2026.12.28-v14: Public holidays for casuals: a person recorded as not eligible for public holidays (Andrey) has no public holiday on their timesheet and every weekday is an ordinary work day; Andrey Friday: the Friday of Andrey's week of 21.12.2026 is cleared so he can fill in his week and submit it
@@ -11084,6 +11085,27 @@ function ReservoirTeam({ auth }) {
   };
   // The phone footer on a screen the core owns (the Timesheets week): Email opens the personal mail, every other icon returns to the phone app on its own screen.
   const isApprentice = (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice");
+  // What the Profile and Contract screens show, and how a Profile change is saved. The phone Profile uses the same three.
+  const profileDetails = (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })();
+  const contractDetails = { ...fileDetails, employmentBasis: payRates && payRates.employmentType ? EMPLOYMENT_BASIS[payRates.employmentType] || properCase(payRates.employmentType) : "", title: fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "" };
+  const saveDirectDetails = async (vals) => {
+      if (vals.birthTime !== void 0) {
+        const v = vals.birthTime;
+        if (!PREVIEW_BYPASS_AUTH) await polFetch("/api/xero/staff/birthtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: fileDetails.email, birthTime: v }) });
+        setFileDetails((d) => ({ ...d, birthTime: v }));
+      }
+      const sizes = {};
+      ["polo", "jumper", "jacket"].forEach((k) => { if (vals[k] !== void 0) sizes[k] = vals[k]; });
+      if (Object.keys(sizes).length) {
+        if (!PREVIEW_BYPASS_AUTH) {
+          const token = await getApiToken();
+          const res = await fetch(`${FLEET_API_URL}/api/profile/sizes`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(sizes) });
+          if (!res.ok) throw new Error(xeroFail(res, await res.text()));
+        }
+        setFileDetails((d) => ({ ...d, ...sizes }));
+      }
+  };
+  const phoneProfile = { details: profileDetails, contract: contractDetails, pay: payRates, hasLeave: leaveAvailable, requests, onSubmit: submitDetails, onSaveDirect: saveDirectDetails, onSaveCard: saveCard, payslip: (id, onClose) => jsx(PayslipFloat, { id, jobTitle: fileDetails.title || "", onClose }) };
   const phonePick = (id) => {
     if (id === "email") { setScreen("myemail"); return; }
     setPhoneStart(id === "home" ? "" : id);
@@ -11201,7 +11223,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen("menu");
       onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, startView: phoneStart, onStarted: () => setPhoneStart("") } });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === "menu") {
     view = jsx(Menu, { onPick: (id) => {
       setHomeScreen("menu");
@@ -11228,7 +11250,7 @@ function ReservoirTeam({ auth }) {
     view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
       setHomeScreen(CID.phone);
       onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
+    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
   } else if (screen === CID.sinajee && hasAccess("Access0")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
   } else if (screen === "teambank" && hasAccess("Access1")) {
@@ -11445,23 +11467,7 @@ function ReservoirTeam({ auth }) {
   } else if ((screen === "myfile" || screen === "paydetails") && xeroMe !== "ok") {
     view = jsx(LoadFrame, { headline: screen === "myfile" ? "Your\n*Profile*" : "Employment\n*Contract*", onBack: goHome });
   } else if (screen === "myfile") {
-    view = jsx(FileScreen, { title: "Profile", ids: ["personal", "bank", "leaveplus", "super", "emergency", "work", "uniform"], details: (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })(), requests, onSubmit: submitDetails, onSaveDirect: async (vals) => {
-      if (vals.birthTime !== void 0) {
-        const v = vals.birthTime;
-        if (!PREVIEW_BYPASS_AUTH) await polFetch("/api/xero/staff/birthtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: fileDetails.email, birthTime: v }) });
-        setFileDetails((d) => ({ ...d, birthTime: v }));
-      }
-      const sizes = {};
-      ["polo", "jumper", "jacket"].forEach((k) => { if (vals[k] !== void 0) sizes[k] = vals[k]; });
-      if (Object.keys(sizes).length) {
-        if (!PREVIEW_BYPASS_AUTH) {
-          const token = await getApiToken();
-          const res = await fetch(`${FLEET_API_URL}/api/profile/sizes`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(sizes) });
-          if (!res.ok) throw new Error(xeroFail(res, await res.text()));
-        }
-        setFileDetails((d) => ({ ...d, ...sizes }));
-      }
-    }, onBack: goHome });
+    view = jsx(FileScreen, { title: "Profile", ids: ["personal", "bank", "leaveplus", "super", "emergency", "work", "uniform"], details: profileDetails, requests, onSubmit: submitDetails, onSaveDirect: saveDirectDetails, onBack: goHome });
   } else if (screen === "drivertools") {
     view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneDriverTools", props: {
       frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
@@ -11480,7 +11486,6 @@ function ReservoirTeam({ auth }) {
   } else if (screen === "wages" && payStatus !== "ok") {
     view = jsx(LoadFrame, { headline: "Wage\n*Details*", onBack: goHome });
   } else if (screen === "paydetails") {
-    const contractDetails = { ...fileDetails, employmentBasis: payRates && payRates.employmentType ? EMPLOYMENT_BASIS[payRates.employmentType] || properCase(payRates.employmentType) : "", title: fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "" };
     view = jsx(ContractScreen, { onBack: goHome, details: contractDetails, pay: payRates, hasLeave: leaveAvailable });
   } else if (screen === "wages") {
     view = jsx(WagesScreen, { onBack: goHome, pay: payRates, requests, bank: fileDetails, onSubmit: submitDetails, onSeen: markSeen });
