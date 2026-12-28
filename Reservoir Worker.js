@@ -586,29 +586,6 @@ async function receiptRecordsTable(env) {
       await migMark(env, "timesheet_rewind_andrey_20261221", `${removed}; ${gone} notices removed`);
     }
   } catch (e) { /* tried again on the next start */ }
-  // One time (28.12.2026): Andrey is a casual and is not eligible for public holidays. He is recorded as not eligible, and the Friday of his week of 21.12.2026 (Christmas Day) goes back to an ordinary empty work day, so he can fill in his own week and submit it. Only Reservoir's record changes, nothing in Xero is touched.
-  try {
-    if (!(await migDone(env, "no_public_holidays_andrey_20261228"))) {
-      await reservoirTables(env);
-      const people = ((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE lower(name) LIKE 'andrey%'").all()).results) || [];
-      const done = [];
-      for (const w of people) {
-        const email = String(w.email || "").toLowerCase();
-        const key = profileKey(w.name);
-        await env.DB.prepare("INSERT OR IGNORE INTO dfp_reservoir (person_key, name, email, source, updated_by) VALUES (?, ?, ?, 'no public holidays', 'no public holidays')").bind(key, w.name, email).run();
-        await env.DB.prepare("UPDATE dfp_reservoir SET no_public_holidays = '1' WHERE person_key = ? OR lower(email) = ?").bind(key, email).run();
-        const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, "2026-12-21").first();
-        let period = null;
-        try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
-        if (period && Array.isArray(period.days) && period.days[4]) {
-          period.days[4] = { type: "work", holiday: null, entries: [], breakMins: 0 };
-          await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), email, "2026-12-21").run();
-          done.push(`${email} Friday cleared`);
-        } else done.push(`${email} no Friday to clear`);
-      }
-      await migMark(env, "no_public_holidays_andrey_20261228", done.join("; ") || "nobody found");
-    }
-  } catch (e) { /* tried again on the next start */ }
   // One time clean out (15.12.2026): Tayler's declined test reimbursement of that day, the newest one, with its SharePoint file. It runs once and then leaves a flag.
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_flags (k TEXT PRIMARY KEY, at TEXT)").run();
@@ -993,7 +970,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w85";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w86";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9565,7 +9542,41 @@ function tsSplitHours(m, saturday) {
   return { ord: r(Math.min(m, 456)), ot15: r(Math.min(Math.max(m - 456, 0), 120)), ot2: r(Math.max(m - 576, 0)) };
 }
 // Brings each unsubmitted draft into line with the holidays and approved leave. A day the person has put time into is never touched. This is what forces a week to draft.
+// One time (28.12.2026): Andrey is a casual and is not eligible for public holidays. He is recorded as not eligible, and his week of 21.12.2026 goes back to a draft with the Friday (Christmas Day) an ordinary empty work day, so he can fill in his own week and submit it. Runs from the draft sync, so it happens the moment the Worker next syncs drafts, and the flag is only left once every step has gone through. Only Reservoir's records change, nothing in Xero is touched.
+let tsNoHolidayFixDone = false;
+async function tsNoHolidayFix(env) {
+  if (tsNoHolidayFixDone) return;
+  const flag = "no_public_holidays_andrey_20261228b";
+  if (await migDone(env, flag)) { tsNoHolidayFixDone = true; return; }
+  await reservoirTables(env);
+  await timesheetDraftsTable(env);
+  const people = ((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE lower(name) LIKE 'andrey%'").all()).results) || [];
+  if (!people.length) return;
+  const week = "2026-12-21";
+  const done = [];
+  for (const w of people) {
+    const email = String(w.email || "").toLowerCase();
+    const key = profileKey(w.name);
+    await env.DB.prepare("INSERT OR IGNORE INTO dfp_reservoir (person_key, name, email, source, updated_by) VALUES (?, ?, ?, 'no public holidays', 'no public holidays')").bind(key, w.name, email).run();
+    await env.DB.prepare("UPDATE dfp_reservoir SET no_public_holidays = '1' WHERE person_key = ? OR lower(email) = ?").bind(key, email).run();
+    done.push(`${email} not eligible`);
+  }
+  done.push(await tsRewindWeek(env, week, ["andrey%"]));
+  for (const w of people) {
+    const email = String(w.email || "").toLowerCase();
+    const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, week).first();
+    let period = null;
+    try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
+    if (!period || !Array.isArray(period.days) || !period.days[4]) { done.push(`${email} no Friday to clear`); continue; }
+    period.days[4] = { type: "work", holiday: null, entries: [], breakMins: 0 };
+    await env.DB.prepare("UPDATE timesheet_drafts SET data = ?, updated_at = ? WHERE email = ? AND week_start = ?").bind(JSON.stringify(period), new Date().toISOString(), email, week).run();
+    done.push(`${email} Friday cleared`);
+  }
+  await migMark(env, flag, done.join("; "));
+  tsNoHolidayFixDone = true;
+}
 async function tsSyncDrafts(env, onlyEmail) {
+  try { await tsNoHolidayFix(env); } catch (e) { console.log("no public holiday fix failed", String(e && e.message || e).slice(0, 160)); }
   await tsTables(env);
   await timesheetDraftsTable(env);
   await leaveTable(env);
