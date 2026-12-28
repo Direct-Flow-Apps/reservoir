@@ -1,4 +1,5 @@
-// sinajee-Business-2026.12.28-v4
+// sinajee-Business-2026.12.28-v5
+// log sinajee-Business-2026.12.28-v5: Old Boardroom home screen removed: The old Boardroom home screen and its code are deleted; AroFlo Projects sweep results: The Project Siphon row Siphon Stage 2 is now AroFlo Projects and shows the 1am and 1pm sweep results in the Little Black Dress style; Siphon Stage 2 removed: The old Stage 2 screen with Read Table, Find Lost and Finish Table and its code are deleted
 // log sinajee-Business-2026.12.28-v4: Requests: moved to Support as a Little Black Dress function tile with the pending and history lists; Incentives: moved to The Boardroom beside DFP Hours; Send Notice: moved to Support as a function tile
 // log sinajee-Business-2026.12.28-v3: Labour tile removed: the Labour tile, its report screen and its AroFlo sync and report routes are deleted; Access tile removed: the Access tile, its screen and the access change routes are deleted; Assessment guide: the Speed and efficiency line no longer points at the Labour report
 // log sinajee-Business-2026.12.28-v2: Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance
@@ -34,7 +35,7 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { ChevronsLeft, ALLER_FONT, ActionRow, BsCheck, BsCopy, BsEye, BsEyeSlash, C, CARD_TEXT, ChevronsRight, EditField, FONT, ICON, IconButton, InfoRow, NOT_RECORDED, PAGE_BODY, ROW_LABEL, RXD, RXD_BIZ_ACCENT, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDHead, RxDLabel, RxDPage, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, TYPE, TopBar, ViewCard, WEIGHT, fmtDMY, fmtPhone, jsx, jsxs, parseISO, preferredFull, properCase, rowOf, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, profileApi, CHROME, Download, GamesIcon, ICON_BG_STYLE, MON_FULL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD_FIN_ACCENT, RxDTpNote, RxDTpTile, auditStamp, loadPdfJs, polFetch, policyPdfUrl, savePayslipPdf, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
+import { ChevronsLeft, ALLER_FONT, ActionRow, BsCheck, BsCopy, BsEye, BsEyeSlash, C, CARD_TEXT, ChevronsRight, EditField, FONT, ICON, IconButton, InfoRow, NOT_RECORDED, PAGE_BODY, ROW_LABEL, RXD, RXD_GAP, RXD_SHADOW, RxDAccentCtx, RxDCard, RxDFRow, RxDHead, RxDLabel, RxDPage, SCREEN_COL, SECRET_MASK, Search, Section, SentNote, TYPE, TopBar, ViewCard, WEIGHT, fmtDMY, fmtPhone, jsx, jsxs, parseISO, preferredFull, properCase, rowOf, RSV, DANGER_RED, DFP_LOGO_SRC, RxDSend, SIGNED_IN_AS, profileApi, CHROME, Download, GamesIcon, ICON_BG_STYLE, MON_FULL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD_FIN_ACCENT, RxDTpNote, RxDTpTile, auditStamp, loadPdfJs, polFetch, policyPdfUrl, savePayslipPdf, mondayOf, payDay, addDays, COMPANY, FLEET_API_URL, LIFT_SHADOW, OVERLAY, PAGE_BODY_SCROLL, RxDFSplit, fmtMoney, getApiToken, keyOf, nextPayday, shortFundName, xeroFail, LoadFrame, useLandscape } from "./sinajee-Core.jsx";
 
 
 var renderWorkCover = (c, common) => jsx(
@@ -150,10 +151,6 @@ function SecretRow({ label, value, first, boldLabel = true, compact = true }) {
       ]
     }
   );
-}
-
-function BusinessHome({ onBack }) {
-  return jsx(RxDAccentCtx.Provider, { value: RXD_BIZ_ACCENT, children: jsx(RxDPage, { onBack, home: true, headline: "The Boardroom\n*Home* Screen", children: null }) });
 }
 
 // ---- Screens moved from the old Workplace Culture file: Team Requests, Leave, PPE Orders, Team Changes inbox, Incentives, Games, policy PDF viewer. ----
@@ -1178,4 +1175,4 @@ function PayslipScreen({ id, onBack, jobTitle }) {
 }
 
 
-Object.assign(RSV, { PayslipList, renderWorkCover, SectionScreen, BusinessHome, fetchPolicyPdf, PdfViewerScreen, ChangesInbox, GamesScreen });
+Object.assign(RSV, { PayslipList, renderWorkCover, SectionScreen, fetchPolicyPdf, PdfViewerScreen, ChangesInbox, GamesScreen });

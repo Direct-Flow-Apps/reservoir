@@ -956,7 +956,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w82";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.28-w83";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7486,9 +7486,7 @@ async function arofloCloseApply(env, ids, job) {
   }
   return out;
 }
-// Project Siphon phase 2. siphonRead counts the projects in the table, its columns and how many columns hold a value in at least one row. siphonComplete reads the next few projects already in the table from AroFlo, one call each, and fills only the cells that are empty, so nothing already held is overwritten and no project is added.
-// The table always reads in project number order (numbers as numbers, then id for a tie).
-const SIPHON_ORDER = "ORDER BY CAST(number AS INTEGER), number, id";
+// Project Siphon. siphonReadTable counts the rows in one of the Siphon tables, its columns and how many columns hold a value in at least one row, and returns the first 20 rows in the order given.
 async function siphonReadTable(env, table, order) {
   const cols = ((await env.DB.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results || []).map((c) => String(c.name)).filter((n) => /^[a-z_]+$/.test(n));
   const sums = cols.map((c, i) => `SUM(CASE WHEN ${c} IS NOT NULL AND ${c} != '' THEN 1 ELSE 0 END) AS c${i}`).join(", ");
@@ -7496,10 +7494,6 @@ async function siphonReadTable(env, table, order) {
   const filled = cols.filter((c, i) => Number(row && row["c" + i] || 0) > 0).length;
   const first = ((await env.DB.prepare(`SELECT ${cols.join(", ")} FROM ${table} ${order} LIMIT 20`).all()).results || []).map((r) => cols.map((c) => { const v = r[c]; return v === null || v === undefined ? "" : String(v).slice(0, 300); }));
   return { projects: Number(row && row.n || 0), columns: cols.length, filled, names: cols, rows: first };
-}
-async function arofloSiphonRead(env) {
-  await arofloProjectsTable(env);
-  return siphonReadTable(env, "aroflo_projects", SIPHON_ORDER);
 }
 const siphonText = (v) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const siphonName = (u) => u ? [u.givenName, u.familyName].filter(Boolean).join(" ") || String(u.name || "") : "";
@@ -7519,61 +7513,121 @@ function siphonColumns(r) {
     quoted: siphonText(r.quoted), task_document_visibility: siphonText(r.taskDocumentVisibility), stages: Array.isArray(r.stages) ? JSON.stringify(r.stages) : "", record: JSON.stringify(r)
   };
 }
-// Sync. Up to 8 projects a call: each is read from AroFlo and every cell of the table that differs from AroFlo's current value is rewritten (a cell AroFlo has emptied is emptied too). Columns AroFlo does not hold (the BPC and Fit Off details, the dates the Reservoir pull keeps) are never touched.
-async function arofloSiphonSync(env, ids) {
-  await arofloProjectsTable(env);
-  const only = Array.isArray(ids) ? ids.map(String).filter((x) => /^[A-Za-z0-9_-]+$/.test(x)).slice(0, 8) : [];
-  let cells = 0, limited = false, did = 0;
-  const problems = [];
-  for (const id of only) {
-    let g = await arofloGet(env, "/projects/" + encodeURIComponent(id));
-    if (g.status === 429) { await new Promise((x) => setTimeout(x, 2500)); g = await arofloGet(env, "/projects/" + encodeURIComponent(id)); }
-    if (g.status === 429) { limited = true; break; }
-    const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
-    if (!rec) { problems.push(`${id}: AroFlo answered ${g.status}`); did++; continue; }
-    const vals = siphonColumns(rec);
-    const names = Object.keys(vals);
-    const before = await env.DB.prepare(`SELECT ${names.join(", ")} FROM aroflo_projects WHERE id = ?`).bind(id).first();
-    if (!before) { problems.push(`${id}: not in the table`); did++; continue; }
-    const diff = names.filter((c) => String(before[c] === null || before[c] === undefined ? "" : before[c]) !== vals[c]);
-    if (diff.length) await env.DB.prepare(`UPDATE aroflo_projects SET ${diff.map((c) => c + " = ?").join(", ")} WHERE id = ?`).bind(...diff.map((c) => vals[c]), id).run();
-    cells += diff.length;
-    did++;
-    await new Promise((x) => setTimeout(x, 120));
-  }
-  return { ok: !limited, limited, error: limited ? "AroFlo is limiting how fast it can be asked." : "", did, cells, problems };
+// Reads one project from AroFlo and rewrites every cell of its row that differs from AroFlo's current value (a cell AroFlo has emptied is emptied too). Columns AroFlo does not hold (the BPC and Fit Off details, the dates the Reservoir pull keeps) are never touched. The 1am and 1pm sweep uses it.
+async function siphonSyncProject(env, id) {
+  let g = await arofloGet(env, "/projects/" + encodeURIComponent(id));
+  if (g.status === 429) { await new Promise((x) => setTimeout(x, 2500)); g = await arofloGet(env, "/projects/" + encodeURIComponent(id)); }
+  if (g.status === 429) return { limited: true, cells: 0 };
+  const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
+  if (!rec) return { cells: 0, status: g.status, problem: `${id}: AroFlo answered ${g.status}` };
+  const vals = siphonColumns(rec);
+  const names = Object.keys(vals);
+  const before = await env.DB.prepare(`SELECT ${names.join(", ")} FROM aroflo_projects WHERE id = ?`).bind(id).first();
+  if (!before) return { cells: 0, status: 0, problem: `${id}: not in the table` };
+  const diff = names.filter((c) => String(before[c] === null || before[c] === undefined ? "" : before[c]) !== vals[c]);
+  if (diff.length) await env.DB.prepare(`UPDATE aroflo_projects SET ${diff.map((c) => c + " = ?").join(", ")} WHERE id = ?`).bind(...diff.map((c) => vals[c]), id).run();
+  return { cells: diff.length };
 }
-// Find Lost. Counts the project numbers from 3 to 780 one by one against the table and lists every number that is not in it.
-async function arofloSiphonGaps(env) {
-  await arofloProjectsTable(env);
-  const rows = (await env.DB.prepare("SELECT number FROM aroflo_projects").all()).results || [];
-  const have = new Set(rows.map((r) => String(r.number || "").trim()));
-  const missing = [];
-  for (let n = 3; n <= 780; n++) if (!have.has(String(n))) missing.push(n);
-  return { from: 3, to: 780, inTable: rows.length, missing };
+// A project AroFlo's list holds that the table does not: added with the list details. The sweep reads it in full straight after.
+async function siphonInsertProject(env, id, rec) {
+  const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
+  await env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO NOTHING").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null).run();
 }
-// Finish Table. One page (100 projects) of AroFlo's project list per call; any project not yet in the table is added with its list details. Every id on the page is handed back so the screen can sync each project's cells with AroFlo.
-async function arofloSiphonFinish(env, page) {
+// Project Siphon sweep, on at 1am and 1pm Melbourne time. AroFlo is asked which projects changed since the last sweep (its last updated list), every project the list holds that the table does not is added, and each of those projects plus any row never filled is read in full and every cell that differs from AroFlo is rewritten. Nothing is deleted. A sweep that is cut short (AroFlo limiting, AroFlo failing, or more than the cap changed) keeps its place and carries on at the next half hour.
+const SIPHON_SWEEP_SLOTS = [{ from: 60, to: 120, tag: "01" }, { from: 780, to: 840, tag: "13" }];
+const SIPHON_SWEEP_CAP = 150;
+const SIPHON_SWEEP_MARGIN_MS = 5 * 60000;
+// AroFlo allows 120 calls a minute, so the sweep waits just over half a second between calls.
+const SIPHON_SWEEP_PAUSE_MS = 550;
+async function siphonSetting(env, key, value, detail) {
+  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, ?, ?, 'Worker', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, detail = excluded.detail, at = excluded.at").bind(key, value, detail || null).run();
+}
+async function siphonSweepRun(env) {
   await arofloProjectsTable(env);
-  const pg = Math.max(1, Number(page) | 0);
-  let r = await arofloGet(env, "/projects?limit=100&page=" + pg);
-  if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, "/projects?limit=100&page=" + pg); }
-  if (r.status === 429) return { ok: false, limited: true, error: "AroFlo is limiting how fast it can be asked. Press Finish Table again in a few minutes and it carries on from where it stopped.", page: pg };
-  const list = r.ok ? arofloList(r.json) : null;
-  if (!list) return { ok: false, limited: false, error: `AroFlo answered ${r.status} for page ${pg} of the project list.`, page: pg };
-  const last = arofloLastPage(arofloMeta(r.json), list.length) || 1;
-  const added = [], ids = [];
-  for (const rec of list) {
-    const id = String((rec && (rec.id ?? rec.projectId ?? rec.ID)) ?? "");
-    if (!id) continue;
-    ids.push(id);
-    const have = await env.DB.prepare("SELECT id FROM aroflo_projects WHERE id = ?").bind(id).first();
-    if (have) continue;
-    const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
-    await env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO NOTHING").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null).run();
-    added.push(id);
+  const started = new Date();
+  const pause = () => new Promise((x) => setTimeout(x, SIPHON_SWEEP_PAUSE_MS));
+  const get = async (path) => {
+    let r = await arofloGet(env, path);
+    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, path); }
+    return r;
+  };
+  const stamp = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'siphon.sweep.since'").first();
+  const since = stamp && stamp.value ? stamp.value : new Date(started.getTime() - 48 * 3600000).toISOString();
+  const out = { ok: false, since, added: 0, changed: 0, synced: 0, cells: 0, problems: [], error: "" };
+  // 1. Projects AroFlo's list holds that the table does not.
+  const held = new Set((((await env.DB.prepare("SELECT id FROM aroflo_projects").all()).results) || []).map((r) => String(r.id)));
+  for (let pg = 1; pg <= 30; pg++) {
+    const r = await get("/projects?limit=100&page=" + pg);
+    const list = r.ok ? arofloList(r.json) : null;
+    if (!list) { out.error = r.status === 429 ? "AroFlo is limiting how fast it can be asked." : `AroFlo answered ${r.status} for page ${pg} of the project list.`; return out; }
+    for (const rec of list) {
+      const id = String((rec && (rec.id ?? rec.projectId ?? rec.ID)) ?? "");
+      if (!id || held.has(id)) continue;
+      await siphonInsertProject(env, id, rec);
+      held.add(id);
+      out.added++;
+    }
+    if (list.length < 100) break;
+    await pause();
   }
-  return { ok: true, limited: false, error: "", page: pg, last, found: list.length, added, ids };
+  // 2. Projects AroFlo says changed since the last sweep, oldest change first.
+  const changed = [];
+  let exhausted = false;
+  for (let pg = 1; pg <= 10 && !exhausted; pg++) {
+    const r = await get(`/lastupdated/PROJECTS?since=${encodeURIComponent(since)}&order=ASC&limit=100&page=${pg}`);
+    const list = r.ok ? arofloList(r.json) : null;
+    if (!list) { out.error = r.status === 429 ? "AroFlo is limiting how fast it can be asked." : `AroFlo answered ${r.status} for the last updated list of projects.`; return out; }
+    for (const it of list) { const id = String((it && it.id) ?? ""); if (id) changed.push({ id, at: String((it && it.lastUpdated) || "") }); }
+    if (list.length < 100) exhausted = true;
+    await pause();
+  }
+  out.changed = changed.length;
+  // 3. Read each one in full. Rows never filled (new projects) go after the changed ones.
+  const unfilled = (((await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE record IS NULL OR record = '' LIMIT ${SIPHON_SWEEP_CAP}`).all()).results) || []).map((r) => String(r.id));
+  const seen = new Set(changed.map((c) => c.id));
+  const queue = [...changed.map((c) => c.id), ...unfilled.filter((id) => !seen.has(id))];
+  const work = queue.slice(0, SIPHON_SWEEP_CAP);
+  let stopped = queue.length > work.length || !exhausted;
+  let doneChanged = 0;
+  for (let i = 0; i < work.length; i++) {
+    const r = await siphonSyncProject(env, work[i]);
+    if (r.limited || (r.problem && r.status >= 500)) { out.error = r.limited ? "AroFlo is limiting how fast it can be asked." : r.problem; stopped = true; break; }
+    if (r.problem) out.problems.push(r.problem);
+    out.synced++;
+    out.cells += r.cells;
+    if (i < changed.length) doneChanged = i + 1;
+    await pause();
+  }
+  // 4. Move the place forward only as far as the work really got.
+  const clear = !out.error && !stopped && doneChanged === changed.length;
+  let next = since;
+  if (clear) next = new Date(started.getTime() - SIPHON_SWEEP_MARGIN_MS).toISOString();
+  else if (doneChanged > 0 && changed[doneChanged - 1].at) { const t = Date.parse(changed[doneChanged - 1].at); if (Number.isFinite(t)) next = new Date(t - 1000).toISOString(); }
+  if (next !== since) await siphonSetting(env, "siphon.sweep.since", next, null);
+  out.ok = clear;
+  return out;
+}
+// Every sweep attempt is kept as one row, newest read first, for the AroFlo Projects screen in Sandbox.
+async function siphonSweepTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS siphon_sweeps (id INTEGER PRIMARY KEY AUTOINCREMENT, slot TEXT, at TEXT, ok INTEGER, added INTEGER, changed INTEGER, synced INTEGER, cells INTEGER, error TEXT, problems TEXT)").run();
+}
+async function siphonSweepList(env) {
+  await siphonSweepTable(env);
+  return ((await env.DB.prepare("SELECT id, slot, at, ok, added, changed, synced, cells, error, problems FROM siphon_sweeps ORDER BY id DESC LIMIT 60").all()).results || []).map((r) => ({ ...r, ok: r.ok === 1 }));
+}
+async function siphonSweep(env) {
+  const now = tsMelbourne(new Date());
+  const slot = SIPHON_SWEEP_SLOTS.find((s) => now.mins >= s.from && now.mins < s.to);
+  if (!slot) return;
+  await settingsTable(env);
+  const key = now.date + " " + slot.tag;
+  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'siphon.sweep.slot'").first();
+  if (done && done.value === key) return;
+  let r;
+  try { r = await siphonSweepRun(env); } catch (e) { r = { ok: false, added: 0, changed: 0, synced: 0, cells: 0, problems: [], error: String(e && e.message || e).slice(0, 200) }; }
+  await siphonSweepTable(env);
+  await env.DB.prepare("INSERT INTO siphon_sweeps (slot, at, ok, added, changed, synced, cells, error, problems) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(key, new Date().toISOString(), r.ok ? 1 : 0, r.added, r.changed, r.synced, r.cells, r.error || "", r.problems.slice(0, 20).join("; ")).run();
+  if (r.ok) await siphonSetting(env, "siphon.sweep.slot", key, null);
 }
 // Project Siphon stage 3. The AroFlo tasks table: every field AroFlo's API holds for a task, one column each, filled from the task list and then from each task read in full. record holds the whole task and marks it as read.
 const AROFLO_TASK_COLUMNS = [
@@ -7668,7 +7722,7 @@ async function arofloTasksDetail(env) {
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/siphon-sync" || url.pathname === "/api/aroflo/tasks-list" || url.pathname === "/api/aroflo/tasks-detail" || url.pathname === "/api/aroflo/siphon-finish") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/tasks-list" || url.pathname === "/api/aroflo/tasks-detail") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -7713,12 +7767,8 @@ async function arofloRoutes(request, env, user, url) {
       if (!ids.length) return reply(env, 400, { error: "Nothing to close" });
       return reply(env, 200, { ok: true, results: await arofloCloseApply(env, ids, closeJob(body.job)), worker: WORKER_BUILD });
     }
-    if (url.pathname === "/api/aroflo/siphon-read" && request.method === "GET") {
-      return reply(env, 200, { ok: true, ...(await arofloSiphonRead(env)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/siphon-finish" && request.method === "POST") {
-      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-      return reply(env, 200, { ...(await arofloSiphonFinish(env, body.page)), worker: WORKER_BUILD });
+    if (url.pathname === "/api/aroflo/siphon-sweeps" && request.method === "GET") {
+      return reply(env, 200, { ok: true, sweeps: await siphonSweepList(env), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/aroflo/tasks-read" && request.method === "GET") {
       await arofloTasksTable(env);
@@ -7730,13 +7780,6 @@ async function arofloRoutes(request, env, user, url) {
     }
     if (url.pathname === "/api/aroflo/tasks-detail" && request.method === "POST") {
       return reply(env, 200, { ...(await arofloTasksDetail(env)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/siphon-gaps" && request.method === "GET") {
-      return reply(env, 200, { ok: true, ...(await arofloSiphonGaps(env)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/siphon-sync" && request.method === "POST") {
-      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-      return reply(env, 200, { ...(await arofloSiphonSync(env, body.ids)), worker: WORKER_BUILD });
     }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
@@ -12598,6 +12641,7 @@ export default {
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
     ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
     ctx.waitUntil(bpcDaily(env).catch((e) => console.log("bpc daily failed", String(e && e.message || e))));
+    ctx.waitUntil(siphonSweep(env).catch((e) => console.log("siphon sweep failed", String(e && e.message || e))));
     if (event && event.cron === "*/30 * * * *") ctx.waitUntil(qualitySweep(env, "half hour").catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
     if (event && (event.cron === "*/30 * * * *" || event.cron === "*/15 * * * *")) return;
     ctx.waitUntil(leaveSync(env).catch((e) => console.log("leave sync failed", String(e && e.message || e))));

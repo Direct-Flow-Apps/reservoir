@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -12,6 +12,7 @@ import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS,
 const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir Business Logo");
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
+const I_Refresh = iconLibrary("RefreshCw"), I_Close = iconLibrary("X");
 
 // Custom icons: logos Sinajee draws itself, stored here (not in the shared icon library). Path data first, then one component per logo.
 const CLOUDFLARE_DARK = "M25.7 161.2C24.4 154.5 29.0 142.2 35.2 136.3C39.0 132.6 45.8 129.4 51.5 128.5C55.5 127.8 55.5 127.8 55.6 122.2C55.7 113.4 59.9 106.5 67.7 102.6C72.1 100.4 81.6 100.5 86.3 102.9C90.0 104.8 90.0 104.8 92.3 99.6C109.3 62.9 162.7 63.0 179.7 99.7C183.6 108.0 183.6 110.8 180.2 118.6C176.2 127.6 171.8 132.7 165.6 135.6C160.6 137.8 159.4 137.9 121.2 138.6C91.7 139.1 81.7 139.6 80.9 140.6C80.2 141.5 80.3 142.1 81.2 142.6C81.9 143.1 98.9 143.6 119.0 143.8C139.3 143.9 157.1 144.5 159.2 145.0C166.0 146.9 168.6 153.1 165.9 160.9C164.8 164.0 164.8 164.0 95.5 164.0C26.2 164.0 26.2 164.0 25.7 161.2Z";
@@ -333,7 +334,7 @@ function SinajeeTasks() {
 const SANDBOX_TOOLS = [
   ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["aroflo", "AroFlo"], ["arostatus", "AroFlo Status"], ["arotimesheets", "AroFlo Timesheets"], ["arobills", "AroFlo Bills"], ["linktest", "Link Test"], ["loginas", "Login As"], ["logomaker", "Logo Maker"], ["xeroprobe", "Xero Probe"], ["aroflopush", "AroFlo Push"], ["aroflojob", "AroFlo Job"], ["arobulk", "AroFlo Maintenance"], ["aroclose", "AroFlo Close"], ["aroclosecctv", "AroFlo Close CCTV"]
 ];
-const SIPHON_TOOLS = [["siphon2", "Siphon Stage 2"], ["siphon3", "Siphon Stage 3"]];
+const SIPHON_TOOLS = [["aroprojects", "AroFlo Projects"], ["siphon3", "Siphon Stage 3"]];
 
 // One card: the heading with its icon, each row as a small accent label over its text (and a note under it), whatever extra the card needs, then its buttons.
 const devCard = (title, icon, rows, buttons, extra) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
@@ -805,13 +806,49 @@ const toolList = (title, icon, tools, onOpen) => jsxs("section", { className: "s
   jsx("div", { className: "lbd-rows card-rows", children: tools.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => onOpen(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) })
 ] });
 
-// SANDBOX: the tool list, and the two tools that open as popups.
+// AROFLO PROJECTS: what each 1am and 1pm sweep did, newest first. The sweep adds new AroFlo projects to the table and rewrites the cells of the projects AroFlo says changed; a sweep that was cut short says why.
+function AroFloProjectsCard({ onClose }) {
+  const live = !PREVIEW_BYPASS_AUTH;
+  const [sweeps, setSweeps] = useState(null);
+  const [error, setError] = useState(live ? "" : "Not available in preview");
+  useEffect(() => {
+    if (!live) return void 0;
+    let on = true;
+    arofloApi.siphonSweeps().then((r) => {
+      if (!on) return;
+      if (!r || r.ok === false) setError((r && r.error) || "The sweep results did not load.");
+      else setSweeps(r.sweeps || []);
+    }).catch(() => { if (on) setError("The sweep results did not load."); });
+    return () => { on = false; };
+  }, [live]);
+  const summary = (w) => [`${w.added} added`, `${w.changed} changed in AroFlo`, `${w.synced} read`, `${w.cells} cells rewritten`].join(", ") + (w.error ? `. ${w.error.replace(/\.$/, "")}` : "") + (w.problems ? `. Left alone: ${w.problems}` : "");
+  const rows = (sweeps || []).flatMap((w) => [
+    jsxs("div", { className: "lbd-row", children: [
+      lbdDateTile(w.slot.slice(0, 10)),
+      jsx("span", { className: "lbd-row-text", children: jsx("span", { children: w.slot.endsWith(" 01") ? "1am sweep" : "1pm sweep" }) }),
+      jsx("small", { className: "lbd-row-note", children: w.ok ? "Finished" : "Cut short" })
+    ] }, "r" + w.id),
+    jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: fmtStamp(new Date(w.at)) }), jsx("p", { children: summary(w) })] }, "n" + w.id)
+  ]);
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "AroFlo Projects", children: [
+    jsxs("div", { className: "card-heading", children: [
+      heading("AroFlo Projects", jsx(I_Refresh, { className: "sx-icon" })),
+      jsx("span", { className: "xhb", children: jsx("button", { type: "button", className: "ibtn", "aria-label": "Close AroFlo Projects", onClick: onClose, children: jsx(I_Close, { strokeWidth: 1.4 }) }) })
+    ] }),
+    error ? jsx("div", { className: "xempty", children: error }) : sweeps === null ? jsx("div", { className: "xempty", children: "Loading" }) : rows.length ? jsx("div", { className: "lbd-rows card-rows", children: rows }) : jsx("div", { className: "xempty", children: "No sweep has run yet. The first runs at 1am or 1pm." })
+  ] });
+}
+
+// SANDBOX: the tool list, the two tools that open as popups and the AroFlo Projects card that takes the list's place.
 function SandboxView({ onTool }) {
   const [popup, setPopup] = useState("");
-  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else onTool(id); };
+  const [card, setCard] = useState("");
+  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else if (id === "aroprojects") setCard(id); else onTool(id); };
   return jsxs("div", { className: "xcompcol xscroll", children: [
-    toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
-    toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open),
+    card === "aroprojects" ? jsx(AroFloProjectsCard, { onClose: () => setCard("") }) : jsxs(Fragment, { children: [
+      toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
+      toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open)
+    ] }),
     popup === "loginas" ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
     popup === "logomaker" ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
   ] });

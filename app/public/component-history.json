@@ -1345,6 +1345,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.28 v3",
+   "at": "2026-12-28T11:35",
+   "line": "Old Boardroom home screen removed: The old Boardroom home screen and its code are deleted; AroFlo Projects sweep results: The Project Siphon row Siphon Stage 2 is now AroFlo Projects and shows the 1am and 1pm sweep results in the Little Black Dress style; Siphon Stage 2 removed: The old Stage 2 screen with Read Table, Find Lost and Finish Table and its code are deleted"
+  },
+  {
    "v": "2026.12.28 v2",
    "at": "2026-12-28T10:19",
    "line": "Boardroom home cleared: Job Costing, DFP Team, Assess tiles and the Company card removed; 1:2:1 assessment: Assess rebuilt in Little Black Dress behind the 1:2:1 tile in Workplace Culture; Sub accesses removed: Sinajee tools and the calendar no longer have sub accesses; Calendar leave: approved annual and personal leave shows for everyone; Phone receipts: Resend removed from the phone and kept on Finance"
