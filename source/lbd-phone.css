@@ -34,6 +34,7 @@
   --lbdp-icon-head: 20px;                  /* every main header */
   --lbdp-icon-tile: 24px;                  /* every function tile that has a label */
   --lbdp-icon-footer: 24px;                /* the footer */
+  --lbdp-line-weir: 1.2;                   /* the line weight of the Email envelope in the footer */
   --lbdp-onsite-logo: 90px;                /* the Reservoir On-Site Logo on the On-Site screen */
   --lbdp-onsite-lead: 1s;                  /* the screen stays blank this long before the first piece starts */
   --lbdp-onsite-piece-time: 1s;            /* each of the four logo pieces fades in over this long */
@@ -72,13 +73,10 @@
   --lbdp-rhead-height: 56px;               /* a card that holds only a main header */
 
   /* Screen header: the screen name on the dark bar, with the swoosh */
-  --lbdp-header-line: 1.12;
-  --lbdp-header-indent: 15px;
   --lbdp-swoosh-height: 100px;
   --lbdp-swoosh-width: 86%;
 
   /* Top bar */
-  --lbdp-top-height: 87px;                 /* what the top bar comes to: 12 above and 12 below the Reservoir row, its line and the screen name row, and the border. Only the header lift below reads this number, the bar itself is sized by its padding */
   --lbdp-top-text-line: 26px;              /* the height of a line of text in the Reservoir and screen name stack */
   --lbdp-top-underline-gap: 4px;           /* the word Reservoir and its line, and the line and the screen name */
   --lbdp-top-pad-v: 12px;                  /* above and below everything in the bar */
@@ -276,6 +274,7 @@
 .lbdp :is(.xhi, .heading-label > .sx-icon) { width: var(--lbdp-icon-head); height: var(--lbdp-icon-head); }
 .lbdp .tile svg { width: var(--lbdp-icon-tile); height: var(--lbdp-icon-tile); }
 .lbdp .lbdp-footer-btn .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
+.lbdp .lbdp-footer-btn .lbdp-footer-weir { display: block; stroke-width: var(--lbdp-line-weir); }
 .lbdp .xcal-nav svg { width: var(--lbdp-icon-nav); height: var(--lbdp-icon-nav); }
 .lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
 
@@ -498,12 +497,13 @@
 
 /* TASK LIST. The desktop task cards, stacked. Their look comes from the desktop sheet (the wrapper is in its dashboard list as .phn). */
 .lbdp .lbdp-desk { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--lbdp-card-gap); min-width: 0; }
-.lbdp .lbdp-desk > .surface.lbd-blank-card { padding: 0 var(--lbdp-card-x) var(--lbdp-card-bottom); }   /* one top gap, the main header's own, as on every phone card */
-.lbdp .lbdp-desk .task-content { flex-wrap: nowrap; gap: var(--lbdp-tf-ring-gap); }   /* the ring beside the rows, as on the desktop */
-.lbdp .lbdp-desk .task-ring { flex: none; width: var(--lbdp-tf-ring); margin-left: var(--lbdp-tf-ring-inset); }
+.lbdp .lbdp-desk { --lbd-tf-ring-size: var(--lbdp-tf-ring); --lbd-tf-content-gap: var(--lbdp-tf-ring-gap); }   /* the desktop card rules read these; the phone settings are given to them here */
+.lbdp .lbdp-desk .task-ring { flex: none; margin-left: var(--lbdp-tf-ring-inset); }
 .lbdp .lbdp-desk > section:last-child { flex: 1 1 auto; }   /* the task card runs down to the footer */
 .lbdp .lbdp-desk.sx .xrow > .abtn:is(.cancel, .main-action) { flex: 1 1 0; width: auto; min-width: 0; }   /* the three form buttons fit the card: Archive keeps its square, the other two share the rest */
 .lbdp .lbdp-desk.sx .xrow > .abtn.archive { flex: 0 0 var(--lbd-icon-btn); width: var(--lbd-icon-btn); min-width: 0; }
+
+.lbdp .ibtn.lbdp-edit svg { color: var(--lbd-chartreuse); }   /* the edit pencil on the Profile screen */
 
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. A card that needs another look sets the row tokens on itself. */
 .lbdp .lbd-row { display: flex; align-items: center; gap: var(--lbdp-row-gap); width: 100%; min-width: 0; min-height: var(--lbdp-row-min); padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-row-font); color: var(--ink); }
@@ -566,6 +566,12 @@
 .lbdp .ibtn { display: inline-grid; place-items: center; width: var(--lbd-icon-btn); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-snowball); flex: none; cursor: pointer; }   /* the global icon button */
 .lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
 .lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
+.lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay card stays put above the History card */
+.lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
+.lbdp .lbdp-fy :is(.lbd-info-label, .lbd-info-value) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
+.lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
+.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: calc(var(--lbdp-head-top) - var(--lbdp-head-under)); }   /* header to first month: the same gap as any header to its subheader */
 .lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); overflow-y: auto; }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */

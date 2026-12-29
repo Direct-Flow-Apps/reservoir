@@ -513,7 +513,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx .xfocus:nth-child(2) .task-num{color:var(--accent)}
 .sx .xfocus{padding-right:5px}
 .sx .xfocus .sx-icon{transform:rotate(90deg)}
-@media (max-width:700px){.sx .task-content{flex-wrap:wrap;gap:14px}.sx .task-ring{width:var(--lbd-tf-ring-size-phone)}}
+@media (max-width:700px){.sx:where(:not(.lbdp-desk)) .task-content{flex-wrap:wrap;gap:14px}.sx:where(:not(.lbdp-desk)) .task-ring{width:var(--lbd-tf-ring-size-phone)}}
 
 /* ------------------------------------------------------------------------------------------------
    Middle component 5: DUE TODAY (the task list card under Today's Focus)
@@ -690,9 +690,9 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
    --lbd-main-bottom (15). A card with a main header (the default) also gets --lbd-main-top (15) at the top. A card
    stipulated to open with a subheader gets its top gap from the subheader's own margin (--lbd-sub-top, 12).
    ------------------------------------------------------------------------------------------------ */
-.sx .surface:where(:not(.xdlgbox)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
-.sx .surface:where(:not(.xdlgbox)):has(>.card-heading){padding-top:var(--lbd-main-top)}
-.sx .surface:where(:not(.xdlgbox,:has(.card-heading,.xh3,.xcal-head))){padding-top:var(--lbd-card-bare-top)}  /* a card with no header and no subheader keeps a top gap as well as a bottom gap: one rule for every card, no screen sets its own */
+.sx:where(:not(.lbdp-desk)) .surface:where(:not(.xdlgbox)){padding:0 var(--lbd-card-x) var(--lbd-card-bottom);min-width:0}
+.sx:where(:not(.lbdp-desk)) .surface:where(:not(.xdlgbox)):has(>.card-heading){padding-top:var(--lbd-main-top)}
+.sx:where(:not(.lbdp-desk)) .surface:where(:not(.xdlgbox,:has(.card-heading,.xh3,.xcal-head))){padding-top:var(--lbd-card-bare-top)}  /* a card with no header and no subheader keeps a top gap as well as a bottom gap: one rule for every card, no screen sets its own */
 /* ROW (every row in every card): one style. Its height is whatever is inside it plus --lbd-row-pad above and below the largest item,
    so a one line row, a two line row and a row with a tile or checkbox all follow the same rule. First line is row main, every line after it is row detail.
    Build a row as <div class="lbd-row"> with an optional leading item, <div class="lbd-row-text"> holding the lines, and optional trailing items. */

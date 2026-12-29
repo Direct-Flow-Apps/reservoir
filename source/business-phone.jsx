@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, LbdTaskRing, sessionRead, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
+import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, LbdTaskRing, sessionRead, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -35,7 +35,7 @@ function PhoneTemplate({ title, bell, onHome, footer, accent, onsite, popup, chi
 
 // The phone footer: Dashboard, Profile, Calendar, Email and the Reservoir On-Site icon (it opens the On-Site screen, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has a square round it in the screen's accent colour (orange on the Dashboard). The Hub button sits in the top bar.
 function PhoneFooter({ active, accent, onPick }) {
-  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { className: "sx-icon", strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
+  const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { className: "sx-icon lbdp-footer-weir" }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
   return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
 }
 
@@ -742,7 +742,7 @@ function ProfileSections({ sections, p, groups }) {
     }
     return out;
   };
-  const pencil = (sec, label) => editing === "" && !pending(sec) && fieldsOf(sec).length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec)) : null;
+  const pencil = (sec, label) => editing === "" && !pending(sec) && fieldsOf(sec).length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec), sec.build ? "" : "lbdp-edit") : null;
   const head = (sec, tool) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(sec.icon), { className: "xhi" }), sectionHeading(sec), tool ? jsx("span", { className: "xhb lbdp-sub-tools", children: tool }) : null] });
   const uploadRows = (sec) => (typeof sec.uploads === "function" ? sec.uploads(d) : sec.uploads || []).map(([k, lab]) => jsxs("button", { type: "button", className: "lbd-row", onClick: () => upload(sec, k, lab), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: d[`${k}Copy`] ? `Replace ${lab}` : `Add ${lab}` }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })] }, `up${k}`));
   const block = (sec) => jsxs(Fragment, { children: [
@@ -1010,10 +1010,29 @@ async function loadPayslip(id, jobTitle) {
 
 const payslipFileName = (p) => `DFP Payslip WE ${p.period && p.period.end ? fmtDMY(parseISO(p.period.end)) : NOT_RECORDED}.pdf`;
 
-// The Payslips tile: the pay days, each financial year's totals, then every payslip by the month it was paid. The view button on a payslip opens the payslip itself.
-function ProfilePayslips({ p }) {
+// The Payslips tile: the Next Pay card locked at the top, then the Payslip History card, whose main header stays put while the list under it scrolls: every payslip by the month it was paid, and a Financial Year row for each completed year, above that year's June. The row opens the year on its own screen. The view button on a payslip opens the payslip itself.
+// A financial year is complete once its last pay in June has been made. Its pay day is the last Thursday on or before 30 June.
+const fyComplete = (f, slips) => {
+  if (f.closed) return true;
+  const last = new Date(Number(f.fy) + 1, 5, 30);
+  while (last.getDay() !== 4) last.setDate(last.getDate() - 1);
+  return slips.some((s) => s.filed && s.paid >= last && s.paid <= new Date(last.getFullYear(), 5, 30));
+};
+const fyShort = (f) => `${String(f.fy).slice(2)}/${String(Number(f.fy) + 1).slice(2)}`;
+// The next pay: the pay run waiting to be filed if there is one, else the coming Thursday, which pays the Monday to Sunday week before it.
+const nextPay = (slips) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const run = slips.filter((s) => !s.filed && s.paid >= today).sort((a, b) => a.paid - b.paid)[0];
+  if (run) return run;
+  const paid = nextPayday();
+  return { start: addDays(paid, -10), end: addDays(paid, -4), paid };
+};
+function ProfilePayslips({ p, bar }) {
   const [state, setState] = useState({ status: "loading", slips: [], fy: [], why: "" });
   const [openFy, setOpenFy] = useState("");
+  const historyList = useRef(null);
+  const place = useRef(0);
   useEffect(() => {
     let alive = true;
     workerApi("/api/xero/payslips").then((data) => {
@@ -1023,44 +1042,65 @@ function ProfilePayslips({ p }) {
     }).catch((e) => { if (alive) setState({ status: "failed", slips: [], fy: [], why: String(e && e.message || e).slice(0, 200) }); });
     return () => { alive = false; };
   }, []);
+  // Coming back from a year, the history list returns to the place it was left.
+  useLayoutEffect(() => { if (!openFy && historyList.current) historyList.current.scrollTop = place.current; }, [openFy]);
   // The payslip is the A4 document, built from the Xero figures when it is opened.
   const viewSlip = (id) => DOC_VIEW.open && DOC_VIEW.open({ title: "Payslip", load: async () => {
     const slip = await loadPayslip(id, p.jobTitle);
     await loadJsPDF();
     return { blob: makePayslipPdf(slip), name: payslipFileName(slip) };
   } });
-  if (state.status === "loading") return [jsx("p", { className: "lbdp-note", children: "Loading" }, "load")];
-  if (state.status !== "ok") return [lbdErr(state.why, "err")];
+  const card = (label, cls, children) => jsx("section", { className: "surface lbd-blank-card " + cls, "aria-label": label, children }, label);
+  if (state.status !== "ok") return jsxs(Fragment, { children: [bar, card("Payslips", "lbdp-scroll-card", state.status === "loading" ? jsx("p", { className: "lbdp-note", children: "Loading" }) : lbdErr(state.why))] });
   const money = (n) => n === null || n === void 0 ? NOT_RECORDED : fmtMoney(n);
-  const groups = [];
-  const next = state.slips.filter((s) => !s.filed);
-  if (next.length) groups.push({ label: "Next Pay", items: next });
-  state.slips.filter((s) => s.filed).forEach((s) => {
+  const line = (label, value, extra, onClick, cls) => jsxs(onClick ? "button" : "div", { type: onClick ? "button" : void 0, className: cls ? "lbd-row " + cls : "lbd-row", onClick, children: [infoText(label, value), extra || null] }, label + value);
+  const year = state.fy.find((f) => f.fy === openFy);
+  if (year) {
+    const rows = [["Gross Pay", money(year.gross)], ["Tax Withheld", money(year.tax)], ["Net Pay", money(year.net)], ["Super Paid", money(year.super)], ["Pays", String(year.runs)], ["First Paid", shownDate(year.firstPaid)], ["Final Paid", shownDate(year.lastPaid)], ["Total Hours Worked", Number(year.worked || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]];
+    const title = `${fyShort(year)} Financial Year`;
+    return card(title, "lbdp-scroll-card", [
+      jsx(Fragment, { children: phoneHead("finance", title, lbdIconBtn("ChevronLeft", "Back", () => setOpenFy(""))) }, "h"),
+      jsx("div", { className: "lbd-rows", children: rows.map(([l, v]) => line(l, v)) }, "r")
+    ]);
+  }
+  const filed = state.slips.filter((s) => s.filed);
+  const months = [];
+  filed.forEach((s) => {
     const label = `${MON_FULL[s.paid.getMonth()]} ${s.paid.getFullYear()}`;
-    const last = groups[groups.length - 1];
-    if (last && last.label === label) last.items.push(s); else groups.push({ label, items: [s] });
+    const last = months[months.length - 1];
+    if (last && last.label === label) last.items.push(s); else months.push({ label, items: [s] });
   });
-  const nd = nextPayday();
-  const fyRows = (f) => [["Gross Pay", money(f.gross)], ["Tax Withheld", money(f.tax)], ["Net Pay", money(f.net)], ["Super Paid", money(f.super)], ["Pays", String(f.runs)], ["First Paid", shownDate(f.firstPaid)], [f.closed ? "Final Paid" : "Last Paid", shownDate(f.lastPaid)], ["Total Hours Worked", Number(f.worked || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]];
-  const line = (label, value, extra, onClick) => jsxs(onClick ? "button" : "div", { type: onClick ? "button" : void 0, className: "lbd-row", onClick, children: [infoText(label, value), extra || null] }, label + value);
-  return [
-    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("CalendarDays"), { className: "xhi" }), "Pay Days"] }, "hd"),
-    jsx("div", { className: "lbd-rows", children: line("Paid every Thursday", `Next pay day ${nd.getTime() === new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() ? "is today" : fmtDMY(nd)}`) }, "rd"),
-    state.fy.length ? jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("finance"), { className: "xhi" }), "Financial Years"] }, "hf") : null,
-    state.fy.length ? jsx("div", { className: "lbd-rows", children: state.fy.map((f) => jsxs(Fragment, { children: [
-      line("Financial Year", f.closed ? f.label : `${f.label}, So Far`, jsx(iconLibrary(openFy === f.fy ? "ChevronDown" : "ChevronRight"), { className: "sx-icon" }), () => setOpenFy(openFy === f.fy ? "" : f.fy)),
-      openFy === f.fy ? fyRows(f).map(([l, v]) => line(l, v)) : null
-    ] }, f.fy)) }, "rf") : null,
-    ...(groups.length ? groups.flatMap((g) => [
-      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), g.label] }, "h" + g.label),
-      jsx("div", { className: "lbd-rows", children: g.items.map((s) => line(`${s.filed ? "Paid" : "Due"} ${fmtDMY(s.paid)}, ${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, `Total Pay ${money(s.net)}`, jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View payslip paid ${fmtDMY(s.paid)}`, () => viewSlip(s.id)) }))) }, "r" + g.label)
-    ]) : [jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }, "none")])
-  ];
+  const openYear = (fy) => { place.current = historyList.current ? historyList.current.scrollTop : 0; setOpenFy(fy); };
+  const yearRow = (f) => jsx("div", { className: "lbd-rows", children: line("Financial Year", fyShort(f), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }), () => openYear(f.fy), "lbdp-fy") }, "fy" + f.fy);
+  // Newest first: each completed year goes in above the first month that falls inside it.
+  const waiting = state.fy.filter((f) => fyComplete(f, filed)).sort((a, b) => b.fy.localeCompare(a.fy));
+  const list = [];
+  months.forEach((m) => {
+    while (waiting.length && m.items[0].paid <= new Date(Number(waiting[0].fy) + 1, 5, 30)) list.push(yearRow(waiting.shift()));
+    list.push(
+      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), m.label] }, "h" + m.label),
+      jsx("div", { className: "lbd-rows", children: m.items.map((s) => line(`Paid ${fmtDMY(s.paid)}`, `${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View payslip paid ${fmtDMY(s.paid)}`, () => viewSlip(s.id)) }))) }, "r" + m.label)
+    );
+  });
+  waiting.forEach((f) => list.push(yearRow(f)));
+  const next = nextPay(state.slips);
+  return jsxs(Fragment, { children: [
+    bar,
+    card("Next Pay", "lbdp-nextpay", [
+      jsx(Fragment, { children: phoneHead("CalendarDays", "Next Pay") }, "h"),
+      jsx("div", { className: "lbd-row", children: infoText(`${fmtDMY(next.start)} to ${fmtDMY(next.end)}`, `Due ${fmtDMY(next.paid)}`) }, "r")
+    ]),
+    card("Payslip History", "lbdp-history-card", [
+      jsx(Fragment, { children: phoneHead("FileText", "Payslip History") }, "h"),
+      jsx("div", { ref: historyList, className: "lbdp-history-scroll", children: list.length ? list : jsx("p", { className: "lbdp-note", children: "No Payslips Yet" }) }, "l")
+    ])
+  ] });
 }
 
 function PhoneProfile({ p, tab, setTab }) {
   const bar = jsx("section", { className: "surface lbd-blank-card lbdp-profile-tabs", "aria-label": "Profile Sections", children: jsx("div", { className: "lbdp-tabtiles", children: PROFILE_TILES.map(([id, label, icon]) => jsxs("button", { type: "button", className: "tile tile-bumblebee" + (tab === id ? " on" : ""), "aria-current": tab === id ? "page" : void 0, "aria-label": label, onClick: () => setTab(id), children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("span", { children: label })] }, id)) }) });
-  const content = tab === "contract" ? jsx(ProfileContract, { p }, "contract") : tab === "payslips" ? jsx(ProfilePayslips, { p }, "payslips") : tab === "records" ? jsx(ProfileSections, { sections: RECORD_SECTIONS, groups: RECORD_GROUPS, p }, "records") : jsx(ProfileSections, { sections: PROFILE_SECTIONS, p }, "profile");
+  if (tab === "payslips") return jsx(ProfilePayslips, { p, bar });
+  const content = tab === "contract" ? jsx(ProfileContract, { p }, "contract") : tab === "records" ? jsx(ProfileSections, { sections: RECORD_SECTIONS, groups: RECORD_GROUPS, p }, "records") : jsx(ProfileSections, { sections: PROFILE_SECTIONS, p }, "profile");
   const body = jsx("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": PROFILE_TILES.find((t) => t[0] === tab)[1], children: content });
   return jsxs(Fragment, { children: [bar, body] });
 }
@@ -1127,7 +1167,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
     jsxs("div", { className: "xh3", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
     wx && wx.place ? jsx("p", { className: "lbdp-weather-place", children: wx.place }) : null,
     jsxs("div", { className: "lbdp-weather", children: [
-      jsxs("div", { className: "lbdp-weather-now", children: [wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day, size: 16 }) : null, jsx("span", { className: "lbdp-weather-temp", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" })] }),
+      jsxs("div", { className: "lbdp-weather-now", children: [wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day }) : null, jsx("span", { className: "lbdp-weather-temp", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" })] }),
       jsx("div", { className: "lbdp-weather-uv", children: jsx(UvGauge, { value: wx ? wx.uv : 0, number: wx ? String(wx.uv) : "--", word: wx ? void 0 : "UV" }) })
     ] })
   ] });

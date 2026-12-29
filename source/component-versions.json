@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "5ac3a3f089e6c7ae5d9efb5e79d83dc45b8611cd843b8b9c9236444b6697dab0",
-  "file": "BusinessPhone-2026.12.29-v12.js",
+  "hash": "ccc709bd195594a7f3e1c122d264a0b3f50c79d3f3cb78609d6ded04ba9cd60b",
+  "file": "BusinessPhone-2026.12.29-v13.js",
   "history": [
+   {
+    "v": "2026.12.29 v13",
+    "at": "2026-12-29T17:42",
+    "line": "Payslips and Profile: Next Pay card locked above a Payslip History card with its header held in place, a Financial Year screen for each completed year, and chartreuse edit pencils"
+   },
    {
     "v": "2026.12.29 v12",
     "at": "2026-12-29T15:21",
