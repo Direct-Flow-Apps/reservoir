@@ -96,6 +96,7 @@
 
   /* Tiles */
   --lbdp-tile-gap: 8px;
+  --lbdp-dash-gap: 12px;                   /* the Dashboard: one gap between everything, cards and tiles, across and down */
   --lbdp-tile-radius: 12px;
   --lbdp-tile-ratio: 1.25;
   --lbdp-tile-font: var(--lbdp-text-tiny);
@@ -368,7 +369,7 @@
 .lbdp .lbdp-tiles.lbdp-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* loose tiles in half the screen, two to a row */
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
-.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
+.lbdp .lbdp-pair-dash { --lbdp-card-gap: var(--lbdp-dash-gap); --lbdp-tile-gap: var(--lbdp-dash-gap); flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
 .lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the last row sits at the bottom, on the footer */
 .lbdp .lbdp-wide-card { grid-column: 1 / -1; }   /* across both halves */
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
