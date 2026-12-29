@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w99";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w100";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6251,7 +6251,11 @@ async function mailOpenSlow(env, user, boxId, msg, m, steps, total) {
 }
 // ---- LOCAL MAILBOX START. A copy of a mailbox held in Reservoir: the list, folders and attachment names in D1, the email text in file storage (MAILSTORE). Attachment files stay at Microsoft. ----
 // Each folder is kept current with Microsoft's delta query. It returns only what changed since the saved link, so a run that stops part way carries on from that link next time.
-const MAIL_LOCAL_BOXES = ["accounts", "jobs", "tayler"];
+// The mailboxes that are copied, in the order their first copy is read. A staff mailbox listed here only is found by its address, so its owner reaches it as their own mailbox.
+const MAIL_LOCAL_BOXES = [
+  ...["accounts", "jobs", "tayler"].map((id) => MAILBOXES.find((x) => x.id === id)),
+  { id: "mitch", label: "Mitch", address: "mitch@directflow.com.au" }
+];
 const MAIL_LOCAL_PAGE = 50;
 const MAIL_LOCAL_PAGES_PER_RUN = 8;
 const MAIL_LOCAL_LOCK_MS = 4 * 60000;
@@ -6446,7 +6450,7 @@ async function mailLocalTellDone(env, id) {
   const n = await env.DB.prepare("SELECT COUNT(*) AS folders, SUM(complete) AS done FROM mail_local_folders WHERE box = ?").bind(id).first();
   if (!n.folders || n.done !== n.folders) return;
   const m = await env.DB.prepare("SELECT COUNT(*) AS c FROM mail_local_messages WHERE box = ?").bind(id).first();
-  const label = MAILBOXES.find((x) => x.id === id).label;
+  const label = MAIL_LOCAL_BOXES.find((x) => x.id === id).label;
   if (await mailTayler(env, `${label} local copy is complete`, `The first copy of the ${label} mailbox into Reservoir has finished.\n\nFolders: ${n.folders}\nEmails: ${m.c}`)) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now'))").bind(key, new Date().toISOString()).run();
 }
 // One run over every copied mailbox. A new mail notice passes inboxOnly; the one minute timer covers every folder. Only one run works on a mailbox at a time.
@@ -6456,8 +6460,8 @@ async function mailLocalSync(env, o) {
   await settingsTable(env);
   // The page allowance is for the whole run, so one run stays within what Cloudflare allows however many mailboxes are copied. A mailbox another run is working on is skipped, so the next one gets that run's allowance.
   const allow = { pages: MAIL_LOCAL_PAGES_PER_RUN };
-  for (const id of MAIL_LOCAL_BOXES) {
-    const addr = mailAddress(env, MAILBOXES.find((x) => x.id === id));
+  for (const b of MAIL_LOCAL_BOXES) {
+    const id = b.id, addr = mailAddress(env, b);
     const key = "mail.local.lock." + id, now = Date.now(), mine = String(now + MAIL_LOCAL_LOCK_MS);
     const got = await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now')) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE CAST(app_settings.value AS INTEGER) < ?").bind(key, mine, now).run();
     if (!got.meta.changes) continue;
@@ -6482,11 +6486,12 @@ async function mailLocalSync(env, o) {
 }
 // The read routes. They answer in the same shape as the live mail routes, from the copy.
 async function mailLocalRoutes(env, user, box, addr, url) {
-  if (!MAIL_LOCAL_BOXES.includes(box.id)) return reply(env, 404, { error: "not found" });
+  const copy = MAIL_LOCAL_BOXES.find((x) => mailAddress(env, x) === addr);
+  if (!copy) return reply(env, 404, { error: "not found" });
   if (!env.MAILSTORE) return reply(env, 200, { ok: false, error: "The local mailbox storage is not set up.", worker: WORKER_BUILD });
   await mailLocalTables(env);
   const what = url.pathname.replace("/api/mail/local/", "");
-  const folders = async () => ((await env.DB.prepare("SELECT f.*, (SELECT COUNT(*) FROM mail_local_messages m WHERE m.box = f.box AND m.folder = f.fid) AS copied FROM mail_local_folders f WHERE f.box = ? ORDER BY f.pos").bind(box.id).all()).results) || [];
+  const folders = async () => ((await env.DB.prepare("SELECT f.*, (SELECT COUNT(*) FROM mail_local_messages m WHERE m.box = f.box AND m.folder = f.fid) AS copied FROM mail_local_folders f WHERE f.box = ? ORDER BY f.pos").bind(copy.id).all()).results) || [];
   const people = (v) => { try { return JSON.parse(v || "[]"); } catch (e) { return []; } };
   if (what === "status") return reply(env, 200, { ok: true, folders: (await folders()).map((f) => ({ id: f.fid, name: f.name, total: f.total, copied: f.copied, complete: !!f.complete, syncedAt: f.synced_at || "", error: f.error || "" })), worker: WORKER_BUILD });
   if (what === "folders") {
@@ -6504,12 +6509,12 @@ async function mailLocalRoutes(env, user, box, addr, url) {
     if (folder === "outbox") {
       rows = [];
       for (const h of held.slice(0, 60)) {
-        const m = await env.DB.prepare("SELECT * FROM mail_local_messages WHERE box = ? AND id = ?").bind(box.id, h.draft_id).first();
+        const m = await env.DB.prepare("SELECT * FROM mail_local_messages WHERE box = ? AND id = ?").bind(copy.id, h.draft_id).first();
         if (m) rows.push({ ...m, at: h.send_at });
       }
     } else {
       const extraWhere = filter === "unread" ? " AND is_read = 0" : filter === "attachments" ? " AND has_attach = 1" : "";
-      rows = ((await env.DB.prepare(`SELECT * FROM mail_local_messages WHERE box = ? AND folder = ?${extraWhere} ORDER BY at DESC LIMIT ?`).bind(box.id, folder, top).all()).results) || [];
+      rows = ((await env.DB.prepare(`SELECT * FROM mail_local_messages WHERE box = ? AND folder = ?${extraWhere} ORDER BY at DESC LIMIT ?`).bind(copy.id, folder, top).all()).results) || [];
     }
     const more = folder !== "outbox" && rows.length >= top;
     if (folder === "drafts" && held.length) { const hid = new Set(held.map((h) => h.draft_id)); rows = rows.filter((m) => !hid.has(m.id)); }
@@ -6523,8 +6528,8 @@ async function mailLocalRoutes(env, user, box, addr, url) {
   if (what === "message") {
     const msg = mailId(url.searchParams.get("msg"));
     if (!msg) return reply(env, 400, { error: "bad request" });
-    const m = await env.DB.prepare("SELECT * FROM mail_local_messages WHERE box = ? AND id = ?").bind(box.id, msg).first();
-    const stored = m ? await env.MAILSTORE.get(mailLocalKey(box.id, msg)) : null;
+    const m = await env.DB.prepare("SELECT * FROM mail_local_messages WHERE box = ? AND id = ?").bind(copy.id, msg).first();
+    const stored = m ? await env.MAILSTORE.get(mailLocalKey(copy.id, msg)) : null;
     if (!m || !stored) return reply(env, 200, { ok: false, error: "This email is not in the local copy yet.", worker: WORKER_BUILD });
     const html = !!m.html;
     let shown = (await stored.text()).slice(0, 1500000);
