@@ -1166,12 +1166,12 @@ function PhoneNotifications({ frame }) {
   return jsx(PhoneScreen, { title: "Notifications", frame, footerId: "home", children: jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdNotifications, {}) }) });
 }
 
-// MY EMAIL: the Email button of the phone footer. Weir itself, shown in a frame on the signed in person's own mailbox. Weir asks for the session when it is ready and asks to be closed when the person goes back; only Weir's own address is heard or answered.
+// MY EMAIL: the Email button of the phone footer. Weir itself, shown in a frame on the signed in person's own mailbox, above the phone footer with Email marked. Weir asks for the session when it is ready and asks to be closed when the person goes back; only Weir's own address is heard or answered.
 const WEIR_URL = "https://weir.directflow.com.au/";
-function PhoneEmail({ onBack }) {
+function PhoneEmail({ frame: nav }) {
   const frame = useRef(null);
-  const back = useRef(onBack);
-  back.current = onBack;
+  const back = useRef(null);
+  back.current = () => nav.onPick("home");
   useEffect(() => {
     const origin = new URL(WEIR_URL).origin;
     const hear = (e) => {
@@ -1182,7 +1182,7 @@ function PhoneEmail({ onBack }) {
     window.addEventListener("message", hear);
     return () => window.removeEventListener("message", hear);
   }, []);
-  return jsx("div", { className: "lbdp-weir", children: jsx("iframe", { ref: frame, src: WEIR_URL, title: "Email", allow: "web-share; clipboard-read; clipboard-write" }) });
+  return jsxs("div", { className: "lbdp lbdp-weir", children: [jsx("iframe", { ref: frame, src: WEIR_URL, title: "Email", allow: "web-share; clipboard-read; clipboard-write" }), jsx(PhoneFooter, { active: "email", onPick: nav.onPick })] });
 }
 
 // The icon each timesheet status shows in its card header.

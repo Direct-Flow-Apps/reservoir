@@ -637,6 +637,6 @@
 .lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */
 .lbdp .lbdp-footer-btn.on { background: var(--accent); color: var(--lbd-espresso); }   /* the selected one: accent rectangle, espresso icon */
 
-/* EMAIL. Weir in a frame, filling the screen above the footer. The frame cannot see the phone's safe area, so the gap for the status bar is kept here. */
-.lbdp-weir { flex: 1 1 auto; height: 100%; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); background: #fff; }
+/* EMAIL. Weir in a frame, filling the screen above the phone footer. The frame cannot see the phone's safe area, so the gap for the status bar is kept here. */
+.lbdp-weir { flex: 1 1 auto; height: 100%; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
 .lbdp-weir > iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; display: block; }

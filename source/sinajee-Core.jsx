@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v7
+// sinajee-Core-2026.12.29-v8
+// log sinajee-Core-2026.12.29-v8: Email: new footer: The Email screen now has the phone footer, with Email highlighted
 // log sinajee-Core-2026.12.29-v7: Email: Weir now opens inside the app: The Email button shows your own mailbox inside Reservoir, with no second sign in or notification screen
 // log sinajee-Core-2026.12.29-v6: Phone Dashboard: Weather beside the safety tiles, Today's Tasks wheel, smaller safety icons
 // log sinajee-Core-2026.12.29-v5: Phone task list: your tasks have their own screen in the phone footer, you are notified when one is given to you, and you can add your own; Phone profile: your information shows in the normal text colour; Phone top bar: the alert lines are gone; Direct Flow card: on the phone Dashboard it sits at the bottom with Vehicles, Requests, Receipts and The Hub
@@ -10615,7 +10616,7 @@ function ReservoirTeam({ auth }) {
     };
   }, []);
   const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && screen !== "notices" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && screen !== "notices" && screen !== "myemail" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
   const screenKey = screen === "all" ? "all" : screen;
   const navRef = useRef({ key: screenKey, outgoing: null });
   const screenRef = useRef(null);
@@ -10832,7 +10833,7 @@ function ReservoirTeam({ auth }) {
       onBack: goHome
     } });
   } else if (screen === "myemail") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneEmail", props: { onBack: () => goHome() } });
+    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneEmail", props: { frame: { onPick: phonePick } } });
   } else if (screen === CID.finance && hasAccess("Access1")) {
     view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
   } else if (screen === "emailbox") {

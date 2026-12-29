@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "994941517d40b5ba0a8e91b9c9b6d179a9b98a2135dce632fc4d2012c944ea9e",
-  "file": "BusinessPhone-2026.12.29-v11.js",
+  "hash": "5ac3a3f089e6c7ae5d9efb5e79d83dc45b8611cd843b8b9c9236444b6697dab0",
+  "file": "BusinessPhone-2026.12.29-v12.js",
   "history": [
+   {
+    "v": "2026.12.29 v12",
+    "at": "2026-12-29T15:21",
+    "line": "Email: new footer: The Email screen now has the phone footer, with Email highlighted"
+   },
    {
     "v": "2026.12.29 v11",
     "at": "2026-12-29T14:51",
