@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { ChevronLeft as L_ChevronLeft, LogOut as L_LogOut } from "lucide-react";
 import {
   APP_VERSION, AccessMessage, C, CHROME, DANGER_RED, DIALOG, DialogFrame, ICON, PREVIEW_BYPASS_AUTH, RXD, SESSION_LIFE_MS, SIGNIN_POPUP, SLEEP_AFTER_MS, TYPE, TurnOnNotificationsScreen, WeirSignIn,
-  applyAccess, idleRead, idleWrite, jsx, jsxs, loadMsal, mailKept, onSessionDead, polFetch, sessionBegin, sessionRead, sessionWrite, signOut, sleepRead, sleepWrite, startSignIn, useAutoUpdate, useDeviceSetupDone, useSleepTimer, watchSession
+  applyAccess, idleRead, idleWrite, jsx, jsxs, loadMsal, mailKept, onSessionDead, polFetch, sessionBegin, sessionRead, sessionWrite, signOut, sleepRead, sleepWrite, startSignIn, useAutoUpdate, useDeviceSetupDone, useSleepTimer, watchSession,
+  FRAMED, reservoirSession, tellReservoir
 } from "./weir-base.jsx";
 import { EmailBox } from "./weir-mail.jsx";
 
@@ -13,7 +14,7 @@ import { EmailBox } from "./weir-mail.jsx";
 // THE SCREEN. One full page: the mailboxes, the corner button some mail screens ask for, and the sign out question.
 // =====================================================================================================
 
-function WeirScreen() {
+function WeirScreen({ personalOnly, onLeave }) {
   const [, redraw] = useState(0);
   const [confirmOut, setConfirmOut] = useState(false);
   // A tapped notification names the mailbox to open. It arrives in the address (Weir was closed) or as a message from the service worker (Weir was open).
@@ -29,7 +30,7 @@ function WeirScreen() {
   const kept = mailKept() || {};
   const showCorner = CHROME.owner && !CHROME.hide && CHROME.onBack;
   return jsxs("div", { className: "weir-root", children: [
-    jsx("div", { className: "weir-screen", children: jsx(EmailBox, { key: "mail" + opened.n, initial: /^[a-z0-9]{1,20}$/.test(opened.box) ? opened.box : kept.id || "", initialFolder: opened.box ? "" : kept.folder || "", onBack: () => setConfirmOut(true) }) }),
+    jsx("div", { className: "weir-screen", children: jsx(EmailBox, { key: "mail" + opened.n, initial: personalOnly ? "" : /^[a-z0-9]{1,20}$/.test(opened.box) ? opened.box : kept.id || "", initialFolder: personalOnly || opened.box ? "" : kept.folder || "", personalOnly, onBack: onLeave || (() => setConfirmOut(true)) }) }),
     showCorner && jsx("button", { type: "button", className: "weir-corner", onClick: () => CHROME.onBack && CHROME.onBack(), "aria-label": "Back", style: { left: `max(16px, calc(50% - ${(CHROME.half || 360) - 16}px))` }, children: jsx(L_ChevronLeft, { size: ICON.size, strokeWidth: ICON.stroke, color: RXD.white }) }, "corner"),
     confirmOut && jsx(DialogFrame, { stripe: DANGER_RED, onDismiss: () => setConfirmOut(false), buttons: [], submit: { headline: "Confirm to *Sign Out*", aria: "Confirm sign out", onClick: () => { setConfirmOut(false); signOut(); } }, children: [
       jsx("div", { style: DIALOG.title, children: "Sign Out" }),
@@ -139,6 +140,21 @@ function WeirApp() {
   return jsxs(Fragment, { children: [jsx(WeirScreen, {}), asleep && jsx("div", { className: "weir-lock", children: jsx(WeirSignIn, { onUnlock: wake }) })] });
 }
 
+// WEIR INSIDE RESERVOIR. The signed in person's own mailbox, on the session Reservoir hands over. Back and a session the Worker no longer knows both return to Reservoir.
+function WeirInReservoir() {
+  const [session, setSession] = useState(null);
+  useAutoUpdate();
+  useEffect(() => {
+    onSessionDead(() => tellReservoir("weir-close"));
+    watchSession();
+    const stop = reservoirSession(setSession);
+    return () => { stop(); onSessionDead(null); };
+  }, []);
+  if (!session) return jsx("div", { className: "weir-loading", children: "Loading" });
+  applyAccess(session.tier, session.name);
+  return jsx(WeirScreen, { personalOnly: true, onLeave: () => tellReservoir("weir-close") });
+}
+
 // Catches a crash so the person sees a message and not a blank page.
 class AppBoundary extends Component {
   constructor(props) {
@@ -162,7 +178,7 @@ class AppBoundary extends Component {
 
 function Weir() {
   if (SIGNIN_POPUP) return null;
-  return jsx(AppBoundary, { children: jsx(WeirApp, {}) });
+  return jsx(AppBoundary, { children: jsx(FRAMED ? WeirInReservoir : WeirApp, {}) });
 }
 
 // What the compose and contact windows draw into.

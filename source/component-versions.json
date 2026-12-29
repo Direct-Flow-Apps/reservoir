@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "b0f6b9d673123b2e8b6d676c888a0951abf7c950b537e03ee1d240b7c5d2a196",
-  "file": "BusinessPhone-2026.12.29-v10.js",
+  "hash": "994941517d40b5ba0a8e91b9c9b6d179a9b98a2135dce632fc4d2012c944ea9e",
+  "file": "BusinessPhone-2026.12.29-v11.js",
   "history": [
+   {
+    "v": "2026.12.29 v11",
+    "at": "2026-12-29T14:51",
+    "line": "Email: Weir now opens inside the app: The Email button shows your own mailbox inside Reservoir, with no second sign in or notification screen"
+   },
    {
     "v": "2026.12.29 v10",
     "at": "2026-12-29T13:39",

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v6
+// sinajee-Core-2026.12.29-v7
+// log sinajee-Core-2026.12.29-v7: Email: Weir now opens inside the app: The Email button shows your own mailbox inside Reservoir, with no second sign in or notification screen
 // log sinajee-Core-2026.12.29-v6: Phone Dashboard: Weather beside the safety tiles, Today's Tasks wheel, smaller safety icons
 // log sinajee-Core-2026.12.29-v5: Phone task list: your tasks have their own screen in the phone footer, you are notified when one is given to you, and you can add your own; Phone profile: your information shows in the normal text colour; Phone top bar: the alert lines are gone; Direct Flow card: on the phone Dashboard it sits at the bottom with Vehicles, Requests, Receipts and The Hub
 // log sinajee-Core-2026.12.29-v4: Expense Transfer: when its date is a public holiday it now falls due the business day before
@@ -1446,7 +1447,7 @@ export var PREVIEW_BYPASS_AUTH = true;
 // Sign in. Microsoft is asked once per device. That sign in starts a Reservoir session on the Worker, and the app then holds its own session on the device for 30 days from the last use, renewed on every use. Nothing after the first sign in asks Microsoft again.
 var SESSION_KEY = "reservoir-session" + (typeof window !== "undefined" && window.RSV_API ? "-sandbox" : "");
 
-function sessionRead() {
+export function sessionRead() {
   try {
     const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
     return s && s.token ? s : null;

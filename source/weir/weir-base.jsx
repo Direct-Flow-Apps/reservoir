@@ -670,7 +670,29 @@ export var PREVIEW_BYPASS_AUTH = true;
 // Sign in. Microsoft is asked once per device. That sign in starts a Reservoir session on the Worker, and the app then holds its own session on the device for 30 days from the last use, renewed on every use. Nothing after the first sign in asks Microsoft again.
 var SESSION_KEY = "weir-session";
 
+// INSIDE RESERVOIR. Reservoir's phone app shows Weir on its Email screen in a frame. There Weir asks for no Microsoft sign in, no notification setup and no lock: Reservoir has already done all three. Reservoir hands over its own session, which is held in memory only, so a Weir saved on the same device keeps its own.
+var RESERVOIR_ORIGIN = "https://reservoir.directflow.com.au";
+
+export var FRAMED = typeof window !== "undefined" && window.parent !== window;
+
+var FRAME_SESSION = null;
+
+export function tellReservoir(type) { window.parent.postMessage({ type }, RESERVOIR_ORIGIN); }
+
+// Listens for the session Reservoir sends and tells Reservoir Weir is ready for it. Only Reservoir's own address is heard.
+export function reservoirSession(done) {
+  const hear = (e) => {
+    if (e.origin !== RESERVOIR_ORIGIN || e.source !== window.parent || !e.data || e.data.type !== "reservoir-session" || !e.data.session || !e.data.session.token) return;
+    FRAME_SESSION = e.data.session;
+    done(FRAME_SESSION);
+  };
+  window.addEventListener("message", hear);
+  tellReservoir("weir-ready");
+  return () => window.removeEventListener("message", hear);
+}
+
 export function sessionRead() {
+  if (FRAMED) return FRAME_SESSION;
   try {
     const s = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
     return s && s.token ? s : null;
@@ -751,6 +773,7 @@ var SLEEP_KEY = "reservoir-asleep";
 var IDLE_KEY = "reservoir-last-active";
 
 export function sessionWrite(s) {
+  if (FRAMED) { FRAME_SESSION = s; return; }
   try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (e) { /* storage may be blocked */ }
 }
 
