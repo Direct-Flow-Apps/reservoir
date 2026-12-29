@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v12
+// sinajee-Core-2026.12.29-v13
+// log sinajee-Core-2026.12.29-v13: Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label
 // log sinajee-Core-2026.12.29-v12: Widget titles back to main headers; Today's Focus card taller with a bigger ring; ring numbers at the desktop share
 // log sinajee-Core-2026.12.29-v11: Widget titles: the orange line is gone, and each widget title and icon is a centred subheader
 // log sinajee-Core-2026.12.29-v10: Widgets, icon tiles, Hub colours, timesheets and buttons: Today cards centred with a faded line, icon only tiles at 70 per cent, Hub tile colours, leave history fills the screen, status coloured timesheet hours and submit, buttons inside cards
@@ -2047,7 +2048,7 @@ function lbdBadgeTotal(group) {
 }
 
 // The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
-var MENU_ICON = { [CID.operations]: "DoubleCog", [CID.boardroom]: "BsBuildings", [CID.ops]: "DoubleCog", [CID.support]: "UserRoundCog", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "people", [CID.dt]: "LayoutDashboard", [CID.sinajee]: "Sinajee" };
+var MENU_ICON = { [CID.operations]: "DoubleCog", [CID.boardroom]: "BsBuildings", [CID.ops]: "DoubleCog", [CID.support]: "UserStar", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "Users", [CID.dt]: "LayoutDashboard", [CID.sinajee]: "Sinajee" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";
 }
@@ -4429,7 +4430,6 @@ const BsHouseFill = bsIcon([{"d": "M8.707 1.5a1 1 0 0 0-1.414 0L.646 8.146a.5.5 
 
 const BsBuildingsFill = bsIcon([{"d": "M15 .5a.5.5 0 0 0-.724-.447l-8 4A.5.5 0 0 0 6 4.5v3.14L.342 9.526A.5.5 0 0 0 0 10v5.5a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5V14h1v1.5a.5.5 0 0 0 .5.5h3a.5.5 0 0 0 .5-.5zM2 11h1v1H2zm2 0h1v1H4zm-1 2v1H2v-1zm1 0h1v1H4zm9-10v1h-1V3zM8 5h1v1H8zm1 2v1H8V7zM8 9h1v1H8zm2 0h1v1h-1zm-1 2v1H8v-1zm1 0h1v1h-1zm3-2v1h-1V9zm-1 2h1v1h-1zm-2-4h1v1h-1zm3 0v1h-1V7zm-2-2v1h-1V5zm1 0h1v1h-1z"}], [0, 0, 15, 16]);
 
-export const BsPeopleFill = bsIcon([{"d": "M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"}], [0, 2, 16, 12]);
 
 const BsListCheck = bsIcon([{"d": "M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3.854 2.146a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 3.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 7.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0", "fillRule": "evenodd"}], [0, 0, 16, 16]);
 
@@ -4451,10 +4451,10 @@ var FOOTER_ITEMS = [
   // The Operations dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it.
   { id: CID.ops, label: "Operations", Icon: (p) => jsx(DoubleCog, p), lowest: "Access2" },
   // The Support dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it.
-  { id: CID.support, label: "Support", Icon: (p) => jsx(iconLibrary("UserRoundCog"), p), lowest: "Access2" },
+  { id: CID.support, label: "Support", Icon: (p) => jsx(iconLibrary("UserStar"), p), lowest: "Access2" },
   // The Quality dashboard of the Little Black Dress menu. Only the dark dashboard menu lists it.
   { id: CID.quality, label: "Quality", Icon: (p) => jsx(iconLibrary("ShieldTick"), p), lowest: "Access2" },
-  { id: CID.culture, label: "Workplace Culture", Icon: BsPeopleFill, lowest: "Access1", desktop: true },
+  { id: CID.culture, label: "Workplace Culture", Icon: (p) => jsx(iconLibrary("Users"), p), lowest: "Access1", desktop: true },
   { id: CID.finance, label: "Finance", Icon: BsBank, lowest: "Access1", desktop: true },
   { id: CID.dt, label: "Dashboard Template", Icon: (p) => jsx(iconLibrary("LayoutDashboard"), p), lowest: "Access0", desktop: true },
   // The Sinajee dashboard. Only the hamburger of the Little Black Dress top bar lists it, and only Access0 sees it.
@@ -4516,7 +4516,6 @@ const Receipt = lucideIcon(L_ReceiptText, "ReceiptText");
 const BsBell = bsIcon([{"d": "M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"}], [0, 0, 16, 16]);
 
 // The Profile and Contract tile icons with the person drawn as an outline instead of a fill. The frame and size are the same as the originals.
-export const BsPersonBoundingBoxOutline = bsIcon([{"d": "M1.5 1a.5.5 0 0 0-.5.5v3a.5.5 0 0 1-1 0v-3A1.5 1.5 0 0 1 1.5 0h3a.5.5 0 0 1 0 1zM11 .5a.5.5 0 0 1 .5-.5h3A1.5 1.5 0 0 1 16 1.5v3a.5.5 0 0 1-1 0v-3a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 1-.5-.5M.5 11a.5.5 0 0 1 .5.5v3a.5.5 0 0 0 .5.5h3a.5.5 0 0 1 0 1h-3A1.5 1.5 0 0 1 0 14.5v-3a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v3a1.5 1.5 0 0 1-1.5 1.5h-3a.5.5 0 0 1 0-1h3a.5.5 0 0 0 .5-.5v-3a.5.5 0 0 1 .5-.5"}, {"d": "M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"}], [0, 0, 16, 16]);
 
 const BsFilePersonOutline = bsIcon([{"d": "M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"}, {"d": "M11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-1 0a2 2 0 1 0-4 0 2 2 0 0 0 4 0"}, {"d": "M3.5 13.5C4.2 12.6 5.6 12.5 8 12.5s3.8.1 4.5 1", "stroke": true, "strokeWidth": 1}], [2, 0, 12, 16]);
 
@@ -7043,8 +7042,6 @@ var ICON_LIBRARY_UNSORTED = [
       { name: "BsBuildingsFill", Icon: BsBuildingsFill },
       { name: "BsFilePersonOutline", Icon: BsFilePersonOutline },
       { name: "BsHouseFill", Icon: BsHouseFill },
-      { name: "BsPeopleFill", Icon: BsPeopleFill },
-      { name: "BsPersonBoundingBoxOutline", Icon: BsPersonBoundingBoxOutline },
       { name: "BsChatPlus", Icon: BsChatPlus },
       { name: "BsClockHistory", Icon: BsClockHistory },
       { name: "BsCoin", Icon: BsCoin },

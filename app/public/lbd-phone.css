@@ -233,6 +233,9 @@
 .lbdp-upper { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }
 .lbdp-upper-end { justify-content: flex-end; }
 
+/* Every screen below a Dashboard or footer screen fills the screen: its last card runs down to the footer, full or empty. */
+.lbdp.lbdp .lbdp-fill > :last-child:not(.lbdp-upper), .lbdp.lbdp .lbdp-fill > .lbdp-upper > :last-child { flex-grow: 1; }
+
 /* A screen can point its accent (screen header swoosh, header icons, tile icons) at another colour. The class sits on the main area and the footer; the top bar keeps DFP Orange. */
 .lbdp.lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
 
@@ -468,10 +471,14 @@
 .lbdp.lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
 .lbdp.lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay or Latest Pay card stays put above the History card */
 .lbdp.lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
-.lbdp.lbdp :is(.xh3.lbdp-fy, .xh3.lbdp-fy .xhi, .lbdp-fy .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
+/* A completed financial year in the Payslip History card: chartreuse, both lines the same size, a double gap above and below. */
+.lbdp.lbdp .lbd-rows.lbdp-fy { margin: var(--lbd-sub-top-next) 0; }
+.lbdp.lbdp .lbd-rows.lbdp-fy .lbd-row-text > * { font-size: var(--lbdp-row-font); color: var(--lbd-chartreuse); }
+.lbdp.lbdp .lbdp-fy-title { display: flex; align-items: center; gap: var(--lbdp-head-gap); }
+.lbdp.lbdp .lbdp-fy-title .xhi { flex: none; width: var(--lbd-sub-icon); height: var(--lbd-sub-icon); color: var(--lbd-chartreuse); }
 .lbdp.lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
-.lbdp.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; }
-.lbdp.lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: var(--lbd-sub-top-next); }   /* header to first subheader: double the usual gap */
+.lbdp.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; margin-top: var(--lbd-sub-top-next); }   /* header to first subheader: double the usual gap, held with the header so the list never scrolls into it */
+.lbdp.lbdp .lbdp-history-scroll > :first-child { margin-top: 0; }
 .lbdp.lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */

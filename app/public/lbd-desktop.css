@@ -373,7 +373,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 /* ICON ONLY TILE. The one global rule, desktop and phone: a tile with no label (a safety icon, a supplier logo) shows its icon or logo at this share of the tile height, centred both ways. Nothing is set per tile: take the label away and the icon grows. */
 :root {
   --lbd-label-line: 1.15;                     /* the height of one label line, as a share of the label's font size */
-  --lbd-tile-icon-only: 70%;                  /* icon or logo height on a tile with no label */
+  --lbd-tile-icon-only: 60%;                  /* icon or logo height on a tile with no label */
 }
 .sx .tile > span:not(.count),.lbdp .tile > span:not(.count){ line-height: var(--lbd-label-line); }
 .sx.sx .tile:not(:has(> :not(svg):not(img):not(.count))),.lbdp.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))){ padding: 0; justify-content: center; align-items: center; }
@@ -709,6 +709,8 @@ button.lbd-row{cursor:pointer}
 /* Lines: every row has a bottom line, the first row of a list has no top line. The first row of a list that opens under another row (a month, a group) keeps a top line to separate it from that row. */
 .sx .lbd-rows>:is(.lbd-row,.lbd-item),.lbdp .lbd-rows>:is(.lbd-row,.lbd-item){border-bottom:1px solid var(--lbd-row-divider)}
 .sx .lbd-row-body>.lbd-rows>:is(.lbd-row,.lbd-item):first-child{border-top:1px solid var(--lbd-row-divider)}
+/* A card with a header and only one row has no lines, on the desktop and the phone. */
+.sx.sx .surface:has(.card-heading,.xh3):not(:has(:is(.lbd-row,.lbd-item)~:is(.lbd-row,.lbd-item),.lbd-rows~.lbd-rows)) .lbd-rows>:is(.lbd-row,.lbd-item),.lbdp.lbdp .surface:has(.card-heading,.xh3):not(:has(:is(.lbd-row,.lbd-item)~:is(.lbd-row,.lbd-item),.lbd-rows~.lbd-rows)) .lbd-rows>:is(.lbd-row,.lbd-item){border-top:0;border-bottom:0}
 /* A subheader that comes after rows (a second subheader in the card) gets --lbd-sub-top-next (20) above it; a subheader that opens the card keeps --lbd-sub-top (12). */
 .sx :is(.lbd-rows,.lbd-item,.lbd-row)~.xh3,.lbdp :is(.lbd-rows,.lbd-item,.lbd-row)~.xh3{margin-top:var(--lbd-sub-top-next)}
 .sx .lbd-row-body{padding:0}

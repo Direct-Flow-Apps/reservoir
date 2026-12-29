@@ -24,10 +24,10 @@ function PhoneTopBar({ title, accent, bell, onHome }) {
 }
 
 // PHONE TEMPLATE. The starting point for every phone screen, in the Little Black Dress style and nothing else, the way the Dashboard Template is for the computer: the top bar and the footer (both locked in place), and between them the screen body, which holds the header bar with the screen name and the cards and is the only part that scrolls (the On-Site screen has only the footer, and no header bar either). There is no menu bar on the phone: the footer is the menu. The screen holds none of the old Reservoir look: no sign out button, no white footer card, no patterned ground. A screen is built by handing it a title and its cards.
-function PhoneTemplate({ title, bell, onHome, footer, accent, onsite, popup, children }) {
+function PhoneTemplate({ title, bell, onHome, footer, accent, onsite, popup, fill, children }) {
   return jsxs("div", { className: "lbdp", children: [
     onsite ? null : jsx("div", { className: "lbdp-fixed", children: jsx(PhoneTopBar, { title, accent, bell, onHome }) }),
-    jsx("div", { className: "lbdp-body", children: jsxs("main", { className: "lbdp-main" + (accent ? " lbdp-accent-" + accent : ""), children: [jsx("div", { className: "lbdp-cards", children })] }) }),
+    jsx("div", { className: "lbdp-body", children: jsxs("main", { className: "lbdp-main" + (accent ? " lbdp-accent-" + accent : ""), children: [jsx("div", { className: "lbdp-cards" + (fill ? " lbdp-fill" : ""), children })] }) }),
     footer,
     popup ? jsx("div", { className: accent ? "lbdp-accent-" + accent : "", children: popup }) : null
   ] });
@@ -36,7 +36,7 @@ function PhoneTemplate({ title, bell, onHome, footer, accent, onsite, popup, chi
 // The phone footer: Dashboard, Profile, Calendar, Email and the Reservoir On-Site icon (it opens the On-Site screen, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has a square round it in the screen's accent colour (orange on the Dashboard). The Hub button sits in the top bar.
 function PhoneFooter({ active, accent, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { className: "sx-icon lbdp-footer-weir" }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
+  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "User"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with eight loose tiles in two blocks, one beside Weather and one beside Today; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
@@ -61,7 +61,7 @@ function PhoneCompany() {
 }
 
 // THE PROFILE SCREEN. One card of four tiles (Profile, Contract, Payslips, Records), the one you are on lit, and under it one card that takes the rest of the screen and shows what is behind that tile. Everything comes from the core as props.profile.
-const PROFILE_TILES = [["profile", "Profile", "PersonBoundingBox"], ["contract", "Contract", "FileSignature"], ["payslips", "Payslips", "FileText"], ["records", "Records", "Archive"]];
+const PROFILE_TILES = [["profile", "Profile", "User"], ["contract", "Contract", "FileSignature"], ["payslips", "Payslips", "FileText"], ["records", "Records", "Archive"]];
 const PROFILE_SENT = "Your changes have gone through to the office for processing.";
 // Values kept in capitals, and values that bring up the number keyboard.
 const PROFILE_UPPER = ["polo", "jumper", "jacket", "whiteCard", "usi", "leavePlus", "wwccNo", "driverNo", "truckClass", "truckNo", "forkliftNo", "excavatorNo", "plumbRegNo"];
@@ -69,7 +69,7 @@ const PROFILE_NUMERIC = ["driverNo", "truckNo", "forkliftNo", "excavatorNo", "pl
 const shownDate = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
 // A section is { id, title, icon, rows, edit }. A row is { label, key or get, kind (call, map, mail, copy), expiry }. An edit field is { key, label, date, type }; a section with direct saves on the spot, one with card saves through the card route, any other goes to the office as a change request.
 const PROFILE_SECTIONS = [
-  { id: "personal", title: "Personal Details", icon: "UserRound",
+  { id: "personal", title: "Personal Details", icon: "User",
     rows: [
       { split: [{ label: "Name", get: (d) => d.fullName || d.name }, { label: "Preferred Name", key: "preferredName", blank: true }], cols: "2-1" },
       { split: [{ label: "Date Of Birth", get: (d) => d.dob ? fmtDayLong(parseISO(d.dob)) : "", blank: true }, { label: "Zodiac", get: (d) => d.dob ? starSign(parseISO(d.dob)) : "", blank: true }, { label: "Generation", get: (d) => d.dob ? generationShort(parseISO(d.dob).getFullYear()) : "", blank: true }], cols: "2-1-1" },
@@ -94,7 +94,7 @@ const PROFILE_SECTIONS = [
     edit: [{ key: "emName", label: "Name" }, { key: "emRelationship", label: "Relationship" }, { key: "emMobile", label: "Phone Number" }, { key: "emEmail", label: "Email", type: "email" }] },
   { id: "work", title: "Work Details", icon: "Mail",
     rows: [{ label: "Work Email", key: "email", kind: "mail" }], edit: [] },
-  { id: "uniform", title: "Uniform Sizes", icon: "UserRoundCog",
+  { id: "uniform", title: "Uniform Sizes", icon: "UserStar",
     rows: [{ split: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }], cols: "1-1-1", centre: true }],
     edit: [{ key: "polo", label: "Polo", direct: true }, { key: "jumper", label: "Jumper", direct: true }, { key: "jacket", label: "Jacket/Vest", direct: true }] }
 ];
@@ -800,15 +800,6 @@ function ProfileContract({ p }) {
   const cells = contractRateCells(pay);
   const head = (icon, text) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), text] });
   return [
-    head("FileSignature", "Signed Documents"),
-    jsxs("div", { className: "lbd-rows", children: [
-      ...EMPLOYMENT_DOCUMENTS.map((label) => {
-        const doc = docs.filter((x) => x.slot === EMPLOYMENT_DOC_SLOTS[label])[0];
-        return row(label, doc ? isoShown(doc.docDate) || "On File" : "", doc ? eye(doc, label) : null);
-      }),
-      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document"))),
-      ...MY_DOCUMENTS.notices.map((x) => row("Formal Notice", x.name))
-    ] }, "r1"),
     head("briefcase", "Employment Details"),
     jsxs("div", { className: "lbd-rows", children: [
       split("1-1", [["Job Title", d.title], ["Employment Basis", d.employmentBasis]]),
@@ -827,7 +818,16 @@ function ProfileContract({ p }) {
     p.hasLeave ? jsxs(Fragment, { children: [
       head("Leave", "Leave Entitlements"),
       jsx("div", { className: "lbd-rows", children: split("1-1", [["Annual Leave", `${ANNUAL_LEAVE_DAYS_PER_YEAR} days a year`], ["Personal Leave", `${PERSONAL_LEAVE_DAYS_PER_YEAR} days a year`]]) })
-    ] }, "r5") : null
+    ] }, "r5") : null,
+    head("FileSignature", "Signed Documents"),
+    jsxs("div", { className: "lbd-rows", children: [
+      ...EMPLOYMENT_DOCUMENTS.map((label) => {
+        const doc = docs.filter((x) => x.slot === EMPLOYMENT_DOC_SLOTS[label])[0];
+        return row(label, doc ? isoShown(doc.docDate) || "On File" : "", doc ? eye(doc, label) : null);
+      }),
+      ...docs.filter((x) => !slots.includes(x.slot)).map((x) => row(x.label || x.name || "Document", isoShown(x.docDate) || "On File", eye(x, x.label || x.name || "Document"))),
+      ...MY_DOCUMENTS.notices.map((x) => row("Formal Notice", x.name))
+    ] }, "r1")
   ];
 }
 
@@ -1086,10 +1086,11 @@ function ProfilePayslips({ p, bar }) {
     if (last && last.label === label) last.items.push(s); else months.push({ label, items: [s] });
   });
   const openYear = (fy) => { place.current = historyList.current ? historyList.current.scrollTop : 0; setOpenFy(fy); };
-  const yearRow = (f) => jsxs(Fragment, { children: [
-    lbdSubhead(iconLibrary("finance"), "Financial Year", null, "lbdp-sub lbdp-fy"),
-    jsx("div", { className: "lbd-rows lbdp-fy", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: f.label }) }), jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Open the ${f.label} financial year`, () => openYear(f.fy)) })] }) })
-  ] }, "fy" + f.fy);
+  // A completed year is one row: its icon and "Financial Year" on the top line, the year under it.
+  const yearRow = (f) => jsx("div", { className: "lbd-rows lbdp-fy", children: jsxs("div", { className: "lbd-row", children: [
+    jsxs("span", { className: "lbd-row-text", children: [jsxs("span", { className: "lbdp-fy-title", children: [jsx(iconLibrary("finance"), { className: "xhi" }), "Financial Year"] }), jsx("span", { children: f.label })] }),
+    jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Open the ${f.label} financial year`, () => openYear(f.fy)) })
+  ] }) }, "fy" + f.fy);
   // Newest first: each completed year goes in above the first month that falls inside it.
   const waiting = state.fy.filter((f) => fyComplete(f, filed)).sort((a, b) => b.fy.localeCompare(a.fy));
   const list = [];
@@ -1197,7 +1198,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   const tasksCard = jsx(PhoneTaskCard, { onOpen: () => pick("tasks") });
   const safety = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, tile(["injuryreport", "First Aid", "FirstAid"]), logoTile] });
   const today = jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey);
-  const personal = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] });
+  const personal = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["profile", "Profile", "User"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] });
   const daily = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, { phone: true }) });
@@ -1210,12 +1211,12 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" ? "bumblebee" : "";
-  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "tasks" ? "Task List" : view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "hub" ? "The Hub" : view === "profile" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" ? "profile" : view === "calendar" ? "calendar" : view === "tasks" ? "tasks" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
+  return jsx(PhoneTemplate, { onHome, fill: view === "hub" || view === "company", onsite: view === "onsite", title: view === "tasks" ? "Task List" : view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "hub" ? "The Hub" : view === "profile" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" ? "profile" : view === "calendar" ? "calendar" : view === "tasks" ? "tasks" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 // A SCREEN THAT THE CORE OWNS. The core keeps the data and the saving (a timesheet week, say) and draws it in the phone template here: the top bar and the footer (both locked in place), and between them the screen body, which holds the header bar with the screen name and the cards and is the only part that scrolls. frame carries what the core knows: the unread count, the bell, and what a footer icon does.
 function PhoneScreen({ title, frame, accent, footerId, popup, children }) {
-  return jsx(PhoneTemplate, { title, accent, popup, bell: { unreadCount: frame.unread, onBell: frame.onBell }, onHome: () => frame.onPick("home"), footer: jsx(PhoneFooter, { accent, active: footerId, onPick: frame.onPick }), children });
+  return jsx(PhoneTemplate, { title, accent, popup, fill: true, bell: { unreadCount: frame.unread, onBell: frame.onBell }, onHome: () => frame.onPick("home"), footer: jsx(PhoneFooter, { accent, active: footerId, onPick: frame.onPick }), children });
 }
 
 // NOTIFICATIONS: the bell on a phone. The screen is LbdNotifications in the core (Part 1, NOTIFICATIONS); this only puts it in the phone template.

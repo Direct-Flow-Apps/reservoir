@@ -528,6 +528,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.29 v3",
+   "at": "2026-12-29T21:03",
+   "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+  },
+  {
    "v": "2026.12.29 v2",
    "at": "2026-12-29T19:36",
    "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
@@ -1139,6 +1144,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.29 v2",
+   "at": "2026-12-29T21:03",
+   "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+  },
+  {
    "v": "2026.12.29 v1",
    "at": "2026-12-29T08:56",
    "line": "Full week timesheets: a week made up entirely of public holidays or approved leave is approved in Reservoir with nothing sent to Xero; Task due dates: a task is due on the next day the assigned person is available; Revert To Draft: a submitted or approved timesheet can be returned to draft from Finance, in Xero too, unless the pay run is posted"
@@ -1415,6 +1425,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.29 v1",
+   "at": "2026-12-29T21:03",
+   "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+  },
+  {
    "v": "2026.12.28 v6",
    "at": "2026-12-28T12:37",
    "line": "Tools icon: DFP Tools and Team Tools use the BsTools icon from the Little Black Dress icon library, the spanner and hammer icons are deleted; Icon Library sections: LBD Icons is now a subheader with Avatars, Safety and Logos subheaders under it; Icons moved: Hazard, Burnetts, Reece, Samios, Tradelink and WorkSafe moved from the old library into the Little Black Dress library; DFP logo: moved out of the core into the Little Black Dress library under Logos and the top bar points to it; Finance Quick Links: Xero and NAB tiles show the icon with a text label and the Xero Word and NAB Word icons are deleted; The Hub: opening The Hub from Resources now fills the right column again"
@@ -1541,6 +1556,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.29 v21",
+   "at": "2026-12-29T21:03",
+   "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+  },
   {
    "v": "2026.12.29 v20",
    "at": "2026-12-29T20:25",

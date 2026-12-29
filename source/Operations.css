@@ -20,16 +20,13 @@
 .sx.sx:where(.ops) .st-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 .sx.sx:where(.ops) .st-tiles .vh-tile{padding:4px 2px;gap:2px}
 
-/* DASHBOARD: Team Availability card, in the third card slot of the right column (where Need Help was). Two columns of four compact rows: the colour bar in the DFP Calendar event colour, an eight pixel gap, the name, and the status in the normal row font on the right. */
+/* DASHBOARD: Team Availability card, in the third card slot of the right column (where Need Help was). Two columns of four compact rows: the marker bar, an eight pixel gap, the name, and the status in the tiny font on the right. Rows are muted grey; an available person's row is white with a DFP orange marker. */
 .sx.sx:where(.ops) .ta-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 .sx.sx:where(.ops) .ta-label{gap:8px}
-.sx.sx:where(.ops) .ta-label svg{color:var(--lbd-muted-gray)}
-.sx.sx:where(.ops) .ta-label svg.ta-in{color:var(--lbd-eggshell)}
-.sx.sx:where(.ops) .ta-label svg.ta-annual{color:var(--lbd-ev-annual)}
-.sx.sx:where(.ops) .ta-label svg.ta-personal{color:var(--lbd-ev-personal)}
-.sx.sx:where(.ops) .ta-label svg.ta-trade{color:var(--lbd-ev-trade)}
-.sx.sx:where(.ops) .ta-label svg.ta-break{color:var(--lbd-ev-holiday)}
-.sx.sx:where(.ops) .ta-status{margin-left:auto;font-size:var(--lbd-text-tiny);color:var(--ink);white-space:nowrap}
+.sx.sx:where(.ops) .ta-status{margin-left:auto;font-size:var(--lbd-text-tiny);white-space:nowrap}
+.sx.sx:where(.ops) .ta-card .compact-row>span,.sx.sx:where(.ops) .ta-card .ta-label svg{color:var(--lbd-muted-gray)}
+.sx.sx:where(.ops) .ta-card .compact-row.ta-in>span{color:var(--lbd-eggshell)}
+.sx.sx:where(.ops) .ta-card .compact-row.ta-in .ta-label svg{color:var(--lbd-dfp-orange)}
 /* DASHBOARD: the AroFlo Statuses and Team Availability cards share the body slot of the right column, one above the other, 15px apart. AroFlo is as tall as its tiles, Team Availability takes the rest. */
 .sx.sx:where(.ops) .ops-stack{display:flex;flex-direction:column;gap:15px;min-width:0;min-height:0}
 .sx.sx:where(.ops) .ops-stack>.st-card{flex:none;height:auto;min-height:0;contain:none}

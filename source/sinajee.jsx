@@ -45,9 +45,9 @@ const COMPONENTS = ["Core", "Finance", "Workplace Culture", "The Boardroom", "Op
 const COMPONENTS_AZ = [...COMPONENTS].sort((x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" }));
 // The icon of every component, shown on its tile under Reservoir Components.
 const COMPONENT_ICON = {
-  "Core": iconLibrary("HeartPulse"), "Finance": iconLibrary("finance"), "Workplace Culture": iconLibrary("people"), "The Boardroom": iconLibrary("briefcase"),
-  "Operations": iconLibrary("DoubleCog"), "Support": iconLibrary("UserRoundCog"), "Quality": iconLibrary("ShieldTick"),
-  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir Business Logo"), "Personal": iconLibrary("PersonBoundingBox")
+  "Core": iconLibrary("HeartPulse"), "Finance": iconLibrary("finance"), "Workplace Culture": iconLibrary("Users"), "The Boardroom": iconLibrary("briefcase"),
+  "Operations": iconLibrary("DoubleCog"), "Support": iconLibrary("UserStar"), "Quality": iconLibrary("ShieldTick"),
+  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir Business Logo"), "Personal": iconLibrary("User")
 };
 
 

@@ -531,9 +531,14 @@
   ]
  },
  "culture": {
-  "hash": "45333588d8535f5355c3e8b866d8996e2b79489314bc8b1f827bdc46b6fdec86",
-  "file": "WorkplaceCulture-2026.12.29-v2.js",
+  "hash": "b10d9e6d24b3101df7de6126e43ebdd3573c399af847fac98a4ed7676a943c81",
+  "file": "WorkplaceCulture-2026.12.29-v3.js",
   "history": [
+   {
+    "v": "2026.12.29 v3",
+    "at": "2026-12-29T21:03",
+    "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+   },
    {
     "v": "2026.12.29 v2",
     "at": "2026-12-29T19:36",
@@ -1154,9 +1159,14 @@
   ]
  },
  "operations": {
-  "hash": "e0245f414b7c9de4f23a397ecbe756feaf14fa2eaaed834c0b184f1f09742edb",
-  "file": "Operations-2026.12.29-v1.js",
+  "hash": "538cea3aa65a85ba56d774dc8b74246fc20a29608d2e2cda27621e49830c6fbc",
+  "file": "Operations-2026.12.29-v2.js",
   "history": [
+   {
+    "v": "2026.12.29 v2",
+    "at": "2026-12-29T21:03",
+    "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+   },
    {
     "v": "2026.12.29 v1",
     "at": "2026-12-29T08:56",
@@ -1442,9 +1452,14 @@
   ]
  },
  "sinajee": {
-  "hash": "660ac48781dac13606689359901c1ffc557f193fd896b9454f9819edd8bdd5c8",
-  "file": "Sinajee-2026.12.28-v6.js",
+  "hash": "4a7c7d6167d7e26964ff61954e99aa1fbf47c8af9ef57a04fa387bdada09a3c1",
+  "file": "Sinajee-2026.12.29-v1.js",
   "history": [
+   {
+    "v": "2026.12.29 v1",
+    "at": "2026-12-29T21:03",
+    "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+   },
    {
     "v": "2026.12.28 v6",
     "at": "2026-12-28T12:37",
@@ -1573,9 +1588,14 @@
   ]
  },
  "phone": {
-  "hash": "7de666ff81891c51def1c7fd49ebf347afdda7e19c50c5cfa65e240605036268",
-  "file": "BusinessPhone-2026.12.29-v20.js",
+  "hash": "22df13e648d9246043b385c13aeeeaed1569fcef976b0323eb56f5bc8e803fef",
+  "file": "BusinessPhone-2026.12.29-v21.js",
   "history": [
+   {
+    "v": "2026.12.29 v21",
+    "at": "2026-12-29T21:03",
+    "line": "Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label"
+   },
    {
     "v": "2026.12.29 v20",
     "at": "2026-12-29T20:25",
