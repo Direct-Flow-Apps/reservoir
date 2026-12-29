@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v14
+// sinajee-Core-2026.12.29-v15
+// log sinajee-Core-2026.12.29-v15: View buttons on Hub documents; Download and Close buttons on the file viewer with a darker blurred background
 // log sinajee-Core-2026.12.29-v14: Phone vehicles: tiles stay at the top with the vehicle under them, driver order, director's car not listed
 // log sinajee-Core-2026.12.29-v13: Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label
 // log sinajee-Core-2026.12.29-v12: Widget titles back to main headers; Today's Focus card taller with a bigger ring; ring numbers at the desktop share
@@ -2586,9 +2587,9 @@ export function LbdHub({ phone }) {
   const list = (docs || []).filter((d) => d.kind === tab).sort((a, b) => a.title.localeCompare(b.title));
   const tiles = (phone ? HUB_TILES.slice(0, 4) : HUB_TILES).map(([k, name, ic]) => jsxs("button", { type: "button", className: (phone ? "tile" : "xproftile") + (tab === k ? " on" : ""), "aria-pressed": tab === k, "aria-label": name, style: HUB_ACCENTS[k] ? { "--accent": HUB_ACCENTS[k] } : void 0, onClick: () => setTab(k), children: [jsx(iconLibrary(ic), phone ? { className: "sx-icon" } : { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: phone ? void 0 : "xproftilelabel", children: name })] }, k));
   const tileCard = jsx("section", { className: "surface lbd-blank-card " + (phone ? "lbdp-profile-tabs" : "xproftilescard"), "aria-label": "Hub Categories", children: jsx("div", { className: phone ? "lbdp-tabtiles" : "xproftiles", children: tiles }) }, "ht");
-  const rows = docs === null ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: "Loading." }) }) : jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
+  const rows = docs === null ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: "Loading." }) }) : jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: none }) }) : list.map((d) => jsxs("div", { className: "lbd-row", children: [
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
-    jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
+    jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View ${properCase(d.title)}`, () => open(d)) })
   ] }, d.id)) });
   const body = jsxs("section", { className: "surface lbd-blank-card " + (phone ? "lbdp-scroll-card" : "vh-body"), "aria-label": "Documents", children: [
     lbdSubhead(iconLibrary(icon), label, null, "hubsub"),

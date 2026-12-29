@@ -721,7 +721,7 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-row-value{flex:none;margin-left:auto;font-size:var(--lbd-dollar-font);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
 .sx .lbd-row-note,.lbdp .lbd-row-note{flex:none;margin-left:auto;font-size:var(--lbd-row-detail-font);color:var(--lbd-row-detail-color);white-space:nowrap}
 .sx .xtiles,.lbdp .xtiles{display:flex;gap:8px}
-.sx .lbd-row-tools,.lbdp .lbd-row-tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.sx .lbd-row-tools,.lbdp .lbd-row-tools,.lbd-viewer .lbd-row-tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
 .sx .lbd-row>.sx-icon:last-child,.lbdp .lbd-row>.sx-icon:last-child{width:16px;height:16px;flex:none;margin-left:auto}
 .sx .lbd-row-chev{width:16px;height:16px;flex:none;color:var(--muted);transition:transform .3s}
 .sx .lbd-row[aria-expanded="true"] .lbd-row-chev{transform:rotate(180deg)}
@@ -1119,8 +1119,8 @@ button.lbd-row{cursor:pointer}
    ICON BUTTONS (one style, defined once): the small bordered square that holds one icon and does something (Add, Filter, Add Calendar Entry, Update Now).
    Every icon button in the app carries the class ibtn. Add .on for the filled, switched on look.
    ------------------------------------------------------------------------------------------------ */
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .ibtn,.sx:where(.fin) .ibtn,.lbdp.lbdp .ibtn{display:inline-grid;place-items:center;width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:var(--lbd-snowball);flex:none;cursor:pointer}
-.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .ibtn svg,.sx:where(.fin) .ibtn svg,.lbdp.lbdp .ibtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:inherit}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .ibtn,.sx:where(.fin) .ibtn,.lbdp.lbdp .ibtn,.lbd-viewer.lbd-viewer .ibtn{display:inline-grid;place-items:center;width:var(--lbd-icon-btn);height:var(--lbd-icon-btn);padding:0;border-radius:var(--lbd-action-radius);border:1px solid var(--lbd-grey-d11);background:linear-gradient(150deg,var(--lbd-grey-d11),var(--lbd-grey-d5) 80%);box-shadow:0 5px 10px var(--lbd-shadow-light);color:var(--lbd-snowball);flex:none;cursor:pointer}
+.sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .ibtn svg,.sx:where(.fin) .ibtn svg,.lbdp.lbdp .ibtn svg,.lbd-viewer.lbd-viewer .ibtn svg{width:var(--lbd-icon-btn-glyph);height:var(--lbd-icon-btn-glyph);color:inherit}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .ibtn.on,.sx:where(.fin) .ibtn.on,.lbdp.lbdp .ibtn.on{background:var(--accent);border-color:var(--accent);color:var(--lbd-grey-d2)}
 
 .sx.sx .abtn:disabled,.lbdp.lbdp .abtn:disabled{opacity:.5;cursor:default}
@@ -1259,3 +1259,6 @@ button.lbd-row{cursor:pointer}
 
 /* STAFF AVATAR: the square picture of a person's name (Andrew.svg, Zac.svg and so on in the icon library). Every avatar has the DFP Dark Gray outline and 5px corners. A person with no picture gets their first name in Aller on Grey L12. */
 .lbd-avatar{display:block;flex-shrink:0;box-sizing:border-box;border:1px solid var(--lbd-dfp-dark-gray);border-radius:5px}
+/* The floating file viewer (payslips and documents): a dark blurred screen with Download and Close as action buttons side by side at the top right. */
+.lbd-viewer{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:rgba(0,0,0,0.65);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.lbd-viewer-bar{display:flex;justify-content:flex-end;flex-shrink:0;position:relative;z-index:2;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)}
