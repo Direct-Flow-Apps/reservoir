@@ -1457,9 +1457,14 @@
   ]
  },
  "sinajee": {
-  "hash": "3f7855b41bc17548cf568c5391e5f89c0806b77d0a527373e540b7986e864dd4",
-  "file": "Sinajee-2026.12.30-v1.js",
+  "hash": "6d9f3d20f49098ce767cc697ff79c64f357ddd4ae8c34af6fef00aa5acce149c",
+  "file": "Sinajee-2026.12.30-v2.js",
   "history": [
+   {
+    "v": "2026.12.30 v2",
+    "at": "2026-12-30T07:50",
+    "line": "AroFlo Sweep card with a projects and a tasks line; Siphon Stage 3 removed"
+   },
    {
     "v": "2026.12.30 v1",
     "at": "2026-12-30T07:29",

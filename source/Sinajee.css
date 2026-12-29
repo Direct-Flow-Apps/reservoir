@@ -73,12 +73,6 @@
 .sx.sx.sjn .desktop-main>:nth-child(4){grid-area:auto}
 .sx.sx.sjn .desktop-main:not(.xopen)>:nth-child(3){min-height:0;max-height:none}
 .sx.sx.sjn .xnote{padding:8px 4px 4px 8px}
-/* Siphon Stage 3: the first rows of the tasks table, scrolling sideways inside its card */
-.sx.sx.sjn .sj-grid{flex:none;max-width:100%;overflow:auto;margin:8px 0 0}
-.sx.sx.sjn .sj-grid table{border-collapse:collapse;white-space:nowrap;font-size:var(--lbd-text-micro);color:var(--lbd-eggshell)}
-.sx.sx.sjn .sj-grid th{text-align:left;font-weight:400;color:var(--lbd-muted-gray)}
-.sx.sx.sjn .sj-grid :is(th,td){padding:6px 8px;border-bottom:1px solid var(--lbd-row-divider);max-width:220px;overflow:hidden;text-overflow:ellipsis}
-.sx.sx.sjn .sj-grid tbody tr:last-child td{border-bottom:none}
 .sx.sx.sjn .xnote .xnhrow{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
 .sx.sx.sjn .xnote .xnhrow .xnh{margin:0 !important}
 .sx.sx.sjn .shortcuts .tile .sjbox{display:flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;overflow:hidden}

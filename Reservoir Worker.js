@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w100";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w101";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3811,6 +3811,11 @@ async function accessTiers(env) {
 const AROFLO_BASE = "https://api.aroflo.com/v2";
 // One task from AroFlo by the number people see. From AroFlo's v2 spec: GET /tasks takes sortBy=jobnumber, ascending, page, limit (max 100) and each item carries jobNumber, id, client and location, so the list is read newest job number first until the number is found or passed. A project number is read from GET /projects (projectNumber), then its first task via /tasks?projectId. GET /tasks/{id} then gives the client full name (client.name) and the site (location).
 async function aroTaskByNumber(env, url, user, number, cache) {
+  const asked = String(number), digits = parseInt(asked.replace(/^P/i, ""), 10);
+  if (Number.isFinite(digits)) {
+    const hit = (await aroTableTasks(env, /^P/i.test(asked) ? "project_id IN (SELECT id FROM aroflo_projects WHERE CAST(number AS INTEGER) = ?) ORDER BY CAST(job_number AS INTEGER) DESC LIMIT 1" : "CAST(job_number AS INTEGER) = ? LIMIT 1", digits))[0];
+    if (hit) return { ok: true, id: hit.id, client: String(hit.client.name).slice(0, 160), address: String(hit.address).slice(0, 300), taskName: String(hit.name).slice(0, 200), jobNumber: hit.jobNumber, status: hit.substatus.name || hit.status.replace(/_/g, " "), statusName: hit.status.replace(/_/g, " ").slice(0, 60), substatusName: hit.substatus.name.slice(0, 60) };
+  }
   if (!env.AROFLO_TOKEN) return { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker." };
   // With a cache, the same list page asked for twice in one call is read from AroFlo once.
   const arofloGet = cache ? async (e, path) => { if (!cache.has(path)) cache.set(path, await arofloGetRaw(e, path)); return cache.get(path); } : arofloGetRaw;
@@ -8057,15 +8062,6 @@ async function arofloCloseApply(env, ids, job) {
   }
   return out;
 }
-// Project Siphon. siphonReadTable counts the rows in one of the Siphon tables, its columns and how many columns hold a value in at least one row, and returns the first 20 rows in the order given.
-async function siphonReadTable(env, table, order) {
-  const cols = ((await env.DB.prepare(`SELECT name FROM pragma_table_info('${table}')`).all()).results || []).map((c) => String(c.name)).filter((n) => /^[a-z_]+$/.test(n));
-  const sums = cols.map((c, i) => `SUM(CASE WHEN ${c} IS NOT NULL AND ${c} != '' THEN 1 ELSE 0 END) AS c${i}`).join(", ");
-  const row = await env.DB.prepare(`SELECT COUNT(*) AS n, ${sums} FROM ${table}`).first();
-  const filled = cols.filter((c, i) => Number(row && row["c" + i] || 0) > 0).length;
-  const first = ((await env.DB.prepare(`SELECT ${cols.join(", ")} FROM ${table} ${order} LIMIT 20`).all()).results || []).map((r) => cols.map((c) => { const v = r[c]; return v === null || v === undefined ? "" : String(v).slice(0, 300); }));
-  return { projects: Number(row && row.n || 0), columns: cols.length, filled, names: cols, rows: first };
-}
 const siphonText = (v) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const siphonName = (u) => u ? [u.givenName, u.familyName].filter(Boolean).join(" ") || String(u.name || "") : "";
 // One AroFlo project record turned into the table's columns. A blank value never replaces anything.
@@ -8178,7 +8174,7 @@ async function siphonSweepRun(env) {
   out.ok = clear;
   return out;
 }
-// Every sweep attempt is kept as one row, newest read first, for the AroFlo Projects screen in Sandbox. The task columns are empty on rows written before tasks joined the sweep.
+// Every sweep attempt is kept as one row, newest read first, for the AroFlo Sweep screen in Sandbox. The task columns are empty on rows written before tasks joined the sweep.
 async function siphonSweepTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS siphon_sweeps (id INTEGER PRIMARY KEY AUTOINCREMENT, slot TEXT, at TEXT, ok INTEGER, added INTEGER, changed INTEGER, synced INTEGER, cells INTEGER, error TEXT, problems TEXT)").run();
   for (const col of ["task_added", "task_changed", "task_synced", "task_cells"]) { try { await env.DB.prepare(`ALTER TABLE siphon_sweeps ADD COLUMN ${col} INTEGER`).run(); } catch (e) { /* already there */ } }
@@ -8289,14 +8285,13 @@ async function siphonSweep(env) {
     await siphonSetting(env, "siphon.sweep.running", "0", null);
   }
 }
-// Project Siphon stage 3. The AroFlo tasks table: every field AroFlo's API holds for a task, one column each, filled from the task list and then from each task read in full. record holds the whole task and marks it as read.
+// Project Siphon. The AroFlo tasks table: every field AroFlo's API holds for a task, one column each, filled by the sweep from the task list and from each task read in full. record holds the whole task and marks it as read.
 const AROFLO_TASK_COLUMNS = [
   "job_number", "name", "status", "substatus_id", "substatus_name", "task_type_id", "task_type_name", "project_id", "project_name", "project_number", "client_id", "client_name", "owner_id", "owner_name",
   "customer_order_number", "description", "due_date", "entered_by", "entered_by_phone", "requested_date_time", "completion_date", "invoiced", "location_id", "location_name", "location_text",
   "periodic_template_id", "priority_id", "priority_name", "reference_number", "reported_by", "reported_by_user", "task_email_address", "transaction_terms", "counts", "schedule", "resources",
   "timestamp_created", "timestamp_updated", "gps_latitude", "gps_longitude", "primary_asset_id", "sales_person", "read_task", "read_task_date_time", "link_processed", "link_processed_date", "task_resources", "seen", "record"
 ];
-const TASK_ORDER = "ORDER BY CAST(job_number AS INTEGER), id";
 async function arofloTasksTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_tasks (id TEXT PRIMARY KEY)").run();
   for (const col of AROFLO_TASK_COLUMNS) { try { await env.DB.prepare(`ALTER TABLE aroflo_tasks ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
@@ -8355,77 +8350,21 @@ async function siphonSyncTask(env, id) {
   await arofloTaskUpsert(env, id, cols).run();
   return { cells };
 }
-// The Count button: AroFlo's own total for each of the six statuses (one task asked for, the total comes back with it) beside the number of rows in the table. Nothing is written.
-async function arofloTasksCount(env) {
+// Screens that show task information read it from the tasks table, which the 1am and 1pm sweeps keep. A row is handed back shaped like an AroFlo task record.
+async function aroTableTasks(env, where, ...binds) {
   await arofloTasksTable(env);
-  let aroflo = 0;
-  for (const st of AROFLO_TASK_STATUSES) {
-    const r = await arofloGetPatient(env, `/tasks?status=${st}&limit=1&page=1`);
-    if (r.status === 429) return { ok: false, error: "AroFlo is limiting how fast it can be asked. Try again in a minute." };
-    const list = r.ok ? arofloList(r.json) : null;
-    if (!list) return { ok: false, error: `AroFlo answered ${r.status} for the task count.` };
-    // count is AroFlo's total. With one task to a page the number of pages is the same total, so the larger of the two is taken.
-    const total = Math.max(Number(r.json && r.json.count), Number(r.json && r.json.page && r.json.page.count) || 0);
-    if (list.length && !(total >= 1)) return { ok: false, error: "AroFlo did not send a total." };
-    aroflo += list.length ? total : 0;
-  }
-  const table = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_tasks").first()).n || 0);
-  return { ok: true, aroflo, table };
+  const rows = (await env.DB.prepare(`SELECT id, job_number, name, status, substatus_name, project_id, client_name, location_name, location_text, schedule, timestamp_updated FROM aroflo_tasks WHERE ${where}`).bind(...binds).all()).results || [];
+  return rows.map((r) => {
+    let schedule = null;
+    try { schedule = r.schedule ? JSON.parse(r.schedule) : null; } catch (e) { schedule = null; }
+    return { id: String(r.id), jobNumber: r.job_number ? Number(r.job_number) || r.job_number : "", name: r.name || "", status: r.status || "", substatus: { name: r.substatus_name || "" }, client: { name: r.client_name || "" }, address: r.location_name || r.location_text || "", schedule, timestampUpdated: r.timestamp_updated || "" };
+  });
 }
-// Task list, one page (100 tasks) of one status per call. Each task is added to the table or has its list columns refreshed; nothing a full read filled is touched.
-async function arofloTasksList(env, status, page) {
-  await arofloTasksTable(env);
-  const st = AROFLO_TASK_STATUSES.includes(Number(status)) ? Number(status) : null;
-  if (st === null) return { ok: false, limited: false, error: "Unknown task status." };
-  const pg = Math.max(1, Number(page) | 0);
-  const path = `/tasks?status=${st}&sortBy=jobnumber&ascending=true&limit=100&page=${pg}`;
-  let r = await arofloGet(env, path);
-  if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, path); }
-  if (r.status === 429) return { ok: false, limited: true, error: "AroFlo is limiting how fast it can be asked." };
-  const list = r.ok ? arofloList(r.json) : null;
-  if (!list) return { ok: false, limited: false, error: `AroFlo answered ${r.status} for page ${pg} of the task list.` };
-  const stmts = [];
-  for (const rec of list) {
-    const id = String((rec && (rec.id ?? rec.taskId)) ?? "");
-    if (!id) continue;
-    stmts.push(arofloTaskUpsert(env, id, taskColumns(rec)));
-  }
-  for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
-  return { ok: true, limited: false, error: "", found: list.length, more: list.length >= 100 };
-}
-// Task detail, up to 8 tasks not yet read in full per call. A task is read in full when its record column holds the whole AroFlo record.
-async function arofloTasksDetail(env) {
-  await arofloTasksTable(env);
-  const rows = (await env.DB.prepare(`SELECT id FROM aroflo_tasks WHERE record IS NULL OR record = '' ${TASK_ORDER} LIMIT 8`).all()).results || [];
-  let limited = false, did = 0;
-  const problems = [];
-  for (const row of rows) {
-    const id = String(row.id);
-    let g = await arofloGet(env, "/tasks/" + encodeURIComponent(id));
-    if (g.status === 429) { await new Promise((x) => setTimeout(x, 2500)); g = await arofloGet(env, "/tasks/" + encodeURIComponent(id)); }
-    if (g.status === 429) { limited = true; break; }
-    const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
-    if (!rec) {
-      problems.push(`${id}: AroFlo answered ${g.status}`);
-      await env.DB.prepare("UPDATE aroflo_tasks SET record = ? WHERE id = ?").bind(JSON.stringify({ unreadable: g.status }), id).run();
-      did++;
-      continue;
-    }
-    const cols = taskColumns(rec);
-    cols.record = JSON.stringify(rec);
-    const names = Object.keys(cols);
-    await env.DB.prepare(`UPDATE aroflo_tasks SET ${names.map((c) => c + " = ?").join(", ")} WHERE id = ?`).bind(...names.map((c) => cols[c]), id).run();
-    did++;
-    await new Promise((x) => setTimeout(x, 120));
-  }
-  const left = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_tasks WHERE record IS NULL OR record = ''").first()).n || 0);
-  const total = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_tasks").first()).n || 0);
-  return { ok: !limited, limited, error: limited ? "AroFlo is limiting how fast it can be asked." : "", did, left, total, problems };
-}
+const aroProjectTasks = (env, projectId) => aroTableTasks(env, "project_id = ? ORDER BY CAST(job_number AS INTEGER)", String(projectId));
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply" || url.pathname === "/api/aroflo/tasks-list" || url.pathname === "/api/aroflo/tasks-detail") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -8472,20 +8411,6 @@ async function arofloRoutes(request, env, user, url) {
     }
     if (url.pathname === "/api/aroflo/siphon-sweeps" && request.method === "GET") {
       return reply(env, 200, { ok: true, sweeps: await siphonSweepList(env), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/tasks-read" && request.method === "GET") {
-      await arofloTasksTable(env);
-      return reply(env, 200, { ok: true, ...(await siphonReadTable(env, "aroflo_tasks", TASK_ORDER)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/tasks-count" && request.method === "GET") {
-      return reply(env, 200, { ...(await arofloTasksCount(env)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/tasks-list" && request.method === "POST") {
-      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-      return reply(env, 200, { ...(await arofloTasksList(env, body.status, body.page)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/tasks-detail" && request.method === "POST") {
-      return reply(env, 200, { ...(await arofloTasksDetail(env)), worker: WORKER_BUILD });
     }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
@@ -11685,7 +11610,6 @@ const incidentOut = (r, full) => {
 };
 // ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. Access1 and above. ----
 const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
-let opsStatusCache = null;
 async function supportRoutes(request, env, user, url) {
   // The property address from AroFlo: the project's location. Nothing is guessed: if AroFlo sends no location field the answer says so and lists the location related field names it did send.
   if (url.pathname === "/api/support/location" && request.method === "GET") {
@@ -11696,22 +11620,13 @@ async function supportRoutes(request, env, user, url) {
     if (!t.ok || !t.address) return reply(env, 200, { ok: false, error: t.ok ? "AroFlo sent no location for that job." : t.error, worker: WORKER_BUILD });
     return reply(env, 200, { ok: true, location: t.address, client: t.client, worker: WORKER_BUILD });
   }
-  // Operations dashboard: how many AroFlo In Progress tasks sit at each of five substatuses (Return Trip - Client, Return Trip - DFP, Waiting for Client, Waiting for DFP, Reschedule Required). Read only. AroFlo writes substatus names with a leading dash, so the dash is ignored. The answer is kept for two minutes so opening the dashboard does not read AroFlo every time.
+  // Operations dashboard: how many AroFlo In Progress tasks sit at each of five substatuses (Return Trip - Client, Return Trip - DFP, Waiting for Client, Waiting for DFP, Reschedule Required), counted from the tasks table. Read only. AroFlo writes substatus names with a leading dash, so the dash is ignored. The answer is kept for two minutes so opening the dashboard does not read AroFlo every time.
   if (url.pathname === "/api/operations/aroflo-statuses" && request.method === "GET") {
     if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
-    if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
-    if (opsStatusCache && Date.now() - opsStatusCache.at < 120000) return reply(env, 200, opsStatusCache.body);
-    const all = [];
-    for (let pg = 1; pg <= QUALITY_PAGES; pg++) {
-      const r = await arofloGet(env, `/tasks?status=1&sortBy=jobnumber&ascending=false&limit=100&page=${pg}`);
-      if (!r.ok || !r.json || !Array.isArray(r.json.items)) return reply(env, 200, { ok: false, error: r.status === 429 ? "AroFlo is limiting requests, try again shortly." : `AroFlo answered ${r.status} with no tasks.`, worker: WORKER_BUILD });
-      all.push(...r.json.items);
-      if (r.json.items.length < 100) break;
-    }
+    const all = await aroTableTasks(env, "status = 'IN_PROGRESS'");
     const subOf = (t) => String(t && t.substatus && t.substatus.name || "");
     const count = (re) => all.filter((t) => re.test(subOf(t))).length;
     const body = { ok: true, read: all.length, counts: { returnClient: count(/^[-\s]*return\s*trip\s*-\s*client\s*$/i), returnDfp: count(/^[-\s]*return\s*trip\s*-\s*dfp\s*$/i), waitingDfp: count(/^[-\s]*waiting\s*for\s*dfp\s*$/i), waitingClient: count(/^[-\s]*waiting\s*for\s*client\s*$/i), reschedule: count(/^[-\s]*reschedule\s*required\s*$/i) }, worker: WORKER_BUILD };
-    opsStatusCache = { at: Date.now(), body };
     return reply(env, 200, body);
   }
   if (url.pathname === "/api/operations/recycled/sync" && request.method === "GET") {
@@ -11780,21 +11695,12 @@ async function supportRoutes(request, env, user, url) {
         const nm = String(c.name || ""), val = String(c.value ?? it.value ?? "").trim();
         if (/consent/i.test(nm)) out.consent = val; else if (/hc\/?ps|heps|hc.?ps/i.test(nm)) out.hcps = val; else if (/bpc/i.test(nm)) out.bpc = val;
       }
-      const tk = await get(`/tasks?projectId=${encodeURIComponent(pr.id)}&limit=100`);
-      if (limited) return false;
-      if (!tk.ok) { j.ja = now; j.ae = `AroFlo tasks answered ${tk.status}.`; return true; }
-      const tasks = [];
-      for (const it of (tk.json && Array.isArray(tk.json.items) ? tk.json.items : [])) {
-        let t = it;
-        if (t.name === undefined || t.status === undefined) { const d = await get(`/tasks/${encodeURIComponent(it.id)}`); if (limited) return false; if (d.ok && d.json) t = d.json; }
-        tasks.push({ id: String(it.id ?? t.id ?? ""), sd: t.schedule && t.schedule.startTime ? String(t.schedule.startTime).slice(0, 10) : (("schedule" in t) ? "" : null), number: String(t.jobNumber ?? it.jobNumber ?? ""), name: String(t.name || ""), st: properCase(String(t.status || "").replace(/_/g, " ")).slice(0, 60), ss: properCase(String(t.substatus && t.substatus.name || "")).slice(0, 60) });
-      }
+      const tasks = (await aroProjectTasks(env, pr.id)).map((t) => ({ id: t.id, sd: t.schedule && t.schedule.startTime ? String(t.schedule.startTime).slice(0, 10) : "", number: String(t.jobNumber), name: t.name, st: properCase(t.status.replace(/_/g, " ")).slice(0, 60), ss: properCase(t.substatus.name).slice(0, 60) }));
       const insp = {};
       for (const k of ["r1", "r2", "r3"]) {
         const m = tasks.filter((t) => INSP_RE[k].test(t.name));
         if (m.length === 1) {
           const t = m[0];
-          if (t.sd === null && t.id) { const d = await get(`/tasks/${encodeURIComponent(t.id)}`); if (limited) return false; t.sd = d.ok && d.json && d.json.schedule && d.json.schedule.startTime ? String(d.json.schedule.startTime).slice(0, 10) : ""; }
           insp[k] = { it: t.number, ist: t.st, isd: t.sd || "", ie: "" };
         } else insp[k] = { it: "", ist: "", isd: "", ie: m.length ? "More than one AroFlo task is named " + k.toUpperCase() + ": " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : "" };
       }
@@ -11808,7 +11714,7 @@ async function supportRoutes(request, env, user, url) {
         x.ld = 0;
         if (k === "r1" && !m.length) { const lm = tasks.filter((t) => !isInsp(t) && LEAD_RE.test(stageTail(t.name))); if (lm.length) { m = lm; x.ld = 1; } }
         x.sd = "";
-        if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; if (k === "r4") { const t = m[0]; if (t.sd === null && t.id) { const d = await get(`/tasks/${encodeURIComponent(t.id)}`); if (limited) return false; t.sd = d.ok && d.json && d.json.schedule && d.json.schedule.startTime ? String(d.json.schedule.startTime).slice(0, 10) : ""; } x.sd = t.sd || ""; } }
+        if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; if (k === "r4") x.sd = m[0].sd; }
         else { x.t = ""; x.st = ""; x.ss = ""; x.sa = now; x.se = m.length ? "More than one AroFlo task fits this stage: " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : ("No task for this stage in AroFlo yet. Tasks there: " + (tasks.map((t) => t.name).filter(Boolean).slice(0, 6).join(", ") || "none") + ".").slice(0, 200); }
       }
       return true;
@@ -11978,7 +11884,6 @@ async function supportRoutes(request, env, user, url) {
 }
 // ---- Quality. The To Invoice sweep and the Quality dashboard lists. Quality keeps its own record of every job it has been shown, so a job never moves once it is in, whatever AroFlo does to it later. Office only (Access2 and above). ----
 const QUALITY_FROM = "2026-11-23";
-const QUALITY_PAGES = 20;
 // Only Rough In, Fit Off and Appliances tasks are audited.
 // AroFlo task names read "Site address: Stage", for example "18 Acacia Close (Lot 331): Rough In", so the stage is the part after the last colon.
 const QUALITY_STAGE = /(^|:)\s*(rough[\s-]?in|fit[\s-]?off|appliances)\s*$/i;
@@ -12034,14 +11939,19 @@ async function qualityAroTable(env) {
 // A task Quality picks up: In Progress with the substatus To Invoice. AroFlo writes substatus names with a leading dash, such as "- To Invoice".
 const qualityIsReady = (t) => !!t && t.status === "IN_PROGRESS" && /^[-\s]*to\s*invoice$/i.test(String(t.substatus && t.substatus.name || "").trim());
 const qualityStatusText = (s) => String(s || "").toLowerCase().replace(/_/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
-// Reads one task from AroFlo by its task id (GET /tasks/{id}, then GET /tasks/{id}/labours) and keeps it. Returns { ok, error }.
+// Takes one task from the tasks table, reads its labour from AroFlo (GET /tasks/{id}/labours) and keeps both. Returns { ok, error }.
 async function qualityKeep(env, jobId, taskId) {
   await qualityAroTable(env);
-  const g = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}`);
-  if (!g.ok || !g.json) return { ok: false, error: `GET /tasks/${taskId} answered ${g.status}. ${String(g.text || "").slice(0, 120)}` };
-  const t = g.json, loc = t.location || {};
-  const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
-  const address = [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(t.locationText || "").trim();
+  let t = (await aroTableTasks(env, "id = ?", String(taskId)))[0];
+  if (!t) {
+    // A job added by number before the sweep has brought it in.
+    const g = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}`);
+    if (!g.ok || !g.json) return { ok: false, error: `GET /tasks/${taskId} answered ${g.status}. ${String(g.text || "").slice(0, 120)}` };
+    const loc = g.json.location || {};
+    const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+    t = { ...g.json, address: [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(g.json.locationText || "").trim() };
+  }
+  const address = String(t.address || "");
   const items = [];
   for (let pg = 1; pg <= 10; pg++) {
     const r = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}/labours?limit=100&page=${pg}`);
@@ -12063,7 +11973,7 @@ async function qualityKeep(env, jobId, taskId) {
   await env.DB.prepare("INSERT OR REPLACE INTO quality_aro (job_id, task_id, task_name, client, address, status, substatus, labour, total_hours, read_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(String(jobId), String(taskId), String(t.name || "").slice(0, 200), String(t.client && t.client.name || "").slice(0, 160), address.slice(0, 300), qualityStatusText(t.status), String(t.substatus && t.substatus.name || "").slice(0, 120), JSON.stringify(labour), total, new Date().toISOString()).run();
   return { ok: true };
 }
-// The sweep. AroFlo's In Progress tasks are read newest job number first (GET /tasks with status=1, sortBy=jobnumber, ascending=false, limit=100). Each Rough In, Fit Off or Appliances task with the substatus To Invoice that Quality has not seen is added, and for every job still open Quality saves everything the screens need from AroFlo in that same pass.
+// The sweep. The tasks table's In Progress tasks are read newest job number first. Each Rough In, Fit Off or Appliances task with the substatus To Invoice that Quality has not seen is added, and for every job still open Quality saves everything the screens need from AroFlo in that same pass.
 const QUALITY_FILLS = 8;
 async function qualitySweep(env, why) {
   await qualityTables(env);
@@ -12076,14 +11986,8 @@ async function qualitySweep(env, why) {
       await env.DB.prepare("DELETE FROM quality_jobs WHERE status = 'before' AND source = 'sweep'").run();
       await qualitySet(env, "quality.sweep.from", QUALITY_FROM);
     }
-    const all = [];
-    for (let pg = 1; pg <= QUALITY_PAGES; pg++) {
-      const r = await arofloGet(env, `/tasks?status=1&sortBy=jobnumber&ascending=false&limit=100&page=${pg}`);
-      if (!r.ok || !r.json || !Array.isArray(r.json.items)) { steps.push(`GET /tasks page ${pg} answered ${r.status} with no items. ${String(r.text || "").slice(0, 120)}`); if (pg === 1) return out; break; }
-      all.push(...r.json.items);
-      if (r.json.items.length < 100) break;
-    }
-    steps.push(`${all.length} In Progress tasks read from AroFlo.`);
+    const all = await aroTableTasks(env, "status = 'IN_PROGRESS' ORDER BY CAST(job_number AS INTEGER) DESC");
+    steps.push(`${all.length} In Progress tasks read from the tasks table.`);
     const byNum = {};
     all.forEach((t) => { byNum[String(t.jobNumber)] = t; });
     const ready = all.filter((t) => qualityIsReady(t) && QUALITY_STAGE.test(String(t.name || "")));
@@ -12502,16 +12406,7 @@ async function arofloPtDetail(env, ptName, since, status) {
             const cf = (it && it.customField) || it || {};
             if (/bpc/i.test(String(cf.name || ""))) { const v = String(cf.value ?? it.value ?? "").trim(); if (v || out.bpc === undefined) out.bpc = v; }
           }
-          const tasks = [];
-          for (let pg = 1; pg <= 2; pg++) {
-            const rt = await arofloGet(env, "/tasks?projectId=" + encodeURIComponent(row.id) + "&limit=100&page=" + pg);
-            if (rt.status === 429) { limited = true; return; }
-            if (!rt.ok) { failed++; if (!firstErr) firstErr = `tasks for ${row.id} answered ${rt.status}`; return; }
-            const lt = arofloList(rt.json) || [];
-            tasks.push(...lt);
-            if (lt.length < 100) break;
-          }
-          out.fit = arofloFitOffs(tasks);
+          out.fit = arofloFitOffs(await aroProjectTasks(env, row.id));
           out.at = new Date().toISOString();
           await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
           done++;
