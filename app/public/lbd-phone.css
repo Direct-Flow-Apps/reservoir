@@ -1,31 +1,21 @@
 /* ================================================================================================
-   LBD PHONE. The Little Black Dress for phones. Dashboards (laptops, tablets, iPads) use LBD Desktop (lbd-desktop.css) and nothing in
-   this file; phone screens use this file and none of the desktop rules. The two sheets never override each other: a phone screen is
-   a .lbdp root, not a .sx root, so no desktop rule reaches it.
+   LBD PHONE. The phone reads the Little Black Dress (lbd-desktop.css) first: every global style there names the phone (.lbdp) beside
+   the desktop (.sx). This file holds only what the phone needs differently because of its width or its limits, and styles only the
+   phone has.
 
-   What is shared with LBD Desktop: the named colours, the font family and the action button size and curve, defined once in
-   lbd-desktop.css (:root). Every other size and style on the phone lives here and nowhere else.
-
-   HOW THIS FILE WORKS. Every size is a token in SIZES AND STYLES, one token for one thing. A rule below only points at a token. Nothing is
-   typed into a rule, nothing is covered over by a later rule, and a component that needs a different size sets the token on its own
-   container (for example the day card sets the row tokens). To change a look, change its token.
-
-   SECTIONS: SIZES AND STYLES / SCREEN / ICONS / TOP BAR / SCREEN HEADER / CARDS / MAIN HEADERS / TILES / DASHBOARD / CALENDAR /
-             TASKS / FORMS / WHEELS / POPUP / BUTTONS / ROWS / TIMESHEETS / REQUESTS AND RECEIPTS / INCENTIVES / THE HUB / FOOTER
+   AN OVERRIDE keeps the global style's own name (.lbdp.lbdp .tile overrides .sx .tile), so it can be seen as an override. It holds only
+   the properties that differ. A property that would be the same as the global is not written here. No colour is typed in this file.
+   Action buttons (.abtn) have no phone style: they are the global ones.
    ------------------------------------------------------------------------------------------------ */
 
 /* SIZES AND STYLES. Every phone size and style, once. Colours are the named colours from lbd-desktop.css. */
 .lbdp { touch-action: pan-y;
   /* Colour and font */
   --accent: var(--lbd-dfp-orange);
-  --ink: var(--lbd-eggshell);
-  --muted: var(--lbd-muted-gray);
-  --lbdp-font-family: var(--lbd-font-family);
 
   /* Text */
   --lbdp-text-tiny: 11px;
   --lbdp-text-small: 12px;
-  --lbdp-text-base: 13px;
   --lbdp-text-body: 14px;
   --lbdp-text-large: 15px;
 
@@ -42,8 +32,6 @@
   --lbdp-onsite-word-start: 4s;            /* the first word starts this long after the first piece starts, once the four pieces are in */
   --lbdp-onsite-word-time: 0.6s;           /* each word of the line under the logo fades in over this long */
   --lbdp-onsite-word-step: 0.4s;           /* and the next word starts this long after the one before */
-  --lbdp-icon-default: 23px;               /* an icon that no component above gives a size to */
-  --lbdp-icon-nav: 18px;                   /* the calendar month arrows */
   --lbdp-icon-row: 16px;                   /* the chevron at the end of a row */
 
   /* Cards */
@@ -60,7 +48,6 @@
   --lbdp-card-border: 1px solid var(--lbd-grey-d10);
   --lbdp-card-shadow: 0 7px 15px var(--lbd-shadow-soft);
   --lbdp-low-height: 112px;                /* the day card */
-  --lbdp-empty-pad: 14px 16px;             /* the blue message in an empty card */
 
   /* Main headers (every card heading on the phone is a main header, the same sizes as LBD Desktop: font 20, icon 20) */
   --lbdp-btn-off: 0.4;                     /* a button with nothing to open yet */
@@ -69,7 +56,6 @@
   --lbdp-head-font: 20px;
   --lbdp-head-line: 22px;                  /* the height of a main header line */
   --lbdp-head-gap: 7px;                    /* the icon and the words */
-  --lbdp-head-btns-gap: 8px;               /* the buttons at the right of a main header */
   --lbdp-head-icon-shift: -0.5px;          /* the icon sits centred on the height of the first capital letter, a little above the middle of the line */
   --lbdp-rhead-height: 56px;               /* a card that holds only a main header */
 
@@ -88,17 +74,11 @@
   --lbdp-top-logo-pad-l: 2px;              /* the space left of the logo inside its button */
   --lbdp-top-logo-pad-r: 4px;              /* and right of it */
   --lbdp-top-line-left: calc(var(--lbdp-top-pad-h) + var(--lbdp-top-logo-pad-l) + var(--lbdp-top-logo) + var(--lbdp-top-logo-pad-r) + var(--lbdp-top-gap) - 1px);   /* where the word Reservoir starts, so the line under it starts there too */
-  --lbdp-top-actions-gap: 14px;
-  --lbdp-top-btn-pad: 6px;
   --lbdp-brand-font: 20px;
   --lbdp-badge-size: 18px;
-  --lbdp-badge-pad: 4px;
-  --lbdp-badge-right: -4px;
-  --lbdp-badge-top: -3px;
 
   /* Tiles */
   --lbdp-tile-gap: var(--lbdp-gap);
-  --lbdp-tile-radius: 12px;
   --lbdp-tile-ratio: 1.25;
   --lbdp-tile-font: var(--lbdp-text-tiny);
   --lbdp-tile-inner-gap: 5px;
@@ -106,8 +86,6 @@
   --lbdp-icon-only: calc(var(--lbdp-icon-tile) + var(--lbdp-tile-inner-gap) + var(--lbdp-tile-label-line));   /* the icon of a tile with no label: as tall as an icon and its label together */
   --lbdp-tile-padding: 8px 6px;
   --lbdp-tile-bg: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%);
-  --lbdp-tile-border: 1px solid var(--lbd-grey-d11);
-  --lbdp-tile-shadow: 0 5px 10px var(--lbd-shadow-light);
   --lbdp-count-x: 5.6cqw;                  /* the count badge on a tile, sized by the tile */
   --lbdp-count-y: 4.9cqw;
   --lbdp-count-size: 14cqw;
@@ -119,6 +97,7 @@
   --lbdp-weather-temp-font: 26px;          /* the temperature under the sky picture */
   --lbdp-weather-temp-line: 21px;          /* its line is as tall as its digits, so the sky picture and temperature end level with the gauge word */
   --lbdp-weather-uv-zoom: 1.5;             /* the UV gauge is drawn at 46 by 27 and grows by this much on the Weather card */
+  --lbdp-weather-art: 35px;                /* the sky picture: with the gap and the temperature it stands as tall as the UV gauge and its word */
   --lbdp-weather-gap: 4px;                 /* the sky picture and the temperature, and the gauge and its word */
   --lbdp-weather-head-under: 3px;   /* the Weather header follows the global header style except the gap under it, which is only 3, so the suburb sits close under the word Weather */
   --lbdp-dot-key: 21px;                    /* the dots on the Today card */
@@ -126,16 +105,7 @@
 
   /* Calendar */
   --lbdp-calendar-height: 391px;
-  --lbdp-cal-gap: 8px;
-  --lbdp-cal-cell-gap: 4px;
-  --lbdp-cal-radius: 8px;
-  --lbdp-cal-top: 12px;                    /* the month and year row of the calendar */
-  --lbdp-cal-title-pad: 4px 10px;
-  --lbdp-cal-nav: 32px;                    /* the month arrow buttons */
-  --lbdp-cal-day-pad: 4px 5px;
-  --lbdp-cal-month-pad: 4px;
   --lbdp-dot-size: 9px;                    /* the calendar day dots, a quarter smaller than 12 */
-  --lbdp-dot-gap: 4px;
   --lbdp-date-tile: var(--lbd-icon-btn);   /* the date tile in a row */
 
 
@@ -148,16 +118,12 @@
   --lbdp-field-border: 1px solid var(--lbd-grey-d12);
 
   /* Buttons: Cancel and Main Action are as high as an input field. */
-  --lbdp-button-min: calc(var(--lbd-icon-btn) * 4);   /* the Main Action button is at least four icon buttons wide */
-  --lbdp-button-font: var(--lbdp-text-body);
-  --lbdp-button-top: 15px;                 /* the gap above a button that sits under the last card */
   --lbdp-disabled: 0.5;
 
   /* Form fields and wheels */
   --lbdp-textarea-h: 96px;                 /* the reason box on Request Leave */
   --lbdp-check-size: 20px;                 /* the tick box on a row (the tools on a Replacement Tools request) */
   --lbdp-check-glyph: 14px;
-  --lbdp-check-radius: 5px;
   --lbdp-notes-gap: 4px;                   /* a note's who and when line to its words */
   --lbdp-form-gap: 10px;                   /* between the fields in a card */
   --lbdp-label-gap: 4px;                   /* a field's label to its box */
@@ -166,14 +132,18 @@
   --lbdp-flip-dot: 5px;                    /* the grey dot between every three digits of days, hours or minutes alive */
   --lbdp-flip-dot-lane: 6px;               /* the width the dot takes between two tiles */
   --lbdp-flip-dot-drop: 20px;              /* the dot sits this far down the tile */
-  --lbdp-flip-tiles-h: calc(45px + var(--lbdp-flip-gap) + 1.1 * var(--lbdp-text-small));   /* one height for every view of the flip tiles, so tapping round them never moves the card */
+  --lbdp-flip-tile: 45px;                 /* a flip tile */
+  --lbdp-flip-least: 14px;                 /* the narrowest a long number's tile gets */
+  --lbdp-flip-row: 300px;                  /* the width a row of flip tiles fits into */
+  --lbdp-flip-fit-dot: 10px;               /* the room a dot takes in that width */
+  --lbdp-flip-tiles-h: calc(var(--lbdp-flip-tile) + var(--lbdp-flip-gap) + 1.1 * var(--lbdp-text-small));   /* one height for every view of the flip tiles, so tapping round them never moves the card */
   --lbdp-split-gap: 12px;                  /* between the cells of a split row (cells that share one line) */
   --lbdp-pair-gap: 10px;                   /* between the two fields that share a line (a licence number and its expiry) */
   --lbdp-card-thumbs-gap: 8px;             /* between the front and back photo of a card */
   --lbdp-card-thumb-ratio: 856 / 540;      /* the shape of a bank card, for every card photo */
   --lbdp-card-thumb-radius: 7px;
   --lbdp-card-thumb-tool: 8px;             /* the remove button's distance from the corner of a card photo */
-  --lbdp-scan-bg: #000;                    /* the card scanner's screen */
+  --lbdp-scan-bg: var(--lbd-scan-black);                    /* the card scanner's screen */
   --lbdp-scan-frame-w: 86%;                /* the card frame, as a share of the camera width (the picture is cut from the frame as drawn) */
   --lbdp-scan-frame-border: 3px solid var(--lbd-eggshell);
   --lbdp-scan-frame-radius: 12px;
@@ -188,7 +158,6 @@
 
   /* Popup */
   --lbdp-dialog-w: 360px;
-  --lbdp-dialog-pad: 20px;
   --lbdp-dialog-gap: 10px;
   --lbdp-dialog-z: 60;                     /* over the footer */
 
@@ -197,7 +166,6 @@
   --lbdp-row-gap: 10px;
   --lbdp-row-min: 0px;
   --lbdp-row-font: var(--lbdp-text-body);
-  --lbdp-row-note-font: var(--lbdp-text-small);
   --lbdp-row-text-font: var(--lbdp-text-small);
   --lbdp-row-text-flex: 1 1 0;
   --lbdp-row-line: 1px solid var(--lbd-row-divider);
@@ -209,7 +177,6 @@
   /* The Hub */
   --lbdp-hub-min-height: 200px;
   --lbdp-hub-list-gap: 23px;
-  --lbdp-hub-search-margin: 8px 10px;      /* above and under the search box */
 
   /* Footer */
   --lbdp-footer-bottom: 30px;
@@ -225,18 +192,18 @@
   --lbdp-inc-flip: 900ms cubic-bezier(.3, .7, .2, 1);
   --lbdp-inc-depth: 1200px;
   --lbdp-inc-pad: 9%;
-  --lbdp-inc-sheet: #ffffffdb;             /* the white sheet over the artwork on the back */
-  --lbdp-inc-veil: #ffffffb3;              /* the white veil over a card that is redeemed or expired */
+  --lbdp-inc-sheet: var(--lbd-gift-sheet);             /* the white sheet over the artwork on the back */
+  --lbdp-inc-veil: var(--lbd-gift-veil);              /* the white veil over a card that is redeemed or expired */
   --lbdp-inc-tap-font: 22px;
   --lbdp-inc-tap-space: 0.04em;
-  --lbdp-inc-tap-shadow: 0 2px 6px #000000a6, 0 0 18px #00000073;
+  --lbdp-inc-tap-shadow: 0 2px 6px var(--lbd-gift-tap-near), 0 0 18px var(--lbd-gift-tap-far);
   --lbdp-inc-stamp-font: 28px;
   --lbdp-inc-stamp-space: 2px;
   --lbdp-inc-name-font: 20px;
   --lbdp-inc-label-font: 11px;
   --lbdp-inc-text-font: 16px;
   --lbdp-inc-label-gap: 4px;
-  --lbdp-inc-rule: 1px solid #0000002e;
+  --lbdp-inc-rule: 1px solid var(--lbd-gift-rule);
   --lbdp-inc-rule-gap: 16px;
 }
 
@@ -248,20 +215,17 @@
   min-height: 0;
   overflow: hidden;
   box-sizing: border-box;
-  font-family: var(--lbdp-font-family);
+  font-family: var(--lbd-font-family);
   font-weight: 400;
   color: var(--lbd-eggshell);
   background: radial-gradient(ellipse at 58% -14%, var(--lbd-grey-d9), var(--lbd-grey-d5) 46%, var(--lbd-grey-d1) 93%);
 }
-.lbdp *, .lbdp *::before, .lbdp *::after { box-sizing: border-box; font-weight: 400; }
-.lbdp h1, .lbdp h2, .lbdp p { margin: 0; }
-.lbdp :is(h1, h2, h3):not(.xempty) { color: var(--lbd-snowball); }
-.lbdp button { cursor: pointer; border: 0; background: transparent; margin: 0; font: inherit; color: inherit; }
-.lbdp .sx-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.lbdp.lbdp *,.lbdp.lbdp *::before,.lbdp.lbdp *::after { box-sizing: border-box; font-weight: 400; }
+.lbdp.lbdp :is(h1, h2, h3):not(.xempty) { color: var(--lbd-snowball); }
 .lbdp-fixed { flex: none; width: 100%; padding: var(--lbdp-card-gap) 3.6% 0; }   /* the top bar, locked at the top of the screen */
 .lbdp-body { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 0 3.6%; }   /* the screen body, the only part that scrolls */
 /* SCROLL BOXES. Everything on the phone that scrolls goes up and down only: it never pans sideways or drags past its ends. */
-.lbdp :is(.lbdp-body, .lbdp-scroll-card, .lbdp-history-scroll, .xcal-day-card, .xcal-day-card .lbd-rows, .lbdp-wheel, .lbdp-inc-note, .vh-scroll) { overflow: hidden auto; overscroll-behavior: none; touch-action: pan-y; }
+.lbdp.lbdp :is(.lbdp-body, .lbdp-scroll-card, .lbdp-history-scroll, .xcal-day-card, .xcal-day-card .lbd-rows, .lbdp-wheel, .lbdp-inc-note, .vh-scroll) { overflow: hidden auto; overscroll-behavior: none; touch-action: pan-y; }
 .lbdp-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }
 /* The cards, one column. The upper part (the calendar, or the card a shortcut opened) takes what is left above the Shortcuts card. */
 .lbdp-cards { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); container-type: inline-size; }
@@ -269,391 +233,312 @@
 .lbdp-upper-end { justify-content: flex-end; }
 
 /* A screen can point its accent (screen header swoosh, header icons, tile icons) at another colour. The class sits on the main area and the footer; the top bar keeps DFP Orange. */
-.lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
+.lbdp.lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
 
 /* ICONS. The size of every icon, set once. A component points at its own token; an icon with none takes the default. */
-.lbdp .sx-icon { display: inline-block; flex: none; width: var(--lbdp-icon-default); height: var(--lbdp-icon-default); vertical-align: middle; }
-.lbdp .lbd-top-btn .sx-icon { width: var(--lbdp-icon-top); height: var(--lbdp-icon-top); }
-.lbdp :is(.xhi, .heading-label > .sx-icon) { width: var(--lbdp-icon-head); height: var(--lbdp-icon-head); }
-.lbdp .tile svg { width: var(--lbdp-icon-tile); height: var(--lbdp-icon-tile); }
-.lbdp .lbdp-footer-btn .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
-.lbdp .lbdp-footer-btn .lbdp-footer-weir { display: block; stroke-width: var(--lbdp-line-weir); }
-.lbdp .xcal-nav svg { width: var(--lbdp-icon-nav); height: var(--lbdp-icon-nav); }
-.lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
+.lbdp.lbdp .lbd-top-btn .sx-icon { width: var(--lbdp-icon-top); height: var(--lbdp-icon-top); }
+.lbdp.lbdp :is(.xhi, .heading-label > .sx-icon) { width: var(--lbdp-icon-head); height: var(--lbdp-icon-head); }
+.lbdp.lbdp .tile svg { width: var(--lbdp-icon-tile); height: var(--lbdp-icon-tile); }
+.lbdp.lbdp .lbdp-footer-btn .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
+.lbdp.lbdp .lbdp-footer-btn .lbdp-footer-weir { display: block; stroke-width: var(--lbdp-line-weir); }
+.lbdp.lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
 
 /* TOP BAR. The Reservoir mark, Reservoir, and the buttons. */
-.lbdp .lbd-topbar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: var(--lbdp-top-pad-v) var(--lbdp-top-pad-h);
-  margin: 0 0 var(--lbdp-card-gap);
-  color: var(--lbd-eggshell);
-  background: var(--lbdp-top-bg);
-  border: var(--lbdp-card-border);
-  border-radius: var(--lbdp-card-curve);
-  box-shadow: var(--lbdp-card-shadow);
-}
+.lbdp.lbdp .lbd-topbar { padding: var(--lbdp-top-pad-v) var(--lbdp-top-pad-h); margin: 0 0 var(--lbdp-card-gap); }
 /* The whole group is centred on the bar. Row one: the logo, the word Reservoir and the buttons, all centred on the word. Row two: the screen name straight under a thin row line that runs as long as the longer of the two words. */
-.lbdp .lbd-top-group { position: relative; flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto auto 1fr auto; grid-template-rows: var(--lbdp-top-text-line) var(--lbdp-top-text-line); align-items: center; column-gap: var(--lbdp-top-gap); row-gap: calc(var(--lbdp-top-underline-gap) * 2 + 1px); }
-.lbdp .lbd-top-brand, .lbdp .lbd-top-title { grid-column: 2; margin-left: -1px; font-size: var(--lbdp-brand-font); line-height: var(--lbdp-top-text-line); font-weight: 400; white-space: nowrap; }
-.lbdp .lbd-top-brand { grid-row: 1; }
-.lbdp .lbd-topbar::after { content: ""; position: absolute; left: var(--lbdp-top-line-left); right: 50%; top: calc(var(--lbdp-top-pad-v) + var(--lbdp-top-text-line) + var(--lbdp-top-underline-gap)); border-top: var(--lbdp-row-line); pointer-events: none; }   /* the thin line under the word Reservoir, from the word to the halfway mark of the card */
-.lbdp .lbd-top-title { grid-row: 2; }
-.lbdp .lbd-top-logo { grid-row: 1; grid-column: 1; }
-.lbdp .lbd-top-actions { grid-row: 1; grid-column: 4; }
-.lbdp .lbd-top-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.lbdp .lbd-top-logo { display: grid; place-items: center; padding: 0 var(--lbdp-top-logo-pad-r) 0 var(--lbdp-top-logo-pad-l); }
-.lbdp .lbd-top-logo .lbd-top-mark { display: block; width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
-.lbdp .lbd-top-actions { display: flex; align-items: center; gap: var(--lbdp-top-actions-gap); flex: none; }
-.lbdp .lbd-top-btn { position: relative; display: grid; place-items: center; padding: var(--lbdp-top-btn-pad); }
-.lbdp .lbd-top-updates.wait { color: var(--lbd-accent-updates); }
-.lbdp .lbd-top-updates:disabled { cursor: default; }
-.lbdp .lbd-top-badge { position: absolute; right: var(--lbdp-badge-right); top: var(--lbdp-badge-top); min-width: var(--lbdp-badge-size); height: var(--lbdp-badge-size); padding: 0 var(--lbdp-badge-pad); border-radius: calc(var(--lbdp-badge-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-text-tiny); line-height: var(--lbdp-badge-size); text-align: center; }
+.lbdp.lbdp .lbd-top-group { position: relative; flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto auto 1fr auto; grid-template-rows: var(--lbdp-top-text-line) var(--lbdp-top-text-line); align-items: center; column-gap: var(--lbdp-top-gap); row-gap: calc(var(--lbdp-top-underline-gap) * 2 + 1px); }
+.lbdp.lbdp .lbd-top-brand,.lbdp.lbdp .lbd-top-title { grid-column: 2; margin-left: -1px; font-size: var(--lbdp-brand-font); line-height: var(--lbdp-top-text-line); font-weight: 400; white-space: nowrap; }
+.lbdp.lbdp .lbd-top-brand { grid-row: 1; }
+.lbdp.lbdp .lbd-topbar::after { content: ""; position: absolute; left: var(--lbdp-top-line-left); right: 50%; top: calc(var(--lbdp-top-pad-v) + var(--lbdp-top-text-line) + var(--lbdp-top-underline-gap)); border-top: var(--lbdp-row-line); pointer-events: none; }   /* the thin line under the word Reservoir, from the word to the halfway mark of the card */
+.lbdp.lbdp .lbd-top-title { grid-row: 2; }
+.lbdp.lbdp .lbd-top-logo { grid-row: 1; grid-column: 1; }
+.lbdp.lbdp .lbd-top-actions { grid-row: 1; grid-column: 4; }
+.lbdp.lbdp .lbd-top-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.lbdp.lbdp .lbd-top-logo { padding: 0 var(--lbdp-top-logo-pad-r) 0 var(--lbdp-top-logo-pad-l); }
+.lbdp.lbdp .lbd-top-logo .lbd-top-mark { width: var(--lbdp-top-logo); height: var(--lbdp-top-logo); }
+.lbdp.lbdp .lbd-top-badge { border-radius: calc(var(--lbdp-badge-size) / 2); }
 
 /* The swoosh sits in the top bar, behind the screen name. */
-.lbdp .lbdp-swoosh { position: absolute; right: 0; bottom: 0; width: var(--lbdp-swoosh-width); height: var(--lbdp-swoosh-height); z-index: -1; pointer-events: none; background: var(--accent); mask: var(--lbd-dh-swoosh-mask) 0 0 / 100% 100% no-repeat; }
+.lbdp.lbdp .lbdp-swoosh { position: absolute; right: 0; bottom: 0; width: var(--lbdp-swoosh-width); height: var(--lbdp-swoosh-height); z-index: -1; pointer-events: none; background: var(--accent); mask: var(--lbd-dh-swoosh-mask) 0 0 / 100% 100% no-repeat; }
 
 /* CARDS. Every card is a blank card: the card look, then the padding. */
-.lbdp .lbd-blank-card { background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
-.lbdp .surface { min-width: 0; padding: 0 var(--lbdp-card-x) var(--lbdp-card-bottom); }
-.lbdp .surface:where(:not(:has(.card-heading, .xh3, .xcal-head))) { padding-top: var(--lbdp-card-bare-top); }   /* a card with no header and no subheader keeps a top gap as well as a bottom gap: the same rule as the desktop, written once */
-.lbdp .xempty { flex: 1; display: grid; place-items: center; text-align: center; padding: var(--lbdp-empty-pad); color: var(--accent); font-size: var(--lbdp-text-large); }
+.lbdp.lbdp .surface { min-width: 0; padding: 0 var(--lbdp-card-x) var(--lbdp-card-bottom); }
+.lbdp.lbdp .surface:where(:not(:has(.card-heading, .xh3, .xcal-head))) { padding-top: var(--lbdp-card-bare-top); }   /* a card with no header and no subheader keeps a top gap as well as a bottom gap: the same rule as the desktop, written once */
+.lbdp.lbdp .xempty { font-size: var(--lbdp-text-large); }
 /* A card that holds only a main header takes no space above or under it */
-.lbdp .lbd-rhead { --lbdp-head-top: 0px; --lbdp-head-under: 0px; display: flex; align-items: center; align-self: stretch; flex: none; min-height: var(--lbdp-rhead-height); }
-.lbdp .lbd-rhead > .card-heading { width: 100%; }
+.lbdp.lbdp .lbd-rhead { --lbdp-head-top: 0px; --lbdp-head-under: 0px; display: flex; align-items: center; align-self: stretch; flex: none; min-height: var(--lbdp-rhead-height); }
+.lbdp.lbdp .lbd-rhead > .card-heading { width: 100%; }
 
 /* MAIN HEADERS. The one heading style on the phone, in every card. A card heading brought down from a dashboard (icon and h2) is drawn the same way. */
-.lbdp :is(.xh3:where(:not(.lbdp-sub)), .card-heading) { margin: var(--lbdp-head-top) 0 var(--lbdp-head-under); }
-.lbdp :is(.xh3, .heading-label) { display: flex; align-items: center; gap: var(--lbdp-head-gap); }
-.lbdp :is(.xh3:where(:not(.lbdp-sub)), .card-heading h2) { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); }
+.lbdp.lbdp :is(.xh3:where(:not(.lbdp-sub)), .card-heading) { margin: var(--lbdp-head-top) 0 var(--lbdp-head-under); }
+.lbdp.lbdp :is(.xh3, .heading-label) { display: flex; align-items: center; gap: var(--lbdp-head-gap); }
+.lbdp.lbdp :is(.xh3:where(:not(.lbdp-sub)), .card-heading h2) { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); }
 /* SUBHEADERS: the global subheader sizes and gaps, under a main header. */
-.lbdp .xh3.lbdp-sub { margin: var(--lbd-sub-top) 0 var(--lbd-sub-under); font-size: var(--lbd-sub-font); line-height: var(--lbd-sub-icon); }
-.lbdp .xh3.lbdp-sub .xhi { width: var(--lbd-sub-icon); height: var(--lbd-sub-icon); }
-.lbdp .card-heading { display: flex; align-items: center; justify-content: space-between; }
-.lbdp :is(.xhi, .heading-label > .sx-icon) { position: relative; top: var(--lbdp-head-icon-shift); color: var(--accent); }
-.lbdp .xhb { display: flex; align-items: center; gap: var(--lbdp-head-btns-gap); margin-left: auto; }
+.lbdp.lbdp .xh3.lbdp-sub { margin: var(--lbd-sub-top) 0 var(--lbd-sub-under); font-size: var(--lbd-sub-font); line-height: var(--lbd-sub-icon); }
+.lbdp.lbdp .xh3.lbdp-sub .xhi { width: var(--lbd-sub-icon); height: var(--lbd-sub-icon); }
+.lbdp.lbdp :is(.xhi, .heading-label > .sx-icon) { position: relative; top: var(--lbdp-head-icon-shift); }
+.lbdp.lbdp .xhb { margin-left: auto; }
 
 /* TILES. One size for every tile on the phone: what fits two across in half the screen. */
-.lbdp .quick-grid {
-  --lbdp-tile: calc(((100cqw - var(--lbdp-card-gap)) / 2 - 2 * var(--lbdp-card-x) - 2px - var(--lbdp-tile-gap)) / 2);
-  display: grid;
-  grid-template-columns: repeat(auto-fill, var(--lbdp-tile));
-  justify-content: center;
-  align-content: start;
-  gap: var(--lbdp-tile-gap);
-}
-.lbdp .tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: var(--lbdp-tile-inner-gap);
-  padding: var(--lbdp-tile-padding);
-  aspect-ratio: var(--lbdp-tile-ratio);
-  container-type: inline-size;
-  text-align: center;
-  font-size: var(--lbdp-tile-font);
-  color: var(--lbd-snowball);
-  background: var(--lbdp-tile-bg);
-  border: var(--lbdp-tile-border);
-  border-radius: var(--lbdp-tile-radius);
-  box-shadow: var(--lbdp-tile-shadow);
-}
-.lbdp .tile svg { color: var(--accent); }
+.lbdp.lbdp .quick-grid { --lbdp-tile: calc(((100cqw - var(--lbdp-card-gap)) / 2 - 2 * var(--lbdp-card-x) - 2px - var(--lbdp-tile-gap)) / 2); grid-template-columns: repeat(auto-fill, var(--lbdp-tile)); justify-content: center; gap: var(--lbdp-tile-gap); }
+.lbdp.lbdp .tile { min-height: auto; gap: var(--lbdp-tile-inner-gap); padding: var(--lbdp-tile-padding); aspect-ratio: var(--lbdp-tile-ratio); container-type: inline-size; font-size: var(--lbdp-tile-font); color: var(--lbd-snowball); }
 /* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
-.lbdp .tile > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
-.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) { padding-block: 0; }
-.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: auto; height: var(--lbdp-icon-only); aspect-ratio: 1; flex: none; }
-.lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
-.lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
-.lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
+.lbdp.lbdp .tile > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
+.lbdp.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: auto; height: var(--lbdp-icon-only); aspect-ratio: 1; }
+.lbdp.lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
+.lbdp.lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
+.lbdp.lbdp .tile .count { right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
 /* DASHBOARD. Three rows of two halves: Weather and four tiles, four tiles and Today's Tasks, then Today and four tiles, down on the footer. */
-.lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }   /* a card's tiles, four on a row */
-.lbdp .lbdp-tiles.lbdp-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* loose tiles in half the screen, two to a row */
-.lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
-.lbdp .lbdp-pair > * { min-width: 0; }
-.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
-.lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the last row sits at the bottom, on the footer */
-.lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
+.lbdp.lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }   /* a card's tiles, four on a row */
+.lbdp.lbdp .lbdp-tiles.lbdp-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* loose tiles in half the screen, two to a row */
+.lbdp.lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
+.lbdp.lbdp .lbdp-pair > * { min-width: 0; }
+.lbdp.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
+.lbdp.lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the last row sits at the bottom, on the footer */
+.lbdp.lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 
 /* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
-.lbdp .lbdp-tabtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
-.lbdp .tile.on { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint), var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint-end), var(--lbd-grey-d5)) 80%); border: var(--lbd-ql-on-border-width) solid var(--accent); padding: var(--lbd-ql-on-padding); }
-.lbdp .xh3 .lbdp-sub-tools { margin-left: auto; display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); }   /* the pencil at the right of a section heading */
-.lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
-.lbdp :is(.lbdp-tasks-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the Today's Tasks card, the Today card and the Weather card are each as tall as two rows of tiles */
-.lbdp .lbdp-tasks-wheel { flex: 1; display: grid; place-items: center; margin-bottom: calc(var(--lbdp-card-bottom) * -1); }   /* the ring in the middle of everything under the header */
+.lbdp.lbdp .lbdp-tabtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
+.lbdp.lbdp .tile.on { padding: var(--lbd-ql-on-padding); background: linear-gradient(150deg, color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint), var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint-end), var(--lbd-grey-d5)) 80%); border: var(--lbd-ql-on-border-width) solid var(--accent); }
+.lbdp.lbdp .xh3 .lbdp-sub-tools { margin-left: auto; display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); }   /* the pencil at the right of a section heading */
+.lbdp.lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
+.lbdp.lbdp :is(.lbdp-tasks-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the Today's Tasks card, the Today card and the Weather card are each as tall as two rows of tiles */
+.lbdp.lbdp .lbdp-tasks-wheel { flex: 1; display: grid; place-items: center; margin-bottom: calc(var(--lbdp-card-bottom) * -1); }   /* the ring in the middle of everything under the header */
 /* Today: one dot for each kind of thing on the day, and the date. */
-.lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: var(--lbdp-today-gap); margin-bottom: calc(var(--lbdp-card-bottom) * -1); text-align: center; }   /* everything under the main header is centred, across and up and down, the card's bottom padding included */
-.lbdp .lbdp-today-date { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); color: var(--lbd-snowball); white-space: nowrap; }
-.lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.1; color: var(--muted); }
-.lbdp .lbdp-today-note.holiday { color: var(--lbd-ev-holiday); }
-.lbdp .lbdp-today-none { color: var(--lbd-dfp-orange); }   /* No events today */
-.lbdp .lbdp-dots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--lbdp-dot-key-gap); }
-.lbdp .lbdp-dot { display: block; flex: none; width: var(--lbdp-dot-key); height: var(--lbdp-dot-key); border-radius: 50%; }
-.lbdp .lbdp-dot.annual { background: var(--lbd-ev-annual); }
-.lbdp .lbdp-dot.personal { background: var(--lbd-ev-personal); }
-.lbdp .lbdp-dot.event { background: var(--lbd-ev-event); }
-.lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
+.lbdp.lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: var(--lbdp-today-gap); margin-bottom: calc(var(--lbdp-card-bottom) * -1); text-align: center; }   /* everything under the main header is centred, across and up and down, the card's bottom padding included */
+.lbdp.lbdp .lbdp-today-date { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); color: var(--lbd-snowball); white-space: nowrap; }
+.lbdp.lbdp .lbdp-today-note { font-size: var(--lbdp-text-large); line-height: 1.1; color: var(--muted); }
+.lbdp.lbdp .lbdp-today-note.holiday { color: var(--lbd-ev-holiday); }
+.lbdp.lbdp .lbdp-today-none { color: var(--lbd-dfp-orange); }   /* No events today */
+.lbdp.lbdp .lbdp-dots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--lbdp-dot-key-gap); }
+.lbdp.lbdp .lbdp-dot { display: block; flex: none; width: var(--lbdp-dot-key); height: var(--lbdp-dot-key); border-radius: 50%; }
+.lbdp.lbdp .lbdp-dot.annual { background: var(--lbd-ev-annual); }
+.lbdp.lbdp .lbdp-dot.personal { background: var(--lbd-ev-personal); }
+.lbdp.lbdp .lbdp-dot.event { background: var(--lbd-ev-event); }
+.lbdp.lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
 
 /* Weather: the sky and the temperature at the left, the UV gauge at the right, straight on the card. */
-.lbdp .lbdp-weather { flex: none; margin-bottom: calc(var(--lbdp-card-bottom) * -1); padding-bottom: calc((var(--lbdp-tile-h) - var(--lbdp-icon-only)) / 2 - 1px); display: grid; grid-template-columns: 1fr 1fr; align-content: end; align-items: stretch; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
-.lbdp .lbdp-weather-now, .lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
-.lbdp .lbdp-weather-uv { justify-content: center; }
-.lbdp .lbdp-weather-now { contain: size; justify-self: stretch; justify-content: space-between; }   /* the sky picture and temperature take no height of their own: the row is as tall as the UV gauge and they fill exactly that, the sky picture taking what the temperature leaves */
-.lbdp .lbdp-weather-now > svg { flex: 1 1 0; min-height: 0; width: auto; aspect-ratio: 1; }   /* square, so the picture fits its box and never overlaps the temperature */
-.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
-.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
-.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
-.lbdp .lbdp-weather-place { margin: auto 0; text-align: center; font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, centred above the temperature and the gauge */
-.lbdp .lbdp-weather-card .xh3 + .lbdp-weather { margin-top: auto; }   /* no suburb yet: the temperature and the gauge still sit at the bottom */
+.lbdp.lbdp .lbdp-weather { flex: none; margin-bottom: calc(var(--lbdp-card-bottom) * -1); padding-bottom: calc((var(--lbdp-tile-h) - var(--lbdp-icon-only)) / 2 - 1px); display: grid; grid-template-columns: 1fr 1fr; align-content: end; align-items: stretch; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
+.lbdp.lbdp .lbdp-weather-now,.lbdp.lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
+.lbdp.lbdp .lbdp-weather-uv { justify-content: center; }
+.lbdp.lbdp .lbdp-weather-now > svg { flex: none; width: var(--lbdp-weather-art); height: var(--lbdp-weather-art); }   /* the sky picture has a set size, above the temperature */
+.lbdp.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
+.lbdp.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
+.lbdp.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
+.lbdp.lbdp .lbdp-weather-place { margin: auto 0; text-align: center; font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, centred above the temperature and the gauge */
+.lbdp.lbdp .lbdp-weather-card .xh3 + .lbdp-weather { margin-top: auto; }   /* no suburb yet: the temperature and the gauge still sit at the bottom */
 
 /* CALENDAR. The month, with the dots for who is away, and the day card under it. */
-.lbdp .xcal { display: flex; flex-direction: column; flex: none; gap: var(--lbdp-cal-gap); height: var(--lbdp-calendar-height); }   /* the calendar card is a fixed height, the day card takes the rest */
-.lbdp .xcal-head { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--lbdp-cal-gap); margin-top: var(--lbdp-cal-top); }
-.lbdp .xcal-title { margin: 0; padding: var(--lbdp-cal-title-pad); border-radius: var(--lbdp-cal-radius); font-size: var(--lbdp-text-large); color: var(--lbd-eggshell); }
-.lbdp .xcal-nav { display: grid; place-items: center; width: var(--lbdp-cal-nav); height: var(--lbdp-cal-nav); padding: 0; border-radius: var(--lbdp-cal-radius); color: var(--accent); }
-.lbdp .xcal-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--lbdp-cal-cell-gap); flex: none; font-size: var(--lbdp-text-small); color: var(--muted); text-align: center; }
-.lbdp .xcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--lbdp-cal-cell-gap); flex: 1 1 0; min-height: 0; }
-.lbdp .xcal-day { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; padding: var(--lbdp-cal-day-pad); border: 1px solid var(--lbd-calendar-day-outline); border-radius: var(--lbdp-cal-radius); font-size: var(--lbdp-text-small); text-align: left; }
-.lbdp .xcal-day.off { border-color: transparent; cursor: default; }
-.lbdp .xcal-day.wk { color: var(--muted); }
-.lbdp .xcal-day.today { border-color: var(--accent); }
-.lbdp :is(.xcal-day.sel, .xcal-mon.today) { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 24%, var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) 12%, var(--lbd-grey-d5)) 80%); border-color: var(--accent); }
-.lbdp .xcal-n { flex: none; line-height: 1.1; }
-.lbdp .xcal-dots { position: absolute; left: 0; right: 0; bottom: 1px; top: calc(5px + 1.1em); display: flex; align-items: center; justify-content: center; gap: var(--lbdp-dot-gap); pointer-events: none; }
-.lbdp .xcal-dot { display: block; flex: none; width: var(--lbdp-dot-size); height: var(--lbdp-dot-size); border-radius: 50%; }
-.lbdp .xcal-dot.annual { background: var(--lbd-ev-annual); }
-.lbdp .xcal-dot.personal { background: var(--lbd-ev-personal); }
-.lbdp .xcal-dot.holiday { background: var(--lbd-ev-holiday); }
-.lbdp .xcal-dot.event { background: var(--lbd-ev-event); }
-.lbdp .xcal-dot.trade { background: var(--lbd-ev-trade); }
-.lbdp .xcal-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); flex: 1 1 0; min-height: 0; }
-.lbdp .xcal-mon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: var(--lbdp-cal-month-pad); border: 1px solid var(--lbd-row-divider); border-radius: var(--lbdp-cal-radius); font-size: var(--lbdp-text-base); }
-.lbdp .xcal-mon small { font-size: var(--lbdp-text-small); color: var(--muted); }
+.lbdp.lbdp .xcal { display: flex; flex-direction: column; flex: none; height: var(--lbdp-calendar-height); }   /* the calendar card is a fixed height, the day card takes the rest */
+.lbdp.lbdp .xcal-title { font-size: var(--lbdp-text-large); }
+.lbdp.lbdp :is(.xcal-day.sel, .xcal-mon.today) { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 24%, var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) 12%, var(--lbd-grey-d5)) 80%); border-color: var(--accent); }
+.lbdp.lbdp .xcal-dot { width: var(--lbdp-dot-size); height: var(--lbdp-dot-size); }
+.lbdp.lbdp .xcal-months { gap: var(--lbdp-tile-gap); }
 /* The day card: its rows have no line, no padding, and the words keep their own width */
-.lbdp .xcal-day-card { --lbdp-row-gap: 8px; --lbdp-row-pad: 0px; --lbdp-row-min: 33.1px; --lbdp-row-text-flex: none; --lbdp-row-line: none; flex: 1 1 auto; min-height: var(--lbdp-low-height); }
-.lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; }
-.lbdp .xcal-day-card .lbd-row-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.lbdp .date-tile { display: grid; justify-items: center; align-content: center; flex: none; width: var(--lbdp-date-tile); height: var(--lbdp-date-tile); padding: 0; background: var(--lbdp-tile-bg); border: var(--lbdp-tile-border); border-radius: var(--lbdp-tile-radius); box-shadow: var(--lbdp-tile-shadow); }
-.lbdp .date-tile strong { font-size: var(--lbdp-text-small); line-height: 1; }
-.lbdp .date-tile small { display: block; font-size: var(--lbdp-text-tiny); line-height: 1; color: var(--muted); }
-.lbdp .date-tile.kd-holiday :is(strong, small) { color: var(--lbd-ev-holiday); }   /* the day number and month take the colour of the kind of day, the same as the dots in the calendar */
-.lbdp .date-tile.kd-annual :is(strong, small) { color: var(--lbd-ev-annual); }
-.lbdp .date-tile.kd-personal :is(strong, small) { color: var(--lbd-ev-personal); }
-.lbdp .date-tile.kd-event :is(strong, small) { color: var(--lbd-ev-event); }
-.lbdp .date-tile.kd-trade :is(strong, small) { color: var(--lbd-ev-trade); }
+.lbdp.lbdp .xcal-day-card { --lbdp-row-gap: 8px; --lbdp-row-pad: 0px; --lbdp-row-min: 33.1px; --lbdp-row-text-flex: none; --lbdp-row-line: none; flex: 1 1 auto; min-height: var(--lbdp-low-height); }
+.lbdp.lbdp .date-tile.kd-holiday :is(strong, small) { color: var(--lbd-ev-holiday); }   /* the day number and month take the colour of the kind of day, the same as the dots in the calendar */
+.lbdp.lbdp .date-tile.kd-annual :is(strong, small) { color: var(--lbd-ev-annual); }
+.lbdp.lbdp .date-tile.kd-personal :is(strong, small) { color: var(--lbd-ev-personal); }
+.lbdp.lbdp .date-tile.kd-event :is(strong, small) { color: var(--lbd-ev-event); }
+.lbdp.lbdp .date-tile.kd-trade :is(strong, small) { color: var(--lbd-ev-trade); }
 
 /* INPUT FIELD. The text box on the phone (the search box in The Hub). */
-.lbdp .lbdp-field { display: block; width: 100%; min-width: 0; height: var(--lbdp-field-h); min-height: var(--lbdp-field-h); padding: 0 var(--lbdp-field-pad); border: var(--lbdp-field-border); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
-.lbdp .lbdp-field:focus { border-color: var(--accent); }
+.lbdp.lbdp .lbdp-field { display: block; width: 100%; min-width: 0; height: var(--lbdp-field-h); min-height: var(--lbdp-field-h); padding: 0 var(--lbdp-field-pad); border: var(--lbdp-field-border); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); color: var(--ink); font-family: inherit; font-size: var(--lbdp-text-large); outline: none; -webkit-appearance: none; appearance: none; }
+.lbdp.lbdp .lbdp-field:focus { border-color: var(--accent); }
 
 /* ERROR LINE. The one line under a field or card that says what went wrong. */
-.lbdp .xerr { font-size: var(--lbdp-text-small); color: var(--lbd-critical-red); line-height: 1.3; margin-top: var(--lbdp-row-pad); }
+.lbdp.lbdp .xerr { margin-top: var(--lbdp-row-pad); }
 
 /* BUTTONS. Cancel and Main Action, the same look as LBD Desktop with the phone height. Main Action takes the screen's accent. */
-.lbdp .abtn { display: inline-grid; place-items: center; flex: none; height: var(--lbdp-field-h); min-width: var(--lbdp-button-min); padding: 0 var(--lbdp-field-pad); border-radius: var(--lbd-action-radius); border: var(--lbdp-tile-border); background: var(--lbdp-tile-bg); box-shadow: var(--lbdp-tile-shadow); color: var(--lbd-eggshell); font-size: var(--lbdp-button-font); white-space: nowrap; }
 /* Notifications: the action buttons under a notice are icon squares. */
-.lbdp .lbd-notice .xnacts { justify-content: flex-end; }
-.lbdp .lbd-notice .xnacts .abtn { min-width: 0; width: var(--lbdp-field-h); padding: 0; margin: 0; }
-.lbdp .abtn.main-action { background: var(--accent); border-color: var(--accent); box-shadow: none; color: var(--lbd-espresso); }
-.lbdp .abtn:disabled { opacity: var(--lbdp-disabled); cursor: default; }
 /* An action button sits on its own under the last card, to the right, outside any card. The card gap above it is part of the global gap. */
-.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--lbdp-card-gap); margin-top: calc(var(--lbdp-button-top) - var(--lbdp-card-gap)); }
+.lbdp.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--lbdp-card-gap); margin-top: calc(var(--lbdp-card-gap) * -1); }   /* buttons under a card: the global 15 above a button, less the gap between cards */
+.lbdp.lbdp .surface .lbdp-actions { margin-top: 0; }   /* buttons inside a card: the global 15 above a button */
 
 /* FORM FIELDS. A label over its box, one under another. */
-.lbdp .lbdp-form { display: grid; gap: var(--lbdp-form-gap); padding-top: var(--lbdp-row-pad); }
-.lbdp .lbdp-fieldbox { display: grid; gap: var(--lbdp-label-gap); }
-.lbdp .lbdp-fieldlabel { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
-.lbdp .lbdp-timebtn { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
-.lbdp .lbdp-timebtn.on { border-color: var(--accent); }
-.lbdp .lbdp-timebtn .sx-icon { color: var(--accent); }
-.lbdp .lbdp-selectbox { position: relative; display: grid; }
-.lbdp .lbdp-selectbox .sx-icon { position: absolute; right: var(--lbdp-field-pad); top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
-.lbdp :is(.lbdp-datebox, .lbdp-filebox) { position: relative; display: grid; }   /* a date or file field: its text and icon, with the phone's own picker invisible over the top */
-.lbdp :is(.lbdp-datebox, .lbdp-filebox) input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--lbdp-text-large); }
-.lbdp .lbdp-note { font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--lbd-muted-gray); padding-top: var(--lbdp-row-pad); }   /* a sentence of explanation in a card, wrapped in full */
-.lbdp .lbdp-textarea { height: var(--lbdp-textarea-h); padding: var(--lbdp-field-pad); resize: none; line-height: 1.4; }
-.lbdp .lbdp-pick { position: relative; display: inline-grid; }
-.lbdp .lbdp-pick-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.lbdp .lbdp-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--lbdp-reveal-time) ease; }
-.lbdp .lbdp-reveal.open { grid-template-rows: 1fr; }
-.lbdp .lbdp-reveal > div { overflow: hidden; min-height: 0; visibility: hidden; }
-.lbdp .lbdp-reveal.open > div { visibility: visible; }
+.lbdp.lbdp .lbdp-form { display: grid; gap: var(--lbdp-form-gap); padding-top: var(--lbdp-row-pad); }
+.lbdp.lbdp .lbdp-fieldbox { display: grid; gap: var(--lbdp-label-gap); }
+.lbdp.lbdp .lbdp-fieldlabel { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
+.lbdp.lbdp .lbdp-timebtn { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
+.lbdp.lbdp .lbdp-timebtn.on { border-color: var(--accent); }
+.lbdp.lbdp .lbdp-timebtn .sx-icon { color: var(--accent); }
+.lbdp.lbdp .lbdp-selectbox { position: relative; display: grid; }
+.lbdp.lbdp .lbdp-selectbox .sx-icon { position: absolute; right: var(--lbdp-field-pad); top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
+.lbdp.lbdp :is(.lbdp-datebox, .lbdp-filebox) { position: relative; display: grid; }   /* a date or file field: its text and icon, with the phone's own picker invisible over the top */
+.lbdp.lbdp :is(.lbdp-datebox, .lbdp-filebox) input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--lbdp-text-large); }
+.lbdp.lbdp .lbdp-note { font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--lbd-muted-gray); padding-top: var(--lbdp-row-pad); }   /* a sentence of explanation in a card, wrapped in full */
+.lbdp.lbdp .lbdp-textarea { height: var(--lbdp-textarea-h); padding: var(--lbdp-field-pad); resize: none; line-height: 1.4; }
+.lbdp.lbdp .lbdp-pick { position: relative; display: inline-grid; }
+.lbdp.lbdp .lbdp-pick-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.lbdp.lbdp .lbdp-reveal { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--lbdp-reveal-time) ease; }
+.lbdp.lbdp .lbdp-reveal.open { grid-template-rows: 1fr; }
+.lbdp.lbdp .lbdp-reveal > div { overflow: hidden; min-height: 0; visibility: hidden; }
+.lbdp.lbdp .lbdp-reveal.open > div { visibility: visible; }
 
 /* WHEELS. Three choices show, the one in the middle band is picked. */
-.lbdp .lbdp-wheels { position: relative; display: flex; justify-content: center; gap: var(--lbdp-wheel-gap); padding-top: var(--lbdp-form-gap); }
-.lbdp .lbdp-wheel-band { position: absolute; left: 0; right: 0; top: calc(var(--lbdp-form-gap) + var(--lbdp-wheel-item)); height: var(--lbdp-wheel-item); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); border: var(--lbdp-field-border); pointer-events: none; }
-.lbdp .lbdp-wheelbox { position: relative; flex: 1; display: flex; justify-content: center; }
-.lbdp .lbdp-wheel { position: relative; flex: 1; height: calc(var(--lbdp-wheel-item) * 3); scroll-snap-type: y mandatory; scrollbar-width: none; }
-.lbdp .lbdp-wheel::-webkit-scrollbar { display: none; }
-.lbdp .lbdp-wheel-pad { height: var(--lbdp-wheel-item); }
-.lbdp .lbdp-wheel-item { display: block; width: 100%; height: var(--lbdp-wheel-item); border: 0; background: transparent; scroll-snap-align: center; font-size: var(--lbdp-text-body); color: var(--lbd-muted-gray); cursor: pointer; }
-.lbdp .lbdp-wheel-item.on { font-size: var(--lbdp-text-large); color: var(--ink); }
-.lbdp .lbdp-wheel-cap { position: absolute; top: var(--lbdp-wheel-item); left: 50%; margin-left: var(--lbdp-wheel-cap-shift); height: var(--lbdp-wheel-item); display: flex; align-items: center; font-size: var(--lbdp-text-tiny); color: var(--lbd-muted-gray); pointer-events: none; }
+.lbdp.lbdp .lbdp-wheels { position: relative; display: flex; justify-content: center; gap: var(--lbdp-wheel-gap); padding-top: var(--lbdp-form-gap); }
+.lbdp.lbdp .lbdp-wheel-band { position: absolute; left: 0; right: 0; top: calc(var(--lbdp-form-gap) + var(--lbdp-wheel-item)); height: var(--lbdp-wheel-item); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); border: var(--lbdp-field-border); pointer-events: none; }
+.lbdp.lbdp .lbdp-wheelbox { position: relative; flex: 1; display: flex; justify-content: center; }
+.lbdp.lbdp .lbdp-wheel { position: relative; flex: 1; height: calc(var(--lbdp-wheel-item) * 3); scroll-snap-type: y mandatory; scrollbar-width: none; }
+.lbdp.lbdp .lbdp-wheel::-webkit-scrollbar { display: none; }
+.lbdp.lbdp .lbdp-wheel-pad { height: var(--lbdp-wheel-item); }
+.lbdp.lbdp .lbdp-wheel-item { display: block; width: 100%; height: var(--lbdp-wheel-item); border: 0; background: transparent; scroll-snap-align: center; font-size: var(--lbdp-text-body); color: var(--lbd-muted-gray); cursor: pointer; }
+.lbdp.lbdp .lbdp-wheel-item.on { font-size: var(--lbdp-text-large); color: var(--ink); }
+.lbdp.lbdp .lbdp-wheel-cap { position: absolute; top: var(--lbdp-wheel-item); left: 50%; margin-left: var(--lbdp-wheel-cap-shift); height: var(--lbdp-wheel-item); display: flex; align-items: center; font-size: var(--lbdp-text-tiny); color: var(--lbd-muted-gray); pointer-events: none; }
 
 /* POPUP. The confirm box over the screen: a card with a title, a line, and Cancel and the Main Action. */
-.lbdp .xdlg { position: fixed; inset: 0; z-index: var(--lbdp-dialog-z); display: grid; place-items: center; padding: var(--lbdp-card-gap); background: var(--lbd-shadow-deep); }
-.lbdp .xdlgbox { width: min(var(--lbdp-dialog-w), 100%); padding: var(--lbdp-dialog-pad); display: grid; gap: var(--lbdp-dialog-gap); }
-.lbdp .xdlgbox p { margin: 0; font-size: var(--lbdp-text-body); color: var(--ink); }
-.lbdp .xtiles { display: flex; justify-content: flex-end; gap: var(--lbdp-card-gap); }
+.lbdp.lbdp .xdlg { padding: var(--lbdp-card-gap); }
+.lbdp.lbdp .xdlgbox { gap: var(--lbdp-dialog-gap); }
+.lbdp.lbdp .xdlgbox p { margin: 0; color: var(--ink); }
+.lbdp.lbdp .xtiles { justify-content: flex-end; gap: var(--lbdp-card-gap); }
 
 /* TASK LIST. The desktop task cards, stacked. Their look comes from the desktop sheet (the wrapper is in its dashboard list as .phn). */
-.lbdp .lbdp-desk { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--lbdp-card-gap); min-width: 0; }
-.lbdp .lbdp-desk { --lbd-tf-ring-size: var(--lbdp-tf-ring); --lbd-tf-content-gap: var(--lbdp-tf-ring-gap); }   /* the desktop card rules read these; the phone settings are given to them here */
-.lbdp .lbdp-desk .task-ring { flex: none; margin-left: var(--lbdp-tf-ring-inset); }
-.lbdp .lbdp-desk > section:last-child { flex: 1 1 auto; }   /* the task card runs down to the footer */
-.lbdp .lbdp-desk.sx .xrow > .abtn:is(.cancel, .main-action) { flex: 1 1 0; width: auto; min-width: 0; }   /* the three form buttons fit the card: Archive keeps its square, the other two share the rest */
-.lbdp .lbdp-desk.sx .xrow > .abtn.archive { flex: 0 0 var(--lbd-icon-btn); width: var(--lbd-icon-btn); min-width: 0; }
+.lbdp.lbdp .lbdp-desk { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--lbdp-card-gap); min-width: 0; }
+.lbdp.lbdp .lbdp-desk { --lbd-tf-ring-size: var(--lbdp-tf-ring); --lbd-tf-content-gap: var(--lbdp-tf-ring-gap); }   /* the desktop card rules read these; the phone settings are given to them here */
+.lbdp.lbdp .lbdp-desk .task-ring { flex: none; margin-left: var(--lbdp-tf-ring-inset); }
+.lbdp.lbdp .lbdp-desk > section:last-child { flex: 1 1 auto; }   /* the task card runs down to the footer */
 
-.lbdp .ibtn.lbdp-edit svg { color: var(--lbd-critical-red); }   /* the edit pencil on the Profile screen */
+.lbdp.lbdp .ibtn.lbdp-edit svg { color: var(--lbd-critical-red); }   /* the edit pencil on the Profile screen */
 
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. A card that needs another look sets the row tokens on itself. */
-.lbdp .lbd-row { display: flex; align-items: center; gap: var(--lbdp-row-gap); width: 100%; min-width: 0; min-height: var(--lbdp-row-min); padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-row-font); color: var(--ink); }
-.lbdp .lbd-rows > :is(.lbd-row, .lbd-item) { border-bottom: var(--lbdp-row-line); }
-.lbdp .lbd-row-text { display: grid; flex: var(--lbdp-row-text-flex); min-width: 0; }
-.lbdp .lbd-row-text > * { min-width: 0; font-size: var(--lbdp-row-text-font); color: var(--lbd-muted-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lbdp .lbd-row-text > :first-child { font-size: var(--lbdp-row-font); color: var(--ink); }
-.lbdp .lbd-row-note { flex: none; margin-left: auto; font-size: var(--lbdp-row-note-font); color: var(--lbd-muted-gray); white-space: nowrap; }
-.lbdp .lbd-row > .sx-icon:last-child { margin-left: auto; }
-.lbdp .lbd-row-tools { display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); flex: none; margin-left: auto; }   /* the buttons at the right of a row */
-.lbdp .lbd-row.lbdp-flips { flex-direction: column; align-items: center; justify-content: center; gap: var(--lbdp-flip-title-gap); }   /* the age and time with DFP tiles: a title over a row of flip tiles */
-.lbdp .lbdp-flips.tap { cursor: pointer; }
-.lbdp .lbdp-flips-title { font-size: var(--lbdp-row-font); color: var(--ink); text-align: center; }
-.lbdp .lbdp-flips-tiles { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-flip-gap); min-height: var(--lbdp-flip-tiles-h); }
-.lbdp .lbdp-flip-cell { flex: 0 0 var(--flip-w); width: var(--flip-w); text-align: center; }
-.lbdp .lbdp-flip-cell.narrow .dfp-flip { width: var(--flip-w); font-size: max(11px, calc(var(--flip-w) * 0.5)); }
-.lbdp .lbd-row.lbdp-split { display: grid; align-items: center; gap: var(--lbdp-split-gap); }   /* a split row: several cells on one line */
-.lbdp .lbdp-split[data-cols="1-1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lbdp .lbdp-split[data-cols="2-1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-.lbdp .lbdp-split[data-cols="1-1-1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.lbdp .lbdp-split[data-cols="2-1-1"] { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr); }
-.lbdp .lbdp-split[data-align="centre"] :is(.lbdp-split-cell, .lbd-info-text) { justify-content: center; justify-items: center; text-align: center; }
-.lbdp .lbdp-split-cell { display: flex; align-items: center; gap: var(--lbdp-row-gap); min-width: 0; }
+.lbdp.lbdp .lbd-row { min-height: var(--lbdp-row-min); }
+.lbdp.lbdp .lbd-rows > :is(.lbd-row, .lbd-item) { border-bottom: var(--lbdp-row-line); }
+.lbdp.lbdp .lbd-row-text { flex: var(--lbdp-row-text-flex); }
+.lbdp.lbdp .lbd-row-text > * { min-width: 0; font-size: var(--lbdp-row-text-font); color: var(--lbd-muted-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lbdp.lbdp .lbd-row-text > :first-child { font-size: var(--lbdp-row-font); color: var(--ink); }
+.lbdp.lbdp .lbd-row > .sx-icon:last-child { margin-left: auto; }
+.lbdp.lbdp .lbd-row.lbdp-flips { flex-direction: column; align-items: center; justify-content: center; gap: var(--lbdp-flip-title-gap); }   /* the age and time with DFP tiles: a title over a row of flip tiles */
+.lbdp.lbdp .lbdp-flips.tap { cursor: pointer; }
+.lbdp.lbdp .lbdp-flips-title { font-size: var(--lbdp-row-font); color: var(--ink); text-align: center; }
+.lbdp.lbdp .lbdp-flips-tiles { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-flip-gap); min-height: var(--lbdp-flip-tiles-h); }
+.lbdp.lbdp .lbdp-flips-tiles { --flip-w: var(--lbdp-flip-tile); }
+.lbdp.lbdp .lbdp-flips-tiles.long { --flip-w: max(var(--lbdp-flip-least), min(var(--lbdp-flip-tile), calc((var(--lbdp-flip-row) - var(--lbdp-flip-gap) * (var(--n) - 1) - var(--dots) * var(--lbdp-flip-fit-dot)) / var(--n)))); }
+.lbdp.lbdp .lbdp-flip-cell { flex: 0 0 var(--flip-w); width: var(--flip-w); text-align: center; }
+.lbdp.lbdp .lbdp-flip-cell.narrow .dfp-flip { width: var(--flip-w); font-size: max(11px, calc(var(--flip-w) * 0.5)); }
+.lbdp.lbdp .lbd-row.lbdp-split { display: grid; align-items: center; gap: var(--lbdp-split-gap); }   /* a split row: several cells on one line */
+.lbdp.lbdp .lbdp-split[data-cols="1-1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lbdp.lbdp .lbdp-split[data-cols="2-1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.lbdp.lbdp .lbdp-split[data-cols="1-1-1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lbdp.lbdp .lbdp-split[data-cols="2-1-1"] { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr); }
+.lbdp.lbdp .lbdp-split[data-align="centre"] :is(.lbdp-split-cell, .lbd-info-text) { justify-content: center; justify-items: center; text-align: center; }
+.lbdp.lbdp .lbdp-split-cell { display: flex; align-items: center; gap: var(--lbdp-row-gap); min-width: 0; }
 
 /* INFORMATION ROW. Details about one record: the label on top with its information underneath. Sizes as the dashboards; the label is muted and the information is the normal text colour. A list of items uses the row text above instead. */
-.lbdp .lbd-info-text { display: grid; gap: var(--lbd-info-gap); flex: 1 1 0; min-width: 0; }
-.lbdp .lbd-info-label { min-width: 0; font-size: var(--lbd-info-label-font); color: var(--lbd-info-label-color); overflow-wrap: anywhere; }
-.lbdp .lbd-info-value { min-width: 0; font-size: var(--lbd-info-font); color: var(--ink); overflow-wrap: anywhere; }
+.lbdp.lbdp .lbd-info-text { display: grid; flex: 1 1 0; }
+.lbdp.lbdp .lbd-info-label { min-width: 0; overflow-wrap: anywhere; }
+.lbdp.lbdp .lbd-info-value { min-width: 0; color: var(--ink); }
 
 /* PAY RATES ROW. A pay rate or a pay amount: the label on the left and the figure on the right, the same size and colour as the dashboards. */
-.lbdp .lbd-rate-label { flex: 1 1 0; min-width: 0; font-size: var(--lbd-rate-font); color: var(--lbd-rate-color); overflow-wrap: anywhere; }
-.lbdp .lbd-rate-value { flex: none; margin-left: auto; font-size: var(--lbd-rate-font); color: var(--lbd-rate-color); text-align: right; white-space: nowrap; }
+.lbdp.lbdp .lbd-rate-label { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.lbdp.lbdp .lbd-rate-value { flex: none; margin-left: auto; white-space: nowrap; }
 
 /* RECORDS. The picker row, two fields on one line, a card's photos and the card scanner. */
-.lbdp .lbdp-pick { position: relative; }
-.lbdp .lbdp-pick-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: var(--lbdp-text-large); }
-.lbdp .lbdp-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-pair-gap); }
-.lbdp .lbdp-card-photo { display: grid; gap: var(--lbdp-label-gap); }
-.lbdp .lbdp-card-thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-thumbs-gap); padding-top: var(--lbdp-row-pad); }
-.lbdp .lbdp-card-thumb { position: relative; aspect-ratio: var(--lbdp-card-thumb-ratio); border-radius: var(--lbdp-card-thumb-radius); overflow: hidden; background: var(--lbdp-field-bg); }
-.lbdp .lbdp-card-thumb > img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.lbdp .lbdp-card-thumb > .abtn, .lbdp .lbdp-card-thumb > button { position: absolute; top: var(--lbdp-card-thumb-tool); right: var(--lbdp-card-thumb-tool); }
-.lbdp .lbdp-scan { position: fixed; top: 0; right: 0; bottom: var(--scan-foot, 0px); left: 0; z-index: var(--lbdp-dialog-z); display: flex; flex-direction: column; background: var(--lbdp-scan-bg); color: var(--ink); box-sizing: border-box; }
-.lbdp .lbdp-scan-review { justify-content: center; gap: var(--lbdp-scan-pad); padding: var(--lbdp-scan-pad); }
-.lbdp .lbdp-scan-say { margin: 0; padding: calc(env(safe-area-inset-top) + var(--lbdp-scan-pad)) var(--lbdp-scan-pad) var(--lbdp-card-gap); text-align: center; font-size: var(--lbdp-text-body); }
-.lbdp .lbdp-scan-review .lbdp-scan-say { padding: 0; }
-.lbdp .lbdp-scan-small { font-size: var(--lbdp-text-small); padding: 0; }
-.lbdp .lbdp-scan-img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: var(--lbdp-card-thumb-radius); background: var(--lbdp-field-bg); }
-.lbdp .lbdp-scan > .lbdp-actions { padding: var(--lbdp-scan-pad); }
-.lbdp .lbdp-scan-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-.lbdp .lbdp-scan-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
-.lbdp .lbdp-scan-video[hidden] { display: none; }
-.lbdp .lbdp-scan-frame { position: absolute; top: 50%; left: 50%; width: var(--lbdp-scan-frame-w); aspect-ratio: var(--lbdp-card-thumb-ratio); transform: translate(-50%, -50%); border: var(--lbdp-scan-frame-border); border-radius: var(--lbdp-scan-frame-radius); box-shadow: 0 0 0 var(--lbdp-scan-dim) var(--lbd-shadow-heavy); pointer-events: none; box-sizing: border-box; }
-.lbdp .lbdp-scan-shutter { position: absolute; bottom: var(--lbdp-scan-pad); left: 50%; transform: translateX(-50%); width: var(--lbdp-scan-shutter); height: var(--lbdp-scan-shutter); padding: 0; border: var(--lbdp-scan-shutter-border); border-radius: 50%; background: var(--lbd-shadow-heavy); cursor: pointer; }
-.lbdp .lbdp-scan-busy { position: absolute; inset: 0; display: grid; place-items: center; background: var(--lbd-shadow-deep); font-size: var(--lbdp-text-body); }
-.lbdp .lbdp-flips-tiles > div { text-align: center; }
-.lbdp .lbdp-flip-label { margin-top: var(--lbdp-flip-gap); font-size: var(--lbdp-text-small); line-height: 1.1; color: var(--ink); white-space: nowrap; }
-.lbdp .lbdp-flip-dot { flex: 0 0 var(--lbdp-flip-dot-lane); display: flex; justify-content: center; align-items: flex-start; padding-top: var(--lbdp-flip-dot-drop); }
-.lbdp .lbdp-flip-dot::before { content: ""; width: var(--lbdp-flip-dot); height: var(--lbdp-flip-dot); border-radius: 50%; background: var(--lbd-muted-gray); }
-.lbdp .lbdp-suggest { display: grid; }   /* the address matches under the address field */
-.lbdp .ibtn { display: inline-grid; place-items: center; width: var(--lbd-icon-btn); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-snowball); flex: none; cursor: pointer; }   /* the global icon button */
-.lbdp .ibtn:disabled { opacity: var(--lbdp-btn-off); cursor: default; }
-.lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
-.lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
-.lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay or Latest Pay card stays put above the History card */
-.lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
-.lbdp :is(.xh3.lbdp-fy, .xh3.lbdp-fy .xhi, .lbdp-fy .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
-.lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
-.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; }
-.lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: var(--lbd-sub-top-next); }   /* header to first subheader: double the usual gap */
-.lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* a card that takes the room left on the screen and scrolls inside */
+.lbdp.lbdp .lbdp-pick { position: relative; }
+.lbdp.lbdp .lbdp-pick-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: var(--lbdp-text-large); }
+.lbdp.lbdp .lbdp-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-pair-gap); }
+.lbdp.lbdp .lbdp-card-photo { display: grid; gap: var(--lbdp-label-gap); }
+.lbdp.lbdp .lbdp-card-thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-thumbs-gap); padding-top: var(--lbdp-row-pad); }
+.lbdp.lbdp .lbdp-card-thumb { position: relative; aspect-ratio: var(--lbdp-card-thumb-ratio); border-radius: var(--lbdp-card-thumb-radius); overflow: hidden; background: var(--lbdp-field-bg); }
+.lbdp.lbdp .lbdp-card-thumb > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lbdp.lbdp .lbdp-card-thumb > .abtn,.lbdp.lbdp .lbdp-card-thumb > button { position: absolute; top: var(--lbdp-card-thumb-tool); right: var(--lbdp-card-thumb-tool); }
+.lbdp.lbdp .lbdp-scan { position: fixed; top: 0; right: 0; bottom: var(--scan-foot, 0px); left: 0; z-index: var(--lbdp-dialog-z); display: flex; flex-direction: column; background: var(--lbdp-scan-bg); color: var(--ink); box-sizing: border-box; }
+.lbdp.lbdp .lbdp-scan-review { justify-content: center; gap: var(--lbdp-scan-pad); padding: var(--lbdp-scan-pad); }
+.lbdp.lbdp .lbdp-scan-say { margin: 0; padding: calc(env(safe-area-inset-top) + var(--lbdp-scan-pad)) var(--lbdp-scan-pad) var(--lbdp-card-gap); text-align: center; font-size: var(--lbdp-text-body); }
+.lbdp.lbdp .lbdp-scan-review .lbdp-scan-say { padding: 0; }
+.lbdp.lbdp .lbdp-scan-small { font-size: var(--lbdp-text-small); padding: 0; }
+.lbdp.lbdp .lbdp-scan-img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: var(--lbdp-card-thumb-radius); background: var(--lbdp-field-bg); }
+.lbdp.lbdp .lbdp-scan > .lbdp-actions { padding: var(--lbdp-scan-pad); }
+.lbdp.lbdp .lbdp-scan-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.lbdp.lbdp .lbdp-scan-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.lbdp.lbdp .lbdp-scan-video[hidden] { display: none; }
+.lbdp.lbdp .lbdp-scan-frame { position: absolute; top: 50%; left: 50%; width: var(--lbdp-scan-frame-w); aspect-ratio: var(--lbdp-card-thumb-ratio); transform: translate(-50%, -50%); border: var(--lbdp-scan-frame-border); border-radius: var(--lbdp-scan-frame-radius); box-shadow: 0 0 0 var(--lbdp-scan-dim) var(--lbd-shadow-heavy); pointer-events: none; box-sizing: border-box; }
+.lbdp.lbdp .lbdp-scan-shutter { position: absolute; bottom: var(--lbdp-scan-pad); left: 50%; transform: translateX(-50%); width: var(--lbdp-scan-shutter); height: var(--lbdp-scan-shutter); padding: 0; border: var(--lbdp-scan-shutter-border); border-radius: 50%; background: var(--lbd-shadow-heavy); cursor: pointer; }
+.lbdp.lbdp .lbdp-scan-busy { position: absolute; inset: 0; display: grid; place-items: center; background: var(--lbd-shadow-deep); font-size: var(--lbdp-text-body); }
+.lbdp.lbdp .lbdp-flips-tiles > div { text-align: center; }
+.lbdp.lbdp .lbdp-flip-label { margin-top: var(--lbdp-flip-gap); font-size: var(--lbdp-text-small); line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.lbdp.lbdp .lbdp-flip-dot { flex: 0 0 var(--lbdp-flip-dot-lane); display: flex; justify-content: center; align-items: flex-start; padding-top: var(--lbdp-flip-dot-drop); }
+.lbdp.lbdp .lbdp-flip-dot::before { content: ""; width: var(--lbdp-flip-dot); height: var(--lbdp-flip-dot); border-radius: 50%; background: var(--lbd-muted-gray); }
+.lbdp.lbdp .lbdp-suggest { display: grid; }   /* the address matches under the address field */
+.lbdp.lbdp .ibtn:disabled { opacity: var(--lbdp-btn-off); cursor: default; }
+.lbdp.lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
+.lbdp.lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay or Latest Pay card stays put above the History card */
+.lbdp.lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
+.lbdp.lbdp :is(.xh3.lbdp-fy, .xh3.lbdp-fy .xhi, .lbdp-fy .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
+.lbdp.lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
+.lbdp.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; }
+.lbdp.lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: var(--lbd-sub-top-next); }   /* header to first subheader: double the usual gap */
+.lbdp.lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */
-.lbdp .lbdp-day-detail { --lbdp-row-pad: var(--lbdp-detail-pad); --lbdp-row-font: var(--lbdp-text-small); padding-left: calc(var(--lbdp-date-tile) + var(--lbdp-row-gap)); padding-bottom: var(--lbdp-detail-after); }
-.lbdp .lbd-row-text > .lbdp-status { color: var(--status); }
-.lbdp .lbd-row-note.lbdp-status { color: var(--status); }
+.lbdp.lbdp .lbdp-day-detail { --lbdp-row-pad: var(--lbdp-detail-pad); --lbdp-row-font: var(--lbdp-text-small); padding-left: calc(var(--lbdp-date-tile) + var(--lbdp-row-gap)); padding-bottom: var(--lbdp-detail-after); }
+.lbdp.lbdp .lbd-row-text > .lbdp-status { color: var(--status); }
+.lbdp.lbdp .lbd-row-note.lbdp-status { color: var(--status); }
+.lbdp.lbdp .lbd-row-text > .lbdp-status.new { color: var(--accent); }   /* something new: the screen accent */
+.lbdp.lbdp .lbd-row-note.lbdp-status.alert { color: var(--lbd-critical-red); }
 
 /* REQUESTS AND RECEIPTS. A row that opens (the date tile and text open the request, the tools stay beside it), the words of a request or note, and the tick box. */
-.lbdp .lbdp-rowopen { display: flex; align-items: center; gap: var(--lbdp-row-gap); flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.lbdp button.lbdp-rowopen { cursor: pointer; }
-.lbdp .lbdp-rowopen > .sx-icon:last-child { margin-left: auto; }
-.lbdp .lbdp-detail { margin: 0; padding-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
-.lbdp .lbdp-notebody { display: grid; gap: var(--lbdp-notes-gap); padding: var(--lbdp-row-pad) 0; }
-.lbdp .lbdp-notebody .lbdp-detail { padding-top: 0; }
-.lbdp .lbd-item > .lbdp-note { padding-bottom: var(--lbdp-row-pad); }
-.lbdp .lbd-item > .lbdp-form { padding-bottom: var(--lbdp-row-pad); }   /* a size or a date under a tick row has the row's space below it */
-.lbdp button.lbd-row:disabled { opacity: var(--lbdp-disabled); cursor: default; }   /* a tick row that can not be ticked yet */   /* an explanation under a row has the row's space below it */
-.lbdp .lbdp-notehead { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
-.lbdp .xchk { display: grid; place-items: center; flex: none; width: var(--lbdp-check-size); height: var(--lbdp-check-size); padding: 0; border-radius: var(--lbdp-check-radius); border: 1px solid var(--lbd-grey-d14); background: var(--lbd-grey-d6); color: var(--lbd-espresso); }
-.lbdp .xchk.on { background: var(--accent); border-color: var(--accent); }
-.lbdp .xchk svg { width: var(--lbdp-check-glyph); height: var(--lbdp-check-glyph); stroke-width: 2; }
+.lbdp.lbdp .lbdp-rowopen { display: flex; align-items: center; gap: var(--lbdp-row-gap); flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.lbdp.lbdp button.lbdp-rowopen { cursor: pointer; }
+.lbdp.lbdp .lbdp-rowopen > .sx-icon:last-child { margin-left: auto; }
+.lbdp.lbdp .lbdp-detail { margin: 0; padding-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-body); line-height: 1.4; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lbdp.lbdp .lbdp-notebody { display: grid; gap: var(--lbdp-notes-gap); padding: var(--lbdp-row-pad) 0; }
+.lbdp.lbdp .lbdp-notebody .lbdp-detail { padding-top: 0; }
+.lbdp.lbdp .lbd-item > .lbdp-note { padding-bottom: var(--lbdp-row-pad); }
+.lbdp.lbdp .lbd-item > .lbdp-form { padding-bottom: var(--lbdp-row-pad); }   /* a size or a date under a tick row has the row's space below it */
+.lbdp.lbdp button.lbd-row:disabled { opacity: var(--lbdp-disabled); cursor: default; }   /* a tick row that can not be ticked yet */   /* an explanation under a row has the row's space below it */
+.lbdp.lbdp .lbdp-notehead { font-size: var(--lbdp-text-small); color: var(--lbd-muted-gray); }
+.lbdp.lbdp .xchk { width: var(--lbdp-check-size); height: var(--lbdp-check-size); }
+.lbdp.lbdp .xchk svg { width: var(--lbdp-check-glyph); height: var(--lbdp-check-glyph); }
 
 /* INCENTIVES. The gift card that turns over (artwork and TAP ME on the front, the details on a white sheet on the back) and the words under it. */
-.lbdp .lbdp-inc { width: 100%; max-width: var(--lbdp-inc-max); margin: 0 auto; aspect-ratio: 1 / 1; perspective: var(--lbdp-inc-depth); position: relative; }
-.lbdp .lbdp-inc-card { position: absolute; inset: 0; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform var(--lbdp-inc-flip); transform: rotateY(0deg); }
-.lbdp .lbdp-inc-card.back { transform: rotateY(180deg); }
-.lbdp .lbdp-inc-face { position: absolute; inset: 0; border-radius: var(--lbdp-inc-curve); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: var(--lbdp-inc-shadow); text-align: left; }
-.lbdp .lbdp-inc-face.reverse { transform: rotateY(180deg); }
-.lbdp .lbdp-inc-art { display: block; width: 100%; height: 100%; object-fit: cover; }
-.lbdp .lbdp-inc-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.lbdp .lbdp-inc-tap { font-size: var(--lbdp-inc-tap-font); letter-spacing: var(--lbdp-inc-tap-space); color: var(--lbd-snowball); text-shadow: var(--lbdp-inc-tap-shadow); }
-.lbdp .lbdp-inc-over.done { background: var(--lbdp-inc-veil); color: var(--lbd-espresso); font-size: var(--lbdp-inc-stamp-font); letter-spacing: var(--lbdp-inc-stamp-space); }
-.lbdp .lbdp-inc-sheet { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--lbdp-inc-pad); box-sizing: border-box; background: var(--lbdp-inc-sheet); color: var(--lbd-espresso); letter-spacing: -0.02em; }
-.lbdp .lbdp-inc-pair { display: flex; justify-content: space-between; }
-.lbdp .lbdp-inc-pair > :last-child { text-align: right; }
-.lbdp .lbdp-inc-label { font-size: var(--lbdp-inc-label-font); line-height: 1.1; color: var(--lbd-dfp-light-gray); text-transform: uppercase; margin-bottom: var(--lbdp-inc-label-gap); }
-.lbdp .lbdp-inc-name { font-size: var(--lbdp-inc-name-font); line-height: 1.1; letter-spacing: -0.04em; }
-.lbdp .lbdp-inc-name.to { color: var(--lbd-dfp-orange); }
-.lbdp .lbdp-inc-value { font-size: var(--lbdp-inc-text-font); line-height: 1.15; }
-.lbdp .lbdp-inc-note { flex: 1 1 auto; min-height: 0; white-space: pre-wrap; }
-.lbdp .lbdp-inc-rule { height: 0; border-top: var(--lbdp-inc-rule); margin: var(--lbdp-inc-rule-gap) 0; }
-.lbdp .lbdp-inc-wrap { padding: var(--lbdp-row-pad) 0; }
+.lbdp.lbdp .lbdp-inc { width: 100%; max-width: var(--lbdp-inc-max); margin: 0 auto; aspect-ratio: 1 / 1; perspective: var(--lbdp-inc-depth); position: relative; }
+.lbdp.lbdp .lbdp-inc-card { position: absolute; inset: 0; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform var(--lbdp-inc-flip); transform: rotateY(0deg); }
+.lbdp.lbdp .lbdp-inc-card.back { transform: rotateY(180deg); }
+.lbdp.lbdp .lbdp-inc-face { position: absolute; inset: 0; border-radius: var(--lbdp-inc-curve); overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: var(--lbdp-inc-shadow); text-align: left; }
+.lbdp.lbdp .lbdp-inc-face.reverse { transform: rotateY(180deg); }
+.lbdp.lbdp .lbdp-inc-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lbdp.lbdp .lbdp-inc-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.lbdp.lbdp .lbdp-inc-tap { font-size: var(--lbdp-inc-tap-font); letter-spacing: var(--lbdp-inc-tap-space); color: var(--lbd-snowball); text-shadow: var(--lbdp-inc-tap-shadow); }
+.lbdp.lbdp .lbdp-inc-over.done { background: var(--lbdp-inc-veil); color: var(--lbd-espresso); font-size: var(--lbdp-inc-stamp-font); letter-spacing: var(--lbdp-inc-stamp-space); }
+.lbdp.lbdp .lbdp-inc-sheet { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--lbdp-inc-pad); box-sizing: border-box; background: var(--lbdp-inc-sheet); color: var(--lbd-espresso); letter-spacing: -0.02em; }
+.lbdp.lbdp .lbdp-inc-pair { display: flex; justify-content: space-between; }
+.lbdp.lbdp .lbdp-inc-pair > :last-child { text-align: right; }
+.lbdp.lbdp .lbdp-inc-label { font-size: var(--lbdp-inc-label-font); line-height: 1.1; color: var(--lbd-dfp-light-gray); text-transform: uppercase; margin-bottom: var(--lbdp-inc-label-gap); }
+.lbdp.lbdp .lbdp-inc-name { font-size: var(--lbdp-inc-name-font); line-height: 1.1; letter-spacing: -0.04em; }
+.lbdp.lbdp .lbdp-inc-name.to { color: var(--lbd-dfp-orange); }
+.lbdp.lbdp .lbdp-inc-value { font-size: var(--lbdp-inc-text-font); line-height: 1.15; }
+.lbdp.lbdp .lbdp-inc-note { flex: 1 1 auto; min-height: 0; white-space: pre-wrap; }
+.lbdp.lbdp .lbdp-inc-rule { height: 0; border-top: var(--lbdp-inc-rule); margin: var(--lbdp-inc-rule-gap) 0; }
+.lbdp.lbdp .lbdp-inc-wrap { padding: var(--lbdp-row-pad) 0; }
 
 /* THE HUB. The documents card: a search box, then the policies, guides and SOPs, scrolling inside the card. */
-.lbdp .vh-col { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.lbdp .vh-col > .lbd-rhead { display: none; }   /* the top bar names The Hub, so its own header card is not shown on the phone */
-.lbdp .vh-body { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-hub-min-height); }
-.lbdp .vh-scroll { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: var(--lbdp-hub-list-gap); }
-.lbdp .vh-scroll > * { flex: none; }
-.lbdp .vh-msg { display: block; margin-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-small); }
-.lbdp .vh-msg.late { color: var(--lbd-critical-red); }
-.lbdp .lbd-hub-q { display: block; margin-block: var(--lbdp-hub-search-margin); }
-.lbdp .xh3.hubk-policy .xhi { margin-left: -2px; color: var(--lbd-dfp-orange); }
-.lbdp .xh3.hubk-guide .xhi { margin-left: -2px; color: var(--lbd-bluebird); }
-.lbdp .xh3.hubk-sop .xhi { margin-left: -2px; color: var(--lbd-critical-red); }
+.lbdp.lbdp .vh-col { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.lbdp.lbdp .vh-col > .lbd-rhead { display: none; }   /* the top bar names The Hub, so its own header card is not shown on the phone */
+.lbdp.lbdp .vh-body { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-hub-min-height); }
+.lbdp.lbdp .vh-scroll { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: var(--lbdp-hub-list-gap); }
+.lbdp.lbdp .vh-scroll > * { flex: none; }
+.lbdp.lbdp .vh-msg { display: block; margin-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-small); }
+.lbdp.lbdp .vh-msg.late { color: var(--lbd-critical-red); }
 
 /* ON-SITE. A screen of only the footer: the Reservoir On-Site Logo dead centre with a line under it. */
-.lbdp .lbdp-onsite { align-items: center; justify-content: center; gap: var(--lbdp-card-gap); text-align: center; }
-.lbdp .lbdp-onsite-logo { width: var(--lbdp-onsite-logo); height: var(--lbdp-onsite-logo); }
-.lbdp .lbdp-onsite-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
+.lbdp.lbdp .lbdp-onsite { align-items: center; justify-content: center; gap: var(--lbdp-card-gap); text-align: center; }
+.lbdp.lbdp .lbdp-onsite-logo { width: var(--lbdp-onsite-logo); height: var(--lbdp-onsite-logo); }
+.lbdp.lbdp .lbdp-onsite-note { font-size: var(--lbdp-text-large); line-height: 1.2; color: var(--muted); }
 @keyframes lbdp-onsite-fade { from { opacity: 0; } to { opacity: 1; } }
-.lbdp .lbdp-onsite-logo path { opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-piece-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--i) * var(--lbdp-onsite-piece-step)); }   /* the four pieces come in one by one: top left taupe, top right white, bottom left white, bottom right taupe */
-.lbdp .lbdp-onsite-logo path:nth-of-type(1) { --i: 0; }
-.lbdp .lbdp-onsite-logo path:nth-of-type(2) { --i: 1; }
-.lbdp .lbdp-onsite-logo path:nth-of-type(3) { --i: 2; }
-.lbdp .lbdp-onsite-logo path:nth-of-type(4) { --i: 3; }
-.lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--lbdp-onsite-word-start) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
-.lbdp .lbdp-onsite-word + .lbdp-onsite-word { margin-left: 0.3em; }
+.lbdp.lbdp .lbdp-onsite-logo path { opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-piece-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--i) * var(--lbdp-onsite-piece-step)); }   /* the four pieces come in one by one: top left taupe, top right white, bottom left white, bottom right taupe */
+.lbdp.lbdp .lbdp-onsite-logo path:nth-of-type(1) { --i: 0; }
+.lbdp.lbdp .lbdp-onsite-logo path:nth-of-type(2) { --i: 1; }
+.lbdp.lbdp .lbdp-onsite-logo path:nth-of-type(3) { --i: 2; }
+.lbdp.lbdp .lbdp-onsite-logo path:nth-of-type(4) { --i: 3; }
+.lbdp.lbdp .lbdp-onsite-word { display: inline-block; opacity: 0; animation: lbdp-onsite-fade var(--lbdp-onsite-word-time) ease-out forwards; animation-delay: calc(var(--lbdp-onsite-lead) + var(--lbdp-onsite-word-start) + var(--i) * var(--lbdp-onsite-word-step)); }   /* then the line fades in one word at a time */
+.lbdp.lbdp .lbdp-onsite-word + .lbdp-onsite-word { margin-left: 0.3em; }
 /* FOOTER. The menu: Dashboard, Profile, Calendar, Email and the Reservoir mark in one card at the bottom of the screen. */
 .lbdp-footer { flex: none; padding: var(--lbdp-card-gap) var(--lbdp-footer-x) var(--lbdp-footer-bottom); }   /* locked at the bottom of the screen, under the screen body */
 .lbdp-footer-card { display: flex; justify-content: space-between; align-items: center; gap: var(--lbdp-footer-gap); padding: var(--lbdp-footer-pad); background: var(--lbdp-card-bg); border: var(--lbdp-card-border); border-radius: var(--lbdp-card-curve); box-shadow: var(--lbdp-card-shadow); }
-.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
-.lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */
-.lbdp .lbdp-footer-btn.on { background: var(--accent); color: var(--lbd-espresso); }   /* the selected one: accent rectangle, espresso icon */
+.lbdp.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
+.lbdp.lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */
+.lbdp.lbdp .lbdp-footer-btn.on { background: var(--accent); color: var(--lbd-espresso); }   /* the selected one: accent rectangle, espresso icon */
 
 /* EMAIL. Weir in a frame, filling the screen above the phone footer. The frame cannot see the phone's safe area, so the gap for the status bar is kept here. */
 .lbdp-weir { flex: 1 1 auto; height: 100%; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }

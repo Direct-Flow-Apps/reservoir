@@ -155,8 +155,6 @@ const sectionValue = (r, d) => r.get ? r.get(d) : r.key ? d[r.key] : "";
 const sectionHasData = (sec, d) => sec.has ? sec.has(d) : sec.edit.some((f) => !!d[f.key]);
 const sectionHeading = (sec) => sec.heading || sec.title;
 
-// The age tiles and the time with DFP tiles: a title over a row of flip tiles. Age is tapped round its views (years, months and days; then days, hours and minutes alive). The sizes a row of tiles has to fit are the tile and its gaps.
-const FLIP_FIT = { row: 300, gap: 4, dot: 10, tile: 45, least: 14 };
 const ALIVE_WORDS = [null, "Days Alive", "Hours Alive", "Minutes Alive"];
 
 function starSign(d) {
@@ -251,8 +249,8 @@ function useFlipState({ iso, startH = 7, startM = 30, age, birthTime }) {
   return { p, view, next, totalDays, tiles, aliveWord: ALIVE_WORDS[view] };
 }
 
-// One flip tile: the number on a hinged card that turns over when it changes. Its width comes from the tile row (--flip-w) and every look from the style sheet.
-function PhoneFlipTile({ value, label, digit, w }) {
+// One flip tile: the number on a hinged card that turns over when it changes. Its width and every look come from the style sheet.
+function PhoneFlipTile({ value, label, digit }) {
   const text = digit ? String(value) : String(value).padStart(2, "0");
   const [shown, setShown] = useState(text);
   const [prev, setPrev] = useState(null);
@@ -264,7 +262,7 @@ function PhoneFlipTile({ value, label, digit, w }) {
     return () => clearTimeout(id);
   }, [text]);
   const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
-  return jsxs("div", { className: "lbdp-flip-cell" + (w < FLIP_FIT.tile ? " narrow" : ""), style: { "--flip-w": `${w}px` }, children: [
+  return jsxs("div", { className: "lbdp-flip-cell" + (digit ? " narrow" : ""), children: [
     jsxs("div", { className: "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
       jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
       jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
@@ -281,11 +279,10 @@ function PhoneFlips({ iso, age, birthTime, title }) {
   const key = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.next(); } };
   return jsxs("div", { className: "lbd-row lbdp-flips" + (tap ? " tap" : ""), ...(tap ? { onClick: f.next, role: "button", tabIndex: 0, "aria-label": f.view === 0 ? "Age, tap for days alive" : `${f.aliveWord}, tap for the next view`, onKeyDown: key } : {}), children: [
     jsx("span", { className: "lbdp-flips-title", children: age && f.totalDays ? f.aliveWord : title }),
-    f.p ? jsx("div", { className: "lbdp-flips-tiles", children: f.tiles.flatMap(([v, l, k], i, all) => {
+    f.p ? jsx("div", { className: "lbdp-flips-tiles" + (age && f.totalDays ? " long" : ""), style: { "--n": f.tiles.length, "--dots": Math.floor((f.tiles.length - 1) / 3) }, children: f.tiles.flatMap(([v, l, k], i, all) => {
       const dotsN = Math.floor((all.length - 1) / 3);
       const long = age && f.totalDays;
-      const w = long ? Math.max(FLIP_FIT.least, Math.min(FLIP_FIT.tile, Math.floor((FLIP_FIT.row - FLIP_FIT.gap * (all.length - 1) - dotsN * FLIP_FIT.dot) / all.length))) : FLIP_FIT.tile;
-      const out = [jsx(PhoneFlipTile, { value: v, label: l, digit: long, w }, k || l)];
+      const out = [jsx(PhoneFlipTile, { value: v, label: l, digit: long }, k || l)];
       // Days, hours and minutes alive are long numbers: a grey dot sits where a comma would go, every three digits from the right.
       if (long && i < all.length - 1 && (all.length - 1 - i) % 3 === 0) out.push(jsx("div", { className: "lbdp-flip-dot", "aria-hidden": "true" }, `dot${i}`));
       return out;
@@ -668,7 +665,7 @@ function ProfileCell({ r, d, onView }) {
   const photo = r.card && d[`${r.card}Copy`] && onView;
   return jsxs(Fragment, { children: [
     infoText(r.label, copied ? "Copied" : v || (r.blank ? "\u00a0" : NOT_RECORDED), under),
-    note ? jsx("span", { className: "lbd-row-note lbdp-status", style: { "--status": "var(--lbd-critical-red)" }, children: note }) : null,
+    note ? jsx("span", { className: "lbd-row-note lbdp-status alert", children: note }) : null,
     v && (href || r.kind === "copy") || photo ? jsxs("span", { className: "lbd-row-tools", children: [
       photo ? tool("Eye", `View ${r.label} photo`, () => onView(r.card, r.label)) : null,
       v && href ? tool(r.kind === "map" ? "MapPin" : r.kind === "call" ? "Phone" : "Mail", r.kind === "map" ? `Open ${r.label} in maps` : r.kind === "call" ? `Call ${r.label}` : `Email ${r.label}`, () => { if (/^https?:/.test(href)) window.open(href, "_blank", "noreferrer"); else window.location.href = href; }) : null,
@@ -873,7 +870,9 @@ async function loadJsPDF() {
 function makePayslipPdf(p) {
   const doc = new jsPDFClass({ unit: "mm", format: "a4", orientation: "portrait" });
   const L = 12, W = 186, R = L + W;
-  const INK = "#2b2b2b", DARK = "#434343", MID = "#636363", ORANGE = "#F36C34", RULE = "#d6d5d1", FILL = C.well;
+  // The payslip's colours are the named colours in the style sheet.
+  const named = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const INK = named("--lbd-pdf-ink"), DARK = named("--lbd-dfp-dark-gray"), MID = named("--lbd-dfp-light-gray"), ORANGE = named("--lbd-dfp-orange"), RULE = named("--lbd-pdf-rule"), FILL = named("--lbd-pdf-fill");
   const e = p.employer || {};
   const emp = p.employee || {};
   const sup = p.super || {};
@@ -1751,7 +1750,7 @@ function PhoneLeaveRequest({ frame, editing, onSubmit, onBack }) {
     needReason ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Reason for Leave", children: [
       phoneHead("FileText", "Reason for Leave"),
       jsx("p", { className: "lbdp-note", children: personalReason ? "Please provide a reason for your personal leave request." : "Annual leave requires two weeks' notice. Please provide a reason for consideration." }),
-      jsx("div", { className: "lbdp-form", children: jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": "Reason for leave", rows: 3, maxLength: 500, value: reason, onChange: (e) => setReason(e.target.value) }) })
+      jsx("div", { className: "lbdp-form", children: jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": "Reason for leave", maxLength: 500, value: reason, onChange: (e) => setReason(e.target.value) }) })
     ] }, "reason") : null,
     jsx("div", { className: "lbdp-actions", children: lbdMainBtn("Submit", submit, !ready || busy) }, "submit")
   ] });
@@ -1771,7 +1770,7 @@ const stampText = (stamp, time) => `${fmtDMY(parseISO(stamp))}${time || stampClo
 function phoneTextCard(icon, title, aria, value, onChange, maxLength) {
   return jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
     phoneHead(icon, title),
-    jsx("div", { className: "lbdp-form", children: jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": aria, rows: 4, maxLength, value, onChange: (e) => onChange(e.target.value) }) })
+    jsx("div", { className: "lbdp-form", children: jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": aria, maxLength, value, onChange: (e) => onChange(e.target.value) }) })
   ] }, title);
 }
 
@@ -1809,7 +1808,7 @@ function phoneRequestRow(r, flagged, onOpen, onDelete) {
       jsxs("span", { className: "lbd-row-text", children: [
         jsx("span", { children: r.subject || "Request" }),
         jsx("span", { children: stampText(r.date, r.time) }),
-        jsx("span", { className: "lbdp-status", style: { "--status": flagged ? "var(--accent)" : statusColour(key) }, children: flagged ? "Updated, tap to read" : word })
+        jsx("span", { className: "lbdp-status" + (flagged ? " new" : ""), style: flagged ? void 0 : { "--status": statusColour(key) }, children: flagged ? "Updated, tap to read" : word })
       ] }),
       jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
     ] }),
@@ -1829,7 +1828,7 @@ function phoneRequestsCard(icon, title, rows, empty, flagged, onOpen, onDelete) 
 function phoneTickRow({ id, label, sub, subAccent, on, disabled, onToggle, word, extra }) {
   const text = jsxs("span", { className: "lbd-row-text", children: [
     jsx("span", { children: label }),
-    sub ? jsx("span", subAccent ? { className: "lbdp-status", style: { "--status": "var(--accent)" }, children: sub } : { children: sub }) : null
+    sub ? jsx("span", subAccent ? { className: "lbdp-status new", children: sub } : { children: sub }) : null
   ] });
   return jsxs("div", { className: "lbd-item", children: [
     word
@@ -2295,7 +2294,7 @@ function PhoneReportDetail({ frame, r: r0, canEdit, isDriver, actions, onBack })
         jsxs("div", { className: "lbdp-form", children: [
           phoneSelect({ label: "Requested By", aria: "Requested by", value: dBy, placeholder: "Select an Option", options: [...new Set([...(actions.staffNames || []), ...(dBy ? [dBy] : [])])].map((n) => [n, n]), onChange: setDBy }),
           jsx(PhoneSubjectField, { label: "Subject", value: dSubject, onChange: setDSubject, subjects: actions.subjects }),
-          jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: "Details" }), jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": "Request details", rows: 5, value: dText, onChange: (e) => setDText(e.target.value) })] })
+          jsxs("label", { className: "lbdp-fieldbox", children: [jsx("span", { className: "lbdp-fieldlabel", children: "Details" }), jsx("textarea", { className: "lbdp-field lbdp-textarea", "aria-label": "Request details", value: dText, onChange: (e) => setDText(e.target.value) })] })
         ] }),
         dupMade ? jsx("p", { className: "lbdp-note", children: "A copy is now waiting in Current Requests. Edit this one and the copy down to one job each." }) : null
       ] }, "edit")
@@ -2475,7 +2474,7 @@ function PhonePpe({ frame, onBack }) {
     return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
       jsxs("span", { className: "lbd-row-text", children: [
         jsx("span", { children: o.text }),
-        o.status === "provided" ? jsx("span", { className: "lbdp-status", style: { "--status": "var(--accent)" }, children: line }) : jsx("span", { children: line })
+        o.status === "provided" ? jsx("span", { className: "lbdp-status new", children: line }) : jsx("span", { children: line })
       ] }),
       tools
     ] }) }, o.id);

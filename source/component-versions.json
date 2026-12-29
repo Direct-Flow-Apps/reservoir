@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "4401abd4cc465f90a5d9d8c4d11d62e2c5fcc9d2a4907d5ecd2ae51aa9e9823f",
-  "file": "BusinessPhone-2026.12.29-v15.js",
+  "hash": "75ba852379387384ec5b7789f84cefc8b85e6f72d3285e0597211874faea5ffb",
+  "file": "BusinessPhone-2026.12.29-v16.js",
   "history": [
+   {
+    "v": "2026.12.29 v16",
+    "at": "2026-12-29T18:58",
+    "line": "Phone styles: the phone points to the global styles and contract tasks of past staff are removed"
+   },
    {
     "v": "2026.12.29 v15",
     "at": "2026-12-29T18:11",

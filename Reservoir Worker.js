@@ -9498,29 +9498,22 @@ async function taskListsTable(env) {
   } catch (e) { /* tried again on the next start */ }
   try { await env.DB.prepare("ALTER TABLE reservoir_task_lists ADD COLUMN component TEXT").run(); } catch (e) {}
 }
-// One time: a Workplace Culture task for every current team member with no employment contract on file, due Thursday 31.12.2026. Tayler, Andrew and Andrey are left out.
+// One time: the contract upload tasks are for the current team only. The current team is DFP's team table (dfp_xero), where Offboard marks a person
+// INACTIVE, so the task of anyone who is not ACTIVE there is removed. Its id is "contract_" and the person's email with every other character as "_".
 let contractTasksDone = false;
-async function contractUploadTasks(env) {
+async function contractPastTeamTasks(env) {
   if (contractTasksDone) return;
-  if (await migDone(env, "contract_upload_tasks_v1")) { contractTasksDone = true; return; }
+  if (await migDone(env, "contract_past_team_v1")) { contractTasksDone = true; return; }
   await taskListsTable(env);
-  await staffDocsTable(env);
-  await dfpTables(env);
-  const staff = ((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND name IS NOT NULL AND name <> '' AND (status IS NULL OR status = 'ACTIVE') ORDER BY name").all()).results) || [];
-  if (!staff.length) return;
-  const held = new Set((((await env.DB.prepare("SELECT person_email FROM staff_docs WHERE slot = 'contract' AND removed = 0").all()).results) || []).map((r) => String(r.person_email).toLowerCase()));
-  const seen = new Set();
-  const now = new Date().toISOString();
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+  await reservoirTables(env);
+  const past = ((await env.DB.prepare("SELECT email FROM dfp_xero WHERE email IS NOT NULL AND email <> '' AND upper(COALESCE(status, 'ACTIVE')) <> 'ACTIVE'").all()).results) || [];
   let n = 0;
-  for (const p of staff) {
-    const email = String(p.email).toLowerCase(), name = String(p.name).trim();
-    if (seen.has(email) || held.has(email) || /^(tayler|andrew|andrey)\b/i.test(name)) continue;
-    seen.add(email);
-    await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) VALUES (?, 'culture', ?, 'Upload employment contract', '', '2026-12-31', 0, '', NULL, 0, 0, 'Tayler', ?, ?)").bind(`contract_${email.replace(/[^a-z0-9]/g, "_")}`.slice(0, 64), `${name} contract`.slice(0, 60), today, now).run();
-    n++;
+  for (const p of past) {
+    const id = `contract_${String(p.email).toLowerCase().replace(/[^a-z0-9]/g, "_")}`.slice(0, 64);
+    const res = await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ? AND component = 'culture' AND done = 0").bind(id).run();
+    n += (res.meta && res.meta.changes) || 0;
   }
-  await migMark(env, "contract_upload_tasks_v1", `${n} tasks added`);
+  await migMark(env, "contract_past_team_v1", `${n} tasks removed`);
   contractTasksDone = true;
 }
 // Finance tasks live in reservoir_task_lists with component = 'Finance'. The old dept_tasks table was copied across once (finance_tasks_copy_v1) and, at Tayler's order, is dropped once here, only after that copy is recorded.
@@ -13348,7 +13341,7 @@ export default {
     }
     // The one minute trigger sends the after hours emails, only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
     // It also keeps the local mailbox copy up to date, every minute of the day.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(contractUploadTasks(env).catch((e) => console.log("contract tasks failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
