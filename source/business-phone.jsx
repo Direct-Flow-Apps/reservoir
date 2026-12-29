@@ -41,7 +41,7 @@ function PhoneFooter({ active, accent, onPick }) {
   return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
 }
 
-// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with the Personal and Direct Flow cards under them; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
+// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with the Personal card under them and four loose tiles beside Today; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
@@ -1134,11 +1134,11 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
     jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
     jsx("div", { className: "lbdp-tiles", children: tiles })
   ] });
-  // Down the screen: Safety First, then Weather beside Today (tapping Today opens the calendar), then Personal (icons Bumblebee) and Direct Flow, down at the footer.
+  // Down the screen: Safety First, Weather in the left half, Personal (icons Bumblebee), then down at the footer Today (tapping it opens the calendar) beside four loose tiles, two to a row.
   const safety = wideCard("ShieldTick", "Safety First", [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, tile(["injuryreport", "First Aid", "FirstAid"]), logoTile]);
   const today = jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey);
   const personal = wideCard("UserRound", "Personal", [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")]);
-  const daily = wideCard("DFP", "Direct Flow", [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])]);
+  const daily = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (view === "company") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneCompany, {}) });
@@ -1146,7 +1146,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
   else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: jsx(PhoneTasks, { openId: openTask, onOpened: () => setOpenTask("") }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
-  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [safety, weather, today, personal, daily] }) });
+  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [safety, weather, personal, today, daily] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" ? "bumblebee" : "";

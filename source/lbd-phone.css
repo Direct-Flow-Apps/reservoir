@@ -363,12 +363,13 @@
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
-/* DASHBOARD. Safety First across the screen, Weather and Today in two halves, then Personal and Direct Flow across the screen, down on the footer. */
+/* DASHBOARD. Safety First across the screen, Weather in the left half, Personal across the screen, then Today and four tiles in two halves, down on the footer. */
 .lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }   /* a card's tiles, four on a row */
+.lbdp .lbdp-tiles.lbdp-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* loose tiles in half the screen, two to a row */
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
-.lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the Direct Flow card sits at the bottom, on the footer */
+.lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the last row sits at the bottom, on the footer */
 .lbdp .lbdp-wide-card { grid-column: 1 / -1; }   /* across both halves */
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 

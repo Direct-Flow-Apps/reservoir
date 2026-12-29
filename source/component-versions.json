@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "a0f2a355a76e6de9db11f5aa93e659baaceaea91a54b64b28deeb1385f0cdb20",
-  "file": "BusinessPhone-2026.12.29-v6.js",
+  "hash": "b2f073200f56c87b0aa36ce5af8016386975e7c3ca269db475d2f2cec0b9c2f0",
+  "file": "BusinessPhone-2026.12.29-v7.js",
   "history": [
+   {
+    "v": "2026.12.29 v7",
+    "at": "2026-12-29T12:55",
+    "line": "Phone Dashboard: the Direct Flow card is gone, Today sits at the bottom on the left and Vehicles, Requests, Receipts and The Hub sit two by two on the right"
+   },
    {
     "v": "2026.12.29 v6",
     "at": "2026-12-29T12:49",
