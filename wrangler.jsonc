@@ -7,6 +7,9 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "reservoir", "database_id": "9aef3882-4dcf-480e-9ff9-2c379abdcccb" }
   ],
+  "r2_buckets": [
+    { "binding": "MAILSTORE", "bucket_name": "reservoir-mail" }
+  ],
   "ai": { "binding": "AI" },
   "triggers": { "crons": ["*/30 * * * *", "*/5 * * * *", "* * * * *"] }
 }
