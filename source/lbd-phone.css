@@ -39,9 +39,9 @@
   --lbdp-card-gap: var(--lbdp-gap);
   --lbdp-card-x: 12px;
   --lbdp-card-bottom: 15px;
-  --lbdp-tf-ring: 95px;                    /* Today's Focus ring: the desktop size */
-  --lbdp-tf-ring-inset: 8px;               /* with the card side gap, the space left of the ring equals the space from the ring to the row numbers */
-  --lbdp-tf-ring-gap: 14px;                /* the ring to the rows */
+  --lbdp-tf-ring: 127px;                   /* Today's Focus ring on the phone */
+  --lbdp-tf-ring-col: 157px;               /* from the card's left edge to where the rows start: the ring sits in the middle of this */
+  --lbdp-ring-number: 33.4cqw;             /* the number in every ring as a share of the ring: the desktop's share (31.75 in 95) */
   --lbdp-card-bare-top: var(--lbdp-card-bottom);   /* a card with no header and no subheader: the top gap equals the bottom gap */
   --lbdp-card-curve: 15px;
   --lbdp-card-bg: linear-gradient(145deg, var(--lbd-grey-d6), var(--lbd-grey-d3) 83%);
@@ -326,7 +326,7 @@
 .lbdp.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
 .lbdp.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 .lbdp.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
-.lbdp.lbdp .lbdp-half-card .xh3 { justify-content: center; }   /* a widget tile heading is a subheader (class lbdp-sub): the icon and the name, centred */
+.lbdp.lbdp .lbdp-half-card .xh3 { justify-content: center; }   /* a widget tile heading: the icon and the name, centred */
 .lbdp.lbdp :is(.lbdp-tasks-card, .lbdp-today-card) .xh3 { margin-bottom: 0; }   /* the space under the heading belongs to the content, so it sits centred between the heading and the card edge */
 .lbdp.lbdp .lbdp-weather-place { margin: auto 0; text-align: center; font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, centred above the temperature and the gauge */
 .lbdp.lbdp .lbdp-weather-card .xh3 + .lbdp-weather { margin-top: auto; }   /* no suburb yet: the temperature and the gauge still sit at the bottom */
@@ -396,8 +396,11 @@
 
 /* TASK LIST. The desktop task cards, stacked. Their look comes from the desktop sheet (the wrapper is in its dashboard list as .phn). */
 .lbdp.lbdp .lbdp-desk { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--lbdp-card-gap); min-width: 0; }
-.lbdp.lbdp .lbdp-desk { --lbd-tf-ring-size: var(--lbdp-tf-ring); --lbd-tf-content-gap: var(--lbdp-tf-ring-gap); }   /* the desktop card rules read these; the phone settings are given to them here */
-.lbdp.lbdp .lbdp-desk .task-ring { flex: none; margin-left: var(--lbdp-tf-ring-inset); }
+.lbdp.lbdp .lbdp-desk { --lbd-tf-ring-size: var(--lbdp-tf-ring); }   /* the desktop card rules read this; the phone setting is given to them here */
+.lbdp.lbdp .lbdp-desk .task-content { display: grid; grid-template-columns: var(--lbdp-tf-ring-col) minmax(0, 1fr); gap: 0; margin-left: calc(var(--lbdp-card-x) * -1); }   /* Today's Focus: the ring column runs from the card's left edge to the rows */
+.lbdp.lbdp .lbdp-desk .task-ring { justify-self: center; }
+.lbdp.lbdp .task-ring { container-type: inline-size; }
+.lbdp.lbdp .task-ring strong { font-size: var(--lbdp-ring-number); }
 .lbdp.lbdp .lbdp-desk > section:last-child { flex: 1 1 auto; }   /* the task card runs down to the footer */
 
 .lbdp.lbdp .ibtn.lbdp-edit svg { color: var(--lbd-critical-red); }   /* the edit pencil on the Profile screen */

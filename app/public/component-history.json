@@ -1542,6 +1542,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v20",
+   "at": "2026-12-29T20:25",
+   "line": "Widget titles back to main headers; Today's Focus card taller with a bigger ring; ring numbers at the desktop share"
+  },
+  {
    "v": "2026.12.29 v19",
    "at": "2026-12-29T20:20",
    "line": "Widget titles: the orange line is gone, and each widget title and icon is a centred subheader"

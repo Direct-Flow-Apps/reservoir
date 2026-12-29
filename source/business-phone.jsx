@@ -1144,7 +1144,7 @@ function PhoneTasks({ openId, onOpened }) {
 function PhoneTaskCard({ onOpen }) {
   const { fOpenToday, fDoneToday } = useLbdTaskLists("Phone", null, useMyTasks);
   return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-tasks-card", "aria-label": `Today\u2019s Tasks, ${fOpenToday.length} due`, onClick: onOpen, children: [
-    jsxs("div", { className: "xh3 lbdp-sub", children: [jsx(iconLibrary("target"), { className: "xhi" }), "Today\u2019s Tasks"] }),
+    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("target"), { className: "xhi" }), "Today\u2019s Tasks"] }),
     jsx("div", { className: "lbdp-tasks-wheel", children: jsx("span", { className: "sx phn", children: jsx(LbdTaskRing, { open: fOpenToday.length, done: fDoneToday.length }) }) })
   ] });
 }
@@ -1181,7 +1181,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   ] }, id);
   // Not tappable: the Weather card shows the suburb you are in under its heading, then today's temperature with the sky above it and the UV gauge (arc, number, word) straight on the card, the way the Today card shows the date. The sky and temperature are as tall as the gauge.
   const weather = jsxs("section", { className: "surface lbd-blank-card lbdp-half-card lbdp-weather-card", "aria-label": wx ? `Weather, ${Math.round(wx.temp)} degrees, UV ${wx.uv}, ${uvWord(wx.uv)}` : "Weather, not available", children: [
-    jsxs("div", { className: "xh3 lbdp-sub", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
+    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
     wx && wx.place ? jsx("p", { className: "lbdp-weather-place", children: wx.place }) : null,
     jsxs("div", { className: "lbdp-weather", children: [
       jsxs("div", { className: "lbdp-weather-now", children: [wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day }) : null, jsx("span", { className: "lbdp-weather-temp", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" })] }),

@@ -1573,9 +1573,14 @@
   ]
  },
  "phone": {
-  "hash": "f4eca25f7e32b119c39c3d5acfac5ac9e58b5a008bf4509baf386e304f414efe",
-  "file": "BusinessPhone-2026.12.29-v19.js",
+  "hash": "7de666ff81891c51def1c7fd49ebf347afdda7e19c50c5cfa65e240605036268",
+  "file": "BusinessPhone-2026.12.29-v20.js",
   "history": [
+   {
+    "v": "2026.12.29 v20",
+    "at": "2026-12-29T20:25",
+    "line": "Widget titles back to main headers; Today's Focus card taller with a bigger ring; ring numbers at the desktop share"
+   },
    {
     "v": "2026.12.29 v19",
     "at": "2026-12-29T20:20",
