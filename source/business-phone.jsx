@@ -1124,22 +1124,28 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
       jsx("div", { className: "lbdp-weather-uv", children: jsx(UvGauge, { value: wx ? wx.uv : 0, number: wx ? String(wx.uv) : "--", word: wx ? void 0 : "UV" }) })
     ] })
   ] });
-  // The four tiles beside the Weather card: PPE Bag and the DFP logo, then Test and Tag and First Aid. The DFP tile is the logo alone and opens Company Details. The Test and Tag tile is only its logo for now.
+  // The DFP tile sits beside the Weather card: it is the logo alone and opens Company Details. The Test and Tag tile, in the Safety First card, is only its logo for now.
   const logoTile = jsx("button", { type: "button", className: "tile", "aria-label": "Company Details", onClick: () => setView("company"), children: jsx(iconLibrary("DFP"), {}) }, "logo");
   // The tiles on the Dashboard are loose tiles, two to a row. The left half: the Weather card, Profile and Timesheets, Leave and Incentives (Leave only shows for someone who has leave; without it its place is a blank tile). The Profile, Timesheets, Leave and Incentives icons are all Bumblebee.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
+  const tileSpace = (key) => jsx("div", { className: "tile tile-space", "aria-hidden": "true" }, key);
   const leftHalf = jsxs("div", { className: "lbdp-stack lbdp-left", children: [
     weather,
     jsx("div", { className: "lbdp-tiles", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] })
   ] });
-  // The right half: the four tiles beside Weather, then the Today card. Tapping Today opens the calendar.
+  // The right half: the DFP tile in the top right place beside Weather (the other three places are empty), then the Today card. Tapping Today opens the calendar.
   const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
   const rightHalf = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
-    jsx("div", { className: "lbdp-tiles", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), logoTile, testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] }),
+    jsx("div", { className: "lbdp-tiles", children: [tileSpace("space-a"), logoTile, tileSpace("space-b"), tileSpace("space-c")] }),
     jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey)
   ] });
+  // The Safety First card is the first card, across the screen above both halves, its three tiles sharing the width.
+  const safety = jsxs("section", { className: "surface lbd-blank-card lbdp-wide-card", "aria-label": "Safety First", children: [
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("ShieldTick"), { className: "xhi" }), "Safety First"] }),
+    jsx("div", { className: "lbdp-tiles lbdp-tiles-three", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] })
+  ] });
   // The Direct Flow card sits across the screen under both halves, down at the footer, its four tiles sharing the width.
-  const daily = jsxs("section", { className: "surface lbd-blank-card lbdp-daily-card", "aria-label": "Direct Flow", children: [
+  const daily = jsxs("section", { className: "surface lbd-blank-card lbdp-wide-card", "aria-label": "Direct Flow", children: [
     jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("DFP"), { className: "xhi" }), "Direct Flow"] }),
     jsx("div", { className: "lbdp-tiles lbdp-tiles-four", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] })
   ] });
@@ -1150,7 +1156,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
   else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: jsx(PhoneTasks, { openId: openTask, onOpened: () => setOpenTask("") }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
-  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [leftHalf, rightHalf, daily] }) });
+  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [safety, leftHalf, rightHalf, daily] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" ? "bumblebee" : "";

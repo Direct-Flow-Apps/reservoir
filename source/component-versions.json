@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "aeecb224be6fec694007a68a1208acab00f3fd425cf9e37e0050801f316c1f43",
-  "file": "BusinessPhone-2026.12.29-v4.js",
+  "hash": "4e39deb42ec7bd8d605fa2cfd5d9a06e3b6e5c5fe4ad9e88f1d4e17d51ee37ef",
+  "file": "BusinessPhone-2026.12.29-v5.js",
   "history": [
+   {
+    "v": "2026.12.29 v5",
+    "at": "2026-12-29T12:27",
+    "line": "Safety First card: PPE Bag, Test and Tag and First Aid sit together at the top of the phone Dashboard"
+   },
    {
     "v": "2026.12.29 v4",
     "at": "2026-12-29T12:14",
