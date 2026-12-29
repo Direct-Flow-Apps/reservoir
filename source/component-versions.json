@@ -1457,9 +1457,14 @@
   ]
  },
  "sinajee": {
-  "hash": "4a7c7d6167d7e26964ff61954e99aa1fbf47c8af9ef57a04fa387bdada09a3c1",
-  "file": "Sinajee-2026.12.29-v1.js",
+  "hash": "3f7855b41bc17548cf568c5391e5f89c0806b77d0a527373e540b7986e864dd4",
+  "file": "Sinajee-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T07:29",
+    "line": "Siphon: task count, tasks in the 1am and 1pm sweeps, Stage 3 now in Sinajee in the Little Black Dress"
+   },
    {
     "v": "2026.12.29 v1",
     "at": "2026-12-29T21:03",

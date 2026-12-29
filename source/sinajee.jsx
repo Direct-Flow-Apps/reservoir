@@ -813,6 +813,94 @@ const toolList = (title, icon, tools, onOpen) => jsxs("section", { className: "s
   jsx("div", { className: "lbd-rows card-rows", children: tools.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => onOpen(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) })
 ] });
 
+// The calls behind Project Siphon.
+const siphonPost = (path, body) => profileApi(path, { method: "POST", body: JSON.stringify(body || {}) });
+const siphonApi = {
+  sweeps: () => profileApi("/api/aroflo/siphon-sweeps"),
+  read: () => profileApi("/api/aroflo/tasks-read"),
+  count: () => profileApi("/api/aroflo/tasks-count"),
+  list: (status, page) => siphonPost("/api/aroflo/tasks-list", { status, page }),
+  detail: () => siphonPost("/api/aroflo/tasks-detail")
+};
+const SIPHON_STATUSES = [-1, 0, 1, 2, 3, 4];
+const siphonRow = (label, value) => jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: label }), jsx("p", { children: value })] }, label);
+// The first rows of the tasks table, every column, scrolling sideways.
+const siphonGrid = (stat) => !stat.rows.length ? null : jsx("div", { className: "sj-grid", children: jsxs("table", { children: [
+  jsx("thead", { children: jsx("tr", { children: stat.names.map((n) => jsx("th", { children: n }, n)) }) }),
+  jsx("tbody", { children: stat.rows.map((r, i) => jsx("tr", { children: r.map((v, j) => jsx("td", { title: v, children: v }, j)) }, i)) })
+] }) });
+
+// Siphon Stage 3, the AroFlo tasks table. Read Table shows the tasks in the table, its columns and the first 20 rows. Count shows AroFlo's total beside the table's. Populate Table reads AroFlo's task list one status and page at a time, then reads each task not yet read in full, 8 at a time, waiting a minute and carrying on when AroFlo says slow down.
+function SiphonStageCard({ onClose }) {
+  const [phase, setPhase] = useState("");
+  const [err, setErr] = useState("");
+  const [stat, setStat] = useState(null);
+  const [count, setCount] = useState(null);
+  const [prog, setProg] = useState(null);
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const answered = (r) => { if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer."); return r; };
+  const run = async (label, work) => {
+    if (phase) return;
+    setErr("");
+    setPhase(label);
+    try { await work(); } catch (e) { setErr(String(e && e.message || e).slice(0, 300)); }
+    setPhase("");
+  };
+  const readTable = async () => { const r = answered(await siphonApi.read()); setStat({ projects: r.projects, columns: r.columns, filled: r.filled, names: r.names || [], rows: r.rows || [] }); };
+  const countTasks = async () => { setCount(null); const r = answered(await siphonApi.count()); setCount({ aroflo: r.aroflo, table: r.table }); };
+  const wait = async () => { setPhase("AroFlo is limiting how fast it can be asked, waiting a minute"); await pause(60000); };
+  const populate = async () => {
+    setProg(null);
+    setCount(null);
+    let found = 0, problems = [], done = 0;
+    for (const st of SIPHON_STATUSES) {
+      let pg = 1, more = true;
+      while (more) {
+        setPhase(`Reading the AroFlo task list, group ${SIPHON_STATUSES.indexOf(st) + 1} of 6, page ${pg}`);
+        const r = await siphonApi.list(st, pg);
+        if (r && r.limited) { await wait(); continue; }
+        answered(r);
+        found += r.found || 0;
+        more = !!r.more;
+        pg++;
+      }
+    }
+    let left = 1;
+    while (left > 0) {
+      setPhase(`Reading each task in full, ${done} done`);
+      const r = await siphonApi.detail();
+      if (!r || r.ok === false && !r.limited) answered(r);
+      problems = problems.concat(r.problems || []);
+      done += r.did || 0;
+      left = r.left;
+      setProg({ found, total: r.total, left, problems });
+      if (r.limited) await wait();
+      else if (!r.did && left > 0) throw new Error("AroFlo did not answer.");
+    }
+    await readTable();
+    await countTasks();
+  };
+  const verdict = (c) => c.table === c.aroflo ? "The two counts match" : c.table < c.aroflo ? `${c.aroflo - c.table} missing from the table` : `The table holds ${c.table - c.aroflo} more than AroFlo`;
+  const button = (label, aria, onClick) => jsx("button", { type: "button", className: "abtn main-action", "aria-label": aria, disabled: !!phase || PREVIEW_BYPASS_AUTH, onClick, children: label });
+  return jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Siphon Stage 3", children: [
+    jsxs("div", { className: "card-heading", children: [
+      heading("Siphon Stage 3", jsx(I_Refresh, { className: "sx-icon" })),
+      jsx("span", { className: "xhb", children: jsx("button", { type: "button", className: "ibtn", "aria-label": "Close Siphon Stage 3", onClick: onClose, children: jsx(I_Close, { strokeWidth: 1.4 }) }) })
+    ] }),
+    phase ? siphonRow("Working", phase) : null,
+    err ? siphonRow("Stopped", err) : null,
+    count ? jsxs(Fragment, { children: [siphonRow("Tasks In AroFlo", String(count.aroflo)), siphonRow("Tasks In The Table", String(count.table)), siphonRow("Result", verdict(count))] }) : null,
+    stat ? jsxs(Fragment, { children: [count ? null : siphonRow("Tasks In The Table", String(stat.projects)), siphonRow("Total Columns", String(stat.columns)), siphonRow("Columns With A Value", String(stat.filled))] }) : null,
+    stat ? siphonGrid(stat) : null,
+    prog ? jsxs(Fragment, { children: [siphonRow("Tasks Found In AroFlo", String(prog.found)), siphonRow("Tasks Read In Full", `${prog.total - prog.left} of ${prog.total}`), siphonRow("Not Read", prog.problems.length ? prog.problems.join("\n") : "0")] }) : null,
+    jsxs("div", { className: "xtiles", children: [
+      button("Read Table", "Read the AroFlo tasks table", () => run("Reading the table", readTable)),
+      button("Count", "Count the tasks in AroFlo and in the table", () => run("Counting", countTasks)),
+      button("Populate Table", "Fill the tasks table from AroFlo", () => run("Starting", populate))
+    ] })
+  ] });
+}
+
 // AROFLO PROJECTS: what each 1am and 1pm sweep did, newest first. The sweep adds new AroFlo projects to the table and rewrites the cells of the projects AroFlo says changed; a sweep that was cut short says why.
 function AroFloProjectsCard({ onClose }) {
   const live = !PREVIEW_BYPASS_AUTH;
@@ -821,14 +909,15 @@ function AroFloProjectsCard({ onClose }) {
   useEffect(() => {
     if (!live) return void 0;
     let on = true;
-    arofloApi.siphonSweeps().then((r) => {
+    siphonApi.sweeps().then((r) => {
       if (!on) return;
       if (!r || r.ok === false) setError((r && r.error) || "The sweep results did not load.");
       else setSweeps(r.sweeps || []);
     }).catch(() => { if (on) setError("The sweep results did not load."); });
     return () => { on = false; };
   }, [live]);
-  const summary = (w) => [`${w.added} added`, `${w.changed} changed in AroFlo`, `${w.synced} read`, `${w.cells} cells rewritten`].join(", ") + (w.error ? `. ${w.error.replace(/\.$/, "")}` : "") + (w.problems ? `. Left alone: ${w.problems}` : "");
+  const part = (added, changed, synced, cells) => [`${added} added`, `${changed} changed in AroFlo`, `${synced} read`, `${cells} cells rewritten`].join(", ");
+  const summary = (w) => ["Projects: " + part(w.added, w.changed, w.synced, w.cells), w.task_added === null || w.task_added === undefined ? "" : "Tasks: " + part(w.task_added, w.task_changed, w.task_synced, w.task_cells), w.error || "", w.problems ? "Left alone: " + w.problems : ""].filter(Boolean).join("\n");
   const rows = (sweeps || []).flatMap((w) => [
     jsxs("div", { className: "lbd-row", children: [
       lbdDateTile(w.slot.slice(0, 10)),
@@ -846,13 +935,13 @@ function AroFloProjectsCard({ onClose }) {
   ] });
 }
 
-// SANDBOX: the tool list, the two tools that open as popups and the AroFlo Projects card that takes the list's place.
+// SANDBOX: the tool list, the two tools that open as popups and the two Project Siphon cards that take the list's place.
 function SandboxView({ onTool }) {
   const [popup, setPopup] = useState("");
   const [card, setCard] = useState("");
-  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else if (id === "aroprojects") setCard(id); else onTool(id); };
+  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else if (id === "aroprojects" || id === "siphon3") setCard(id); else onTool(id); };
   return jsxs("div", { className: "xcompcol xscroll", children: [
-    card === "aroprojects" ? jsx(AroFloProjectsCard, { onClose: () => setCard("") }) : jsxs(Fragment, { children: [
+    card === "aroprojects" ? jsx(AroFloProjectsCard, { onClose: () => setCard("") }) : card === "siphon3" ? jsx(SiphonStageCard, { onClose: () => setCard("") }) : jsxs(Fragment, { children: [
       toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
       toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open)
     ] }),

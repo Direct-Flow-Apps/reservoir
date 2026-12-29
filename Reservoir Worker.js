@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w97";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w98";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8173,13 +8173,92 @@ async function siphonSweepRun(env) {
   out.ok = clear;
   return out;
 }
-// Every sweep attempt is kept as one row, newest read first, for the AroFlo Projects screen in Sandbox.
+// Every sweep attempt is kept as one row, newest read first, for the AroFlo Projects screen in Sandbox. The task columns are empty on rows written before tasks joined the sweep.
 async function siphonSweepTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS siphon_sweeps (id INTEGER PRIMARY KEY AUTOINCREMENT, slot TEXT, at TEXT, ok INTEGER, added INTEGER, changed INTEGER, synced INTEGER, cells INTEGER, error TEXT, problems TEXT)").run();
+  for (const col of ["task_added", "task_changed", "task_synced", "task_cells"]) { try { await env.DB.prepare(`ALTER TABLE siphon_sweeps ADD COLUMN ${col} INTEGER`).run(); } catch (e) { /* already there */ } }
 }
 async function siphonSweepList(env) {
   await siphonSweepTable(env);
-  return ((await env.DB.prepare("SELECT id, slot, at, ok, added, changed, synced, cells, error, problems FROM siphon_sweeps ORDER BY id DESC LIMIT 60").all()).results || []).map((r) => ({ ...r, ok: r.ok === 1 }));
+  return ((await env.DB.prepare("SELECT id, slot, at, ok, added, changed, synced, cells, task_added, task_changed, task_synced, task_cells, error, problems FROM siphon_sweeps ORDER BY id DESC LIMIT 60").all()).results || []).map((r) => ({ ...r, ok: r.ok === 1 }));
+}
+// The sweep's second half: tasks. New tasks are found at the top of each status list (highest job numbers first), changed tasks come from AroFlo's last updated list, and each of those plus any row never filled is read in full. Nothing is deleted. The first run starts from the oldest time a row in the table was listed, so nothing changed since the table was filled is missed. A run cut short keeps its place, the same as the projects half.
+const SIPHON_TASK_CAP = 100;
+async function siphonTaskSweepRun(env) {
+  await arofloTasksTable(env);
+  const started = new Date();
+  const pause = () => new Promise((x) => setTimeout(x, SIPHON_SWEEP_PAUSE_MS));
+  const stamp = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'siphon.tasks.since'").first();
+  let since = stamp && stamp.value ? stamp.value : "";
+  if (!since) {
+    const first = await env.DB.prepare("SELECT MIN(seen) AS s FROM aroflo_tasks").first();
+    const t = first && first.s ? Date.parse(String(first.s).replace(" ", "T") + "Z") : NaN;
+    since = new Date((Number.isFinite(t) ? t : started.getTime() - 48 * 3600000) - SIPHON_SWEEP_MARGIN_MS).toISOString();
+    await siphonSetting(env, "siphon.tasks.since", since, null);
+  }
+  const out = { ok: false, added: 0, changed: 0, synced: 0, cells: 0, problems: [], error: "" };
+  const fail = (status, what) => { out.error = status === 429 ? "AroFlo is limiting how fast it can be asked." : `AroFlo answered ${status} for ${what}.`; return out; };
+  // 1. Tasks AroFlo's list holds that the table does not.
+  const held = new Set((((await env.DB.prepare("SELECT id FROM aroflo_tasks").all()).results) || []).map((r) => String(r.id)));
+  for (const st of AROFLO_TASK_STATUSES) {
+    for (let pg = 1; pg <= 10; pg++) {
+      const r = await arofloGetPatient(env, `/tasks?status=${st}&sortBy=jobnumber&ascending=false&limit=100&page=${pg}`);
+      const list = r.ok ? arofloList(r.json) : null;
+      if (!list) return fail(r.status, "the task list");
+      const stmts = [];
+      for (const rec of list) {
+        const id = String((rec && (rec.id ?? rec.taskId)) ?? "");
+        if (!id || held.has(id)) continue;
+        stmts.push(arofloTaskUpsert(env, id, taskColumns(rec)));
+        held.add(id);
+      }
+      for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
+      out.added += stmts.length;
+      await pause();
+      if (!stmts.length || list.length < 100) break;
+    }
+  }
+  // 2. Tasks AroFlo says changed since the last sweep, oldest change first.
+  const changed = [];
+  let exhausted = false;
+  for (let pg = 1; pg <= 10 && !exhausted; pg++) {
+    const r = await arofloGetPatient(env, `/lastupdated/TASKS?since=${encodeURIComponent(since)}&order=ASC&limit=100&page=${pg}`);
+    const list = r.ok ? arofloList(r.json) : null;
+    if (!list) return fail(r.status, "the last updated list of tasks");
+    for (const it of list) { const id = String((it && it.id) ?? ""); if (id) changed.push({ id, at: String((it && it.lastUpdated) || "") }); }
+    if (list.length < 100) exhausted = true;
+    await pause();
+  }
+  out.changed = changed.length;
+  // 3. Read each one in full. Rows never filled (new tasks) go after the changed ones.
+  const unfilled = (((await env.DB.prepare(`SELECT id FROM aroflo_tasks WHERE record IS NULL OR record = '' LIMIT ${SIPHON_TASK_CAP}`).all()).results) || []).map((r) => String(r.id));
+  const seen = new Set(changed.map((c) => c.id));
+  const queue = [...changed.map((c) => c.id), ...unfilled.filter((id) => !seen.has(id))];
+  const work = queue.slice(0, SIPHON_TASK_CAP);
+  let stopped = queue.length > work.length || !exhausted;
+  let doneChanged = 0;
+  for (let i = 0; i < work.length; i++) {
+    const r = await siphonSyncTask(env, work[i]);
+    if (r.limited || (r.problem && r.status >= 500)) { out.error = r.limited ? "AroFlo is limiting how fast it can be asked." : r.problem; stopped = true; break; }
+    if (r.problem) out.problems.push(r.problem);
+    out.synced++;
+    out.cells += r.cells;
+    if (i < changed.length) doneChanged = i + 1;
+    await pause();
+  }
+  // 4. Move the place forward only as far as the work really got.
+  const clear = !stopped && doneChanged === changed.length;
+  let next = since;
+  if (clear) next = new Date(started.getTime() - SIPHON_SWEEP_MARGIN_MS).toISOString();
+  else if (doneChanged > 0 && changed[doneChanged - 1].at) { const t = Date.parse(changed[doneChanged - 1].at); if (Number.isFinite(t)) next = new Date(t - 1000).toISOString(); }
+  if (next !== since) await siphonSetting(env, "siphon.tasks.since", next, null);
+  out.ok = clear;
+  return out;
+}
+// One sweep at a time: the cron runs every minute and a sweep can take longer than that. A run that died leaves its mark for 15 minutes only.
+async function siphonSweepLock(env) {
+  const r = await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('siphon.sweep.running', '1', NULL, 'Worker', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = '1', at = excluded.at WHERE app_settings.value != '1' OR app_settings.at < datetime('now', '-15 minutes')").run();
+  return !!(r.meta && r.meta.changes);
 }
 async function siphonSweep(env) {
   const now = tsMelbourne(new Date());
@@ -8189,11 +8268,21 @@ async function siphonSweep(env) {
   const key = now.date + " " + slot.tag;
   const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'siphon.sweep.slot'").first();
   if (done && done.value === key) return;
-  let r;
-  try { r = await siphonSweepRun(env); } catch (e) { r = { ok: false, added: 0, changed: 0, synced: 0, cells: 0, problems: [], error: String(e && e.message || e).slice(0, 200) }; }
-  await siphonSweepTable(env);
-  await env.DB.prepare("INSERT INTO siphon_sweeps (slot, at, ok, added, changed, synced, cells, error, problems) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(key, new Date().toISOString(), r.ok ? 1 : 0, r.added, r.changed, r.synced, r.cells, r.error || "", r.problems.slice(0, 20).join("; ")).run();
-  if (r.ok) await siphonSetting(env, "siphon.sweep.slot", key, null);
+  if (!(await siphonSweepLock(env))) return;
+  const failed = (e) => ({ ok: false, added: 0, changed: 0, synced: 0, cells: 0, problems: [], error: String(e && e.message || e).slice(0, 200) });
+  try {
+    let p, t;
+    try { p = await siphonSweepRun(env); } catch (e) { p = failed(e); }
+    try { t = await siphonTaskSweepRun(env); } catch (e) { t = failed(e); }
+    const error = [p.error ? "Projects: " + p.error : "", t.error ? "Tasks: " + t.error : ""].filter(Boolean).join(" ");
+    const problems = [...p.problems.slice(0, 10), ...t.problems.slice(0, 10)].join("; ");
+    const ok = p.ok && t.ok;
+    await siphonSweepTable(env);
+    await env.DB.prepare("INSERT INTO siphon_sweeps (slot, at, ok, added, changed, synced, cells, task_added, task_changed, task_synced, task_cells, error, problems) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(key, new Date().toISOString(), ok ? 1 : 0, p.added, p.changed, p.synced, p.cells, t.added, t.changed, t.synced, t.cells, error, problems).run();
+    if (ok) await siphonSetting(env, "siphon.sweep.slot", key, null);
+  } finally {
+    await siphonSetting(env, "siphon.sweep.running", "0", null);
+  }
 }
 // Project Siphon stage 3. The AroFlo tasks table: every field AroFlo's API holds for a task, one column each, filled from the task list and then from each task read in full. record holds the whole task and marks it as read.
 const AROFLO_TASK_COLUMNS = [
@@ -8233,10 +8322,55 @@ function taskColumns(r) {
   }
   return o;
 }
+const AROFLO_TASK_STATUSES = [-1, 0, 1, 2, 3, 4];
+// One AroFlo read that waits once when AroFlo says slow down.
+async function arofloGetPatient(env, path) {
+  let r = await arofloGet(env, path);
+  if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, path); }
+  return r;
+}
+// Adds a task to the table or refreshes the columns given, leaving every other cell alone.
+function arofloTaskUpsert(env, id, cols) {
+  const names = Object.keys(cols);
+  return env.DB.prepare(`INSERT INTO aroflo_tasks (id, seen, ${names.join(", ")}) VALUES (?, datetime('now'), ${names.map(() => "?").join(", ")}) ON CONFLICT(id) DO UPDATE SET seen = excluded.seen${names.map((c) => `, ${c} = excluded.${c}`).join("")}`).bind(id, ...names.map((c) => cols[c]));
+}
+// Reads one task from AroFlo in full and rewrites the cells that differ.
+async function siphonSyncTask(env, id) {
+  const g = await arofloGetPatient(env, "/tasks/" + encodeURIComponent(id));
+  if (g.status === 429) return { limited: true, cells: 0 };
+  const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
+  const old = await env.DB.prepare("SELECT * FROM aroflo_tasks WHERE id = ?").bind(id).first();
+  if (!rec) {
+    if (g.status < 500 && old && !old.record) await env.DB.prepare("UPDATE aroflo_tasks SET record = ? WHERE id = ?").bind(JSON.stringify({ unreadable: g.status }), id).run();
+    return { cells: 0, status: g.status, problem: `${id}: AroFlo answered ${g.status}` };
+  }
+  const cols = taskColumns(rec);
+  const cells = Object.keys(cols).filter((c) => String((old && old[c]) ?? "") !== cols[c]).length;
+  cols.record = JSON.stringify(rec);
+  await arofloTaskUpsert(env, id, cols).run();
+  return { cells };
+}
+// The Count button: AroFlo's own total for each of the six statuses (one task asked for, the total comes back with it) beside the number of rows in the table. Nothing is written.
+async function arofloTasksCount(env) {
+  await arofloTasksTable(env);
+  let aroflo = 0;
+  for (const st of AROFLO_TASK_STATUSES) {
+    const r = await arofloGetPatient(env, `/tasks?status=${st}&limit=1&page=1`);
+    if (r.status === 429) return { ok: false, error: "AroFlo is limiting how fast it can be asked. Try again in a minute." };
+    const list = r.ok ? arofloList(r.json) : null;
+    if (!list) return { ok: false, error: `AroFlo answered ${r.status} for the task count.` };
+    // count is AroFlo's total. With one task to a page the number of pages is the same total, so the larger of the two is taken.
+    const total = Math.max(Number(r.json && r.json.count), Number(r.json && r.json.page && r.json.page.count) || 0);
+    if (list.length && !(total >= 1)) return { ok: false, error: "AroFlo did not send a total." };
+    aroflo += list.length ? total : 0;
+  }
+  const table = Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_tasks").first()).n || 0);
+  return { ok: true, aroflo, table };
+}
 // Task list, one page (100 tasks) of one status per call. Each task is added to the table or has its list columns refreshed; nothing a full read filled is touched.
 async function arofloTasksList(env, status, page) {
   await arofloTasksTable(env);
-  const st = [-1, 0, 1, 2, 3, 4].includes(Number(status)) ? Number(status) : null;
+  const st = AROFLO_TASK_STATUSES.includes(Number(status)) ? Number(status) : null;
   if (st === null) return { ok: false, limited: false, error: "Unknown task status." };
   const pg = Math.max(1, Number(page) | 0);
   const path = `/tasks?status=${st}&sortBy=jobnumber&ascending=true&limit=100&page=${pg}`;
@@ -8249,9 +8383,7 @@ async function arofloTasksList(env, status, page) {
   for (const rec of list) {
     const id = String((rec && (rec.id ?? rec.taskId)) ?? "");
     if (!id) continue;
-    const cols = taskColumns(rec);
-    const names = Object.keys(cols);
-    stmts.push(env.DB.prepare(`INSERT INTO aroflo_tasks (id, seen, ${names.join(", ")}) VALUES (?, datetime('now'), ${names.map(() => "?").join(", ")}) ON CONFLICT(id) DO UPDATE SET seen = excluded.seen${names.map((c) => `, ${c} = excluded.${c}`).join("")}`).bind(id, ...names.map((c) => cols[c])));
+    stmts.push(arofloTaskUpsert(env, id, taskColumns(rec)));
   }
   for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
   return { ok: true, limited: false, error: "", found: list.length, more: list.length >= 100 };
@@ -8339,6 +8471,9 @@ async function arofloRoutes(request, env, user, url) {
     if (url.pathname === "/api/aroflo/tasks-read" && request.method === "GET") {
       await arofloTasksTable(env);
       return reply(env, 200, { ok: true, ...(await siphonReadTable(env, "aroflo_tasks", TASK_ORDER)), worker: WORKER_BUILD });
+    }
+    if (url.pathname === "/api/aroflo/tasks-count" && request.method === "GET") {
+      return reply(env, 200, { ...(await arofloTasksCount(env)), worker: WORKER_BUILD });
     }
     if (url.pathname === "/api/aroflo/tasks-list" && request.method === "POST") {
       let body = {}; try { body = await request.json(); } catch (e) { body = {}; }

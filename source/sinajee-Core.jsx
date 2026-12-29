@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v17
+// sinajee-Core-2026.12.30-v1
+// log sinajee-Core-2026.12.30-v1: Siphon: task count, tasks in the 1am and 1pm sweeps, Stage 3 now in Sinajee in the Little Black Dress
 // log sinajee-Core-2026.12.29-v17: Timesheets: open at once from Reservoir's tables, no Xero lookup; processed timesheets muted gray
 // log sinajee-Core-2026.12.29-v16: Processed timesheets: muted gray accent
 // log sinajee-Core-2026.12.29-v15: View buttons on Hub documents; Download and Close buttons on the file viewer with a darker blurred background
@@ -6484,18 +6485,6 @@ export var arofloApi = {
   closeCheck(job, from) {
     return profileApi(`/api/aroflo/close-check?job=${job}&from=${from}`);
   },
-  siphonSweeps() {
-    return profileApi("/api/aroflo/siphon-sweeps");
-  },
-  tasksRead() {
-    return profileApi("/api/aroflo/tasks-read");
-  },
-  tasksList(status, page) {
-    return profileApi("/api/aroflo/tasks-list", { method: "POST", body: JSON.stringify({ status, page }) });
-  },
-  tasksDetail() {
-    return profileApi("/api/aroflo/tasks-detail", { method: "POST", body: JSON.stringify({}) });
-  },
   closeApply(job, ids) {
     return profileApi("/api/aroflo/close-apply", { method: "POST", body: JSON.stringify({ job, ids }) });
   },
@@ -8332,100 +8321,6 @@ function AroFloClose({ onBack, job }) {
   ] });
 }
 
-// The first rows of a Siphon table, every column, scrolling sideways.
-function SiphonGrid({ stat }) {
-  if (!stat.rows || stat.rows.length === 0) return null;
-  return jsx("div", { style: { overflowX: "auto", margin: "0 0 15px", background: "#fff", borderRadius: 12 }, children: jsxs("table", { style: { borderCollapse: "collapse", fontSize: 11, whiteSpace: "nowrap" }, children: [
-    jsx("thead", { children: jsx("tr", { children: stat.names.map((n) => jsx("th", { style: { textAlign: "left", fontWeight: 400, color: "#8A8A8A", padding: "8px 10px", borderBottom: "1px solid #E4E4E4" }, children: n }, n)) }) }),
-    jsx("tbody", { children: stat.rows.map((r, i) => jsx("tr", { children: r.map((v, j) => jsx("td", { style: { padding: "6px 10px", borderBottom: i === stat.rows.length - 1 ? "none" : "1px solid #E4E4E4", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis" }, title: v, children: v }, j)) }, i)) })
-  ] }) });
-}
-
-// Siphon Stage 3. The AroFlo tasks table. Read Table shows the tasks in the table, its columns and the first 20 rows. Populate Table reads AroFlo's task list one status and page at a time, then reads each task in full, 8 at a time, waiting a minute and carrying on when AroFlo says slow down. Pressing it again carries on with the tasks not yet read in full.
-function SiphonStage3({ onBack }) {
-  const [phase, setPhase] = useState("");
-  const [err, setErr] = useState("");
-  const [stat, setStat] = useState(null);
-  const [prog, setProg] = useState(null);
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  const show = (r) => setStat({ projects: r.projects, columns: r.columns, filled: r.filled, names: r.names || [], rows: r.rows || [] });
-  const read = async () => {
-    if (phase) return;
-    setErr("");
-    setPhase("Reading the table");
-    try {
-      const r = await arofloApi.tasksRead();
-      if (!r || r.ok === false) throw new Error((r && r.error) || "The table did not answer.");
-      show(r);
-    } catch (e) {
-      setErr(String(e && e.message || e).slice(0, 300));
-    }
-    setPhase("");
-  };
-  const populate = async () => {
-    if (phase) return;
-    setErr("");
-    setProg(null);
-    let found = 0, problems = [], read = 0;
-    try {
-      for (const st of [-1, 0, 1, 2, 3, 4]) {
-        let pg = 1, more = true;
-        while (more) {
-          setPhase(`Reading the AroFlo task list, group ${[-1, 0, 1, 2, 3, 4].indexOf(st) + 1} of 6, page ${pg}`);
-          const r = await arofloApi.tasksList(st, pg);
-          if (!r || r.ok === false) {
-            if (r && r.limited) { setPhase("AroFlo is limiting how fast it can be asked, waiting a minute"); await pause(60000); continue; }
-            throw new Error((r && r.error) || "AroFlo did not answer.");
-          }
-          found += r.found || 0;
-          more = !!r.more;
-          pg++;
-        }
-      }
-      let left = 1, total = 0;
-      while (left > 0) {
-        setPhase(`Reading each task in full, ${read} done`);
-        const r = await arofloApi.tasksDetail();
-        if (!r || r.ok === false && !r.limited) throw new Error((r && r.error) || "AroFlo did not answer.");
-        problems = problems.concat(r.problems || []);
-        read += r.did || 0;
-        left = r.left; total = r.total;
-        setProg({ found, total, read, left, problems });
-        if (r.limited) { setPhase("AroFlo is limiting how fast it can be asked, waiting a minute"); await pause(60000); }
-        else if (!r.did && left > 0) throw new Error("AroFlo did not answer.");
-      }
-      const f = await arofloApi.tasksRead();
-      if (f && f.ok !== false) show(f);
-    } catch (e) {
-      setErr(String(e && e.message || e).slice(0, 300));
-    }
-    setPhase("");
-  };
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Siphon Stage 3", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      phase && jsx(SentNote, { children: phase }),
-      err && jsx(SentNote, { children: err }),
-      stat && jsx(ViewCard, { children: [
-        jsx(InfoRow, { compact: true, first: true, label: "Tasks In The Table", value: String(stat.projects) }, "p"),
-        jsx(InfoRow, { compact: true, label: "Total Columns", value: String(stat.columns) }, "c"),
-        jsx(InfoRow, { compact: true, label: "Columns With A Value", value: String(stat.filled) }, "f")
-      ] }),
-      stat && jsx(SiphonGrid, { stat }),
-      prog && jsx(ViewCard, { children: [
-        jsx(InfoRow, { compact: true, first: true, label: "Tasks Found In AroFlo", value: String(prog.found) }, "a"),
-        jsx(InfoRow, { compact: true, label: "Tasks Read In Full", value: `${prog.total - prog.left} of ${prog.total}` }, "d"),
-        jsx(InfoRow, { compact: true, label: "Not Read", value: String(prog.problems.length) }, "b")
-      ] }),
-      prog && prog.problems.length > 0 && jsx(ViewCard, { children: prog.problems.map((x, i) => jsx(InfoRow, { compact: true, first: i === 0, label: "Task", value: x }, "x" + i)) }),
-      jsx(ActionRow, { buttons: [
-        { label: phase ? "Working" : "Read Table", aria: "Read the AroFlo tasks table", onClick: read, disabled: !!phase },
-        { label: phase ? "Working" : "Populate Table", aria: "Fill the tasks table from AroFlo", onClick: populate, disabled: !!phase }
-      ] })
-    ] })
-  ] });
-}
-
 // AroFlo Status. A test screen: read a task's status and substatus, try to change them, and try to change the filter of a document already on the task. Every answer from AroFlo is listed, and each change is checked by reading the task again.
 function AroFloStatus({ onBack }) {
   const [num, setNum] = useState("");
@@ -9549,7 +9444,7 @@ var OLD_SCREENS = [
   { id: "aroclose", label: "AroFlo Close", lowest: "Access1" }, { id: "aroclosecctv", label: "AroFlo Close CCTV", lowest: "Access1" }, { id: "arostatus", label: "AroFlo Status", lowest: "Access1" }, { id: "arotimesheets", label: "AroFlo Timesheets", lowest: "Access1" },
   { id: "arobills", label: "AroFlo Bills", lowest: "Access1" }, { id: "aroescape", label: "AroFlo Escape", lowest: "Access1" }, { id: "arolevonix", label: "AroFlo Levonix", lowest: "Access1" }, { id: "aroarvee", label: "AroFlo Arvee", lowest: "Access1" },
   { id: "arowyndham", label: "AroFlo Wyndham", lowest: "Access1" }, { id: "arosuburbs", label: "AroFlo Suburbs", lowest: "Access1" }, { id: "aroprojects", label: "AroFlo Projects", lowest: "Access1" }, { id: "aroproject", label: "AroFlo Project", lowest: "Access1" },
-  { id: "siphon3", label: "Siphon 3", lowest: "Access1" }, { id: "xeroprobe", label: "Xero Probe", lowest: "Access1" }, { id: "linktest", label: "Link Test", lowest: "Access1" }
+  { id: "xeroprobe", label: "Xero Probe", lowest: "Access1" }, { id: "linktest", label: "Link Test", lowest: "Access1" }
 ].map((x) => ({ ...x, Icon: (p) => jsx(iconLibrary("FileText"), p) }));
 var OLD_SCREEN_IDS = OLD_SCREENS.map((x) => x.id);
 
@@ -10548,7 +10443,7 @@ function ReservoirTeam({ auth }) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "siphon3" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "aroflo" && hasAccess("Access1") || id === "aroflojob" && hasAccess("Access1") || id === "arobulk" && hasAccess("Access1") || id === "aroclose" && hasAccess("Access1") || id === "aroclosecctv" && hasAccess("Access1") || id === "arostatus" && hasAccess("Access1") || id === "arotimesheets" && hasAccess("Access1") || id === "linktest" || id === "arobills" && hasAccess("Access1") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "aroflopush" && hasAccess("Access1") || id === "xeroprobe" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -10568,7 +10463,6 @@ function ReservoirTeam({ auth }) {
     else if (id === "arobulk" && hasAccess("Access1")) setScreen("arobulk");
     else if (id === "aroclose" && hasAccess("Access1")) setScreen("aroclose");
     else if (id === "aroclosecctv" && hasAccess("Access1")) setScreen("aroclosecctv");
-    else if (id === "siphon3" && hasAccess("Access1")) setScreen("siphon3");
     else if (id === "arostatus" && hasAccess("Access1")) setScreen("arostatus");
     else if (id === "arotimesheets" && hasAccess("Access1")) setScreen("arotimesheets");
     else if (id === "arobills" && hasAccess("Access1")) setScreen("arobills");
@@ -10849,8 +10743,6 @@ function ReservoirTeam({ auth }) {
     view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.maintenance });
   } else if (screen === "aroclosecctv" && hasAccess("Access1")) {
     view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.cctv });
-  } else if (screen === "siphon3" && hasAccess("Access1")) {
-    view = jsx(SiphonStage3, { onBack: goHome });
   } else if (screen === "arostatus" && hasAccess("Access1")) {
     view = jsx(AroFloStatus, { onBack: goHome });
   } else if (screen === "arotimesheets" && hasAccess("Access1")) {
