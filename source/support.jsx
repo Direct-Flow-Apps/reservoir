@@ -41,7 +41,7 @@ function RecycledPane() {
   useEffect(() => {
     profileApi("/api/operations/recycled").then((j) => { if (j && j.ok) setJobs(j.jobs); else setErr(String(j && j.error || "Recycled Water could not be read.")); }).catch((e) => setErr(String(e && e.message || "Recycled Water could not be read.")));
   }, []);
-  // Every property is looked up in AroFlo by its address and every field on its screen is filled from there. One property when its screen is open, or the whole list in rounds. Only the AroFlo fields are taken over, so the inspection choices made meanwhile are never lost.
+  // Every property is looked up by its address in the AroFlo tables the database keeps, and every field on its screen is filled from there. One property when its screen is open, or the whole list in rounds. Only the AroFlo fields are taken over, so the inspection choices made meanwhile are never lost.
   const mergeAro = (rows) => {
     const by = {}; rows.forEach((x) => { by[x.id] = x; });
     setJobs((cur) => cur ? cur.map((x) => { const n = by[x.id]; if (!n) return x; const m = { ...x, bpc: n.bpc || "", consent: n.consent || "", hc: n.hc || "", client: n.client || x.client || "", pn: n.pn || "", ap: n.ap || "", ja: n.ja || "", ae: n.ae || "" }; ["r1", "r2", "r3", "r4"].forEach((k) => { m[k] = { ...x[k], it: (n[k] || {}).it || "", ist: (n[k] || {}).ist || "", isd: (n[k] || {}).isd || "", ie: (n[k] || {}).ie || "", t: (n[k] || {}).t || "", st: (n[k] || {}).st || "", ss: (n[k] || {}).ss || "", sa: (n[k] || {}).sa || "", se: (n[k] || {}).se || "", sd: (n[k] || {}).sd || "", ld: (n[k] || {}).ld ? 1 : 0 }; }); return m; }) : cur);
@@ -191,7 +191,7 @@ function RequestsPane({ requests, setRequests, fleet, setFleet, staff, onProcess
   const confirmVeh = (it) => { setWhy(""); setHow(""); setSubj(it.rec.subject || ""); setAsk({ title: "Approve", lines: [it.name, it.title], icon: iconLibrary("CircleCheck"), veh: it, note: "Note To The Driver (Optional)" }); };
   const saveEdit = (it) => { it.act.onEdit({ by: edit.by.trim() || it.rec.by, subject: edit.subject.trim() || it.rec.subject, text: edit.text }); setEdit(null); };
   // The rows that sit inside an opened entry.
-  const photoGrid = (list) => list && list.length ? jsx("div", { className: "rq-photos", children: list.map((p, i) => jsx("button", { type: "button", className: "rq-photo", "aria-label": `Open ${p.name || "photo"}`, onClick: () => { const full = p.view || p.thumb; if (full && DOC_VIEW.open) DOC_VIEW.open({ title: p.name || "Photo", kind: "image", float: true, url: full }); }, children: p.thumb ? jsx("img", { src: p.thumb, alt: p.name || "Photo" }) : null }, `${p.name}-${i}`)) }) : null;
+  const photoGrid = (list) => list && list.length ? jsx("div", { className: "rq-photos", children: list.map((p, i) => jsx("button", { type: "button", className: "rq-photo", "aria-label": `Open ${p.name || "photo"}`, onClick: () => { const full = p.view || p.thumb; if (full && DOC_VIEW.open) DOC_VIEW.open({ title: p.name || "Photo", kind: "image", url: full }); }, children: p.thumb ? jsx("img", { src: p.thumb, alt: p.name || "Photo" }) : null }, `${p.name}-${i}`)) }) : null;
   const notesList = (r) => (r.notes || []).map((n) => rqReadBox(`${n.role === "office" ? "Office" : preferredFull(n.by)}, ${rqWhen(n)}`, n.text));
   const rows = (list) => jsx("div", { className: "lbd-rows", children: list.filter((x) => x[1]).map(([l, v]) => lbdRow(l, v)) });
   const detailRows = (it) => {

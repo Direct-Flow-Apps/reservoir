@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton, C, FONT, TYPE, CARD_TEXT } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -935,4 +935,12 @@ function SinajeeDashboard({ nav, bell, onTool }) {
   ] });
 }
 
-Object.assign(RSV, { SinajeeDashboard });
+Object.assign(RSV, { SinajeeDashboard, ViewAsBanner });
+
+// The strip that says whose app is being looked at, with the way out. The core loads it while View As is on.
+function ViewAsBanner({ person }) {
+  return jsxs("div", { role: "status", style: { flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "calc(6px + env(safe-area-inset-top, 0px)) 16px 6px", backgroundColor: C.dark, color: C.white, fontFamily: FONT, fontSize: TYPE.small, fontWeight: CARD_TEXT.weight }, children: [
+    jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: `Viewing as ${person.display || person.name}, ${person.tier}` }),
+    jsx(SmallButton, { onClick: () => startViewAs(null), ariaLabel: "Exit View As", children: "Exit" })
+  ] });
+}

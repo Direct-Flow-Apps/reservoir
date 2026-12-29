@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.29-v3
+// sinajee-PersonalHome-2026.12.30-v1
+// log sinajee-PersonalHome-2026.12.30-v1: Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile
 // log sinajee-PersonalHome-2026.12.29-v3: View buttons on Hub documents; Download and Close buttons on the file viewer with a darker blurred background
 // log sinajee-PersonalHome-2026.12.29-v2: App viewers take over the whole screen with a close cross, pinch zoom and landscape; Daily DFP card and The Hub above the DFP tile
 // log sinajee-PersonalHome-2026.12.29-v1: Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself
@@ -49,126 +50,12 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { lbdIconBtn, useDesktop, usePinch, ViewerClose, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, ActionRow, BsArrowCounterclockwise, BsPencilSquare, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, Clock, Download, EditField, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, NOT_RECORDED, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD, RXD_GAP, RxDTpNote, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SentNote, SplitRow, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, fmtDMY, fmtMoney, formCard, jsx, jsxs, loadPdfJs, nextPayday, parseISO, polFetch, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, todayISO, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument } from "./sinajee-Core.jsx";
+import { lbdIconBtn, useDesktop, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, ActionRow, BsArrowCounterclockwise, BsPencilSquare, C, CARD_HEIGHTS, CARD_SPACE, CARD_TEXT, CHROME, COL_12, Clock, Download, EditField, HeaderButton, ICON, ICON_GAP, ICON_HIT, InfoRow, NOT_RECORDED, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, PDF_FLOAT, PREVIEW_BYPASS_AUTH, RXD, RXD_GAP, RxDTpNote, RxDTpTile, SCREEN_COL, SIGNED_IN_AS, STAFF_SEED, SectionDivider, SentNote, SplitRow, TYPE, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, fmtDMY, fmtMoney, formCard, jsx, jsxs, loadPdfJs, nextPayday, parseISO, polFetch, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, todayISO, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument } from "./sinajee-Core.jsx";
 import { RSV, CID, noticeSim, rowOf, buttonStyle } from "./sinajee-Core.jsx";
 
 
 
 
-// A document or payslip on a full screen blurred layer with a Download tile and a way out (a red cross in the app, a Back tile on the desktop), the PDF pages fitted to the screen width in portrait or landscape.
-function StaffDocFloat({ title, blob: given, load, onClose }) {
-  useEffect(() => {
-    PDF_FLOAT.open = true;
-    CHROME.hide = true;
-    if (CHROME.notify) CHROME.notify();
-    return () => {
-      PDF_FLOAT.open = false;
-      CHROME.hide = false;
-      if (CHROME.notify) CHROME.notify();
-    };
-  }, []);
-  const app = !useDesktop();
-  const { t, touch } = usePinch(4);
-  const [state, setState] = useState({ status: "loading", why: "" });
-  const [note, setNote] = useState("");
-  const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
-  const host = useRef(null);
-  const blobRef = useRef(null);
-  const [blobReady, setBlobReady] = useState(false);
-  const fileName = useRef("");
-  useEffect(() => {
-    const onSize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", onSize);
-    window.addEventListener("orientationchange", onSize);
-    return () => {
-      window.removeEventListener("resize", onSize);
-      window.removeEventListener("orientationchange", onSize);
-    };
-  }, []);
-  useEffect(() => {
-    let alive = true;
-    if (given) { blobRef.current = given; setBlobReady(true); return () => { alive = false; }; }
-    (async () => {
-      try {
-        // The caller hands over how to get the file: a stored document is fetched, a payslip is built, with its own file name.
-        const made = await load();
-        blobRef.current = made.blob;
-        fileName.current = made.name || "";
-        if (alive) setBlobReady(true);
-      } catch (e) {
-        if (alive) setState({ status: "failed", why: String(e && e.message || e).slice(0, 200) });
-      }
-    })();
-    return () => { alive = false; };
-  }, []);
-  useEffect(() => {
-    const blob = blobRef.current;
-    if (!blobReady || !blob) return void 0;
-    let alive = true;
-    let doc = null;
-    (async () => {
-      try {
-        const box = host.current;
-        if (!box) return;
-        const type = String(blob.type || "");
-        if (type.startsWith("image/")) {
-          box.innerHTML = "";
-          const img = document.createElement("img");
-          img.src = URL.createObjectURL(blob);
-          img.style.cssText = "width:100%;height:auto;display:block;background:#ffffff;border-radius:7px";
-          box.appendChild(img);
-          setState({ status: "ok", why: "" });
-          return;
-        }
-        const pdfjs = await loadPdfJs();
-        doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
-        if (!alive) return;
-        box.innerHTML = "";
-        const w = Math.max(240, box.clientWidth || 360);
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
-        for (let n = 1; n <= doc.numPages && alive; n++) {
-          const page = await doc.getPage(n);
-          const base = page.getViewport({ scale: 1 });
-          const view = page.getViewport({ scale: w / base.width * Math.min(Math.max(dpr, 1) * 2.5, 2400 / w) });
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.floor(view.width);
-          canvas.height = Math.floor(view.height);
-          canvas.style.cssText = "width:100%;height:auto;display:block;background:#ffffff;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,0.25);margin-bottom:12px";
-          canvas.setAttribute("aria-label", `Page ${n} of ${doc.numPages}`);
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
-          if (!alive) return;
-          box.appendChild(canvas);
-          if (n === 1) setState({ status: "ok", why: "" });
-        }
-      } catch (e) {
-        if (alive) setState({ status: "failed", why: String(e && e.message || e).slice(0, 200) });
-      }
-    })();
-    return () => {
-      alive = false;
-      try { if (doc) doc.destroy(); } catch (e) { /* already gone */ }
-    };
-  }, [blobReady, width]);
-  const download = async () => {
-    setNote("");
-    const blob = blobRef.current;
-    if (!blob) return;
-    const r = await savePayslipPdf(blob, fileName.current || `${String(title || "Document").replace(/\.pdf$/i, "")}.pdf`);
-    if (r === "saved") setNote("Saved to your downloads.");
-  };
-  return jsxs("div", { role: "dialog", "aria-modal": "true", className: "lbd-viewer", children: [
-    jsx("div", { className: "lbd-viewer-bar", children: jsxs("span", { className: "lbd-row-tools", children: [
-      lbdIconBtn("download", `Download ${title}`, download),
-      lbdIconBtn("X", "Close", onClose)
-    ] }) }),
-    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: t.s > 1 ? "hidden" : "auto", overflowX: "hidden", padding: `0 ${width > 700 ? "10%" : "5%"} ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: t.s > 1 ? "none" : "pan-y" }, ...touch, children: [
-      state.status === "loading" && jsx(RxDTpNote, { children: "Loading" }),
-      state.status === "failed" && jsx(RxDTpNote, { red: true, children: `Could not load this document. ${state.why}` }),
-      jsx("div", { ref: host, "data-testid": "pdf-pages", style: { width: "100%", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center top" } }),
-      note && jsx(RxDTpNote, { children: note })
-    ] })
-  ] });
-}
 
 
 
@@ -637,4 +524,4 @@ var DONE_BANNER = {};
 // Preview only: a reimbursement already processed for Mitch, and every receipt added while testing, kept across View As switches so the history can be checked from his side.
 var previewReceipts = [{ id: "rcseed1", kind: "receipt", receiptType: "reimbursement", amount: "", text: "", itemId: "", fileName: "20261020 Reimbursement Mitch 1105.pdf", photos: [], preview: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fff"/><text x="150" y="60" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#333">SAMPLE RECEIPT</text><text x="150" y="110" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#555">Tax invoice</text></svg>'), status: "paid", by: "Mitch", date: "2026-10-20", doneDate: "2026-10-21", server: true }];
 
-Object.assign(RSV, { deptAlerts, deptOldest, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts });
+Object.assign(RSV, { deptAlerts, deptOldest, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts });

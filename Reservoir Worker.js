@@ -379,69 +379,21 @@ async function driveMeta(env, id) {
   return m;
 }
 
-// ---- Voice Guides: spoken explanations kept in Development / Voice Guides, one folder per home screen and one audio file per tile. A replaced file is moved into that folder's Previous folder as v1, v2 and so on. ----
-const VOICE_ROOT = ["Development", "Voice Guides"];
 const MAIL_JOBS_SEGS = ["Client Records", "New Jobs"];
-const VOICE_EXT = /\.(mp3|m4a|wav)$/i;
-const voiceNorm = (s) => String(s || "").toLowerCase().replace(/\.(mp3|m4a|wav)$/i, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "");
-let voiceCache = { at: 0, list: null };
-async function voiceChildren(env, segs) {
+// The files and folders inside one SharePoint folder, or null when the folder is not there.
+async function folderChildren(env, segs) {
   const out = [];
   let next = `/sites/${siteId(env)}/drive/root:/${pathOf(segs)}:/children?$top=999&$select=id,name,size,file,folder,lastModifiedDateTime`;
   for (let n = 0; next && n < 10; n++) {
     const r = await graphFetch(env, next);
     if (r.status === 404) return null;
-    if (!r.ok) throw new Error("voice list " + r.status);
+    if (!r.ok) throw new Error("folder list " + r.status);
     const j = await r.json();
     out.push(...(j.value || []));
     next = j["@odata.nextLink"] || "";
   }
   return out;
 }
-async function voiceList(env, fresh) {
-  if (!fresh && voiceCache.list && Date.now() - voiceCache.at < 30000) return voiceCache.list;
-  const guides = [];
-  const homes = (await voiceChildren(env, VOICE_ROOT)) || [];
-  for (const h of homes.filter((x) => x.folder)) {
-    const files = (await voiceChildren(env, [...VOICE_ROOT, h.name])) || [];
-    for (const f of files.filter((x) => x.file && VOICE_EXT.test(x.name))) guides.push({ id: f.id, home: h.name, tile: f.name.replace(VOICE_EXT, ""), name: f.name, size: f.size || 0, modified: f.lastModifiedDateTime || "" });
-  }
-  voiceCache = { at: Date.now(), list: guides };
-  return guides;
-}
-async function voiceUpload(env, home, tile, ext, bytes, contentType) {
-  const homes = (await voiceChildren(env, VOICE_ROOT)) || [];
-  const homeFolder = homes.find((x) => x.folder && voiceNorm(x.name) === voiceNorm(home));
-  const homeName = homeFolder ? homeFolder.name : cleanName(home);
-  const segs = [...VOICE_ROOT, homeName];
-  const files = homeFolder ? ((await voiceChildren(env, segs)) || []) : [];
-  const old = files.find((x) => x.file && VOICE_EXT.test(x.name) && voiceNorm(x.name) === voiceNorm(tile));
-  const base = old ? old.name.replace(VOICE_EXT, "") : cleanName(tile);
-  let version = 0;
-  if (old) {
-    let prev = (await voiceChildren(env, [...segs, "Previous"]));
-    let prevId = "";
-    if (prev === null) {
-      const mk = await graphFetch(env, `/sites/${siteId(env)}/drive/root:/${pathOf(segs)}:/children`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Previous", folder: {}, "@microsoft.graph.conflictBehavior": "fail" }) });
-      if (mk.ok) prevId = (await mk.json()).id;
-      else { const again = await graphFetch(env, `/sites/${siteId(env)}/drive/root:/${pathOf([...segs, "Previous"])}?select=id`); if (again.ok) prevId = (await again.json()).id; }
-      prev = [];
-    } else {
-      const look = await graphFetch(env, `/sites/${siteId(env)}/drive/root:/${pathOf([...segs, "Previous"])}?select=id`);
-      if (look.ok) prevId = (await look.json()).id;
-    }
-    if (!prevId) throw new Error("previous folder");
-    const have = prev.map((x) => { const m = String(x.name).match(/ v(\d+)\.[A-Za-z0-9]+$/); return m && voiceNorm(String(x.name).replace(/ v\d+\.[A-Za-z0-9]+$/, "")) === voiceNorm(base) ? Number(m[1]) : 0; });
-    version = Math.max(0, ...have) + 1;
-    const oldExt = (old.name.match(VOICE_EXT) || [".mp3"])[0];
-    const mv = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${old.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: `${base} v${version}${oldExt}`, parentReference: { id: prevId } }) });
-    if (!mv.ok) throw new Error("keep previous " + mv.status);
-  }
-  const item = await uploadToSharePoint(env, segs, `${base}${ext}`, bytes, contentType, true);
-  voiceCache = { at: 0, list: null };
-  return { id: item.id, name: item.name || `${base}${ext}`, kept: version };
-}
-
 // ---- Header Text: card headlines Tayler and Andrey have edited. Kept in Development / Header Text / headers.json. ----
 const HEADS_SEGS = ["Development", "Header Text"];
 let headsCache = { at: 0, map: null };
@@ -1081,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w104";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w105";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7027,7 +6979,7 @@ async function mailRoutes(request, env, user, url) {
       // Writing check on Send (Tayler only for now). Own rules for capitals and full stops, then LanguageTool's free public service in Australian English. If LanguageTool cannot be reached the email is allowed through.
       // Save to OneDrive: list the job folders under Client Records / New Jobs, and save a message's attachments loose into one of them (made if it is new).
       if (act === "spwhere") {
-        const kids = (await voiceChildren(env, MAIL_JOBS_SEGS)) || [];
+        const kids = (await folderChildren(env, MAIL_JOBS_SEGS)) || [];
         return reply(env, 200, { ok: true, folders: kids.filter((x) => x.folder).map((x) => x.name).sort((x, y) => x.localeCompare(y, "en", { numeric: true })), worker: WORKER_BUILD });
       }
       if (act === "spsave") {
@@ -9659,7 +9611,6 @@ async function appRequestsRoutes(request, env, user, url) {
       const last = notes[notes.length - 1];
       if (notes.length > before && last && newStatus === "pending") {
         if (last.role === "office") await notify(env, { to: existing.by_email, kind: "request", title: `More information needed for your ${String(rec.type || "request").toLowerCase().slice(0, 60)} request`, body: "Check your request screen for more details.", link: "makerequest", by: user.name || email });
-        else await notify(env, { to: "@office", kind: "request", title: `Reply on request, ${String(rec.type || "Request").slice(0, 60)}`, body: "The requester replied. Open Team Requests.", link: "teamrequests", by: user.name || email });
       }
     } catch (e) { /* the notice is best effort */ }
     return reply(env, 200, { ok: true });
@@ -10196,13 +10147,11 @@ async function incentivesRoutes(request, env, user, url) {
     if (incStatus(row) === "expired") return reply(env, 400, { error: "This one has expired." });
     if (body.linked) {
       await env.DB.prepare("UPDATE incentives SET receipt_at = datetime('now'), status = 'processing' WHERE id = ?").bind(id).run();
-      await notify(env, { to: "tayler@directflow.com.au", kind: "incentive", title: "Incentive reimbursement in", body: `${first(row.to_name)} has sent a reimbursement for their ${String(row.kind || "").toLowerCase()}. Open Receipts to process it.`, link: "financereceipts", by: String(row.to_name || "Reservoir") });
       return reply(env, 200, { ok: true });
     }
     const data = String(body.data || "");
     if (!/^data:(image\/[a-z+.-]+|application\/pdf);base64,/i.test(data) || data.length > 1800000) return reply(env, 400, { error: "That file is too big or not a picture or PDF." });
     await env.DB.prepare("UPDATE incentives SET receipt = ?, receipt_at = datetime('now'), status = 'processing' WHERE id = ?").bind(data, id).run();
-    await notify(env, { to: "tayler@directflow.com.au", kind: "incentive", title: "Incentive receipt in", body: `${first(row.to_name)} has processed their ${String(row.kind || "").toLowerCase()}. Check the receipt and reimburse it.`, link: "incentives", by: "Reservoir" });
     return reply(env, 200, { ok: true });
   }
   if (!isT1) return reply(env, 403, { error: "forbidden" });
@@ -11719,13 +11668,10 @@ async function supportRoutes(request, env, user, url) {
     let jobs = null;
     try { jobs = row && row.value ? JSON.parse(row.value) : null; } catch (e) { jobs = null; }
     if (!Array.isArray(jobs)) jobs = SUPPORT_RECYCLED_SEED;
-    if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
     const only = String(url.searchParams.get("id") || "");
     const since = String(url.searchParams.get("since") || "");
-    // Every property is matched to its AroFlo project by street address. Then the BPC, consent and HC/PS numbers and the client come from the project, and each stage (R1 Undergrounds, R2 Rough In, R3 Fit Off) is the project's task whose name fits that stage, with its status and substatus. Nothing is typed by hand and nothing is guessed: no match, or more than one, is said on the card.
-    let calls = 0, limited = false;
-    const cache = new Map();
-    const get = async (path) => { if (cache.has(path)) return cache.get(path); calls++; const r = await arofloGetRaw(env, path); if (r.status === 429) limited = true; else cache.set(path, r); return r; };
+    // Every property is matched to its project by street address, in the AroFlo tables this database keeps. AroFlo itself is never asked: the sweeps and the fill keep the tables. The BPC, consent and HC/PS numbers and the client come from the project's row, and each stage (R1 Undergrounds, R2 Rough In, R3 Fit Off) is the project's task whose name fits that stage, with its status and substatus. Nothing is typed by hand and nothing is guessed: no match, or more than one, is said on the card.
+    await arofloProjectsTable(env);
     const now = new Date().toISOString();
     const abbr = { st: "street", rd: "road", cct: "circuit", cir: "circuit", ave: "avenue", av: "avenue", dr: "drive", crt: "court", ct: "court", cres: "crescent", pde: "parade", bvd: "boulevard", blvd: "boulevard", ln: "lane", pl: "place", tce: "terrace", hwy: "highway", cl: "close", pwy: "parkway" };
     const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean).map((w) => abbr[w] || w).join(" ");
@@ -11741,23 +11687,8 @@ async function supportRoutes(request, env, user, url) {
       const key = keyOf(j.address);
       if (!key || key.split(" ").length < 2) return { error: "The address has no street to search AroFlo with." };
       const word = key.split(" ")[1];
-      let hits = [];
-      try {
-        const rows = ((await env.DB.prepare("SELECT id, number, name, client, status, address, site FROM aroflo_projects WHERE LOWER(COALESCE(name,'') || ' ' || COALESCE(address,'') || ' ' || COALESCE(site,'')) LIKE ?").bind("%" + word + "%").all()).results) || [];
-        hits = rows.filter((r) => fits(key, `${r.name} ${r.address} ${r.site}`)).map((r) => ({ id: String(r.id), number: String(r.number || ""), client: String(r.client || ""), status: String(r.status || "") }));
-      } catch (e) { hits = []; }
-      if (!hits.length) {
-        for (const st of ["OPEN", "CLOSED"]) {
-          for (let pg = 1; pg <= 8 && !hits.length; pg++) {
-            const r = await get(`/projects?status=${st}&limit=100&page=${pg}`);
-            if (limited) return { error: "AroFlo is limiting how fast it can be asked. Try again shortly.", limited: true };
-            const items = r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null;
-            if (!items || !items.length) break;
-            hits = items.filter((x) => { const l = x.location || {}; return fits(key, `${x.name || ""} ${l.address1 || ""} ${l.address2 || ""}`); }).map((x) => ({ id: String(x.id), number: String(x.projectNumber ?? ""), client: String(x.client && x.client.name || ""), status: String(x.status || st) }));
-          }
-          if (hits.length) break;
-        }
-      }
+      const rows = ((await env.DB.prepare("SELECT id, number, name, client, status, address, site, bpc_number, consent_number, hc_number FROM aroflo_projects WHERE LOWER(COALESCE(name,'') || ' ' || COALESCE(address,'') || ' ' || COALESCE(site,'')) LIKE ?").bind("%" + word + "%").all()).results) || [];
+      const hits = rows.filter((r) => fits(key, `${r.name} ${r.address} ${r.site}`)).map((r) => ({ id: String(r.id), number: String(r.number || ""), client: String(r.client || ""), status: String(r.status || ""), custom: r.bpc_number === null || r.bpc_number === undefined ? null : { bpc: String(r.bpc_number || ""), consent: String(r.consent_number || ""), hc: String(r.hc_number || "") } }));
       if (!hits.length) return { error: "AroFlo has no project at this address." };
       const open = hits.filter((h) => /^open/i.test(h.status));
       const pick = open.length ? open : hits;
@@ -11766,13 +11697,8 @@ async function supportRoutes(request, env, user, url) {
     };
     const syncOne = async (j) => {
       const f = await findProject(j);
-      if (f.limited) return false;
-      if (f.error) { j.ja = now; j.ae = f.error; return true; }
+      if (f.error) { j.ja = now; j.ae = f.error; return; }
       const pr = f.project;
-      const c = await aroProjectCustom(env, pr.id);
-      if (c.status === 429) { limited = true; return false; }
-      if (!c.ok) { j.ja = now; j.ae = `AroFlo custom fields answered ${c.status}.`; return true; }
-      const out = c.values;
       const tasks = (await aroProjectTasks(env, pr.id)).map((t) => ({ id: t.id, sd: t.schedule && t.schedule.startTime ? String(t.schedule.startTime).slice(0, 10) : "", number: String(t.jobNumber), name: t.name, st: properCase(t.status.replace(/_/g, " ")).slice(0, 60), ss: properCase(t.substatus.name).slice(0, 60) }));
       const insp = {};
       for (const k of ["r1", "r2", "r3"]) {
@@ -11784,7 +11710,8 @@ async function supportRoutes(request, env, user, url) {
       }
       j.ap = pr.id; j.pn = pr.number; j.ae = ""; j.ja = now;
       if (pr.client) j.client = pr.client.slice(0, 80);
-      j.bpc = out.bpc.slice(0, 30); j.consent = out.consent.slice(0, 30); j.hc = out.hc.slice(0, 30);
+      // A project whose custom fields the fill has not reached yet keeps what the property already holds.
+      if (pr.custom) { j.bpc = pr.custom.bpc.slice(0, 30); j.consent = pr.custom.consent.slice(0, 30); j.hc = pr.custom.hc.slice(0, 30); }
       for (const k of ["r1", "r2", "r3", "r4"]) {
         const x = j[k] || (j[k] = { s: "" });
         if (insp[k]) Object.assign(x, insp[k]);
@@ -11795,19 +11722,16 @@ async function supportRoutes(request, env, user, url) {
         if (m.length === 1) { x.t = m[0].number; x.st = m[0].st; x.ss = m[0].ss; x.sa = now; x.se = ""; if (k === "r4") x.sd = m[0].sd; }
         else { x.t = ""; x.st = ""; x.ss = ""; x.sa = now; x.se = m.length ? "More than one AroFlo task fits this stage: " + m.slice(0, 4).map((t) => t.number).join(", ") + "." : ("No task for this stage in AroFlo yet. Tasks there: " + (tasks.map((t) => t.name).filter(Boolean).slice(0, 6).join(", ") || "none") + ".").slice(0, 200); }
       }
-      return true;
     };
     const todo = jobs.filter((j) => only ? j.id === only : (!j.ja || j.ja < since));
-    let processed = 0, firstError = "";
-    for (const j of todo) {
-      if (calls >= 40 || limited || processed >= 6) break;
-      const done = await syncOne(j);
-      if (done) processed++;
+    let processed = 0;
+    for (const j of todo.slice(0, 12)) {
+      await syncOne(j);
+      processed++;
     }
-    if (limited) firstError = "AroFlo is limiting how fast it can be asked. Try again shortly.";
     await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('support.recycled', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind(JSON.stringify(jobs), user.name || "").run();
     const remaining = only ? 0 : jobs.filter((j) => !j.ja || j.ja < since).length;
-    return reply(env, 200, { ok: true, jobs, processed, remaining, error: firstError, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, jobs, processed, remaining, error: "", worker: WORKER_BUILD });
   }
   // Finance dashboard, Payroll Payments. Lists the net pay of each person on the newest stored pay run, with a tick per person kept here so the Thursday transfers can be followed. Reads stored payslips only; nothing is sent to Xero.
   if (url.pathname === "/api/support/payroll" && (request.method === "GET" || request.method === "POST")) {
@@ -15295,55 +15219,6 @@ export default {
         await headsWrite(env, map);
         return reply(env, 200, { heads: map, worker: WORKER_BUILD });
       } catch (e) { return reply(env, 502, { error: "save failed", worker: WORKER_BUILD }); }
-    }
-
-    if (url.pathname === "/api/voice/list" && request.method === "GET") {
-      // Every signed in person can hear the guides, so the list is open to all.
-      try {
-        return reply(env, 200, { guides: await voiceList(env, url.searchParams.get("fresh") === "1"), worker: WORKER_BUILD });
-      } catch (e) {
-        return reply(env, 502, { error: "voice guides could not be read", worker: WORKER_BUILD });
-      }
-    }
-
-    const vf = url.pathname.match(/^\/api\/voice\/file\/([A-Za-z0-9!_-]{1,200})$/);
-    if (vf && request.method === "GET") {
-      try {
-        const metaRes = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${vf[1]}?select=id,name,file,parentReference`);
-        if (!metaRes.ok) return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
-        const meta = await metaRes.json();
-        let path = (meta.parentReference && meta.parentReference.path) || "";
-        try { path = decodeURIComponent(path); } catch (e) { /* keep as is */ }
-        if (!meta.file || !VOICE_EXT.test(meta.name || "") || !path.includes("root:/" + VOICE_ROOT.join("/"))) return reply(env, 404, { error: "not found", worker: WORKER_BUILD });
-        const dl = await graphFetch(env, `/sites/${siteId(env)}/drive/items/${vf[1]}/content`, { redirect: "manual" });
-        const loc = dl.headers.get("Location");
-        const file = loc ? await fetch(loc) : dl;
-        if (!file.ok) return reply(env, 502, { error: "download failed" });
-        const ext = (meta.name.match(VOICE_EXT) || [".mp3"])[0].toLowerCase();
-        const type = ext === ".m4a" ? "audio/mp4" : ext === ".wav" ? "audio/wav" : "audio/mpeg";
-        return new Response(file.body, { status: 200, headers: { ...cors(env), "Content-Type": type, "Cache-Control": "private, max-age=300" } });
-      } catch (e) {
-        return reply(env, 502, { error: "download failed" });
-      }
-    }
-
-    if (url.pathname === "/api/voice/upload" && request.method === "POST") {
-      // Put a new voice guide into its tile's folder. The old one is kept as the next version. Access1 and above.
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      const home = String(url.searchParams.get("home") || "").slice(0, 80);
-      const tile = String(url.searchParams.get("tile") || "").slice(0, 80);
-      if (!voiceNorm(home) || !voiceNorm(tile)) return reply(env, 400, { error: "home screen and tile are needed" });
-      const given = String(url.searchParams.get("name") || "");
-      const ext = (given.match(VOICE_EXT) || [""])[0].toLowerCase() || ((request.headers.get("Content-Type") || "").includes("wav") ? ".wav" : (request.headers.get("Content-Type") || "").includes("mp4") ? ".m4a" : ".mp3");
-      const bytes = await request.arrayBuffer();
-      if (!bytes.byteLength) return reply(env, 400, { error: "empty file" });
-      if (bytes.byteLength > MAX_UPLOAD) return reply(env, 413, { error: "file too large" });
-      try {
-        const done = await voiceUpload(env, home, tile, ext, bytes, request.headers.get("Content-Type"));
-        return reply(env, 200, { ...done, worker: WORKER_BUILD });
-      } catch (e) {
-        return reply(env, 502, { error: "upload failed: " + String(e && e.message || e).slice(0, 120), worker: WORKER_BUILD });
-      }
     }
 
     const dm = url.pathname.match(/^\/api\/fleet\/([A-Za-z0-9_-]{1,64})\/docs$/);

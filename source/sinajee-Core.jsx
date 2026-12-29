@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v2
+// sinajee-Core-2026.12.30-v3
+// log sinajee-Core-2026.12.30-v3: Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile
 // log sinajee-Core-2026.12.30-v2: Holiday lockout: moved into its own section in the Little Black Dress part of the core
 // log sinajee-Core-2026.12.30-v1: Siphon: task count, tasks in the 1am and 1pm sweeps, Stage 3 now in Sinajee in the Little Black Dress
 // log sinajee-Core-2026.12.29-v17: Timesheets: open at once from Reservoir's tables, no Xero lookup; processed timesheets muted gray
@@ -842,6 +843,120 @@ function SignInCard({ words, action, lines }) {
   return card;
 }
 
+// =====================================================================================================
+// FLIP TILES. The flip number tiles for date of birth, age and time with DFP, phone and computer. Each screen
+// only lays the tiles out. Styles: lbd-desktop.css, FLIP TILES.
+// =====================================================================================================
+// Time since a start date, counted from 7:30am on the day they commenced: years, months, days, hours and minutes.
+export function tenureParts(iso, startH = 7, startM = 30, endAt = null) {
+  const a0 = parseISO(iso);
+  if (!a0 || isNaN(a0.getTime())) return null;
+  const a = new Date(a0.getFullYear(), a0.getMonth(), a0.getDate(), startH, startM);
+  const t = endAt && endAt < new Date() ? endAt : new Date();
+  if (t < a) return null;
+  let y = t.getFullYear() - a.getFullYear();
+  let m = t.getMonth() - a.getMonth();
+  let d = t.getDate() - a.getDate();
+  let h = t.getHours() - a.getHours();
+  let n = t.getMinutes() - a.getMinutes();
+  if (n < 0) {
+    n += 60;
+    h -= 1;
+  }
+  if (h < 0) {
+    h += 24;
+    d -= 1;
+  }
+  if (d < 0) {
+    m -= 1;
+    d += new Date(t.getFullYear(), t.getMonth(), 0).getDate();
+  }
+  if (m < 0) {
+    y -= 1;
+    m += 12;
+  }
+  return { y, m, d, h, n, s: t.getSeconds() };
+}
+
+const ALIVE_WORDS = [null, "Days Alive", "Hours Alive", "Minutes Alive"];
+
+function birthMoment(iso, birthTime) {
+  const b = parseISO(iso);
+  if (!b || isNaN(b.getTime())) return null;
+  const t = /^(\d{2}):(\d{2})$/.exec(birthTime || "");
+  return { date: b, timed: !!t, at: t ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), Number(t[1]), Number(t[2]), 0) : b };
+}
+
+function ageParts(iso, birthTime) {
+  const bm = birthMoment(iso, birthTime);
+  if (!bm) return null;
+  const now = new Date();
+  const to = bm.timed ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (to < bm.at) return null;
+  let y = to.getFullYear() - bm.at.getFullYear();
+  let m = to.getMonth() - bm.at.getMonth();
+  let d = to.getDate() - bm.at.getDate();
+  let h = bm.timed ? to.getHours() - bm.at.getHours() : 0;
+  let n = bm.timed ? to.getMinutes() - bm.at.getMinutes() : 0;
+  let sec = bm.timed ? to.getSeconds() - bm.at.getSeconds() : 0;
+  if (sec < 0) { sec += 60; n -= 1; }
+  if (n < 0) { n += 60; h -= 1; }
+  if (h < 0) { h += 24; d -= 1; }
+  if (d < 0) {
+    m -= 1;
+    d += new Date(to.getFullYear(), to.getMonth(), 0).getDate();
+  }
+  if (m < 0) {
+    y -= 1;
+    m += 12;
+  }
+  return { y, m, d, h, n, s: sec, timed: bm.timed, days: Math.floor((to - bm.at) / 864e5), hoursAlive: Math.floor((now - bm.at) / 36e5), minsAlive: Math.floor((now - bm.at) / 6e4) };
+}
+
+// The live numbers behind the age and time with DFP tiles: the parts, the view the person has tapped round to, and the tiles that view shows.
+export function useFlipState({ iso, startH = 7, startM = 30, age, birthTime }) {
+  const calc = () => age ? ageParts(iso, birthTime) : tenureParts(iso, startH, startM);
+  const [p, setP] = useState(calc);
+  const [view, setView] = useState(0);
+  const next = () => setView((v) => (v + 1) % 4);
+  const totalDays = view > 0;
+  const live = !age || !!birthTime;
+  useEffect(() => {
+    setP(calc());
+    const id = setInterval(() => setP(calc()), live ? 500 : 60000);
+    return () => clearInterval(id);
+  }, [iso, startH, startM, age, birthTime]);
+  const base = p && age ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], ...(p.timed ? [[p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [])] : [];
+  const tiles = p ? age ? totalDays ? String([null, p.days, p.hoursAlive, p.minsAlive][view]).split("").map((ch, i, all) => [Number(ch), "", `${all.length - i}`]) : base : [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
+  return { p, view, next, totalDays, tiles, aliveWord: ALIVE_WORDS[view] };
+}
+
+// One flip tile: the number on a hinged card that turns over when it changes. digit shows a single figure without a
+// leading zero; final marks a count that has stopped. The looks are the .dfp-flip rules in lbd-desktop.css.
+export function FlipTile({ value, label, digit, final, className, labelClass }) {
+  const text = digit ? String(value) : String(value).padStart(2, "0");
+  const [shown, setShown] = useState(text);
+  const [prev, setPrev] = useState(null);
+  useEffect(() => {
+    if (text === shown) return void 0;
+    setPrev(shown);
+    setShown(text);
+    const id = setTimeout(() => setPrev(null), 650);
+    return () => clearTimeout(id);
+  }, [text]);
+  const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
+  return jsxs("div", { className, children: [
+    jsxs("div", { className: final ? "dfp-flip xfinal" : "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
+      jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
+      jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
+      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
+      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-back", children: face(shown) }, `b${shown}`)
+    ] }),
+    label ? jsx("div", { className: labelClass, children: label }) : null
+  ] });
+}
+
+
 // The sign in screen. When the phone wakes from sleep the same screen comes back with the unlock icon in place of the Sign In button.
 function SignIn({ onSignIn, onUnlock }) {
   const words = ["Jump into", jsx("br", { key: "br" }), "the ", jsx("span", { key: "orange", style: { color: C.orange }, children: "Reservoir." })];
@@ -853,6 +968,17 @@ function SignIn({ onSignIn, onUnlock }) {
       ] });
   return jsx(SignInCard, { words, action });
 }
+
+// =====================================================================================================
+// SIGN IN SCREEN SWITCH. Which sign in screen shows, for signed out, asleep, refused and failed. There is no
+// other sign in message screen: anything that goes wrong comes back to the Microsoft sign in button.
+// =====================================================================================================
+function SignInScreen({ onSignIn, onUnlock }) {
+  return rsvStart() === "mail" ? jsx(WeirSignIn, { onSignIn, onUnlock }) : jsx(SignIn, { onSignIn, onUnlock });
+}
+
+// The sign in screen on its own, over the whole app.
+export const signInCover = (props) => jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignInScreen, props) });
 
 // The turn on notifications screen, shown once the Microsoft sign in has happened. Same screen as the sign in, with the bell action button in place of the Sign In button. The bell is red until notifications are on, then turns green, and the screen moves on by itself. The steps and the tap are in useDeviceSetup.
 function TurnOnNotificationsScreen({ onDone }) {
@@ -1105,31 +1231,6 @@ export async function polFetch(path, init) {
   return res;
 }
 
-// Every document opens on this one in-app viewer layer, the same slide up screen the Policies use, so no browser tab or Reservoir address ever shows.
-// The root of the app sets DOC_VIEW.open; anything that has a file calls viewDocument.
-export var DOC_VIEW = { open: null };
-
-export async function viewDocument(title, blob) {
-  const type = String(blob.type || "");
-  const head = new TextDecoder().decode(new Uint8Array(await blob.slice(0, 5).arrayBuffer()));
-  if (DOC_VIEW.open && (type === "application/pdf" || head.startsWith("%PDF"))) {
-    DOC_VIEW.open({ title, kind: "pdf", blob, data: await blob.arrayBuffer() });
-    return;
-  }
-  if (DOC_VIEW.open && type.startsWith("image/")) {
-    DOC_VIEW.open({ title, kind: "image", blob, url: URL.createObjectURL(blob) });
-    return;
-  }
-  // A Word file cannot be shown on a phone, so it is handed over as a download.
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = title || "document";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 120000);
-}
 
 export var LEAVE_TYPES = {
   annual: { label: "Annual Leave", dayType: "annual_leave" },
@@ -1383,7 +1484,7 @@ export function todayISO() {
 
 
 // =====================================================================================================
-// FOUNDATIONS G. Header and hero pieces, department alert helpers, voice guides, editable headers and the desktop check.
+// FOUNDATIONS G. Header and hero pieces, department alert helpers, editable headers and the desktop check.
 // =====================================================================================================
 
 
@@ -3335,7 +3436,7 @@ export function UvGauge({ value, number, word }) {
         frac > 0 ? jsx("path", { d: "M5 27 A22 22 0 0 1 49 27", fill: "none", style: { stroke: uvSpec(v) }, strokeWidth: 3, strokeLinecap: "round", pathLength: 100, strokeDasharray: `${Math.max(frac * 100, 3)} 100` }) : null,
         jsx("circle", { cx: kx, cy: ky, r: 4.2, style: { fill: uvSpec(v) } })
       ] }),
-      jsx("div", { style: { position: "absolute", left: 0, right: 0, bottom: -1, textAlign: "center", fontSize: 16, lineHeight: 1, textShadow: "0 1px 3px rgba(0,0,0,0.3)" }, children: number })
+      jsx("div", { className: "lbd-uv-num", style: { position: "absolute", left: 0, right: 0, bottom: -1, textAlign: "center", lineHeight: 1 }, children: number })
     ] }),
     jsx("div", { style: { fontSize: 9, lineHeight: 1, whiteSpace: "nowrap", color: "rgba(255,255,255,0.95)" }, children: word || uvWord(v) })
   ] });
@@ -4108,17 +4209,17 @@ export function rcEyes(r, mk) {
 export function openReceipt(r, idx = 0) {
   if (idx > 0) {
     const sh = r.photos && r.photos[idx] && r.photos[idx].view;
-    if (sh && DOC_VIEW.open) { DOC_VIEW.open({ title: rcItems(r)[idx].name, kind: "image", float: true, url: sh }); return Promise.resolve(); }
+    if (sh && DOC_VIEW.open) { DOC_VIEW.open({ title: rcItems(r)[idx].name, url: sh }); return Promise.resolve(); }
     const it = rcItems(r)[idx];
     return docOpen({ itemId: it.itemId, name: it.name }, false);
   }
   if (r.preview && DOC_VIEW.open) {
-    DOC_VIEW.open({ title: r.fileName || "Receipt", kind: "image", float: true, url: r.preview });
+    DOC_VIEW.open({ title: r.fileName || "Receipt", url: r.preview });
     return Promise.resolve();
   }
   const shot = r.photos && r.photos[0] && r.photos[0].view;
   if (shot && DOC_VIEW.open) {
-    DOC_VIEW.open({ title: r.fileName || "Receipt", kind: "image", float: true, url: shot });
+    DOC_VIEW.open({ title: r.fileName || "Receipt", url: shot });
     return Promise.resolve();
   }
   const first = rcItems(r)[0];
@@ -4414,6 +4515,1924 @@ export function LbdSignOutButton({ cls = "lbd-top-btn lbd-top-signout" }) {
 }
 
 // =====================================================================================================
+// VIEWER. The only viewer in the app, phone and computer: every View button opens this one screen (PDFs, photos,
+// receipts, payslips, documents and policies). The look is .lbd-viewer in lbd-desktop.css.
+// =====================================================================================================
+// The payslip on screen as a whole A4 page shrunk to fit the phone, with a button that saves the PDF to Files.
+export var PDF_FLOAT = { open: false };
+// Every document opens on this one in-app viewer layer, the same slide up screen the Policies use, so no browser tab or Reservoir address ever shows.
+// The root of the app sets DOC_VIEW.open; anything that has a file calls viewDocument.
+export var DOC_VIEW = { open: null };
+
+// Anything that has a file calls viewDocument; anything that has a picture address, or fetches its file when opened, calls DOC_VIEW.open. The root of the app sets DOC_VIEW.open.
+export async function viewDocument(title, blob) {
+  const type = String(blob.type || "");
+  const head = new TextDecoder().decode(new Uint8Array(await blob.slice(0, 5).arrayBuffer()));
+  if (DOC_VIEW.open && (type === "application/pdf" || type.startsWith("image/") || head.startsWith("%PDF"))) {
+    DOC_VIEW.open({ title, kind: type.startsWith("image/") ? "image" : "pdf", blob });
+    return;
+  }
+  // A Word file cannot be shown on a phone, so it is handed over as a download.
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = title || "document";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 120000);
+}
+
+// Pinch to zoom and drag, shared by every document viewer. The page itself cannot be pinched (the app fixes its scale), so the viewers do it.
+export function usePinch(max) {
+  const [t, setT] = useState({ s: 1, x: 0, y: 0 });
+  const g = useRef({ mode: "", d: 0, s: 1, x: 0, y: 0, px: 0, py: 0 });
+  const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  const grab = (k, e) => { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; };
+  const start = (e) => {
+    const k = g.current;
+    if (e.touches.length === 2) { k.mode = "pinch"; k.d = dist(e); k.s = t.s; k.x = t.x; k.y = t.y; }
+    else if (e.touches.length === 1) grab(k, e);
+  };
+  const move = (e) => {
+    const k = g.current;
+    if (k.mode === "pinch" && e.touches.length === 2) {
+      const sc = Math.min(max, Math.max(1, k.s * dist(e) / k.d));
+      setT((c) => ({ ...c, s: sc, ...(sc === 1 ? { x: 0, y: 0 } : {}) }));
+    } else if (k.mode === "pan" && e.touches.length === 1 && t.s > 1) {
+      setT((c) => ({ ...c, x: k.x + e.touches[0].clientX - k.px, y: k.y + e.touches[0].clientY - k.py }));
+    }
+  };
+  const end = (e) => {
+    const k = g.current;
+    if (e.touches.length === 1) grab(k, e);
+    else if (e.touches.length === 0) k.mode = "";
+  };
+  return { t, moving: () => !!g.current.mode, touch: { onTouchStart: start, onTouchMove: move, onTouchEnd: end, onTouchCancel: end } };
+}
+
+// The viewer itself. It takes one of: blob (the file), data (a PDF's bytes), url (a picture), or load (an async call that
+// returns { blob, name }). With onRead, the Acknowledge action button appears once the last page has been seen.
+export function Viewer({ title, blob, data, url, load, onClose, onRead, what = "Policy" }) {
+  useEffect(() => {
+    PDF_FLOAT.open = true;
+    CHROME.hide = true;
+    if (CHROME.notify) CHROME.notify();
+    return () => {
+      PDF_FLOAT.open = false;
+      CHROME.hide = false;
+      if (CHROME.notify) CHROME.notify();
+    };
+  }, []);
+  const { t, touch } = usePinch(5);
+  const [state, setState] = useState({ status: "loading", why: "", done: false });
+  const [note, setNote] = useState("");
+  const [atEnd, setAtEnd] = useState(false);
+  const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
+  const host = useRef(null);
+  const endRef = useRef(null);
+  const fileRef = useRef(null);
+  const nameRef = useRef("");
+  useEffect(() => {
+    const onSize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", onSize);
+    window.addEventListener("orientationchange", onSize);
+    return () => {
+      window.removeEventListener("resize", onSize);
+      window.removeEventListener("orientationchange", onSize);
+    };
+  }, []);
+  // Gets the file once, however it was handed over.
+  const file = async () => {
+    if (fileRef.current) return fileRef.current;
+    let made = blob || null;
+    if (!made && data) made = new Blob([data], { type: "application/pdf" });
+    if (!made && url) made = await (await fetch(url)).blob();
+    if (!made && load) {
+      const got = await load();
+      made = got.blob;
+      nameRef.current = got.name || "";
+    }
+    fileRef.current = made;
+    return made;
+  };
+  useEffect(() => {
+    let alive = true;
+    let doc = null;
+    let shown = "";
+    const picture = (src) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = title || "";
+      img.draggable = false;
+      img.style.cssText = "width:100%;height:auto;display:block;background:#ffffff;border-radius:7px";
+      host.current.replaceChildren(img);
+      setState({ status: "ok", why: "", done: true });
+    };
+    (async () => {
+      try {
+        let got;
+        try { got = await file(); } catch (e) {
+          // A picture whose address cannot be fetched still shows; only the download is lost.
+          if (!url) throw e;
+          if (alive && host.current) picture(url);
+          return;
+        }
+        if (!alive || !host.current || !got) return;
+        const type = String(got.type || "");
+        if (type.startsWith("image/")) {
+          shown = URL.createObjectURL(got);
+          picture(shown);
+          return;
+        }
+        const pdfjs = await loadPdfJs();
+        doc = await pdfjs.getDocument({ data: new Uint8Array(await got.arrayBuffer()) }).promise;
+        if (!alive) return;
+        const box = host.current;
+        box.replaceChildren();
+        const w = Math.max(240, box.clientWidth || 360);
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        for (let n = 1; n <= doc.numPages && alive; n++) {
+          const page = await doc.getPage(n);
+          const base = page.getViewport({ scale: 1 });
+          const view = page.getViewport({ scale: w / base.width * Math.min(Math.max(dpr, 1) * 2.5, 2400 / w) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.floor(view.width);
+          canvas.height = Math.floor(view.height);
+          canvas.style.cssText = "width:100%;height:auto;display:block;background:#ffffff;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,0.25);margin-bottom:12px";
+          canvas.setAttribute("aria-label", `Page ${n} of ${doc.numPages}`);
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
+          if (!alive) return;
+          box.appendChild(canvas);
+          setState({ status: "ok", why: "", done: n === doc.numPages });
+        }
+      } catch (e) {
+        console.error("Viewer failed", e);
+        if (alive) setState({ status: "failed", why: String(e && e.message || e).slice(0, 200), done: false });
+      }
+    })();
+    return () => {
+      alive = false;
+      if (shown) URL.revokeObjectURL(shown);
+      try { if (doc) doc.destroy(); } catch (e) { /* already gone */ }
+    };
+  }, [width]);
+  useEffect(() => {
+    if (!onRead || !state.done || !endRef.current || typeof IntersectionObserver === "undefined") return void 0;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setAtEnd(true); }, { threshold: 0 });
+    io.observe(endRef.current);
+    return () => io.disconnect();
+  }, [state.done]);
+  const download = async () => {
+    setNote("");
+    try {
+      const got = await file();
+      const type = String(got.type || "");
+      const ext = type.startsWith("image/") ? type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg" : "pdf";
+      const name = nameRef.current || `${String(title || "Document").replace(/\.(pdf|jpe?g|png|webp)$/i, "")}.${ext}`;
+      if (await savePayslipPdf(got, name) === "saved") setNote("Saved to your downloads.");
+    } catch (e) {
+      setNote("That could not be saved. Try again.");
+    }
+  };
+  return jsxs("div", { role: "dialog", "aria-modal": "true", className: "lbd-viewer", children: [
+    jsx("div", { className: "lbd-viewer-bar", children: jsxs("span", { className: "lbd-row-tools", children: [
+      onRead && atEnd ? lbdIconBtn("Send", `Acknowledge ${what}`, () => onRead()) : null,
+      lbdIconBtn("download", `Download ${title}`, download),
+      lbdIconBtn("X", "Close", onClose)
+    ] }) }),
+    jsxs("div", { className: "lbd-viewer-body", style: { overflowY: t.s > 1 ? "hidden" : "auto", padding: `0 ${width > 700 ? "10%" : "5%"} 16px`, touchAction: t.s > 1 ? "none" : "pan-y" }, ...touch, children: [
+      state.status === "loading" && jsx("p", { className: "lbd-viewer-note", children: "Loading" }),
+      state.status === "failed" && jsx("p", { className: "lbd-viewer-note", children: `Could not load this document. ${state.why}` }),
+      jsx("div", { ref: host, "data-testid": "pdf-pages", style: { width: "100%", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center top" } }),
+      onRead ? jsx("div", { ref: endRef, "aria-hidden": "true", style: { height: 1 } }) : null,
+      note && jsx("p", { className: "lbd-viewer-note", children: note })
+    ] })
+  ] });
+}
+
+// =====================================================================================================
+// SCREEN DISSOLVE. The still picture of the screen being left, and how long the dissolve takes.
+// =====================================================================================================
+// Screen change: the new screen dissolves in over a still picture of the old one. One duration for the whole app.
+var SCREEN_FADE_MS = 300;
+// A still copy of the screen on the glass, with every scroll position, so the dissolve starts from exactly what the person was looking at.
+function takeScreenPicture(el) {
+  if (!el) return null;
+  const copy = el.cloneNode(true);
+  copy.style.animation = "none";
+  const live = el.querySelectorAll("*");
+  const tops = [];
+  live.forEach((n, i) => { if (n.scrollTop) tops.push([i, n.scrollTop]); });
+  return { copy, top: el.scrollTop, tops };
+}
+function showScreenPicture(host, pic) {
+  if (!host || host.firstChild) return;
+  host.appendChild(pic.copy);
+  pic.copy.scrollTop = pic.top;
+  const all = pic.copy.querySelectorAll("*");
+  pic.tops.forEach(([i, t]) => { if (all[i]) all[i].scrollTop = t; });
+}
+// The old screen fades out completely before the new one starts to fade in, so two headings are never on the glass together.
+var SCREEN_OUT_MS = 140;
+
+// =====================================================================================================
+// SCREEN LOADER. A screen kept in its own file is fetched the first time it opens.
+// =====================================================================================================
+// A component built to its own JS file (Finance, and the others to come). It is fetched the first time its menu item is opened: the manifest (never cached) names the current file, the file registers its screen in RSV, and this draws it. The core holds no copy of the component.
+var componentLoads = {};
+function loadComponentFile(key) {
+  if (!componentLoads[key]) {
+    componentLoads[key] = fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("component list " + r.status); return r.json(); }).then((m) => new Promise((resolve, reject) => {
+      if (!m[key]) return reject(new Error("no file named for " + key));
+      const s = document.createElement("script");
+      s.src = "/" + m[key];
+      loadedComponentFiles[key] = m[key];
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("component file " + m[key] + " did not load"));
+      document.body.appendChild(s);
+    })).catch((e) => { delete componentLoads[key]; throw e; });
+  }
+  return componentLoads[key];
+}
+export function LoadedComponent({ name, exportName, props }) {
+  const [, setTick] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (RSV[exportName]) return void 0;
+    let live = true;
+    loadComponentFile(name).then(() => { if (live) setTick((n) => n + 1); }).catch((e) => { console.error("Component load failed", e); if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+  const C = RSV[exportName];
+  if (C) return jsx(LbdDashCtx.Provider, { value: name, children: jsx(C, props) });
+  return failed ? jsx("div", { children: "This screen did not load. Close the app and open it again." }) : null;
+}
+
+// =====================================================================================================
+// SCREEN SETTINGS. Fonts, landscape, the timesheet scroll place, and what a screen tells the frame.
+// =====================================================================================================
+var HEADS = { heads: null, edit: null, screenId: "", note: "", listeners: new Set() };
+function headsSet(patch) { Object.assign(HEADS, patch); HEADS.listeners.forEach((f) => f()); }
+export const ALLER_FONT = "Aller, Carlito, Calibri, 'Segoe UI', sans-serif";
+// The back button and notification shield are locked to the app, not to each screen. A screen only says what the button does and which icon it wears.
+export var CHROME = { onBack: null, kind: "back", notify: null, owner: null, hide: false, half: 0 };
+// Where the week screen was scrolled to, so it is put back when the person comes back from Add Time.
+export var periodScroll = { key: "", top: 0 };
+// Phone held sideways (short and wide). The core uses it to hide the footer and tilt the screens.
+export function useLandscape() {
+  const q = "(orientation: landscape) and (max-height: 600px)";
+  const get = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    if (!window.matchMedia) return void 0;
+    const m = window.matchMedia(q);
+    const h = () => setOn(m.matches);
+    if (m.addEventListener) m.addEventListener("change", h);
+    else m.addListener(h);
+    h();
+    return () => {
+      if (m.removeEventListener) m.removeEventListener("change", h);
+      else m.removeListener(h);
+    };
+  }, []);
+  return on;
+}
+var VIEW_AS_SET = null;
+
+// =====================================================================================================
+// MAIL. The mail calls, and who is signing them.
+// =====================================================================================================
+// ---- AroFlo. Read only, office only. Projects pulled live from AroFlo's API through the Worker. ----
+export var mailPhotos = {};
+// Sender pictures are kept by the browser for an hour. A logo or contact photo that is changed bumps this stamp, which makes every picture ask again, so a change never waits for the old copy to expire.
+var MX_PHOTO_T = (() => { try { return localStorage.getItem("mxPhotoStamp") || "0"; } catch (e) { return "0"; } })();
+// Picture requests run four at a time, so the folders and the email list are not queued behind a row of avatars.
+var MX_PHOTO_Q = { run: 0, wait: [] };
+function mxPhotoSlot(fn) {
+  return new Promise((resolve) => {
+    const go = () => { MX_PHOTO_Q.run++; Promise.resolve().then(fn).then(resolve, () => resolve("")).finally(() => { MX_PHOTO_Q.run--; const nx = MX_PHOTO_Q.wait.shift(); if (nx) nx(); }); };
+    if (MX_PHOTO_Q.run < 4) go(); else MX_PHOTO_Q.wait.push(go);
+  });
+}
+// Preview only: where each sample email has been moved to, so archive, move and undo can be tried without the live mailbox.
+var MX_DEMO_AT = {};
+// Preview only: notes held in the page so the notes screens can be tried without a mailbox.
+var MX_DEMO_NOTES = (typeof window !== "undefined" && window.__demoNotes) || {};
+var mxDemoNotesOf = (m) => { const l = MX_DEMO_NOTES[m.id] || []; return { ...m, imid: "i-" + m.id, ...(l.length ? { note: l.length, noteFlash: l.some((n) => n.pending) } : null) }; };
+export var mailApi = {
+  boxes() {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ targets: [{ id: "jobs", label: "DFP Jobs" }, { id: "maintenance", label: "Maintenance" }, { id: "accounts", label: "Accounts" }], boxes: [{ id: "tayler", label: "Tayler", unread: 3, error: "" }, { id: "jobs", label: "DFP Jobs", unread: 12, error: "" }, { id: "maintenance", label: "Maintenance", unread: 0, error: "" }, { id: "accounts", label: "Accounts", unread: 5, error: "" }] });
+    return profileApi("/api/mail/boxes");
+  },
+  folders(id) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, folders: [{ id: "inbox", name: "Inbox", unread: 3 }, { id: "sentitems", name: "Sent Items", unread: 0 }, { id: "drafts", name: "Drafts", unread: 0 }, { id: "deleteditems", name: "Deleted Items", unread: 0 }, { id: "junkemail", name: "Junk Email", unread: 0 }, { id: "archive", name: "Archive", unread: 0 }, { id: "scans", name: "Inbox: Scans", unread: 0 }] });
+    return profileApi(`/api/mail/folders?id=${encodeURIComponent(id)}`);
+  },
+  box(id, o) {
+    const x = o || {};
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, label: id, more: false, messages: [{ id: "m1", from: "Samios Plumbing Supplies", to: "Tayler Reid", subject: "Tax invoice 20481", ans: "reply", at: new Date().toISOString(), read: false, attach: true, categories: ["Invoices", "Urgent"], flag: "flagged", preview: "Please find your invoice attached." }, { id: "m2", from: "Mitch Saba", to: "Tayler Reid", subject: "Quote for the Geelong West job", at: new Date(Date.now() - 3600000).toISOString(), read: true, attach: false, categories: ["Quotes"], flag: "", preview: "Can you check the numbers before it goes out." }].map(mxDemoNotesOf).filter((m) => !MX_DEMO_AT[m.id] || MX_DEMO_AT[m.id] === (x.folder || "inbox")) });
+    const qs = `id=${encodeURIComponent(id)}&folder=${encodeURIComponent(x.folder || "inbox")}&top=${x.top || 40}` + (x.filter ? `&filter=${encodeURIComponent(x.filter)}` : "") + (x.q ? `&q=${encodeURIComponent(x.q)}` : "") + (x.cursor ? `&cursor=${encodeURIComponent(x.cursor)}` : "") + (x.scope ? `&scope=${encodeURIComponent(x.scope)}` : "");
+    return profileApi(`/api/mail/box?${qs}`);
+  },
+  count(id) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, total: 41230, skipped: 2100, avgBytes: 2400, estMb: 223 });
+    return profileApi(`/api/mail/count?id=${encodeURIComponent(id)}`);
+  },
+  replies(id, msg) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, replies: [{ id: "r1", folder: "Sent Items", by: "Tayler Reid", at: new Date(Date.now() - 3600000).toISOString(), kind: "reply", subject: "RE: Tax invoice 20481" }, { id: "r2", folder: "Archive", by: "Mitch Saba", at: new Date().toISOString(), kind: "forward", subject: "FW: Tax invoice 20481" }] });
+    return profileApi(`/api/mail/replies?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}`);
+  },
+  message(id, msg, view) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: msg, imid: "i-" + msg, notes: MX_DEMO_NOTES[msg] || [], noteFlash: (MX_DEMO_NOTES[msg] || []).some((n) => n.pending), subject: "Tax invoice 20481", from: { name: "Samios Plumbing Supplies", address: "accounts@samios.example" }, to: [{ name: "DFP Jobs", address: "jobs@directflow.com.au" }, { name: "Accounts", address: "accounts@directflow.com.au" }], cc: [{ name: "Andrew Wowk", address: "andrew@directflow.com.au" }, { name: "Mitch Saba", address: "mitch@directflow.com.au" }, { name: "Hamish Reid", address: "hamish@directflow.com.au" }, { name: "Tayler Reid", address: "tayler@directflow.com.au" }], at: new Date().toISOString(), read: false, html: false, body: "Please find your invoice attached.\n\nRegards\nSamios", attachments: [{ id: "a1", name: "Invoice 20481.pdf", size: 48213, type: "application/pdf" }, { id: "a2", name: "Site photo.jpg", size: 2480213, type: "image/jpeg" }] });
+    return profileApi(`/api/mail/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`);
+  },
+  categories(id) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, categories: [{ name: "Quotes", color: "preset7" }, { name: "Invoices", color: "preset5" }, { name: "Urgent", color: "preset0" }, { name: "Suppliers", color: "preset8" }] });
+    return profileApi(`/api/mail/categories?id=${encodeURIComponent(id)}`);
+  },
+  contactList(id) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, contacts: [{ id: "c1", name: "Mitch Saba", company: "DFP", emails: ["mitch@directflow.com.au"], phone: "0400 000 001", address: "12 High St, Geelong" }, { id: "c2", name: "Melinda Hylands", company: "Hylands Plumbing", emails: ["melinda@example.com"], phone: "" }, { id: "c3", name: "Andrew Wowk", company: "DFP", emails: ["andrew@directflow.com.au"], phone: "0400 000 002" }] });
+    return profileApi(`/api/mail/contactlist?id=${encodeURIComponent(id)}`);
+  },
+  copyStatus() {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, sent: { state: "running", copied: 900, total: 1613 }, archive: { state: "running", copied: 1200, total: 2440 } });
+    return profileApi("/api/mail/copystatus");
+  },
+  signature() {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, first: "Tayler", last: "Reid", title: "Operations Manager", phone: "1300 306 584" });
+    return profileApi("/api/mail/signature");
+  },
+  contacts(id, q, fast) {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, contacts: [{ id: "c1", box: id, name: "Mitch Saba", company: "DFP", emails: ["mitch@directflow.com.au"] }, { id: "c2", box: id, name: "Melinda Hylands", company: "", emails: ["melinda@example.com"] }].filter((c) => c.name.toLowerCase().includes(String(q).toLowerCase())) });
+    return profileApi(`/api/mail/contacts?id=${encodeURIComponent(id)}&q=${encodeURIComponent(q)}${fast ? "&fast=1" : ""}`);
+  },
+  async senderPhoto(id, email) {
+    if (PREVIEW_BYPASS_AUTH || !email) return "";
+    const key = "s:" + email;
+    if (mailPhotos[key] === void 0) {
+      mailPhotos[key] = mxPhotoSlot(async () => {
+        try {
+          const token = await getApiToken();
+          const res = await fetch(`${FLEET_API_URL}/api/mail/senderphoto?id=${encodeURIComponent(id)}&email=${encodeURIComponent(email)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
+          return res.ok ? URL.createObjectURL(await res.blob()) : "";
+        } catch (e) { return ""; }
+      });
+    }
+    return mailPhotos[key];
+  },
+  async photo(id, owner, cid) {
+    if (PREVIEW_BYPASS_AUTH) return "";
+    const key = owner + ":" + cid;
+    if (mailPhotos[key] !== void 0) return mailPhotos[key];
+    mailPhotos[key] = await mxPhotoSlot(async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/mail/contactphoto?id=${encodeURIComponent(id)}&owner=${encodeURIComponent(owner)}&cid=${encodeURIComponent(cid)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
+        return res.ok ? URL.createObjectURL(await res.blob()) : "";
+      } catch (e) { return ""; }
+    });
+    return mailPhotos[key];
+  },
+  act(name, payload) {
+    if (PREVIEW_BYPASS_AUTH) {
+      const p = payload || {};
+      if (name === "addnote" || name === "editnote" || name === "acknote") {
+        const l = (MX_DEMO_NOTES[p.msg] = (MX_DEMO_NOTES[p.msg] || []).slice().reverse().reverse());
+        if (name === "addnote") l.unshift({ id: "n" + Date.now(), text: p.note, by: "Tayler Reid", at: new Date().toISOString(), edited: "", mine: true, pending: false, canAck: false });
+        else if (name === "editnote") { const n = l.find((x) => x.id === p.noteId); if (n) { n.text = p.note; n.edited = new Date().toISOString(); } }
+        else l.forEach((n) => { n.pending = false; n.canAck = false; });
+        return Promise.resolve({ ok: true, notes: l, noteFlash: l.some((n) => n.pending) });
+      }
+      const dest = name === "archive" || name === "moveto" ? "archive" : name === "movefolder" ? p.folder || "inbox" : name === "restore" ? "inbox" : name === "purge" || name === "discarddraft" ? "gone" : "";
+      if (dest && p.msg) MX_DEMO_AT[p.msg] = dest;
+      return Promise.resolve({ ok: true, newId: p.msg || "", copyId: name === "moveto" ? "copy" : "" });
+    }
+    return profileApi(`/api/mail/${name}`, { method: "POST", body: JSON.stringify(payload) });
+  },
+  async attachmentBlob(id, msg, a) {
+    const token = await getApiToken();
+    const res = await fetch(`${FLEET_API_URL}/api/mail/attachment?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}&att=${encodeURIComponent(a.id)}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok || String(res.headers.get("Content-Type") || "").includes("application/json")) throw new Error("The attachment could not be opened.");
+    return res.blob();
+  },
+  async attachment(id, msg, a, view, dir) {
+    if (PREVIEW_BYPASS_AUTH) return;
+    const nm = String(a.name || "").toLowerCase();
+    const viewable = /\.(pdf|png|jpe?g|gif|webp|bmp)$/.test(nm);
+    const win = view && viewable && typeof window !== "undefined" && window.innerWidth > 700 ? window.open("", "_blank", `popup=yes,width=1000,height=800,left=${Math.round((window.screenX || 0) + ((window.outerWidth || 1000) - 1000) / 2)},top=${Math.round((window.screenY || 0) + ((window.outerHeight || 800) - 800) / 2)}`) : null;
+    let token;
+    try { token = await getApiToken(); } catch (e) { if (win) win.close(); throw e; }
+    const res = await fetch(`${FLEET_API_URL}/api/mail/attachment?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}&att=${encodeURIComponent(a.id)}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok || String(res.headers.get("Content-Type") || "").includes("application/json")) { if (win) win.close(); throw new Error("The attachment could not be opened."); }
+    const blob = await res.blob();
+    if (win) {
+      const ext = (nm.match(/\.([a-z0-9]+)$/) || [])[1] || "";
+      const mime = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" }[ext] || blob.type;
+      win.location.href = URL.createObjectURL(new Blob([blob], { type: mime }));
+      return;
+    }
+    if (view) { await viewDocument(a.name || "Attachment", blob); return; }
+    if (dir) {
+      const safe = String(a.name || "attachment").replace(/[\\/:*?"<>|]/g, "_");
+      const dot = safe.lastIndexOf(".");
+      const stem = dot > 0 ? safe.slice(0, dot) : safe, ext2 = dot > 0 ? safe.slice(dot) : "";
+      let name = safe;
+      for (let n = 2; n < 200; n++) { let taken = true; try { await dir.getFileHandle(name); } catch (e) { taken = false; } if (!taken) break; name = `${stem} (${n})${ext2}`; }
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(blob);
+      await w.close();
+      return;
+    }
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = a.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+  }
+};
+// The email signature every new mail, reply and forward starts with: name, phone and title on the left, the logo on the right, the disclaimer under. Built from the signed in person's profile.
+export var MAIL_ME = { name: "", fullName: "", preferredName: "", title: "", mobile: "", email: "" };
+
+// =====================================================================================================
+// SHARED SETTINGS AND LIVE UPDATES. Access, business hours, saved secrets and the refresh tick.
+// =====================================================================================================
+// ---- Tiles switched off for the signed in person (read from /api/mytiles). ----
+var OFF_TILES = [];
+var AUTO_BREAK = 30;
+var DEFAULT_START = 450;
+var DEFAULT_END = 960;
+// A new timesheet day starts at the company hours set under the Hours access, the same hours the push notifications use.
+var bizMinutes = (t, fb) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : fb; };
+var bizHoursLoaded = false;
+function loadBizHours() {
+  if (bizHoursLoaded || PREVIEW_BYPASS_AUTH) return;
+  bizHoursLoaded = true;
+  profileApi("/api/push/business").then((b) => { if (b && b.start && b.end) BIZ_HOURS = { start: b.start, end: b.end }; else bizHoursLoaded = false; }).catch(() => { bizHoursLoaded = false; });
+}
+// Live refresh. One timer in the app calls every subscriber, so each screen that reads from the database can read again.
+var liveSubs = new Set();
+export function useLiveTick() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const f = () => setN((x) => x + 1);
+    liveSubs.add(f);
+    return () => { liveSubs.delete(f); };
+  }, []);
+  return n;
+}
+export var secretsLoad = () => workerApi("/api/secrets");
+var secretSave = (key, value) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/secrets/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) });
+export var accessApi = {
+  people() {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, roles: ACCESS_LEVELS.map((l) => l.value), people: [{ id: "a1", name: "Tayler", email: "tayler@directflow.com.au", tier: "Access0", direct: "Access0", viaGroup: "", me: true, tilesOff: 0 }, { id: "a2", name: "Mitch", email: "mitch@directflow.com.au", tier: "Access3", direct: "Access3", viaGroup: "", me: false, tilesOff: 2 }, { id: "a3", name: "Casual Cass", email: "cass@directflow.com.au", tier: "", direct: "", viaGroup: "", me: false, tilesOff: 0 }] });
+    return profileApi("/api/access/people");
+  },
+  mine() {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ off: [] });
+    return profileApi("/api/mytiles");
+  }
+};
+
+// =====================================================================================================
+// TEAM, PAY, DATE AND DOCUMENT HELPERS. Used by the phone screens and the app data.
+// =====================================================================================================
+// The super fund line on a payslip: the short fund name and the member number, for example "Panorama Super - 404109910".
+// Funds are registered under a long legal name with the trustee in brackets, so anything in brackets is dropped. The USI is not shown.
+export function shortFundName(raw) {
+  let name = String(raw || "");
+  let before;
+  do {
+    before = name;
+    name = name.replace(/\s*\([^()]*\)/g, "");
+  } while (name !== before);
+  return name.replace(/\s*\(.*$/, "").replace(/\s+/g, " ").trim();
+}
+export function expiryTag(iso) {
+  if (!iso) return null;
+  const d = parseISO(iso);
+  const now = new Date();
+  if (d < now) return "This date has passed";
+  const days = Math.ceil((d - now) / 864e5);
+  return days <= 30 ? `Expires in ${days} ${days === 1 ? "day" : "days"}` : null;
+}
+async function cardBlob(id) {
+  if (String(id).startsWith("data:")) return (await fetch(id)).blob();
+  return (await polFetch(`/api/profile/photo/${encodeURIComponent(id)}`)).blob();
+}
+// A card on file is one photo id, or two joined with a bar when the back is there too. Both are shown one above the other.
+export async function openCardPhoto(ids, title) {
+  const blobs = await Promise.all(String(ids).split("|").filter(Boolean).map(cardBlob));
+  if (blobs.length < 2) return viewDocument(title, blobs[0]);
+  const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b)));
+  const gap = 24, w = Math.max(...imgs.map((x) => x.width));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = imgs.reduce((n, x) => n + x.height, 0) + gap * (imgs.length - 1);
+  const g = c.getContext("2d");
+  g.fillStyle = C.white; g.fillRect(0, 0, c.width, c.height);
+  let y = 0;
+  imgs.forEach((x) => { g.drawImage(x, 0, y); y += x.height + gap; });
+  return viewDocument(title, await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)));
+}
+var staffPerson = (name, group, dob, o = {}) => ({
+  name,
+  group,
+  dob,
+  title: "",
+  address: "",
+  joined: "",
+  polo: "",
+  jumper: "",
+  jacket: "",
+  whiteCard: "",
+  usi: "",
+  leavePlus: "",
+  wwccNo: "",
+  wwccExpiry: "",
+  firstAidExpiry: "",
+  cprExpiry: "",
+  driverNo: "",
+  driverExpiry: "",
+  truckClass: "",
+  truckNo: "",
+  truckExpiry: "",
+  forkliftNo: "",
+  forkliftExpiry: "",
+  excavatorNo: "",
+  excavatorExpiry: "",
+  plumbRegNo: "",
+  plumbRegExpiry: "",
+  driverCopy: "",
+  truckCopy: "",
+  forkliftCopy: "",
+  excavatorCopy: "",
+  plumbRegCopy: "",
+  training: [],
+  links: [],
+  ...o
+});
+export var STAFF_SEED = [
+  staffPerson("Andrew Wowk", "Business", "1991-09-05", { title: "Director", polo: "L", jumper: "L", jacket: "XL", usi: "SAMPLE0001", leavePlus: "SAMPLE0005", wwccNo: "SAMPLE0010", wwccExpiry: "2030-01-01" }),
+  staffPerson("Mitch Saba", "Operations", "2000-02-15", { title: "Operations Supervisor", polo: "XL", jumper: "XL", jacket: "XL", usi: "SAMPLE0002", leavePlus: "SAMPLE0006" }),
+  staffPerson("Hamish Burchell", "Team Members", "2007-07-19", { title: "Apprentice Plumber", polo: "XXL", jumper: "XXL", jacket: "XXL", whiteCard: "SAMPLE0009", usi: "SAMPLE0003", leavePlus: "SAMPLE0007" }),
+  staffPerson("Chad Lyons", "Team Members", "2004-09-15", { title: "Apprentice Plumber", polo: "M", jumper: "L", jacket: "L" }),
+  staffPerson("Mark Hansen", "Team Members", "2001-09-08", { title: "Apprentice Plumber", polo: "M", jumper: "L", jacket: "L" }),
+  staffPerson("Tyler Willey", "Team Members", "2001-06-25", { title: "Registered Plumber", polo: "L", jumper: "XL", jacket: "XL", links: [{ label: "Find Your Award", url: "https://calculate.fairwork.gov.au/FindYourAward" }] }),
+  staffPerson("Zac Rochow-O\u2019Toole", "Team Members", "2005-04-18", { title: "Registered Plumber", polo: "L", jumper: "XL", jacket: "XL", usi: "SAMPLE0004", leavePlus: "SAMPLE0008" }),
+  staffPerson("Tayler Reid", "Business", "1973-04-19", { title: "Operations Manager", polo: "L", jumper: "L" }),
+  staffPerson("Andrey Vinogradnik", "Business", "1987-02-17", { title: "Operations Support" })
+];
+export var COMPANY = {
+  legalName: "Direct Flow Plumbing Pty Ltd",
+  address: "41 Seaside Parade, North Shore VIC 3214",
+  abn: "96 626 610 900",
+  workcover: {
+    insurer: "Allianz Workcover",
+    customerNumber: "15468828",
+    password: "",
+    website: "https://www4.worksafe.vic.gov.au/"
+  },
+  colours: [
+    { name: "Dark grey", hex: "#434343" },
+    { name: "Light grey", hex: "#636363" },
+    { name: "Orange", hex: "#F36C34" }
+  ],
+  font: "Carlito, size 11"
+};
+// The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
+// The Plumbing and Fire Sprinklers Award (MA000036). LeavePlus only applies to people on it.
+export function isPlumbingAward(classification) { return /plumbing|MA000036/i.test(String(classification || "")); }
+// Every contract has six months of probation. The completion date is the commencement date plus six months, kept inside the month (31 August becomes 28 February).
+export function probationEnd(commenced) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(commenced || ""));
+  if (!m) return "";
+  const y = Number(m[1]), mo = Number(m[2]) - 1 + 6, day = Number(m[3]);
+  const ty = y + Math.floor(mo / 12), tm = mo % 12;
+  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+  return `${ty}-${String(tm + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
+}
+// Shared by the phone Profile and Contract tiles and the current Reservoir Documents and Wages screens.
+// Award links, chosen by the Classification text on the Xero employee record. Add a line here for each award DFP staff are classified under.
+var AWARD_LINKS = [
+  { match: /plumbing and fire sprinklers|MA000036/i, label: "Plumbing and Fire Sprinklers Award 2020", url: "https://awards.fairwork.gov.au/MA000036.html#viewer-page-heading" },
+  { match: /clerks.{0,4}private sector|MA000002/i, label: "Clerks Private Sector Award 2020", url: "https://awards.fairwork.gov.au/MA000002.html#viewer-page-heading" }
+];
+export function awardLinkFor(classification) {
+  const c = String(classification || "");
+  return AWARD_LINKS.find((a) => a.match.test(c)) || null;
+}
+export function isoShown(v) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? fmtDMY(parseISO(v)) : "";
+}
+// The documents on the Contract tile and the Documents screen: the signed ones, and the slot each is filed under.
+export var EMPLOYMENT_DOCUMENTS = ["Employment Contract"];
+export var MY_DOCUMENTS = { employment: {}, additional: [], notices: [] };
+export var EMPLOYMENT_DOC_SLOTS = { "Employment Contract": "contract" };
+var XERO_SAMPLE_STAFF = [
+  { id: "s1", status: "ACTIVE", name: "Mitch Saba", preferredName: "Mitch", title: "Operations Supervisor", address: "6 Alcyone Street, Armstrong Creek VIC 3217", dob: "2000-02-15", mobile: "0400 000 111", email: "mitch@example.com", accountName: "M Saba", bsb: "063-000", accountNumber: "12345678", commenced: "2019-03-04" },
+  { id: "s3", status: "ACTIVE", name: "Andrew Wowk", title: "Director", address: "", dob: "", mobile: "", email: "andrew@example.com", accountName: "", bsb: "", accountNumber: "", commenced: "" },
+  { id: "s2", status: "ACTIVE", name: "New Starter", address: "", dob: "", mobile: "", email: "", accountName: "", bsb: "", accountNumber: "", commenced: "" }
+];
+export function xeroFail(res, body) {
+  let d;
+  try { d = JSON.parse(body); } catch (e) { d = {}; }
+  const bits = [res.status, d.error, d.detail].filter(Boolean).map((x) => String(x).replace(/\s+/g, " ").slice(0, 160));
+  return bits.join(": ");
+}
+function newDays(monday) {
+  return Array.from({ length: 6 }, (_, i) => ({
+    type: "work",
+    holiday: i < 5 ? timesheetHoliday(isoKeyOf(addDays(monday, i))) : null,
+    entries: [],
+    breakMins: 0
+  }));
+}
+// No timesheet weeks are built in. Each week starts empty and is made when the person opens it. Nothing here is sample data.
+function seedPeriods() {
+  return {};
+}
+
+// =====================================================================================================
+// APP DATA. Everything the app holds and saves: who is signed in, timesheets, leave, requests, vehicles, notices and settings, and where the app is.
+// =====================================================================================================
+export function useAppData(auth) {
+  const desktop = useDesktop();
+  const landscapeNow = useLandscape();
+  const [confirmOut, setConfirmOut] = useState(false);
+  const { deptAlerts, deptOldest, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF } = RSV;
+  const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
+  useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
+  // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
+  const [holPending, setHolPending] = useState(0);
+  const holReload = () => loadHolidays().then(setHolPending).catch(() => {});
+  useEffect(() => { if (auth.signedIn && !PREVIEW_BYPASS_AUTH) holReload(); }, [auth.signedIn]);
+  const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? CID.sinajee : resumeScreen() : "signin");
+  const appOnly = rsvStart();
+  const appRoot = appOnly === "mail" ? "emailbox" : "";
+  useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
+  const [liveTick, setLiveTick] = useState(0);
+  const [, bumpSettings] = useState(0);
+  const [docView, setDocView] = useState(null);
+  const viewerCount = useRef(0);
+  DOC_VIEW.open = (v) => setDocView({ ...v, n: ++viewerCount.current });
+  const closeDocView = () => setDocView(null);
+  const docDesk = useDesktop();
+  useEffect(() => { if (docDesk) setDocView(null); }, [screen]);
+  const [periods, setPeriods] = useState(seedPeriods);
+  const [xeroSheets, setXeroSheets] = useState({ status: "loading", items: [], why: "" });
+  const [xeroSheetSel, setXeroSheetSel] = useState(null);
+  const [aroProject, setAroProject] = useState(null);
+  const [activeKey, setActiveKey] = useState(null);
+  const [entryDraft, setEntryDraft] = useState(null);
+  const [company, setCompany] = useState(COMPANY);
+  const [staff, setStaff] = useState(() => STAFF_SEED.map(liveSeed));
+  const [homeScreen, setHomeScreen] = useState(xeroBack ? CID.sinajee : auth.signedIn && (whereWasI() || {}).home || "menu");
+  // The screen of the phone app the next visit to it opens on (a footer icon pressed on a screen that is not the Dashboard).
+  const [phoneStart, setPhoneStart] = useState("");
+  // The pane a notice link opens inside Support or The Boardroom. The counter makes the dashboard start again when the link is tapped while it is already open.
+  const [openPane, setOpenPane] = useState({ comp: "", pane: "", n: 0 });
+  const openAt = (comp, pane) => { setOpenPane((o) => ({ comp, pane, n: o.n + 1 })); setHomeScreen(comp); setScreen(comp); };
+  const paneFor = (comp) => openPane.comp === comp ? openPane.pane : "";
+  useEffect(() => {
+    try {
+      if (screen === "signin") sessionStorage.removeItem("reservoirWhere");
+      else sessionStorage.setItem("reservoirWhere", JSON.stringify({ sc: screen, home: homeScreen }));
+    } catch (e) {
+    }
+  }, [screen, homeScreen]);
+  // Header changes are saved per screen.
+  useEffect(() => { headsSet({ screenId: screen, note: "" }); }, [screen]);
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 6e4);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (document.getElementById("carlito-font-link")) return;
+    const link = document.createElement("link");
+    link.id = "carlito-font-link";
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap";
+    document.head.appendChild(link);
+  }, []);
+  const [fileDetails, setFileDetails] = useState(fileSeed);
+  MAIL_ME.name = fileDetails.name || "";
+ MAIL_ME.fullName = fileDetails.fullName || "";
+ MAIL_ME.preferredName = fileDetails.preferredName || "";
+ MAIL_ME.title = fileDetails.title || "";
+ MAIL_ME.mobile = fileDetails.mobile || "";
+ MAIL_ME.email = fileDetails.email || "";
+  const tagWide = useDesktop();
+  useEffect(() => { if (!tagWide) return void 0; const tag = () => document.querySelectorAll("button[aria-label]:not([title])").forEach((b) => { if (!b.textContent.trim()) b.title = b.getAttribute("aria-label"); }); tag(); const mo = new MutationObserver(tag); mo.observe(document.body, { childList: true, subtree: true }); return () => mo.disconnect(); }, [tagWide]);
+  // True while the phone app has its Profile screen open. The staff record and the pay rates are fetched for it exactly as for the old Profile, Contract and Wages screens.
+  const [phoneProfileOpen, setPhoneProfileOpen] = useState(false);
+  const staffDataWanted = screen === "wages" || phoneProfileOpen;
+  const [xeroMe, setXeroMe] = useState("loading");
+  const [payStatus, setPayStatus] = useState("loading");
+  const [payRates, setPayRates] = useState(null);
+  useEffect(() => {
+    if (!staffDataWanted) {
+      setPayStatus("loading");
+      return void 0;
+    }
+    let alive = true;
+    if (PREVIEW_BYPASS_AUTH) {
+      const salaried = typeof location !== "undefined" && new URLSearchParams(location.search).get("pay") === "annual";
+      setPayRates(salaried ? { rates: { ordinary: null, ot15: null, ot2: null }, hasOvertime: false, classification: "", noAward: true, annualSalary: 104000, weekHours: 40, superPct: 12, employmentType: "FULLTIME", leaveLoading: false, superMemberships: [{ fundName: "Panorama Super", memberNumber: "404109910", usi: "90194410365011" }] } : { rates: { ordinary: 30, ot15: 45, ot2: 60 }, hasOvertime: true, classification: "Plumbing and Fire Sprinklers Award 2020", employmentType: "FULLTIME", leaveLoading: true, superPct: 12, superMemberships: [{ fundName: "AustralianSuper", memberNumber: "123456789", usi: "STA0100AU" }] });
+      setPayStatus("ok");
+      return void 0;
+    }
+    (async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/xero/pay`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(xeroFail(res, await res.text()));
+        const data = await res.json();
+        if (!alive) return;
+        if (data.found) {
+          setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", leaveLoading: data.leaveLoading === true, leaveLoadingRate: data.leaveLoadingRate > 0 ? data.leaveLoadingRate : null, superSacrifice: data.superSacrifice > 0 ? data.superSacrifice : null, superMemberships: data.superMemberships || [] });
+          setPayStatus("ok");
+        } else {
+          setPayStatus("failed");
+        }
+      } catch (e) {
+        if (alive) {
+          setPayStatus("failed");
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [staffDataWanted]);
+  useEffect(() => {
+    if (!staffDataWanted) {
+      setXeroMe("loading");
+      return void 0;
+    }
+    let alive = true;
+    const apply = (e) => setFileDetails((d) => ({ ...d, name: e.name || d.name, address: e.address, dob: e.dob, mobile: e.mobile, email: e.email, accountName: e.accountName, bsb: e.bsb, accountNumber: e.accountNumber, commenced: e.commenced, preferredName: e.preferredName || "", birthTime: e.birthTime || "", fullName: e.fullName || "", ...(e.title ? { title: e.title } : {}), ...(e.personalEmail ? { personalEmail: e.personalEmail } : {}), ...(e.emName || e.emMobile || e.emEmail || e.emRelationship ? { emName: e.emName, emRelationship: e.emRelationship, emMobile: e.emMobile, emEmail: e.emEmail } : {}) }));
+    if (PREVIEW_BYPASS_AUTH) {
+      apply(XERO_SAMPLE_STAFF[0]);
+      setXeroMe("ok");
+      return void 0;
+    }
+    (async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/xero/me`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(xeroFail(res, await res.text()));
+        const data = await res.json();
+        if (!alive) return;
+        if (data.found) {
+          apply(data.employee);
+          setXeroMe("ok");
+        } else {
+          setXeroMe("failed");
+        }
+      } catch (e) {
+        if (alive) {
+          setXeroMe("failed");
+        }
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [staffDataWanted]);
+  const [leaveData, setLeaveData] = useState({ items: [], declined: [], balance: null, loaded: false, error: "" });
+  const [leaveEditing, setLeaveEditing] = useState(null);
+  const [leaveNotice, setLeaveNotice] = useState(null);
+  const loadMyLeave = () => leaveApi.me().then(
+    (d) => setLeaveData({ items: d.items || [], declined: d.declined || [], balance: d.balance || null, loaded: true, error: "" }),
+    (e) => setLeaveData((x) => ({ ...x, loaded: true, error: `Could not read your leave. ${String(e && e.message || e).slice(0, 160)}` }))
+  );
+  // Leave is read from the database each time the Leave screen opens, and again when a request or change is made.
+  useEffect(() => {
+    if (auth.signedIn && screen === "leave") loadMyLeave();
+  }, [auth.signedIn, screen === "leave", screen === "leave" ? liveTick : 0]);
+  // Read once at sign in so the home screen knows whether this person has leave in Xero. No leave balances in Xero, or no payroll record for this login, shows the dotted Leave tile. Until it is known, or if the read fails, the Leave tile stays.
+  useEffect(() => {
+    if (auth.signedIn) loadMyLeave();
+  }, [auth.signedIn]);
+  // The email signature reads name, job title and business phone from the person's Entra record.
+  useEffect(() => {
+    if (!auth.signedIn) return void 0;
+    mailApi.signature().then((r) => { if (r && r.ok) MAIL_ME.ent = { first: r.first || "", last: r.last || "", title: r.title || "", phone: r.phone || "" }; }).catch(() => {});
+    return void 0;
+  }, [auth.signedIn]);
+  // Read once at sign in (and again when viewing as someone else) so Timesheets knows whether this person has overtime rates. Ordinary time only means every hour is ordinary.
+  const [, setOvertimeTick] = useState(0);
+  const viewName = VIEW_AS ? VIEW_AS.name : "";
+  const casualNow = !!(payRates && payRates.employmentType === "CASUAL");
+  useEffect(() => {
+    CASUAL_STAFF = casualNow;
+    setOvertimeTick((n) => n + 1);
+  }, [casualNow]);
+  useEffect(() => {
+    if (!auth.signedIn) return void 0;
+    let alive = true;
+    const apply = (off) => {
+      if (!alive) return;
+      OVERTIME_OFF = off;
+      setOvertimeTick((n) => n + 1);
+    };
+    if (PREVIEW_BYPASS_AUTH) {
+      apply(true);
+      return () => { alive = false; };
+    }
+    profileApi("/api/xero/pay").then((d) => {
+      // A working day is 8 hours for everyone except the Plumbing and Fire Sprinklers Award, which is 7.6. The Worker decides which.
+      if (d && d.found && d.dayHours > 0) { OWN_DAY_MINS = Math.round(d.dayHours * 60); ORD_MINS = OWN_DAY_MINS; }
+      // Whether this person gets public holidays on their timesheet is known from sign in, before any timesheet week is opened.
+      setNoPublicHolidays(!!(d && d.found && d.noPublicHolidays === true));
+      apply(!!(d && d.found && d.hasOvertime === false));
+    }, () => {});
+    return () => { alive = false; };
+  }, [auth.signedIn, viewName]);
+  // Weeks the person has typed into, kept in the database as they go. dirty = changed here and not yet saved.
+  const periodDirty = useRef({});
+  const periodsRef = useRef({});
+  periodsRef.current = periods;
+  const [draftSaveFailed, setDraftSaveFailed] = useState(false);
+  const flushDrafts = () => {
+    const keys = Object.keys(periodDirty.current);
+    keys.forEach((k) => {
+      const snap = periodsRef.current[k];
+      if (!snap) { delete periodDirty.current[k]; return; }
+      const stamp = periodDirty.current[k];
+      timesheetApi.saveDraft(k, snap).then(() => {
+        if (periodDirty.current[k] === stamp) delete periodDirty.current[k];
+        if (Object.keys(periodDirty.current).length === 0) setDraftSaveFailed(false);
+      }, () => setDraftSaveFailed(true));
+    });
+  };
+  useEffect(() => {
+    if (!auth.signedIn || Object.keys(periodDirty.current).length === 0) return void 0;
+    const t = setTimeout(flushDrafts, 400);
+    return () => clearTimeout(t);
+  }, [periods, auth.signedIn]);
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") flushDrafts(); };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flushDrafts);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flushDrafts);
+    };
+  }, []);
+  // Timesheets are read from Reservoir as soon as the app opens, so the screen is ready before it is tapped. The saved weeks and the history land together, so no week ever moves on screen.
+  useEffect(() => {
+    if (!auth.signedIn) return void 0;
+    let alive = true;
+    Promise.allSettled([timesheetApi.drafts(), timesheetApi.me()]).then(([drafts, mine]) => {
+      if (!alive) return;
+      const weeks = drafts.status === "fulfilled" && drafts.value && Array.isArray(drafts.value.weeks) ? drafts.value.weeks : [];
+      if (weeks.length > 0) setPeriods((cur) => {
+        const next = { ...cur };
+        weeks.forEach((w) => {
+          if (w && w.key && w.period && !periodDirty.current[w.key]) next[w.key] = w.period;
+        });
+        return next;
+      });
+      if (mine.status === "fulfilled") {
+        const d = mine.value;
+        const known = !!d && typeof d.filedEnd === "string";
+        setXeroSheets({ status: "ok", why: "", filedEnd: known ? d.filedEnd : void 0, items: (Array.isArray(d && d.items) ? d.items : []).map((x) => ({ ...x, filedKnown: known, filed: known && !!d.filedEnd && String(x.end || "").slice(0, 10) <= d.filedEnd })) });
+      } else {
+        const why = String(mine.reason && mine.reason.message || mine.reason).slice(0, 160);
+        setXeroSheets((cur) => cur.status === "ok" ? cur : { status: "failed", items: [], why });
+      }
+    });
+    return () => { alive = false; };
+  }, [auth.signedIn, screen === "timesheets", screen === "menu", viewName]);
+  // Timesheet notifications and approvals. Read again every 15 seconds and whenever the app comes back to the front.
+  const [, setInbox] = useState({ notices: [], mine: [] });
+  const [submitState, setSubmitState] = useState({ busy: false, error: "" });
+  const loadInbox = () => timesheetApi.inbox().then((d) => {
+    if (!d) return;
+    setInbox({ notices: Array.isArray(d.notices) ? d.notices : [], mine: Array.isArray(d.mine) ? d.mine : [] });
+    setPeriods((cur) => {
+      let next = cur;
+      (d.mine || []).forEach((m) => {
+        const p = cur[m.week] || Object.values(cur).find((x) => isoKeyOf(parseKey(x.key)) === m.week);
+        if (p && p.status === "submitted" && p.approval === "pending" && m.status === "sent") {
+          if (next === cur) next = { ...cur };
+          next[p.key] = { ...p, approval: "sent", xeroStatus: m.xeroStatus || "" };
+          periodDirty.current[p.key] = Date.now() + Math.random();
+        }
+      });
+      return next;
+    });
+  }, () => {});
+  useEffect(() => {
+    if (!auth.signedIn) return void 0;
+    loadInbox();
+    return void 0;
+  }, [auth.signedIn, liveTick, viewName]);
+  // Preview only: sample notices so the Notifications screen can be seen with something on it. The live app starts empty and loads from the database.
+  const [notices, setNotices] = useState(PREVIEW_BYPASS_AUTH ? [
+    { id: "d1", title: "New policy to acknowledge", body: "The Digital Platforms Policy has been updated.", createdAt: new Date(Date.now() - 26 * 3600e3).toISOString(), todo: false, read: false, link: "policies" },
+    { id: "d3", title: "Request approved", body: "Your Replacement Tools request has been approved.", createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(), todo: false, read: false, link: "makerequest" },
+    { id: "d4", title: "Receipt processed", body: "Your receipt from Bunnings was sent to Xero.", createdAt: new Date(Date.now() - 80 * 3600e3).toISOString(), todo: false, read: true },
+  ] : []);
+  const [mailBox, setMailBox] = useState("");
+  const [mailFolder, setMailFolder] = useState("");
+  const [mailReload, setMailReload] = useState(0);
+  const [, setOffTick] = useState(0);
+  useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && accessLevelOf(r.temp.tier) && !VIEW_AS) ACCESS = accessLevelOf(r.temp.tier); setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
+  const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve().then(() => setNotices((c) => [...noticesApi.simList().filter((n) => !c.some((x) => x.id === n.id)), ...c])) : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
+  useEffect(() => {
+    if (!auth.signedIn) return void 0;
+    loadNotices();
+    return void 0;
+  }, [auth.signedIn, liveTick, viewName, screen === "notices"]);
+  // What each button on the Notifications screen does. The screen itself is in Part 1 (LbdNotifications); it reads the list and these from lbdNoticesFeed.
+  useEffect(() => {
+    lbdNoticesFeed(notices, {
+      onShow: loadNotices,
+      onOpen: (link) => openPushRef.current(link, ""),
+      onRead: (n) => noticesApi.read(n.id).then(() => setNotices((c) => c.map((x) => x.id === n.id ? { ...x, read: true } : x)), () => {}),
+      onDelete: (n) => { setNotices((c) => c.filter((x) => x.id !== n.id)); noticesApi.remove(n.id).catch(() => loadNotices()); },
+      onDone: (n) => PREVIEW_BYPASS_AUTH ? setNotices((c) => c.map((x) => x.id === n.id ? { ...x, done: true, doneBy: "Tayler" } : x)) : noticesApi.done(n.id).then(loadNotices, () => {}),
+      onViewPhoto: (n) => openCardPhoto(n.data.photo, `${n.data.label}, ${String(n.data.name || "").split(" ")[0]}`).catch(() => {}),
+      onReset: (n, note) => noticesApi.resetCard(n, note).then(loadNotices, (e) => console.error("Reset failed", e))
+    });
+  });
+  // A declined leave request raises a notice. The person has to acknowledge it before carrying on, and then lands on their leave screen.
+  const leaveDeclined = notices.find((n) => n.kind === "leavedecline" && !n.read);
+  const ackLeaveDeclined = () => {
+    if (!leaveDeclined) return;
+    const id = leaveDeclined.id;
+    setNotices((c) => c.map((x) => x.id === id ? { ...x, read: true } : x));
+    noticesApi.read(id).then(() => {}, () => {});
+    setScreen("leave");
+  };
+  // Summer hours: everyone has to acknowledge the start date and hours before carrying on. They stay on the screen they were on.
+  const summerNotice = notices.find((n) => n.kind === "summerhours" && !n.read);
+  const ackSummer = () => {
+    if (!summerNotice) return;
+    const id = summerNotice.id;
+    setNotices((c) => c.map((x) => x.id === id ? { ...x, read: true } : x));
+    noticesApi.read(id).then(() => {}, () => {});
+  };
+  const inboxUnread = notices.filter((n) => n.todo ? !n.done : !n.read).length;
+  const submitPeriod = async () => {
+    const key = activeKey;
+    const p = periods[key];
+    if (!p) return;
+    setSubmitState({ busy: true, error: "" });
+    try {
+      let res = { state: "sent", xeroStatus: "", note: "" };
+      if (!PREVIEW_BYPASS_AUTH) res = await timesheetApi.submit(isoKeyOf(parseKey(key)), periodXeroDays(p), Array.from({ length: 7 }, (_, i) => (p.days[i] && p.days[i].type) || "work"));
+      periodDirty.current[key] = Date.now() + Math.random();
+      setPeriods((cur) => ({ ...cur, [key]: { ...cur[key], status: "submitted", submittedAt: new Date().toISOString(), approval: res.state === "pending" ? "pending" : "sent", xeroStatus: res.xeroStatus || "", note: res.note || "" } }));
+      setSubmitState({ busy: false, error: "" });
+    } catch (e) {
+      setSubmitState({ busy: false, error: String(e && e.message || e) });
+    }
+  };
+  const leaveAvailable = !(leaveData.loaded && !leaveData.error && leaveData.balance && (leaveData.balance.found === false || leaveData.balance.hasLeave === false));
+  const [fleet, setFleetState] = useState([]);
+  const fleetRef = useRef([]);
+  const fleetBusy = useRef(0);
+  const fleetTouched = useRef(0);
+  const fleetQuiet = () => fleetBusy.current === 0 && Date.now() - fleetTouched.current > 4000;
+  const loadFleet = (force) => {
+    if (!force && !fleetQuiet()) return Promise.resolve();
+    return fleetLoad().then((list) => {
+      if (!force && !fleetQuiet()) return;
+      if (!force && JSON.stringify(list) === JSON.stringify(fleetRef.current)) return;
+      fleetRef.current = list;
+      setFleetState(list);
+    }).catch((e) => console.error("Fleet load failed", e));
+  };
+  // Live refresh: the app reads again every 60 seconds while it is open and on screen, and the moment it comes back to the front.
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
+    const bump = () => {
+      if (!rsvFront()) return;
+      setLiveTick((n) => n + 1);
+      liveSubs.forEach((f) => f());
+    };
+    const timer = setInterval(bump, 60000);
+    document.addEventListener("visibilitychange", bump);
+    window.addEventListener("focus", bump);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", bump);
+      window.removeEventListener("focus", bump);
+    };
+  }, [auth.signedIn]);
+  useEffect(() => {
+    if (auth.signedIn) loadFleet();
+  }, [liveTick]);
+  const setFleet = (change) => {
+    const prev = fleetRef.current;
+    const next = typeof change === "function" ? change(prev) : change;
+    fleetRef.current = next;
+    fleetTouched.current = Date.now();
+    setFleetState(next);
+    next.forEach((item) => {
+      const before = prev.find((p) => p.id === item.id);
+      if (before !== item) {
+        fleetBusy.current += 1;
+        fleetSave(item, before).then(() => { fleetBusy.current -= 1; }, (e) => {
+          fleetBusy.current -= 1;
+          console.error("Fleet save failed", e);
+          loadFleet(true);
+        });
+      }
+    });
+  };
+  const loadSecrets = () => secretsLoad().then((m) => {
+    setCompany((c) => ({
+      ...c,
+      workcover: { ...c.workcover, password: m["company.workcover.password"] ?? c.workcover.password }
+    }));
+  }).catch((e) => console.error("Secrets load failed", e));
+  useEffect(() => {
+    if (auth.signedIn && hasAccess("Access2") && !PREVIEW_BYPASS_AUTH) { loadSecrets(); }
+  }, []);
+  const pushSecret = (key, value) => secretSave(key, value || "").catch((e) => {
+    console.error("Secret save failed", e);
+    loadSecrets();
+  });
+  const changeCompany = (next) => {
+    if (next.workcover.password !== company.workcover.password) pushSecret("company.workcover.password", next.workcover.password);
+    setCompany(next);
+  };
+  const [requests, setRequests] = useState(() => PREVIEW_BYPASS_AUTH ? previewReceipts : []);
+  useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
+  const [reportItem, setReportItem] = useState("");
+  const [reportJustSubmitted, setReportJustSubmitted] = useState(false);
+  const appRootBack = useRef(() => setConfirmOut(true)).current;
+  const goHome = appRoot ? appRootBack : () => setScreen(homeScreen);
+  const goHomeRef = useRef(goHome);
+  goHomeRef.current = goHome;
+  useEffect(() => {
+    // After a tap on the sleep screen the app returns to the Team Home Screen.
+    const h = () => {
+      // Weir Mail stays where it is after waking. Only Reservoir goes back to its home screen.
+      if (!appRoot) goHomeRef.current();
+    };
+    window.addEventListener("reservoir-unlocked", h);
+    return () => window.removeEventListener("reservoir-unlocked", h);
+  }, []);
+  const applyProfileValues = (who, values) => {
+    const picked = profilePick(values);
+    UPPER_KEYS.forEach((k) => { if (typeof picked[k] === "string") picked[k] = picked[k].toUpperCase(); });
+    if (!Object.keys(picked).length) return;
+    setStaff((list) => list.map((x) => normName(x.name) === normName(who) ? { ...x, ...picked } : x));
+  };
+  const markProcessed = (r) => setRequests((list) => list.map((x) => x.id === r.id ? { ...x, status: "processed", doneDate: nowStamp(), seen: false } : x));
+  const processDetails = (r) => {
+    const showHere = () => {
+      const mine = PREVIEW_BYPASS_AUTH ? r.by === SIGNED_IN_AS : r.byName && normName(r.byName) === normName(SEED_USER_NAME);
+      if (mine) setFileDetails((d) => {
+        const v = { ...r.values };
+        UPPER_KEYS.forEach((k) => { if (typeof v[k] === "string") v[k] = v[k].toUpperCase(); });
+        return { ...d, ...v };
+      });
+      applyProfileValues(r.byName || r.by, r.values || {});
+      markProcessed(r);
+    };
+    if (PREVIEW_BYPASS_AUTH || !r.server) {
+      showHere();
+      return Promise.resolve();
+    }
+    // Live: the Worker writes the values into the database first. Only then does the screen change.
+    return profileApi(`/api/profile/requests/${encodeURIComponent(r.id)}/process`, { method: "POST" }).then(() => showHere());
+  };
+  const processPpe = (r, status) => {
+    const apply = (order) => setRequests((list) => list.map((x) => x.id === r.id ? { ...x, ...order } : x));
+    if (PREVIEW_BYPASS_AUTH || !r.server) {
+      const res = ppeSimCall(`/api/ppe/orders/${r.id}/status`, { method: "POST", body: JSON.stringify({ status }) });
+      if (res && res.order) {
+        apply(res.order);
+      }
+      return Promise.resolve();
+    }
+    return profileApi(`/api/ppe/orders/${encodeURIComponent(r.id)}/status`, { method: "POST", body: JSON.stringify({ status }) }).then((res) => { if (res && res.order) apply(res.order); });
+  };
+  const saveCard = async ({ card, values }) => {
+    if (PREVIEW_BYPASS_AUTH) {
+      setFileDetails((d) => ({ ...d, ...values }));
+      const label = { plumbReg: "Plumbing Registration", driver: "Driver Licence", truck: "Truck Licence", forklift: "Forklift Licence", excavator: "Excavator Licence" }[card];
+      noticeSim.list = [{ id: `n${Date.now()}`, kind: "card", title: `${SIGNED_IN_AS} updated their ${label}`, body: Object.values(values).filter((v) => !String(v).startsWith("data:")).join(". "), todo: true, done: false, read: false, link: "", data: { card, label, email: "tayler@preview", name: SIGNED_IN_AS, photo: values[`${card}Copy`] || "" }, by: SIGNED_IN_AS, createdAt: new Date().toISOString(), office: true }, ...noticeSim.list];
+      loadNotices();
+      return;
+    }
+    const res = await profileApi("/api/profile/card", { method: "POST", body: JSON.stringify({ card, values }) });
+    if (res && res.profile) setFileDetails((d) => ({ ...d, ...profilePick(res.profile) }));
+    loadNotices();
+  };
+  const submitDetails = (r) => {
+    if (PREVIEW_BYPASS_AUTH) {
+      setRequests((list) => [r, ...list]);
+      return Promise.resolve();
+    }
+    return profileApi("/api/profile/requests", { method: "POST", body: JSON.stringify({ section: r.section, sectionTitle: r.sectionTitle, fields: r.fields, values: r.values, text: r.text }) })
+      .then((res) => setRequests((list) => [res.request, ...list.filter((x) => x.id !== res.request.id)]));
+  };
+  const markSeen = (id) => {
+    if (PREVIEW_BYPASS_AUTH) return;
+    profileApi(`/api/profile/requests/${encodeURIComponent(id)}/seen`, { method: "POST" })
+      .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
+      .catch((e) => console.error("Could not record that the banner was seen", e));
+  };
+  const profileScreen = ["wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const requestsLive = !!hasAccess("Access2");
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
+    let alive = true;
+    (async () => {
+      try {
+        const mine = await profileApi("/api/profile");
+        if (alive && mine.found && mine.profile) {
+          const picked = profilePick(mine.profile);
+          setFileDetails((d) => ({ ...d, ...picked }));
+          setStaff((list) => list.map((x) => normName(x.name) === normName(SEED_USER_NAME) ? { ...x, ...picked } : x));
+        }
+      } catch (e) { console.error("Profile load failed", e); }
+      try {
+        if (hasAccess("Access2")) {
+          const all = await profileApi("/api/profile/all");
+          if (alive) setStaff((list) => list.map((x) => {
+            const row = (all.people || []).find((q) => normName(q.name) === normName(x.name));
+            return row ? { ...x, ...profilePick(row) } : x;
+          }));
+        }
+      } catch (e) { console.error("Staff profile load failed", e); }
+      try {
+        const reqs = await profileApi("/api/profile/requests");
+        if (alive) setRequests((list) => [...(reqs.requests || []), ...list.filter((x) => !(x.kind === "detailschange" && x.server))]);
+      } catch (e) { console.error("Profile requests load failed", e); }
+    })();
+    return () => { alive = false; };
+  }, [auth.signedIn, profileScreen, requestsLive ? liveTick : 0]);
+  // Whether a pay run is waiting to be ticked off. Read on every screen, because the Finance menu line depends on it.
+  const [corePay, setCorePay] = useState(null);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access1")) return void 0;
+    let alive = true;
+    profileApi("/api/support/payroll").then((j) => { if (alive) setCorePay(j && j.ok ? j : { ok: false }); }, () => { if (alive) setCorePay({ ok: false }); });
+    return () => { alive = false; };
+  }, [auth.signedIn, liveTick]);
+  // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(hasAccess("Access2") || screen === "receipts")) return void 0;
+    let alive = true;
+    profileApi("/api/receipt-records").then((d) => {
+      if (!alive) return;
+      const mine = d.receipts || [];
+      const ids = new Set(mine.map((x) => x.id));
+      setRequests((list) => [...mine, ...list.filter((x) => x.kind !== "receipt" || !x.server && !ids.has(x.id))]);
+    }, (e) => console.error("Receipt history load failed", e));
+    return () => { alive = false; };
+  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || screen === "receipts" ? liveTick : 0]);
+  // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
+  const reqSyncRef = useRef({});
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access2") && !["menu", "makerequest"].includes(screen)) return void 0;
+    let alive = true;
+    profileApi("/api/requests").then((d) => {
+      if (!alive) return;
+      const got = d.requests || [];
+      const ids = new Set(got.map((x) => x.id));
+      const next = {};
+      got.forEach((x) => { next[x.id] = JSON.stringify(x); });
+      Object.keys(reqSyncRef.current).forEach((id) => { if (!ids.has(id) && reqSyncRef.current[id] === "pending") next[id] = "pending"; });
+      reqSyncRef.current = next;
+      setRequests((list) => [...got, ...list.filter((x) => x.kind !== "request" || !ids.has(x.id) && !x.server)]);
+    }, (e) => console.error("Requests load failed", e));
+    return () => { alive = false; };
+  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || ["menu", "makerequest"].includes(screen) ? liveTick : 0]);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return;
+    const seen = reqSyncRef.current;
+    const mine = requests.filter((r) => r.kind === "request");
+    const present = new Set(mine.map((r) => r.id));
+    mine.forEach((r) => {
+      const j = JSON.stringify(r);
+      if (seen[r.id] === j) return;
+      seen[r.id] = j;
+      profileApi("/api/requests", { method: "POST", body: JSON.stringify(r) }).catch((e) => { delete seen[r.id]; console.error("Request save failed", e); try { window.alert(`A change to a request did not save to the server. ${String(e && e.message || e).slice(0, 160)}`); } catch (er) { /* no alert here */ } });
+    });
+    Object.keys(seen).forEach((id) => {
+      if (present.has(id)) return;
+      delete seen[id];
+      profileApi(`/api/requests/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
+    });
+  }, [requests, auth.signedIn]);
+  // The office sees every PPE order. Others see only their own, on the PPE screen.
+  useEffect(() => {
+    if (!auth.signedIn || !hasAccess("Access2") || screen !== CID.support) return void 0;
+    let alive = true;
+    (async () => {
+      try {
+        const p = PREVIEW_BYPASS_AUTH ? { orders: ppeSim.orders.slice() } : await profileApi("/api/ppe/orders");
+        if (alive) setRequests((list) => [...(p.orders || []), ...list.filter((x) => x.kind !== "ppe")]);
+      } catch (e) { console.error("PPE orders load failed", e); }
+    })();
+    return () => { alive = false; };
+  }, [auth.signedIn, screen, screen === CID.support ? liveTick : 0]);
+  // The office sees leave waiting on them. Read from the database on every screen, because the Workplace Culture menu line depends on it.
+  const loadOfficeLeave = () => leaveApi.office().then((d) => {
+    setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
+  }, (e) => console.error("Leave load failed", e));
+  useEffect(() => {
+    if (!auth.signedIn || !hasAccess("Access2")) return void 0;
+    loadOfficeLeave();
+    return void 0;
+  }, [auth.signedIn, screen, liveTick]);
+  // Job title is read from DFP's own table (dfp_xero): the signed in person's own at sign in, and for directors the whole team when the Staff screen is opened.
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
+    let alive = true;
+    (async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/xero/me`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (alive && data.found && data.employee && data.employee.title) {
+          const t = data.employee.title;
+          setFileDetails((d) => ({ ...d, title: t }));
+          setStaff((list) => list.map((x) => normName(x.name) === normName(SEED_USER_NAME) ? { ...x, title: t } : x));
+        }
+      } catch (e) { console.error("Job title load failed", e); }
+    })();
+    return () => { alive = false; };
+  }, [auth.signedIn]);
+  const [, setNamesTick] = useState(0);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
+    let alive = true;
+    (async () => {
+      try {
+        const res = await polFetch("/api/names");
+        const data = await res.json();
+        if (alive) {
+          PREFERRED_NAMES = Array.isArray(data.names) ? data.names : [];
+          setNamesTick((t) => t + 1);
+        }
+      } catch (e) { console.error("Preferred names load failed", e); }
+    })();
+    return () => { alive = false; };
+  }, [auth.signedIn]);
+  const fleetAddrDone = useRef(false);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
+    if (screen !== CID.boardroom) return void 0;
+    if (fleetAddrDone.current) return void 0;
+    fleetAddrDone.current = true;
+    let alive = true;
+    (async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/fleet-addresses`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) {
+          if (res.status !== 403) fleetAddrDone.current = false;
+          return;
+        }
+        const rows = (await res.json()).people || [];
+        if (alive) setStaff((list) => list.map((x) => {
+          const row = rows.find((q) => {
+            const parts = String(q.name || "").trim().split(/\s+/);
+            const alt = q.preferredName && parts.length > 1 ? `${q.preferredName} ${parts[parts.length - 1]}` : "";
+            return normName(q.name) === normName(x.name) || (alt && normName(alt) === normName(x.name));
+          });
+          return row ? { ...x, ...row.address ? { address: row.address } : {}, mobile: row.mobile || x.mobile || "", personalEmail: row.personalEmail || "", emName: row.emName || "", emRelationship: row.emRelationship || "", emMobile: row.emMobile || "", emEmail: row.emEmail || "" } : x;
+        }));
+      } catch (e) { fleetAddrDone.current = false; console.error("Driver addresses load failed", e); }
+    })();
+    return () => { alive = false; };
+  }, [auth.signedIn, screen]);
+  const openNotices = () => {
+    if (lbdNoticesToggle()) return;
+    setScreen("notices");
+  };
+  // Opening a request clears the notices that pointed to that screen.
+  const seenLink = (link) => {
+    const ids = notices.filter((n) => !n.todo && !n.read && n.link === link).map((n) => n.id);
+    if (!ids.length) return;
+    setNotices((c) => c.map((x) => ids.includes(x.id) ? { ...x, read: true } : x));
+    ids.forEach((id) => noticesApi.read(id).then(() => {}, () => {}));
+  };
+  const openNoticesRef = useRef(openNotices);
+  openNoticesRef.current = openNotices;
+  // A tapped push opens the screen it is about. Anything without a screen opens the notices list.
+  const openPushRef = useRef(null);
+  // One place decides where a notice link goes, for a tap on the list and a tap on a push. A link that cannot be opened (no such screen, or no access) opens the notices list instead of a blank screen.
+  const goNotice = (link, box) => {
+    const L = String(link || "");
+    const mm = /^emailbox(?::([a-z0-9]+))?(?::([a-z]+))?$/.exec(L);
+    // On the phone a mail notice opens the Email screen.
+    if (mm && !desktop) { phonePick("email"); return; }
+    if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
+    if (L === "teamrequests" && hasAccess("Access2")) { openAt(CID.support, "requests"); return; }
+    if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
+    if (L === "profile") { phonePick("profile"); return; }
+    // A new task notice opens that task on the phone. A computer has no phone task list, so it opens the notices.
+    if (/^task:[A-Za-z0-9_-]{1,35}$/.test(L)) { if (!desktop) phonePick("tasks:" + L.slice(5)); else openNotices(); return; }
+    const alias = { policies: "all" };
+    const sc = alias[L] || L;
+    const gated = { teamrequests: hasAccess("Access2"), incentives: hasAccess("Access1") };
+    if (!/^[a-z]+$/.test(sc) || sc === "notices" || (sc in gated && !gated[sc])) { openNotices(); return; }
+    setMailFolder("");
+    setScreen(sc);
+  };
+  openPushRef.current = (where, box) => goNotice(where, box);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
+    try {
+      const q = new URLSearchParams(window.location.search);
+      let want = q.get("open");
+      let wantBox = q.get("box") || "";
+      // An update can reload the app a moment after a tapped notification opens it, so the target is kept for a few seconds and used again after the reload.
+      if (want) { try { sessionStorage.setItem("reservoirOpen", JSON.stringify({ want, wantBox, at: Date.now() })); } catch (e) { } }
+      else { try { const k = JSON.parse(sessionStorage.getItem("reservoirOpen") || "null"); if (k && Date.now() - k.at < 15000) { want = k.want; wantBox = k.wantBox || ""; } } catch (e) { } }
+      if (want) {
+        window.history.replaceState(null, "", window.location.pathname);
+        openPushRef.current(want, wantBox);
+        setTimeout(() => { try { sessionStorage.removeItem("reservoirOpen"); } catch (e) { } }, 8000);
+      }
+    } catch (e) {
+    }
+    if (!("serviceWorker" in navigator)) return void 0;
+    const onMsg = (ev) => { if (ev.data && ev.data.type === "push-open") openPushRef.current(ev.data.open, ev.data.box); };
+    navigator.serviceWorker.addEventListener("message", onMsg);
+    return () => navigator.serviceWorker.removeEventListener("message", onMsg);
+  }, [auth.signedIn]);
+  const pickWeek = (monday) => {
+    const key = keyOf(monday);
+    setSubmitState({ busy: false, error: "" });
+    if (!periods[key]) {
+      setPeriods({
+        ...periods,
+        [key]: {
+          key,
+          status: "draft",
+          days: newDays(monday)
+        }
+      });
+    }
+    Object.assign(periodScroll, { key: "", top: 0 });
+    setActiveKey(key);
+    setScreen("period");
+  };
+  const updatePeriod = (changes) => {
+    periodDirty.current[activeKey] = Date.now() + Math.random();
+    setPeriods({ ...periods, [activeKey]: { ...periods[activeKey], ...changes } });
+  };
+  const updateDay = (index, fn) => updatePeriod({
+    days: periods[activeKey].days.map((d, i) => i === index ? fn(d) : d)
+  });
+  const openAddTime = (day) => {
+    if (periods[activeKey].days[day].type !== "work") {
+      updateDay(day, (d) => ({
+        ...d,
+        type: "work"
+      }));
+    }
+    setEntryDraft({
+      day,
+      id: null,
+      start: bizMinutes(BIZ_HOURS.start, DEFAULT_START),
+      end: bizMinutes(BIZ_HOURS.end, DEFAULT_END),
+      field: null
+    });
+    setScreen("entry");
+  };
+  const openEditEntry = (day, e) => {
+    setEntryDraft({
+      day,
+      id: e.id,
+      start: e.start,
+      end: e.end,
+      field: null
+    });
+    setScreen("entry");
+  };
+  const saveEntry = (override) => {
+    const draftNow = override || entryDraft;
+    const dayIndex = draftNow.day;
+    const current = periods[activeKey].days[dayIndex];
+    const editId = draftNow.id || (current.type === "work" && current.entries[0] ? current.entries[0].id : null);
+    const nextDay = editId ? {
+      ...current,
+      entries: current.entries.map(
+        (x) => x.id === editId ? { ...x, start: draftNow.start, end: draftNow.end } : x
+      )
+    } : {
+      ...current,
+      entries: [
+        ...current.entries,
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          start: draftNow.start,
+          end: draftNow.end
+        }
+      ],
+      breakMins: hoursOnly() ? 0 : current.entries.length === 0 ? AUTO_BREAK : current.breakMins
+    };
+    updatePeriod({
+      days: periods[activeKey].days.map((d, i) => i === dayIndex ? nextDay : d)
+    });
+    setScreen("period");
+  };
+  const pickDayType = (day, typeId) => updateDay(day, (d) => ({
+    ...d,
+    type: typeId,
+    entries: [],
+    breakMins: 0
+  }));
+  // The phone footer on a screen the core owns (the Timesheets week): Email opens the personal mail, every other icon returns to the phone app on its own screen.
+  const isApprentice = (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice");
+  // What the Profile and Contract screens show, and how a Profile change is saved. The phone Profile uses the same three.
+  const profileDetails = (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })();
+  const contractDetails = { ...fileDetails, employmentBasis: payRates && payRates.employmentType ? EMPLOYMENT_BASIS[payRates.employmentType] || properCase(payRates.employmentType) : "", title: fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "" };
+  const saveDirectDetails = async (vals) => {
+      if (vals.birthTime !== void 0) {
+        const v = vals.birthTime;
+        if (!PREVIEW_BYPASS_AUTH) await polFetch("/api/xero/staff/birthtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: fileDetails.email, birthTime: v }) });
+        setFileDetails((d) => ({ ...d, birthTime: v }));
+      }
+      const sizes = {};
+      ["polo", "jumper", "jacket"].forEach((k) => { if (vals[k] !== void 0) sizes[k] = vals[k]; });
+      if (Object.keys(sizes).length) {
+        if (!PREVIEW_BYPASS_AUTH) {
+          const token = await getApiToken();
+          const res = await fetch(`${FLEET_API_URL}/api/profile/sizes`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(sizes) });
+          if (!res.ok) throw new Error(xeroFail(res, await res.text()));
+        }
+        setFileDetails((d) => ({ ...d, ...sizes }));
+      }
+  };
+  const phoneProfile = { details: profileDetails, contract: contractDetails, pay: payRates, hasLeave: leaveAvailable, requests, onSubmit: submitDetails, onSaveDirect: saveDirectDetails, onSaveCard: saveCard, jobTitle: fileDetails.title || "" };
+  const phonePick = (id) => {
+    if (id === "email") { setScreen("myemail"); return; }
+    setPhoneStart(id === "home" ? "" : id);
+    setHomeScreen(desktop ? CID.phone : "menu");
+    setScreen(desktop ? CID.phone : "menu");
+  };
+  // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
+  useEffect(() => {
+    let timers = [];
+    const settle = () => {
+      timers.forEach(clearTimeout);
+      timers = [120, 450, 1000].map((ms) => setTimeout(() => {
+        try {
+          const root = document.querySelector(".dfp-root");
+          if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
+          window.scrollTo(0, 0);
+          if (root) {
+            root.style.transform = "translateZ(0)";
+            void root.offsetHeight;
+            root.style.transform = "";
+          }
+          window.dispatchEvent(new Event("resize"));
+        } catch (e) { /* nothing to settle */ }
+      }, ms));
+    };
+    window.addEventListener("orientationchange", settle);
+    const mq = window.matchMedia ? window.matchMedia("(orientation: landscape)") : null;
+    if (mq && mq.addEventListener) mq.addEventListener("change", settle);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener("orientationchange", settle);
+      if (mq && mq.removeEventListener) mq.removeEventListener("change", settle);
+    };
+  }, []);
+  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
+  DEPT_ALERT = hasAccess("Access2") ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
+  DEPT_SINCE = hasAccess("Access2") ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
+  DEPT_ALERT[CID.support] = DEPT_ALERT[CID.business];
+  DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
+  DEPT_SINCE[CID.support] = DEPT_SINCE[CID.business];
+  DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
+  return { deptAlerts, deptOldest, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, bumpSettings, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, aroProject, setAroProject, activeKey, setActiveKey, entryDraft, setEntryDraft, company, setCompany, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payStatus, setPayStatus, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, loadSecrets, pushSecret, changeCompany, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, markSeen, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
+}
+
+// =====================================================================================================
+// PHONE SCREEN SWITCHING. Which phone screen shows.
+// =====================================================================================================
+export function phoneScreen(app) {
+  const { requesterAlerts, vehicleDriverAlerts, screen, setScreen, periods, xeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, entryDraft, setEntryDraft, staff, setHomeScreen, phoneStart, setPhoneStart, clock, setPhoneProfileOpen, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, draftSaveFailed, submitState, notices, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, goHome, openNotices, seenLink, pickWeek, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, phoneProfile, phonePick, desktop } = app;
+  // What a Dashboard tile opens.
+  const phoneTile = (id) => {
+    if (id === "vehiclereport") setScreen("vehiclefleet");
+    else if (["timesheets", "makerequest", "leave", "myincentives", "myemail", "receipts", "ppe"].includes(id)) setScreen(id);
+  };
+  if (screen === "signin") {
+    return jsx(SignInScreen, { onSignIn: startSignIn });
+  }
+  if (screen === "menu" && !desktop) {
+    return jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
+    setHomeScreen("menu");
+    phoneTile(id);
+  }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, startView: phoneStart, onStarted: () => setPhoneStart("") } });
+  }
+  if (screen === "receipts") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneReceipts", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    requests,
+    onSubmit: (r) => setRequests((list) => [r, ...list]),
+    onBack: goHome
+  } });
+  }
+  if (screen === "makerequest") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneRequests", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    requests,
+    setRequests,
+    fleet,
+    staff,
+    onBack: goHome,
+    onSeen: () => seenLink("makerequest")
+  } });
+  }
+  if (screen === "ppe") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhonePpe", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    onBack: goHome
+  } });
+  }
+  if (screen === "vehiclefleet" || screen === "vehiclehistory") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicles", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    fleet,
+    setFleet,
+    itemId: reportItem,
+    canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
+    justSubmitted: reportJustSubmitted,
+    onDismissSubmitted: () => setReportJustSubmitted(false),
+    staff,
+    onPick: (id) => {
+      setReportItem(id);
+      setReportJustSubmitted(false);
+      setScreen("vehiclehistory");
+    },
+    onReport: (id) => {
+      setReportItem(id);
+      setReportJustSubmitted(false);
+      setScreen("vehiclereport");
+    }
+  } });
+  }
+  if (screen === "vehiclereport") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleReport", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    initialItemId: reportItem,
+    onSubmit: (fid, subject, text, photos) => {
+      setFleet((list) => list.map((x) => x.id === fid ? { ...x, repairs: [{ id: `r${Date.now()}`, subject, text, photos: (photos || []).map((p) => ({ name: p.file.name, thumb: p.thumb, view: p.view })), status: "pending", kind: "", notes: [], confirmed: false, officeAlert: false, driverAlert: false, by: SIGNED_IN_AS, date: nowStamp(), doneDate: "" }, ...x.repairs || []] } : x));
+      setReportJustSubmitted(true);
+      setScreen("vehiclehistory");
+    },
+    onBack: () => setScreen("vehiclehistory")
+  } });
+  }
+  if (screen === "timesheets") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneTimesheets", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    periods,
+    onBack: goHome,
+    onOpen: pickWeek,
+    xero: xeroSheets,
+    onOpenXero: (id) => {
+      setXeroSheetSel(id);
+      setScreen("xerosheet");
+    }
+  } });
+  }
+  if (screen === "notices") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneNotifications", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }
+  } });
+  }
+  if (screen === "myincentives") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneIncentives", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    onBack: goHome
+  } });
+  }
+  if (screen === "myemail") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneEmail", props: { frame: { onPick: phonePick } } });
+  }
+  if (screen === "xerosheet" && xeroSheets.items.find((t) => t.id === xeroSheetSel)) {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneXeroSheet", props: { frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }, sheet: xeroSheets.items.find((t) => t.id === xeroSheetSel), onBack: () => setScreen("timesheets") } });
+  }
+  if (screen === "drivertools") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneDriverTools", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    onBack: goHome
+  } });
+  }
+  if (screen === "leave") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneLeave", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    leave: leaveData.items,
+    declined: leaveData.declined || [],
+    balance: leaveData.balance,
+    loaded: leaveData.loaded,
+    error: leaveData.error,
+    notice: leaveNotice,
+    onDismissNotice: () => setLeaveNotice(null),
+    onBack: goHome,
+    onRequest: () => {
+      setLeaveEditing(null);
+      setScreen("leaverequest");
+    },
+    onEdit: (l) => {
+      setLeaveEditing(l);
+      setScreen("leaverequest");
+    },
+    onCancel: (l) => {
+      leaveApi.cancel(l).then((res) => {
+        if (res && res.requested) setLeaveNotice("cancel");
+        loadMyLeave();
+      }, (e) => setLeaveData((x) => ({ ...x, error: `Could not cancel that. ${String(e && e.message || e).slice(0, 160)}` })));
+    }
+  } });
+  }
+  if (screen === "leaverequest") {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneLeaveRequest", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    editing: leaveEditing,
+    onSubmit: (r) => {
+      const sent = leaveEditing ? leaveApi.edit(leaveEditing, r) : leaveApi.request(r);
+      return sent.then((res) => {
+        if (leaveEditing && res && res.requested) setLeaveNotice("edit");
+        setLeaveEditing(null);
+        setScreen("leave");
+      });
+    },
+    onBack: () => {
+      setLeaveEditing(null);
+      setScreen("leave");
+    }
+  } });
+  }
+  if (screen === "period" && periods[activeKey]) {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhonePeriod", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    saveFailed: draftSaveFailed,
+    period: periods[activeKey],
+    isApprentice,
+    scroll: periodScroll,
+    onBack: () => {
+      Object.assign(periodScroll, { key: "", top: 0 });
+      setScreen("timesheets");
+    },
+    onAddTime: openAddTime,
+    onEditEntry: openEditEntry,
+    onPickDayType: pickDayType,
+    onSubmit: submitPeriod,
+    submitError: submitState.error,
+    submitBusy: submitState.busy
+  } });
+  }
+  if (screen === "entry" && entryDraft && periods[activeKey]) {
+    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneEntry", props: {
+    frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
+    draft: entryDraft,
+    setDraft: setEntryDraft,
+    date: addDays(parseKey(activeKey), entryDraft.day),
+    isApprentice,
+    onBack: () => setScreen("period"),
+    onDone: () => saveEntry(),
+    onPickType: (id) => { pickDayType(entryDraft.day, id); setScreen("period"); }
+  } });
+  }
+  return null;
+}
+
+// =====================================================================================================
+// APP FRAME AND SCREEN TRANSITIONS. The frame round every screen, the dissolve from one screen to the next, the viewer and the notices that must be acknowledged.
+// =====================================================================================================
+// The frame every screen sits in. look is the old screens' look; a phone screen has none and paints itself.
+export function useAppFrame(app, view, look) {
+  const { screen, desktop, landscapeNow, docView, closeDocView, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer } = app;
+  const screenKey = screen;
+  const navRef = useRef({ key: screenKey, outgoing: null });
+  const screenRef = useRef(null);
+  const [, forceRender] = useState(0);
+  CHROME.notify = () => forceRender((n) => n + 1);
+  if (navRef.current.key !== screenKey) {
+    navRef.current = { key: screenKey, outgoing: null, outKey: navRef.current.key, changed: true };
+  }
+  // The old screen is kept as a still copy of what was on the glass, taken before the new one is drawn. It is never rebuilt, so it cannot reload, flash a loading state or run its effects a second time.
+  if (navRef.current.changed) {
+    navRef.current.outgoing = takeScreenPicture(screenRef.current);
+    navRef.current.changed = false;
+  }
+  useEffect(() => {
+    if (!navRef.current.outgoing) return void 0;
+    const t = setTimeout(() => {
+      navRef.current.outgoing = null;
+      forceRender((n) => n + 1);
+    }, SCREEN_OUT_MS + SCREEN_FADE_MS + 40);
+    return () => clearTimeout(t);
+  }, [screenKey]);
+  const outgoingView = navRef.current.outgoing;
+  const pdfOpen = screen === "policyview" || screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
+  const tiltBlock = landscapeNow && !desktop && !pdfOpen;
+  const outKey = outgoingView ? navRef.current.outKey : "";
+  const notice = (title, text, onOk) => jsx("div", { className: "lbdp", style: { display: "contents" }, children: lbdDialog({ title, lines: text, onOk, okLabel: "Acknowledge", onCancel: null }) });
+  const dialogs = look ? look.dialogs(tiltBlock) : [
+    summerNotice && !leaveDeclined && !tiltBlock && notice("Summer Hours Approved", ["Summer hours begin on Monday.", "7:00am - 3:30pm", "Schedule will be updated over the weekend."], ackSummer),
+    leaveDeclined && !tiltBlock && notice("Leave Request Notification", "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements.", ackLeaveDeclined)
+  ];
+  const rootEl = jsx("div", { className: look ? "dfp-root" : "dfp-root lbdp-ground", style: { display: "flex", justifyContent: "center", overflow: "hidden", ...(look ? look.root : null) }, children:
+    jsxs("div", { style: { width: "100%", height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", ...(look ? look.inner : null) }, children: [
+      look ? look.side : null,
+      jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
+        VIEW_AS && jsx(LoadedComponent, { name: "sinajee", exportName: "ViewAsBanner", props: { person: VIEW_AS } }),
+        jsx("style", { children: `
+          .dfp-root { height: 100vh; height: 100dvh; }
+          @keyframes dfp-slide-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+          @keyframes dfp-slide-out {
+            from { opacity: 1; }
+            to { opacity: 0; }
+          }
+          .dfp-screen-out { animation: dfp-slide-out 140ms ease-out both; }
+          @keyframes dfp-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.15; }
+          }
+          .dfp-blink { animation: dfp-blink 1.1s ease-in-out infinite; }
+          @media (prefers-reduced-motion: reduce) {
+            .dfp-screen { animation: none !important; }
+            .dfp-screen-out { animation: none !important; display: none; }
+            .dfp-blink { animation: none !important; }
+          }
+        ` }),
+        jsxs("div", { style: { position: "relative", flexGrow: 1, minHeight: 0, overflow: "hidden", ...(look ? look.stage(outKey) : null) }, children: [
+          outgoingView && jsx("div", { className: "dfp-screen-out", "aria-hidden": "true", ref: (host) => showScreenPicture(host, outgoingView), style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", overflow: "hidden", ...(look ? look.paintOut(outKey) : null) } }, `out-${outKey}`),
+          jsx("div", { className: "dfp-screen", ref: screenRef, style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "none", WebkitOverflowScrolling: "touch", display: "flex", flexDirection: "column", ...(look ? look.paintScreen : null), animation: outgoingView ? `dfp-slide-in ${SCREEN_FADE_MS}ms ease ${SCREEN_OUT_MS}ms both` : "none" }, children: view }, screenKey),
+          ...(look ? look.chrome : []),
+          docView && jsx(Viewer, { title: docView.title || (docView.kind === "image" ? "Photo" : "Document"), blob: docView.blob, load: docView.load, url: docView.url, data: docView.data, onClose: closeDocView }, "viewer" + docView.n)
+        ] }),
+        look ? look.footer : null
+      ] })
+    ] })
+  });
+  return jsxs(Fragment, { children: [rootEl, ...dialogs, tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
+    jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs and email can be read in landscape mode." }),
+    jsx("span", { style: { fontSize: 15 }, children: "Tilt your phone back to continue using the app." })
+  ] })] });
+}
+
+function AppShell({ auth }) {
+  const app = useAppData(auth);
+  const old = useOldScreens(app);
+  const own = phoneScreen(app);
+  return useAppFrame(app, own || old.view(), own && !app.desktop ? null : old.look());
+}
+
+// =====================================================================================================
+// APP START. Sign in state, sleep, view as and the error screen.
+// =====================================================================================================
+function ReservoirApp() {
+  const [auth, setAuth] = useState({ status: "loading" });
+  const [viewAs, setViewAs] = useState(null);
+  const [asleep, setAsleep] = useState(() => !PREVIEW_BYPASS_AUTH && sleepRead() && !!sessionRead());
+  const [onboarded, setOnboarded] = useDeviceSetupDone(auth.status);
+  useAutoUpdate();
+  // The Worker no longer knows this device (30 days unused, or the session was removed): back to the Microsoft sign in.
+  const sessionGone = () => {
+    sessionWrite(null);
+    sleepWrite(false);
+    idleWrite(0);
+    setAsleep(false);
+    setViewAs(null);
+    setAuth({ status: "out" });
+  };
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH) return void 0;
+    SESSION_DEAD = sessionGone;
+    watchSession();
+    return () => { SESSION_DEAD = null; };
+  }, []);
+  // A tap on the sleep screen opens the app straight away. No Microsoft.
+  const wake = () => {
+    sleepWrite(false);
+    idleWrite(Date.now());
+    setAsleep(false);
+    try { window.dispatchEvent(new Event("reservoir-unlocked")); } catch (e) { /* ignore */ }
+  };
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH) return;
+    let live = true;
+    (async () => {
+      try {
+        if (sessionStorage.getItem("reservoirSignInFailed")) {
+          sessionStorage.removeItem("reservoirSignInFailed");
+          if (live) setAuth({ status: "error" });
+          return;
+        }
+        let s = sessionRead();
+        if (!s) {
+          // Only a device with no session meets Microsoft: finish a sign in that has just come back, or turn a Microsoft sign in the old app left behind into a session without asking again.
+          const { app } = await loadMsal();
+          const result = await app.handleRedirectPromise();
+          const account = result && result.account || app.getAllAccounts()[0] || null;
+          if (account) {
+            try {
+              app.setActiveAccount(account);
+              await sessionBegin(account);
+              s = sessionRead();
+            } catch (e) {
+              console.error("Session could not start", e);
+              if (result && result.account) { if (live) setAuth({ status: "error" }); return; }
+            }
+          }
+        }
+        if (!s) {
+          if (live) setAuth({ status: "out" });
+          return;
+        }
+        const last = idleRead();
+        if (last && Date.now() - last > SESSION_LIFE_MS) {
+          sessionWrite(null);
+          sleepWrite(false);
+          idleWrite(0);
+          if (live) setAuth({ status: "out" });
+          return;
+        }
+        if (sleepRead() || last && Date.now() - last > SLEEP_AFTER_MS) {
+          sleepWrite(true);
+          if (live) setAsleep(true);
+        } else if (!last) idleWrite(Date.now());
+        if (live) setAuth({ status: "in", tier: s.tier, name: s.name || "", account: { username: s.email, name: s.name || "" } });
+      } catch (e) {
+        console.error("Sign in failed", e);
+        if (live) setAuth({ status: "error" });
+      }
+    })();
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || auth.status !== "loading") return void 0;
+    const t = setTimeout(() => setAuth((a) => a.status === "loading" ? { status: "error" } : a), 20000);
+    return () => clearTimeout(t);
+  }, [auth.status]);
+  // Asks the Worker about this device once the app is open. A removed session is found here and not on the person's first tap.
+  useEffect(() => {
+    if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return;
+    polFetch("/api/session/me").catch(() => {});
+  }, [auth.status]);
+  useSleepTimer(auth.status, sessionGone, setAsleep);
+  if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
+  // A refused or failed sign in goes back to the sign in screen. Pressing Sign In starts again from nothing.
+  if (auth.status === "error" || auth.status === "in" && !auth.tier) return signInCover({ onSignIn: () => { sessionWrite(null); startSignIn(); } });
+  if (holidayLocked(auth)) return jsx(ComingSoon, {});
+  const viewing = auth.status === "in" && hasAccess("Access1", accessLevelOf(auth.tier)) && viewAs ? viewAs : null;
+  VIEW_AS = viewing;
+  VIEW_AS_SET = setViewAs;
+  applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");
+  if (auth.status === "in" && !asleep && !onboarded) return jsx(TurnOnNotificationsScreen, { onDone: () => setOnboarded(true) });
+  const team = jsx(AppShell, { key: `${auth.status === "in" ? "in" : "out"}:${viewing ? viewing.email : ""}`, auth: { signedIn: auth.status === "in" } });
+  const sleep = auth.status === "in" && asleep ? signInCover({ onUnlock: wake }) : null;
+  if (!sleep) return team;
+  return jsxs(React.Fragment, { children: [team, sleep] });
+}
+
+
+class AppBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { err: null };
+  }
+  static getDerivedStateFromError(err) {
+    return { err };
+  }
+  render() {
+    if (!this.state.err) return this.props.children;
+    const msg = String(this.state.err && (this.state.err.stack || this.state.err.message || this.state.err)).slice(0, 600);
+    return jsxs("div", { style: { minHeight: "100vh", boxSizing: "border-box", backgroundColor: C.dark, padding: "calc(56px + env(safe-area-inset-top, 0px)) 24px 36px", display: "flex", flexDirection: "column", gap: 16, fontFamily: FONT, color: C.white }, children: [
+      jsx("span", { style: { fontSize: TYPE.hero, lineHeight: 1.1 }, children: "Could not finish that. Try again." }),
+      jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: "Close the app and open it again. If it keeps happening, send Tayler a screenshot of this screen." }),
+      jsx("span", { style: { fontSize: TYPE.small, color: C.muted }, children: APP_VERSION }),
+      jsx("span", { style: { fontSize: TYPE.small, color: C.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }, children: msg })
+    ] });
+  }
+}
+
+function Reservoir() {
+  if (SIGNIN_POPUP) return null;
+  return jsx(AppBoundary, { children: jsx(ReservoirApp, {}) });
+}
+
+// =====================================================================================================
 // PART 2, CURRENT RESERVOIR.
 // Everything below is the old Reservoir, waiting to be redesigned into the Little Black Dress and then deleted from here.
 // Nothing new is written in this part. It may call PART 1. PART 1 only points at the old items here that the Little Black Dress has not replaced yet, and stores none of them.
@@ -4495,8 +6514,6 @@ export var CARD_RADIUS = 5;
 // The only corner radii in the app. Cards, fields, buttons and tiles use card; chips, badges and the back button are square; dots are round.
 export var RADIUS = { card: CARD_RADIUS, square: 0, round: "50%" };
 
-// Screen change: the new screen dissolves in over a still picture of the old one. One duration for the whole app.
-var SCREEN_FADE_MS = 300;
 
 
 // GLOBAL ICON STANDARD. The line weight is ICON.stroke (1.5) for every icon in the app; never set a strokeWidth number on an icon, use ICON.stroke. Every icon is drawn so its visible long side, line included, is exactly the size it is given (22 px for the footer, tiles and headers), and the line is always the same thickness on screen, ICON.stroke on the 24 grid at ICON.size. ICON_BOX holds the true drawn outline of each icon on its 24 grid; iconFit crops each icon to that outline and scales it to the size asked for. Any strokeWidth passed in at a call site is ignored. An icon missing from ICON_BOX falls back to its plain 24 grid, so add every new icon here (the Icon Library lists them all).
@@ -4620,71 +6637,47 @@ function useSettled() {
 
 export var RxDAccentCtx = createContext(null);
 
-var voicePortal = (node) => typeof window !== "undefined" && window.__rxPortal && typeof document !== "undefined" ? window.__rxPortal(node, document.body) : node;
+var bodyPortal = (node) => typeof window !== "undefined" && window.__rxPortal && typeof document !== "undefined" ? window.__rxPortal(node, document.body) : node;
 
 
-export var VOICE = { heads: null, edit: null, screenId: "", key: null, guides: null, loading: false, phase: "idle", url: "", progress: 0, busy: "", note: "", listeners: new Set() };
 
-function voiceSet(patch) { Object.assign(VOICE, patch); VOICE.listeners.forEach((f) => f()); }
 
-export function useVoice() {
+export function useHeads() {
   const [, tick] = useState(0);
-  useEffect(() => { const f = () => tick((n) => n + 1); VOICE.listeners.add(f); return () => { VOICE.listeners.delete(f); }; }, []);
-  return VOICE;
+  useEffect(() => { const f = () => tick((n) => n + 1); HEADS.listeners.add(f); return () => { HEADS.listeners.delete(f); }; }, []);
+  return HEADS;
 }
 
-async function voiceLoad(fresh) {
-  if (PREVIEW_BYPASS_AUTH) { voiceSet({ guides: [] }); return; }
-  try {
-    const r = await workerApi(`/api/voice/list${fresh ? "?fresh=1" : ""}`);
-    voiceSet({ guides: r.guides || [] });
-  } catch (e) { voiceSet({ guides: VOICE.guides || [] }); }
-}
-
-
-async function voiceUploadFile(key, file) {
-  voiceSet({ busy: "Uploading", note: "" });
-  try {
-    const token = await getApiToken();
-    const res = await fetch(`${FLEET_API_URL}/api/voice/upload?home=${encodeURIComponent(key[0])}&tile=${encodeURIComponent(key[1])}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type || "audio/mpeg" }, body: file });
-    if (!res.ok) throw new Error(res.status === 413 ? "That file is too large." : "The upload did not go through.");
-    const r = await res.json();
-    await voiceLoad(true);
-    voiceSet({ busy: "", note: r.kept ? `Voice Guide updated. The old one is kept as v${r.kept}.` : "Voice Guide added." });
-  } catch (e) { voiceSet({ busy: "", note: String(e && e.message || "The upload did not go through.") }); }
-}
 
 // ---- Editable headers: Tayler and Andrey right click or press and hold a card headline to change its words. Saved through the Worker so everyone sees the change. ----
-function headKey(orig) { return `${VOICE.screenId || ""}|${orig}`; }
+function headKey(orig) { return `${HEADS.screenId || ""}|${orig}`; }
 
-function headText(orig) { const m = VOICE.heads && VOICE.heads[headKey(orig)]; return typeof m === "string" && m ? m : orig; }
+function headText(orig) { const m = HEADS.heads && HEADS.heads[headKey(orig)]; return typeof m === "string" && m ? m : orig; }
 
 async function headsLoad() {
-  if (PREVIEW_BYPASS_AUTH) { voiceSet({ heads: VOICE.heads || {} }); return; }
-  try { const r = await workerApi("/api/headers"); voiceSet({ heads: r.heads || {} }); } catch (e) { voiceSet({ heads: VOICE.heads || {} }); }
+  if (PREVIEW_BYPASS_AUTH) { headsSet({ heads: HEADS.heads || {} }); return; }
+  try { const r = await workerApi("/api/headers"); headsSet({ heads: r.heads || {} }); } catch (e) { headsSet({ heads: HEADS.heads || {} }); }
 }
 
 async function headSave(orig, text) {
   const key = headKey(orig);
-  voiceSet({ heads: { ...(VOICE.heads || {}), ...(text ? { [key]: text } : {}) } });
-  if (!text) { const h = { ...(VOICE.heads || {}) }; delete h[key]; voiceSet({ heads: h }); }
+  headsSet({ heads: { ...(HEADS.heads || {}), ...(text ? { [key]: text } : {}) } });
+  if (!text) { const h = { ...(HEADS.heads || {}) }; delete h[key]; headsSet({ heads: h }); }
   if (PREVIEW_BYPASS_AUTH) return;
-  try { const r = await workerApi("/api/headers", { method: "PUT", body: JSON.stringify({ key, text }) }); voiceSet({ heads: r.heads || VOICE.heads }); }
-  catch (e) { voiceSet({ note: "The header change did not save." }); }
+  try { const r = await workerApi("/api/headers", { method: "PUT", body: JSON.stringify({ key, text }) }); headsSet({ heads: r.heads || HEADS.heads }); }
+  catch (e) { headsSet({ note: "The header change did not save." }); }
 }
 
 // Wraps a card headline. Staff just see the text. Access1 and above get the editor.
 function HeadEdit({ orig, render }) {
-  useVoice();
+  useHeads();
   const children = render(typeof orig === "string" ? headText(orig) : orig);
   const hold = useRef(null);
-  useEffect(() => { if (VOICE.heads === null && !VOICE.headsLoading) { VOICE.headsLoading = true; headsLoad(); } }, []);
+  useEffect(() => { if (HEADS.heads === null && !HEADS.headsLoading) { HEADS.headsLoading = true; headsLoad(); } }, []);
   if (!hasAccess("Access1") || typeof orig !== "string") return children;
-  const open = () => voiceSet({ edit: { orig, text: headText(orig) } });
+  const open = () => headsSet({ edit: { orig, text: headText(orig) } });
   return jsx("div", { onContextMenu: (e) => { e.preventDefault(); open(); }, onTouchStart: () => { hold.current = setTimeout(open, 550); }, onTouchEnd: () => clearTimeout(hold.current), onTouchMove: () => clearTimeout(hold.current), style: { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }, children });
 }
-
-export var VoiceCardCtx = createContext(null);
 
 
 export function PpeBagIcon({ size = 40 }) { return jsx(iconLibrary(ppeBagName()), { size }); }
@@ -4703,8 +6696,6 @@ const LeaveDuo = (p) => jsx(DuoIcon, { ...p, name: "LeaveDuo", base: [["path", {
 
 export const Fleet = (p) => jsx(DuoIcon, { ...p, name: "Fleet", base: [["path", { d: "M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" }], ["circle", { cx: 7, cy: 17, r: 2 }], ["path", { d: "M9 17h6" }], ["circle", { cx: 17, cy: 17, r: 2 }]], accent: [["path", { d: "M2 22.5h20" }]] });
 
-// ---- Tiles switched off for the signed in person (read from /api/mytiles). ----
-var OFF_TILES = [];
 
 export var LICENCE_ROW_TILES = [
   { id: "myincentives", label: "Incentives", Icon: BsTrophy },
@@ -4715,7 +6706,6 @@ export var LICENCE_ROW_TILES = [
 var TILE_ROW = { ...GRID4, marginTop: 12, marginBottom: 20 };
 
 
-export const ALLER_FONT = "Aller, Carlito, Calibri, 'Segoe UI', sans-serif";
 
 
 // One gap for the inside of every card: card top to label, rule to first row, between rows (each side of the divider), last row to card bottom.
@@ -4729,8 +6719,6 @@ export function RxDLabel({ children, color }) {
 
 var RxDDarkCtx = createContext(false);
 
-// The back button and notification shield are locked to the app, not to each screen. A screen only says what the button does and which icon it wears.
-export var CHROME = { onBack: null, kind: "back", notify: null, owner: null, hide: false, half: 0 };
 
 // half is half the width of the screen's content on desktop when it is wider than the usual 720 column (the mail view panel), so the back button stays at the content's left edge. 0 means the usual column.
 function chromeApply() {
@@ -4772,8 +6760,6 @@ function RxDTsBack({ onBack }) {
 // The small pieces of the old DFP block style (RxDTp...) that other old screens still use. The Timesheets week screens no longer use it: they are drawn by the phone component.
 export var RXD_TP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export var RXD_TP_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-
 
 
 // Moved out of PART 1 on 26.12.2026: only the old Reservoir uses these.
@@ -4821,7 +6807,7 @@ export function reservoirNavAccent(id) {
   return MENU_COMPONENT[id] ? `var(${MENU_COMPONENT[id]})` : C.orange;
 }
 
-// Moved out of PART 1 on 26.12.2026: everything here is used only by the current Reservoir screens (colour tables, RxD blocks and pieces, the old menu and phone home, the voice and weather art). Nothing in PART 1 reads it.
+// Moved out of PART 1 on 26.12.2026: everything here is used only by the current Reservoir screens (colour tables, RxD blocks and pieces, the old menu and phone home, the weather art). Nothing in PART 1 reads it.
 
 export var LIFT_SHADOW = "0 2px 8px rgba(0, 0, 0, 0.16)";
 
@@ -4847,44 +6833,14 @@ export var cardStyle = {
 export var MX_URGENT_BG = "rgba(243,108,52,0.12)";
 
 
-// Wraps a home screen tile so Tayler and Andrey can right click or press and hold it to update that tile's Voice Guide.
-function VoiceHold({ label, child, inert }) {
-  useVoice();
-  const [menu, setMenu] = useState(null);
-  const fileRef = useRef(null);
-  const hold = useRef(null);
-  const fired = useRef(false);
-  const home = VOICE.home;
-  const name = String(label || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
-  if (!home || !name) return child;
-  const key = [home, name];
-  if (!hasAccess("Access1")) return React.cloneElement(child, { onClickCapture: () => { VOICE.pending = key; } });
-  return jsxs(Fragment, { children: [
-    React.cloneElement(child, {
-      onContextMenu: (e) => { e.preventDefault(); setMenu({ x: Math.max(8, Math.min(e.clientX || 20, window.innerWidth - 226)), y: Math.max(8, Math.min((e.clientY || 60) + 8, window.innerHeight - 60)) }); },
-      onTouchStart: (e) => { fired.current = false; const t = e.touches[0]; hold.current = setTimeout(() => { fired.current = true; setMenu({ x: Math.max(8, Math.min(t.clientX, window.innerWidth - 226)), y: Math.max(8, Math.min(t.clientY + 8, window.innerHeight - 60)) }); }, 550); },
-      onTouchEnd: () => clearTimeout(hold.current),
-      onTouchMove: () => clearTimeout(hold.current),
-      onClickCapture: (e) => { if (!inert) VOICE.pending = key; if (fired.current) { fired.current = false; e.stopPropagation(); e.preventDefault(); } },
-      style: { ...child.props.style, WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" }
-    }),
-    jsx("input", { ref: fileRef, type: "file", accept: "audio/mpeg,audio/mp4,audio/wav,.mp3,.m4a,.wav", style: { display: "none" }, onChange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) voiceUploadFile(key, f); } }),
-    menu ? voicePortal(jsx("div", { onClick: () => setMenu(null), onContextMenu: (e) => { e.preventDefault(); setMenu(null); }, style: { position: "fixed", inset: 0, zIndex: 400 }, children:
-      jsxs("button", { type: "button", onClick: (e) => { e.stopPropagation(); setMenu(null); if (fileRef.current) fileRef.current.click(); }, style: { position: "fixed", left: menu.x, top: menu.y, width: 210, height: 44, border: 0, borderRadius: 7, backgroundColor: RXD.white, boxShadow: RXD_SHADOW, display: "flex", alignItems: "center", gap: 10, padding: "0 12px", fontSize: 14, color: RXD.ink, cursor: "pointer" }, children: [
-        jsx(L_Upload, { size: 18, strokeWidth: ICON.stroke, color: RXD.ink }),
-        jsx("span", { children: "Update Voice Guide" })
-      ] }) })) : null
-  ] });
-}
-
 function HeaderEditor() {
-  const v = useVoice();
+  const v = useHeads();
   const ed = v.edit;
   const [text, setText] = useState("");
   const [pick, setPick] = useState(false);
   useEffect(() => { if (ed) { setText(String(ed.text || "")); setPick(false); } }, [ed && ed.orig]);
   if (!ed) return null;
-  const close = () => voiceSet({ edit: null });
+  const close = () => headsSet({ edit: null });
   const finish = (t) => { headSave(ed.orig, t); close(); };
   const update = () => {
     const t = text.replace(/\s+$/, "").replace(/^\s+/, "");
@@ -4896,7 +6852,7 @@ function HeaderEditor() {
   };
   const words = text.trim().split(/\s+/).filter(Boolean);
   const tile = (Icon, label, fn, bg) => jsx("button", { type: "button", "aria-label": label, onClick: fn, style: { width: 40, height: 40, borderRadius: 7, border: 0, padding: 0, flexShrink: 0, backgroundColor: bg || RXD.ink, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(Icon, { size: 22, strokeWidth: ICON.stroke, color: RXD.white }) });
-  return voicePortal(jsx("div", { onClick: close, style: { position: "fixed", inset: 0, zIndex: 500, backgroundColor: "rgba(11,11,11,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }, children:
+  return bodyPortal(jsx("div", { onClick: close, style: { position: "fixed", inset: 0, zIndex: 500, backgroundColor: "rgba(11,11,11,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }, children:
     jsxs("div", { onClick: (e) => e.stopPropagation(), style: { width: "100%", maxWidth: 420, backgroundColor: RXD.white, borderRadius: 10, boxShadow: RXD_SHADOW, padding: RXD_GAP, boxSizing: "border-box" }, children: [
       jsx(RxDLabel, { color: RXD.grey, children: pick ? "Which word is orange" : "Edit header" }),
       pick ? jsx("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }, children: words.map((w, k) => jsx("button", { type: "button", onClick: () => finish(words.map((x, j) => j === k ? `*${x}*` : x).join(" ")), style: { minHeight: 40, padding: "0 14px", borderRadius: 7, border: 0, backgroundColor: RXD.ink, color: RXD.white, fontFamily: ALLER_FONT, fontSize: 16, cursor: "pointer" }, children: w }, k)) }) : jsxs(Fragment, { children: [
@@ -4911,25 +6867,18 @@ function HeaderEditor() {
     ] }) }));
 }
 
-// The player card. It slides down from under the charcoal card and sits on top of the faded screen, so nothing gets pushed around. When the guide ends it slides back up.
-function VoicePlayerCard({ vctx, pageRef }) {
-  const v = useVoice();
-  const label = v.busy || v.note;
-  const [top, setTop] = useState(120);
-  useLayoutEffect(() => {
-    if (!label) return;
-    const pg = pageRef && pageRef.current, el = pg && pg.querySelector("[data-voice-diamond]");
-    if (el && pg) setTop(el.getBoundingClientRect().bottom - pg.getBoundingClientRect().top + 10);
-  }, [label]);
-  if (!label) return null;
-  return jsx("div", { style: { position: "absolute", left: 16, right: 16, top, zIndex: 6, display: "flex", justifyContent: "flex-end", pointerEvents: "none" }, children:
+function HeaderNote() {
+  const note = useHeads().note;
+  if (!note) return null;
+  return jsx("div", { style: { position: "absolute", left: 16, right: 16, top: 120, zIndex: 6, display: "flex", justifyContent: "flex-end", pointerEvents: "none" }, children:
     jsxs("div", { style: { pointerEvents: "auto", maxWidth: 260, backgroundColor: RXD.ground, backgroundImage: `linear-gradient(${MX_URGENT_BG}, ${MX_URGENT_BG})`, border: `1px solid ${RXD.orange}`, borderRadius: 7, padding: "5px 8px", display: "flex", alignItems: "center", gap: 8 }, children: [
-      jsx("div", { style: { fontSize: 12, fontFamily: ALLER_FONT, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.2 }, children: label }),
-      !v.busy ? jsx("button", { type: "button", "aria-label": "Close", onClick: () => voiceSet({ note: "" }), style: { border: 0, background: "transparent", padding: 0, fontSize: 12, color: RXD.ink, cursor: "pointer" }, children: "OK" }) : null
+      jsx("div", { style: { fontSize: 12, fontFamily: ALLER_FONT, letterSpacing: "-0.02em", color: RXD.ink, lineHeight: 1.2 }, children: note }),
+      jsx("button", { type: "button", "aria-label": "Close", onClick: () => headsSet({ note: "" }), style: { border: 0, background: "transparent", padding: 0, fontSize: 12, color: RXD.ink, cursor: "pointer" }, children: "OK" })
     ] }) });
 }
 
-function RxDHeader({ onBack, headline, wide, leftExtra, bare, voiceFallback }) {
+
+function RxDHeader({ onBack, headline, wide, leftExtra, bare }) {
   const ac = useContext(RxDAccentCtx);
   const settled = useSettled();
   const side = { width: "100%", maxWidth: wide ? 720 : "none", margin: "0 auto", boxSizing: "border-box" };
@@ -4941,31 +6890,21 @@ function RxDHeader({ onBack, headline, wide, leftExtra, bare, voiceFallback }) {
   ] });
 }
 
-export function RxDPage(props) {
-  return jsx(VoicePageInner, props);
-}
-
-function VoicePageInner({ onBack, headline, children, fading, animKey, home, leftExtra }) {
+export function RxDPage({ onBack, headline, children, fading, animKey, home, leftExtra }) {
   const settled = useSettled();
-  const vctx = useRef({ owner: null, el: null }).current;
-  const pageRef = useRef(null);
-  const [noCard, setNoCard] = useState(false);
-  useEffect(() => { const n = !vctx.owner; if (n !== noCard) setNoCard(n); });
-  const vo = useVoice();
-  const voiceOn = !!(vo.key && (vo.phase === "playing" || vo.phase === "paused" || vo.phase === "loading"));
   const wide = useDesktop();
   const side = { width: "100%", maxWidth: wide ? 720 : "none", margin: "0 auto", boxSizing: "border-box" };
   const accP = useContext(RxDAccentCtx);
-  return jsxs("div", { ref: pageRef, style: { ...SCREEN_COL, backgroundColor: accP && accP.ground ? accP.ground : RXD.ground, ...(accP && (accP.bgTint || accP.bgImage) ? {} : ICON_BG_STYLE), position: "relative", overflow: "hidden", maxWidth: "100%" }, children: [
+  return jsxs("div", { style: { ...SCREEN_COL, backgroundColor: accP && accP.ground ? accP.ground : RXD.ground, ...(accP && (accP.bgTint || accP.bgImage) ? {} : ICON_BG_STYLE), position: "relative", overflow: "hidden", maxWidth: "100%" }, children: [
     jsx("style", { children: ".rxd-scroll > * { flex-shrink: 0; }" }),
     accP && accP.bgImage ? jsx("div", { "aria-hidden": "true", style: { position: "absolute", inset: 0, backgroundImage: `url(${accP.bgImage})`, backgroundSize: "cover", backgroundPosition: "center", opacity: 0.5, pointerEvents: "none" } }) : null,
     accP && accP.bgTint ? jsx("div", { "aria-hidden": "true", style: { position: "absolute", inset: 0, backgroundColor: accP.bgTint, opacity: accP.bgOpacity || 0.3, WebkitMaskImage: `url(${WEIR_BG})`, maskImage: `url(${WEIR_BG})`, WebkitMaskSize: "420px", maskSize: "420px", WebkitMaskRepeat: "repeat", maskRepeat: "repeat", pointerEvents: "none" } }) : null,
-    jsx(RxDHeader, { onBack, headline, wide, leftExtra, bare: !!(home && wide), voiceFallback: noCard }),
-    jsx(VoicePlayerCard, { vctx, pageRef }),
+    jsx(RxDHeader, { onBack, headline, wide, leftExtra, bare: !!(home && wide) }),
+    jsx(HeaderNote, {}),
     jsx(HeaderEditor, {}),
-    jsx(RxDFade, { className: "rxd-scroll", animate: settled, key: animKey !== void 0 && animKey !== null ? animKey : String(headline), style: { opacity: fading ? 0 : 1, transition: voiceOn || vo.phase !== "idle" ? "opacity 800ms ease" : "opacity 300ms ease", position: "relative", zIndex: 1, flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "none", WebkitOverflowScrolling: "touch", display: "flex", flexDirection: "column", gap: CARD_GAP, ...side, padding: wide ? `${RXD_HEAD_GAP}px 16px calc(24px + env(safe-area-inset-bottom, 0px))` : `${RXD_HEAD_GAP}px 16px 16px` }, children: [
+    jsx(RxDFade, { className: "rxd-scroll", animate: settled, key: animKey !== void 0 && animKey !== null ? animKey : String(headline), style: { opacity: fading ? 0 : 1, transition: "opacity 300ms ease", position: "relative", zIndex: 1, flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "none", WebkitOverflowScrolling: "touch", display: "flex", flexDirection: "column", gap: CARD_GAP, ...side, padding: wide ? `${RXD_HEAD_GAP}px 16px calc(24px + env(safe-area-inset-bottom, 0px))` : `${RXD_HEAD_GAP}px 16px 16px` }, children: [
       home && !wide ? jsx("div", { "aria-hidden": "true", style: { flexGrow: 1, minHeight: 0 } }) : null,
-      jsx(VoiceCardCtx.Provider, { value: vctx, children })
+      children
     ] })
   ] });
 }
@@ -5081,7 +7020,7 @@ function RxDTile({ labelAccent, i, onGreen, profileTile, forceDark, bg, label, I
       badge > 0 ? menuBadge(badge, badgeAria) : null
     ] })
   ] });
-  return (still || unavailable) && !hasAccess("Access1") ? tileEl : jsx(VoiceHold, { label: label || aria, child: tileEl, inert: !!(still || unavailable) });
+  return tileEl;
 }
 
 export function RxDCard({ tile, bg, dark, orange, accentColor, ruleColor, label, headline, accent, corner, cornerOut, headRight, strip, align, pad, noRule, onClick, children }) {
@@ -5089,18 +7028,11 @@ export function RxDCard({ tile, bg, dark, orange, accentColor, ruleColor, label,
   const onDarkCard = !!(dark && !bg && !orange);
   const noGreen = (c) => onDarkCard && c && (String(c).toUpperCase() === "#2E7D32" || String(c).toUpperCase() === "#1E9E4E") ? RXD.white : c;
   const acCol = noGreen(ac ? ac.main : RXD.orange);
-  const vctx = useContext(VoiceCardCtx);
-  const vme = useRef({}).current;
-  const vel = useRef(null);
-  useEffect(() => () => { if (vctx && vctx.owner === vme) { vctx.owner = null; vctx.el = null; } }, []);
-  let voiceMine = false;
-  if (vctx && onDarkCard && !corner && VOICE.key && (!vctx.owner || vctx.owner === vme)) { vctx.owner = vme; voiceMine = true; }
-  useEffect(() => { if (voiceMine && vctx) vctx.el = vel.current; });
   const titleBits = [
     label ? jsx(RxDLabel, { color: orange ? RXD.white : dark ? RXD.pale : RXD.grey, children: label }, "l") : null,
     headline ? jsx(HeadEdit, { orig: headline, render: (t) => jsx(RxDHead, { text: t, accent: noGreen(accentColor) || (orange ? RXD.blue : acCol), color: dark || orange ? RXD.white : RXD.ink, size: 16, style: { marginTop: 6, textAlign: headRight ? "right" : void 0 } }) }, "h") : null
   ];
-  return jsxs("section", { ref: vel, onClick, style: { cursor: onClick ? "pointer" : void 0, position: "relative", overflow: "hidden", borderRadius: 7, padding: pad || `${RXD_GAP}px 18px ${RXD_GAP}px`, backgroundColor: bg || (orange ? RXD.orange : dark ? RXD.blue : RXD.white), ...tile ? { backgroundImage: "linear-gradient(180deg, #FBFBFB 0%, #EDEDED 100%)", border: "1px solid rgba(0,0,0,0.05)", boxSizing: "border-box" } : {}, boxShadow: tile ? `${RXD_SHADOW}, inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.05)` : RXD_SHADOW, flex: align ? "1 1 0" : void 0, minWidth: align ? 0 : void 0, textAlign: align }, children: [
+  return jsxs("section", { onClick, style: { cursor: onClick ? "pointer" : void 0, position: "relative", overflow: "hidden", borderRadius: 7, padding: pad || `${RXD_GAP}px 18px ${RXD_GAP}px`, backgroundColor: bg || (orange ? RXD.orange : dark ? RXD.blue : RXD.white), ...tile ? { backgroundImage: "linear-gradient(180deg, #FBFBFB 0%, #EDEDED 100%)", border: "1px solid rgba(0,0,0,0.05)", boxSizing: "border-box" } : {}, boxShadow: tile ? `${RXD_SHADOW}, inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.05)` : RXD_SHADOW, flex: align ? "1 1 0" : void 0, minWidth: align ? 0 : void 0, textAlign: align }, children: [
     strip ? jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: strip } }) : null,
         corner ? jsxs("div", { style: { display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginBottom: children ? 16 : 0 }, children: [jsxs("div", { style: { flex: "1 1 0", minWidth: 0, marginRight: cornerOut ? -46 : 0, transition: "margin-right 0.6s ease" }, children: [titleBits, headline || label ? jsx("div", { style: { height: 2, backgroundColor: noGreen(ruleColor) || (orange ? RXD.white : acCol), margin: "10px 0 0", borderRadius: 1 } }) : null] }), jsx("div", { style: { flexShrink: 0, transform: cornerOut ? "translateX(70px)" : "none", transition: "transform 0.6s ease", pointerEvents: cornerOut ? "none" : void 0 }, children: corner })] }) : titleBits,
     !corner && !noRule && (headline || label) ? jsx(RxDRule, { color: noGreen(ruleColor) || (orange ? RXD.white : acCol) }) : null,
@@ -5184,29 +7116,11 @@ function Menu() {
 }
 
 
-
 // =====================================================================================================
-// PART 2A. Old screens, cards, forms and helpers: sign in, notifications, policies, leave, timesheets, AroFlo, vehicles and fleet, requests, voice guides, access, Development and Sandbox home screens.
+// PART 2A. Old screens, cards, forms and helpers: sign in, notifications, policies, leave, timesheets, AroFlo, vehicles and fleet, requests, access, Development and Sandbox home screens.
 // =====================================================================================================
 
-// A still copy of the screen on the glass, with every scroll position, so the dissolve starts from exactly what the person was looking at.
-function takeScreenPicture(el) {
-  if (!el) return null;
-  const copy = el.cloneNode(true);
-  copy.style.animation = "none";
-  const live = el.querySelectorAll("*");
-  const tops = [];
-  live.forEach((n, i) => { if (n.scrollTop) tops.push([i, n.scrollTop]); });
-  return { copy, top: el.scrollTop, tops };
-}
 
-function showScreenPicture(host, pic) {
-  if (!host || host.firstChild) return;
-  host.appendChild(pic.copy);
-  pic.copy.scrollTop = pic.top;
-  const all = pic.copy.querySelectorAll("*");
-  pic.tops.forEach(([i, t]) => { if (all[i]) all[i].scrollTop = t; });
-}
 
 function getBrandColour(name, fallback, companyOverride) {
   if (name === "Icon colour") return ICON.colour;
@@ -5262,8 +7176,6 @@ var POLICIES = [
   }
 ];
 
-// The old screen fades out completely before the new one starts to fade in, so two headings are never on the glass together.
-var SCREEN_OUT_MS = 140;
 
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
 var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest", "ppe", "vehiclefleet", "vehiclehistory", "vehiclereport", "drivertools", "myincentives", "notices"];
@@ -5984,35 +7896,17 @@ export function fmtStamp(d) {
 }
 
 
-var AUTO_BREAK = 30;
 
 
-var DEFAULT_START = 450;
 
-var DEFAULT_END = 960;
 
-// A new timesheet day starts at the company hours set under the Hours access, the same hours the push notifications use.
-var bizMinutes = (t, fb) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? Number(m[1]) * 60 + Number(m[2]) : fb; };
 
-var bizHoursLoaded = false;
 
-function loadBizHours() {
-  if (bizHoursLoaded || PREVIEW_BYPASS_AUTH) return;
-  bizHoursLoaded = true;
-  profileApi("/api/push/business").then((b) => { if (b && b.start && b.end) BIZ_HOURS = { start: b.start, end: b.end }; else bizHoursLoaded = false; }).catch(() => { bizHoursLoaded = false; });
-}
 
 
 // ---- Timesheet helpers. Read by the core and by the phone timesheet screens (business-phone.jsx). ----
 
 
-export function fmtDayLong(d) {
-  return `${DOW_FULL[d.getDay()]} ${fmtDMY(d)}`;
-}
-
-
-// Where the week screen was scrolled to, so it is put back when the person comes back from Add Time.
-export var periodScroll = { key: "", top: 0 };
 
 // The one money format. fmtMoney(2041) is $2,041.00; fmtMoney(2041, true) is $2,041 (whole dollars); an empty figure is a dash; a minus sits before the dollar sign.
 export function fmtMoney(n, whole) {
@@ -6080,21 +7974,6 @@ export function LineHeader({ label, right }) {
 export var PUSH_MODE_LABELS = { "default": "Business hours, Monday to Friday", "0730-1600": "7:30am to 4:00pm weekdays", "0700-1630": "7:00am to 4:30pm, Monday to Friday, not public holidays", "0600-1800": "6:00am to 6:00pm weekdays", "24": "All hours, 24/7" };
 
 
-// The super fund line on a payslip: the short fund name and the member number, for example "Panorama Super - 404109910".
-// Funds are registered under a long legal name with the trustee in brackets, so anything in brackets is dropped. The USI is not shown.
-export function shortFundName(raw) {
-  let name = String(raw || "");
-  let before;
-  do {
-    before = name;
-    name = name.replace(/\s*\([^()]*\)/g, "");
-  } while (name !== before);
-  return name.replace(/\s*\(.*$/, "").replace(/\s+/g, " ").trim();
-}
-
-
-// The payslip on screen as a whole A4 page shrunk to fit the phone, with a button that saves the PDF to Files.
-export var PDF_FLOAT = { open: false };
 
 
 // Policy and Handbook file helpers: the accepted file types, the file type to send, a title read from a file name, and the PDF text the Worker needs to read the policy dates. Shared by the Policies screen (Workplace Culture) and the Handbook admin screen.
@@ -6154,126 +8033,6 @@ export async function postPolicyText(id, file) {
   }
 }
 
-// The receipt itself, floating at up to 80 percent of the screen over a blurred screen, with a drop shadow so it stands above. One finger drags when zoomed in, two fingers pinch, 1x to 5x. The red cross sits in the photo's top corner and is the only way to close it; tapping outside does nothing. No file name, no white bars.
-// Pinch to zoom and drag, shared by every document viewer. The page itself cannot be pinched (the app fixes its scale), so the viewers do it.
-export function usePinch(max) {
-  const [t, setT] = useState({ s: 1, x: 0, y: 0 });
-  const g = useRef({ mode: "", d: 0, s: 1, x: 0, y: 0, px: 0, py: 0 });
-  const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-  const grab = (k, e) => { k.mode = "pan"; k.px = e.touches[0].clientX; k.py = e.touches[0].clientY; k.x = t.x; k.y = t.y; };
-  const start = (e) => {
-    const k = g.current;
-    if (e.touches.length === 2) { k.mode = "pinch"; k.d = dist(e); k.s = t.s; k.x = t.x; k.y = t.y; }
-    else if (e.touches.length === 1) grab(k, e);
-  };
-  const move = (e) => {
-    const k = g.current;
-    if (k.mode === "pinch" && e.touches.length === 2) {
-      const sc = Math.min(max, Math.max(1, k.s * dist(e) / k.d));
-      setT((c) => ({ ...c, s: sc, ...(sc === 1 ? { x: 0, y: 0 } : {}) }));
-    } else if (k.mode === "pan" && e.touches.length === 1 && t.s > 1) {
-      setT((c) => ({ ...c, x: k.x + e.touches[0].clientX - k.px, y: k.y + e.touches[0].clientY - k.py }));
-    }
-  };
-  const end = (e) => {
-    const k = g.current;
-    if (e.touches.length === 1) grab(k, e);
-    else if (e.touches.length === 0) k.mode = "";
-  };
-  return { t, moving: () => !!g.current.mode, touch: { onTouchStart: start, onTouchMove: move, onTouchEnd: end, onTouchCancel: end } };
-}
-
-// The red cross that closes a viewer.
-export function ViewerClose({ onClose, style }) {
-  return jsx("button", { type: "button", onClick: onClose, onTouchStart: (e) => e.stopPropagation(), "aria-label": "Close", style: { width: 36, height: 36, flexShrink: 0, boxSizing: "border-box", border: `1px solid ${DANGER_RED}`, borderRadius: 7, backgroundColor: RXD.white, display: "flex", alignItems: "center", justifyContent: "center", padding: 0, cursor: "pointer", ...style }, children: jsx(X, { size: 20, strokeWidth: ICON.stroke, color: DANGER_RED }) });
-}
-
-function ReceiptFloat({ url, alt, onClose, closing }) {
-  const host = useRef(null);
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    const read = () => setBox({ w: el.clientWidth, h: el.clientHeight });
-    read();
-    window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
-  }, []);
-  const app = !useDesktop();
-  const { t, moving, touch } = usePinch(5);
-  // In the app the viewer takes over the whole screen and the phone may be turned sideways.
-  useEffect(() => {
-    if (!app) return void 0;
-    PDF_FLOAT.open = true;
-    CHROME.hide = true;
-    if (CHROME.notify) CHROME.notify();
-    return () => {
-      PDF_FLOAT.open = false;
-      CHROME.hide = false;
-      if (CHROME.notify) CHROME.notify();
-    };
-  }, [app]);
-  return jsx("div", { ref: host, style: { position: app ? "fixed" : "absolute", inset: 0, zIndex: app ? 1000 : 20, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", display: "flex", alignItems: "center", justifyContent: "center", opacity: closing ? 0 : 1, transition: "opacity 200ms ease" }, children: jsxs("div", { ...touch, style: { position: "relative", overflow: "hidden", borderRadius: 7, boxShadow: "0 12px 32px rgba(0,0,0,0.45), 0 3px 8px rgba(0,0,0,0.3)", touchAction: "none", lineHeight: 0 }, children: [
-    jsx("img", { src: url, alt, draggable: false, style: { display: "block", maxWidth: box.w * 0.8 || "80%", maxHeight: box.h * 0.8 || "80%", width: "auto", height: "auto", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center center", transition: moving() ? "none" : "transform 160ms ease" } }),
-    jsx(ViewerClose, { onClose, style: { position: "absolute", top: 8, right: 8, zIndex: 2 } })
-  ] }) });
-}
-
-function ImageViewerScreen({ title, url, onBack }) {
-  useEffect(() => {
-    PDF_FLOAT.open = true;
-    CHROME.hide = true;
-    if (CHROME.notify) CHROME.notify();
-    return () => {
-      PDF_FLOAT.open = false;
-      CHROME.hide = false;
-      if (CHROME.notify) CHROME.notify();
-    };
-  }, []);
-  const [note, setNote] = useState("");
-  const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
-  useEffect(() => {
-    const onSize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", onSize);
-    window.addEventListener("orientationchange", onSize);
-    return () => {
-      window.removeEventListener("resize", onSize);
-      window.removeEventListener("orientationchange", onSize);
-    };
-  }, []);
-  const download = async () => {
-    setNote("");
-    try {
-      const blob = await (await fetch(url)).blob();
-      const name = `${String(title || "Photo").replace(/\.(jpe?g|png|webp)$/i, "")}.${/png/.test(blob.type) ? "png" : /webp/.test(blob.type) ? "webp" : "jpg"}`;
-      const file = new File([blob], name, { type: blob.type || "image/jpeg" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: name });
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setNote("Saved to your downloads.");
-    } catch (e) {
-      if (!(e && e.name === "AbortError")) setNote("That could not be saved. Try again.");
-    }
-  };
-  const deskImg = width > 700;
-  return jsxs("div", { role: "dialog", "aria-modal": "true", style: { position: deskImg ? "absolute" : "fixed", inset: 0, zIndex: deskImg ? 5 : 1000, display: "flex", flexDirection: "column", backgroundColor: "rgba(216,216,213,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }, children: [
-    jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)", flexShrink: 0, position: "relative", zIndex: 2 }, children: [
-      jsx("button", { type: "button", onClick: onBack, "aria-label": "Back", style: { width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) }),
-      jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` })
-    ] }),
-    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: `0 ${width > 700 ? "10%" : "5%"} ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: "pan-x pan-y pinch-zoom" }, children: [
-      jsx("div", { style: { flexGrow: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx("img", { src: url, alt: title, style: { display: "block", maxWidth: "100%", maxHeight: "calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom))", width: "auto", height: "auto", objectFit: "contain", borderRadius: 7, backgroundColor: "#ffffff", boxShadow: "0 1px 4px rgba(0,0,0,0.25)" } }) }),
-      note && jsx(RxDTpNote, { children: note })
-    ] })
-  ] });
-}
 
 // Every date field: choosing a date in the picker closes it straight away (the field is let go). Typing a date with the keyboard is left alone.
 if (typeof document !== "undefined" && !window.__lbdDatePick) {
@@ -6286,21 +8045,9 @@ if (typeof document !== "undefined" && !window.__lbdDatePick) {
   }, true);
 }
 
-// ---- AroFlo. Read only, office only. Projects pulled live from AroFlo's API through the Worker. ----
-export var mailPhotos = {};
 
-// Sender pictures are kept by the browser for an hour. A logo or contact photo that is changed bumps this stamp, which makes every picture ask again, so a change never waits for the old copy to expire.
-var MX_PHOTO_T = (() => { try { return localStorage.getItem("mxPhotoStamp") || "0"; } catch (e) { return "0"; } })();
 if (typeof window !== "undefined") window.addEventListener("mx-logo", () => { MX_PHOTO_T = String(Date.now()); try { localStorage.setItem("mxPhotoStamp", MX_PHOTO_T); } catch (e) { /* the stamp then lasts until the page reloads */ } });
 
-// Picture requests run four at a time, so the folders and the email list are not queued behind a row of avatars.
-var MX_PHOTO_Q = { run: 0, wait: [] };
-function mxPhotoSlot(fn) {
-  return new Promise((resolve) => {
-    const go = () => { MX_PHOTO_Q.run++; Promise.resolve().then(fn).then(resolve, () => resolve("")).finally(() => { MX_PHOTO_Q.run--; const nx = MX_PHOTO_Q.wait.shift(); if (nx) nx(); }); };
-    if (MX_PHOTO_Q.run < 4) go(); else MX_PHOTO_Q.wait.push(go);
-  });
-}
 
 // The AroFlo button on an open email. Asks for a task number, lets the staff member tick which attachments go, and sends each one to that task's documents.
 var AROFLO_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAVU0lEQVR42u2d2XNd13Xmf2vtfe6ESeAEcCZFj1Q0xZosyWVHsRXZll1yqpHEit0dO/kD8pCqVD+p8tLp6kolL/3aTndSSSrFpEpppVuyZaejKrWHSOmS5ZbiOIpESbQ4gOIA4E7n7L1XHs65mAhCFEkAJI1TdQr3AgQIrG+t9a1pryOsfMnU1JQeOXIkAtx33xc+APFLwC9gdqsZkyJ4Nq/5y4wgwgngh4h8B9xT3//+U68BTE1NuSNHjiTALhD0Cj9LgQTw8Y8/cidJfwfhUVU3amaYJcxsU+Iraa0IIoqIkFKcQXgyBP7ohRf+90vLZTu43NIf8YTCc+nw4cO1D9x81++D+4bz/nazVI8xJrNkqwC3eYGllCylZCLScM7fjtlv7dn7oaGJidHnjh8/HisZ2woW8ITC76V7731oQqXxV85lD4aQY2ZRRHRT6JfhlcySiKj3NYmx+Huk+NXvfe/ZUwNZLwZAgYHwv+mcvz2EvADxm4K/ciDAgve1LMbwQ+fTZ55//pnpgczdgHDhlqxRT097n91dCT/bFP7VoQYQl1IsvM92hZDuGx27888+9alb7NVXX8VVDB1vPrDvP9Vq9V9bJPzN6+ri4FKKRZbVD2auW/vWs3/z7NTUlBNA7rnn4duc+n+soptNf7+m7ogkokbI7/zei8++ooAp+h+d884M2xT+2pqBGeac86b+dwGTu+76/M3OpR+qyFBlAZsArLEViAjJrG0WblPv07/zzg+nlDa1f52sIKVk3rlhVfeYmvGQlaq/md6ua46AkeTTKnBLmS+Ibspl3UoWapYE4VZvxmSl/HKD/ZWYyMXtWkpGZGPqWlLW1djhb8iqpggSAi4UIDLvXW1ZOJJ8DfN+o0BAhPoNKvyC/pbtdHbsREMA0cq8BZBK+J7GqWPUz5zeUBBuPABSwrzn9S99mZndh5B+gYjDmaIoaoqLEFojbHvxGfY+9T8IWVa6o00ArjC0UMV32pz85C/S3bWX+txZkniSVcm9KVj50behO7Gf0GgiMW0YA+qN5Hq0yOlNTHD6/gep5R1EBVFD1EgCUY2kQlAwy8nHJ8i37EDjgCs2AbiS9BKJidOfegiGmrhU4NRQDJWESMIwokRMEskKinqD7q6DSAxlxLQJwOW7HtftMvuRjzB7y2GyXgfnQEk4SSjlvQBC+TERmd37gVL7NygNvSE4QGIkNhtMP/RJxCKGISS8QDRAtOqLJJKAmRIVJPZpT+4htIaRYmPckN4I2q+9Pmfvv5d89w6k6FWEWmq807RgCWKVJRhJjBRzemNb6G2bRMMmAJdHvHlOb9ckZz/+87h+F5xhEgel98oSloMQEUlgkaKWMbfnABLjhvCAXv+lReP0pz9OamWQCgQrfb2kBRAk4TXhFoMgCVHDLDCz5yDm3IYkY3p9E2+f87d9kPM/dxDpdateXqn1F4DAMneEIWK4mNOe2E0xPIrGuAnA+yHeMNzk5KfvxlIgaiJJKueeVgHBL+GEhEs5+ego3YmdaCiwdS4K6/Wp/YLr5Zz+xO10J8eRvI+pkSRhYu8DBMNZhMwxt+cgpPXPiP11Sbz9gs6+HZx68DDa62EqGAkViIDDIZaqknNVhQDEynC0BAFCKlXQpYLZvfuxLEOSbVrAe40VCPDOw3dS1B1YnNd6o9T2KHHBHbHcEtJSSxDIQk5/xwT9sXEkhnUNR/V6cz2+m3P2jps5e3g32u2R1KByMUYiVSDMuyN5D3ckCZ8K0nCL7uQuJKxvWUKvp/kyjYkw0uSdh2+FWGCa5oWetCwvLLeE1TmhDFmdRFSFzr79616W1uuq2NYLvPvQR4mTQ7iiqIg3lgIngS5YworuqAJBq4LcwB2pGFnK6e7dS6zXkZQ2AbiAeHuB/OA2igdvZqjXJ9OSTGEBhETCVgBheXTEsmTNqnwgbNtKPj6OhPXjAb1uqFfBPn+YZk1oWqKpkFWCRJaCMHBHRsKstID3ckcSA9Zs0Nu9e1154NoHQAXrFMjd+2h8dDvNXk5DoSmJpiayikwXW4INNF2M5KXkhYu4owEIRknY3X371jUK8tc68RISOt5k6JEPEYsCE6pCmpRlZgWSUUjCTEkSUYOkggsFjekZejvG0SrJSmVb/sI8Qctmfm/3bmKzicS4LkDote77Uz8w9vAhhrY3yEKgoUaTREuMBommGE21Je7ILFA0PWMvv87kd14g1ap8YbXoSA1iTr7lJvKtW9eNB65ZCxAVYi/Q+uAWtj6wm343p65SRS4KlkoLqDQZFUhCASTv8HNzTPyflxFLuE6b5GsLzfcqYy6nJJi3BLFEaDbo7tlN6+23CSJrHpbqtTw8KU7Y9cVD1DKhRqImRp1EJom6rGwJtRRJDcfOv3+F+rvncZ0ejZNniJnM5wjpItGRYAiB7oE9mOq65AR6zWp/J7D9gV3c9OGbkF5O5oyarAaC0bJErenZ8uY025//MaFVx/UKWm+dInmWZMEruSPThIaC/q4JwtDQuuQDei0SbyoSjW0N9n92L1IUeDUciUxWAYFIo3o9+fTLaF75cBGGjp7AYiijndWSNTEk5oSxUfo7tiPF2vOAXouHnWMeOfj5vQxty9AQ8Gp40uogWKIx5Bl/8SitHx8nNTMkJZJ3tI6fIZttE51ckKwtd0diEasp3X17IK19m1KvNddTdCPbD4+x74GtWDeQOfBV5fKiIJCoZ0LzXJvmt17FMh2UejDvyM53aJ44Q8ysTMxWqR0lMUiB3r6dmPM/WyRsyXCZ8NFf3o134C2W2i+l8LMq8fLLQbBIraHIs/+MTc9BttDfNQEpIiNHT2FOMN6jdqQJYk5/51bC6HCZD/wsACAq5J3IoU9tY+LDLaxXVFo/AMFwGG65O7JIvemQ16YJ330TaWawqKkiBuaU4aPTVQGP1WtHaqRUUIy26O/cseY8oNdIvkXME6OTdX7u0e1YP+Bd2UR3lCC4RZbgKndUWkUZeraf+jHEVOYDy9aYJO9onDhP63y7ynxWqR1Vd/TQ3r8LSbamPKDXSsYbC+OOL21nZItDwoLWD8ZJMi50Ry5FakOe9nffpPuTM2jDL9H++cspfq7LyPGz+EwQixfUjpZYgiQsBTr7Jki1rCxb3KgAiELeiey9Y5gPPzBC7OR4ZzhJC/ciS5h3R5bI6kKanmX6mTfQurv4Gh0BYmLk6DRNR1nAk7QiCCZleZqQ05u4iXx8BAlrVxfSjSde8A3l3qnxcoJtMEQ1D0Al8GUgOBL1Gpx4+g3yM33U68UHbKtoqHH0NEN5vhSEZaXs+WQtBorhOt3dO9AiYnIDWoA66LcTd/zSKHs/lBH7BZlSClrSwkdJJQiSUEtoCDSGHDOvvsv0907ihjJstWkGM8wr/tQMrTNzNDKhKXbRUrZpWZowgfaBnTdmMU4Eip6xdW+N+x4dInYLvDoSEUMxAyeGJdBkZcEsU7yCOUevV/DGk0cxA6ki+lUvp9DOaf70LGlyFCliqQEpUVQT0/OlbEBFkBjo7N1ObNTWbFxlQwEIAT75K0OM3WTMzi7M6rjq6z5z1D1EUfIc2ucKzr4zx9m3+pz8/+eZO9bBNyrfL5fwHxrU3ngXu3tfVYCTqopa9RNQEoN+giIxp799lHzrGPWTZ7Ds6h/m2xAAVKHbNj5yT53b7/d0OpHMaTlUVROiCL2ucf5En+m3Ck693uP0Gz1mjvfpniuIeUK94OuO2I9LydYW5L3sZG4pvH+ZptHplxYxKGlrmi9lGwuWIMkIrSbtvTto/nSaUPNlA+d6ByBFaLSEX/pyhhJxWKmIwTj+ZuCdf42ceD3n3PGc3mwiBUMU6i2lMdos2wAmWCqPYlglfavGtgafW66sRjVbNNNBtg5DkRZCMZUL3FF5xibRPrCDbT945cZwQeqgPWM88uWM/Ydg5nwkc+VJFq+OrdtgbDzjo/fWMe8x50imRFNiEkJSItV7E4IpMSkBR6R8X95SfV4J1edzlNyEvijFfMvRljV1FtyRaYJQ0N67ldBqVuHodQyACOQ92H1Q+IUvCkU34J2v9jgaeBgZcySEkISQjGCJaCAmiJb6rak6fGeCGPPuQpGqs1V+LVSvBR0cmmHBNJZ21mQldyQKMae3ZYj+jrGyr1DLrioPrDsAMcKjj8PYaGRmFrwGYnJlY9wEq4RUCtFw5U6Fqri5EOsP1jw4o8pgB3sfrNrGOSgvaPX91TkxdGkrcxEINg/CgjsiCaGhzO3fztDrJ7A6V5UH/Lq6nlm4+xPGXQ8k2nNQ8wsTyhgXrOuSZRGMUPZylxBu6dhLzR0otgDiqhWp1XxoAhGtyHix9rNKj9kI1Q+dPbCdCafXKQcIxADDo/DLX+khSXFaysfpIqEhlYBt6S9oZdc8LiLTC5erVShqqgQvZbiVyhEW0RIHG5AuFwdhsTvqIqRQ0NkzTjHSxHVzTOX6AkAVZmeFX/t6h4OHCs6d82Ra+uh5QRogAcNjy34xR6XlIvNfiyz/3kVAVH68BKSyBDNMrQTkEkCYd0cChEA+1qC7c5yRn7yD1a8eD/j1KLb1usKhDxZ8/rE2/Y7Hu1hqf7owTvQSEBxxpSXX5SkLwnJL0IW8agCCaISkC/4vVeqvsiDv9wChTMPL6YiQCe392xj9p2MDg7xOLKDixse/do6R4YKZWcFrdYBapUwKVjqBsVI1YdHXw+LF1xUIIYFfBILNW0JcBML7d0ciQrRI9+BWUuauaptyTQFwzpiZ8fziw+e4/4FznJ9pkvlQCn9eTrZsn/iAkBcSKrcYEaminxVOzrjK67gla7HAkuIGYaWVwjWpuFguwR0JWAj0d45RjA2RzXSw1aqv1wIAIlAUwpYtBV/9D++QCsNrTpqvFbDqEn2t6v7BPNGo7pI3nFEmWpZKS6jeOzMiiZBkUZ5QhrOhyh3K3GDRHS6BE1SRFEljNfI949RensWyq3Ou2K8d8Rqzsxlf/Y23Obh/hrPnmngnxHTxJxYIZcyvDjpdodMtT70nM1Il3GhaZcaRYI6EEswRLZUrOax0F4NMOZoueV3+Gy1zDlNcq7bI9a0CgpWbtuPBrfDSW9e2C1I1Oh3H4VvmeOyxE7TnHN4XpcLIYgZdvr8d6plwfgb+6+8J588k/PKAw5a/lAv2wa3cEluoG0lloqEb+cC//xDjPz+BzcXqoPdFQFCwGCgObCHVL9L6vFYAMCtd0Nd+8xiNRmCu7XFqiBSLypULpQGpQopk0GzBkT92HP1nY3gU+p1LOTe5nMFtiSu86AzSXMHMj8+y/a7teClP3Fw0OhKFEOhODpO2DqHTc5BdOQ/4NSHe857PPnqae+45y+xsKfyBgFRCxaSy8EAPg2TC8DD804+U5552jIxVP89fmuiXmpNc0gSeqzvmjs5CtyBzC65mxehIgWjYUI2w5yY4fh5qV84DetWLbbmybXvBV756jH5f57V7sdhUClRyHDlOC5wUeA1YDPzVn9QIQcrqg61+cwW3JUMzpXOyS3G6Q1ajGnkpW5UrTeDVJNFQ8Ie2XLU1q3q1fX+3q/zq48fZs6dbAbCy7jopqjtHrGB0JOe5b2a88lKd5pCxHgcVRYWiE5l7Y4ZarepFL587WgRCTRK1EKjtH4dlA2AbDoAqtNuO226f4wtfOMHcnMc5W9V3qxSoFTTqOadPJv76L0aoNxK2fqdEMeDcazMrjkGuNItaCwX1HU1kxzAUVz6uoleTeJ2H3/j6MWq1REpyiWlyQavR48ifj3HyREatZuu3tsfKWdTzb7ZJ7fIMgpelY5CL3VFdjZolGk1HduAmLFz5cg+9WsQ7O+t45LOn+dhd55ib86jaJexYFYaHAy/9vxbfenoLIyORGGU9H76GeqU93ad9okMtMxyxnEldNgZZjshYaQUkWofGy1KKbTAAA+Kd3Jnz+Fd+Sq+rlyT8AWf0+o4//m97yk0xYrABQ8Ghlzj3+hy1Wrm+Zn4cfqWpbC15oLl3BB2uc6VkpVeDeHs95fFff4edkz3yXC/JLcYoDI8E/vapSX708gitVrxEt7U242lnX5tFU6qm7qwCYYWpbDF8jLS2Nsgmh7AiXREP6JUKvz3nuPNjszzyuVPMzrr3IN4F06/XI2+/1eIv/2KSVitsmPDNDJcpZ9/sUsz0yTLDSVw2i7rMHVmkVheGDo5h0a6Ih/XK9mQLWc342tffxjvDLnGA0kyo1Y0//ZM9nJ7OyDJjwx5PaeC80DmTM3OsMx+OLp1FXeqOyhU3ieFDN4GTK/rd9YqId8bzyOdOc+utM8zNOUTsPZOnEISh4cAPvr+F73x7CyMjYV2Jd7Xx+NOvtclcOX86v2HREm7wnvK1F0OLgqE9w2SjdewKln/7yyXeXk859MEOX/+tsjLYasX3NEWzMl/odR3//Rt7qjqQbJz2LxkaEE6/1sGp0WyVLc9g4KtStzehoJxNciYUyfATTYYOjHL2pWl8y1/WU2blvns/a5c31ynsmMjZt69bEa+9jyZNxr/8pLWxrmcF5fCZsPVgA3QwylJN2A0qrrbwPlk5UdA72SF/t4f4ywtJ/WX/st44eaLG22813hcJmZUgNBrpmhH+/MxSYbzzo/YKXVG7sMQn5R+jmbts4QP46knQ/nJAyDKjVguXNaeyjkup3tf4TNbS1Vt1K0RRlyt8M/oeOCkiu6tnicn7BcFMbrAnMq9e8L6KT9MTw06qYC+LqJlZYvNar9yjfKAn/EhN5NsiIpuPMVzvjQwiwLMaoz4ZY2irqmw+znC99o6rhBjmzML/1Bdf/F+vm/Gkc17MiJvyWfNwNzrnRYwn/+Efnn1DAfGWfj/GEEXYtIJ1WH+aYiyipf8MiE5NTen/feGbr1iyP8iymgMLm3JaM/mHLKu5aPEPXnjhm69MTU2pADI1NaWvvIIbHZn7tvfZJzafK78mwi+8r2VFUTwX4qnP3HzzzenIkSNpyVjUg3c8sj029Fnn/O0VCH4zOroq48nB+1oWY/ih66XPPP/SM9MDmQ/SvgRP6PMvPTONFA/HEJ7zvp5RPnY1bvLC5Yb7FgHxvp6lGP8OKR5eLHxYMmT8nMETeuzYN+YmJkf/TKSVgdyXZZk3M6kSNSvD102rWEXoVoWa6n2mZpZbSv+l1mj/5vPP/90sPKHwXFqt2DGPzt13f+4Or/y2wWPO6VhZekiXVXb92ciuFBGpDiOm8wJPJtIf/uAHz7x84VHy1atNMjU1pUeOHIkA93/skUMp0y9iPAR2m8GEQH1T5EuuvhknEF5W+I4E+9vv/uMz/wowNTXljhw5klZy5f8GGXv2Nu+VUHMAAAAASUVORK5CYII=";
@@ -6309,149 +8056,9 @@ export function L_AroA({ size }) {
   return jsx("img", { alt: "", src: AROFLO_LOGO, style: { width: (size || 17) + 7, height: (size || 17) + 7, borderRadius: 5, display: "block" } });
 }
 
-// Preview only: where each sample email has been moved to, so archive, move and undo can be tried without the live mailbox.
-var MX_DEMO_AT = {};
 
-// Preview only: notes held in the page so the notes screens can be tried without a mailbox.
-var MX_DEMO_NOTES = (typeof window !== "undefined" && window.__demoNotes) || {};
 
-var mxDemoNotesOf = (m) => { const l = MX_DEMO_NOTES[m.id] || []; return { ...m, imid: "i-" + m.id, ...(l.length ? { note: l.length, noteFlash: l.some((n) => n.pending) } : null) }; };
 
-export var mailApi = {
-  boxes() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ targets: [{ id: "jobs", label: "DFP Jobs" }, { id: "maintenance", label: "Maintenance" }, { id: "accounts", label: "Accounts" }], boxes: [{ id: "tayler", label: "Tayler", unread: 3, error: "" }, { id: "jobs", label: "DFP Jobs", unread: 12, error: "" }, { id: "maintenance", label: "Maintenance", unread: 0, error: "" }, { id: "accounts", label: "Accounts", unread: 5, error: "" }] });
-    return profileApi("/api/mail/boxes");
-  },
-  folders(id) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, folders: [{ id: "inbox", name: "Inbox", unread: 3 }, { id: "sentitems", name: "Sent Items", unread: 0 }, { id: "drafts", name: "Drafts", unread: 0 }, { id: "deleteditems", name: "Deleted Items", unread: 0 }, { id: "junkemail", name: "Junk Email", unread: 0 }, { id: "archive", name: "Archive", unread: 0 }, { id: "scans", name: "Inbox: Scans", unread: 0 }] });
-    return profileApi(`/api/mail/folders?id=${encodeURIComponent(id)}`);
-  },
-  box(id, o) {
-    const x = o || {};
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, label: id, more: false, messages: [{ id: "m1", from: "Samios Plumbing Supplies", to: "Tayler Reid", subject: "Tax invoice 20481", ans: "reply", at: new Date().toISOString(), read: false, attach: true, categories: ["Invoices", "Urgent"], flag: "flagged", preview: "Please find your invoice attached." }, { id: "m2", from: "Mitch Saba", to: "Tayler Reid", subject: "Quote for the Geelong West job", at: new Date(Date.now() - 3600000).toISOString(), read: true, attach: false, categories: ["Quotes"], flag: "", preview: "Can you check the numbers before it goes out." }].map(mxDemoNotesOf).filter((m) => !MX_DEMO_AT[m.id] || MX_DEMO_AT[m.id] === (x.folder || "inbox")) });
-    const qs = `id=${encodeURIComponent(id)}&folder=${encodeURIComponent(x.folder || "inbox")}&top=${x.top || 40}` + (x.filter ? `&filter=${encodeURIComponent(x.filter)}` : "") + (x.q ? `&q=${encodeURIComponent(x.q)}` : "") + (x.cursor ? `&cursor=${encodeURIComponent(x.cursor)}` : "") + (x.scope ? `&scope=${encodeURIComponent(x.scope)}` : "");
-    return profileApi(`/api/mail/box?${qs}`);
-  },
-  count(id) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, total: 41230, skipped: 2100, avgBytes: 2400, estMb: 223 });
-    return profileApi(`/api/mail/count?id=${encodeURIComponent(id)}`);
-  },
-  replies(id, msg) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, replies: [{ id: "r1", folder: "Sent Items", by: "Tayler Reid", at: new Date(Date.now() - 3600000).toISOString(), kind: "reply", subject: "RE: Tax invoice 20481" }, { id: "r2", folder: "Archive", by: "Mitch Saba", at: new Date().toISOString(), kind: "forward", subject: "FW: Tax invoice 20481" }] });
-    return profileApi(`/api/mail/replies?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}`);
-  },
-  message(id, msg, view) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: msg, imid: "i-" + msg, notes: MX_DEMO_NOTES[msg] || [], noteFlash: (MX_DEMO_NOTES[msg] || []).some((n) => n.pending), subject: "Tax invoice 20481", from: { name: "Samios Plumbing Supplies", address: "accounts@samios.example" }, to: [{ name: "DFP Jobs", address: "jobs@directflow.com.au" }, { name: "Accounts", address: "accounts@directflow.com.au" }], cc: [{ name: "Andrew Wowk", address: "andrew@directflow.com.au" }, { name: "Mitch Saba", address: "mitch@directflow.com.au" }, { name: "Hamish Reid", address: "hamish@directflow.com.au" }, { name: "Tayler Reid", address: "tayler@directflow.com.au" }], at: new Date().toISOString(), read: false, html: false, body: "Please find your invoice attached.\n\nRegards\nSamios", attachments: [{ id: "a1", name: "Invoice 20481.pdf", size: 48213, type: "application/pdf" }, { id: "a2", name: "Site photo.jpg", size: 2480213, type: "image/jpeg" }] });
-    return profileApi(`/api/mail/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`);
-  },
-  categories(id) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, categories: [{ name: "Quotes", color: "preset7" }, { name: "Invoices", color: "preset5" }, { name: "Urgent", color: "preset0" }, { name: "Suppliers", color: "preset8" }] });
-    return profileApi(`/api/mail/categories?id=${encodeURIComponent(id)}`);
-  },
-  contactList(id) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, contacts: [{ id: "c1", name: "Mitch Saba", company: "DFP", emails: ["mitch@directflow.com.au"], phone: "0400 000 001", address: "12 High St, Geelong" }, { id: "c2", name: "Melinda Hylands", company: "Hylands Plumbing", emails: ["melinda@example.com"], phone: "" }, { id: "c3", name: "Andrew Wowk", company: "DFP", emails: ["andrew@directflow.com.au"], phone: "0400 000 002" }] });
-    return profileApi(`/api/mail/contactlist?id=${encodeURIComponent(id)}`);
-  },
-  copyStatus() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, sent: { state: "running", copied: 900, total: 1613 }, archive: { state: "running", copied: 1200, total: 2440 } });
-    return profileApi("/api/mail/copystatus");
-  },
-  signature() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, first: "Tayler", last: "Reid", title: "Operations Manager", phone: "1300 306 584" });
-    return profileApi("/api/mail/signature");
-  },
-  contacts(id, q, fast) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, contacts: [{ id: "c1", box: id, name: "Mitch Saba", company: "DFP", emails: ["mitch@directflow.com.au"] }, { id: "c2", box: id, name: "Melinda Hylands", company: "", emails: ["melinda@example.com"] }].filter((c) => c.name.toLowerCase().includes(String(q).toLowerCase())) });
-    return profileApi(`/api/mail/contacts?id=${encodeURIComponent(id)}&q=${encodeURIComponent(q)}${fast ? "&fast=1" : ""}`);
-  },
-  async senderPhoto(id, email) {
-    if (PREVIEW_BYPASS_AUTH || !email) return "";
-    const key = "s:" + email;
-    if (mailPhotos[key] === void 0) {
-      mailPhotos[key] = mxPhotoSlot(async () => {
-        try {
-          const token = await getApiToken();
-          const res = await fetch(`${FLEET_API_URL}/api/mail/senderphoto?id=${encodeURIComponent(id)}&email=${encodeURIComponent(email)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
-          return res.ok ? URL.createObjectURL(await res.blob()) : "";
-        } catch (e) { return ""; }
-      });
-    }
-    return mailPhotos[key];
-  },
-  async photo(id, owner, cid) {
-    if (PREVIEW_BYPASS_AUTH) return "";
-    const key = owner + ":" + cid;
-    if (mailPhotos[key] !== void 0) return mailPhotos[key];
-    mailPhotos[key] = await mxPhotoSlot(async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/mail/contactphoto?id=${encodeURIComponent(id)}&owner=${encodeURIComponent(owner)}&cid=${encodeURIComponent(cid)}&t=${MX_PHOTO_T}`, { headers: { Authorization: `Bearer ${token}` } });
-        return res.ok ? URL.createObjectURL(await res.blob()) : "";
-      } catch (e) { return ""; }
-    });
-    return mailPhotos[key];
-  },
-  act(name, payload) {
-    if (PREVIEW_BYPASS_AUTH) {
-      const p = payload || {};
-      if (name === "addnote" || name === "editnote" || name === "acknote") {
-        const l = (MX_DEMO_NOTES[p.msg] = (MX_DEMO_NOTES[p.msg] || []).slice().reverse().reverse());
-        if (name === "addnote") l.unshift({ id: "n" + Date.now(), text: p.note, by: "Tayler Reid", at: new Date().toISOString(), edited: "", mine: true, pending: false, canAck: false });
-        else if (name === "editnote") { const n = l.find((x) => x.id === p.noteId); if (n) { n.text = p.note; n.edited = new Date().toISOString(); } }
-        else l.forEach((n) => { n.pending = false; n.canAck = false; });
-        return Promise.resolve({ ok: true, notes: l, noteFlash: l.some((n) => n.pending) });
-      }
-      const dest = name === "archive" || name === "moveto" ? "archive" : name === "movefolder" ? p.folder || "inbox" : name === "restore" ? "inbox" : name === "purge" || name === "discarddraft" ? "gone" : "";
-      if (dest && p.msg) MX_DEMO_AT[p.msg] = dest;
-      return Promise.resolve({ ok: true, newId: p.msg || "", copyId: name === "moveto" ? "copy" : "" });
-    }
-    return profileApi(`/api/mail/${name}`, { method: "POST", body: JSON.stringify(payload) });
-  },
-  async attachmentBlob(id, msg, a) {
-    const token = await getApiToken();
-    const res = await fetch(`${FLEET_API_URL}/api/mail/attachment?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}&att=${encodeURIComponent(a.id)}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok || String(res.headers.get("Content-Type") || "").includes("application/json")) throw new Error("The attachment could not be opened.");
-    return res.blob();
-  },
-  async attachment(id, msg, a, view, dir) {
-    if (PREVIEW_BYPASS_AUTH) return;
-    const nm = String(a.name || "").toLowerCase();
-    const viewable = /\.(pdf|png|jpe?g|gif|webp|bmp)$/.test(nm);
-    const win = view && viewable && typeof window !== "undefined" && window.innerWidth > 700 ? window.open("", "_blank", `popup=yes,width=1000,height=800,left=${Math.round((window.screenX || 0) + ((window.outerWidth || 1000) - 1000) / 2)},top=${Math.round((window.screenY || 0) + ((window.outerHeight || 800) - 800) / 2)}`) : null;
-    let token;
-    try { token = await getApiToken(); } catch (e) { if (win) win.close(); throw e; }
-    const res = await fetch(`${FLEET_API_URL}/api/mail/attachment?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}&att=${encodeURIComponent(a.id)}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok || String(res.headers.get("Content-Type") || "").includes("application/json")) { if (win) win.close(); throw new Error("The attachment could not be opened."); }
-    const blob = await res.blob();
-    if (win) {
-      const ext = (nm.match(/\.([a-z0-9]+)$/) || [])[1] || "";
-      const mime = { pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" }[ext] || blob.type;
-      win.location.href = URL.createObjectURL(new Blob([blob], { type: mime }));
-      return;
-    }
-    if (view) { await viewDocument(a.name || "Attachment", blob); return; }
-    if (dir) {
-      const safe = String(a.name || "attachment").replace(/[\\/:*?"<>|]/g, "_");
-      const dot = safe.lastIndexOf(".");
-      const stem = dot > 0 ? safe.slice(0, dot) : safe, ext2 = dot > 0 ? safe.slice(dot) : "";
-      let name = safe;
-      for (let n = 2; n < 200; n++) { let taken = true; try { await dir.getFileHandle(name); } catch (e) { taken = false; } if (!taken) break; name = `${stem} (${n})${ext2}`; }
-      const fh = await dir.getFileHandle(name, { create: true });
-      const w = await fh.createWritable();
-      await w.write(blob);
-      await w.close();
-      return;
-    }
-    const href = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = href;
-    link.download = a.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(href), 60000);
-  }
-};
 
 export var MAIL_LABELS = { tayler: "Tayler", jobs: "DFP Jobs", maintenance: "Maintenance", accounts: "Accounts" };
 
@@ -6480,8 +8087,6 @@ var WEIR_SIGNIN_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCA
 // Logo picker: reads the pictures in an email's signature, offers the icon part and the whole logo of each, and files the chosen one in the Client Logos folder named for the sender's web address.
 export function mxLoadImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 
-// The email signature every new mail, reply and forward starts with: name, phone and title on the left, the logo on the right, the disclaimer under. Built from the signed in person's profile.
-export var MAIL_ME = { name: "", fullName: "", preferredName: "", title: "", mobile: "", email: "" };
 
 export var arofloApi = {
   test() {
@@ -6582,56 +8187,11 @@ export function byShown(a, b) {
   return preferredFull(a && a.name || a).localeCompare(preferredFull(b && b.name || b), "en-AU", { sensitivity: "base" });
 }
 
-export function expiryTag(iso) {
-  if (!iso) return null;
-  const d = parseISO(iso);
-  const now = new Date();
-  if (d < now) return "This date has passed";
-  const days = Math.ceil((d - now) / 864e5);
-  return days <= 30 ? `Expires in ${days} ${days === 1 ? "day" : "days"}` : null;
-}
 
 // Registration and licence cards: the photo is added while editing, with the request. Once it is on file the row shows a view icon in place of the upload icon.
 
-async function cardBlob(id) {
-  if (String(id).startsWith("data:")) return (await fetch(id)).blob();
-  return (await polFetch(`/api/profile/photo/${encodeURIComponent(id)}`)).blob();
-}
 
-// A card on file is one photo id, or two joined with a bar when the back is there too. Both are shown one above the other.
-export async function openCardPhoto(ids, title) {
-  const blobs = await Promise.all(String(ids).split("|").filter(Boolean).map(cardBlob));
-  if (blobs.length < 2) return viewDocument(title, blobs[0]);
-  const imgs = await Promise.all(blobs.map((b) => createImageBitmap(b)));
-  const gap = 24, w = Math.max(...imgs.map((x) => x.width));
-  const c = document.createElement("canvas");
-  c.width = w; c.height = imgs.reduce((n, x) => n + x.height, 0) + gap * (imgs.length - 1);
-  const g = c.getContext("2d");
-  g.fillStyle = C.white; g.fillRect(0, 0, c.width, c.height);
-  let y = 0;
-  imgs.forEach((x) => { g.drawImage(x, 0, y); y += x.height + gap; });
-  return viewDocument(title, await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85)));
-}
 
-// Phone held sideways (short and wide). The core uses it to hide the footer and tilt the screens.
-export function useLandscape() {
-  const q = "(orientation: landscape) and (max-height: 600px)";
-  const get = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
-  const [on, setOn] = useState(get);
-  useEffect(() => {
-    if (!window.matchMedia) return void 0;
-    const m = window.matchMedia(q);
-    const h = () => setOn(m.matches);
-    if (m.addEventListener) m.addEventListener("change", h);
-    else m.addListener(h);
-    h();
-    return () => {
-      if (m.removeEventListener) m.removeEventListener("change", h);
-      else m.removeListener(h);
-    };
-  }, []);
-  return on;
-}
 
 // Empty page frame shown while Profile, Contract and Wage Details load.
 export function LoadFrame({ onBack, headline }) {
@@ -6645,7 +8205,6 @@ export function RxDFSplit({ cells, cols, first, ruleCol }) {
   ] }, c.key || i)) });
 }
 
-var VIEW_AS_SET = null;
 
 var VIEW_AS_TIER_KEY = "reservoir-viewas-tiers";
 
@@ -6777,20 +8336,8 @@ export async function contactSearch(q) {
 }
 
 
-// Live refresh. One timer in the app calls every subscriber, so each screen that reads from the database can read again.
-var liveSubs = new Set();
 
-export function useLiveTick() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const f = () => setN((x) => x + 1);
-    liveSubs.add(f);
-    return () => { liveSubs.delete(f); };
-  }, []);
-  return n;
-}
 
-export var secretsLoad = () => workerApi("/api/secrets");
 
 export var partnersLoad = () => workerApi("/api/partners");
 
@@ -6798,89 +8345,10 @@ export var partnerDelete = (id) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : wor
 
 export var partnerSave = (p) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/partners/${encodeURIComponent(p.id)}`, { method: "PUT", body: JSON.stringify({ kind: p.kind || "", name: p.name, phone: p.phone || "", website: p.website || "", address: p.address || "", account: p.account || "", username: p.username || "", password: p.password || "", email: p.email || "", notes: p.notes || "" }) });
 
-var secretSave = (key, value) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/secrets/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) });
 
 
-var staffPerson = (name, group, dob, o = {}) => ({
-  name,
-  group,
-  dob,
-  title: "",
-  address: "",
-  joined: "",
-  polo: "",
-  jumper: "",
-  jacket: "",
-  whiteCard: "",
-  usi: "",
-  leavePlus: "",
-  wwccNo: "",
-  wwccExpiry: "",
-  firstAidExpiry: "",
-  cprExpiry: "",
-  driverNo: "",
-  driverExpiry: "",
-  truckClass: "",
-  truckNo: "",
-  truckExpiry: "",
-  forkliftNo: "",
-  forkliftExpiry: "",
-  excavatorNo: "",
-  excavatorExpiry: "",
-  plumbRegNo: "",
-  plumbRegExpiry: "",
-  driverCopy: "",
-  truckCopy: "",
-  forkliftCopy: "",
-  excavatorCopy: "",
-  plumbRegCopy: "",
-  training: [],
-  links: [],
-  ...o
-});
 
-export var STAFF_SEED = [
-  staffPerson("Andrew Wowk", "Business", "1991-09-05", { title: "Director", polo: "L", jumper: "L", jacket: "XL", usi: "SAMPLE0001", leavePlus: "SAMPLE0005", wwccNo: "SAMPLE0010", wwccExpiry: "2030-01-01" }),
-  staffPerson("Mitch Saba", "Operations", "2000-02-15", { title: "Operations Supervisor", polo: "XL", jumper: "XL", jacket: "XL", usi: "SAMPLE0002", leavePlus: "SAMPLE0006" }),
-  staffPerson("Hamish Burchell", "Team Members", "2007-07-19", { title: "Apprentice Plumber", polo: "XXL", jumper: "XXL", jacket: "XXL", whiteCard: "SAMPLE0009", usi: "SAMPLE0003", leavePlus: "SAMPLE0007" }),
-  staffPerson("Chad Lyons", "Team Members", "2004-09-15", { title: "Apprentice Plumber", polo: "M", jumper: "L", jacket: "L" }),
-  staffPerson("Mark Hansen", "Team Members", "2001-09-08", { title: "Apprentice Plumber", polo: "M", jumper: "L", jacket: "L" }),
-  staffPerson("Tyler Willey", "Team Members", "2001-06-25", { title: "Registered Plumber", polo: "L", jumper: "XL", jacket: "XL", links: [{ label: "Find Your Award", url: "https://calculate.fairwork.gov.au/FindYourAward" }] }),
-  staffPerson("Zac Rochow-O\u2019Toole", "Team Members", "2005-04-18", { title: "Registered Plumber", polo: "L", jumper: "XL", jacket: "XL", usi: "SAMPLE0004", leavePlus: "SAMPLE0008" }),
-  staffPerson("Tayler Reid", "Business", "1973-04-19", { title: "Operations Manager", polo: "L", jumper: "L" }),
-  staffPerson("Andrey Vinogradnik", "Business", "1987-02-17", { title: "Operations Support" })
-];
 
-// Time since a start date, counted from 7:30am on the day they commenced: years, months, days, hours and minutes.
-export function tenureParts(iso, startH = 7, startM = 30, endAt = null) {
-  const a0 = parseISO(iso);
-  if (!a0 || isNaN(a0.getTime())) return null;
-  const a = new Date(a0.getFullYear(), a0.getMonth(), a0.getDate(), startH, startM);
-  const t = endAt && endAt < new Date() ? endAt : new Date();
-  if (t < a) return null;
-  let y = t.getFullYear() - a.getFullYear();
-  let m = t.getMonth() - a.getMonth();
-  let d = t.getDate() - a.getDate();
-  let h = t.getHours() - a.getHours();
-  let n = t.getMinutes() - a.getMinutes();
-  if (n < 0) {
-    n += 60;
-    h -= 1;
-  }
-  if (h < 0) {
-    h += 24;
-    d -= 1;
-  }
-  if (d < 0) {
-    m -= 1;
-    d += new Date(t.getFullYear(), t.getMonth(), 0).getDate();
-  }
-  if (m < 0) {
-    y -= 1;
-    m += 12;
-  }
-  return { y, m, d, h, n, s: t.getSeconds() };
-}
 
 export function ageFrom(iso) {
   const b = parseISO(iso);
@@ -6891,23 +8359,6 @@ export function ageFrom(iso) {
   return a;
 }
 
-export var COMPANY = {
-  legalName: "Direct Flow Plumbing Pty Ltd",
-  address: "41 Seaside Parade, North Shore VIC 3214",
-  abn: "96 626 610 900",
-  workcover: {
-    insurer: "Allianz Workcover",
-    customerNumber: "15468828",
-    password: "",
-    website: "https://www4.worksafe.vic.gov.au/"
-  },
-  colours: [
-    { name: "Dark grey", hex: "#434343" },
-    { name: "Light grey", hex: "#636363" },
-    { name: "Orange", hex: "#F36C34" }
-  ],
-  font: "Carlito, size 11"
-};
 
 export function InfoRow({ label, value, kind, href, tag, note, first, compact = true, onUpload, onOpen, onDelete, onEdit, boldLabel = true, avatar, avatarRight }) {
   const [copied, setCopied] = useState(false);
@@ -7315,35 +8766,6 @@ function IconLibraryScreen({ onBack }) {
   ] }, ic.name)) }) }, grp.group)) });
 }
 
-// A component built to its own JS file (Finance, and the others to come). It is fetched the first time its menu item is opened: the manifest (never cached) names the current file, the file registers its screen in RSV, and this draws it. The core holds no copy of the component.
-var componentLoads = {};
-function loadComponentFile(key) {
-  if (!componentLoads[key]) {
-    componentLoads[key] = fetch(__COMPONENTS_MANIFEST__, { cache: "no-store" }).then((r) => { if (!r.ok) throw new Error("component list " + r.status); return r.json(); }).then((m) => new Promise((resolve, reject) => {
-      if (!m[key]) return reject(new Error("no file named for " + key));
-      const s = document.createElement("script");
-      s.src = "/" + m[key];
-      loadedComponentFiles[key] = m[key];
-      s.onload = resolve;
-      s.onerror = () => reject(new Error("component file " + m[key] + " did not load"));
-      document.body.appendChild(s);
-    })).catch((e) => { delete componentLoads[key]; throw e; });
-  }
-  return componentLoads[key];
-}
-export function LoadedComponent({ name, exportName, props }) {
-  const [, setTick] = useState(0);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (RSV[exportName]) return void 0;
-    let live = true;
-    loadComponentFile(name).then(() => { if (live) setTick((n) => n + 1); }).catch((e) => { console.error("Component load failed", e); if (live) setFailed(true); });
-    return () => { live = false; };
-  }, []);
-  const C = RSV[exportName];
-  if (C) return jsx(LbdDashCtx.Provider, { value: name, children: jsx(C, props) });
-  return failed ? jsx("div", { children: "This screen did not load. Close the app and open it again." }) : null;
-}
 
 var SECTIONS = {
   partnerAccount: {
@@ -7518,9 +8940,6 @@ export function ViewCard({ children }) {
   return jsx("div", { style: cardSurface, children });
 }
 
-export function addrCase(a) {
-  return String(a || "").toLowerCase().replace(/(^|[\s,\-\/(])([a-z])/g, (m, b, c) => b + c.toUpperCase()).replace(/\b(Vic|Nsw|Qld|Sa|Wa|Tas|Nt|Act)\b/g, (m) => m.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (m, n, x) => n + x.toLowerCase());
-}
 
 export function EditField({ label, value, onChange, type = "text", error, aria, secret, multiline, bold, upper, placeholder, onBlurValue, onFocusValue, inputModeProp }) {
   const [shown, setShown] = useState(false);
@@ -7738,31 +9157,6 @@ export function SplitRow({ cells, first, cols, boldLabel = true, inset }) {
 }
 
 
-// The leave days a year. Shared by every screen that shows pay or leave. The leave loading rate is not here: it comes from Xero.
-// The Plumbing and Fire Sprinklers Award (MA000036). LeavePlus only applies to people on it.
-export function isPlumbingAward(classification) { return /plumbing|MA000036/i.test(String(classification || "")); }
-
-// Every contract has six months of probation. The completion date is the commencement date plus six months, kept inside the month (31 August becomes 28 February).
-export function probationEnd(commenced) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(commenced || ""));
-  if (!m) return "";
-  const y = Number(m[1]), mo = Number(m[2]) - 1 + 6, day = Number(m[3]);
-  const ty = y + Math.floor(mo / 12), tm = mo % 12;
-  const last = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
-  return `${ty}-${String(tm + 1).padStart(2, "0")}-${String(Math.min(day, last)).padStart(2, "0")}`;
-}
-
-// Shared by the phone Profile and Contract tiles and the current Reservoir Documents and Wages screens.
-// Award links, chosen by the Classification text on the Xero employee record. Add a line here for each award DFP staff are classified under.
-var AWARD_LINKS = [
-  { match: /plumbing and fire sprinklers|MA000036/i, label: "Plumbing and Fire Sprinklers Award 2020", url: "https://awards.fairwork.gov.au/MA000036.html#viewer-page-heading" },
-  { match: /clerks.{0,4}private sector|MA000002/i, label: "Clerks Private Sector Award 2020", url: "https://awards.fairwork.gov.au/MA000002.html#viewer-page-heading" }
-];
-
-export function awardLinkFor(classification) {
-  const c = String(classification || "");
-  return AWARD_LINKS.find((a) => a.match.test(c)) || null;
-}
 
 
 
@@ -7771,16 +9165,6 @@ export function awardLinkFor(classification) {
 
 
 
-export function isoShown(v) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? fmtDMY(parseISO(v)) : "";
-}
-
-// The documents on the Contract tile and the Documents screen: the signed ones, and the slot each is filed under.
-export var EMPLOYMENT_DOCUMENTS = ["Employment Contract"];
-
-export var MY_DOCUMENTS = { employment: {}, additional: [], notices: [] };
-
-export var EMPLOYMENT_DOC_SLOTS = { "Employment Contract": "contract" };
 
 export function RepairsCard({ title, children, cards }) {
   return jsxs("div", { style: COL_12, children: [
@@ -7857,20 +9241,6 @@ export var RXD_FIN_ACCENT = { main: "#2E7D32", light: "#2E7D32", dark: "#1F5A23"
 export function DeptBar({ id, bottom = 3, inset = 8 }) {
   return DEPT_ALERT[id] > 0 ? jsx("span", { "aria-label": `${DEPT_ALERT[id]} waiting`, style: { position: "absolute", left: inset, right: inset, bottom, height: 4, borderRadius: 2, backgroundColor: reservoirNavAccent(id), pointerEvents: "none" } }) : null;
 }
-
-// ---- Voice Guides: a spoken explanation for a tile. The audio lives in Development / Voice Guides / <home screen> / <tile>.mp3 and is read through the Worker. ----
-var VOICE_TILES = {
-  expenses: ["Finance", "Expenses"], financereceipts: ["Finance", "Receipts"], invoices: ["Finance", "Invoices"], credits: ["Finance", "Credits"],
-  incentives: ["Business", "Incentives"], sendnotice: ["Business", "Send Notice"]
-};
-
-function voiceKeyFor(screen, homeScreen) {
-  const k = VOICE_TILES[screen];
-  if (!k) return null;
-  return k;
-}
-
-var VOICE_HOMES = { menu: "Team Home Screen", operations: "Operations Home Screen", [CID.finance]: "Payroll and Finance" };
 
 
 function Checkbox({ on, onToggle, label, disabled }) {
@@ -7966,18 +9336,7 @@ export const SuppliersIcon = ({ size = 22, color }) => jsx("svg", { xmlns: "http
 export const TelecaLogo = ({ size = 45 }) => jsx("img", { src: TELECA_LOGO, alt: "", draggable: false, style: { width: size, height: "auto", display: "block", flexShrink: 0 } });
 
 
-var XERO_SAMPLE_STAFF = [
-  { id: "s1", status: "ACTIVE", name: "Mitch Saba", preferredName: "Mitch", title: "Operations Supervisor", address: "6 Alcyone Street, Armstrong Creek VIC 3217", dob: "2000-02-15", mobile: "0400 000 111", email: "mitch@example.com", accountName: "M Saba", bsb: "063-000", accountNumber: "12345678", commenced: "2019-03-04" },
-  { id: "s3", status: "ACTIVE", name: "Andrew Wowk", title: "Director", address: "", dob: "", mobile: "", email: "andrew@example.com", accountName: "", bsb: "", accountNumber: "", commenced: "" },
-  { id: "s2", status: "ACTIVE", name: "New Starter", address: "", dob: "", mobile: "", email: "", accountName: "", bsb: "", accountNumber: "", commenced: "" }
-];
 
-export function xeroFail(res, body) {
-  let d;
-  try { d = JSON.parse(body); } catch (e) { d = {}; }
-  const bits = [res.status, d.error, d.detail].filter(Boolean).map((x) => String(x).replace(/\s+/g, " ").slice(0, 160));
-  return bits.join(": ");
-}
 
 // A Xero staff row shown by first name and surname, with the preferred name swapped in when one is set (Zac Rochow-O'Toole). Used in every list and dropdown of people.
 export function staffShown(e) {
@@ -8819,29 +10178,12 @@ function AroFloProject({ project, onBack }) {
   ] });
 }
 
-function ViewAsBanner() {
-  return jsxs("div", { role: "status", style: { flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "calc(6px + env(safe-area-inset-top, 0px)) 16px 6px", backgroundColor: C.dark, color: C.white, fontFamily: FONT, fontSize: TYPE.small, fontWeight: CARD_TEXT.weight }, children: [
-    jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: `Viewing as ${VIEW_AS.display || VIEW_AS.name}, ${VIEW_AS.tier}` }),
-    jsx(SmallButton, { onClick: () => startViewAs(null), ariaLabel: "Exit View As", children: "Exit" })
-  ] });
-}
-
 // One section's waiting change requests, for the director. Each card shows who asked and the old and new details. Processed writes the change into Xero first, and only then clears the card.
 export function auditStamp(at) {
   const d = new Date(String(at).replace(" ", "T") + "Z");
   return isNaN(d) ? "" : fmtStamp(d);
 }
 
-export var accessApi = {
-  people() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, roles: ACCESS_LEVELS.map((l) => l.value), people: [{ id: "a1", name: "Tayler", email: "tayler@directflow.com.au", tier: "Access0", direct: "Access0", viaGroup: "", me: true, tilesOff: 0 }, { id: "a2", name: "Mitch", email: "mitch@directflow.com.au", tier: "Access3", direct: "Access3", viaGroup: "", me: false, tilesOff: 2 }, { id: "a3", name: "Casual Cass", email: "cass@directflow.com.au", tier: "", direct: "", viaGroup: "", me: false, tilesOff: 0 }] });
-    return profileApi("/api/access/people");
-  },
-  mine() {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ off: [] });
-    return profileApi("/api/mytiles");
-  }
-};
 
 
 var OPS_DOCUMENTS_URL = "";
@@ -8981,109 +10323,6 @@ async function fetchPolicyPdf(policy) {
   }
 }
 
-function PdfViewerScreen({ title, data, onBack, what = "Policy", onRead }) {
-  useEffect(() => {
-    PDF_FLOAT.open = true;
-    CHROME.hide = true;
-    if (CHROME.notify) CHROME.notify();
-    return () => {
-      PDF_FLOAT.open = false;
-      CHROME.hide = false;
-      if (CHROME.notify) CHROME.notify();
-    };
-  }, []);
-  const [asking, setAsking] = useState(false);
-  const host = useRef(null);
-  const endRef = useRef(null);
-  const [atEnd, setAtEnd] = useState(false);
-  const [note, setNote] = useState("");
-  const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
-  const [zoom, setZoom] = useState(1);
-  const app = !useDesktop();
-  const { t, touch } = usePinch(4);
-  const deskView = !app && width > 700;
-  const fitW = deskView ? Math.max(320, Math.round(Math.min(width * 0.7, (window.innerHeight - 110) * 0.7071))) : 0;
-  const [state, setState] = useState({ status: "loading", pages: 0, done: 0 });
-  useEffect(() => {
-    const onSize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", onSize);
-    window.addEventListener("orientationchange", onSize);
-    return () => {
-      window.removeEventListener("resize", onSize);
-      window.removeEventListener("orientationchange", onSize);
-    };
-  }, []);
-  useEffect(() => {
-    let alive = true;
-    let doc = null;
-    (async () => {
-      try {
-        const pdfjs = await loadPdfJs();
-        doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) }).promise;
-        if (!alive) return;
-        setState({ status: "ok", pages: doc.numPages, done: 0 });
-        const box = host.current;
-        if (box) box.innerHTML = "";
-        const w = Math.max(240, box ? box.clientWidth : 360);
-        const dpr = Math.min(window.devicePixelRatio || 1, 3);
-        for (let n = 1; n <= doc.numPages && alive; n++) {
-          const page = await doc.getPage(n);
-          const base = page.getViewport({ scale: 1 });
-          const view = page.getViewport({ scale: w / base.width * dpr });
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.floor(view.width);
-          canvas.height = Math.floor(view.height);
-          canvas.style.cssText = "width:100%;height:auto;display:block;background:#ffffff;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,0.25);margin-bottom:12px";
-          canvas.setAttribute("aria-label", `Page ${n} of ${doc.numPages}`);
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport: view }).promise;
-          if (!alive) return;
-          if (box) box.appendChild(canvas);
-          setState({ status: "ok", pages: doc.numPages, done: n });
-        }
-      } catch (e) {
-        console.error("Document viewer failed", e);
-        if (alive) setState({ status: "failed", pages: 0, done: 0 });
-      }
-    })();
-    return () => {
-      alive = false;
-      try { if (doc) doc.destroy(); } catch (e) { /* already gone */ }
-    };
-  }, [width, zoom]);
-  // The Acknowledge button only shows once the last page has been scrolled into view.
-  useEffect(() => {
-    if (!onRead || state.status !== "ok" || !state.pages || state.done !== state.pages || !endRef.current || typeof IntersectionObserver === "undefined") return void 0;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setAtEnd(true); }, { threshold: 0 });
-    io.observe(endRef.current);
-    return () => io.disconnect();
-  }, [state.done, state.pages, state.status]);
-  const download = async () => {
-    setNote("");
-    const r = await savePayslipPdf(new Blob([data], { type: "application/pdf" }), `${String(title || "Document").replace(/\.pdf$/i, "")}.pdf`);
-    if (r === "saved") setNote("Saved to your downloads.");
-  };
-  return jsxs("div", { role: "dialog", "aria-modal": "true", style: { position: deskView ? "absolute" : "fixed", inset: 0, zIndex: deskView ? 5 : 1000, display: "flex", flexDirection: "column", backgroundColor: "rgba(216,216,213,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }, children: [
-    jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px) 12px calc(env(safe-area-inset-left) + 16px)", flexShrink: 0, position: "relative", zIndex: 2 }, children: [
-      app ? jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` }) : jsx("button", { type: "button", onClick: onBack, "aria-label": "Back", style: { width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: jsx(L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white }) }),
-      app ? jsx(ViewerClose, { onClose: onBack }) : jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-        deskView ? jsx(RxDTpTile, { Icon: L_Minus, bg: RXD.ink, onClick: () => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100)), aria: "Zoom out" }) : null,
-        deskView ? jsx("span", { style: { minWidth: 44, textAlign: "center", fontSize: 13, color: RXD.ink }, children: `${Math.round(zoom * 100)}%` }) : null,
-        deskView ? jsx(RxDTpTile, { Icon: L_Plus, bg: RXD.ink, onClick: () => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100)), aria: "Zoom in" }) : null,
-        jsx(RxDTpTile, { Icon: Download, bg: RXD.ink, onClick: download, aria: `Download ${title}` }),
-        deskView ? jsx(RxDTpTile, { Icon: L_X, bg: RXD.ink, onClick: onBack, aria: "Close" }) : null
-      ] })
-    ] }),
-    jsxs("div", { style: { flexGrow: 1, minHeight: 0, overflowY: app && t.s > 1 ? "hidden" : "auto", overflowX: deskView ? "auto" : "hidden", padding: deskView ? `0 16px ${RXD_GAP}px` : `0 5% ${RXD_GAP}px`, display: "flex", flexDirection: "column", gap: RXD_GAP, touchAction: app ? t.s > 1 ? "none" : "pan-y" : "pan-x pan-y pinch-zoom" }, ...(app ? touch : null), children: [
-      state.status === "loading" && jsx(RxDTpNote, { children: "Loading" }),
-      state.status === "failed" && jsx(RxDTpNote, { red: true, children: `This ${what.toLowerCase()} could not be shown. Go back and try again.` }),
-      jsx("div", { ref: host, "data-testid": "pdf-pages", style: deskView ? { width: Math.round(fitW * zoom), flexShrink: 0, margin: "0 auto" } : { width: "100%", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center top" } }),
-      onRead ? jsx("div", { ref: endRef, "aria-hidden": "true", style: { height: 1 } }) : null,
-      note && jsx(RxDTpNote, { children: note })
-    ] }),
-    onRead && atEnd ? jsx("div", { style: { flexShrink: 0, padding: `0 ${width > 700 ? "10%" : "5%"} calc(env(safe-area-inset-bottom) + 96px)`, position: "relative", zIndex: 2 }, children: jsx(RxDCard, { headline: "Ready to *Acknowledge*", ruleColor: RXD.blue, corner: jsx(RxDSend, { onClick: () => onRead(), aria: `Acknowledge ${what}` }) }) }) : null,
-
-  ] });
-}
 
 // The global list card. One or two lines of text sit snug in a single (48) card, three or more lines go to the single and a half (72) card, never anything in between.
 
@@ -9544,39 +10783,11 @@ function FooterBar({ active, onPick, company, rx, unreadCount, onBell, onAvatar,
   );
 }
 
-function newDays(monday) {
-  return Array.from({ length: 6 }, (_, i) => ({
-    type: "work",
-    holiday: i < 5 ? timesheetHoliday(isoKeyOf(addDays(monday, i))) : null,
-    entries: [],
-    breakMins: 0
-  }));
-}
 
-// No timesheet weeks are built in. Each week starts empty and is made when the person opens it. Nothing here is sample data.
-function seedPeriods() {
-  return {};
-}
 
-// Incident reports are switched off until the rebuilt version is ready: any route to them returns straight home.
-function IncidentOff({ onBack }) {
-  useEffect(() => { onBack(); }, []);
-  return null;
-}
-
-function ReservoirTeam({ auth }) {
-  const { deptAlerts, deptOldest, EmailBox, StaffDocFloat, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF } = RSV;
-  const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
-  useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
-  // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
-  const [holPending, setHolPending] = useState(0);
-  const holReload = () => loadHolidays().then(setHolPending).catch(() => {});
-  useEffect(() => { if (auth.signedIn && !PREVIEW_BYPASS_AUTH) holReload(); }, [auth.signedIn]);
-  const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? CID.sinajee : resumeScreen() : "signin");
-  const appOnly = rsvStart();
-  const appRoot = appOnly === "mail" ? "emailbox" : "";
-  useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
-  const [liveTick, setLiveTick] = useState(0);
+// The screens that are not phone screens, and the look around them. Part 1 (APP FRAME) points here.
+function useOldScreens(app) {
+  const { EmailBox, WagesScreen, openExternal, MyDocumentsScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, holReload, screen, setScreen, appRoot, liveTick, setLiveTick, bumpSettings, periods, aroProject, setAroProject, company, staff, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, paneFor, clock, fileDetails, setPhoneProfileOpen, payStatus, payRates, notices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, leaveAvailable, fleet, setFleet, changeCompany, requests, setRequests, appRootBack, goHome, processDetails, processPpe, submitDetails, markSeen, openNotices, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut } = app;
   const [policies, setPolicies] = useState(PREVIEW_BYPASS_AUTH ? POLICIES : null);
   useEffect(() => {
     const loadsPolicies = screen === "all";
@@ -9594,807 +10805,14 @@ function ReservoirTeam({ auth }) {
       alive = false;
     };
   }, [screen, screen === "all" ? liveTick : 0]);
-  const [, bumpSettings] = useState(0);
   const [openPolicy, setOpenPolicy] = useState("safety");
   const [policyPdf, setPolicyPdf] = useState(null);
-  const [docView, setDocView] = useState(null);
-  const [docClosing, setDocClosing] = useState(false);
-  DOC_VIEW.open = (v) => {
-    setDocClosing(false);
-    setDocView(v);
-  };
-  const closeDocView = () => {
-    setDocClosing(true);
-    setTimeout(() => {
-      setDocView(null);
-      setDocClosing(false);
-    }, 320);
-  };
-  const docDesk = useDesktop();
-  useEffect(() => { if (docDesk) setDocView(null); }, [screen]);
   const [ackRows, setAckRows] = useState({});
   const [reads, setReads] = useState({});
   const [ackError, setAckError] = useState("");
   // An acknowledgement only counts for the version of the policy it was given to.
   const acks = {};
   (policies || []).forEach((p) => { const r = ackRows[p.id]; if (r && String(r.version) === String(p.version || 1)) acks[p.id] = r.ackedAt; });
-  const [periods, setPeriods] = useState(seedPeriods);
-  const [xeroSheets, setXeroSheets] = useState({ status: "loading", items: [], why: "" });
-  const [xeroSheetSel, setXeroSheetSel] = useState(null);
-  const [aroProject, setAroProject] = useState(null);
-  const [activeKey, setActiveKey] = useState(null);
-  const [entryDraft, setEntryDraft] = useState(null);
-  const [company, setCompany] = useState(COMPANY);
-  const [staff, setStaff] = useState(() => STAFF_SEED.map(liveSeed));
-  const [homeScreen, setHomeScreen] = useState(xeroBack ? CID.sinajee : auth.signedIn && (whereWasI() || {}).home || "menu");
-  // The screen of the phone app the next visit to it opens on (a footer icon pressed on a screen that is not the Dashboard).
-  const [phoneStart, setPhoneStart] = useState("");
-  // The pane a notice link opens inside Support or The Boardroom. The counter makes the dashboard start again when the link is tapped while it is already open.
-  const [openPane, setOpenPane] = useState({ comp: "", pane: "", n: 0 });
-  const openAt = (comp, pane) => { setOpenPane((o) => ({ comp, pane, n: o.n + 1 })); setHomeScreen(comp); setScreen(comp); };
-  const paneFor = (comp) => openPane.comp === comp ? openPane.pane : "";
-  useEffect(() => {
-    try {
-      if (screen === "signin") sessionStorage.removeItem("reservoirWhere");
-      else sessionStorage.setItem("reservoirWhere", JSON.stringify({ sc: screen, home: homeScreen }));
-    } catch (e) {
-    }
-  }, [screen, homeScreen]);
-  const voiceKey = voiceKeyFor(screen, homeScreen);
-  const voiceHome = VOICE_HOMES[screen] || null;
-  useEffect(() => {
-    // A guide belongs to one screen only. The tile click names the guide, the first screen it opens keeps it, and any screen opened from there (a vehicle, a timesheet) gets its own empty guide slot.
-    let key;
-    if (voiceHome) { key = [voiceHome, voiceHome]; VOICE.pending = null; VOICE.bound = null; }
-    else if (VOICE.pending) { VOICE.bound = { screen, key: VOICE.pending }; VOICE.pending = null; key = VOICE.bound.key; }
-    else if (VOICE.bound && VOICE.bound.screen === screen) key = VOICE.bound.key;
-    else if (voiceKey) key = voiceKey;
-    else if (VOICE.bound) key = [VOICE.bound.key[0], `${VOICE.bound.key[1]} ${screen}`];
-    else key = null;
-    voiceSet({ key, home: voiceHome, screenId: screen, note: "" });
-  }, [screen, voiceKey && voiceKey.join("/")]);
-  const [clock, setClock] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setClock(new Date()), 6e4);
-    return () => clearInterval(timer);
-  }, []);
-  useEffect(() => {
-    if (document.getElementById("carlito-font-link")) return;
-    const link = document.createElement("link");
-    link.id = "carlito-font-link";
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap";
-    document.head.appendChild(link);
-  }, []);
-  const [fileDetails, setFileDetails] = useState(fileSeed);
-  MAIL_ME.name = fileDetails.name || ""; MAIL_ME.fullName = fileDetails.fullName || ""; MAIL_ME.preferredName = fileDetails.preferredName || ""; MAIL_ME.title = fileDetails.title || ""; MAIL_ME.mobile = fileDetails.mobile || ""; MAIL_ME.email = fileDetails.email || "";
-  const tagWide = useDesktop();
-  useEffect(() => { if (!tagWide) return void 0; const tag = () => document.querySelectorAll("button[aria-label]:not([title])").forEach((b) => { if (!b.textContent.trim()) b.title = b.getAttribute("aria-label"); }); tag(); const mo = new MutationObserver(tag); mo.observe(document.body, { childList: true, subtree: true }); return () => mo.disconnect(); }, [tagWide]);
-  // True while the phone app has its Profile screen open. The staff record and the pay rates are fetched for it exactly as for the old Profile, Contract and Wages screens.
-  const [phoneProfileOpen, setPhoneProfileOpen] = useState(false);
-  const staffDataWanted = screen === "wages" || phoneProfileOpen;
-  const [xeroMe, setXeroMe] = useState("loading");
-  const [payStatus, setPayStatus] = useState("loading");
-  const [payRates, setPayRates] = useState(null);
-  useEffect(() => {
-    if (!staffDataWanted) {
-      setPayStatus("loading");
-      return void 0;
-    }
-    let alive = true;
-    if (PREVIEW_BYPASS_AUTH) {
-      const salaried = typeof location !== "undefined" && new URLSearchParams(location.search).get("pay") === "annual";
-      setPayRates(salaried ? { rates: { ordinary: null, ot15: null, ot2: null }, hasOvertime: false, classification: "", noAward: true, annualSalary: 104000, weekHours: 40, superPct: 12, employmentType: "FULLTIME", leaveLoading: false, superMemberships: [{ fundName: "Panorama Super", memberNumber: "404109910", usi: "90194410365011" }] } : { rates: { ordinary: 30, ot15: 45, ot2: 60 }, hasOvertime: true, classification: "Plumbing and Fire Sprinklers Award 2020", employmentType: "FULLTIME", leaveLoading: true, superPct: 12, superMemberships: [{ fundName: "AustralianSuper", memberNumber: "123456789", usi: "STA0100AU" }] });
-      setPayStatus("ok");
-      return void 0;
-    }
-    (async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/xero/pay`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error(xeroFail(res, await res.text()));
-        const data = await res.json();
-        if (!alive) return;
-        if (data.found) {
-          setPayRates({ rates: data.rates, hasOvertime: !!data.hasOvertime, classification: data.classification || "", noAward: data.noAward === true, annualSalary: data.annualSalary > 0 ? data.annualSalary : null, weekHours: data.weekHours > 0 ? data.weekHours : null, superPct: data.superPct > 0 ? data.superPct : null, employmentType: data.employmentType || "", leaveLoading: data.leaveLoading === true, leaveLoadingRate: data.leaveLoadingRate > 0 ? data.leaveLoadingRate : null, superSacrifice: data.superSacrifice > 0 ? data.superSacrifice : null, superMemberships: data.superMemberships || [] });
-          setPayStatus("ok");
-        } else {
-          setPayStatus("failed");
-        }
-      } catch (e) {
-        if (alive) {
-          setPayStatus("failed");
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [staffDataWanted]);
-  useEffect(() => {
-    if (!staffDataWanted) {
-      setXeroMe("loading");
-      return void 0;
-    }
-    let alive = true;
-    const apply = (e) => setFileDetails((d) => ({ ...d, name: e.name || d.name, address: e.address, dob: e.dob, mobile: e.mobile, email: e.email, accountName: e.accountName, bsb: e.bsb, accountNumber: e.accountNumber, commenced: e.commenced, preferredName: e.preferredName || "", birthTime: e.birthTime || "", fullName: e.fullName || "", ...(e.title ? { title: e.title } : {}), ...(e.personalEmail ? { personalEmail: e.personalEmail } : {}), ...(e.emName || e.emMobile || e.emEmail || e.emRelationship ? { emName: e.emName, emRelationship: e.emRelationship, emMobile: e.emMobile, emEmail: e.emEmail } : {}) }));
-    if (PREVIEW_BYPASS_AUTH) {
-      apply(XERO_SAMPLE_STAFF[0]);
-      setXeroMe("ok");
-      return void 0;
-    }
-    (async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/xero/me`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error(xeroFail(res, await res.text()));
-        const data = await res.json();
-        if (!alive) return;
-        if (data.found) {
-          apply(data.employee);
-          setXeroMe("ok");
-        } else {
-          setXeroMe("failed");
-        }
-      } catch (e) {
-        if (alive) {
-          setXeroMe("failed");
-        }
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [staffDataWanted]);
-  const [leaveData, setLeaveData] = useState({ items: [], declined: [], balance: null, loaded: false, error: "" });
-  const [leaveEditing, setLeaveEditing] = useState(null);
-  const [leaveNotice, setLeaveNotice] = useState(null);
-  const loadMyLeave = () => leaveApi.me().then(
-    (d) => setLeaveData({ items: d.items || [], declined: d.declined || [], balance: d.balance || null, loaded: true, error: "" }),
-    (e) => setLeaveData((x) => ({ ...x, loaded: true, error: `Could not read your leave. ${String(e && e.message || e).slice(0, 160)}` }))
-  );
-  // Leave is read from the database each time the Leave screen opens, and again when a request or change is made.
-  useEffect(() => {
-    if (auth.signedIn && screen === "leave") loadMyLeave();
-  }, [auth.signedIn, screen === "leave", screen === "leave" ? liveTick : 0]);
-  // Read once at sign in so the home screen knows whether this person has leave in Xero. No leave balances in Xero, or no payroll record for this login, shows the dotted Leave tile. Until it is known, or if the read fails, the Leave tile stays.
-  useEffect(() => {
-    if (auth.signedIn) loadMyLeave();
-  }, [auth.signedIn]);
-  // The email signature reads name, job title and business phone from the person's Entra record.
-  useEffect(() => {
-    if (!auth.signedIn) return void 0;
-    mailApi.signature().then((r) => { if (r && r.ok) MAIL_ME.ent = { first: r.first || "", last: r.last || "", title: r.title || "", phone: r.phone || "" }; }).catch(() => {});
-    return void 0;
-  }, [auth.signedIn]);
-  // Read once at sign in (and again when viewing as someone else) so Timesheets knows whether this person has overtime rates. Ordinary time only means every hour is ordinary.
-  const [, setOvertimeTick] = useState(0);
-  const viewName = VIEW_AS ? VIEW_AS.name : "";
-  const casualNow = !!(payRates && payRates.employmentType === "CASUAL");
-  useEffect(() => {
-    CASUAL_STAFF = casualNow;
-    setOvertimeTick((n) => n + 1);
-  }, [casualNow]);
-  useEffect(() => {
-    if (!auth.signedIn) return void 0;
-    let alive = true;
-    const apply = (off) => {
-      if (!alive) return;
-      OVERTIME_OFF = off;
-      setOvertimeTick((n) => n + 1);
-    };
-    if (PREVIEW_BYPASS_AUTH) {
-      apply(true);
-      return () => { alive = false; };
-    }
-    profileApi("/api/xero/pay").then((d) => {
-      // A working day is 8 hours for everyone except the Plumbing and Fire Sprinklers Award, which is 7.6. The Worker decides which.
-      if (d && d.found && d.dayHours > 0) { OWN_DAY_MINS = Math.round(d.dayHours * 60); ORD_MINS = OWN_DAY_MINS; }
-      // Whether this person gets public holidays on their timesheet is known from sign in, before any timesheet week is opened.
-      setNoPublicHolidays(!!(d && d.found && d.noPublicHolidays === true));
-      apply(!!(d && d.found && d.hasOvertime === false));
-    }, () => {});
-    return () => { alive = false; };
-  }, [auth.signedIn, viewName]);
-  // Weeks the person has typed into, kept in the database as they go. dirty = changed here and not yet saved.
-  const periodDirty = useRef({});
-  const periodsRef = useRef({});
-  periodsRef.current = periods;
-  const [draftSaveFailed, setDraftSaveFailed] = useState(false);
-  const flushDrafts = () => {
-    const keys = Object.keys(periodDirty.current);
-    keys.forEach((k) => {
-      const snap = periodsRef.current[k];
-      if (!snap) { delete periodDirty.current[k]; return; }
-      const stamp = periodDirty.current[k];
-      timesheetApi.saveDraft(k, snap).then(() => {
-        if (periodDirty.current[k] === stamp) delete periodDirty.current[k];
-        if (Object.keys(periodDirty.current).length === 0) setDraftSaveFailed(false);
-      }, () => setDraftSaveFailed(true));
-    });
-  };
-  useEffect(() => {
-    if (!auth.signedIn || Object.keys(periodDirty.current).length === 0) return void 0;
-    const t = setTimeout(flushDrafts, 400);
-    return () => clearTimeout(t);
-  }, [periods, auth.signedIn]);
-  useEffect(() => {
-    const onHide = () => { if (document.visibilityState === "hidden") flushDrafts(); };
-    document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", flushDrafts);
-    return () => {
-      document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("pagehide", flushDrafts);
-    };
-  }, []);
-  // Timesheets are read from Reservoir as soon as the app opens, so the screen is ready before it is tapped. The saved weeks and the history land together, so no week ever moves on screen.
-  useEffect(() => {
-    if (!auth.signedIn) return void 0;
-    let alive = true;
-    Promise.allSettled([timesheetApi.drafts(), timesheetApi.me()]).then(([drafts, mine]) => {
-      if (!alive) return;
-      const weeks = drafts.status === "fulfilled" && drafts.value && Array.isArray(drafts.value.weeks) ? drafts.value.weeks : [];
-      if (weeks.length > 0) setPeriods((cur) => {
-        const next = { ...cur };
-        weeks.forEach((w) => {
-          if (w && w.key && w.period && !periodDirty.current[w.key]) next[w.key] = w.period;
-        });
-        return next;
-      });
-      if (mine.status === "fulfilled") {
-        const d = mine.value;
-        const known = !!d && typeof d.filedEnd === "string";
-        setXeroSheets({ status: "ok", why: "", filedEnd: known ? d.filedEnd : void 0, items: (Array.isArray(d && d.items) ? d.items : []).map((x) => ({ ...x, filedKnown: known, filed: known && !!d.filedEnd && String(x.end || "").slice(0, 10) <= d.filedEnd })) });
-      } else {
-        const why = String(mine.reason && mine.reason.message || mine.reason).slice(0, 160);
-        setXeroSheets((cur) => cur.status === "ok" ? cur : { status: "failed", items: [], why });
-      }
-    });
-    return () => { alive = false; };
-  }, [auth.signedIn, screen === "timesheets", screen === "menu", viewName]);
-  // Timesheet notifications and approvals. Read again every 15 seconds and whenever the app comes back to the front.
-  const [, setInbox] = useState({ notices: [], mine: [] });
-  const [submitState, setSubmitState] = useState({ busy: false, error: "" });
-  const loadInbox = () => timesheetApi.inbox().then((d) => {
-    if (!d) return;
-    setInbox({ notices: Array.isArray(d.notices) ? d.notices : [], mine: Array.isArray(d.mine) ? d.mine : [] });
-    setPeriods((cur) => {
-      let next = cur;
-      (d.mine || []).forEach((m) => {
-        const p = cur[m.week] || Object.values(cur).find((x) => isoKeyOf(parseKey(x.key)) === m.week);
-        if (p && p.status === "submitted" && p.approval === "pending" && m.status === "sent") {
-          if (next === cur) next = { ...cur };
-          next[p.key] = { ...p, approval: "sent", xeroStatus: m.xeroStatus || "" };
-          periodDirty.current[p.key] = Date.now() + Math.random();
-        }
-      });
-      return next;
-    });
-  }, () => {});
-  useEffect(() => {
-    if (!auth.signedIn) return void 0;
-    loadInbox();
-    return void 0;
-  }, [auth.signedIn, liveTick, viewName]);
-  // Preview only: sample notices so the Notifications screen can be seen with something on it. The live app starts empty and loads from the database.
-  const [notices, setNotices] = useState(PREVIEW_BYPASS_AUTH ? [
-    { id: "d1", title: "New policy to acknowledge", body: "The Digital Platforms Policy has been updated.", createdAt: new Date(Date.now() - 26 * 3600e3).toISOString(), todo: false, read: false, link: "policies" },
-    { id: "d2", title: "Shout Out received", body: "Mitch gave you a Shout Out for the Torquay job.", createdAt: new Date(Date.now() - 50 * 3600e3).toISOString(), todo: false, read: false, link: "shoutout" },
-    { id: "d3", title: "Request approved", body: "Your Replacement Tools request has been approved.", createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(), todo: false, read: false, link: "makerequest" },
-    { id: "d4", title: "Receipt processed", body: "Your receipt from Bunnings was sent to Xero.", createdAt: new Date(Date.now() - 80 * 3600e3).toISOString(), todo: false, read: true },
-    { id: "d5", title: "Shout Out received", body: "Andrew thanked you for the quick turnaround.", createdAt: new Date(Date.now() - 120 * 3600e3).toISOString(), todo: false, read: true }
-  ] : []);
-  const [mailBox, setMailBox] = useState("");
-  const [mailFolder, setMailFolder] = useState("");
-  const [mailReload, setMailReload] = useState(0);
-  const [, setOffTick] = useState(0);
-  useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && accessLevelOf(r.temp.tier) && !VIEW_AS) ACCESS = accessLevelOf(r.temp.tier); setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
-  const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve().then(() => setNotices((c) => [...noticesApi.simList().filter((n) => !c.some((x) => x.id === n.id)), ...c])) : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
-  useEffect(() => {
-    if (!auth.signedIn) return void 0;
-    loadNotices();
-    return void 0;
-  }, [auth.signedIn, liveTick, viewName, screen === "notices"]);
-  // What each button on the Notifications screen does. The screen itself is in Part 1 (LbdNotifications); it reads the list and these from lbdNoticesFeed.
-  useEffect(() => {
-    lbdNoticesFeed(notices, {
-      onShow: loadNotices,
-      onOpen: (link) => openPushRef.current(link, ""),
-      onRead: (n) => noticesApi.read(n.id).then(() => setNotices((c) => c.map((x) => x.id === n.id ? { ...x, read: true } : x)), () => {}),
-      onDelete: (n) => { setNotices((c) => c.filter((x) => x.id !== n.id)); noticesApi.remove(n.id).catch(() => loadNotices()); },
-      onDone: (n) => PREVIEW_BYPASS_AUTH ? setNotices((c) => c.map((x) => x.id === n.id ? { ...x, done: true, doneBy: "Tayler" } : x)) : noticesApi.done(n.id).then(loadNotices, () => {}),
-      onViewPhoto: (n) => openCardPhoto(n.data.photo, `${n.data.label}, ${String(n.data.name || "").split(" ")[0]}`).catch(() => {}),
-      onReset: (n, note) => noticesApi.resetCard(n, note).then(loadNotices, (e) => console.error("Reset failed", e))
-    });
-  });
-  // A declined leave request raises a notice. The person has to acknowledge it before carrying on, and then lands on their leave screen.
-  const leaveDeclined = notices.find((n) => n.kind === "leavedecline" && !n.read);
-  const ackLeaveDeclined = () => {
-    if (!leaveDeclined) return;
-    const id = leaveDeclined.id;
-    setNotices((c) => c.map((x) => x.id === id ? { ...x, read: true } : x));
-    noticesApi.read(id).then(() => {}, () => {});
-    setScreen("leave");
-  };
-  // Summer hours: everyone has to acknowledge the start date and hours before carrying on. They stay on the screen they were on.
-  const summerNotice = notices.find((n) => n.kind === "summerhours" && !n.read);
-  const [critGone, setCritGone] = useState(false);
-  const ackSummer = () => {
-    if (!summerNotice) return;
-    const id = summerNotice.id;
-    setNotices((c) => c.map((x) => x.id === id ? { ...x, read: true } : x));
-    noticesApi.read(id).then(() => {}, () => {});
-  };
-  const inboxUnread = notices.filter((n) => n.todo ? !n.done : !n.read).length;
-  const submitPeriod = async () => {
-    const key = activeKey;
-    const p = periods[key];
-    if (!p) return;
-    setSubmitState({ busy: true, error: "" });
-    try {
-      let res = { state: "sent", xeroStatus: "", note: "" };
-      if (!PREVIEW_BYPASS_AUTH) res = await timesheetApi.submit(isoKeyOf(parseKey(key)), periodXeroDays(p), Array.from({ length: 7 }, (_, i) => (p.days[i] && p.days[i].type) || "work"));
-      periodDirty.current[key] = Date.now() + Math.random();
-      setPeriods((cur) => ({ ...cur, [key]: { ...cur[key], status: "submitted", submittedAt: new Date().toISOString(), approval: res.state === "pending" ? "pending" : "sent", xeroStatus: res.xeroStatus || "", note: res.note || "" } }));
-      setSubmitState({ busy: false, error: "" });
-    } catch (e) {
-      setSubmitState({ busy: false, error: String(e && e.message || e) });
-    }
-  };
-  const leaveAvailable = !(leaveData.loaded && !leaveData.error && leaveData.balance && (leaveData.balance.found === false || leaveData.balance.hasLeave === false));
-  const [fleet, setFleetState] = useState([]);
-  const fleetRef = useRef([]);
-  const fleetBusy = useRef(0);
-  const fleetTouched = useRef(0);
-  const fleetQuiet = () => fleetBusy.current === 0 && Date.now() - fleetTouched.current > 4000;
-  const loadFleet = (force) => {
-    if (!force && !fleetQuiet()) return Promise.resolve();
-    return fleetLoad().then((list) => {
-      if (!force && !fleetQuiet()) return;
-      if (!force && JSON.stringify(list) === JSON.stringify(fleetRef.current)) return;
-      fleetRef.current = list;
-      setFleetState(list);
-    }).catch((e) => console.error("Fleet load failed", e));
-  };
-  // Live refresh: the app reads again every 60 seconds while it is open and on screen, and the moment it comes back to the front.
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    const bump = () => {
-      if (!rsvFront()) return;
-      setLiveTick((n) => n + 1);
-      liveSubs.forEach((f) => f());
-    };
-    const timer = setInterval(bump, 60000);
-    document.addEventListener("visibilitychange", bump);
-    window.addEventListener("focus", bump);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", bump);
-      window.removeEventListener("focus", bump);
-    };
-  }, [auth.signedIn]);
-  useEffect(() => {
-    if (auth.signedIn) loadFleet();
-  }, [liveTick]);
-  const setFleet = (change) => {
-    const prev = fleetRef.current;
-    const next = typeof change === "function" ? change(prev) : change;
-    fleetRef.current = next;
-    fleetTouched.current = Date.now();
-    setFleetState(next);
-    next.forEach((item) => {
-      const before = prev.find((p) => p.id === item.id);
-      if (before !== item) {
-        fleetBusy.current += 1;
-        fleetSave(item, before).then(() => { fleetBusy.current -= 1; }, (e) => {
-          fleetBusy.current -= 1;
-          console.error("Fleet save failed", e);
-          loadFleet(true);
-        });
-      }
-    });
-  };
-  const loadSecrets = () => secretsLoad().then((m) => {
-    setCompany((c) => ({
-      ...c,
-      workcover: { ...c.workcover, password: m["company.workcover.password"] ?? c.workcover.password }
-    }));
-  }).catch((e) => console.error("Secrets load failed", e));
-  useEffect(() => {
-    if (auth.signedIn && hasAccess("Access2") && !PREVIEW_BYPASS_AUTH) { loadSecrets(); }
-  }, []);
-  const pushSecret = (key, value) => secretSave(key, value || "").catch((e) => {
-    console.error("Secret save failed", e);
-    loadSecrets();
-  });
-  const changeCompany = (next) => {
-    if (next.workcover.password !== company.workcover.password) pushSecret("company.workcover.password", next.workcover.password);
-    setCompany(next);
-  };
-  const [requests, setRequests] = useState(() => PREVIEW_BYPASS_AUTH ? previewReceipts : []);
-  useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
-  const [reportItem, setReportItem] = useState("");
-  const [reportJustSubmitted, setReportJustSubmitted] = useState(false);
-  const appRootBack = useRef(() => setConfirmOut(true)).current;
-  const goHome = appRoot ? appRootBack : () => setScreen(homeScreen);
-  const goHomeRef = useRef(goHome);
-  goHomeRef.current = goHome;
-  useEffect(() => {
-    // After a tap on the sleep screen the app returns to the Team Home Screen.
-    const h = () => {
-      // Weir Mail stays where it is after waking. Only Reservoir goes back to its home screen.
-      if (!appRoot) goHomeRef.current();
-    };
-    window.addEventListener("reservoir-unlocked", h);
-    return () => window.removeEventListener("reservoir-unlocked", h);
-  }, []);
-  const applyProfileValues = (who, values) => {
-    const picked = profilePick(values);
-    UPPER_KEYS.forEach((k) => { if (typeof picked[k] === "string") picked[k] = picked[k].toUpperCase(); });
-    if (!Object.keys(picked).length) return;
-    setStaff((list) => list.map((x) => normName(x.name) === normName(who) ? { ...x, ...picked } : x));
-  };
-  const markProcessed = (r) => setRequests((list) => list.map((x) => x.id === r.id ? { ...x, status: "processed", doneDate: nowStamp(), seen: false } : x));
-  const processDetails = (r) => {
-    const showHere = () => {
-      const mine = PREVIEW_BYPASS_AUTH ? r.by === SIGNED_IN_AS : r.byName && normName(r.byName) === normName(SEED_USER_NAME);
-      if (mine) setFileDetails((d) => {
-        const v = { ...r.values };
-        UPPER_KEYS.forEach((k) => { if (typeof v[k] === "string") v[k] = v[k].toUpperCase(); });
-        return { ...d, ...v };
-      });
-      applyProfileValues(r.byName || r.by, r.values || {});
-      markProcessed(r);
-    };
-    if (PREVIEW_BYPASS_AUTH || !r.server) {
-      showHere();
-      return Promise.resolve();
-    }
-    // Live: the Worker writes the values into the database first. Only then does the screen change.
-    return profileApi(`/api/profile/requests/${encodeURIComponent(r.id)}/process`, { method: "POST" }).then(() => showHere());
-  };
-  const processPpe = (r, status) => {
-    const apply = (order) => setRequests((list) => list.map((x) => x.id === r.id ? { ...x, ...order } : x));
-    if (PREVIEW_BYPASS_AUTH || !r.server) {
-      const res = ppeSimCall(`/api/ppe/orders/${r.id}/status`, { method: "POST", body: JSON.stringify({ status }) });
-      if (res && res.order) {
-        apply(res.order);
-      }
-      return Promise.resolve();
-    }
-    return profileApi(`/api/ppe/orders/${encodeURIComponent(r.id)}/status`, { method: "POST", body: JSON.stringify({ status }) }).then((res) => { if (res && res.order) apply(res.order); });
-  };
-  const saveCard = async ({ card, values }) => {
-    if (PREVIEW_BYPASS_AUTH) {
-      setFileDetails((d) => ({ ...d, ...values }));
-      const label = { plumbReg: "Plumbing Registration", driver: "Driver Licence", truck: "Truck Licence", forklift: "Forklift Licence", excavator: "Excavator Licence" }[card];
-      noticeSim.list = [{ id: `n${Date.now()}`, kind: "card", title: `${SIGNED_IN_AS} updated their ${label}`, body: Object.values(values).filter((v) => !String(v).startsWith("data:")).join(". "), todo: true, done: false, read: false, link: "", data: { card, label, email: "tayler@preview", name: SIGNED_IN_AS, photo: values[`${card}Copy`] || "" }, by: SIGNED_IN_AS, createdAt: new Date().toISOString(), office: true }, ...noticeSim.list];
-      loadNotices();
-      return;
-    }
-    const res = await profileApi("/api/profile/card", { method: "POST", body: JSON.stringify({ card, values }) });
-    if (res && res.profile) setFileDetails((d) => ({ ...d, ...profilePick(res.profile) }));
-    loadNotices();
-  };
-  const submitDetails = (r) => {
-    if (PREVIEW_BYPASS_AUTH) {
-      setRequests((list) => [r, ...list]);
-      return Promise.resolve();
-    }
-    return profileApi("/api/profile/requests", { method: "POST", body: JSON.stringify({ section: r.section, sectionTitle: r.sectionTitle, fields: r.fields, values: r.values, text: r.text }) })
-      .then((res) => setRequests((list) => [res.request, ...list.filter((x) => x.id !== res.request.id)]));
-  };
-  const markSeen = (id) => {
-    if (PREVIEW_BYPASS_AUTH) return;
-    profileApi(`/api/profile/requests/${encodeURIComponent(id)}/seen`, { method: "POST" })
-      .then(() => setRequests((list) => list.map((x) => x.id === id ? { ...x, seen: true } : x)))
-      .catch((e) => console.error("Could not record that the banner was seen", e));
-  };
-  const profileScreen = ["wages", CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
-  const requestsLive = !!hasAccess("Access2");
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    let alive = true;
-    (async () => {
-      try {
-        const mine = await profileApi("/api/profile");
-        if (alive && mine.found && mine.profile) {
-          const picked = profilePick(mine.profile);
-          setFileDetails((d) => ({ ...d, ...picked }));
-          setStaff((list) => list.map((x) => normName(x.name) === normName(SEED_USER_NAME) ? { ...x, ...picked } : x));
-        }
-      } catch (e) { console.error("Profile load failed", e); }
-      try {
-        if (hasAccess("Access2")) {
-          const all = await profileApi("/api/profile/all");
-          if (alive) setStaff((list) => list.map((x) => {
-            const row = (all.people || []).find((q) => normName(q.name) === normName(x.name));
-            return row ? { ...x, ...profilePick(row) } : x;
-          }));
-        }
-      } catch (e) { console.error("Staff profile load failed", e); }
-      try {
-        const reqs = await profileApi("/api/profile/requests");
-        if (alive) setRequests((list) => [...(reqs.requests || []), ...list.filter((x) => !(x.kind === "detailschange" && x.server))]);
-      } catch (e) { console.error("Profile requests load failed", e); }
-    })();
-    return () => { alive = false; };
-  }, [auth.signedIn, profileScreen, requestsLive ? liveTick : 0]);
-  // Whether a pay run is waiting to be ticked off. Read on every screen, because the Finance menu line depends on it.
-  const [corePay, setCorePay] = useState(null);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access1")) return void 0;
-    let alive = true;
-    profileApi("/api/support/payroll").then((j) => { if (alive) setCorePay(j && j.ok ? j : { ok: false }); }, () => { if (alive) setCorePay({ ok: false }); });
-    return () => { alive = false; };
-  }, [auth.signedIn, liveTick]);
-  // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(hasAccess("Access2") || screen === "receipts")) return void 0;
-    let alive = true;
-    profileApi("/api/receipt-records").then((d) => {
-      if (!alive) return;
-      const mine = d.receipts || [];
-      const ids = new Set(mine.map((x) => x.id));
-      setRequests((list) => [...mine, ...list.filter((x) => x.kind !== "receipt" || !x.server && !ids.has(x.id))]);
-    }, (e) => console.error("Receipt history load failed", e));
-    return () => { alive = false; };
-  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || screen === "receipts" ? liveTick : 0]);
-  // General requests (fuel card, tools, test and tag) are kept on the server. They are read when the home, Requests or Team Requests screen opens, and any change made here is sent up.
-  const reqSyncRef = useRef({});
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !hasAccess("Access2") && !["menu", "makerequest"].includes(screen)) return void 0;
-    let alive = true;
-    profileApi("/api/requests").then((d) => {
-      if (!alive) return;
-      const got = d.requests || [];
-      const ids = new Set(got.map((x) => x.id));
-      const next = {};
-      got.forEach((x) => { next[x.id] = JSON.stringify(x); });
-      Object.keys(reqSyncRef.current).forEach((id) => { if (!ids.has(id) && reqSyncRef.current[id] === "pending") next[id] = "pending"; });
-      reqSyncRef.current = next;
-      setRequests((list) => [...got, ...list.filter((x) => x.kind !== "request" || !ids.has(x.id) && !x.server)]);
-    }, (e) => console.error("Requests load failed", e));
-    return () => { alive = false; };
-  }, [auth.signedIn, hasAccess("Access2") ? "all" : screen, hasAccess("Access2") || ["menu", "makerequest"].includes(screen) ? liveTick : 0]);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return;
-    const seen = reqSyncRef.current;
-    const mine = requests.filter((r) => r.kind === "request");
-    const present = new Set(mine.map((r) => r.id));
-    mine.forEach((r) => {
-      const j = JSON.stringify(r);
-      if (seen[r.id] === j) return;
-      seen[r.id] = j;
-      profileApi("/api/requests", { method: "POST", body: JSON.stringify(r) }).catch((e) => { delete seen[r.id]; console.error("Request save failed", e); try { window.alert(`A change to a request did not save to the server. ${String(e && e.message || e).slice(0, 160)}`); } catch (er) { /* no alert here */ } });
-    });
-    Object.keys(seen).forEach((id) => {
-      if (present.has(id)) return;
-      delete seen[id];
-      profileApi(`/api/requests/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
-    });
-  }, [requests, auth.signedIn]);
-  // The office sees every PPE order. Others see only their own, on the PPE screen.
-  useEffect(() => {
-    if (!auth.signedIn || !hasAccess("Access2") || screen !== CID.support) return void 0;
-    let alive = true;
-    (async () => {
-      try {
-        const p = PREVIEW_BYPASS_AUTH ? { orders: ppeSim.orders.slice() } : await profileApi("/api/ppe/orders");
-        if (alive) setRequests((list) => [...(p.orders || []), ...list.filter((x) => x.kind !== "ppe")]);
-      } catch (e) { console.error("PPE orders load failed", e); }
-    })();
-    return () => { alive = false; };
-  }, [auth.signedIn, screen, screen === CID.support ? liveTick : 0]);
-  // The office sees leave waiting on them. Read from the database on every screen, because the Workplace Culture menu line depends on it.
-  const loadOfficeLeave = () => leaveApi.office().then((d) => {
-    setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
-  }, (e) => console.error("Leave load failed", e));
-  useEffect(() => {
-    if (!auth.signedIn || !hasAccess("Access2")) return void 0;
-    loadOfficeLeave();
-    return void 0;
-  }, [auth.signedIn, screen, liveTick]);
-  // Job title is read from DFP's own table (dfp_xero): the signed in person's own at sign in, and for directors the whole team when the Staff screen is opened.
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    let alive = true;
-    (async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/xero/me`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (alive && data.found && data.employee && data.employee.title) {
-          const t = data.employee.title;
-          setFileDetails((d) => ({ ...d, title: t }));
-          setStaff((list) => list.map((x) => normName(x.name) === normName(SEED_USER_NAME) ? { ...x, title: t } : x));
-        }
-      } catch (e) { console.error("Job title load failed", e); }
-    })();
-    return () => { alive = false; };
-  }, [auth.signedIn]);
-  const [, setNamesTick] = useState(0);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    let alive = true;
-    (async () => {
-      try {
-        const res = await polFetch("/api/names");
-        const data = await res.json();
-        if (alive) {
-          PREFERRED_NAMES = Array.isArray(data.names) ? data.names : [];
-          setNamesTick((t) => t + 1);
-        }
-      } catch (e) { console.error("Preferred names load failed", e); }
-    })();
-    return () => { alive = false; };
-  }, [auth.signedIn]);
-  const fleetAddrDone = useRef(false);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    if (screen !== CID.boardroom) return void 0;
-    if (fleetAddrDone.current) return void 0;
-    fleetAddrDone.current = true;
-    let alive = true;
-    (async () => {
-      try {
-        const token = await getApiToken();
-        const res = await fetch(`${FLEET_API_URL}/api/fleet-addresses`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) {
-          if (res.status !== 403) fleetAddrDone.current = false;
-          return;
-        }
-        const rows = (await res.json()).people || [];
-        if (alive) setStaff((list) => list.map((x) => {
-          const row = rows.find((q) => {
-            const parts = String(q.name || "").trim().split(/\s+/);
-            const alt = q.preferredName && parts.length > 1 ? `${q.preferredName} ${parts[parts.length - 1]}` : "";
-            return normName(q.name) === normName(x.name) || (alt && normName(alt) === normName(x.name));
-          });
-          return row ? { ...x, ...row.address ? { address: row.address } : {}, mobile: row.mobile || x.mobile || "", personalEmail: row.personalEmail || "", emName: row.emName || "", emRelationship: row.emRelationship || "", emMobile: row.emMobile || "", emEmail: row.emEmail || "" } : x;
-        }));
-      } catch (e) { fleetAddrDone.current = false; console.error("Driver addresses load failed", e); }
-    })();
-    return () => { alive = false; };
-  }, [auth.signedIn, screen]);
-  const openNotices = () => {
-    if (lbdNoticesToggle()) return;
-    setScreen("notices");
-  };
-  // Opening a request clears the notices that pointed to that screen.
-  const seenLink = (link) => {
-    const ids = notices.filter((n) => !n.todo && !n.read && n.link === link).map((n) => n.id);
-    if (!ids.length) return;
-    setNotices((c) => c.map((x) => ids.includes(x.id) ? { ...x, read: true } : x));
-    ids.forEach((id) => noticesApi.read(id).then(() => {}, () => {}));
-  };
-  const openNoticesRef = useRef(openNotices);
-  openNoticesRef.current = openNotices;
-  // A tapped push opens the screen it is about. Anything without a screen opens the notices list.
-  const openPushRef = useRef(null);
-  // One place decides where a notice link goes, for a tap on the list and a tap on a push. A link that cannot be opened (no such screen, or no access) opens the notices list instead of a blank screen.
-  const goNotice = (link, box) => {
-    const L = String(link || "");
-    const mm = /^emailbox(?::([a-z0-9]+))?(?::([a-z]+))?$/.exec(L);
-    if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
-    if (L === "teamrequests" && hasAccess("Access2")) { openAt(CID.support, "requests"); return; }
-    if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
-    if (L === "profile") { phonePick("profile"); return; }
-    // A new task notice opens that task on the phone. A computer has no phone task list, so it opens the notices.
-    if (/^task:[A-Za-z0-9_-]{1,35}$/.test(L)) { if (!desktop) phonePick("tasks:" + L.slice(5)); else openNotices(); return; }
-    const alias = { policies: "all" };
-    const sc = alias[L] || L;
-    const gated = { teamrequests: hasAccess("Access2"), incentives: hasAccess("Access1") };
-    if (!/^[a-z]+$/.test(sc) || sc === "notices" || (sc in gated && !gated[sc])) { openNotices(); return; }
-    setMailFolder("");
-    setScreen(sc);
-  };
-  openPushRef.current = (where, box) => goNotice(where, box);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
-    try {
-      const q = new URLSearchParams(window.location.search);
-      let want = q.get("open");
-      let wantBox = q.get("box") || "";
-      // An update can reload the app a moment after a tapped notification opens it, so the target is kept for a few seconds and used again after the reload.
-      if (want) { try { sessionStorage.setItem("reservoirOpen", JSON.stringify({ want, wantBox, at: Date.now() })); } catch (e) { } }
-      else { try { const k = JSON.parse(sessionStorage.getItem("reservoirOpen") || "null"); if (k && Date.now() - k.at < 15000) { want = k.want; wantBox = k.wantBox || ""; } } catch (e) { } }
-      if (want) {
-        window.history.replaceState(null, "", window.location.pathname);
-        openPushRef.current(want, wantBox);
-        setTimeout(() => { try { sessionStorage.removeItem("reservoirOpen"); } catch (e) { } }, 8000);
-      }
-    } catch (e) {
-    }
-    if (!("serviceWorker" in navigator)) return void 0;
-    const onMsg = (ev) => { if (ev.data && ev.data.type === "push-open") openPushRef.current(ev.data.open, ev.data.box); };
-    navigator.serviceWorker.addEventListener("message", onMsg);
-    return () => navigator.serviceWorker.removeEventListener("message", onMsg);
-  }, [auth.signedIn]);
-  const pickWeek = (monday) => {
-    const key = keyOf(monday);
-    setSubmitState({ busy: false, error: "" });
-    if (!periods[key]) {
-      setPeriods({
-        ...periods,
-        [key]: {
-          key,
-          status: "draft",
-          days: newDays(monday)
-        }
-      });
-    }
-    Object.assign(periodScroll, { key: "", top: 0 });
-    setActiveKey(key);
-    setScreen("period");
-  };
-  const updatePeriod = (changes) => {
-    periodDirty.current[activeKey] = Date.now() + Math.random();
-    setPeriods({ ...periods, [activeKey]: { ...periods[activeKey], ...changes } });
-  };
-  const updateDay = (index, fn) => updatePeriod({
-    days: periods[activeKey].days.map((d, i) => i === index ? fn(d) : d)
-  });
-  const openAddTime = (day) => {
-    if (periods[activeKey].days[day].type !== "work") {
-      updateDay(day, (d) => ({
-        ...d,
-        type: "work"
-      }));
-    }
-    setEntryDraft({
-      day,
-      id: null,
-      start: bizMinutes(BIZ_HOURS.start, DEFAULT_START),
-      end: bizMinutes(BIZ_HOURS.end, DEFAULT_END),
-      field: null
-    });
-    setScreen("entry");
-  };
-  const openEditEntry = (day, e) => {
-    setEntryDraft({
-      day,
-      id: e.id,
-      start: e.start,
-      end: e.end,
-      field: null
-    });
-    setScreen("entry");
-  };
-  const saveEntry = (override) => {
-    const draftNow = override || entryDraft;
-    const dayIndex = draftNow.day;
-    const current = periods[activeKey].days[dayIndex];
-    const editId = draftNow.id || (current.type === "work" && current.entries[0] ? current.entries[0].id : null);
-    const nextDay = editId ? {
-      ...current,
-      entries: current.entries.map(
-        (x) => x.id === editId ? { ...x, start: draftNow.start, end: draftNow.end } : x
-      )
-    } : {
-      ...current,
-      entries: [
-        ...current.entries,
-        {
-          id: `${Date.now()}-${Math.random()}`,
-          start: draftNow.start,
-          end: draftNow.end
-        }
-      ],
-      breakMins: hoursOnly() ? 0 : current.entries.length === 0 ? AUTO_BREAK : current.breakMins
-    };
-    updatePeriod({
-      days: periods[activeKey].days.map((d, i) => i === dayIndex ? nextDay : d)
-    });
-    setScreen("period");
-  };
-  const pickDayType = (day, typeId) => updateDay(day, (d) => ({
-    ...d,
-    type: typeId,
-    entries: [],
-    breakMins: 0
-  }));
   const onFooter = (id) => {
     if (id === "home") {
       setHomeScreen("menu");
@@ -10430,35 +10848,6 @@ function ReservoirTeam({ auth }) {
       setHomeScreen("menu");
       setScreen(id);
     }
-  };
-  // The phone footer on a screen the core owns (the Timesheets week): Email opens the personal mail, every other icon returns to the phone app on its own screen.
-  const isApprentice = (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice");
-  // What the Profile and Contract screens show, and how a Profile change is saved. The phone Profile uses the same three.
-  const profileDetails = (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })();
-  const contractDetails = { ...fileDetails, employmentBasis: payRates && payRates.employmentType ? EMPLOYMENT_BASIS[payRates.employmentType] || properCase(payRates.employmentType) : "", title: fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "" };
-  const saveDirectDetails = async (vals) => {
-      if (vals.birthTime !== void 0) {
-        const v = vals.birthTime;
-        if (!PREVIEW_BYPASS_AUTH) await polFetch("/api/xero/staff/birthtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: fileDetails.email, birthTime: v }) });
-        setFileDetails((d) => ({ ...d, birthTime: v }));
-      }
-      const sizes = {};
-      ["polo", "jumper", "jacket"].forEach((k) => { if (vals[k] !== void 0) sizes[k] = vals[k]; });
-      if (Object.keys(sizes).length) {
-        if (!PREVIEW_BYPASS_AUTH) {
-          const token = await getApiToken();
-          const res = await fetch(`${FLEET_API_URL}/api/profile/sizes`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(sizes) });
-          if (!res.ok) throw new Error(xeroFail(res, await res.text()));
-        }
-        setFileDetails((d) => ({ ...d, ...sizes }));
-      }
-  };
-  const phoneProfile = { details: profileDetails, contract: contractDetails, pay: payRates, hasLeave: leaveAvailable, requests, onSubmit: submitDetails, onSaveDirect: saveDirectDetails, onSaveCard: saveCard, jobTitle: fileDetails.title || "" };
-  const phonePick = (id) => {
-    if (id === "email") { setScreen("myemail"); return; }
-    setPhoneStart(id === "home" ? "" : id);
-    setHomeScreen(desktop ? CID.phone : "menu");
-    setScreen(desktop ? CID.phone : "menu");
   };
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
@@ -10496,572 +10885,203 @@ function ReservoirTeam({ auth }) {
     else if (id === "teamprofile" && hasAccess("Access1")) setScreen("teamprofile");
     else if (id === "policies") setScreen("all");
     else if (id === "ohs") setScreen("ohs");
-    else if (id === "injuries") setScreen("injuries");
     else if (id === "receipts") setScreen("receipts");
-    else if (id === "injuryreport") setScreen("injuryreport");
     else if (id === "ppe") setScreen("ppe");
     else if (id === "vehiclereport") setScreen("vehiclefleet");
     else if (id === "appdetails") setScreen("appdetails");
     else if (id === "iconlibrary") setScreen("iconlibrary");
   };
   const footerActive = OLD_SCREEN_IDS.includes(screen) ? screen : screen === "menu" ? CID.home : hasAccess("Access1") && screen === CID.dt ? CID.dt : hasAccess("Access1") && screen === CID.sinajee ? CID.sinajee : hasAccess("Access1") && screen === CID.culture ? CID.culture : hasAccess("Access1") && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
-  const landscapeNow = useLandscape();
-  const desktop = useDesktop();
-  // After the phone is turned, iOS can leave the page's touch map stuck on the old shape, so the header and footer stop answering. Settle the page again once the turn is finished.
-  useEffect(() => {
-    let timers = [];
-    const settle = () => {
-      timers.forEach(clearTimeout);
-      timers = [120, 450, 1000].map((ms) => setTimeout(() => {
-        try {
-          const root = document.querySelector(".dfp-root");
-          if (document.activeElement && document.activeElement.blur && document.activeElement !== document.body) document.activeElement.blur();
-          window.scrollTo(0, 0);
-          if (root) {
-            root.style.transform = "translateZ(0)";
-            void root.offsetHeight;
-            root.style.transform = "";
-          }
-          window.dispatchEvent(new Event("resize"));
-        } catch (e) { /* nothing to settle */ }
-      }, ms));
-    };
-    window.addEventListener("orientationchange", settle);
-    const mq = window.matchMedia ? window.matchMedia("(orientation: landscape)") : null;
-    if (mq && mq.addEventListener) mq.addEventListener("change", settle);
-    return () => {
-      timers.forEach(clearTimeout);
-      window.removeEventListener("orientationchange", settle);
-      if (mq && mq.removeEventListener) mq.removeEventListener("change", settle);
-    };
-  }, []);
-  const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && screen !== "notices" && screen !== "myemail" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
-  const screenKey = screen === "all" ? "all" : screen;
-  const navRef = useRef({ key: screenKey, outgoing: null });
-  const screenRef = useRef(null);
-  const [, forceRender] = useState(0);
-  const [confirmOut, setConfirmOut] = useState(false);
-  CHROME.notify = () => forceRender((n) => n + 1);
-  if (navRef.current.key !== screenKey) {
-    navRef.current = { key: screenKey, outgoing: null, outKey: navRef.current.key, changed: true };
-  }
   const policy = (policies || []).find((p) => p.id === openPolicy);
   const policyAckedOn = policy ? policy.needsAck ? acks[policy.id] : policy.ackedOn : void 0;
-  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
-  DEPT_ALERT = hasAccess("Access2") ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
-  DEPT_SINCE = hasAccess("Access2") ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
-  DEPT_ALERT[CID.support] = DEPT_ALERT[CID.business];
-  DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
-  DEPT_SINCE[CID.support] = DEPT_SINCE[CID.business];
-  DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
-  const critDue = hasAccess("Access2") && !critGone && Object.keys(DEPT_SINCE).some((k) => DEPT_ALERT[k] > 0 && lbdAlertLevel(DEPT_SINCE[k]) >= 2);
-  let view = null;
-  if (screen === "signin") {
-    view = jsx(SignInScreen, { onSignIn: startSignIn });
-  } else if (screen === "menu" && phoneHome) {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
-      setHomeScreen("menu");
-      onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, startView: phoneStart, onStarted: () => setPhoneStart("") } });
-  } else if (screen === "menu") {
-    view = jsx(Menu, {});
-  } else if (screen === CID.culture && hasAccess("Access1")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.boardroom && hasAccess("Access1")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) } }, "boardroom" + openPane.n) });
-  } else if (screen === CID.ops && hasAccess("Access2")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.support && hasAccess("Access2")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), startPane: paneFor(CID.support), attention: requestsAttention(requests, fleet), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } }, "support" + openPane.n) });
-  } else if (screen === CID.quality && hasAccess("Access2")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "quality", exportName: "QualityDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.dt && hasAccess("Access0")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "template", exportName: "DashboardTemplate", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === CID.phone && hasAccess("Access1")) {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
-      setHomeScreen(CID.phone);
-      onMenuTile(id);
-    }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
-  } else if (screen === CID.sinajee && hasAccess("Access0")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
-  } else if (screen === "teambank" && hasAccess("Access1")) {
-    view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "teamsuper" && hasAccess("Access1")) {
-    view = jsx(ChangesInbox, { sections: ["super"], title: "Superannuation", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "teamprofile" && hasAccess("Access1")) {
-    view = jsx(ChangesInbox, { sections: PROFILE_CHANGE_SECTIONS, title: "Profile", requests, onProcess: processDetails, onBack: goHome });
-  } else if (screen === "xerostaff" && hasAccess("Access1")) {
-    view = jsx(XeroStaffScreen, { onBack: goHome });
-  } else if (screen === "appdetails") {
-    view = jsx(AppDetails, { company, onBack: goHome, settings: globalSettings, onSettings: (patch) => {
-      globalSettings = { ...globalSettings, ...patch };
-      applyGlobalSettings(globalSettings);
-      saveGlobalSettings(globalSettings);
-      bumpSettings((n) => n + 1);
-    } });
-  } else if (screen === "iconlibrary") {
-    view = jsx(IconLibraryScreen, { onBack: goHome });
-  } else if (screen === "ohs") {
-    view = jsx(
-      SectionScreen,
-      {
-        title: "WorkCover",
-        company,
-        canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
-        onChange: changeCompany,
-        onBack: goHome,
-        render: renderWorkCover
-      }
-    );
-  } else if (screen === "injuries") {
-    view = jsx(IncidentOff, { onBack: goHome });
-  } else if (screen === "receipts") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneReceipts", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      requests,
-      onSubmit: (r) => setRequests((list) => [r, ...list]),
-      onBack: goHome
-    } });
-  } else if (screen === "makerequest") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneRequests", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      requests,
-      setRequests,
-      fleet,
-      staff,
-      onBack: goHome,
-      onSeen: () => seenLink("makerequest")
-    } });
-  } else if (screen === "ppe") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhonePpe", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      onBack: goHome
-    } });
-  } else if (screen === "injuryreport") {
-    view = jsx(IncidentOff, { onBack: goHome });
-  } else if (screen === "vehiclefleet" || screen === "vehiclehistory") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicles", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      fleet,
-      setFleet,
-      itemId: reportItem,
-      canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
-      justSubmitted: reportJustSubmitted,
-      onDismissSubmitted: () => setReportJustSubmitted(false),
-      staff,
-      onPick: (id) => {
-        setReportItem(id);
-        setReportJustSubmitted(false);
-        setScreen("vehiclehistory");
-      },
-      onReport: (id) => {
-        setReportItem(id);
-        setReportJustSubmitted(false);
-        setScreen("vehiclereport");
-      }
-    } });
-  } else if (screen === "vehiclereport") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleReport", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      initialItemId: reportItem,
-      onSubmit: (fid, subject, text, photos) => {
-        setFleet((list) => list.map((x) => x.id === fid ? { ...x, repairs: [{ id: `r${Date.now()}`, subject, text, photos: (photos || []).map((p) => ({ name: p.file.name, thumb: p.thumb, view: p.view })), status: "pending", kind: "", notes: [], confirmed: false, officeAlert: false, driverAlert: false, by: SIGNED_IN_AS, date: nowStamp(), doneDate: "" }, ...x.repairs || []] } : x));
-        setReportJustSubmitted(true);
-        setScreen("vehiclehistory");
-      },
-      onBack: () => setScreen("vehiclehistory")
-    } });
-  } else if (screen === "all") {
-    view = jsx(
-      DfpAll,
-      {
-        acks,
-        policies,
-        onBack: goHome,
-        onOpenPolicy: (id) => {
-          setOpenPolicy(id);
-          setScreen("policy");
-        }
-      }
-    );
-  } else if (screen === "policy" && policy) {
-    view = jsx(
-      PolicyDetail,
-      {
-        policy,
-        ackedOn: policyAckedOn,
-        ackError,
-        onBack: () => { setAckError(""); setScreen("all"); },
-        onOpenPdf: async (p) => {
-          const data = await fetchPolicyPdf(p);
-          setReads((x) => ({ ...x, [p.id]: { openedAt: (x[p.id] && x[p.id].openedAt) || new Date().toISOString(), readAt: x[p.id] && x[p.id].readAt } }));
-          setPolicyPdf({ title: p.title, data });
-          setScreen("policyview");
-        }
-      }
-    );
-  } else if (screen === "policyview" && policyPdf) {
-    const canRead = !!(policy && ackRequired() && policy.needsAck && !policyAckedOn);
-    view = jsx(PdfViewerScreen, { title: policyPdf.title, data: policyPdf.data, what: "Policy", onRead: canRead ? () => {
-      // Acknowledging at the end of the PDF is the one step. It records the read time and the acknowledgement together, then returns to the policy so the Acknowledged line shows.
-      const r = reads[policy.id] || {};
-      const readAt = new Date().toISOString();
-      const openedAt = r.openedAt || readAt;
-      const row = { version: policy.version || 1, ackedAt: new Date().toISOString() };
-      setReads((x) => ({ ...x, [policy.id]: { openedAt, readAt } }));
-      setAckError("");
-      if (PREVIEW_BYPASS_AUTH) setAckRows((x) => ({ ...x, [policy.id]: row }));
-      else polFetch(`/api/policies/${encodeURIComponent(policy.id)}/ack`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: row.version, openedAt, readAt }) })
-        .then((res) => res.json())
-        .then((d) => setAckRows((x) => ({ ...x, [policy.id]: { version: row.version, ackedAt: d.ackedAt || row.ackedAt } })), (e) => setAckError(e.message || "The acknowledgement could not be saved. Please try again."));
-      setPolicyPdf(null);
-      setScreen("policy");
-    } : null, onBack: () => {
-      setPolicyPdf(null);
-      setScreen("policy");
-    } });
-  } else if (screen === "timesheets") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneTimesheets", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      periods,
-      onBack: goHome,
-      onOpen: pickWeek,
-      xero: xeroSheets,
-      onOpenXero: (id) => {
-        setXeroSheetSel(id);
-        setScreen("xerosheet");
-      }
-    } });
-  } else if (screen === "notices") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneNotifications", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }
-    } });
-  } else if (screen === "aroflo" && hasAccess("Access1")) {
-    view = jsx(AroFloHome, { onBack: goHome, onOpenProjects: () => setScreen("aroprojects"), onOpenSuburbs: () => setScreen("arosuburbs"), onOpenEscape: () => setScreen("aroescape"), onOpenLevonix: () => setScreen("arolevonix"), onOpenArvee: () => setScreen("aroarvee"), onOpenWyndham: () => setScreen("arowyndham") });
-
-  } else if (screen === "myincentives") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneIncentives", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      onBack: goHome
-    } });
-  } else if (screen === "myemail") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneEmail", props: { frame: { onPick: phonePick } } });
-  } else if (screen === CID.finance && hasAccess("Access1")) {
-    view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
-  } else if (screen === "emailbox") {
-    view = jsx(EmailBox, { key: "bizmail" + mailReload, initial: mailBox || (mailKept() || {}).id || (rsvStart() === "mail" ? "jobs" : ""), initialFolder: mailFolder || (mailKept() || {}).folder || "", onBack: goHome });
-  } else if (screen === "xeroprobe" && hasAccess("Access1")) {
-    view = jsx(XeroProbe, { onBack: goHome });
-  } else if (screen === "aroflopush" && hasAccess("Access1")) {
-    view = jsx(AroFloPush, { onBack: goHome });
-  } else if (screen === "aroflojob" && hasAccess("Access1")) {
-    view = jsx(AroFloJob, { onBack: goHome });
-  } else if (screen === "arobulk" && hasAccess("Access1")) {
-    view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.maintenance });
-  } else if (screen === "aroclose" && hasAccess("Access1")) {
-    view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.maintenance });
-  } else if (screen === "aroclosecctv" && hasAccess("Access1")) {
-    view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.cctv });
-  } else if (screen === "arostatus" && hasAccess("Access1")) {
-    view = jsx(AroFloStatus, { onBack: goHome });
-  } else if (screen === "arotimesheets" && hasAccess("Access1")) {
-    view = jsx(AroFloTimesheets, { onBack: goHome });
-  } else if (screen === "linktest" && hasAccess("Access1")) {
-    view = jsx(LinkTest, { onBack: goHome });
-  } else if (screen === "arobills" && hasAccess("Access1")) {
-    view = jsx(AroFloBills, { onBack: goHome });
-  } else if (screen === "aroescape" && hasAccess("Access1")) {
-    view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo") });
-  } else if (screen === "arolevonix" && hasAccess("Access1")) {
-    view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "levonix", label: "Levonix Homes" });
-  } else if (screen === "aroarvee" && hasAccess("Access1")) {
-    view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "arvee", label: "Arvee Homes" });
-  } else if (screen === "arowyndham" && hasAccess("Access1")) {
-    view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "wyndhamvale", label: "Wyndham Vale", since: "1 January 2026" });
-  } else if (screen === "arosuburbs" && hasAccess("Access1")) {
-    view = jsx(AroFloSuburbs, { onBack: () => setScreen("aroflo") });
-  } else if (screen === "aroprojects" && hasAccess("Access1")) {
-    view = jsx(AroFloProjects, { onBack: () => setScreen("aroflo"), onOpen: (p) => { setAroProject(p); setScreen("aroproject"); } });
-  } else if (screen === "aroproject" && hasAccess("Access1") && aroProject) {
-    view = jsx(AroFloProject, { project: aroProject, onBack: () => setScreen("aroprojects") });
-  } else if (screen === "xerosheet" && xeroSheets.items.find((t) => t.id === xeroSheetSel)) {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneXeroSheet", props: { frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }, sheet: xeroSheets.items.find((t) => t.id === xeroSheetSel), onBack: () => setScreen("timesheets") } });
-  } else if (screen === "drivertools") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneDriverTools", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      onBack: goHome
-    } });
-  } else if (screen === "games") {
-    view = jsx(GamesScreen, { onBack: goHome });
-  } else if (screen === "mydocs") {
-    view = jsx(MyDocumentsScreen, { onSubmit: (r) => setRequests((list) => [r, ...list]), onBack: goHome });
-  } else if (screen === "wages" && payStatus !== "ok") {
-    view = jsx(LoadFrame, { headline: "Wage\n*Details*", onBack: goHome });
-  } else if (screen === "wages") {
-    view = jsx(WagesScreen, { onBack: goHome, pay: payRates, requests, bank: fileDetails, onSubmit: submitDetails, onSeen: markSeen });
-  } else if (screen === "leave") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneLeave", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      leave: leaveData.items,
-      declined: leaveData.declined || [],
-      balance: leaveData.balance,
-      loaded: leaveData.loaded,
-      error: leaveData.error,
-      notice: leaveNotice,
-      onDismissNotice: () => setLeaveNotice(null),
-      onBack: goHome,
-      onRequest: () => {
-        setLeaveEditing(null);
-        setScreen("leaverequest");
-      },
-      onEdit: (l) => {
-        setLeaveEditing(l);
-        setScreen("leaverequest");
-      },
-      onCancel: (l) => {
-        leaveApi.cancel(l).then((res) => {
-          if (res && res.requested) setLeaveNotice("cancel");
-          loadMyLeave();
-        }, (e) => setLeaveData((x) => ({ ...x, error: `Could not cancel that. ${String(e && e.message || e).slice(0, 160)}` })));
-      }
-    } });
-  } else if (screen === "leaverequest") {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneLeaveRequest", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      editing: leaveEditing,
-      onSubmit: (r) => {
-        const sent = leaveEditing ? leaveApi.edit(leaveEditing, r) : leaveApi.request(r);
-        return sent.then((res) => {
-          if (leaveEditing && res && res.requested) setLeaveNotice("edit");
-          setLeaveEditing(null);
-          setScreen("leave");
-        });
-      },
-      onBack: () => {
-        setLeaveEditing(null);
-        setScreen("leave");
-      }
-    } });
-  } else if (screen === "period" && periods[activeKey]) {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhonePeriod", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      saveFailed: draftSaveFailed,
-      period: periods[activeKey],
-      isApprentice,
-      scroll: periodScroll,
-      onBack: () => {
-        Object.assign(periodScroll, { key: "", top: 0 });
-        setScreen("timesheets");
-      },
-      onAddTime: openAddTime,
-      onEditEntry: openEditEntry,
-      onPickDayType: pickDayType,
-      onSubmit: submitPeriod,
-      submitError: submitState.error,
-      submitBusy: submitState.busy
-    } });
-  } else if (screen === "entry" && entryDraft && periods[activeKey]) {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneEntry", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      draft: entryDraft,
-      setDraft: setEntryDraft,
-      date: addDays(parseKey(activeKey), entryDraft.day),
-      isApprentice,
-      onBack: () => setScreen("period"),
-      onDone: () => saveEntry(),
-      onPickType: (id) => { pickDayType(entryDraft.day, id); setScreen("period"); }
-    } });
-  }
-  // The old screen is kept as a still copy of what was on the glass, taken before the new one is drawn. It is never rebuilt, so it cannot reload, flash a loading state or run its effects a second time.
-  if (navRef.current.changed) {
-    navRef.current.outgoing = takeScreenPicture(screenRef.current);
-    navRef.current.changed = false;
-  }
-  useEffect(() => {
-    if (!navRef.current.outgoing) return void 0;
-    const t = setTimeout(() => {
-      navRef.current.outgoing = null;
-      forceRender((n) => n + 1);
-    }, SCREEN_OUT_MS + SCREEN_FADE_MS + 40);
-    return () => clearTimeout(t);
-  }, [screenKey]);
-  const outgoingView = navRef.current.outgoing;
-  const rootEl = jsx(
-    "div",
-    {
-      className: "dfp-root",
-      style: {
-        background: "#e4e3e0",
-        display: "flex",
-        justifyContent: "center",
-        overflow: "hidden",
-        fontFamily: FONT,
-        color: C.text
-      },
-      children: jsxs(
-        "div",
+  const view = () => {
+    let view = null;
+    if (screen === "menu") {
+      view = jsx(Menu, {});
+    } else if (screen === CID.culture && hasAccess("Access1")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "culture", exportName: "CultureDashboard", props: { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    } else if (screen === CID.boardroom && hasAccess("Access1")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "boardroom", exportName: "BoardroomDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) } }, "boardroom" + openPane.n) });
+    } else if (screen === CID.ops && hasAccess("Access2")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "operations", exportName: "OperationsDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    } else if (screen === CID.support && hasAccess("Access2")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "support", exportName: "SupportDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), startPane: paneFor(CID.support), attention: requestsAttention(requests, fleet), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) } }, "support" + openPane.n) });
+    } else if (screen === CID.quality && hasAccess("Access2")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "quality", exportName: "QualityDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    } else if (screen === CID.dt && hasAccess("Access0")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "template", exportName: "DashboardTemplate", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    } else if (screen === CID.phone && hasAccess("Access1")) {
+      view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
+        setHomeScreen(CID.phone);
+        onMenuTile(id);
+      }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
+    } else if (screen === CID.sinajee && hasAccess("Access0")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
+    } else if (screen === "teambank" && hasAccess("Access1")) {
+      view = jsx(ChangesInbox, { sections: ["bank"], title: "Bank Details", requests, onProcess: processDetails, onBack: goHome });
+    } else if (screen === "teamsuper" && hasAccess("Access1")) {
+      view = jsx(ChangesInbox, { sections: ["super"], title: "Superannuation", requests, onProcess: processDetails, onBack: goHome });
+    } else if (screen === "teamprofile" && hasAccess("Access1")) {
+      view = jsx(ChangesInbox, { sections: PROFILE_CHANGE_SECTIONS, title: "Profile", requests, onProcess: processDetails, onBack: goHome });
+    } else if (screen === "xerostaff" && hasAccess("Access1")) {
+      view = jsx(XeroStaffScreen, { onBack: goHome });
+    } else if (screen === "appdetails") {
+      view = jsx(AppDetails, { company, onBack: goHome, settings: globalSettings, onSettings: (patch) => {
+        globalSettings = { ...globalSettings, ...patch };
+        applyGlobalSettings(globalSettings);
+        saveGlobalSettings(globalSettings);
+        bumpSettings((n) => n + 1);
+      } });
+    } else if (screen === "iconlibrary") {
+      view = jsx(IconLibraryScreen, { onBack: goHome });
+    } else if (screen === "ohs") {
+      view = jsx(
+        SectionScreen,
         {
-          style: {
-            width: "100%",
-            maxWidth: "none",
-            height: "100%",
-            backgroundColor: C.bg,
-            ...ICON_BG_STYLE,
-            boxShadow: "0 0 24px rgba(0,0,0,0.12)",
-            display: "flex",
-            flexDirection: desktop && screen !== "signin" ? "row" : "column",
-            overflow: "hidden"
-          },
-          children: [
-            desktop && !appRoot && screen !== "signin" && screen !== CID.finance && screen !== CID.dt && screen !== CID.sinajee && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && screen !== CID.phone && jsx(SideNav, { active: footerActive, onPick: onFooter, company }),
-            jsxs("div", { style: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", height: "100%", position: "relative", alignItems: "stretch" }, children: [
-            VIEW_AS && jsx(ViewAsBanner, {}),
-            jsxs(
-              Fragment,
-              {
-                children: [
-                  jsx("style", { children: `
-          .dfp-root { height: 100vh; height: 100dvh; }
-          @keyframes dfp-slide-in {
-            from { opacity: 0; }
-            to { opacity: 1; }
+          title: "WorkCover",
+          company,
+          canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS),
+          onChange: changeCompany,
+          onBack: goHome,
+          render: renderWorkCover
+        }
+      );
+    } else if (screen === "all") {
+      view = jsx(
+        DfpAll,
+        {
+          acks,
+          policies,
+          onBack: goHome,
+          onOpenPolicy: (id) => {
+            setOpenPolicy(id);
+            setScreen("policy");
           }
-          @keyframes dfp-slide-out {
-            from { opacity: 1; }
-            to { opacity: 0; }
+        }
+      );
+    } else if (screen === "policy" && policy) {
+      view = jsx(
+        PolicyDetail,
+        {
+          policy,
+          ackedOn: policyAckedOn,
+          ackError,
+          onBack: () => { setAckError(""); setScreen("all"); },
+          onOpenPdf: async (p) => {
+            const data = await fetchPolicyPdf(p);
+            setReads((x) => ({ ...x, [p.id]: { openedAt: (x[p.id] && x[p.id].openedAt) || new Date().toISOString(), readAt: x[p.id] && x[p.id].readAt } }));
+            setPolicyPdf({ title: p.title, data });
+            setScreen("policyview");
           }
-          .dfp-screen-out { animation: dfp-slide-out 140ms ease-out both; }
-          @keyframes dfp-blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.15; }
-          }
-          .dfp-blink { animation: dfp-blink 1.1s ease-in-out infinite; }
-          .dfp-flip { position: relative; height: 45px; width: 45px; perspective: 300px; color: #000; font-family: ${FONT}; font-weight: 700; font-size: 22.5px; }
-          .dfp-flip-half, .dfp-flip-flap { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px #c9c9c9; }
-          .dfp-flip-num { position: absolute; left: 0; right: 0; height: 45px; line-height: 45px; text-align: center; }
-          .dfp-flip-top { top: 0; border-radius: 7px 7px 0 0; box-shadow: inset 0 0 0 1px #c9c9c9, inset 0 -1px 0 #8a8a8a; }
-          .dfp-flip-top .dfp-flip-num, .dfp-flip-front .dfp-flip-num { top: 0; }
-          .dfp-flip-bot { bottom: 0; border-radius: 0 0 7px 7px; background: #f1f1f1; box-shadow: inset 0 0 0 1px #c9c9c9, inset 0 1px 0 #8a8a8a; }
-          .dfp-flip-bot .dfp-flip-num, .dfp-flip-back .dfp-flip-num { bottom: 0; }
-          .dfp-flip-flap { backface-visibility: hidden; z-index: 3; }
-          .dfp-flip-front { top: 0; border-radius: 7px 7px 0 0; transform-origin: 50% 100%; animation: dfp-flip-a 0.3s ease-in forwards; }
-          .dfp-flip-back { top: 50%; border-radius: 0 0 7px 7px; background: #f1f1f1; box-shadow: inset 0 0 0 1px #c9c9c9, inset 0 1px 0 #8a8a8a; transform-origin: 50% 0; transform: rotateX(90deg); animation: dfp-flip-b 0.3s 0.3s ease-out forwards; }
-          @keyframes dfp-flip-a { to { transform: rotateX(-90deg); } }
-          @keyframes dfp-flip-b { from { transform: rotateX(90deg); } to { transform: rotateX(0deg); } }
-          .dfp-flip::before, .dfp-flip::after { content: ""; position: absolute; top: 50%; width: 4px; height: 8px; margin-top: -4px; background: #8a8a8a; z-index: 5; border-radius: 2px; }
-          .dfp-flip::before { left: -1px; }
-          .dfp-flip::after { right: -1px; }
-          @media (prefers-reduced-motion: reduce) {
-            .dfp-screen { animation: none !important; }
-            .dfp-screen-out { animation: none !important; display: none; }
-            .dfp-blink { animation: none !important; }
-            .dfp-flip-front, .dfp-flip-back { animation: none !important; }
-            .dfp-flip-front { display: none; }
-            .dfp-flip-back { transform: none; }
-          }
-        ` }),
-                  jsxs(
-                    "div",
-                    {
-                      style: {
-                        position: "relative",
-                        flexGrow: 1,
-                        minHeight: 0,
-                        overflow: "hidden",
-                        backgroundColor: DARK_SCREENS.includes(screenKey) || (outgoingView && DARK_SCREENS.includes(navRef.current.outKey)) ? DARK_GROUND : RXD.ground
-                      },
-                      children: [
-                        outgoingView && jsx("div", {
-                          className: "dfp-screen-out",
-                          "aria-hidden": "true",
-                          ref: (host) => showScreenPicture(host, outgoingView),
-                          style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", overflow: "hidden", backgroundColor: DARK_SCREENS.includes(navRef.current.outKey) ? DARK_GROUND : C.bg, ...(DARK_SCREENS.includes(navRef.current.outKey) ? {} : ICON_BG_STYLE) }
-                        }, `out-${navRef.current.outKey}`),
-                        jsx(
-                          "div",
-                          {
-                            className: "dfp-screen",
-                            style: {
-                              position: "absolute",
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              overflowY: "auto",
-                              overflowX: "hidden",
-                              overscrollBehavior: "none",
-                              WebkitOverflowScrolling: "touch",
-                              display: "flex",
-                              flexDirection: "column",
-                              backgroundColor: DARK_SCREENS.includes(screenKey) || phoneHome ? DARK_GROUND : C.bg,
-                              ...(DARK_SCREENS.includes(screenKey) || phoneHome ? {} : ICON_BG_STYLE),
-                              animation: outgoingView ? `dfp-slide-in ${SCREEN_FADE_MS}ms ease ${SCREEN_OUT_MS}ms both` : "none"
-                            },
-                            ref: screenRef,
-                            children: view
-                          },
-                          screenKey
-                        ),
-                        CHROME.owner && !CHROME.hide && !phoneHome && !(landscapeNow && !desktop) && (CHROME.kind === "signout" ? !desktop || !!appRoot : CHROME.onBack) && jsx("button", {
+        }
+      );
+    } else if (screen === "policyview" && policyPdf) {
+      const canRead = !!(policy && ackRequired() && policy.needsAck && !policyAckedOn);
+      view = jsx(Viewer, { title: policyPdf.title, data: policyPdf.data, what: "Policy", onRead: canRead ? () => {
+        // Acknowledging at the end of the PDF is the one step. It records the read time and the acknowledgement together, then returns to the policy so the Acknowledged line shows.
+        const r = reads[policy.id] || {};
+        const readAt = new Date().toISOString();
+        const openedAt = r.openedAt || readAt;
+        const row = { version: policy.version || 1, ackedAt: new Date().toISOString() };
+        setReads((x) => ({ ...x, [policy.id]: { openedAt, readAt } }));
+        setAckError("");
+        if (PREVIEW_BYPASS_AUTH) setAckRows((x) => ({ ...x, [policy.id]: row }));
+        else polFetch(`/api/policies/${encodeURIComponent(policy.id)}/ack`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: row.version, openedAt, readAt }) })
+          .then((res) => res.json())
+          .then((d) => setAckRows((x) => ({ ...x, [policy.id]: { version: row.version, ackedAt: d.ackedAt || row.ackedAt } })), (e) => setAckError(e.message || "The acknowledgement could not be saved. Please try again."));
+        setPolicyPdf(null);
+        setScreen("policy");
+      } : null, onClose: () => {
+        setPolicyPdf(null);
+        setScreen("policy");
+      } });
+    } else if (screen === "aroflo" && hasAccess("Access1")) {
+      view = jsx(AroFloHome, { onBack: goHome, onOpenProjects: () => setScreen("aroprojects"), onOpenSuburbs: () => setScreen("arosuburbs"), onOpenEscape: () => setScreen("aroescape"), onOpenLevonix: () => setScreen("arolevonix"), onOpenArvee: () => setScreen("aroarvee"), onOpenWyndham: () => setScreen("arowyndham") });
+  
+    } else if (screen === CID.finance && hasAccess("Access1")) {
+      view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
+    } else if (screen === "emailbox") {
+      view = jsx(EmailBox, { key: "bizmail" + mailReload, initial: mailBox || (mailKept() || {}).id || (rsvStart() === "mail" ? "jobs" : ""), initialFolder: mailFolder || (mailKept() || {}).folder || "", onBack: goHome });
+    } else if (screen === "xeroprobe" && hasAccess("Access1")) {
+      view = jsx(XeroProbe, { onBack: goHome });
+    } else if (screen === "aroflopush" && hasAccess("Access1")) {
+      view = jsx(AroFloPush, { onBack: goHome });
+    } else if (screen === "aroflojob" && hasAccess("Access1")) {
+      view = jsx(AroFloJob, { onBack: goHome });
+    } else if (screen === "arobulk" && hasAccess("Access1")) {
+      view = jsx(AroFloBulk, { onBack: goHome, job: AROFLO_BULK_JOBS.maintenance });
+    } else if (screen === "aroclose" && hasAccess("Access1")) {
+      view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.maintenance });
+    } else if (screen === "aroclosecctv" && hasAccess("Access1")) {
+      view = jsx(AroFloClose, { onBack: goHome, job: AROFLO_CLOSE_JOBS.cctv });
+    } else if (screen === "arostatus" && hasAccess("Access1")) {
+      view = jsx(AroFloStatus, { onBack: goHome });
+    } else if (screen === "arotimesheets" && hasAccess("Access1")) {
+      view = jsx(AroFloTimesheets, { onBack: goHome });
+    } else if (screen === "linktest" && hasAccess("Access1")) {
+      view = jsx(LinkTest, { onBack: goHome });
+    } else if (screen === "arobills" && hasAccess("Access1")) {
+      view = jsx(AroFloBills, { onBack: goHome });
+    } else if (screen === "aroescape" && hasAccess("Access1")) {
+      view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo") });
+    } else if (screen === "arolevonix" && hasAccess("Access1")) {
+      view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "levonix", label: "Levonix Homes" });
+    } else if (screen === "aroarvee" && hasAccess("Access1")) {
+      view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "arvee", label: "Arvee Homes" });
+    } else if (screen === "arowyndham" && hasAccess("Access1")) {
+      view = jsx(AroFloEscape, { onBack: () => setScreen("aroflo"), client: "wyndhamvale", label: "Wyndham Vale", since: "1 January 2026" });
+    } else if (screen === "arosuburbs" && hasAccess("Access1")) {
+      view = jsx(AroFloSuburbs, { onBack: () => setScreen("aroflo") });
+    } else if (screen === "aroprojects" && hasAccess("Access1")) {
+      view = jsx(AroFloProjects, { onBack: () => setScreen("aroflo"), onOpen: (p) => { setAroProject(p); setScreen("aroproject"); } });
+    } else if (screen === "aroproject" && hasAccess("Access1") && aroProject) {
+      view = jsx(AroFloProject, { project: aroProject, onBack: () => setScreen("aroprojects") });
+    } else if (screen === "games") {
+      view = jsx(GamesScreen, { onBack: goHome });
+    } else if (screen === "mydocs") {
+      view = jsx(MyDocumentsScreen, { onSubmit: (r) => setRequests((list) => [r, ...list]), onBack: goHome });
+    } else if (screen === "wages" && payStatus !== "ok") {
+      view = jsx(LoadFrame, { headline: "Wage\n*Details*", onBack: goHome });
+    } else if (screen === "wages") {
+      view = jsx(WagesScreen, { onBack: goHome, pay: payRates, requests, bank: fileDetails, onSubmit: submitDetails, onSeen: markSeen });
+    }
+    return view;
+  };
+  const look = () => {
+  const phoneHome = !desktop && screen === "menu";
+  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && screen !== "notices" && screen !== "myemail" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
+    const dark = (k) => DARK_SCREENS.includes(k);
+    const paint = (k) => dark(k) ? { backgroundColor: DARK_GROUND } : { backgroundColor: C.bg, ...ICON_BG_STYLE };
+    return {
+      root: { background: "#e4e3e0", fontFamily: FONT, color: C.text },
+      inner: { backgroundColor: C.bg, ...ICON_BG_STYLE, boxShadow: "0 0 24px rgba(0,0,0,0.12)", flexDirection: desktop && screen !== "signin" ? "row" : "column" },
+      stage: (outKey) => ({ backgroundColor: dark(screen) || dark(outKey) ? DARK_GROUND : RXD.ground }),
+      paintOut: paint,
+      paintScreen: phoneHome ? { backgroundColor: DARK_GROUND } : paint(screen),
+      side: desktop && !appRoot && screen !== "signin" && screen !== CID.finance && screen !== CID.dt && screen !== CID.sinajee && screen !== CID.culture && screen !== CID.boardroom && screen !== CID.ops && screen !== CID.support && screen !== CID.quality && screen !== CID.phone && jsx(SideNav, { active: footerActive, onPick: onFooter, company }),
+      chrome: [
+        CHROME.owner && !CHROME.hide && !phoneHome && !(landscapeNow && !desktop) && (CHROME.kind === "signout" ? !desktop || !!appRoot : CHROME.onBack) && jsx("button", {
                           type: "button",
                           onClick: () => CHROME.kind === "signout" ? desktop && !appRoot ? void 0 : setConfirmOut(true) : CHROME.onBack && CHROME.onBack(),
                           "aria-label": CHROME.kind === "signout" ? desktop && !appRoot ? "Home" : "Sign out" : appRoot && (CHROME.onBack === appRootBack || (CHROME.onBack && CHROME.onBack.root)) ? "Sign out" : "Back",
                           style: { position: "absolute", top: `calc(${desktop && screen !== "signin" ? 72 : 12}px + env(safe-area-inset-top, 0px))`, left: `max(16px, calc(50% - ${(CHROME.half || 360) - 16}px))`, zIndex: 10, width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: CHROME.kind === "signout" && desktop ? "default" : "pointer", animation: "dfp-slide-in 350ms ease-in both" },
                           children: jsx(CHROME.kind === "signout" ? desktop && !appRoot ? BsHouseFill : L_LogOut : appRoot && (CHROME.onBack === appRootBack || (CHROME.onBack && CHROME.onBack.root)) ? L_LogOut : L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white })
                         }, `chromeback-${CHROME.kind}`),
-                        
-                        confirmOut && jsx(DialogFrame, { stripe: DANGER_RED, onDismiss: () => setConfirmOut(false), buttons: [], submit: { headline: "Confirm to *Sign Out*", aria: "Confirm sign out", onClick: () => { setConfirmOut(false); signOut(); } }, children: [
+        confirmOut && jsx(DialogFrame, { stripe: DANGER_RED, onDismiss: () => setConfirmOut(false), buttons: [], submit: { headline: "Confirm to *Sign Out*", aria: "Confirm sign out", onClick: () => { setConfirmOut(false); signOut(); } }, children: [
                           jsx("div", { style: DIALOG.title, children: "Sign Out" }),
                           jsx("span", { style: DIALOG.text, children: "You are about to sign out of Reservoir." })
-                        ] }, "chromeout"),
-                        docView && docView.float && jsx(ReceiptFloat, { url: docView.url, alt: "Receipt", onClose: closeDocView, closing: docClosing }, "docfloat"),
-                        docView && !docView.float && (docView.blob || docView.load) && jsx(StaffDocFloat, { title: docView.title, blob: docView.blob, load: docView.load, onClose: closeDocView }, "docfloatpdf"),
-                        docView && !docView.float && !docView.blob && !docView.load && jsx(
-                          "div",
-                          {
-                            className: "dfp-screen",
-                            style: {
-                              position: "absolute",
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              zIndex: 20,
-                              overflowY: "auto",
-                              overflowX: "hidden",
-                              overscrollBehavior: "none",
-                              WebkitOverflowScrolling: "touch",
-                              display: "flex",
-                              flexDirection: "column",
-                              backgroundColor: C.bg,
-                              ...ICON_BG_STYLE,
-                              animation: `${docClosing ? "dfp-slide-out 150ms ease-out" : "dfp-slide-in 200ms ease-in"} both`
-                            },
-                            children: docView.kind === "image" ? jsx(ImageViewerScreen, { title: docView.title, url: docView.url, onBack: closeDocView }) : jsx(PdfViewerScreen, { title: docView.title, data: docView.data, onBack: closeDocView, what: "Document" })
-                          },
-                          "docview"
-                        )
-                      ]
-                    }
-                  )
-                ]
-              }
-            ),
-            showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => phonePick("profile"), active: footerActive, onPick: onFooter, company }),
-            ] })
-          ]
-        }
-      )
-    }
-  );
-  const pdfOpen = screen === "policyview" || screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
-  const tiltBlock = landscapeNow && !desktop && !pdfOpen;
-  return jsxs(Fragment, { children: [rootEl, critDue && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Critical Tasks", submit: { headline: "Understood *Notice*", onClick: () => setCritGone(true), aria: "Understood" }, children: jsx("div", { style: DIALOG.text, children: "Critical tasks have not been done. Please process them urgently." }) }) }), summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }), leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) }), tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
-    jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs and email can be read in landscape mode." }),
-    jsx("span", { style: { fontSize: 15 }, children: "Tilt your phone back to continue using the app." })
-  ] })] });
+                        ] }, "chromeout")
+      ],
+      footer: showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => phonePick("profile"), active: footerActive, onPick: onFooter, company }),
+      dialogs: (tiltBlock) => [
+        summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }),
+        leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) })
+      ]
+    };
+  };
+  return { view, look };
 }
+
 
 var PREVIEW_ROLE = "Access0";
 
@@ -11074,10 +11094,6 @@ var PREVIEW_ROLE = "Access0";
 // SIGN IN SCREENS, still in the old part. The Weir Mail sign in and the no access screen. The four Little Black Dress screens (sign in, turn on notifications, notifications blocked, tap to unlock) are in PART 1, under SIGN IN SCREENS.
 // =====================================================================================================
 
-// Which sign in screen shows: Weir Mail keeps its own, everything else gets the Little Black Dress one.
-function SignInScreen({ onSignIn, onUnlock }) {
-  return rsvStart() === "mail" ? jsx(WeirSignIn, { onSignIn, onUnlock }) : jsx(SignIn, { onSignIn, onUnlock });
-}
 
 // The Weir Mail sign in screen. Old Reservoir look.
 function WeirSignIn({ onSignIn, onUnlock }) {
@@ -11094,149 +11110,10 @@ function WeirSignIn({ onSignIn, onUnlock }) {
   return mailCard;
 }
 
-function AccessMessage({ title, text, onSignOut }) {
-  return jsxs("div", { style: { minHeight: "100vh", boxSizing: "border-box", backgroundColor: C.dark, padding: "calc(56px + env(safe-area-inset-top, 0px)) 28px 36px", display: "flex", flexDirection: "column", gap: 16, fontFamily: FONT }, children: [
-    jsx(LogoMark, { size: 112 }),
-    jsx("span", { style: { fontSize: TYPE.hero, lineHeight: 1.1, fontWeight: CARD_TEXT.weight, color: C.white, marginTop: 32 }, children: title }),
-    jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: text }),
-    onSignOut && jsx(ActionRow, { buttons: [{ label: "Sign out", onClick: onSignOut }] })
-  ] });
-}
-
 // =====================================================================================================
 // THE APP. ReservoirApp decides what shows, AppBoundary catches a crash and Reservoir is the entry point.
 // =====================================================================================================
 
-function ReservoirApp() {
-  const [auth, setAuth] = useState({ status: "loading" });
-  const [viewAs, setViewAs] = useState(null);
-  const [asleep, setAsleep] = useState(() => !PREVIEW_BYPASS_AUTH && sleepRead() && !!sessionRead());
-  const [onboarded, setOnboarded] = useDeviceSetupDone(auth.status);
-  useAutoUpdate();
-  // The Worker no longer knows this device (30 days unused, or the session was removed): back to the Microsoft sign in.
-  const sessionGone = () => {
-    sessionWrite(null);
-    sleepWrite(false);
-    idleWrite(0);
-    setAsleep(false);
-    setViewAs(null);
-    setAuth({ status: "out" });
-  };
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH) return void 0;
-    SESSION_DEAD = sessionGone;
-    watchSession();
-    return () => { SESSION_DEAD = null; };
-  }, []);
-  // A tap on the sleep screen opens the app straight away. No Microsoft.
-  const wake = () => {
-    sleepWrite(false);
-    idleWrite(Date.now());
-    setAsleep(false);
-    try { window.dispatchEvent(new Event("reservoir-unlocked")); } catch (e) { /* ignore */ }
-  };
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH) return;
-    let live = true;
-    (async () => {
-      try {
-        if (sessionStorage.getItem("reservoirSignInFailed")) {
-          sessionStorage.removeItem("reservoirSignInFailed");
-          if (live) setAuth({ status: "error" });
-          return;
-        }
-        let s = sessionRead();
-        if (!s) {
-          // Only a device with no session meets Microsoft: finish a sign in that has just come back, or turn a Microsoft sign in the old app left behind into a session without asking again.
-          const { app } = await loadMsal();
-          const result = await app.handleRedirectPromise();
-          const account = result && result.account || app.getAllAccounts()[0] || null;
-          if (account) {
-            try {
-              app.setActiveAccount(account);
-              await sessionBegin(account);
-              s = sessionRead();
-            } catch (e) {
-              console.error("Session could not start", e);
-              if (result && result.account) { if (live) setAuth({ status: "error" }); return; }
-            }
-          }
-        }
-        if (!s) {
-          if (live) setAuth({ status: "out" });
-          return;
-        }
-        const last = idleRead();
-        if (last && Date.now() - last > SESSION_LIFE_MS) {
-          sessionWrite(null);
-          sleepWrite(false);
-          idleWrite(0);
-          if (live) setAuth({ status: "out" });
-          return;
-        }
-        if (sleepRead() || last && Date.now() - last > SLEEP_AFTER_MS) {
-          sleepWrite(true);
-          if (live) setAsleep(true);
-        } else if (!last) idleWrite(Date.now());
-        if (live) setAuth({ status: "in", tier: s.tier, name: s.name || "", account: { username: s.email, name: s.name || "" } });
-      } catch (e) {
-        console.error("Sign in failed", e);
-        if (live) setAuth({ status: "error" });
-      }
-    })();
-    return () => { live = false; };
-  }, []);
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "loading") return void 0;
-    const t = setTimeout(() => setAuth((a) => a.status === "loading" ? { status: "error" } : a), 20000);
-    return () => clearTimeout(t);
-  }, [auth.status]);
-  // Asks the Worker about this device once the app is open. A removed session is found here and not on the person's first tap.
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH || auth.status !== "in") return;
-    polFetch("/api/session/me").catch(() => {});
-  }, [auth.status]);
-  useSleepTimer(auth.status, sessionGone, setAsleep);
-  if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
-  if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
-  if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
-  if (holidayLocked(auth)) return jsx(ComingSoon, {});
-  const viewing = auth.status === "in" && hasAccess("Access1", accessLevelOf(auth.tier)) && viewAs ? viewAs : null;
-  VIEW_AS = viewing;
-  VIEW_AS_SET = setViewAs;
-  applyAccess(viewing ? viewing.tier : auth.status === "in" ? auth.tier : null, viewing ? viewing.name : auth.status === "in" ? auth.name : "");
-  if (auth.status === "in" && !asleep && !onboarded) return jsx(TurnOnNotificationsScreen, { onDone: () => setOnboarded(true) });
-  const team = jsx(ReservoirTeam, { key: `${auth.status === "in" ? "in" : "out"}:${viewing ? viewing.email : ""}`, auth: { signedIn: auth.status === "in" } });
-  const sleep = auth.status === "in" && asleep ? jsx("div", { style: { position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", fontFamily: FONT }, children: jsx(SignInScreen, { onUnlock: wake }) }) : null;
-  if (!sleep) return team;
-  return jsxs(React.Fragment, { children: [team, sleep] });
-}
-
-
-class AppBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { err: null };
-  }
-  static getDerivedStateFromError(err) {
-    return { err };
-  }
-  render() {
-    if (!this.state.err) return this.props.children;
-    const msg = String(this.state.err && (this.state.err.stack || this.state.err.message || this.state.err)).slice(0, 600);
-    return jsxs("div", { style: { minHeight: "100vh", boxSizing: "border-box", backgroundColor: C.dark, padding: "calc(56px + env(safe-area-inset-top, 0px)) 24px 36px", display: "flex", flexDirection: "column", gap: 16, fontFamily: FONT, color: C.white }, children: [
-      jsx("span", { style: { fontSize: TYPE.hero, lineHeight: 1.1 }, children: "Could not finish that. Try again." }),
-      jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: "Close the app and open it again. If it keeps happening, send Tayler a screenshot of this screen." }),
-      jsx("span", { style: { fontSize: TYPE.small, color: C.muted }, children: APP_VERSION }),
-      jsx("span", { style: { fontSize: TYPE.small, color: C.muted, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }, children: msg })
-    ] });
-  }
-}
-
-function Reservoir() {
-  if (SIGNIN_POPUP) return null;
-  return jsx(AppBoundary, { children: jsx(ReservoirApp, {}) });
-}
 
 
 // Empty. All 77 unused pieces were deleted on 01.12.2026.

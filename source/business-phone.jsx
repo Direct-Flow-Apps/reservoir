@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, cloneElement, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, LbdTaskRing, sessionRead, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, lbdActionBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
+import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, useFlipState, FlipTile, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, LbdTaskRing, sessionRead, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, lbdActionBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -40,8 +40,8 @@ function PhoneFooter({ active, accent, onPick }) {
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with eight loose tiles in two blocks, one beside Weather and one beside Today; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
-// Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
-const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
+// Safety icons that carry their own wording (PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
+const PHONE_ICON_ONLY = ["ppe", "firesafety", "hazmat"];
 
 // THE COMPANY DETAILS SCREEN, behind the DFP tile. Every detail comes from the company details table in Cloudflare; the Worker leaves out the rows this person's access cannot see. A row of kind map opens the address in maps and a row of kind call rings the number.
 function PhoneCompany() {
@@ -155,7 +155,15 @@ const sectionValue = (r, d) => r.get ? r.get(d) : r.key ? d[r.key] : "";
 const sectionHasData = (sec, d) => sec.has ? sec.has(d) : sec.edit.some((f) => !!d[f.key]);
 const sectionHeading = (sec) => sec.heading || sec.title;
 
-const ALIVE_WORDS = [null, "Days Alive", "Hours Alive", "Minutes Alive"];
+// The long date (Wednesday 30.12.2026) and the tidy capitals of an address.
+function addrCase(a) {
+  return String(a || "").toLowerCase().replace(/(^|[\s,\-\/(])([a-z])/g, (m, b, c) => b + c.toUpperCase()).replace(/\b(Vic|Nsw|Qld|Sa|Wa|Tas|Nt|Act)\b/g, (m) => m.toUpperCase()).replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, (m, n, x) => n + x.toLowerCase());
+}
+
+function fmtDayLong(d) {
+  return `${DOW_FULL[d.getDay()]} ${fmtDMY(d)}`;
+}
+
 
 function starSign(d) {
   const m = d.getMonth() + 1;
@@ -179,38 +187,7 @@ function generationShort(year) {
   return "Silent";
 }
 
-function birthMoment(iso, birthTime) {
-  const b = parseISO(iso);
-  if (!b || isNaN(b.getTime())) return null;
-  const t = /^(\d{2}):(\d{2})$/.exec(birthTime || "");
-  return { date: b, timed: !!t, at: t ? new Date(b.getFullYear(), b.getMonth(), b.getDate(), Number(t[1]), Number(t[2]), 0) : b };
-}
 
-function ageParts(iso, birthTime) {
-  const bm = birthMoment(iso, birthTime);
-  if (!bm) return null;
-  const now = new Date();
-  const to = bm.timed ? now : new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (to < bm.at) return null;
-  let y = to.getFullYear() - bm.at.getFullYear();
-  let m = to.getMonth() - bm.at.getMonth();
-  let d = to.getDate() - bm.at.getDate();
-  let h = bm.timed ? to.getHours() - bm.at.getHours() : 0;
-  let n = bm.timed ? to.getMinutes() - bm.at.getMinutes() : 0;
-  let sec = bm.timed ? to.getSeconds() - bm.at.getSeconds() : 0;
-  if (sec < 0) { sec += 60; n -= 1; }
-  if (n < 0) { n += 60; h -= 1; }
-  if (h < 0) { h += 24; d -= 1; }
-  if (d < 0) {
-    m -= 1;
-    d += new Date(to.getFullYear(), to.getMonth(), 0).getDate();
-  }
-  if (m < 0) {
-    y -= 1;
-    m += 12;
-  }
-  return { y, m, d, h, n, s: sec, timed: bm.timed, days: Math.floor((to - bm.at) / 864e5), hoursAlive: Math.floor((now - bm.at) / 36e5), minsAlive: Math.floor((now - bm.at) / 6e4) };
-}
 
 function contractRateCells(pay) {
   const rates = pay && pay.rates;
@@ -231,47 +208,7 @@ function contractRateCells(pay) {
   return cells;
 }
 
-// The live numbers behind the age and time with DFP tiles: the parts, the view the person has tapped round to, and the tiles that view shows.
-function useFlipState({ iso, startH = 7, startM = 30, age, birthTime }) {
-  const calc = () => age ? ageParts(iso, birthTime) : tenureParts(iso, startH, startM);
-  const [p, setP] = useState(calc);
-  const [view, setView] = useState(0);
-  const next = () => setView((v) => (v + 1) % 4);
-  const totalDays = view > 0;
-  const live = !age || !!birthTime;
-  useEffect(() => {
-    setP(calc());
-    const id = setInterval(() => setP(calc()), live ? 500 : 60000);
-    return () => clearInterval(id);
-  }, [iso, startH, startM, age, birthTime]);
-  const base = p && age ? [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], ...(p.timed ? [[p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [])] : [];
-  const tiles = p ? age ? totalDays ? String([null, p.days, p.hoursAlive, p.minsAlive][view]).split("").map((ch, i, all) => [Number(ch), "", `${all.length - i}`]) : base : [[p.y, "Years"], [p.m, "Months"], [p.d, "Days"], [p.h, "Hours"], [p.n, "Minutes"], [p.s, "Seconds"]] : [];
-  return { p, view, next, totalDays, tiles, aliveWord: ALIVE_WORDS[view] };
-}
 
-// One flip tile: the number on a hinged card that turns over when it changes. Its width and every look come from the style sheet.
-function PhoneFlipTile({ value, label, digit }) {
-  const text = digit ? String(value) : String(value).padStart(2, "0");
-  const [shown, setShown] = useState(text);
-  const [prev, setPrev] = useState(null);
-  useEffect(() => {
-    if (text === shown) return void 0;
-    setPrev(shown);
-    setShown(text);
-    const id = setTimeout(() => setPrev(null), 650);
-    return () => clearTimeout(id);
-  }, [text]);
-  const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
-  return jsxs("div", { className: "lbdp-flip-cell" + (digit ? " narrow" : ""), children: [
-    jsxs("div", { className: "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
-      jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
-      jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
-      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
-      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-back", children: face(shown) }, `b${shown}`)
-    ] }),
-    label ? jsx("div", { className: "lbdp-flip-label", children: label }) : null
-  ] });
-}
 
 function PhoneFlips({ iso, age, birthTime, title }) {
   const f = useFlipState({ iso, age, birthTime });
@@ -282,7 +219,7 @@ function PhoneFlips({ iso, age, birthTime, title }) {
     f.p ? jsx("div", { className: "lbdp-flips-tiles" + (age && f.totalDays ? " long" : ""), style: { "--n": f.tiles.length, "--dots": Math.floor((f.tiles.length - 1) / 3) }, children: f.tiles.flatMap(([v, l, k], i, all) => {
       const dotsN = Math.floor((all.length - 1) / 3);
       const long = age && f.totalDays;
-      const out = [jsx(PhoneFlipTile, { value: v, label: l, digit: long }, k || l)];
+      const out = [jsx(FlipTile, { value: v, label: l, digit: long, className: "lbdp-flip-cell" + (long ? " narrow" : ""), labelClass: "lbdp-flip-label" }, k || l)];
       // Days, hours and minutes alive are long numbers: a grey dot sits where a comma would go, every three digits from the right.
       if (long && i < all.length - 1 && (all.length - 1 - i) % 3 === 0) out.push(jsx("div", { className: "lbdp-flip-dot", "aria-hidden": "true" }, `dot${i}`));
       return out;
@@ -1141,11 +1078,11 @@ function PhoneTasks({ openId, onOpened }) {
   return jsxs("div", { className: "sx phn lbdp-desk", children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
 }
 
-// TODAY'S TASKS: the Dashboard card with the Today's Focus icon and ring in the middle, counting the same tasks as the Task List. A tap opens the Task List.
+// TODAY'S TASKS: the Dashboard card with the footer's Tasks icon and the Today's Focus ring in the middle, counting the same tasks as the Task List. A tap opens the Task List.
 function PhoneTaskCard({ onOpen }) {
   const { fOpenToday, fDoneToday } = useLbdTaskLists("Phone", null, useMyTasks);
   return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-tasks-card", "aria-label": `Today\u2019s Tasks, ${fOpenToday.length} due`, onClick: onOpen, children: [
-    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("target"), { className: "xhi" }), "Today\u2019s Tasks"] }),
+    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("Tasks"), { className: "xhi" }), "Today\u2019s Tasks"] }),
     jsx("div", { className: "lbdp-tasks-wheel", children: jsx("span", { className: "sx phn", children: jsx(LbdTaskRing, { open: fOpenToday.length, done: fDoneToday.length }) }) })
   ] });
 }
@@ -1196,7 +1133,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
   // Down the screen, two halves to a row: Weather beside the four safety tiles, four loose tiles (icons Bumblebee) beside Today's Tasks, then down at the footer Today (tapping it opens the calendar) beside four more.
   const tasksCard = jsx(PhoneTaskCard, { onOpen: () => pick("tasks") });
-  const safety = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, tile(["injuryreport", "First Aid", "FirstAid"]), logoTile] });
+  const safety = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, blankTile("firstaid"), logoTile] });
   const today = jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey);
   const personal = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["profile", "Profile", "User"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] });
   const daily = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] });
@@ -1787,7 +1724,7 @@ function phoneUploadsCard(files, onRemove) {
     jsx("div", { className: "lbd-rows", children: files.map((f, i) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
       jsx("span", { className: "lbd-row-text", children: jsx("span", { children: f.name }) }),
       jsxs("span", { className: "lbd-row-tools", children: [
-        f.url ? lbdIconBtn("Eye", `Open ${f.name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: f.name, kind: "image", float: true, url: f.url })) : null,
+        f.url ? lbdIconBtn("Eye", `Open ${f.name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: f.name, kind: "image", url: f.url })) : null,
         lbdIconBtn("X", `Remove ${f.name}`, () => onRemove(i))
       ] })
     ] }) }, i)) })
@@ -1947,7 +1884,7 @@ function phonePhotosCard(photos) {
       const url = p.view || p.thumb;
       return jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: name }) }),
-        url ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: name, kind: "image", float: true, url })) }) : null
+        url ? jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `Open ${name}`, () => DOC_VIEW.open && DOC_VIEW.open({ title: name, kind: "image", url })) }) : null
       ] }) }, `${name}-${i}`);
     }) })
   ] }, "photos");

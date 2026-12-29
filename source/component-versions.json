@@ -531,9 +531,14 @@
   ]
  },
  "culture": {
-  "hash": "2fb556de158b610d3a6046bd8d0b67090ff64b759c8533e53527e823a47d1a7f",
-  "file": "WorkplaceCulture-2026.12.29-v4.js",
+  "hash": "3395d6086be212491d7d58ac63d5dfc7b982cd6b0789f07e8d986771b3a657fa",
+  "file": "WorkplaceCulture-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T10:05",
+    "line": "Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile"
+   },
    {
     "v": "2026.12.29 v4",
     "at": "2026-12-29T21:31",
@@ -1365,9 +1370,14 @@
   ]
  },
  "support": {
-  "hash": "12f6eba00d9e611a681874fc7ae0aa62bb4802ef9e4d770f39832aa1d0016497",
-  "file": "Support-2026.12.28-v1.js",
+  "hash": "04d4f7048a757f66c3b20d4d12d53cea00ebadc66f9029b705560ec6fe3dc640",
+  "file": "Support-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T10:05",
+    "line": "Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile"
+   },
    {
     "v": "2026.12.28 v1",
     "at": "2026-12-28T10:55",
@@ -1457,9 +1467,14 @@
   ]
  },
  "sinajee": {
-  "hash": "6d9f3d20f49098ce767cc697ff79c64f357ddd4ae8c34af6fef00aa5acce149c",
-  "file": "Sinajee-2026.12.30-v2.js",
+  "hash": "77b7014f2fc42501c3b9334a5c12d8807d33044ce07aeaac3f0bfca69381ffe7",
+  "file": "Sinajee-2026.12.30-v3.js",
   "history": [
+   {
+    "v": "2026.12.30 v3",
+    "at": "2026-12-30T10:05",
+    "line": "Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile"
+   },
    {
     "v": "2026.12.30 v2",
     "at": "2026-12-30T07:50",
@@ -1603,9 +1618,14 @@
   ]
  },
  "phone": {
-  "hash": "80fac42394331efbb18f8b25bc24ad3c5d76defb80dbb5d0c0aae5d2e8809a75",
-  "file": "BusinessPhone-2026.12.29-v25.js",
+  "hash": "6d5a2d55fe73abb455d9d35972820b15888d174f984d445bf9af050af4fe9940",
+  "file": "BusinessPhone-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T10:05",
+    "line": "Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile"
+   },
    {
     "v": "2026.12.29 v25",
     "at": "2026-12-29T22:09",

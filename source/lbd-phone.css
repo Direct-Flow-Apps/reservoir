@@ -94,7 +94,7 @@
 
   /* Dashboard */
   --lbdp-today-gap: 0px;
-  --lbdp-weather-temp-font: 26px;          /* the temperature under the sky picture */
+  --lbdp-weather-num-font: var(--lbdp-head-font);   /* the weather numbers, temperature and UV: the size of the date on the Today card */
   --lbdp-weather-temp-line: 21px;          /* its line is as tall as its digits, so the sky picture and temperature end level with the gauge word */
   --lbdp-weather-uv-zoom: 1.5;             /* the UV gauge is drawn at 46 by 27 and grows by this much on the Weather card */
   --lbdp-weather-art: 35px;                /* the sky picture: with the gap and the temperature it stands as tall as the UV gauge and its word */
@@ -219,8 +219,9 @@
   font-family: var(--lbd-font-family);
   font-weight: 400;
   color: var(--lbd-eggshell);
-  background: radial-gradient(ellipse at 58% -14%, var(--lbd-grey-d9), var(--lbd-grey-d5) 46%, var(--lbd-grey-d1) 93%);
 }
+/* The glow is also behind the app frame, so it holds still while one screen dissolves into the next. */
+.lbdp, .lbdp-ground { background: radial-gradient(ellipse at 58% -14%, var(--lbd-grey-d9), var(--lbd-grey-d5) 46%, var(--lbd-grey-d1) 93%); }
 .lbdp.lbdp *,.lbdp.lbdp *::before,.lbdp.lbdp *::after { box-sizing: border-box; font-weight: 400; }
 .lbdp.lbdp :is(h1, h2, h3):not(.xempty) { color: var(--lbd-snowball); }
 .lbdp-fixed { flex: none; width: 100%; padding: var(--lbdp-card-gap) 3.6% 0; }   /* the top bar, locked at the top of the screen */
@@ -332,7 +333,10 @@
 .lbdp.lbdp .lbdp-weather-now,.lbdp.lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
 .lbdp.lbdp .lbdp-weather-uv { justify-content: center; }
 .lbdp.lbdp .lbdp-weather-now > svg { flex: none; width: var(--lbdp-weather-art); height: var(--lbdp-weather-art); }   /* the sky picture has a set size, above the temperature */
-.lbdp.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
+/* WEATHER NUMBERS: the temperature and the UV number are one style. The UV number sits inside the gauge, which is zoomed, so its size is divided by the zoom. */
+.lbdp.lbdp :is(.lbdp-weather-temp, .lbdp-weather-uv .lbd-uv-num) { font-size: var(--lbdp-weather-num-font); color: var(--lbd-snowball); text-shadow: none; }
+.lbdp.lbdp .lbdp-weather-temp { line-height: var(--lbdp-weather-temp-line); }
+.lbdp.lbdp .lbdp-weather-uv .lbd-uv-num { font-size: calc(var(--lbdp-weather-num-font) / var(--lbdp-weather-uv-zoom)); }
 .lbdp.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 .lbdp.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
 .lbdp.lbdp .lbdp-half-card .xh3 { justify-content: center; }   /* a widget tile heading: the icon and the name, centred */

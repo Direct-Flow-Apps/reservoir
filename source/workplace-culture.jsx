@@ -2,35 +2,12 @@
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of lbd-desktop.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
-import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr, lbdSubhead, lbdField, lbdDateField, SIGNED_IN_AS} from "./sinajee-Core.jsx";
+import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, ageFrom, fmtDMY, fmtStamp, statusColour, statusLabel, fmtMoney, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, FlipTile, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, pickFile, properCase, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr, lbdSubhead, lbdField, lbdDateField, SIGNED_IN_AS} from "./sinajee-Core.jsx";
 
 const I_MessagesSquare = iconLibrary("MessagesSquare"), I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_User = iconLibrary("User"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_CalStar = iconLibrary("CalendarStar");
 
-const TILES = [["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Onboarding", I_UserPlus], ["1:2:1", I_MessagesSquare, "assess"], ["The Hub", iconLibrary("resources"), "policies"]];
+const TILES = [["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Training", iconLibrary("GraduationCap")], ["1:2:1", I_MessagesSquare, "assess"], ["The Hub", iconLibrary("resources"), "policies"]];
 
-// The Time with DFP tiles on the Employment tab: years, months, days, hours, minutes and seconds since the start date, as flip tiles.
-function FlipTile({ value, label, digit, final }) {
-  const text = digit ? String(value) : String(value).padStart(2, "0");
-  const [shown, setShown] = useState(text);
-  const [prev, setPrev] = useState(null);
-  useEffect(() => {
-    if (text === shown) return void 0;
-    setPrev(shown);
-    setShown(text);
-    const id = setTimeout(() => setPrev(null), 650);
-    return () => clearTimeout(id);
-  }, [text]);
-  const face = (v) => jsx("span", { className: "dfp-flip-num", children: v });
-  return jsxs("div", { children: [
-    jsxs("div", { className: final ? "dfp-flip xfinal" : "dfp-flip", role: "img", "aria-label": `${Number(text)} ${label}`, children: [
-      jsx("div", { className: "dfp-flip-half dfp-flip-top", children: face(shown) }),
-      jsx("div", { className: "dfp-flip-half dfp-flip-bot", children: face(prev !== null ? prev : shown) }),
-      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-front", children: face(prev) }, `f${shown}`),
-      prev !== null && jsx("div", { className: "dfp-flip-flap dfp-flip-back", children: face(shown) }, `b${shown}`)
-    ] }),
-    label && jsx("div", { children: label })
-  ] });
-}
 
 // Close of business on a day: 3:30pm from the start of summer hours (07.12.2026), otherwise 4:00pm.
 const closeOfBusiness = (iso) => (iso >= "2026-12-07" ? [15, 30] : [16, 0]);
@@ -806,7 +783,9 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }
       else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); setAsOn(false); }
     },
-    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }, false),
+    // Onboarding sits in the blank place of the safety tiles, beside Holidays.
+    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }, false).slice(0, 2),
+      jsxs("button", { type: "button", className: "tile", "aria-label": "Onboarding", children: [jsx(I_UserPlus, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Onboarding" })] }, "onboarding"),
       jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setAsOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
   });
   const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
