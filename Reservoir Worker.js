@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w94";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w96";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6226,7 +6226,7 @@ async function mailOpenSlow(env, user, boxId, msg, m, steps, total) {
 }
 // ---- LOCAL MAILBOX START. A copy of a mailbox held in Reservoir: the list, folders and attachment names in D1, the email text in file storage (MAILSTORE). Attachment files stay at Microsoft. ----
 // Each folder is kept current with Microsoft's delta query. It returns only what changed since the saved link, so a run that stops part way carries on from that link next time.
-const MAIL_LOCAL_BOXES = ["accounts"];
+const MAIL_LOCAL_BOXES = ["accounts", "jobs"];
 const MAIL_LOCAL_PAGE = 50;
 const MAIL_LOCAL_PAGES_PER_RUN = 8;
 const MAIL_LOCAL_LOCK_MS = 4 * 60000;
@@ -6429,6 +6429,8 @@ async function mailLocalSync(env, o) {
   if (!env.MAILSTORE || !env.GRAPH_CLIENT_SECRET) return;
   await mailLocalTables(env);
   await settingsTable(env);
+  // The page allowance is for the whole run, so one run stays within what Cloudflare allows however many mailboxes are copied. A mailbox another run is working on is skipped, so the next one gets that run's allowance.
+  const allow = { pages: MAIL_LOCAL_PAGES_PER_RUN };
   for (const id of MAIL_LOCAL_BOXES) {
     const addr = mailAddress(env, MAILBOXES.find((x) => x.id === id));
     const key = "mail.local.lock." + id, now = Date.now(), mine = String(now + MAIL_LOCAL_LOCK_MS);
@@ -6439,13 +6441,15 @@ async function mailLocalSync(env, o) {
       const all = ((await env.DB.prepare("SELECT * FROM mail_local_folders WHERE box = ? ORDER BY pos").bind(id).all()).results) || [];
       const rank = (f) => { const i = MAIL_LOCAL_FIRST.indexOf(f.fid); return i < 0 ? MAIL_LOCAL_FIRST.length : i; };
       const list = all.filter((f) => !(o && o.inboxOnly) || f.fid === "inbox").sort((a, b) => rank(a) - rank(b) || String(a.synced_at || "").localeCompare(String(b.synced_at || "")));
-      const allow = { pages: MAIL_LOCAL_PAGES_PER_RUN };
       // Folders already copied are brought up to date first, then the first copy carries on with what is left.
       for (const f of [...list.filter((x) => x.complete), ...list.filter((x) => !x.complete)]) {
         if (allow.pages <= 0) break;
         try { await mailLocalFolderSync(env, id, addr, f, allow); } catch (e) { console.log("local mail folder failed", id, f.name, String(e && e.message || e)); }
       }
       if (!(o && o.inboxOnly)) await mailLocalTellDone(env, id);
+    } catch (e) {
+      // One mailbox being refused does not stop the others.
+      console.log("local mail box failed", id, String(e && e.message || e));
     } finally {
       await env.DB.prepare("UPDATE app_settings SET value = '0' WHERE key = ? AND value = ?").bind(key, mine).run();
     }
