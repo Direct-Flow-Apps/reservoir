@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w91";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w92";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9589,6 +9589,7 @@ async function deptTasksRoutes(request, env, user, url) {
     if (b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
     if (b.title != null) {
       await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, assigned_to = ?, due = ?, duration = ?, for_component = ?, repeat = ?, ord = ?, updated_at = ? WHERE id = ?").bind(String(b.title || "").trim().slice(0, 60), String(b.note || "").slice(0, 2000), assignee, String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, now, id).run();
+      if (assignee && assignee.toLowerCase() !== String(cur.assigned_to || "").toLowerCase()) await taskTell(env, user, assignee, id, String(b.title || "").trim().slice(0, 60));
       return reply(env, 200, { ok: true });
     }
     await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, b.done ? (cur.due || null) : null, now, id).run();
@@ -9597,6 +9598,79 @@ async function deptTasksRoutes(request, env, user, url) {
   const title = String(b.title || "").trim().slice(0, 60);
   if (!title) return reply(env, 400, { error: "A title is needed" });
   await env.DB.prepare("INSERT INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)").bind(id, comp, title, String(b.note || "").slice(0, 2000), assignee, String(b.due || "").slice(0, 10), Math.min(400, Math.max(0, Math.floor(Number(b.duration) || 0))), String(b.forComponent || "").slice(0, 40), rp, ord, me, String(b.created || now.slice(0, 10)).slice(0, 10), now).run();
+  // A repeating task's next card is not a new task, so nobody is told about it.
+  const again = rp && assignee ? await env.DB.prepare("SELECT id FROM reservoir_task_lists WHERE component = ? AND title = ? AND assigned_to = ? AND repeat IS NOT NULL AND id <> ? LIMIT 1").bind(comp, title, assignee, id).first() : null;
+  if (assignee && !again) await taskTell(env, user, assignee, id, title);
+  return reply(env, 200, { ok: true });
+}
+// Every name a task can be stored under for one person: the name the app shows (preferred first name), the name in Xero and the sign in name.
+async function taskPeople(env) {
+  await reservoirTables(env);
+  const rows = ((await env.DB.prepare("SELECT x.email AS email, x.name AS name, r.preferred_name AS preferred_name FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE upper(COALESCE(x.status, 'ACTIVE')) = 'ACTIVE' AND x.name IS NOT NULL AND TRIM(x.name) <> ''").all()).results) || [];
+  return rows.map((r) => ({ email: String(r.email || "").toLowerCase(), shown: teamName(r), names: [...new Set([teamName(r), String(r.name || "").trim()].map((n) => n.toLowerCase()).filter(Boolean))] }));
+}
+// A push and a notice to the person a task has just been given to. Nobody is told about a task they gave themselves.
+async function taskTell(env, user, assignee, id, title) {
+  try {
+    const want = String(assignee || "").trim().toLowerCase();
+    const people = await taskPeople(env);
+    let hits = people.filter((p) => p.names.includes(want));
+    if (!hits.length && !want.includes(" ")) hits = people.filter((p) => p.names.some((n) => n.split(/\s+/)[0] === want));
+    if (hits.length !== 1 || !hits[0].email || hits[0].email === String(user.email || "").toLowerCase()) return;
+    await notify(env, { to: hits[0].email, kind: "task", title: "New task", body: title, link: `task:${id}`.slice(0, 40), by: user.name || "" });
+  } catch (e) { console.log("task notice failed", String(e && e.message || e).slice(0, 160)); }
+}
+// THE PHONE TASK LIST, for every signed in person. It reads by person, not by dashboard: every task assigned to them, from any dashboard, plus the ones they added themselves (component Phone). A team task can only be ticked or unticked here. A person's own task can also be added, edited and archived.
+const PHONE_TASKS = "Phone";
+async function myTasksRoutes(request, env, user, url) {
+  const m = url.pathname.match(/^\/api\/my-tasks(?:\/items\/([A-Za-z0-9_-]{1,64}))?$/);
+  if (!m) return null;
+  const email = String(user.email || "").toLowerCase();
+  if (!email) return reply(env, 400, { error: "No email on your sign in" });
+  await deptTasksTable(env);
+  const found = (await taskPeople(env)).find((p) => p.email === email);
+  const full = String(user.name || "").trim();
+  const shown = found ? found.shown : full;
+  const first = String(shown || full).split(/\s+/)[0].toLowerCase();
+  const names = [...new Set([...(found ? found.names : []), full.toLowerCase(), first, full.split(/\s+/)[0].toLowerCase()].filter(Boolean))];
+  const mine = (v) => names.includes(String(v || "").trim().toLowerCase());
+  const me = full.split(/\s+/)[0];
+  const now = new Date().toISOString();
+  const today = melbStamp().slice(0, 10);
+  const id = m[1] || "";
+  if (request.method === "GET" && !id) {
+    await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE component = ? AND done = 1 AND archived = 0 AND updated_at IS NOT NULL AND updated_at < ?").bind(PHONE_TASKS, new Date(Date.now() - 92 * 86400000).toISOString()).run();
+    const rows = ((await env.DB.prepare(`SELECT id, component, title, note, assigned_to, due, duration, repeat, done, ord, by_name, created, done_by, done_on FROM reservoir_task_lists WHERE archived = 0 AND (done = 0 OR substr(done_on, 1, 10) = ?) AND lower(trim(COALESCE(assigned_to, ''))) IN (${names.map(() => "?").join(", ")}) ORDER BY created DESC, rowid DESC`).bind(today, ...names).all()).results) || [];
+    const items = rows.map((r) => { let rp = null; try { rp = r.repeat ? JSON.parse(r.repeat) : null; } catch (e) { rp = null; } return { id: r.id, own: r.component === PHONE_TASKS, title: r.title, note: r.note || "", assignedTo: r.assigned_to || "", due: r.due || "", duration: Number(r.duration) || 0, repeat: rp, done: r.done === 1, ord: Number(r.ord) || 0, by: r.by_name || "", created: r.created || "", doneBy: r.done ? (r.done_by || "") : "", doneOn: r.done ? (r.done_on || "") : "" }; });
+    let away = [];
+    try { away = (await teamAway(env)).filter((a) => a.names.includes(first)); } catch (e) { away = []; }
+    return reply(env, 200, { items, me: shown, away, worker: WORKER_BUILD });
+  }
+  if (!id) return reply(env, 400, { error: "bad id" });
+  if (request.method !== "PUT") return reply(env, 405, { error: "method not allowed" });
+  let b; try { b = await request.json(); } catch (e) { b = null; }
+  if (!b || typeof b !== "object") return reply(env, 400, { error: "bad json" });
+  const day = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "";
+  const cur = await env.DB.prepare("SELECT * FROM reservoir_task_lists WHERE id = ? AND archived = 0").bind(id).first();
+  if (cur && !mine(cur.assigned_to)) return reply(env, 403, { error: "forbidden" });
+  if (cur && b.title == null && b.archive !== true) {
+    await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, b.done ? (cur.due || null) : null, now, id).run();
+    // A repeating task: ticking makes its next card, unticking takes that card away again.
+    if (cur.repeat && day(b.nextDue)) {
+      const open = await env.DB.prepare("SELECT id FROM reservoir_task_lists WHERE done = 0 AND archived = 0 AND id <> ? AND COALESCE(component, '') = ? AND title = ? AND COALESCE(assigned_to, '') = ? AND due = ? LIMIT 1").bind(id, cur.component || "", cur.title, cur.assigned_to || "", day(b.nextDue)).first();
+      if (b.done && !open && /^[A-Za-z0-9_-]{1,64}$/.test(String(b.nextId || ""))) await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) SELECT ?, component, title, note, assigned_to, ?, duration, for_component, repeat, 0, ord, ?, ?, ? FROM reservoir_task_lists WHERE id = ?").bind(b.nextId, day(b.nextDue), me, today, now, id).run();
+      if (!b.done && open) await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ?").bind(open.id).run();
+    }
+    return reply(env, 200, { ok: true });
+  }
+  if (cur && cur.component !== PHONE_TASKS) return reply(env, 403, { error: "A team task can not be changed here" });
+  if (cur && b.archive === true) { await env.DB.prepare("UPDATE reservoir_task_lists SET archived = 1, updated_at = ? WHERE id = ?").bind(now, id).run(); return reply(env, 200, { ok: true }); }
+  const title = String(b.title || "").trim().slice(0, 60);
+  if (!title) return reply(env, 400, { error: "A title is needed" });
+  const note = String(b.note || "").slice(0, 2000);
+  const rp = b.repeat && b.repeat.type ? JSON.stringify({ type: String(b.repeat.type).slice(0, 10), dow: Number(b.repeat.dow) || 0, dom: Number(b.repeat.dom) || 1 }) : null;
+  if (cur) await env.DB.prepare("UPDATE reservoir_task_lists SET title = ?, note = ?, due = ?, repeat = ?, updated_at = ? WHERE id = ?").bind(title, note, day(b.due), rp, now, id).run();
+  else await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, repeat, done, ord, by_name, created, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 0, 0, ?, ?, ?)").bind(id, PHONE_TASKS, title, note, shown, day(b.due), rp, me, today, now).run();
   return reply(env, 200, { ok: true });
 }
 async function noticesTable(env) {
@@ -9640,7 +9714,7 @@ async function noticesTable(env) {
   }
 }
 // Push notifications. Which kinds of notice also go to people's phones is decided here, once. Anything marked todo (someone has to act) also pushes. To change what pushes, change this list.
-const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "policy", "mail", "incident", "incentive", "leavedecline", "summerhours"];
+const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "policy", "mail", "incident", "incentive", "leavedecline", "summerhours", "task"];
 const b64uEnc = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const b64uDec = (str) => { const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const concatBytes = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -9764,7 +9838,7 @@ async function pushForNotice(env, n, id) {
     const muted = (r) => !!n.box && String(r.mail_off || "").split(",").includes(String(n.box));
     const sendTo = String(n.kind || "") === "mail" ? (hasWeir ? rows.filter((r) => r.app === "mail" && r.mail_on !== 0 && !muted(r)) : rows.filter((r) => r.mail_on !== 0 && !muted(r))) : rows.filter((r) => r.app !== "mail");
     if (!sendTo.length) return;
-    const payload = { title: String(n.title || "Reservoir").slice(0, 120), body: n.kind === "request" ? String(n.body || "Open Reservoir to read it").slice(0, 160) : n.kind === "mail" ? (n.preview ? String(n.body || "").slice(0, 160) : "") : "Open Reservoir to read it", tag: `n-${id || Date.now()}`, open: /^[a-z]+(:[a-z0-9]+){0,2}$/.test(String(n.link || "")) ? String(n.link) : "notices", ...(n.kind === "mail" && /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? { box: String(n.box) } : null) };
+    const payload = { title: String(n.title || "Reservoir").slice(0, 120), body: n.kind === "request" || n.kind === "task" ? String(n.body || "Open Reservoir to read it").slice(0, 160) : n.kind === "mail" ? (n.preview ? String(n.body || "").slice(0, 160) : "") : "Open Reservoir to read it", tag: `n-${id || Date.now()}`, open: /^([a-z]+(:[a-z0-9]+){0,2}|task:[A-Za-z0-9_-]{1,35})$/.test(String(n.link || "")) ? String(n.link) : "notices", ...(n.kind === "mail" && /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? { box: String(n.box) } : null) };
     await Promise.allSettled(sendTo.map(async (r) => {
       const pl = String(n.kind || "") === "mail" ? { ...payload, ...(r.app === "mail" ? { url: /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? `/mail?open=emailbox&box=${n.box}` : "/mail" } : {}), ...(r.mail_sound === 0 ? { silent: true } : {}) } : payload;
       if (n.anyHour || pushInHours(pushModeOf(r))) return pushSendOne(env, r, pl);
@@ -13432,6 +13506,8 @@ export default {
     if (partnersReply) return partnersReply;
     const companyDetailsReply = await companyDetailsRoutes(request, env, user, url);
     if (companyDetailsReply) return companyDetailsReply;
+    const myTasksReply = await myTasksRoutes(request, env, user, url);
+    if (myTasksReply) return myTasksReply;
     const deptTasksReply = await deptTasksRoutes(request, env, user, url);
     if (deptTasksReply) return deptTasksReply;
     const noticesReply = await noticesRoutes(request, env, user, url);

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v4
+// sinajee-Core-2026.12.29-v5
+// log sinajee-Core-2026.12.29-v5: Phone task list: your tasks have their own screen in the phone footer, you are notified when one is given to you, and you can add your own; Phone profile: your information shows in the normal text colour; Phone top bar: the alert lines are gone; Direct Flow card: on the phone Dashboard it sits at the bottom with Vehicles, Requests, Receipts and The Hub
 // log sinajee-Core-2026.12.29-v4: Expense Transfer: when its date is a public holiday it now falls due the business day before
 // log sinajee-Core-2026.12.29-v3: Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them
 // log sinajee-Core-2026.12.29-v2: Full week timesheets: a week made up entirely of public holidays or approved leave is approved in Reservoir with nothing sent to Xero; Task due dates: a task is due on the next day the assigned person is available; Revert To Draft: a submitted or approved timesheet can be returned to draft from Finance, in Xero too, unless the pay run is posted
@@ -1640,6 +1641,64 @@ export function useComponentTasks(component) {
 }
 
 
+// THE PHONE TASK DATA. The same shape as useComponentTasks, but it reads by person: every task assigned to the signed in person from any dashboard, plus their own. The Worker decides what may be changed; a team task can only be ticked and unticked.
+export function useMyTasks() {
+  const [tasks, setTasks] = useState([]);
+  const ref = useRef([]);
+  ref.current = tasks;
+  const sig = useRef("");
+  const lastWrite = useRef(0);
+  const me = useRef(SEED_USER_NAME);
+  const load = (live) => {
+    if (PREVIEW_BYPASS_AUTH) return Promise.resolve();
+    return workerApi("/api/my-tasks").then((r) => {
+      const next = JSON.stringify([(r && r.items) || [], (r && r.away) || []]);
+      if (r && r.me) me.current = r.me;
+      if (live && next === sig.current) return;
+      sig.current = next;
+      if (r && Array.isArray(r.away) && !hasAccess("Access2")) TASK_AWAY = r.away;
+      setTasks((r && r.items) || []);
+    }).catch((e) => console.error("My tasks load failed", e));
+  };
+  useLbdLive(() => load(true), { every: 30000, deps: [], when: () => !document.hidden && Date.now() - lastWrite.current > 2000 });
+  const put = (id, body) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : (lastWrite.current = Date.now(), workerApi(`/api/my-tasks/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }).catch((e) => { console.error("My task save failed", e); load(); }));
+  const bodyOf = (it) => ({ title: it.title, note: it.note || "", due: it.due || "", repeat: it.repeat || null });
+  const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const add = (data) => {
+    const made = { id: newId(), ...data, own: true, assignedTo: me.current, duration: 0, done: false, by: SIGNED_IN_AS, created: todayISO() };
+    setTasks((list) => [made, ...list]);
+    put(made.id, bodyOf(made));
+  };
+  const edit = (id, data) => {
+    const old = ref.current.find((x) => x.id === id);
+    if (!old || !old.own) return;
+    const now = { ...old, ...data, assignedTo: old.assignedTo, duration: 0 };
+    setTasks((list) => list.map((x) => x.id === id ? now : x));
+    put(id, bodyOf(now));
+  };
+  const toggle = (id) => {
+    const old = ref.current.find((x) => x.id === id);
+    if (!old || old.done) return;
+    let next = null;
+    if (old.repeat && old.repeat.type) next = { ...old, id: newId(), due: lbdTodoNextDue(old.repeat, old.due, old.assignedTo), done: false, doneBy: "", doneOn: "" };
+    const already = next && ref.current.some((x) => !x.done && x.id !== id && x.title === old.title && x.due === next.due);
+    setTasks((list) => { const l = list.map((x) => x.id === id ? { ...x, done: true, doneBy: SIGNED_IN_AS, doneOn: nowStamp() } : x); return next && !already ? [next, ...l] : l; });
+    put(id, { done: true, ...next ? { nextId: next.id, nextDue: next.due } : null });
+  };
+  const untick = (id) => {
+    const old = ref.current.find((x) => x.id === id);
+    if (!old || !old.done) return;
+    const nextDue = old.repeat && old.repeat.type ? lbdTodoNextDue(old.repeat, old.due, old.assignedTo) : "";
+    setTasks((list) => list.filter((x) => !(nextDue && !x.done && x.id !== id && x.title === old.title && x.due === nextDue)).map((x) => x.id === id ? { ...x, done: false, doneBy: "", doneOn: "" } : x));
+    put(id, { done: false, ...nextDue ? { nextDue } : null });
+  };
+  const archive = (id) => {
+    setTasks((list) => list.filter((x) => x.id !== id));
+    put(id, { archive: true });
+  };
+  return { tasks, add, edit, toggle, untick, order: () => {}, archive, reload: load, personal: true };
+}
+
 // TASK EMPTY MESSAGES: what a task list says when it has nothing to show, one copy for the desktop dashboards. Completed Today says Nothing to complete today when nothing was due today at all, and No tasks completed today when tasks are due and none is done yet.
 const lbdTaskEmpty = (focus, openToday, doneToday) => focus === "today" ? "No tasks due today" : focus === "done" ? (openToday + doneToday ? "No tasks completed today" : "Nothing to complete today") : "You have no tasks";
 
@@ -1651,7 +1710,7 @@ const TL_I = {};
 const tlIcon = (n) => TL_I[n] || (TL_I[n] = iconLibrary(n));
 
 // The state and logic both cards share (the selected list, the add and edit form, ticking, the order). A dashboard calls this once with its own component name and the people a task can be given to, then hands the result to both cards.
-export function useLbdTaskLists(component, decorate) {
+export function useLbdTaskLists(component, decorate, useStore = useComponentTasks) {
   // Who a task can be given to: the people whose status is Active in the Xero staff table, names only. Read here once for every dashboard, never kept in a dashboard and never a fixed list.
   const [people, setPeople] = useState([]);
   useEffect(() => {
@@ -1679,8 +1738,8 @@ export function useLbdTaskLists(component, decorate) {
   const tickHoldFn = useCheckHold();
   const tickHold = tickHoldFn.held;
   const [detId, setDetId] = useState(null);
-  const store = useComponentTasks(component);
-  const fApi = { people, tasks: decorate ? decorate(store.tasks) : store.tasks, onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
+  const store = useStore(component);
+  const fApi = { people, personal: !!store.personal, reload: store.reload, tasks: decorate ? decorate(store.tasks) : store.tasks, onToggle: store.toggle, onUntick: store.untick, onEdit: store.edit, onArchive: store.archive, onOrder: store.order, onAdd: store.add };
   const tdy = todayISO();
   // shownDue is the date an open task falls due for its person. due stays as saved, for the edit form.
   const fTasks = fApi.tasks && fApi.tasks.map((t) => ({ ...t, shownDue: t.done || !t.due ? t.due : taskDueOn(t.due, t.assignedTo, tdy, t.title) }));
@@ -1785,7 +1844,7 @@ export function LbdTasks() {
 }
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
 export function LbdTodaysFocus({ tl }) {
-  const { focus, setFocus, fOpen, fOpenToday, fDoneToday } = tl;
+  const { focus, setFocus, setDetId, fOpen, fOpenToday, fDoneToday } = tl;
   // The counts hold still while tasks are ticked: Due Today is what was due today (still open plus already completed), Workspace Tasks is every task in the workspace (open plus completed today). Only Completed Today moves. The ring fills with Completed Today out of Due Today, and the number in the ring is how many are still due today, counting down as each is ticked.
   const dueTotal = fOpenToday.length + fDoneToday.length;
   const wsTotal = fOpen.length + fDoneToday.length;
@@ -1795,7 +1854,7 @@ export function LbdTodaysFocus({ tl }) {
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
         jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fOpenToday.length} due today still to do`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
-        jsx("div", { className: "task-list", children: [["all", wsTotal, "Workspace Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => setFocus(k), children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
+        jsx("div", { className: "task-list", children: [["all", wsTotal, "Workspace Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => { setDetId(null); setFocus(k); }, children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
       ] })
     ] });
 }
@@ -1806,6 +1865,9 @@ export function LbdComponentTasks({ tl }) {
   const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
   const I_Check = tlIcon("Check"), I_Plus = tlIcon("Plus"), I_CalendarDays = tlIcon("CalendarDays"), I_Archive = tlIcon("Archive"), I_Filter = tlIcon("Funnel"), I_PencilLine = tlIcon("PencilLine"), I_Tasks = tlIcon("Tasks"), I_Grip = tlIcon("Grip");
   const enterConfirm = (e) => { if (e.key === "Enter" && nt.title.trim()) { e.preventDefault(); addTask(); } };
+  const freqField = jsxs("label", { className: "input-field-label", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
+        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" }), jsx("option", { value: "quarterly", children: "Quarterly" }), jsx("option", { value: "yearly", children: "Yearly" })
+      ] })] });
   const editForm = (isNew) => jsxs(Fragment, { children: [
     jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(isNew ? I_Plus : I_PencilLine, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: isNew ? "Add Task" : "Edit Task" }) })] }) }),
     jsxs("label", { className: "input-field-label", children: ["Task Name", jsx("input", { className: "xin", autoFocus: true, value: nt.title, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, title: e.target.value }) })] }),
@@ -1816,12 +1878,10 @@ export function LbdComponentTasks({ tl }) {
         jsx("span", { className: "xdtxt" + (nt.due ? "" : " ph"), children: nt.due ? fmtDMY(parseISO(nt.due)) : "Select Date" }),
         jsx(I_CalendarDays, { className: "xdico", strokeWidth: 1.4 })
       ] })] }),
-      jsxs("label", { className: "input-field-label", children: ["Task Duration", jsx("input", { className: "xin", "aria-label": "Task duration in business days", type: "number", inputMode: "numeric", min: 0, max: 400, step: 1, value: nt.dur, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, dur: e.target.value }) })] })
+      fApi.personal ? freqField : jsxs("label", { className: "input-field-label", children: ["Task Duration", jsx("input", { className: "xin", "aria-label": "Task duration in business days", type: "number", inputMode: "numeric", min: 0, max: 400, step: 1, value: nt.dur, onKeyDown: enterConfirm, onChange: (e) => setNt({ ...nt, dur: e.target.value }) })] })
     ] }),
-    jsxs("div", { className: "xtwo", children: [
-      jsxs("label", { className: "input-field-label", children: ["Frequency", jsxs("select", { className: "xin", value: nt.rep, onChange: (e) => setNt({ ...nt, rep: e.target.value }), children: [
-        jsx("option", { value: "", children: "Does Not Repeat" }), jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" }), jsx("option", { value: "quarterly", children: "Quarterly" }), jsx("option", { value: "yearly", children: "Yearly" })
-      ] })] }),
+    fApi.personal ? null : jsxs("div", { className: "xtwo", children: [
+      freqField,
       jsxs("label", { className: "input-field-label", children: ["Assigned To", jsxs("select", { className: "xin", value: nt.who || "", onChange: (e) => setNt({ ...nt, who: e.target.value }), children: [
       jsx("option", { value: "", children: "Not Assigned" }),
       ...[...new Set([...((fApi && fApi.people) || []), ...(nt.who ? [nt.who] : [])])].sort((a, b) => preferredFull(a).localeCompare(preferredFull(b), "en-AU", { sensitivity: "base" })).map((n) => jsx("option", { value: n, children: preferredFull(n) }, n))
@@ -1845,14 +1905,14 @@ export function LbdComponentTasks({ tl }) {
       editId || taskAdd ? editForm(!editId) : null,
       editId || taskAdd ? null : jsxs("div", { className: "card-heading", children: [
         jsxs("div", { className: "heading-label", children: [jsx(I_Tasks, { className: "sx-icon" }), jsx("div", { children: jsx("h2", { children: focus === "today" ? "Due Today" : focus === "done" ? "Completed Today" : orderKind ? `${orderKind[0].toUpperCase()}${orderKind.slice(1)} Tasks` : "Task List" }) })] }),
-        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "ibtn", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", dur: "0", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), orderKind ? jsx("button", { type: "button", className: "ibtn on", "aria-label": "Clear the daily, weekly or monthly filter", onClick: () => { setDragO(null); setOrderKind(""); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) }) : jsxs("span", { className: "xfsel", children: [jsx("span", { className: "ibtn", "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Put daily, weekly or monthly tasks in order", ref: (el) => { if (el) el.selectedIndex = -1; }, onChange: (e) => { setDragO(null); setOrderKind(e.target.value); }, children: [jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })] })] })] }) : null
+        focus === "all" && !fApi.none ? jsxs("span", { className: "xhb", children: [jsx("button", { type: "button", className: "ibtn", "aria-label": "Add task", "aria-expanded": taskAdd, onClick: () => { setEditId(null); setNt({ title: "", due: "", dur: "0", note: "", rep: "", who: "" }); setTaskAdd((v) => !v); }, children: jsx(I_Plus, { strokeWidth: 1.4 }) }), fApi.personal ? null : orderKind ? jsx("button", { type: "button", className: "ibtn on", "aria-label": "Clear the daily, weekly or monthly filter", onClick: () => { setDragO(null); setOrderKind(""); }, children: jsx(I_Filter, { strokeWidth: 1.4 }) }) : jsxs("span", { className: "xfsel", children: [jsx("span", { className: "ibtn", "aria-hidden": "true", children: jsx(I_Filter, { strokeWidth: 1.4 }) }), jsxs("select", { className: "xfsel-pick", "aria-label": "Put daily, weekly or monthly tasks in order", ref: (el) => { if (el) el.selectedIndex = -1; }, onChange: (e) => { setDragO(null); setOrderKind(e.target.value); }, children: [jsx("option", { value: "daily", children: "Daily" }), jsx("option", { value: "weekly", children: "Weekly" }), jsx("option", { value: "monthly", children: "Monthly" })] })] })] }) : null
       ] }),
-      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (focus === "today" && focusList.some((x) => x.id === detId) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
+      editId || taskAdd ? null : focusList.length ? jsx("div", { className: "lbd-rows card-rows xtasklist", children: (focusList.some((x) => x.id === detId) && (focus === "today" || fApi.personal) ? focusList.filter((x) => x.id === detId) : focusList).flatMap((t, ti) => [jsxs("div", { className: "lbd-row xtask" + (dragO && dragO.from === ti ? " dragging" : ""), ...(dailyView ? { "data-xo": "1", style: rowShift(ti) } : {}), children: [
         focus === "today" ? (tickHold.includes(t.id) ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `${t.label || t.title} done`, children: jsx(I_Check, {}) }) : jsx("button", { type: "button", className: "xchk", role: "checkbox", "aria-checked": false, "aria-label": `Mark ${t.label || t.title} done`, onClick: () => tickTask(t) })) : focus === "done" ? jsx("button", { type: "button", className: "xchk on", role: "checkbox", "aria-checked": true, "aria-label": `Mark ${t.title} not done`, onClick: () => untickTask(t), children: jsx(I_Check, {}) }) : null,
         focus === "today" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue" + (String(t.note || "").trim() ? " xhd" : "") + (t.due && taskDeadline(t.shownDue, t.duration, t.assignedTo) < tdy ? " xover" : ""), children: !t.due ? "No Due Date" : Number(t.duration) > 0 && taskDeadline(t.shownDue, t.duration, t.assignedTo) >= tdy ? (taskDaysLeft(t.shownDue, t.duration, tdy, t.assignedTo) === 0 ? "Last Day" : `${taskDaysLeft(t.shownDue, t.duration, tdy, t.assignedTo)} ${taskDaysLeft(t.shownDue, t.duration, tdy, t.assignedTo) === 1 ? "Day" : "Days"} Left`) : fmtDMY(parseISO(t.shownDue)) }, "d")] : focus === "done" ? [jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), t.doneBy ? jsx("small", { className: "lbd-row-note xdby", children: String(t.doneBy).split(" ")[0] }, "m") : null] : focus === "all" ? [dailyView ? jsx("span", { className: "xon", children: String(ti + 1).padStart(2, "0") }, "o") : null, jsx("span", { className: "lbd-row-text xdnm", children: jsx("strong", { children: t.label || t.title }) }, "n"), jsx("small", { className: "lbd-row-note xtdue xhd" + (!t.done && t.due && t.shownDue < tdy ? " xover" : ""), children: t.due ? fmtDMY(parseISO(t.shownDue)) : "No Due Date" }, "d")] : jsxs("span", { className: "lbd-row-text", children: [jsx("strong", { children: t.label || t.title }), jsx("small", { className: !t.done && t.due && t.shownDue < tdy ? "xover" : undefined, children: t.due ? fmtDMY(parseISO(t.shownDue)) : "No Due Date" })] }),
-        focus === "all" ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_PencilLine, { className: "sx-icon" }) })) : null,
-        focus === "today" && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
-      ] }, t.id), ...(focus === "today" && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: lbdTaskEmpty(focus, fOpenToday.length, fDoneToday.length) })
+        focus === "all" && (!fApi.personal || t.own) ? (dailyView ? jsx("button", { type: "button", className: "xgrip", "aria-label": `Hold and drag to move ${t.title}`, onPointerDown: (e) => dragStart(e, t, ti), onPointerMove: dragMove, onPointerUp: dragEnd, onPointerCancel: dragEnd, onContextMenu: (e) => e.preventDefault(), children: jsx(I_Grip, { className: "sx-icon" }) }) : jsx("button", { type: "button", className: "xedt", "aria-label": `Edit ${t.title}`, onClick: () => startEdit(t), children: jsx(I_PencilLine, { className: "sx-icon" }) })) : null,
+        (focus === "today" || (fApi.personal && detId === t.id)) && String(t.note || "").trim() ? jsx("button", { type: "button", className: "xedt xdet", "aria-label": detId === t.id ? `Hide details of ${t.title}` : `Show details of ${t.title}`, "aria-expanded": detId === t.id, onClick: () => setDetId(detId === t.id ? null : t.id), style: { transform: detId === t.id ? "rotate(-90deg)" : "rotate(90deg)" }, children: sxIcon("arrow") }) : null
+      ] }, t.id), ...((focus === "today" || fApi.personal) && detId === t.id && String(t.note || "").trim() ? [jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: "Details" }), jsx("p", { children: t.note })] }, t.id + "n")] : [])]) }) : taskAdd ? null : jsx("h2", { className: "xempty", children: lbdTaskEmpty(focus, fOpenToday.length, fDoneToday.length) })
     ] });
 }
 
@@ -10291,6 +10351,8 @@ function ReservoirTeam({ auth }) {
     if (L === "teamrequests" && hasAccess("Access2")) { openAt(CID.support, "requests"); return; }
     if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
     if (L === "profile") { phonePick("profile"); return; }
+    // A new task notice opens that task on the phone. A computer has no phone task list, so it opens the notices.
+    if (/^task:[A-Za-z0-9_-]{1,35}$/.test(L)) { if (!desktop) phonePick("tasks:" + L.slice(5)); else openNotices(); return; }
     const alias = { policies: "all" };
     const sc = alias[L] || L;
     const gated = { teamrequests: hasAccess("Access2"), incentives: hasAccess("Access1") };

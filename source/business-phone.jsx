@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave } from "./sinajee-Core.jsx";
+import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, VIEW_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptSendXeroAll, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -19,9 +19,6 @@ function PhoneTopBar({ title, accent, bell, onHome }) {
         jsxs("button", { type: "button", className: "lbd-top-btn", onClick: () => bell && bell.onBell && bell.onBell(), "aria-label": unread > 0 ? `Notifications, ${unread} waiting` : "Notifications", children: [icon("bell"), unread > 0 ? jsx("span", { className: "lbd-top-badge", children: unread > 9 ? "9+" : unread }) : null] }),
         jsx(LbdSignOutButton, {})
       ] }),
-    ] }),
-    jsxs("div", { className: "lbd-top-alerts", "aria-hidden": "true", children: [
-      jsx("div", { children: unread > 0 ? jsx("span", { className: "bell" }) : null }, "b")
     ] })
   ] });
 }
@@ -41,10 +38,10 @@ function PhoneTemplate({ title, bell, onHome, footer, accent, onsite, popup, chi
 const WEIR_URL = "https://weir.directflow.com.au/";
 function PhoneFooter({ active, accent, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => id === "email" ? window.location.assign(WEIR_URL) : onPick(id), children: icon === "weir" ? jsx(WeirEnvelope, { className: "sx-icon", strokeWidth: 1.2, style: { display: "block" } }) : jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
+  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "UserRound"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), item("email", "Email", "weir"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
 }
 
-// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with the Daily DFP card under them; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
+// RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with the Direct Flow card under them; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
 // Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["injuryreport", "ppe", "firesafety", "hazmat"];
 
@@ -1070,13 +1067,45 @@ function PhoneProfile({ p, tab, setTab }) {
   return jsxs(Fragment, { children: [bar, body] });
 }
 
+// TASK LIST: the Tasks button of the phone footer. These are the desktop's own two cards, Today's Focus and the task card, from the core. The only difference is which tasks they read: every task assigned to the person signed in, plus their own.
+function PhoneTasks({ openId, onOpened }) {
+  const tl = useLbdTaskLists("Phone", null, useMyTasks);
+  const { setFocus, fOpenToday, setDetId, fApi, closeForm } = tl;
+  const [want, setWant] = useState("");
+  useEffect(() => { if (openId) { setWant(openId); closeForm(); if (onOpened) onOpened(); if (fApi.reload) fApi.reload(); } }, [openId]);
+  // The notice's task is shown on its own, with its details: first its list, then the task, as changing list clears the open task.
+  const target = want ? (fApi.tasks || []).find((t) => t.id === want) : null;
+  const list = target ? (target.done ? "done" : fOpenToday.some((t) => t.id === target.id) ? "today" : "all") : "";
+  useEffect(() => { if (list) setFocus(list); }, [list]);
+  useEffect(() => {
+    if (!list || tl.focus !== list) return;
+    setDetId(want);
+    setWant("");
+  }, [list, tl.focus]);
+  return jsxs("div", { className: "sx phn lbdp-desk", children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
+}
+
 function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profile, onProfileView, startView, onStarted }) {
   const bell = { unreadCount: unread, onBell };
   const wx = useLocalWeather();
   // A screen that is not the Dashboard (the Timesheets week) hands the person back to the phone app on the screen its footer icon stands for.
-  const [view, setView] = useState(startView || "home");
+  // startView is the screen the core asks for. "tasks:id" is the Task List opened on one task (a tapped notice).
+  const [view, setView] = useState(String(startView || "home").split(":")[0]);
+  const [openTask, setOpenTask] = useState(String(startView || "").startsWith("tasks:") ? String(startView).slice(6) : "");
   const [profileTab, setProfileTab] = useState("profile");
-  useEffect(() => { if (onStarted) onStarted(); }, []);
+  // The first screen is already set above. This only moves a phone app that is open when the core asks for another screen.
+  const opened = useRef(false);
+  useEffect(() => {
+    const first = !opened.current;
+    opened.current = true;
+    if (!startView) return;
+    if (!first) {
+      const [v, id] = String(startView).split(":");
+      setView(v);
+      if (v === "tasks" && id) setOpenTask(id);
+    }
+    if (onStarted) onStarted();
+  }, [startView]);
   // The core fetches the staff record and the pay rates while the Profile screen is open.
   useEffect(() => { if (onProfileView) onProfileView(view === "profile"); return () => { if (onProfileView) onProfileView(false); }; }, [view]);
   // Tapping Dashboard or Calendar counts up, which gives the calendar a new key, so it opens again on today.
@@ -1103,29 +1132,29 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
     weather,
     jsx("div", { className: "lbdp-tiles", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] })
   ] });
-  // The right half: The Hub on its own above the DFP tile, the four tiles beside Weather, then the Today card. Tapping Today opens the calendar.
+  // The right half: the four tiles beside Weather, then the Today card. Tapping Today opens the calendar.
   const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
-  const hubTile = tile(["hub", "The Hub", "resources"], "", "lbdp-tile-end");
   const rightHalf = jsxs("div", { className: "lbdp-stack lbdp-right", children: [
-    jsx("div", { className: "lbdp-tiles", children: [hubTile, tile(["ppe", "PPE Bag", "PPEBag1"]), logoTile, testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] }),
+    jsx("div", { className: "lbdp-tiles", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), logoTile, testTagTile, tile(["injuryreport", "First Aid", "FirstAid"])] }),
     jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey)
   ] });
-  // The Daily DFP card sits across the screen under both halves, its three tiles sharing the width.
-  const daily = jsxs("section", { className: "surface lbd-blank-card lbdp-daily-card", "aria-label": "Daily DFP", children: [
-    jsx("h3", { className: "xh3", children: "Daily DFP" }),
-    jsx("div", { className: "lbdp-tiles lbdp-tiles-three", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"])] })
+  // The Direct Flow card sits across the screen under both halves, down at the footer, its four tiles sharing the width.
+  const daily = jsxs("section", { className: "surface lbd-blank-card lbdp-daily-card", "aria-label": "Direct Flow", children: [
+    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("DFP"), { className: "xhi" }), "Direct Flow"] }),
+    jsx("div", { className: "lbdp-tiles lbdp-tiles-four", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] })
   ] });
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
   else if (view === "company") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneCompany, {}) });
   else if (view === "onsite") upper = jsxs("div", { className: "lbdp-upper lbdp-onsite", children: [jsx(iconLibrary("Reservoir On-Site Logo"), { className: "lbdp-onsite-logo" }), jsx("p", { className: "lbdp-onsite-note", children: ["Something", "new", "is", "coming."].map((w, i) => jsx("span", { className: "lbdp-onsite-word", style: { "--i": i }, children: w }, w)) })] });
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
+  else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: jsx(PhoneTasks, { openId: openTask, onOpened: () => setOpenTask("") }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
   else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [leftHalf, rightHalf, daily] }) });
-  const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite") setView(id); else if (id === "email") onPick("myemail"); };
+  const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" ? "bumblebee" : "";
-  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "hub" ? "The Hub" : view === "profile" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" ? "profile" : view === "calendar" ? "calendar" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
+  return jsx(PhoneTemplate, { onHome, onsite: view === "onsite", title: view === "tasks" ? "Task List" : view === "calendar" ? "Calendar" : view === "onsite" ? "" : view === "company" ? "Company Details" : view === "hub" ? "The Hub" : view === "profile" ? "Profile" : "Dashboard", accent, bell, hub: { active: view === "hub", onHub: () => pick("hub") }, footer: jsx(PhoneFooter, { accent, active: view === "home" ? "home" : view === "profile" ? "profile" : view === "calendar" ? "calendar" : view === "tasks" ? "tasks" : "", onPick: pick }), children: [jsx(Fragment, { children: upper }, "upper")] });
 }
 
 // A SCREEN THAT THE CORE OWNS. The core keeps the data and the saving (a timesheet week, say) and draws it in the phone template here: the top bar and the footer (both locked in place), and between them the screen body, which holds the header bar with the screen name and the cards and is the only part that scrolls. frame carries what the core knows: the unread count, the bell, and what a footer icon does.

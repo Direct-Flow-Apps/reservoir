@@ -93,12 +93,6 @@
   --lbdp-badge-pad: 4px;
   --lbdp-badge-right: -4px;
   --lbdp-badge-top: -3px;
-  --lbdp-alert-width: 38px;                /* the bars under the top bar buttons */
-  --lbdp-alert-height: 4px;
-  --lbdp-alert-gap: 10px;
-  --lbdp-alert-right: 10px;
-  --lbdp-alert-drop: 6px;                  /* the space between the top bar and the bars */
-  --lbdp-alert-pad: 6px;
 
   /* Tiles */
   --lbdp-tile-gap: 8px;
@@ -312,10 +306,6 @@
 .lbdp .lbd-top-updates.wait { color: var(--lbd-accent-updates); }
 .lbdp .lbd-top-updates:disabled { cursor: default; }
 .lbdp .lbd-top-badge { position: absolute; right: var(--lbdp-badge-right); top: var(--lbdp-badge-top); min-width: var(--lbdp-badge-size); height: var(--lbdp-badge-size); padding: 0 var(--lbdp-badge-pad); border-radius: calc(var(--lbdp-badge-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-text-tiny); line-height: var(--lbdp-badge-size); text-align: center; }
-.lbdp .lbd-top-alerts { position: absolute; right: var(--lbdp-alert-right); top: 100%; margin-top: var(--lbdp-alert-drop); display: flex; gap: var(--lbdp-alert-gap); pointer-events: none; }
-.lbdp .lbd-top-alerts > div { flex: none; width: var(--lbdp-alert-width); padding: 0 var(--lbdp-alert-pad); }
-.lbdp .lbd-top-alerts span { display: block; height: var(--lbdp-alert-height); border-radius: calc(var(--lbdp-alert-height) / 2); }
-.lbdp .lbd-top-alerts span.bell { background: var(--accent); }
 
 /* The swoosh sits in the top bar, behind the screen name. */
 .lbdp .lbdp-swoosh { position: absolute; right: 0; bottom: 0; width: var(--lbdp-swoosh-width); height: var(--lbdp-swoosh-height); z-index: -1; pointer-events: none; background: var(--accent); mask: var(--lbd-dh-swoosh-mask) 0 0 / 100% 100% no-repeat; }
@@ -373,7 +363,7 @@
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
-/* DASHBOARD. Two halves of loose tiles and cards, tiles two to a row, with the Daily DFP card across the screen under them. The right half has one more row of tiles than the left: The Hub, on its own above the DFP tile. */
+/* DASHBOARD. Two halves of loose tiles and cards, tiles two to a row, with the Direct Flow card across the screen under them, down on the footer. */
 .lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
@@ -381,10 +371,9 @@
 .lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
 .lbdp :is(.lbdp-left, .lbdp-right) { align-self: end; }
-.lbdp .lbdp-pair-dash { grid-template-rows: auto auto minmax(0, var(--lbdp-tile-h)); align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the empty third row keeps one row of tiles clear at the bottom, and closes up on a short screen */
+.lbdp .lbdp-pair-dash { grid-template-rows: auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the Direct Flow card sits at the bottom, on the footer */
 .lbdp .lbdp-daily-card { grid-column: 1 / -1; }   /* across both halves */
-.lbdp .lbdp-tiles.lbdp-tiles-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.lbdp .lbdp-tile-end { grid-column: 2; }   /* a tile on its own in the right hand place of its row */
+.lbdp .lbdp-tiles.lbdp-tiles-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 
 /* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
@@ -507,6 +496,12 @@
 .lbdp .xdlgbox p { margin: 0; font-size: var(--lbdp-text-body); color: var(--ink); }
 .lbdp .xtiles { display: flex; justify-content: flex-end; gap: var(--lbdp-card-gap); }
 
+/* TASK LIST. The desktop task cards, stacked. Their look comes from the desktop sheet (the wrapper is in its dashboard list as .phn). */
+.lbdp .lbdp-desk { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--lbdp-card-gap); min-width: 0; }
+.lbdp .lbdp-desk > section:last-child { flex: 1 1 auto; }   /* the task card runs down to the footer */
+.lbdp .lbdp-desk.sx .xrow > .abtn:is(.cancel, .main-action) { flex: 1 1 0; width: auto; min-width: 0; }   /* the three form buttons fit the card: Archive keeps its square, the other two share the rest */
+.lbdp .lbdp-desk.sx .xrow > .abtn.archive { flex: 0 0 var(--lbd-icon-btn); width: var(--lbd-icon-btn); min-width: 0; }
+
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. A card that needs another look sets the row tokens on itself. */
 .lbdp .lbd-row { display: flex; align-items: center; gap: var(--lbdp-row-gap); width: 100%; min-width: 0; min-height: var(--lbdp-row-min); padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-row-font); color: var(--ink); }
 .lbdp .lbd-rows > :is(.lbd-row, .lbd-item) { border-bottom: var(--lbdp-row-line); }
@@ -529,10 +524,10 @@
 .lbdp .lbdp-split[data-cols="2-1-1"] { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr); }
 .lbdp .lbdp-split-cell { display: flex; align-items: center; gap: var(--lbdp-row-gap); min-width: 0; }
 
-/* INFORMATION ROW. Details about one record: the label on top with its information underneath, the same sizes and colours as the dashboards. A list of items uses the row text above instead. */
+/* INFORMATION ROW. Details about one record: the label on top with its information underneath. Sizes as the dashboards; the label is muted and the information is the normal text colour. A list of items uses the row text above instead. */
 .lbdp .lbd-info-text { display: grid; gap: var(--lbd-info-gap); flex: 1 1 0; min-width: 0; }
 .lbdp .lbd-info-label { min-width: 0; font-size: var(--lbd-info-label-font); color: var(--lbd-info-label-color); overflow-wrap: anywhere; }
-.lbdp .lbd-info-value { min-width: 0; font-size: var(--lbd-info-font); color: var(--lbd-info-color); overflow-wrap: anywhere; }
+.lbdp .lbd-info-value { min-width: 0; font-size: var(--lbd-info-font); color: var(--ink); overflow-wrap: anywhere; }
 
 /* PAY RATES ROW. A pay rate or a pay amount: the label on the left and the figure on the right, the same size and colour as the dashboards. */
 .lbdp .lbd-rate-label { flex: 1 1 0; min-width: 0; font-size: var(--lbd-rate-font); color: var(--lbd-rate-color); overflow-wrap: anywhere; }

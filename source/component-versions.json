@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "cb548bd166a0c22d5a693f290bda436a8d81bd37c0d38f1a2a23f9dfaf7cb683",
-  "file": "BusinessPhone-2026.12.29-v3.js",
+  "hash": "aeecb224be6fec694007a68a1208acab00f3fd425cf9e37e0050801f316c1f43",
+  "file": "BusinessPhone-2026.12.29-v4.js",
   "history": [
+   {
+    "v": "2026.12.29 v4",
+    "at": "2026-12-29T12:14",
+    "line": "Phone task list: your tasks have their own screen in the phone footer, you are notified when one is given to you, and you can add your own; Phone profile: your information shows in the normal text colour; Phone top bar: the alert lines are gone; Direct Flow card: on the phone Dashboard it sits at the bottom with Vehicles, Requests, Receipts and The Hub"
+   },
    {
     "v": "2026.12.29 v3",
     "at": "2026-12-29T10:49",
