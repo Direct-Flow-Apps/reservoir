@@ -1573,9 +1573,14 @@
   ]
  },
  "phone": {
-  "hash": "3a0c7a2d059f3f83ba7066baba553dfbb737fde1b3a304d958119047d49e1ea8",
-  "file": "BusinessPhone-2026.12.29-v17.js",
+  "hash": "aab2ad1a3275dbba973933dc45ceb69dd43a3c9e1fbfb2775bf8db22a9f1a1bf",
+  "file": "BusinessPhone-2026.12.29-v18.js",
   "history": [
+   {
+    "v": "2026.12.29 v18",
+    "at": "2026-12-29T20:09",
+    "line": "Widgets, icon tiles, Hub colours, timesheets and buttons: Today cards centred with a faded line, icon only tiles at 70 per cent, Hub tile colours, leave history fills the screen, status coloured timesheet hours and submit, buttons inside cards"
+   },
    {
     "v": "2026.12.29 v17",
     "at": "2026-12-29T19:36",

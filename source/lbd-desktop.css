@@ -370,16 +370,15 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
   --lbd-ql-icon-ratio: 24.7cqw;               /* icon long side, the same share of the tile width as on the function tiles (32 of 142.7, about 22.4%); cqw counts inside the tile padding */
 }
 .sx.sx .quick-grid .tile svg,.lbdp.lbdp .quick-grid .tile svg{width:var(--lbd-ql-icon-ratio);height:var(--lbd-ql-icon-ratio);color:var(--accent)}
-/* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
+/* ICON ONLY TILE. The one global rule, desktop and phone: a tile with no label (a safety icon, a supplier logo) shows its icon or logo at this share of the tile height, centred both ways. Nothing is set per tile: take the label away and the icon grows. */
 :root {
   --lbd-label-line: 1.15;                     /* the height of one label line, as a share of the label's font size */
-  --lbd-ft-icon-only: calc(var(--lbd-ft-icon) + var(--lbd-ft-gap) + var(--lbd-ft-font) * var(--lbd-label-line));   /* a function tile */
-  --lbd-ql-icon-only: calc(var(--lbd-ql-icon-ratio) + var(--lbd-ft-gap) + var(--lbd-ql-font) * var(--lbd-label-line));   /* a link tile */
+  --lbd-tile-icon-only: 70%;                  /* icon or logo height on a tile with no label */
 }
 .sx .tile > span:not(.count),.lbdp .tile > span:not(.count){ line-height: var(--lbd-label-line); }
-.sx .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img),.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img){ width: var(--lbd-ft-icon-only); height: var(--lbd-ft-icon-only); flex: none; }
-.sx.sx .quick-grid .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img),.lbdp.lbdp .quick-grid .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img){ width: var(--lbd-ql-icon-only); height: var(--lbd-ql-icon-only); }
-.sx .tile:not(:has(> :not(svg):not(img):not(.count))),.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))){ padding-block: 0; }
+.sx.sx .tile:not(:has(> :not(svg):not(img):not(.count))),.lbdp.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))){ padding: 0; justify-content: center; align-items: center; }
+.sx.sx .tile:not(:has(> :not(svg):not(img):not(.count))) > :is(svg, img),.lbdp.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) > :is(svg, img){ height: var(--lbd-tile-icon-only); width: auto; max-width: 90%; object-fit: contain; flex: none; }
+.sx.sx .tile:not(:has(> :not(svg):not(img):not(.count))) > svg,.lbdp.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) > svg{ aspect-ratio: 1; }
 /* Label: the tile name and the small line under it */
 :root {
   --lbd-ql-font: var(--lbd-text-base);        /* link tile name */

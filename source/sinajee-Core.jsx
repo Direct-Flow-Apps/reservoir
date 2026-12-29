@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v9
+// sinajee-Core-2026.12.29-v10
+// log sinajee-Core-2026.12.29-v10: Widgets, icon tiles, Hub colours, timesheets and buttons: Today cards centred with a faded line, icon only tiles at 70 per cent, Hub tile colours, leave history fills the screen, status coloured timesheet hours and submit, buttons inside cards
 // log sinajee-Core-2026.12.29-v9: Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen.
 // log sinajee-Core-2026.12.29-v8: Email: new footer: The Email screen now has the phone footer, with Email highlighted
 // log sinajee-Core-2026.12.29-v7: Email: Weir now opens inside the app: The Email button shows your own mailbox inside Reservoir, with no second sign in or notification screen
@@ -2565,6 +2566,8 @@ function useLbdHubOpen() {
 }
 // The Hub: the tiles card picks a category and the card under it lists that category's documents. The phone shows the first four tiles, the desktop all six.
 var HUB_TILES = [["policy", "Policies", "ShieldTick", "No policies yet"], ["guide", "Guides", "BookOpen", "No guides yet"], ["sop", "SOPs", "checklist", "No SOPs yet"], ["toolbox", "Toolbox", "MessagesSquare", "No toolbox records yet"], ["template", "Templates", "Copy", "No templates yet"], ["swms", "SWMS", "ClipboardCheck", "No SWMS yet"]];
+// Each category has its own colour on its tile and on the highlight when it is picked.
+var HUB_ACCENTS = { policy: "var(--lbd-dfp-orange)", guide: "var(--lbd-bluebird)", sop: "var(--lbd-critical-red)", toolbox: "var(--lbd-bumblebee)" };
 export function LbdHub({ phone }) {
   const [docs, setDocs] = useState(null);
   const [err, setErr] = useState("");
@@ -2577,7 +2580,7 @@ export function LbdHub({ phone }) {
   const open = async (d) => { setErr(""); try { await viewDocument(d.title, await (await polFetch(`/api/policies/${encodeURIComponent(d.id)}/file`)).blob()); } catch (e) { setErr("That document could not be opened. Try again."); } };
   const [, label, icon, none] = HUB_TILES.find((t) => t[0] === tab);
   const list = (docs || []).filter((d) => d.kind === tab).sort((a, b) => a.title.localeCompare(b.title));
-  const tiles = (phone ? HUB_TILES.slice(0, 4) : HUB_TILES).map(([k, name, ic]) => jsxs("button", { type: "button", className: (phone ? "tile" : "xproftile") + (tab === k ? " on" : ""), "aria-pressed": tab === k, "aria-label": name, onClick: () => setTab(k), children: [jsx(iconLibrary(ic), phone ? { className: "sx-icon" } : { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: phone ? void 0 : "xproftilelabel", children: name })] }, k));
+  const tiles = (phone ? HUB_TILES.slice(0, 4) : HUB_TILES).map(([k, name, ic]) => jsxs("button", { type: "button", className: (phone ? "tile" : "xproftile") + (tab === k ? " on" : ""), "aria-pressed": tab === k, "aria-label": name, style: HUB_ACCENTS[k] ? { "--accent": HUB_ACCENTS[k] } : void 0, onClick: () => setTab(k), children: [jsx(iconLibrary(ic), phone ? { className: "sx-icon" } : { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: phone ? void 0 : "xproftilelabel", children: name })] }, k));
   const tileCard = jsx("section", { className: "surface lbd-blank-card " + (phone ? "lbdp-profile-tabs" : "xproftilescard"), "aria-label": "Hub Categories", children: jsx("div", { className: phone ? "lbdp-tabtiles" : "xproftiles", children: tiles }) }, "ht");
   const rows = docs === null ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: "Loading." }) }) : jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
     jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),

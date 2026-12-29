@@ -3216,7 +3216,7 @@ const leaveDayFrom = (m, email, name) => {
   const e = String(email || "").toLowerCase(), k = profileKey(name);
   return m.get(e) || m.get(`k:${k}`) || m.get(`c:${e}`) || m.get(`ck:${k}`) || LEAVE_DAY_HOURS;
 };
-// PUBLIC HOLIDAYS: a person recorded as not eligible (dfp_reservoir.no_public_holidays = '1', a casual for example) has no public holiday on their timesheet. Every weekday is an ordinary work day for them.
+// PUBLIC HOLIDAYS: a person on the fixed 40 hours (tsIsFlat) or recorded as not eligible (dfp_reservoir.no_public_holidays = '1', a casual for example) has no public holiday on their timesheet. Every weekday is an ordinary work day for them.
 async function tsNoHolidayPeople(env) {
   await reservoirTables(env);
   const rows = ((await env.DB.prepare("SELECT email, person_key FROM dfp_reservoir WHERE no_public_holidays = '1'").all()).results) || [];
@@ -3227,7 +3227,7 @@ async function tsNoHolidayPeople(env) {
   }
   return set;
 }
-const tsNoHolidayIn = (set, email, name) => set.has(String(email || "").toLowerCase()) || set.has(`k:${profileKey(name)}`);
+const tsNoHolidayIn = (set, email, name) => tsIsFlat(name) || set.has(String(email || "").toLowerCase()) || set.has(`k:${profileKey(name)}`);
 async function tsNoHoliday(env, email, name) {
   return tsNoHolidayIn(await tsNoHolidayPeople(env), email, name);
 }

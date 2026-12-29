@@ -83,7 +83,7 @@
   --lbdp-tile-font: var(--lbdp-text-tiny);
   --lbdp-tile-inner-gap: 5px;
   --lbdp-tile-label-line: calc(var(--lbdp-tile-font) * 1.2);   /* the height of one label line */
-  --lbdp-icon-only: calc(var(--lbdp-icon-tile) + var(--lbdp-tile-inner-gap) + var(--lbdp-tile-label-line));   /* the icon of a tile with no label: as tall as an icon and its label together */
+  --lbdp-weather-base: calc(var(--lbdp-icon-tile) + var(--lbdp-tile-inner-gap) + var(--lbdp-tile-label-line));   /* sets how far the weather sits above the foot of its card */
   --lbdp-tile-padding: 8px 6px;
   --lbdp-tile-bg: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%);
   --lbdp-count-x: 5.6cqw;                  /* the count badge on a tile, sized by the tile */
@@ -100,7 +100,7 @@
   --lbdp-weather-art: 35px;                /* the sky picture: with the gap and the temperature it stands as tall as the UV gauge and its word */
   --lbdp-weather-gap: 4px;                 /* the sky picture and the temperature, and the gauge and its word */
   --lbdp-weather-head-under: 3px;   /* the Weather header follows the global header style except the gap under it, which is only 3, so the suburb sits close under the word Weather */
-  --lbdp-dot-key: 21px;                    /* the dots on the Today card */
+  --lbdp-dot-key: 18px;                    /* the dots on the Today card */
   --lbdp-dot-key-gap: 12px;
 
   /* Calendar */
@@ -283,9 +283,8 @@
 /* TILES. One size for every tile on the phone: what fits two across in half the screen. */
 .lbdp.lbdp .quick-grid { --lbdp-tile: calc(((100cqw - var(--lbdp-card-gap)) / 2 - 2 * var(--lbdp-card-x) - 2px - var(--lbdp-tile-gap)) / 2); grid-template-columns: repeat(auto-fill, var(--lbdp-tile)); justify-content: center; gap: var(--lbdp-tile-gap); }
 .lbdp.lbdp .tile { min-height: auto; gap: var(--lbdp-tile-inner-gap); padding: var(--lbdp-tile-padding); aspect-ratio: var(--lbdp-tile-ratio); container-type: inline-size; font-size: var(--lbdp-tile-font); color: var(--lbd-snowball); }
-/* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
+/* The label line of a phone tile. A tile with no label follows the global ICON ONLY TILE rule in lbd-desktop.css. */
 .lbdp.lbdp .tile > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
-.lbdp.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: auto; height: var(--lbdp-icon-only); aspect-ratio: 1; }
 .lbdp.lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp.lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp.lbdp .tile .count { right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
@@ -320,7 +319,7 @@
 .lbdp.lbdp .lbdp-dot.trade { background: var(--lbd-ev-trade); }
 
 /* Weather: the sky and the temperature at the left, the UV gauge at the right, straight on the card. */
-.lbdp.lbdp .lbdp-weather { flex: none; margin-bottom: calc(var(--lbdp-card-bottom) * -1); padding-bottom: calc((var(--lbdp-tile-h) - var(--lbdp-icon-only)) / 2 - 1px); display: grid; grid-template-columns: 1fr 1fr; align-content: end; align-items: stretch; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
+.lbdp.lbdp .lbdp-weather { flex: none; margin-bottom: calc(var(--lbdp-card-bottom) * -1); padding-bottom: calc((var(--lbdp-tile-h) - var(--lbdp-weather-base)) / 2 - 1px); display: grid; grid-template-columns: 1fr 1fr; align-content: end; align-items: stretch; justify-items: center; }   /* two equal columns, the sky and temperature centred in one and the UV gauge centred in the other */
 .lbdp.lbdp .lbdp-weather-now,.lbdp.lbdp .lbdp-weather-uv { display: flex; flex-direction: column; align-items: center; gap: var(--lbdp-weather-gap); }
 .lbdp.lbdp .lbdp-weather-uv { justify-content: center; }
 .lbdp.lbdp .lbdp-weather-now > svg { flex: none; width: var(--lbdp-weather-art); height: var(--lbdp-weather-art); }   /* the sky picture has a set size, above the temperature */
@@ -328,7 +327,8 @@
 .lbdp.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 .lbdp.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
 .lbdp.lbdp .xh3.lbdp-wt { flex-direction: column; justify-content: flex-start; gap: var(--lbdp-top-underline-gap); }   /* a widget tile heading: the name alone, centred, with the orange line under it */
-.lbdp.lbdp .xh3.lbdp-wt::after { content: ""; flex: none; width: calc((100% + var(--lbdp-card-x) * 2) * 0.75); border-top: 1px solid var(--lbd-dfp-orange); }   /* three quarters of the card */
+.lbdp.lbdp .xh3.lbdp-wt::after { content: ""; flex: none; width: calc((100% + var(--lbdp-card-x) * 2) * 0.75); border-top: 1px solid color-mix(in srgb, var(--lbd-dfp-orange) 21%, transparent); }   /* three quarters of the card, the same strength as the row divider */
+.lbdp.lbdp :is(.lbdp-tasks-card, .lbdp-today-card) .xh3.lbdp-wt { margin-bottom: 0; }   /* the space under the line belongs to the content, so it sits centred between the line and the card edge */
 .lbdp.lbdp .lbdp-weather-place { margin: auto 0; text-align: center; font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, centred above the temperature and the gauge */
 .lbdp.lbdp .lbdp-weather-card .xh3 + .lbdp-weather { margin-top: auto; }   /* no suburb yet: the temperature and the gauge still sit at the bottom */
 
@@ -356,8 +356,7 @@
 /* BUTTONS. Cancel and Main Action, the same look as LBD Desktop with the phone height. Main Action takes the screen's accent. */
 /* Notifications: the action buttons under a notice are icon squares. */
 /* An action button sits on its own under the last card, to the right, outside any card. The card gap above it is part of the global gap. */
-.lbdp.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--lbdp-card-gap); margin-top: calc(var(--lbdp-card-gap) * -1); }   /* buttons under a card: the global 15 above a button, less the gap between cards */
-.lbdp.lbdp .surface .lbdp-actions { margin-top: 0; }   /* buttons inside a card: the global 15 above a button */
+.lbdp.lbdp .lbdp-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--lbdp-card-gap); }   /* the buttons that finish a card, the global 15 above them */
 
 /* FORM FIELDS. A label over its box, one under another. */
 .lbdp.lbdp .lbdp-form { display: grid; gap: var(--lbdp-form-gap); padding-top: var(--lbdp-row-pad); }
@@ -478,7 +477,7 @@
 .lbdp.lbdp .lbd-row-text > .lbdp-status { color: var(--status); }
 .lbdp.lbdp .lbd-row-text > .lbdp-status:is(.draft, .submitted, .approved) { font-size: var(--lbdp-status-font); }   /* Draft, Submitted and Approved are the size of the date line above them */
 .lbdp.lbdp .lbd-row-note.lbdp-status { color: var(--status); }
-.lbdp.lbdp .lbd-row-note .lbdp-balance { font-size: var(--lbdp-head-font); color: var(--accent); }   /* an hours balance: the figure in the screen accent at the main header size, its unit stays as the row note */
+.lbdp.lbdp .lbd-row-note .lbdp-figure { font-size: var(--lbdp-head-font); color: var(--accent); }   /* a figure that stands out: the accent at the main header size, its unit stays as the row note */
 .lbdp.lbdp .lbd-row-text > .lbdp-status.new { color: var(--accent); }   /* something new: the screen accent */
 .lbdp.lbdp .lbd-row-note.lbdp-status.alert { color: var(--lbd-critical-red); }
 
