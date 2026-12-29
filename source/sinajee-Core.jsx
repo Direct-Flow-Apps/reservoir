@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v1
+// sinajee-Core-2026.12.30-v2
+// log sinajee-Core-2026.12.30-v2: Holiday lockout: moved into its own section in the Little Black Dress part of the core
 // log sinajee-Core-2026.12.30-v1: Siphon: task count, tasks in the 1am and 1pm sweeps, Stage 3 now in Sinajee in the Little Black Dress
 // log sinajee-Core-2026.12.29-v17: Timesheets: open at once from Reservoir's tables, no Xero lookup; processed timesheets muted gray
 // log sinajee-Core-2026.12.29-v16: Processed timesheets: muted gray accent
@@ -870,6 +871,25 @@ function NotificationsBlockedScreen({ busy, tap }) {
   ] });
   const action = jsx("button", { type: "button", className: "abtn lbd-signin-btn icon-only off", "aria-label": "Notifications blocked", disabled: busy, onClick: tap, children: jsx(iconLibrary("bell"), {}) });
   return jsx(SignInCard, { words, lines, action });
+}
+
+// =====================================================================================================
+// HOLIDAY LOCKOUT. To open Reservoir to everyone on 05.01.2027, set HOLIDAY_LOCKOUT to false. Nothing else changes.
+// =====================================================================================================
+
+// While this is true, everyone except Tayler and Andrey sees the coming soon screen after signing in.
+var HOLIDAY_LOCKOUT = true;
+const HOLIDAY_ALLOWED = ["Tayler", "Andrey"];
+const holidayLocked = (auth) => HOLIDAY_LOCKOUT && auth.status === "in" && !HOLIDAY_ALLOWED.includes(String(auth.name || "").split(" ")[0]);
+
+function ComingSoon() {
+  return jsx("div", { className: "sx lbd-hold", children: jsxs("div", { className: "lbd-hold-col", children: [
+    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Reservoir Business Logo"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
+    jsxs("section", { className: "surface lbd-blank-card lbd-hold-msg", children: [
+      jsx("p", { children: "The brand new Reservoir is coming 05.01.2027." }),
+      jsx("p", { children: "In the meantime, if you need anything from Reservoir, please reach out to Tayler via Teams." })
+    ] })
+  ] }) });
 }
 
 // =====================================================================================================
@@ -11047,7 +11067,7 @@ var PREVIEW_ROLE = "Access0";
 
 
 // =====================================================================================================
-// PART 2C. The shell: the sign in screens, the holiday lockout, ReservoirApp, the error catcher and the entry point.
+// PART 2C. The shell: the sign in screens, ReservoirApp, the error catcher and the entry point.
 // =====================================================================================================
 
 // =====================================================================================================
@@ -11081,23 +11101,6 @@ function AccessMessage({ title, text, onSignOut }) {
     jsx("span", { style: { fontSize: TYPE.body, lineHeight: 1.45, color: C.onDark }, children: text }),
     onSignOut && jsx(ActionRow, { buttons: [{ label: "Sign out", onClick: onSignOut }] })
   ] });
-}
-
-// =====================================================================================================
-// HOLIDAY LOCKOUT. Current Reservoir only. Delete this section, and the one line in ReservoirApp that uses it, when the Little Black Dress goes live.
-// =====================================================================================================
-
-// Holiday lockout: while this is true, everyone except Tayler sees the coming soon screen after signing in. Set it to false (and delete this block and ComingSoon) when the new Reservoir goes live.
-var HOLIDAY_LOCKOUT = true;
-
-function ComingSoon() {
-  return jsx("div", { className: "sx lbd-hold", children: jsxs("div", { className: "lbd-hold-col", children: [
-    jsxs("section", { className: "dashboard-header-bar", children: [jsx("span", { className: "lbd-swoosh", "aria-hidden": "true" }), jsxs("div", { className: "lbd-hold-brand", children: [jsx(iconLibrary("Reservoir Business Logo"), { className: "lbd-hold-logo", size: 44 }), jsx("h1", { children: "Reservoir" })] })] }),
-    jsxs("section", { className: "surface lbd-blank-card lbd-hold-msg", children: [
-      jsx("p", { children: "The brand new Reservoir is coming 05.01.2027." }),
-      jsx("p", { children: "In the meantime, if you need anything from Reservoir, please reach out to Tayler via Teams." })
-    ] })
-  ] }) });
 }
 
 // =====================================================================================================
@@ -11197,7 +11200,7 @@ function ReservoirApp() {
   if (auth.status === "loading") return jsx("div", { style: { position: "fixed", inset: 0, backgroundColor: "#000", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontFamily: ALLER_FONT, fontSize: 20, letterSpacing: 0.5 }, children: "Loading" });
   if (auth.status === "in" && !auth.tier) return jsx(AccessMessage, { title: "No access yet.", text: "Your account is signed in but has not been given access to Reservoir. Ask Tayler to assign you a role.", onSignOut: () => signOut() });
   if (auth.status === "error") return jsx(AccessMessage, { title: "Sign in problem.", text: "Could not sign in. Close the app, open it again and try once more." });
-  if (HOLIDAY_LOCKOUT && auth.status === "in" && !["Tayler", "Andrey"].includes(String(auth.name || "").split(" ")[0])) return jsx(ComingSoon, {});
+  if (holidayLocked(auth)) return jsx(ComingSoon, {});
   const viewing = auth.status === "in" && hasAccess("Access1", accessLevelOf(auth.tier)) && viewAs ? viewAs : null;
   VIEW_AS = viewing;
   VIEW_AS_SET = setViewAs;
