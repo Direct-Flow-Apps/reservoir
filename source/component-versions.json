@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "329f03ed27ab75cbd824f2d89e848882e95d756c68588d772ea23c529fc2ca0e",
-  "file": "BusinessPhone-2026.12.29-v9.js",
+  "hash": "b0f6b9d673123b2e8b6d676c888a0951abf7c950b537e03ee1d240b7c5d2a196",
+  "file": "BusinessPhone-2026.12.29-v10.js",
   "history": [
+   {
+    "v": "2026.12.29 v10",
+    "at": "2026-12-29T13:39",
+    "line": "Phone Dashboard: Weather beside the safety tiles, Today's Tasks wheel, smaller safety icons"
+   },
    {
     "v": "2026.12.29 v9",
     "at": "2026-12-29T13:30",

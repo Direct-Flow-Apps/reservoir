@@ -1532,6 +1532,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v10",
+   "at": "2026-12-29T13:39",
+   "line": "Phone Dashboard: Weather beside the safety tiles, Today's Tasks wheel, smaller safety icons"
+  },
+  {
    "v": "2026.12.29 v9",
    "at": "2026-12-29T13:30",
    "line": "Phone: 12 pixel gaps on every screen; Dashboard safety tiles beside a blank card; smaller Today dots"

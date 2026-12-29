@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v5
+// sinajee-Core-2026.12.29-v6
+// log sinajee-Core-2026.12.29-v6: Phone Dashboard: Weather beside the safety tiles, Today's Tasks wheel, smaller safety icons
 // log sinajee-Core-2026.12.29-v5: Phone task list: your tasks have their own screen in the phone footer, you are notified when one is given to you, and you can add your own; Phone profile: your information shows in the normal text colour; Phone top bar: the alert lines are gone; Direct Flow card: on the phone Dashboard it sits at the bottom with Vehicles, Requests, Receipts and The Hub
 // log sinajee-Core-2026.12.29-v4: Expense Transfer: when its date is a public holiday it now falls due the business day before
 // log sinajee-Core-2026.12.29-v3: Add a reimbursement: on Finance Receipts you can now add receipts for a team member, which creates a draft bill in Xero and notifies them
@@ -1843,17 +1844,23 @@ export function LbdTasks() {
   return jsxs(Fragment, { children: [jsx(LbdTodaysFocus, { tl }), jsx(LbdComponentTasks, { tl })] });
 }
 // SECTION 1, TODAY'S FOCUS: the ring, the three counts, and which list the card below shows.
+// The Today's Focus ring: it fills with Completed Today out of Due Today, and the number in it is how many are still due today.
+export function LbdTaskRing({ open, done }) {
+  const due = open + done;
+  const pct = due ? Math.min(100, Math.round(done / due * 100)) : 0;
+  return jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${pct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${open} due today still to do`, children: jsx("div", { children: jsx("strong", { children: open }) }) });
+}
+
 export function LbdTodaysFocus({ tl }) {
   const { focus, setFocus, setDetId, fOpen, fOpenToday, fDoneToday } = tl;
   // The counts hold still while tasks are ticked: Due Today is what was due today (still open plus already completed), Workspace Tasks is every task in the workspace (open plus completed today). Only Completed Today moves. The ring fills with Completed Today out of Due Today, and the number in the ring is how many are still due today, counting down as each is ticked.
   const dueTotal = fOpenToday.length + fDoneToday.length;
   const wsTotal = fOpen.length + fDoneToday.length;
-  const ringPct = dueTotal ? Math.min(100, Math.round(fDoneToday.length / dueTotal * 100)) : 0;
   const sxIcon = (name, cls) => jsx(tlIcon(name), { className: cls || "sx-icon" });
   return jsxs("section", { className: "tasks surface lbd-blank-card", "aria-label": "Today's Focus", children: [
       jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [sxIcon("target"), jsx("div", { children: jsx("h2", { children: "Today’s Focus" }) })] }) }),
       jsxs("div", { className: "task-content", children: [
-        jsx("div", { className: "task-ring", style: { background: `conic-gradient(var(--accent) 0 ${ringPct}%,var(--lbd-grey-d13) 0)` }, "aria-label": `${fOpenToday.length} due today still to do`, children: jsx("div", { children: jsx("strong", { children: fOpenToday.length }) }) }),
+        jsx(LbdTaskRing, { open: fOpenToday.length, done: fDoneToday.length }),
         jsx("div", { className: "task-list", children: [["all", wsTotal, "Workspace Tasks"], ["today", dueTotal, "Due Today"], ["done", fDoneToday.length, "Completed Today"]].map(([k, n, l]) => jsxs("button", { type: "button", key: k, className: "task-item xfocus" + (focus === k ? " on" : ""), "aria-pressed": focus === k, onClick: () => { setDetId(null); setFocus(k); }, children: [jsx("span", { className: "task-num", children: n }), jsx("span", { children: l }), sxIcon("arrow")] })) })
       ] })
     ] });

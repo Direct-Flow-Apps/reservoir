@@ -1,7 +1,7 @@
 {
  "finance": "Finance-2026.12.29-v3.js",
  "culture": "WorkplaceCulture-2026.12.29-v1.js",
- "core": "Reservoir-2026.12.29-v6",
+ "core": "Reservoir-2026.12.29-v7",
  "affects": [
   "phone"
  ],
@@ -11,5 +11,5 @@
  "quality": "Quality-2026.12.26-v3.js",
  "boardroom": "Boardroom-2026.12.28-v4.js",
  "sinajee": "Sinajee-2026.12.28-v6.js",
- "phone": "BusinessPhone-2026.12.29-v9.js"
+ "phone": "BusinessPhone-2026.12.29-v10.js"
 }
