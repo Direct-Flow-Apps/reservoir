@@ -50,6 +50,9 @@
   --lbdp-card-gap: var(--lbdp-gap);
   --lbdp-card-x: 12px;
   --lbdp-card-bottom: 15px;
+  --lbdp-tf-ring: 95px;                    /* Today's Focus ring: the desktop size */
+  --lbdp-tf-ring-inset: 8px;               /* with the card side gap, the space left of the ring equals the space from the ring to the row numbers */
+  --lbdp-tf-ring-gap: 14px;                /* the ring to the rows */
   --lbdp-card-bare-top: var(--lbdp-card-bottom);   /* a card with no header and no subheader: the top gap equals the bottom gap */
   --lbdp-card-curve: 15px;
   --lbdp-card-bg: linear-gradient(145deg, var(--lbd-grey-d6), var(--lbd-grey-d3) 83%);
@@ -76,7 +79,6 @@
 
   /* Top bar */
   --lbdp-top-height: 87px;                 /* what the top bar comes to: 12 above and 12 below the Reservoir row, its line and the screen name row, and the border. Only the header lift below reads this number, the bar itself is sized by its padding */
-  --lbdp-header-lift: 40px;                /* every screen keeps its cards where they were with the header bar: the old top bar and header bar took 52 + 75, the top bar now takes 87, which leaves this much (and a card gap) to fill under it */
   --lbdp-top-text-line: 26px;              /* the height of a line of text in the Reservoir and screen name stack */
   --lbdp-top-underline-gap: 4px;           /* the word Reservoir and its line, and the line and the screen name */
   --lbdp-top-pad-v: 12px;                  /* above and below everything in the bar */
@@ -264,7 +266,6 @@
 .lbdp-cards { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); container-type: inline-size; }
 .lbdp-upper { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }
 .lbdp-upper-end { justify-content: flex-end; }
-.lbdp-upper:not(.lbdp-upper-end) { padding-top: calc(var(--lbdp-header-lift) + var(--lbdp-card-gap)); }   /* a screen that starts at the top keeps its place with the header bar gone; one that sits at the bottom stays where it is */
 
 /* A screen can point its accent (screen header swoosh, header icons, tile icons) at another colour. The class sits on the main area and the footer; the top bar keeps DFP Orange. */
 .lbdp .lbdp-accent-bumblebee { --accent: var(--lbd-bumblebee); }
@@ -497,6 +498,9 @@
 
 /* TASK LIST. The desktop task cards, stacked. Their look comes from the desktop sheet (the wrapper is in its dashboard list as .phn). */
 .lbdp .lbdp-desk { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--lbdp-card-gap); min-width: 0; }
+.lbdp .lbdp-desk > .surface.lbd-blank-card { padding: 0 var(--lbdp-card-x) var(--lbdp-card-bottom); }   /* one top gap, the main header's own, as on every phone card */
+.lbdp .lbdp-desk .task-content { flex-wrap: nowrap; gap: var(--lbdp-tf-ring-gap); }   /* the ring beside the rows, as on the desktop */
+.lbdp .lbdp-desk .task-ring { flex: none; width: var(--lbdp-tf-ring); margin-left: var(--lbdp-tf-ring-inset); }
 .lbdp .lbdp-desk > section:last-child { flex: 1 1 auto; }   /* the task card runs down to the footer */
 .lbdp .lbdp-desk.sx .xrow > .abtn:is(.cancel, .main-action) { flex: 1 1 0; width: auto; min-width: 0; }   /* the three form buttons fit the card: Archive keeps its square, the other two share the rest */
 .lbdp .lbdp-desk.sx .xrow > .abtn.archive { flex: 0 0 var(--lbd-icon-btn); width: var(--lbd-icon-btn); min-width: 0; }
