@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w101";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w102";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8093,6 +8093,8 @@ async function siphonSyncProject(env, id) {
   if (!before) return { cells: 0, status: 0, problem: `${id}: not in the table` };
   const diff = names.filter((c) => String(before[c] === null || before[c] === undefined ? "" : before[c]) !== vals[c]);
   if (diff.length) await env.DB.prepare(`UPDATE aroflo_projects SET ${diff.map((c) => c + " = ?").join(", ")} WHERE id = ?`).bind(...diff.map((c) => vals[c]), id).run();
+  // The project changed, so its custom fields are due to be read again.
+  await env.DB.prepare("UPDATE aroflo_projects SET custom_read_at = NULL WHERE id = ?").bind(id).run();
   return { cells: diff.length };
 }
 // A project AroFlo's list holds that the table does not: added with the list details. The sweep reads it in full straight after.
@@ -8290,11 +8292,14 @@ const AROFLO_TASK_COLUMNS = [
   "job_number", "name", "status", "substatus_id", "substatus_name", "task_type_id", "task_type_name", "project_id", "project_name", "project_number", "client_id", "client_name", "owner_id", "owner_name",
   "customer_order_number", "description", "due_date", "entered_by", "entered_by_phone", "requested_date_time", "completion_date", "invoiced", "location_id", "location_name", "location_text",
   "periodic_template_id", "priority_id", "priority_name", "reference_number", "reported_by", "reported_by_user", "task_email_address", "transaction_terms", "counts", "schedule", "resources",
-  "timestamp_created", "timestamp_updated", "gps_latitude", "gps_longitude", "primary_asset_id", "sales_person", "read_task", "read_task_date_time", "link_processed", "link_processed_date", "task_resources", "seen", "record"
+  "timestamp_created", "timestamp_updated", "gps_latitude", "gps_longitude", "primary_asset_id", "sales_person", "read_task", "read_task_date_time", "link_processed", "link_processed_date", "task_resources", "seen", "record", "labour_read_at"
 ];
+const aroTasksReady = new WeakSet();
 async function arofloTasksTable(env) {
+  if (aroTasksReady.has(env.DB)) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_tasks (id TEXT PRIMARY KEY)").run();
   for (const col of AROFLO_TASK_COLUMNS) { try { await env.DB.prepare(`ALTER TABLE aroflo_tasks ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
+  aroTasksReady.add(env.DB);
 }
 // One AroFlo task record (list item or full record) turned into the table's columns. Only the fields the record actually carries are returned, so a list item never blanks what a full read filled.
 function taskColumns(r) {
@@ -8347,6 +8352,8 @@ async function siphonSyncTask(env, id) {
   const cols = taskColumns(rec);
   const cells = Object.keys(cols).filter((c) => String((old && old[c]) ?? "") !== cols[c]).length;
   cols.record = JSON.stringify(rec);
+  // The task changed, so its labour is due to be read again.
+  cols.labour_read_at = "";
   await arofloTaskUpsert(env, id, cols).run();
   return { cells };
 }
@@ -8361,6 +8368,106 @@ async function aroTableTasks(env, where, ...binds) {
   });
 }
 const aroProjectTasks = (env, projectId) => aroTableTasks(env, "project_id = ? ORDER BY CAST(job_number AS INTEGER)", String(projectId));
+// The three project custom fields. AroFlo only hands them out one project at a time (GET /projects/{id}/customFields), so they are kept in their own columns and every screen reads the columns.
+function aroCustomValues(json) {
+  const out = { bpc: "", consent: "", hc: "" };
+  for (const it of arofloList(json) || []) {
+    const cf = (it && it.customField) || it || {};
+    const name = String(cf.name || ""), value = String(cf.value ?? it.value ?? "").trim();
+    const key = /consent/i.test(name) ? "consent" : /hc\/?ps|heps|hc.?ps/i.test(name) ? "hc" : /bpc/i.test(name) ? "bpc" : "";
+    if (key && value) out[key] = value;
+  }
+  return out;
+}
+// Reads one project's custom fields from AroFlo into its columns. Returns { ok, status, values }.
+async function aroCustomPull(env, id) {
+  const r = await arofloGetPatient(env, `/projects/${encodeURIComponent(id)}/customFields`);
+  if (!r.ok) return { ok: false, status: r.status };
+  const values = aroCustomValues(r.json);
+  await env.DB.prepare("UPDATE aroflo_projects SET bpc_number = ?, consent_number = ?, hc_number = ?, custom_read_at = ? WHERE id = ?").bind(values.bpc, values.consent, values.hc, new Date().toISOString(), String(id)).run();
+  return { ok: true, status: r.status, values };
+}
+// What a screen uses: the columns. A project the table has never read the custom fields of is read once, then kept.
+async function aroProjectCustom(env, id) {
+  await arofloProjectsTable(env);
+  const row = await env.DB.prepare("SELECT bpc_number, consent_number, hc_number FROM aroflo_projects WHERE id = ?").bind(String(id)).first();
+  if (row && row.bpc_number !== null && row.bpc_number !== undefined) return { ok: true, values: { bpc: row.bpc_number || "", consent: row.consent_number || "", hc: row.hc_number || "" } };
+  return aroCustomPull(env, id);
+}
+// The labour table: one row per labour entry on a task, linked by task_id. record keeps AroFlo's whole entry.
+async function aroLabourTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_labour (id TEXT PRIMARY KEY, task_id TEXT NOT NULL, entry_type TEXT, date TEXT, start_time TEXT, finish_time TEXT, hours REAL, user_id TEXT, user_name TEXT, work_type_id TEXT, work_type_name TEXT, tracking_centre_id TEXT, tracking_centre_name TEXT, overhead_id TEXT, overhead_name TEXT, note TEXT, cost_rate REAL, sell_rate REAL, eod_approved INTEGER, labour_signed INTEGER, weekly_signed INTEGER, signature TEXT, record TEXT)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS aroflo_labour_task ON aroflo_labour (task_id)").run();
+}
+// Reads all of one task's labour from AroFlo (GET /tasks/{id}/labours) and replaces that task's rows. Returns { ok, status, text }.
+async function aroLabourPull(env, taskId) {
+  const items = [];
+  for (let pg = 1; pg <= 20; pg++) {
+    const r = await arofloGetPatient(env, `/tasks/${encodeURIComponent(taskId)}/labours?limit=100&page=${pg}`);
+    if (!r.ok || !r.json || !Array.isArray(r.json.items)) return { ok: false, status: r.status, text: String(r.text || "").slice(0, 120) };
+    items.push(...r.json.items);
+    if (r.json.items.length < 100) break;
+  }
+  const num = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  const flag = (v) => (v ? 1 : 0);
+  const part = (v) => (v && typeof v === "object" ? v : {});
+  const stmts = [env.DB.prepare("DELETE FROM aroflo_labour WHERE task_id = ?").bind(String(taskId))];
+  items.forEach((x, i) => {
+    const u = part(x.user), w = part(x.workType), c = part(x.trackingCentre), o = part(x.overhead);
+    stmts.push(env.DB.prepare("INSERT OR REPLACE INTO aroflo_labour (id, task_id, entry_type, date, start_time, finish_time, hours, user_id, user_name, work_type_id, work_type_name, tracking_centre_id, tracking_centre_name, overhead_id, overhead_name, note, cost_rate, sell_rate, eod_approved, labour_signed, weekly_signed, signature, record) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(
+      String(x.id || `${taskId}:${i}`), String(taskId), siphonText(x.entryType), siphonText(x.date), siphonText(x.startTime), siphonText(x.finishTime), num(x.hours), siphonText(u.id), siphonName(u),
+      siphonText(w.id), siphonText(w.description || w.name), siphonText(c.id), siphonText(c.name), siphonText(o.id), siphonText(o.name), siphonText(x.note), num(x.costRate), num(x.sellRate),
+      flag(x.eodApproved), flag(x.labourSigned), flag(x.weeklySigned), siphonText(x.signature), JSON.stringify(x)));
+  });
+  stmts.push(env.DB.prepare("UPDATE aroflo_tasks SET labour_read_at = ? WHERE id = ?").bind(new Date().toISOString(), String(taskId)));
+  await env.DB.batch(stmts);
+  return { ok: true, status: 200 };
+}
+// Fills the custom field columns and the labour table by itself, a small batch every minute, until nothing is left. New and changed rows join the queue. Open projects and In Progress tasks are also read again once a day, so a change AroFlo does not report is still picked up.
+const ARO_FILL_CALLS = 60;
+const ARO_FILL_MS = 45000;
+async function aroFill(env) {
+  if (!env.AROFLO_TOKEN) return;
+  await settingsTable(env);
+  const sweeping = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'siphon.sweep.running' AND value = '1' AND at >= datetime('now', '-15 minutes')").first();
+  if (sweeping) return;
+  const lock = await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('aroflo.fill.running', '1', NULL, 'Worker', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = '1', at = excluded.at WHERE app_settings.value != '1' OR app_settings.at < datetime('now', '-5 minutes')").run();
+  if (!(lock.meta && lock.meta.changes)) return;
+  try {
+    await arofloProjectsTable(env);
+    await arofloTasksTable(env);
+    await aroLabourTable(env);
+    const rows = async (sql, ...binds) => (((await env.DB.prepare(sql).bind(...binds).all()).results) || []).map((r) => String(r.id));
+    const stale = new Date(Date.now() - 24 * 3600000).toISOString();
+    // Never read first: BPC Certificates projects, then open ones, then the rest.
+    let projects = await rows("SELECT id FROM aroflo_projects WHERE custom_read_at IS NULL OR custom_read_at = '' ORDER BY (LOWER(COALESCE(ptype, '')) = ?) DESC, (UPPER(status) = 'OPEN') DESC, CAST(number AS INTEGER) DESC LIMIT ?", BPC_PROJECT_TYPE.toLowerCase(), ARO_FILL_CALLS);
+    let tasks = await rows("SELECT id FROM aroflo_tasks WHERE labour_read_at IS NULL OR labour_read_at = '' ORDER BY (status = 'IN_PROGRESS') DESC, CAST(job_number AS INTEGER) DESC LIMIT ?", ARO_FILL_CALLS);
+    if (!projects.length) projects = await rows("SELECT id FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND custom_read_at < ? ORDER BY custom_read_at LIMIT ?", stale, ARO_FILL_CALLS);
+    if (!tasks.length) tasks = await rows("SELECT id FROM aroflo_tasks WHERE status = 'IN_PROGRESS' AND labour_read_at < ? ORDER BY labour_read_at LIMIT ?", stale, ARO_FILL_CALLS);
+    const queue = [];
+    for (let i = 0; i < Math.max(projects.length, tasks.length); i++) {
+      if (i < projects.length) queue.push({ project: projects[i] });
+      if (i < tasks.length) queue.push({ task: tasks[i] });
+    }
+    const started = Date.now();
+    let failures = 0;
+    for (const q of queue.slice(0, ARO_FILL_CALLS)) {
+      if (Date.now() - started > ARO_FILL_MS || failures >= 5) break;
+      const r = q.project ? await aroCustomPull(env, q.project) : await aroLabourPull(env, q.task);
+      if (r.status === 429) break;
+      if (r.ok) failures = 0;
+      else if (r.status === 403 || r.status === 404) {
+        // AroFlo will not give this one, so it is marked with the answer and left out of the queue.
+        const mark = `9999 refused ${r.status}`;
+        if (q.project) await env.DB.prepare("UPDATE aroflo_projects SET custom_read_at = ? WHERE id = ?").bind(mark, q.project).run();
+        else await env.DB.prepare("UPDATE aroflo_tasks SET labour_read_at = ? WHERE id = ?").bind(mark, q.task).run();
+      } else failures++;
+      await new Promise((x) => setTimeout(x, SIPHON_SWEEP_PAUSE_MS));
+    }
+  } finally {
+    await siphonSetting(env, "aroflo.fill.running", "0", null);
+  }
+}
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
@@ -8781,30 +8888,21 @@ async function arofloRoutes(request, env, user, url) {
       if (mode === "custom") {
         if (!wantedAll.length) return reply(env, 400, { error: "no suburbs" });
         const marks = wantedAll.map(() => "?").join(",");
-        const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND custom IS NULL AND LOWER(suburb) IN (${marks}) LIMIT 24`).bind(...wantedAll).all()).results || [];
+        const unread = `UPPER(status) = 'OPEN' AND bpc_number IS NULL AND LOWER(suburb) IN (${marks})`;
+        const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${unread} LIMIT 24`).bind(...wantedAll).all()).results || [];
         let done = 0, failed = 0, limited = false, firstErr = "";
         for (let k = 0; k < rows.length && !limited; k += 4) {
           await Promise.all(rows.slice(k, k + 4).map(async (row) => {
             try {
-              const rc = await arofloGet(env, "/projects/" + encodeURIComponent(row.id) + "/customFields");
-              if (rc.status === 429) { limited = true; return; }
-              if (!rc.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${rc.status}`; return; }
-              const out = {};
-              for (const it of arofloList(rc.json) || []) {
-                const cf = (it && it.customField) || it || {};
-                const nm = String(cf.name || "");
-                const val = String(cf.value ?? it.value ?? "").trim();
-                if (/consent/i.test(nm)) out.consent = val;
-                else if (/hc\/?ps|heps|hc.?ps/i.test(nm)) out.hcps = val;
-                else if (/bpc/i.test(nm)) out.bpc = val;
-              }
-              await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
+              const c = await aroProjectCustom(env, row.id);
+              if (c.status === 429) { limited = true; return; }
+              if (!c.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${c.status}`; return; }
               done++;
             } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
           }));
           await new Promise((r) => setTimeout(r, 250));
         }
-        const pendC = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND custom IS NULL AND LOWER(suburb) IN (${marks})`).bind(...wantedAll).first();
+        const pendC = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${unread}`).bind(...wantedAll).first();
         return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendC ? pendC.n : 0, worker: WORKER_BUILD });
       }
       // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
@@ -8813,10 +8911,10 @@ async function arofloRoutes(request, env, user, url) {
         if (!ptName) return reply(env, 400, { error: "no project type" });
         const ptScope = AROFLO_PT_SCOPE;
         if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || ""), String(url.searchParams.get("status") || "").toUpperCase()));
-        const rows = (await env.DB.prepare(`SELECT id, number, name, status, custom FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
+        const rows = (await env.DB.prepare(`SELECT id, number, name, status, custom, bpc_number FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
         await bpcCertTable(env);
         const certs = new Map((((await env.DB.prepare("SELECT bpc, MAX(version) AS v FROM bpc_certificates GROUP BY bpc").all()).results) || []).map((r) => [String(r.bpc), r.v]));
-        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, closed: String(r.status || "").toUpperCase() === "CLOSED", bpc: c.bpc || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(c.bpc || "")) || 0 }; });
+        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, closed: String(r.status || "").toUpperCase() === "CLOSED", bpc: r.bpc_number || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(r.bpc_number || "")) || 0 }; });
         return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
       }
       // Escape Homes report. Every Escape Homes project from the last six months, with the full site address and the BPC Certificate Number.
@@ -8828,37 +8926,22 @@ async function arofloRoutes(request, env, user, url) {
         const ehMatch = ehKey === "levonix" ? "(LOWER(client) LIKE '%levon%' OR LOWER(client) LIKE '%lavon%')" : ehKey === "arvee" ? "LOWER(client) LIKE '%arvee%'" : ehKey === "wyndhamvale" ? "(LOWER(suburb) LIKE '%wyndham vale%' OR LOWER(address) LIKE '%wyndham vale%')" : "LOWER(client) LIKE '%escape%'";
         const scope = ehMatch + " AND (created IS NULL OR created >= ?)";
         if (mode === "eh-detail") {
-          const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${scope} AND site IS NULL LIMIT 18`).bind(cutoff).all()).results || [];
+          const rows = (await env.DB.prepare(`SELECT id, location_name FROM aroflo_projects WHERE ${scope} AND site IS NULL LIMIT 18`).bind(cutoff).all()).results || [];
           let done = 0, failed = 0, limited = false, firstErr = "";
-          for (let k = 0; k < rows.length && !limited; k += 3) {
-            await Promise.all(rows.slice(k, k + 3).map(async (row) => {
-              try {
-                const rd = await arofloGet(env, "/projects/" + encodeURIComponent(row.id));
-                if (rd.status === 429) { limited = true; return; }
-                if (!rd.ok || !rd.json) { failed++; if (!firstErr) firstErr = `project ${row.id} answered ${rd.status} ${String(rd.text || "").slice(0, 120)}`; return; }
-                const loc = rd.json.location || {};
-                const pc = loc.postcode ?? loc.postCode ?? loc.postalCode ?? loc.zip ?? "";
-                const site = [loc.address1, loc.address2, loc.suburb, loc.state, pc].map((x) => String(x || "").trim()).filter(Boolean).join(", ");
-                const out = {};
-                const rc = await arofloGet(env, "/projects/" + encodeURIComponent(row.id) + "/customFields");
-                if (rc.status === 429) { limited = true; return; }
-                if (rc.ok) {
-                  for (const it of arofloList(rc.json) || []) {
-                    const cf = (it && it.customField) || it || {};
-                    if (/bpc/i.test(String(cf.name || ""))) out.bpc = String(cf.value ?? it.value ?? "").trim();
-                  }
-                } else { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${rc.status}`; return; }
-                await env.DB.prepare("UPDATE aroflo_projects SET site = ?, custom = ? WHERE id = ?").bind(site, JSON.stringify(out), row.id).run();
-                done++;
-              } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
-            }));
-            await new Promise((r) => setTimeout(r, 250));
+          for (const row of rows) {
+            try {
+              const c = await aroProjectCustom(env, row.id);
+              if (c.status === 429) { limited = true; break; }
+              if (!c.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${c.status}`; continue; }
+              await env.DB.prepare("UPDATE aroflo_projects SET site = ? WHERE id = ?").bind(String(row.location_name || ""), row.id).run();
+              done++;
+            } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
           }
           const pendE = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${scope} AND site IS NULL`).bind(cutoff).first();
           return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendE ? pendE.n : 0, worker: WORKER_BUILD });
         }
-        const rows = (await env.DB.prepare(`SELECT id, number, name, client, status, site, custom, created FROM aroflo_projects WHERE ${scope} ORDER BY CAST(number AS INTEGER) DESC`).bind(cutoff).all()).results || [];
-        const items = rows.map((x) => ({ id: x.id, number: x.number, location: x.site || "", project: x.name || "", client: x.client || "", bpc: (() => { try { return JSON.parse(x.custom || "{}").bpc || ""; } catch (e) { return ""; } })(), created: x.created || "", status: x.status || "" }));
+        const rows = (await env.DB.prepare(`SELECT id, number, name, client, status, site, location_name, bpc_number, created FROM aroflo_projects WHERE ${scope} ORDER BY CAST(number AS INTEGER) DESC`).bind(cutoff).all()).results || [];
+        const items = rows.map((x) => ({ id: x.id, number: x.number, location: x.location_name || x.site || "", project: x.name || "", client: x.client || "", bpc: x.bpc_number || "", created: x.created || "", status: x.status || "" }));
         const pendE = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${scope} AND site IS NULL`).bind(cutoff).first();
         const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first();
         const dated = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects WHERE created IS NOT NULL").first();
@@ -8866,8 +8949,8 @@ async function arofloRoutes(request, env, user, url) {
       }
       const wanted = wantedAll;
       if (!wanted.length) return reply(env, 400, { error: "no suburbs" });
-      const rows = (await env.DB.prepare("SELECT id, number, name, client, status, suburb, address, state, extra, custom FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NOT NULL ORDER BY CAST(number AS INTEGER) DESC").all()).results || [];
-      const items = rows.filter((x) => wanted.includes(String(x.suburb).toLowerCase())).map((x) => ({ suburb: String(x.suburb).toLowerCase(), number: x.number, client: x.client, address: x.address || x.name, status: x.status, extra: x.extra || "", consent: (() => { try { return JSON.parse(x.custom || "{}").consent || ""; } catch (e) { return ""; } })(), hcps: (() => { try { return JSON.parse(x.custom || "{}").hcps || ""; } catch (e) { return ""; } })(), bpc: (() => { try { return JSON.parse(x.custom || "{}").bpc || ""; } catch (e) { return ""; } })(), id: x.id }));
+      const rows = (await env.DB.prepare("SELECT id, number, name, client, status, suburb, address, state, extra, consent_number, hc_number, bpc_number FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NOT NULL ORDER BY CAST(number AS INTEGER) DESC").all()).results || [];
+      const items = rows.filter((x) => wanted.includes(String(x.suburb).toLowerCase())).map((x) => ({ suburb: String(x.suburb).toLowerCase(), number: x.number, client: x.client, address: x.address || x.name, status: x.status, extra: x.extra || "", consent: x.consent_number || "", hcps: x.hc_number || "", bpc: x.bpc_number || "", id: x.id }));
       const pend = await env.DB.prepare(pendingQ).first();
       const totalOpen = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN'").first();
       // Where do the custom fields (Consent Number, HC/PS Number, BPC Certificate Number) come from? Try the likely routes on one open project and say what each one answered.
@@ -11686,15 +11769,10 @@ async function supportRoutes(request, env, user, url) {
       if (f.limited) return false;
       if (f.error) { j.ja = now; j.ae = f.error; return true; }
       const pr = f.project;
-      const cf = await get(`/projects/${encodeURIComponent(pr.id)}/customFields`);
-      if (limited) return false;
-      if (!cf.ok) { j.ja = now; j.ae = `AroFlo custom fields answered ${cf.status}.`; return true; }
-      const out = { consent: "", hcps: "", bpc: "" };
-      for (const it of arofloList(cf.json) || []) {
-        const c = (it && it.customField) || it || {};
-        const nm = String(c.name || ""), val = String(c.value ?? it.value ?? "").trim();
-        if (/consent/i.test(nm)) out.consent = val; else if (/hc\/?ps|heps|hc.?ps/i.test(nm)) out.hcps = val; else if (/bpc/i.test(nm)) out.bpc = val;
-      }
+      const c = await aroProjectCustom(env, pr.id);
+      if (c.status === 429) { limited = true; return false; }
+      if (!c.ok) { j.ja = now; j.ae = `AroFlo custom fields answered ${c.status}.`; return true; }
+      const out = c.values;
       const tasks = (await aroProjectTasks(env, pr.id)).map((t) => ({ id: t.id, sd: t.schedule && t.schedule.startTime ? String(t.schedule.startTime).slice(0, 10) : "", number: String(t.jobNumber), name: t.name, st: properCase(t.status.replace(/_/g, " ")).slice(0, 60), ss: properCase(t.substatus.name).slice(0, 60) }));
       const insp = {};
       for (const k of ["r1", "r2", "r3"]) {
@@ -11706,7 +11784,7 @@ async function supportRoutes(request, env, user, url) {
       }
       j.ap = pr.id; j.pn = pr.number; j.ae = ""; j.ja = now;
       if (pr.client) j.client = pr.client.slice(0, 80);
-      j.bpc = out.bpc.slice(0, 30); j.consent = out.consent.slice(0, 30); j.hc = out.hcps.slice(0, 30);
+      j.bpc = out.bpc.slice(0, 30); j.consent = out.consent.slice(0, 30); j.hc = out.hc.slice(0, 30);
       for (const k of ["r1", "r2", "r3", "r4"]) {
         const x = j[k] || (j[k] = { s: "" });
         if (insp[k]) Object.assign(x, insp[k]);
@@ -11939,7 +12017,7 @@ async function qualityAroTable(env) {
 // A task Quality picks up: In Progress with the substatus To Invoice. AroFlo writes substatus names with a leading dash, such as "- To Invoice".
 const qualityIsReady = (t) => !!t && t.status === "IN_PROGRESS" && /^[-\s]*to\s*invoice$/i.test(String(t.substatus && t.substatus.name || "").trim());
 const qualityStatusText = (s) => String(s || "").toLowerCase().replace(/_/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
-// Takes one task from the tasks table, reads its labour from AroFlo (GET /tasks/{id}/labours) and keeps both. Returns { ok, error }.
+// Takes one task from the tasks table and its labour from the labour table (brought up to date first) and keeps both. Returns { ok, error }.
 async function qualityKeep(env, jobId, taskId) {
   await qualityAroTable(env);
   let t = (await aroTableTasks(env, "id = ?", String(taskId)))[0];
@@ -11952,21 +12030,19 @@ async function qualityKeep(env, jobId, taskId) {
     t = { ...g.json, address: [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(g.json.locationText || "").trim() };
   }
   const address = String(t.address || "");
-  const items = [];
-  for (let pg = 1; pg <= 10; pg++) {
-    const r = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}/labours?limit=100&page=${pg}`);
-    if (!r.ok || !r.json || !Array.isArray(r.json.items)) return { ok: false, error: `GET /tasks/${taskId}/labours answered ${r.status}. ${String(r.text || "").slice(0, 120)}` };
-    items.push(...r.json.items);
-    if (r.json.items.length < 100) break;
-  }
+  await aroLabourTable(env);
+  await arofloTasksTable(env);
+  const pulled = await aroLabourPull(env, taskId);
+  if (!pulled.ok) return { ok: false, error: `GET /tasks/${taskId}/labours answered ${pulled.status}. ${pulled.text || ""}` };
+  const items = (await env.DB.prepare("SELECT entry_type, date, start_time, finish_time, hours, user_name FROM aroflo_labour WHERE task_id = ?").bind(String(taskId)).all()).results || [];
   const by = {};
-  items.filter((x) => x && x.entryType !== "EXPENSE_TIMESHEETS").forEach((x) => {
-    const who = x.user ? [x.user.givenName, x.user.familyName].filter(Boolean).join(" ") : "";
+  items.filter((x) => x.entry_type !== "EXPENSE_TIMESHEETS").forEach((x) => {
+    const who = x.user_name || "";
     const g2 = by[who] = by[who] || { who, hours: 0, entries: [] };
-    const h = Number(x.hours);
+    const h = x.hours === null ? NaN : Number(x.hours);
     if (Number.isFinite(h)) g2.hours = Math.round((g2.hours + h) * 100) / 100;
     const hm = (v) => { const m = String(v || "").match(/(\d{1,2}:\d{2})/); return m ? m[1] : ""; };
-    g2.entries.push({ day: String(x.date || "").slice(0, 10), start: hm(x.startTime), end: hm(x.finishTime), hours: Number.isFinite(h) ? h : null });
+    g2.entries.push({ day: String(x.date || "").slice(0, 10), start: hm(x.start_time), end: hm(x.finish_time), hours: Number.isFinite(h) ? h : null });
   });
   const labour = Object.values(by).map((p) => ({ ...p, entries: p.entries.sort((a, b2) => String(a.day).localeCompare(String(b2.day))) }));
   const total = Math.round(labour.reduce((n, p) => n + p.hours, 0) * 100) / 100;
@@ -12253,15 +12329,19 @@ async function incidentRoutes(request, env, user, url) {
 
 // AroFlo project list kept in the Worker's own table so screens read from the database and AroFlo is only asked when the list is refreshed (the 7am daily pull, or the manual refresh button).
 const AROFLO_PT_SCOPE = "UPPER(status) IN ('OPEN', 'CLOSED') AND LOWER(COALESCE(ptype, '')) = ?";
+const aroProjectsReady = new WeakSet();
 async function arofloProjectsTable(env) {
+  if (aroProjectsReady.has(env.DB)) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_projects (id TEXT PRIMARY KEY, number TEXT, name TEXT, client TEXT, status TEXT, suburb TEXT, address TEXT, state TEXT, extra TEXT, seen TEXT)").run();
   for (const col of AROFLO_PROJECT_COLUMNS) { try { await env.DB.prepare(`ALTER TABLE aroflo_projects ADD COLUMN ${col} TEXT`).run(); } catch (e) { /* already there */ } }
+  aroProjectsReady.add(env.DB);
 }
 // Project Siphon phase 1. Every field AroFlo's API holds for a project, one column each, so the table can hold the whole project. custom, created, site and ptype were already used by BPC Certificates; the rest are new and stay empty until the pull fills them. The list call gives the first group, the single project call gives the second, and record keeps AroFlo's whole answer for the project as text.
 const AROFLO_PROJECT_COLUMNS = [
   "custom", "created", "site", "ptype",
   "client_id", "customer_order_number", "start_date", "end_date", "manager_id", "manager_name", "owner_id", "owner_name", "reference_number", "project_type_id", "substatus_id", "substatus_name",
-  "calculation_method", "client_access", "contact_id", "contact_name", "description", "estimated_completion_calculation", "include_no_stage", "location_id", "location_name", "progress_breakdown", "progress_summary", "quoted", "task_document_visibility", "stages", "record"
+  "calculation_method", "client_access", "contact_id", "contact_name", "description", "estimated_completion_calculation", "include_no_stage", "location_id", "location_name", "progress_breakdown", "progress_summary", "quoted", "task_document_visibility", "stages", "record",
+  "bpc_number", "consent_number", "hc_number", "custom_read_at"
 ];
 async function arofloProjectsRefresh(env, force, status) {
   await arofloProjectsTable(env);
@@ -12318,7 +12398,6 @@ function arofloFitOffs(tasks) {
     return { name: String(t.name || "").trim().slice(0, 160), jobNumber: t.jobNumber ?? "", status: text, keep: st === "COMPLETED" || toInvoice };
   });
 }
-// Reads the BPC Certificate Number of up to 10 open or closed projects of one project type that have not been read yet.
 // ---- BPC certificates. The VBA emails each Compliance Certificate to the DFP Jobs mailbox (the sender address has changed over time, so only the subject counts) with the subject "Lodgement Completed". The PDF is named like 18654010_v1_-_ComplianceCertificate.pdf. A press of the mailbox button looks for the certificates of the lines still on the BPC list and saves each PDF, under its own file name, in OneDrive under Operations / BPC Certificates. ----
 const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];
 // A certificate PDF is any attachment whose file name holds the BPC number on its own, with no other digit touching it. Nothing else in the name matters.
@@ -12328,12 +12407,12 @@ async function bpcCertTable(env) {
 }
 // The certificate numbers to search for: every line with a BPC number that has no certificate saved yet, whatever its Fit Off says.
 async function bpcCertWanted(env, ptName) {
-  const rows = (await env.DB.prepare(`SELECT custom FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}`).bind(ptName).all()).results || [];
+  await arofloProjectsTable(env);
+  const rows = (await env.DB.prepare(`SELECT bpc_number FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}`).bind(ptName).all()).results || [];
   const have = new Set(((await env.DB.prepare("SELECT DISTINCT bpc FROM bpc_certificates").all()).results || []).map((r) => String(r.bpc)));
   const wanted = new Set();
   for (const r of rows) {
-    let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; }
-    const n = String(c.bpc || "").trim();
+    const n = String(r.bpc_number || "").trim();
     if (n && !have.has(n)) wanted.add(n);
   }
   return wanted;
@@ -12391,6 +12470,7 @@ async function bpcCertPull(env, ptName, nextUrl) {
   return out;
 }
 async function arofloPtDetail(env, ptName, since, status) {
+  await arofloProjectsTable(env);
   const onlyStatus = status === "OPEN" || status === "CLOSED" ? ` AND UPPER(status) = '${status}'` : "";
   const notReadQ = `${AROFLO_PT_SCOPE}${onlyStatus} AND (custom IS NULL OR COALESCE(json_extract(custom, '$.at'), '') < ?)`;
     const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${notReadQ} LIMIT 10`).bind(ptName, since).all()).results || [];
@@ -12398,14 +12478,10 @@ async function arofloPtDetail(env, ptName, since, status) {
     for (let k = 0; k < rows.length && !limited; k += 3) {
       await Promise.all(rows.slice(k, k + 3).map(async (row) => {
         try {
-          const rc = await arofloGet(env, "/projects/" + encodeURIComponent(row.id) + "/customFields");
-          if (rc.status === 429) { limited = true; return; }
-          if (!rc.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${rc.status}`; return; }
+          const c = await aroCustomPull(env, row.id);
+          if (c.status === 429) { limited = true; return; }
+          if (!c.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${c.status}`; return; }
           const out = {};
-          for (const it of arofloList(rc.json) || []) {
-            const cf = (it && it.customField) || it || {};
-            if (/bpc/i.test(String(cf.name || ""))) { const v = String(cf.value ?? it.value ?? "").trim(); if (v || out.bpc === undefined) out.bpc = v; }
-          }
           out.fit = arofloFitOffs(await aroProjectTasks(env, row.id));
           out.at = new Date().toISOString();
           await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
@@ -13501,7 +13577,7 @@ export default {
     }
     // The one minute trigger sends the after hours emails, only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
     // It also keeps the local mailbox copy up to date, every minute of the day. After that, on Monday mornings, it runs the duplicate sweep.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(aroFill(env).catch((e) => console.log("aroflo fill failed", String(e && e.message || e)))); ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
