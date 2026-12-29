@@ -1593,9 +1593,14 @@
   ]
  },
  "phone": {
-  "hash": "61d713311003967aa87f6621b78630937a663f48ac12a22e29a41f4a4f04180e",
-  "file": "BusinessPhone-2026.12.29-v22.js",
+  "hash": "7ff4db80d8b56f73a49aeb3008c70a6bd28896a0cf69d61ac0bb23c9477bc671",
+  "file": "BusinessPhone-2026.12.29-v23.js",
   "history": [
+   {
+    "v": "2026.12.29 v23",
+    "at": "2026-12-29T21:45",
+    "line": "Phone vehicles: tiles stay at the top with the vehicle under them, driver order, director's car not listed"
+   },
    {
     "v": "2026.12.29 v22",
     "at": "2026-12-29T21:31",

@@ -309,6 +309,7 @@
 /* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
 .lbdp.lbdp .lbdp-tabtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
 .lbdp.lbdp .tile.on { padding: var(--lbd-ql-on-padding); background: linear-gradient(150deg, color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint), var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint-end), var(--lbd-grey-d5)) 80%); border: var(--lbd-ql-on-border-width) solid var(--accent); }
+.lbdp.lbdp .lbdp-tiles-six .tile.on { padding-inline: 1px; }   /* a lit vehicle tile keeps the room its rego needs */
 .lbdp.lbdp .xh3 .lbdp-sub-tools { margin-left: auto; display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); }   /* the pencil at the right of a section heading */
 .lbdp.lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
 .lbdp.lbdp :is(.lbdp-tasks-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the Today's Tasks card, the Today card and the Weather card are each as tall as two rows of tiles */

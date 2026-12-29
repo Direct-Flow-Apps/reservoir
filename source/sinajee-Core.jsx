@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v13
+// sinajee-Core-2026.12.29-v14
+// log sinajee-Core-2026.12.29-v14: Phone vehicles: tiles stay at the top with the vehicle under them, driver order, director's car not listed
 // log sinajee-Core-2026.12.29-v13: Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label
 // log sinajee-Core-2026.12.29-v12: Widget titles back to main headers; Today's Focus card taller with a bigger ring; ring numbers at the desktop share
 // log sinajee-Core-2026.12.29-v11: Widget titles: the orange line is gone, and each widget title and icon is a centred subheader
@@ -10721,19 +10722,8 @@ function ReservoirTeam({ auth }) {
     } });
   } else if (screen === "injuryreport") {
     view = jsx(IncidentOff, { onBack: goHome });
-  } else if (screen === "vehiclefleet") {
+  } else if (screen === "vehiclefleet" || screen === "vehiclehistory") {
     view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicles", props: {
-      frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
-      fleet,
-      staff,
-      onPick: (id) => {
-        setReportItem(id);
-        setScreen("vehiclehistory");
-      },
-      onBack: goHome
-    } });
-  } else if (screen === "vehiclehistory" && fleet.find((x) => x.id === reportItem)) {
-    view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleHistory", props: {
       frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },
       fleet,
       setFleet,
@@ -10742,13 +10732,17 @@ function ReservoirTeam({ auth }) {
       justSubmitted: reportJustSubmitted,
       onDismissSubmitted: () => setReportJustSubmitted(false),
       staff,
+      onPick: (id) => {
+        setReportItem(id);
+        setReportJustSubmitted(false);
+        setScreen("vehiclehistory");
+      },
       onReport: (id) => {
         setReportItem(id);
         setReportJustSubmitted(false);
         setScreen("vehiclereport");
-      },
-      onBack: () => setScreen("vehiclefleet")
-    } }, reportItem);
+      }
+    } });
   } else if (screen === "vehiclereport") {
     view = jsx(LoadedComponent, { name: "phone", exportName: "PhoneVehicleReport", props: {
       frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick },

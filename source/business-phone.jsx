@@ -2093,40 +2093,21 @@ function phonePhotoField(count, onPhotos) {
   ] });
 }
 
-// A vehicle in the list: its rego, its make and model, and who drives it.
-function phoneVehicleRow(f, staff, onPick) {
-  return jsx("div", { className: "lbd-item", children: jsx("div", { className: "lbd-row", children: jsxs("button", { type: "button", className: "lbdp-rowopen", "aria-label": `Open ${vehicleName(f)}`, onClick: () => onPick(f.id), children: [
-    jsxs("span", { className: "lbd-row-text", children: [
-      jsx("span", { children: f.rego || NOT_RECORDED }),
-      jsx("span", { children: makeModel(f) }),
-      jsx("span", { children: preferredFull(fullDriverName(f.driver, staff)) || "Unassigned" })
-    ] }),
-    jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })
-  ] }) }) }, f.id);
+// The vehicles the app shows: every vehicle but the director's car (the Volkswagen, DFP1), in the order of the driver's first name, with those nobody has at the end by rego.
+function phoneVehicleList(fleet, staff) {
+  const director = (f) => /volkswagen/i.test(String(f.make || "")) || String(f.rego || "").replace(/\s/g, "").toUpperCase() === "DFP1";
+  const driver = (f) => preferredFull(fullDriverName(f.driver, staff)) || "";
+  const byRego = (a, b) => String(a.rego || "").localeCompare(String(b.rego || ""), "en-AU", { numeric: true });
+  return fleet.filter((f) => f.group === "Vehicles" && !director(f)).sort((a, b) => !driver(a) !== !driver(b) ? driver(a) ? -1 : 1 : driver(a).localeCompare(driver(b), "en-AU", { sensitivity: "base" }) || byRego(a, b));
 }
 
-// The top card holds a tile for every vehicle, six to a row: the rego over the driver's first name, or the rego alone when nobody has it. props: frame, fleet, staff, onPick(vehicle id)
-function PhoneVehicles({ frame, fleet, staff, onPick }) {
-  const vehicles = fleet.filter((f) => f.group === "Vehicles").sort((a, b) => String(a.rego || "").localeCompare(String(b.rego || "")));
-  const mine = vehicles.filter((f) => sameDriver(f.driver, SEED_USER_NAME || "-", staff));
-  const rest = vehicles.filter((f) => !mine.includes(f));
-  const unassigned = rest.filter((f) => !fullDriverName(f.driver, staff));
-  const taken = rest.filter((f) => !unassigned.includes(f));
-  const listCard = (title, rows) => rows.length === 0 ? null : jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
-    phoneHead("Truck", title),
-    jsx("div", { className: "lbd-rows", children: rows.map((f) => phoneVehicleRow(f, staff, onPick)) })
-  ] }, title);
-  return jsx(PhoneScreen, { title: "Vehicles", frame, footerId: "home", children: [
-    jsx("section", { className: "surface lbd-blank-card", "aria-label": "Vehicle Tiles", children: vehicles.length === 0
-      ? jsx("p", { className: "lbdp-note", children: "Nothing to show yet. If this keeps happening, close the app and sign in again." })
-      : jsx("div", { className: "lbdp-tiles lbdp-tiles-six", children: vehicles.map((f) => {
-        const first = incentiveFirst(preferredFull(fullDriverName(f.driver, staff)));
-        return jsxs("button", { type: "button", className: "tile", "aria-label": `${f.rego || NOT_RECORDED}${first ? `, ${first}` : ""}`, onClick: () => onPick(f.id), children: [jsx("span", { children: f.rego || NOT_RECORDED }), first ? jsx("span", { children: first }) : null] }, f.id);
-      }) }) }, "top"),
-    listCard("Your Vehicle", mine),
-    listCard("DFP Vehicles", taken),
-    listCard("Unassigned Vehicles", unassigned)
-  ] });
+// The card of vehicle tiles, six to a row: the rego over the driver's first name, or the rego alone when nobody has it. The vehicle on screen is lit.
+function phoneVehicleTiles(vehicles, staff, current, onPick) {
+  return jsx("section", { className: "surface lbd-blank-card", "aria-label": "Vehicle Tiles", children: jsx("div", { className: "lbdp-tiles lbdp-tiles-six", children: vehicles.map((f) => {
+    const first = incentiveFirst(preferredFull(fullDriverName(f.driver, staff)));
+    const on = f.id === current;
+    return jsxs("button", { type: "button", className: "tile" + (on ? " on" : ""), "aria-pressed": on, "aria-label": `${f.rego || NOT_RECORDED}${first ? `, ${first}` : ""}`, onClick: () => onPick(f.id), children: [jsx("span", { children: f.rego || NOT_RECORDED }), first ? jsx("span", { children: first }) : null] }, f.id);
+  }) }) }, "tiles");
 }
 
 // The tools every driver supplies for themselves, in the groups the office keeps them in. props: frame, onBack
@@ -2348,18 +2329,18 @@ function PhoneReportDetail({ frame, r: r0, canEdit, isDriver, actions, onBack })
   ] });
 }
 
-// One vehicle: who drives it, its details, a new request, its tools, and its requests in three cards. props: frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, onReport(vehicle id), onBack
-function PhoneVehicleHistory({ frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, onReport, onBack }) {
-  const f = fleet.find((x) => x.id === itemId);
+// VEHICLES: the card of tiles stays at the top, and under it is the vehicle picked: who drives it, its details, a new request, its tools, and its requests in three cards. props: frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, onPick(vehicle id), onReport(vehicle id)
+function PhoneVehicles({ frame, fleet, setFleet, itemId, canEdit, justSubmitted, onDismissSubmitted, staff, onPick, onReport }) {
+  const vehicles = phoneVehicleList(fleet, staff);
+  const f = vehicles.find((x) => x.id === itemId) || vehicles[0];
   const [openId, setOpenId] = useState(null);
   const [view, setView] = useState("");
-  if (!f) return null;
-  const isVehicle = f.group === "Vehicles";
+  if (!f) return jsx(PhoneScreen, { title: "Vehicles", frame, footerId: "home", children: jsx("section", { className: "surface lbd-blank-card", "aria-label": "Vehicle Tiles", children: jsx("p", { className: "lbdp-note", children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) }) });
   const list = (f.repairs || []).map(repairNorm);
-  const patch = (id, fn) => setFleet((all) => all.map((x) => x.id === itemId ? { ...x, repairs: (x.repairs || []).map((r) => r.id === id ? fn(repairNorm(r)) : r) } : x));
-  const drop = (id) => setFleet((all) => all.map((x) => x.id === itemId ? { ...x, repairs: (x.repairs || []).filter((r) => r.id !== id) } : x));
+  const patch = (id, fn) => setFleet((all) => all.map((x) => x.id === f.id ? { ...x, repairs: (x.repairs || []).map((r) => r.id === id ? fn(repairNorm(r)) : r) } : x));
+  const drop = (id) => setFleet((all) => all.map((x) => x.id === f.id ? { ...x, repairs: (x.repairs || []).filter((r) => r.id !== id) } : x));
   const dup = (id) => setFleet((all) => all.map((x) => {
-    if (x.id !== itemId) return x;
+    if (x.id !== f.id) return x;
     const src = (x.repairs || []).find((r) => r.id === id);
     return src ? { ...x, repairs: [repairDuplicate(src), ...(x.repairs || [])] } : x;
   }));
@@ -2369,7 +2350,7 @@ function PhoneVehicleHistory({ frame, fleet, setFleet, itemId, canEdit, justSubm
   if (opened) return jsx(PhoneReportDetail, { frame, r: opened, canEdit, isDriver: repairIsDriver(f, opened, staff), actions: repairActions(opened, patch, drop, f, staff, canEdit, dup), onBack: () => setOpenId(null) });
   const driver = fullDriverName(f.driver, staff);
   const flagged = (r) => repairIsDriver(f, r, staff) && r.driverAlert || canEdit && r.officeAlert;
-  const facts = (isVehicle ? [["Year", f.year], ["Make", f.make], ["Model", f.model], ["Fuel", f.fuel]] : [["Year", f.year], ["Make", f.make], ["Model", f.model]]);
+  const facts = [["Year", f.year], ["Make", f.make], ["Model", f.model], ["Fuel", f.fuel]];
   const popup = justSubmitted ? lbdDialog({
     title: "Request Submitted",
     icon: iconLibrary("CircleCheck"),
@@ -2378,14 +2359,15 @@ function PhoneVehicleHistory({ frame, fleet, setFleet, itemId, canEdit, justSubm
     onOk: onDismissSubmitted
   }) : null;
   const stage = (s) => list.filter((r) => repairStage(r) === s);
-  return jsx(PhoneScreen, { title: vehicleName(f), frame, footerId: "home", popup, children: [
+  return jsx(PhoneScreen, { title: "Vehicles", frame, footerId: "home", popup, children: [
+    phoneVehicleTiles(vehicles, staff, f.id, onPick),
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": vehicleName(f), children: [
-      phoneHead("Truck", isVehicle ? preferredFull(driver) || "Unassigned" : vehicleName(f), lbdIconBtn("ChevronLeft", "Back", onBack)),
+      phoneHead("Truck", preferredFull(driver) || "Unassigned"),
       jsx("div", { className: "lbd-rows", children: facts.map(([label, value]) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), jsx("span", { className: "lbd-row-note", children: value || "None" })] }) }, label)) })
     ] }, "vehicle"),
-    jsx("section", { className: "surface lbd-blank-card", "aria-label": "New Request", children: phoneHead("MessagesSquare", "New Request", lbdIconBtn("Plus", "New request", () => onReport(itemId))) }, "new"),
-    isVehicle ? jsx(PhoneToolsCard, { item: f, onCheck: () => setView("tools") }, "tools") : null,
-    isVehicle && repairIsDriver(f, null, staff) ? jsx("section", { className: "surface lbd-blank-card", "aria-label": "Assigned Driver Tools", children: phoneHead("FileText", "Assigned Driver Tools", lbdIconBtn("ChevronRight", "Assigned driver tools", () => setView("driver"))) }, "drivertools") : null,
+    jsx("section", { className: "surface lbd-blank-card", "aria-label": "New Request", children: phoneHead("MessagesSquare", "New Request", lbdIconBtn("Plus", "New request", () => onReport(f.id))) }, "new"),
+    jsx(PhoneToolsCard, { item: f, onCheck: () => setView("tools") }, "tools" + f.id),
+    repairIsDriver(f, null, staff) ? jsx("section", { className: "surface lbd-blank-card", "aria-label": "Assigned Driver Tools", children: phoneHead("FileText", "Assigned Driver Tools", lbdIconBtn("ChevronRight", "Assigned driver tools", () => setView("driver"))) }, "drivertools") : null,
     phoneRequestsCard("Hourglass", "Pending Requests", stage("pending"), "No pending requests yet", flagged, setOpenId),
     phoneRequestsCard("CircleCheck", "Approved Requests", stage("approved"), "No approved requests yet", flagged, setOpenId),
     phoneRequestsCard("Archive", "Request History", stage("history"), "No history yet", flagged, setOpenId)
@@ -2659,4 +2641,4 @@ function PhoneIncentives({ frame, onBack }) {
   return jsx(PhoneScreen, { title: "Incentives", frame, footerId: "home", children: items === null ? [jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Incentives", children: [phoneHead("Coins", "Incentives", lbdIconBtn("ChevronLeft", "Back", onBack)), jsx("p", { className: "lbdp-note", children: "Reading yours" })] }, "wait")] : [card("Coins", "Current Incentives", cur, "No current incentives yet"), card("Archive", "Incentive History", hist, "No history yet")] });
 }
 
-Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleHistory, PhoneVehicleReport, PhoneDriverTools, PhonePpe, PhoneIncentives, PhoneNotifications, PhoneEmail });
+Object.assign(RSV, { BusinessPhone, PhoneTimesheets, PhoneXeroSheet, PhonePeriod, PhoneEntry, PhoneLeave, PhoneLeaveRequest, PhoneRequests, PhoneReceipts, PhoneVehicles, PhoneVehicleReport, PhoneDriverTools, PhonePpe, PhoneIncentives, PhoneNotifications, PhoneEmail });
