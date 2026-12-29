@@ -572,12 +572,12 @@
 .lbdp .ibtn:disabled { opacity: var(--lbdp-btn-off); cursor: default; }
 .lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
 .lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
-.lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay card stays put above the History card */
+.lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay or Latest Pay card stays put above the History card */
 .lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
-.lbdp .lbdp-fy :is(.xh3, .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
+.lbdp :is(.xh3.lbdp-fy, .xh3.lbdp-fy .xhi, .lbdp-fy .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
 .lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
 .lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.lbdp .lbdp-history-scroll > :is(.xh3:first-child, .lbdp-fy:first-child > .xh3) { margin-top: calc(var(--lbdp-head-top) - var(--lbdp-head-under)); }   /* header to first month: the same gap as any header to its subheader */
+.lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: var(--lbd-sub-top-next); }   /* header to first subheader: double the usual gap */
 .lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); overflow-y: auto; }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */

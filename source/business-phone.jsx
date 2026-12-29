@@ -682,10 +682,14 @@ function ProfileRow({ r, d, onView }) {
   return jsx("div", { className: "lbd-row", children: jsx(ProfileCell, { r, d, onView }) });
 }
 
-// The Profile tile and the Records tile: sections of detail rows, each with a pencil that turns its rows into fields. With groups (the Records tile) the sections sit in groups; a section shows only once it has something on file, and the ones with nothing come from the picker at the top of their group.
-function ProfileSections({ sections, p, groups }) {
+// The Profile tile and the Records tile: the tiles card (bar) and under it one card of sections of detail rows, each with a pencil that turns its rows into fields. With groups (the Records tile) the sections sit in groups; a section shows only once it has something on file, and the plus on the group header picks one with nothing. Anything being added takes over the screen, and Back returns to the same place in the card.
+function ProfileSections({ sections, p, groups, bar, label }) {
   const d = p.details;
   const [editing, setEditing] = useState("");
+  const [adding, setAdding] = useState(false);
+  const list = useRef(null);
+  const place = useRef(0);
+  useLayoutEffect(() => { if (!adding && list.current) list.current.scrollTop = place.current; }, [adding]);
   const [draft, setDraft] = useState({});
   const [photos, setPhotos] = useState({});
   const [busy, setBusy] = useState(false);
@@ -694,7 +698,8 @@ function ProfileSections({ sections, p, groups }) {
   const fieldsOf = (sec) => sec.edit.filter((f) => !f.photo && (!f.needs || d[f.needs]));
   const photoFieldsOf = (sec) => sec.edit.filter((f) => f.photo);
   const photosFor = (sec) => photoFieldsOf(sec).filter((f) => photos[f.slot] && photos[f.slot].front);
-  const start = (sec) => { const dr = {}; fieldsOf(sec).forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setPhotos({}); setErr(""); setEditing(sec.id); };
+  const start = (sec, add) => { const dr = {}; fieldsOf(sec).forEach((f) => { dr[f.key] = sec.build ? "" : d[f.key] || ""; }); setDraft(dr); setPhotos({}); setErr(""); if (add) place.current = list.current.scrollTop; setAdding(!!add); setEditing(sec.id); };
+  const stop = () => { setAdding(false); setEditing(""); };
   const changed = (sec) => fieldsOf(sec).filter((f) => (draft[f.key] || "").trim() !== (d[f.key] || "") && ((draft[f.key] || "").trim() !== "" || f.clearable));
   const ready = (sec) => sec.valid ? sec.valid(draft, d) : changed(sec).length > 0 || photosFor(sec).length > 0;
   const request = (sec, fields, values) => Promise.resolve(p.onSubmit({ id: `d${Date.now()}`, kind: "detailschange", type: "Details Change", section: sec.id, sectionTitle: sec.uploadTitle || sec.title, fields, values, text: fields.map((f) => `${f.label}: ${f.to}`).join(". "), status: "new", by: SIGNED_IN_AS, date: nowStamp() }));
@@ -702,7 +707,7 @@ function ProfileSections({ sections, p, groups }) {
   const send = (sec) => {
     if (!ready(sec) || busy) return;
     setBusy(true); setErr("");
-    const fin = (e) => { setBusy(false); if (e) setErr(`Could not save. ${String(e && e.message || e).slice(0, 160)}`); else setEditing(""); };
+    const fin = (e) => { setBusy(false); if (e) setErr(`Could not save. ${String(e && e.message || e).slice(0, 160)}`); else stop(); };
     const all = changed(sec);
     const direct = p.onSaveDirect ? all.filter((f) => f.direct) : [];
     const rest = all.filter((f) => !direct.includes(f));
@@ -742,34 +747,40 @@ function ProfileSections({ sections, p, groups }) {
     }
     return out;
   };
-  const pencil = (sec, label) => editing === "" && !pending(sec) && fieldsOf(sec).length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec), sec.build ? "" : "lbdp-edit") : null;
+  const pencil = (sec, label) => editing === "" && !pending(sec) && fieldsOf(sec).length > 0 ? lbdIconBtn(sec.build ? "Plus" : "PencilLine", label || `Edit ${sec.title}`, () => start(sec, !!sec.build), sec.build ? "" : "lbdp-edit") : null;
   const head = (sec, tool) => jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(sec.icon), { className: "xhi" }), sectionHeading(sec), tool ? jsx("span", { className: "xhb lbdp-sub-tools", children: tool }) : null] });
   const uploadRows = (sec) => (typeof sec.uploads === "function" ? sec.uploads(d) : sec.uploads || []).map(([k, lab]) => jsxs("button", { type: "button", className: "lbd-row", onClick: () => upload(sec, k, lab), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: d[`${k}Copy`] ? `Replace ${lab}` : `Add ${lab}` }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })] }, `up${k}`));
+  const form = (sec) => jsxs(Fragment, { children: [
+    uploadRows(sec).length ? jsx("div", { className: "lbd-rows", children: uploadRows(sec) }) : null,
+    jsx("div", { className: "lbdp-form", children: fieldList(sec) }),
+    lbdErr(err, "err"),
+    phoneButtons([{ label: "Cancel", onClick: stop, disabled: busy }, { label: busy ? "Saving" : sec.card ? "Save" : "Submit", onClick: () => send(sec), disabled: !ready(sec) || busy }])
+  ] });
   const block = (sec) => jsxs(Fragment, { children: [
     head(sec, pencil(sec)),
     pending(sec) && editing !== sec.id ? jsx("p", { className: "lbdp-note", children: PROFILE_SENT }) : null,
-    editing === sec.id ? jsxs(Fragment, { children: [
-      uploadRows(sec).length ? jsx("div", { className: "lbd-rows", children: uploadRows(sec) }) : null,
-      jsx("div", { className: "lbdp-form", children: fieldList(sec) }),
-      lbdErr(err, "err"),
-      phoneButtons([{ label: "Cancel", onClick: () => setEditing(""), disabled: busy }, { label: busy ? "Saving" : sec.card ? "Save" : "Submit", onClick: () => send(sec), disabled: !ready(sec) || busy }])
-    ] }) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => r.flips ? jsx(PhoneFlips, { iso: d.dob, age: true, birthTime: d.birthTime || "", title: "Age" }, r.flips) : jsx(ProfileRow, { r, d, onView: view }, r.label || r.split[0].label)) })
+    editing === sec.id ? form(sec) : jsx("div", { className: "lbd-rows", children: (sectionRows(sec, d).length ? sectionRows(sec, d) : [{ label: sec.title, get: () => "" }]).map((r) => r.flips ? jsx(PhoneFlips, { iso: d.dob, age: true, birthTime: d.birthTime || "", title: "Age" }, r.flips) : jsx(ProfileRow, { r, d, onView: view }, r.label || r.split[0].label)) })
   ] }, sec.id);
   const live = sections.filter((sec) => !sec.show || sec.show(d));
-  if (!groups) return live.map(block);
-  return groups.flatMap((g) => {
+  // The plus on a group header: the phone's own list sits invisibly over it.
+  const picker = (g, missing) => jsxs("span", { className: "xhb lbdp-pick", children: [
+    lbdIconBtn("Plus", g.add),
+    jsxs("select", { className: "lbdp-pick-input", "aria-label": g.choose, value: "", onChange: (e) => { const sec = missing.find((x) => x.id === e.target.value); if (sec) start(sec, true); }, children: [jsx("option", { value: "", disabled: true, children: "Choose" }), ...missing.map((sec) => jsx("option", { value: sec.id, children: sectionHeading(sec) }, sec.id))] })
+  ] });
+  const grouped = () => groups.flatMap((g) => {
     const mine = g.ids.map((id) => live.find((sec) => sec.id === id)).filter(Boolean);
-    const missing = mine.filter((sec) => !sectionHasData(sec, d) && editing !== sec.id);
+    const missing = mine.filter((sec) => !sectionHasData(sec, d));
     return [
-      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(g.icon), { className: "xhi" }), missing.length ? g.add : `${g.title} on File`] }, `${g.id}h`),
-      missing.length ? jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row lbdp-pick", children: [
-        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: g.choose }) }),
-        jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }),
-        jsxs("select", { className: "lbdp-pick-input", "aria-label": g.choose, value: "", disabled: editing !== "", onChange: (e) => { const sec = missing.find((x) => x.id === e.target.value); if (sec) start(sec); }, children: [jsx("option", { value: "", disabled: true, children: "Choose" }), ...missing.map((sec) => jsx("option", { value: sec.id, children: sectionHeading(sec) }, sec.id))] })
-      ] }) }, `${g.id}p`) : null,
+      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(g.icon), { className: "xhi" }), missing.length ? g.add : `${g.title} on File`, missing.length && editing === "" ? picker(g, missing) : null] }, `${g.id}h`),
       ...mine.filter((sec) => sectionHasData(sec, d) || editing === sec.id).map(block)
     ];
   });
+  const added = adding ? live.find((sec) => sec.id === editing) : null;
+  if (added) return jsxs("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": sectionHeading(added), children: [
+    jsx(Fragment, { children: phoneHead(added.icon, sectionHeading(added), lbdIconBtn("ChevronLeft", "Back", stop)) }, "h"),
+    form(added)
+  ] }, "add");
+  return jsxs(Fragment, { children: [bar, jsx("section", { ref: list, className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": label, children: groups ? grouped() : live.map(block) }, "list")] });
 }
 
 // The Contract tile, the old Employment Contract screen moved here in the same order and on the same rows: the signed documents, the job and its dates with the time with DFP, the pay rates, the award and the leave.
@@ -1010,7 +1021,7 @@ async function loadPayslip(id, jobTitle) {
 
 const payslipFileName = (p) => `DFP Payslip WE ${p.period && p.period.end ? fmtDMY(parseISO(p.period.end)) : NOT_RECORDED}.pdf`;
 
-// The Payslips tile: the Next Pay card locked at the top, then the Payslip History card, whose main header stays put while the list under it scrolls: every payslip by the month it was paid, and a Financial Year row for each completed year, above that year's June. The row opens the year on its own screen. The view button on a payslip opens the payslip itself.
+// The Payslips tile: the Next Pay or Latest Pay card locked at the top, then the Payslip History card, whose main header stays put while the list under it scrolls: every payslip by the month it was paid, and a Financial Year row for each completed year, above that year's June. The row opens the year on its own screen. The view button on a payslip opens the payslip itself.
 // A financial year is complete once its last pay in June has been made. Its pay day is the last Thursday on or before 30 June.
 const fyComplete = (f, slips) => {
   if (f.closed) return true;
@@ -1019,12 +1030,14 @@ const fyComplete = (f, slips) => {
   return slips.some((s) => s.filed && s.paid >= last && s.paid <= new Date(last.getFullYear(), 5, 30));
 };
 const fyShort = (f) => `${String(f.fy).slice(2)}/${String(Number(f.fy) + 1).slice(2)}`;
-// The next pay: the pay run waiting to be filed if there is one, else the coming Thursday, which pays the Monday to Sunday week before it.
-const nextPay = (slips) => {
+// The pay on the top card: the pay run waiting to be filed (Next Pay), else the last one filed (Latest Pay) until the next run appears, and for someone with neither, the coming Thursday, which pays the Monday to Sunday week before it.
+const topPay = (slips) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const run = slips.filter((s) => !s.filed && s.paid >= today).sort((a, b) => a.paid - b.paid)[0];
   if (run) return run;
+  const last = slips.filter((s) => s.filed).sort((a, b) => b.paid - a.paid)[0];
+  if (last) return { ...last, latest: true };
   const paid = nextPayday();
   return { start: addDays(paid, -10), end: addDays(paid, -4), paid };
 };
@@ -1064,16 +1077,18 @@ function ProfilePayslips({ p, bar }) {
     ]);
   }
   const filed = state.slips.filter((s) => s.filed);
+  const top = topPay(state.slips);
+  // The latest pay stays on the top card and joins the history once the next run appears.
   const months = [];
-  filed.forEach((s) => {
+  filed.filter((s) => !(top.latest && s.id === top.id)).forEach((s) => {
     const label = `${MON_FULL[s.paid.getMonth()]} ${s.paid.getFullYear()}`;
     const last = months[months.length - 1];
     if (last && last.label === label) last.items.push(s); else months.push({ label, items: [s] });
   });
   const openYear = (fy) => { place.current = historyList.current ? historyList.current.scrollTop : 0; setOpenFy(fy); };
-  const yearRow = (f) => jsxs("div", { className: "lbdp-fy", children: [
-    lbdSubhead(iconLibrary("finance"), "Financial Year", null, "lbdp-sub"),
-    jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: f.label }) }), jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Open the ${f.label} financial year`, () => openYear(f.fy)) })] }) })
+  const yearRow = (f) => jsxs(Fragment, { children: [
+    lbdSubhead(iconLibrary("finance"), "Financial Year", null, "lbdp-sub lbdp-fy"),
+    jsx("div", { className: "lbd-rows lbdp-fy", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: f.label }) }), jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Open the ${f.label} financial year`, () => openYear(f.fy)) })] }) })
   ] }, "fy" + f.fy);
   // Newest first: each completed year goes in above the first month that falls inside it.
   const waiting = state.fy.filter((f) => fyComplete(f, filed)).sort((a, b) => b.fy.localeCompare(a.fy));
@@ -1086,12 +1101,11 @@ function ProfilePayslips({ p, bar }) {
     );
   });
   waiting.forEach((f) => list.push(yearRow(f)));
-  const next = nextPay(state.slips);
   return jsxs(Fragment, { children: [
     bar,
-    card("Next Pay", "lbdp-nextpay", [
-      jsx(Fragment, { children: phoneHead("CalendarDays", "Next Pay") }, "h"),
-      jsxs("div", { className: "lbd-row", children: [infoText(`${fmtDMY(next.start)} to ${fmtDMY(next.end)}`, `Due ${fmtDMY(next.paid)}`), jsx("span", { className: "lbd-row-tools", children: jsx("button", { type: "button", className: "ibtn", "aria-label": "View next payslip", title: "View next payslip", disabled: !next.id, onClick: () => viewSlip(next.id), children: jsx(iconLibrary("Eye"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) })] }, "r")
+    card(top.latest ? "Latest Pay" : "Next Pay", "lbdp-nextpay", [
+      jsx(Fragment, { children: phoneHead("CalendarDays", top.latest ? "Latest Pay" : "Next Pay") }, "h"),
+      jsxs("div", { className: "lbd-row", children: [infoText(`${fmtDMY(top.start)} to ${fmtDMY(top.end)}`, `${top.latest ? "Paid" : "Due"} ${fmtDMY(top.paid)}`), jsx("span", { className: "lbd-row-tools", children: jsx("button", { type: "button", className: "ibtn", "aria-label": top.latest ? "View latest payslip" : "View next payslip", title: top.latest ? "View latest payslip" : "View next payslip", disabled: !top.id, onClick: () => viewSlip(top.id), children: jsx(iconLibrary("Eye"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) })] }, "r")
     ]),
     card("Payslip History", "lbdp-history-card", [
       jsx(Fragment, { children: phoneHead("FileText", "Payslip History") }, "h"),
@@ -1103,9 +1117,9 @@ function ProfilePayslips({ p, bar }) {
 function PhoneProfile({ p, tab, setTab }) {
   const bar = jsx("section", { className: "surface lbd-blank-card lbdp-profile-tabs", "aria-label": "Profile Sections", children: jsx("div", { className: "lbdp-tabtiles", children: PROFILE_TILES.map(([id, label, icon]) => jsxs("button", { type: "button", className: "tile tile-bumblebee" + (tab === id ? " on" : ""), "aria-current": tab === id ? "page" : void 0, "aria-label": label, onClick: () => setTab(id), children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("span", { children: label })] }, id)) }) });
   if (tab === "payslips") return jsx(ProfilePayslips, { p, bar });
-  const content = tab === "contract" ? jsx(ProfileContract, { p }, "contract") : tab === "records" ? jsx(ProfileSections, { sections: RECORD_SECTIONS, groups: RECORD_GROUPS, p }, "records") : jsx(ProfileSections, { sections: PROFILE_SECTIONS, p }, "profile");
-  const body = jsx("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": PROFILE_TILES.find((t) => t[0] === tab)[1], children: content });
-  return jsxs(Fragment, { children: [bar, body] });
+  const label = PROFILE_TILES.find((t) => t[0] === tab)[1];
+  if (tab === "contract") return jsxs(Fragment, { children: [bar, jsx("section", { className: "surface lbd-blank-card lbdp-scroll-card", "aria-label": label, children: jsx(ProfileContract, { p }) })] });
+  return jsx(ProfileSections, { sections: tab === "records" ? RECORD_SECTIONS : PROFILE_SECTIONS, groups: tab === "records" ? RECORD_GROUPS : void 0, bar, label, p }, tab);
 }
 
 // TASK LIST: the Tasks button of the phone footer. These are the desktop's own two cards, Today's Focus and the task card, from the core. The only difference is which tasks they read: every task assigned to the person signed in, plus their own.
