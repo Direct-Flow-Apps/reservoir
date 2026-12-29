@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w92";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w93";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6231,7 +6231,7 @@ const MAIL_LOCAL_PAGE = 50;
 const MAIL_LOCAL_PAGES_PER_RUN = 8;
 const MAIL_LOCAL_LOCK_MS = 4 * 60000;
 const MAIL_LOCAL_SELECT = "subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,sentDateTime,createdDateTime,isRead,isDraft,importance,bodyPreview,body,hasAttachments,categories,flag,internetMessageId";
-const MAIL_LOCAL_EXPAND = "singleValueExtendedProperties($filter=id eq 'Integer 0x1081')";
+const MAIL_LOCAL_MARKER = "singleValueExtendedProperties($filter=id eq 'Integer 0x1081')";
 const MAIL_LOCAL_FIRST = ["inbox", "sentitems", "drafts", "archive"];
 const mailLocalKey = (box, id) => `mail/${box}/${id}`;
 let mailLocalTablesMade = false;
@@ -6261,27 +6261,34 @@ function mailLocalColumns(m) {
   if (has("hasAttachments")) c.has_attach = m.hasAttachments ? 1 : 0;
   if (has("categories")) c.categories = JSON.stringify((m.categories || []).slice(0, 6).map((x) => String(x).slice(0, 40)));
   if (has("flag")) c.flag = mailFlag(m.flag);
-  if (has("singleValueExtendedProperties") || has("body")) c.ans = mailAns(m);
   if (has("bodyPreview")) c.preview = String(m.bodyPreview || "").replace(/\s+/g, " ").slice(0, 140);
   if (has("internetMessageId")) c.imid = String(m.internetMessageId || "").slice(0, 300);
   if (has("body")) c.html = String((m.body && m.body.contentType) || "").toLowerCase() === "html" ? 1 : 0;
   return c;
 }
-// The attachment names, sizes and types of many emails, asked for 4 at a time, which is as many as Microsoft works on at once for one mailbox.
-async function mailLocalAttachments(env, addr, ids) {
+// Reads one thing about each of many emails, 4 emails to a request, which is as many as Microsoft works on at once for one mailbox. An email deleted since the delta page was read is left out. Any other refusal stops this page so it is read again.
+async function mailLocalEach(env, addr, ids, path, what) {
   const out = new Map();
   for (let i = 0; i < ids.length; i += 4) {
     const part = ids.slice(i, i + 4);
-    const r = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: part.map((id, n) => ({ id: String(n), method: "GET", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}/attachments?$select=id,name,size,contentType,isInline,microsoft.graph.fileAttachment/contentId` })) }) });
-    if (!r.ok) throw new Error("attachment list " + r.status);
+    const r = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: part.map((id, n) => ({ id: String(n), method: "GET", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}${path}` })) }) });
+    if (!r.ok) throw new Error(what + " " + r.status);
     for (const a of (await r.json()).responses || []) {
-      // An email deleted since the delta page was read has no attachments to list. Any other refusal stops this page so it is read again.
-      if (a.status !== 200 && a.status !== 404) throw new Error("attachment list " + a.status);
-      const list = a.status === 200 ? (a.body && a.body.value) || [] : [];
-      out.set(part[Number(a.id)], JSON.stringify(list.map((x) => ({ id: x.id, name: String(x.name || "attachment").slice(0, 160), size: Number(x.size || 0), type: String(x.contentType || ""), inline: !!x.isInline, cid: String(x.contentId || "").replace(/^<|>$/g, "") }))));
+      if (a.status === 200) out.set(part[Number(a.id)], a.body || {});
+      else if (a.status !== 404) throw new Error(what + " " + a.status);
     }
   }
   return out;
+}
+// The attachment names, sizes and types of many emails.
+async function mailLocalAttachments(env, addr, ids) {
+  const got = await mailLocalEach(env, addr, ids, "/attachments?$select=id,name,size,contentType,isInline,microsoft.graph.fileAttachment/contentId", "attachment list");
+  return new Map(ids.map((id) => [id, JSON.stringify(((got.get(id) || {}).value || []).map((x) => ({ id: x.id, name: String(x.name || "attachment").slice(0, 160), size: Number(x.size || 0), type: String(x.contentType || ""), inline: !!x.isInline, cid: String(x.contentId || "").replace(/^<|>$/g, "") })))]));
+}
+// The replied or forwarded marker of many emails. Microsoft refuses a delta request that asks for it, so it is read from each email.
+async function mailLocalMarkers(env, addr, ids) {
+  const got = await mailLocalEach(env, addr, ids, `?$select=id&$expand=${encodeURIComponent(MAIL_LOCAL_MARKER)}`, "reply marker");
+  return new Map([...got].map(([id, m]) => [id, mailAns(m)]));
 }
 async function mailLocalForget(env, box, ids) {
   for (let i = 0; i < ids.length; i += 50) {
@@ -6316,15 +6323,17 @@ async function mailLocalApply(env, box, addr, folder, items) {
   const full = [];
   for (const m of changed) {
     if (known.has(m.id) || (m.body && m.receivedDateTime !== void 0)) { full.push(m); continue; }
-    const r = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}?$select=${MAIL_LOCAL_SELECT}&$expand=${MAIL_LOCAL_EXPAND}`);
+    const r = await mailGraph(env, addr, `/messages/${encodeURIComponent(m.id)}?$select=${MAIL_LOCAL_SELECT}`);
     if (r.ok && r.json) full.push(r.json); else if (r.status !== 404) throw new Error("message " + r.status);
   }
   changed = full;
   const wantAtts = changed.filter((m) => m.hasAttachments !== void 0 ? m.hasAttachments || (m.body && /cid:/i.test(String(m.body.content || ""))) : false).map((m) => m.id);
   const atts = wantAtts.length ? await mailLocalAttachments(env, addr, wantAtts) : new Map();
+  const marks = changed.length ? await mailLocalMarkers(env, addr, changed.map((m) => m.id)) : new Map();
   await Promise.all(changed.filter((m) => m.body).map((m) => env.MAILSTORE.put(mailLocalKey(box, m.id), String(m.body.content || ""))));
   const writes = changed.map((m) => {
     const c = { ...mailLocalColumns(m), folder: folder.fid, gen: folder.gen };
+    if (marks.has(m.id)) c.ans = marks.get(m.id);
     if (atts.has(m.id)) c.attachments = atts.get(m.id); else if (m.body || m.hasAttachments === false) c.attachments = "[]";
     const keys = Object.keys(c);
     return env.DB.prepare(`INSERT INTO mail_local_messages (box, id, ${keys.join(", ")}) VALUES (?, ?, ${keys.map(() => "?").join(", ")}) ON CONFLICT (box, id) DO UPDATE SET ${keys.map((k) => `${k} = excluded.${k}`).join(", ")}`).bind(box, m.id, ...keys.map((k) => c[k]));
@@ -6376,7 +6385,7 @@ async function mailLocalFolderList(env, box, addr) {
 // Reads delta pages for one folder until it is up to date or the run's page allowance is used.
 async function mailLocalFolderSync(env, box, addr, f, allow) {
   const headers = { Prefer: `odata.maxpagesize=${MAIL_LOCAL_PAGE}` };
-  let link = f.link || `/users/${encodeURIComponent(addr)}/mailFolders/${encodeURIComponent(f.gid)}/messages/delta?$select=${MAIL_LOCAL_SELECT}&$expand=${MAIL_LOCAL_EXPAND}`;
+  let link = f.link || `/users/${encodeURIComponent(addr)}/mailFolders/${encodeURIComponent(f.gid)}/messages/delta?$select=${MAIL_LOCAL_SELECT}`;
   try {
     while (allow.pages > 0) {
       const r = await graphFetch(env, link, { headers });
