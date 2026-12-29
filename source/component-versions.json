@@ -531,9 +531,14 @@
   ]
  },
  "culture": {
-  "hash": "b10d9e6d24b3101df7de6126e43ebdd3573c399af847fac98a4ed7676a943c81",
-  "file": "WorkplaceCulture-2026.12.29-v3.js",
+  "hash": "2fb556de158b610d3a6046bd8d0b67090ff64b759c8533e53527e823a47d1a7f",
+  "file": "WorkplaceCulture-2026.12.29-v4.js",
   "history": [
+   {
+    "v": "2026.12.29 v4",
+    "at": "2026-12-29T21:31",
+    "line": "Phone screen tidy up: Financial year rows, age and time with DFP spacing, empty task message, vehicle tiles, contract popup, and offboarding moves the employee folder"
+   },
    {
     "v": "2026.12.29 v3",
     "at": "2026-12-29T21:03",
@@ -1588,9 +1593,14 @@
   ]
  },
  "phone": {
-  "hash": "22df13e648d9246043b385c13aeeeaed1569fcef976b0323eb56f5bc8e803fef",
-  "file": "BusinessPhone-2026.12.29-v21.js",
+  "hash": "61d713311003967aa87f6621b78630937a663f48ac12a22e29a41f4a4f04180e",
+  "file": "BusinessPhone-2026.12.29-v22.js",
   "history": [
+   {
+    "v": "2026.12.29 v22",
+    "at": "2026-12-29T21:31",
+    "line": "Phone screen tidy up: Financial year rows, age and time with DFP spacing, empty task message, vehicle tiles, contract popup, and offboarding moves the employee folder"
+   },
    {
     "v": "2026.12.29 v21",
     "at": "2026-12-29T21:03",

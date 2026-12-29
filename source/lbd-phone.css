@@ -268,7 +268,9 @@
 /* CARDS. Every card is a blank card: the card look, then the padding. */
 .lbdp.lbdp .surface { min-width: 0; padding: 0 var(--lbdp-card-x) var(--lbdp-card-bottom); }
 .lbdp.lbdp .surface:where(:not(:has(.card-heading, .xh3, .xcal-head))) { padding-top: var(--lbdp-card-bare-top); }   /* a card with no header and no subheader keeps a top gap as well as a bottom gap: the same rule as the desktop, written once */
-.lbdp.lbdp .xempty { font-size: var(--lbdp-text-large); }
+/* The empty state message: the size the desktop shows, centred both ways in the space under the card header */
+.lbdp.lbdp .lbd-blank-card:has(> .xempty) { display: flex; flex-direction: column; }
+.lbdp.lbdp .xempty { font-size: var(--lbdp-head-font); }
 /* A card that holds only a main header takes no space above or under it */
 .lbdp.lbdp .lbd-rhead { --lbdp-head-top: 0px; --lbdp-head-under: 0px; display: flex; align-items: center; align-self: stretch; flex: none; min-height: var(--lbdp-rhead-height); }
 .lbdp.lbdp .lbd-rhead > .card-heading { width: 100%; }
@@ -295,6 +297,9 @@
 /* DASHBOARD. Three rows of two halves: Weather and four tiles, four tiles and Today's Tasks, then Today and four tiles, down on the footer. */
 .lbdp.lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }   /* a card's tiles, four on a row */
 .lbdp.lbdp .lbdp-tiles.lbdp-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* loose tiles in half the screen, two to a row */
+.lbdp.lbdp .lbdp-tiles.lbdp-tiles-six { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }   /* the vehicle tiles, six to a row, all one height */
+.lbdp.lbdp .lbdp-tiles-six .tile { aspect-ratio: auto; min-height: 50px; padding-inline: 1px; }
+.lbdp.lbdp .lbdp-tiles-six .tile > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: min(1em, 22cqw); }
 .lbdp.lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp.lbdp .lbdp-pair > * { min-width: 0; }
 .lbdp.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
@@ -415,9 +420,8 @@
 .lbdp.lbdp .lbd-row-text > * { min-width: 0; font-size: var(--lbdp-row-text-font); color: var(--lbd-muted-gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lbdp.lbdp .lbd-row-text > :first-child { font-size: var(--lbdp-row-font); color: var(--ink); }
 .lbdp.lbdp .lbd-row > .sx-icon:last-child { margin-left: auto; }
-.lbdp.lbdp .lbd-row.lbdp-flips { flex-direction: column; align-items: center; justify-content: center; gap: var(--lbdp-flip-title-gap); }   /* the age and time with DFP tiles: a title over a row of flip tiles */
+.lbdp.lbdp .lbd-row.lbdp-flips { flex-direction: column; align-items: center; justify-content: center; gap: var(--lbdp-flip-title-gap); padding: calc(2 * var(--lbd-row-pad)) 0; }   /* the age and time with DFP tiles: a title over a row of flip tiles, with twice the usual row space above and below */
 .lbdp.lbdp .lbdp-flips.tap { cursor: pointer; }
-.lbdp.lbdp .lbdp-flips-title { font-size: var(--lbdp-row-font); color: var(--ink); text-align: center; }
 .lbdp.lbdp .lbdp-flips-tiles { display: flex; justify-content: center; align-items: center; gap: var(--lbdp-flip-gap); min-height: var(--lbdp-flip-tiles-h); }
 .lbdp.lbdp .lbdp-flips-tiles { --flip-w: var(--lbdp-flip-tile); }
 .lbdp.lbdp .lbdp-flips-tiles.long { --flip-w: max(var(--lbdp-flip-least), min(var(--lbdp-flip-tile), calc((var(--lbdp-flip-row) - var(--lbdp-flip-gap) * (var(--n) - 1) - var(--dots) * var(--lbdp-flip-fit-dot)) / var(--n)))); }

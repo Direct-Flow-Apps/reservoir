@@ -278,7 +278,7 @@ function PhoneFlips({ iso, age, birthTime, title }) {
   const tap = age && f.p;
   const key = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.next(); } };
   return jsxs("div", { className: "lbd-row lbdp-flips" + (tap ? " tap" : ""), ...(tap ? { onClick: f.next, role: "button", tabIndex: 0, "aria-label": f.view === 0 ? "Age, tap for days alive" : `${f.aliveWord}, tap for the next view`, onKeyDown: key } : {}), children: [
-    jsx("span", { className: "lbdp-flips-title", children: age && f.totalDays ? f.aliveWord : title }),
+    jsx("span", { className: "lbd-info-label", children: age && f.totalDays ? f.aliveWord : title }),
     f.p ? jsx("div", { className: "lbdp-flips-tiles" + (age && f.totalDays ? " long" : ""), style: { "--n": f.tiles.length, "--dots": Math.floor((f.tiles.length - 1) / 3) }, children: f.tiles.flatMap(([v, l, k], i, all) => {
       const dotsN = Math.floor((all.length - 1) / 3);
       const long = age && f.totalDays;
@@ -1072,8 +1072,8 @@ function ProfilePayslips({ p, bar }) {
     const rows = [["Gross Pay", money(year.gross)], ["Tax Withheld", money(year.tax)], ["Net Pay", money(year.net)], ["Super Paid", money(year.super)], ["Pays", String(year.runs)], ["First Paid", shownDate(year.firstPaid)], ["Final Paid", shownDate(year.lastPaid)], ["Total Hours Worked", Number(year.worked || 0).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })]];
     const title = `${fyShort(year)} Financial Year`;
     return card(title, "lbdp-scroll-card", [
-      jsx(Fragment, { children: phoneHead("finance", title, lbdIconBtn("ChevronLeft", "Back", () => setOpenFy(""))) }, "h"),
-      jsx("div", { className: "lbd-rows", children: rows.map(([l, v]) => line(l, v)) }, "r")
+      jsx(Fragment, { children: phoneHead("finance", title, lbdIconBtn("ChevronLeft", "Back", () => setOpenFy("")), "var(--lbd-chartreuse)") }, "h"),
+      jsx("div", { className: "lbd-rows", children: rows.map(([l, v]) => rateRow(l, v)) }, "r")
     ]);
   }
   const filed = state.slips.filter((s) => s.filed);
@@ -2105,8 +2105,8 @@ function phoneVehicleRow(f, staff, onPick) {
   ] }) }) }, f.id);
 }
 
-// props: frame, fleet, staff, onPick(vehicle id), onBack
-function PhoneVehicles({ frame, fleet, staff, onPick, onBack }) {
+// The top card holds a tile for every vehicle, six to a row: the rego over the driver's first name, or the rego alone when nobody has it. props: frame, fleet, staff, onPick(vehicle id)
+function PhoneVehicles({ frame, fleet, staff, onPick }) {
   const vehicles = fleet.filter((f) => f.group === "Vehicles").sort((a, b) => String(a.rego || "").localeCompare(String(b.rego || "")));
   const mine = vehicles.filter((f) => sameDriver(f.driver, SEED_USER_NAME || "-", staff));
   const rest = vehicles.filter((f) => !mine.includes(f));
@@ -2117,10 +2117,12 @@ function PhoneVehicles({ frame, fleet, staff, onPick, onBack }) {
     jsx("div", { className: "lbd-rows", children: rows.map((f) => phoneVehicleRow(f, staff, onPick)) })
   ] }, title);
   return jsx(PhoneScreen, { title: "Vehicles", frame, footerId: "home", children: [
-    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "DFP Vehicles", children: [
-      phoneHead("Truck", "DFP Vehicles", lbdIconBtn("ChevronLeft", "Back", onBack)),
-      vehicles.length === 0 ? jsx("p", { className: "lbdp-note", children: "Nothing to show yet. If this keeps happening, close the app and sign in again." }) : null
-    ] }, "top"),
+    jsx("section", { className: "surface lbd-blank-card", "aria-label": "Vehicle Tiles", children: vehicles.length === 0
+      ? jsx("p", { className: "lbdp-note", children: "Nothing to show yet. If this keeps happening, close the app and sign in again." })
+      : jsx("div", { className: "lbdp-tiles lbdp-tiles-six", children: vehicles.map((f) => {
+        const first = incentiveFirst(preferredFull(fullDriverName(f.driver, staff)));
+        return jsxs("button", { type: "button", className: "tile", "aria-label": `${f.rego || NOT_RECORDED}${first ? `, ${first}` : ""}`, onClick: () => onPick(f.id), children: [jsx("span", { children: f.rego || NOT_RECORDED }), first ? jsx("span", { children: first }) : null] }, f.id);
+      }) }) }, "top"),
     listCard("Your Vehicle", mine),
     listCard("DFP Vehicles", taken),
     listCard("Unassigned Vehicles", unassigned)

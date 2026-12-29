@@ -1965,6 +1965,27 @@ function matchStaffFolder(folders, first, last) {
   if (loose.length === 1) return { folder: loose[0] };
   return { why: loose.length ? "More than one folder matches that name" : "No folder with that name under Current Employees" };
 }
+// Offboarding: the person's folder moves from Employee Records > Current Employees to Employee Records > Past Employees, which sits beside it. The folder is found by surname and first name, or surname and preferred name. Returns { moved: true } or { moved: false, why }. It never creates a folder.
+async function moveStaffFolderToPast(env, name, preferred) {
+  const parts = String(name || "").trim().split(/\s+/);
+  const first = parts[0] || "", last = parts.slice(1).join(" "), known = String(preferred || "").trim();
+  if (!first || !last) return { moved: false, why: "No first name and surname are recorded for that person" };
+  const sr = await staffRoot(env);
+  if (!sr.root) return { moved: false, why: sr.why || "The staff folders could not be found" };
+  const base = sr.root.driveBase;
+  const folders = await driveChildren(env, base, sr.root.id);
+  let mf = matchStaffFolder(folders, first, last);
+  if (!mf.folder && known) mf = matchStaffFolder(folders, known, last);
+  if (!mf.folder) return { moved: false, why: mf.why };
+  const current = await graphFetch(env, `${base}/items/${sr.root.id}?$select=parentReference`);
+  if (!current.ok) return { moved: false, why: `Employee Records could not be read (${current.status})` };
+  const records = (await current.json()).parentReference;
+  const past = (await driveChildren(env, base, records.id)).find((x) => x.folder && String(x.name).trim().toLowerCase() === "past employees");
+  if (!past) return { moved: false, why: "There is no Past Employees folder beside Current Employees" };
+  const mv = await graphFetch(env, `${base}/items/${mf.folder.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ parentReference: { id: past.id } }) });
+  if (!mv.ok) return { moved: false, why: mv.status === 409 ? "Past Employees already has a folder of that name" : `SharePoint would not move the folder (${mv.status})` };
+  return { moved: true };
+}
 // ---- PDF scan start. Reads the text of an employment contract PDF so the office does not have to type the dates. Best effort: scanned images and unusual fonts come back unreadable and the office enters the dates by hand. ----
 const pdfBin = (bytes) => { let s = ""; const n = bytes.length; for (let i = 0; i < n; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(n, i + 8192))); return s; };
 const pdfBytes = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
@@ -14293,20 +14314,23 @@ export default {
       }
     }
     if (url.pathname === "/api/xero/offboard" && request.method === "POST") {
-      // Offboard confirmed. The person's row in dfp_xero (DFP's team table) is marked INACTIVE, so they leave the current team and sit in the past team. Nothing else is changed or removed, and nothing is sent to Xero. Director only (Access1 and above).
+      // Offboard confirmed. The person's row in dfp_xero (DFP's team table) is marked INACTIVE, so they leave the current team and sit in the past team, and their folder moves to Past Employees. A folder that cannot be moved does not undo the offboarding: the reason goes back to the screen. Nothing else is changed or removed, and nothing is sent to Xero. Director only (Access1 and above).
       if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         const b = await request.json().catch(() => ({}));
         const email = String(b && b.email || "").trim().toLowerCase();
         if (!email) return reply(env, 400, { error: "No team member was given." });
         await reservoirTables(env);
-        const row = await env.DB.prepare("SELECT email, name, status FROM dfp_xero WHERE lower(email) = ?").bind(email).first();
+        const row = await env.DB.prepare("SELECT x.email AS email, x.name AS name, x.status AS status, r.preferred_name AS preferred_name FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email) WHERE lower(x.email) = ?").bind(email).first();
         if (!row) return reply(env, 404, { error: "That team member is not in the team table." });
         if (String(row.status || "ACTIVE").toUpperCase() !== "ACTIVE") return reply(env, 200, { ok: true, already: true, status: row.status });
         const who = (user.email || "unknown").toLowerCase();
         await env.DB.prepare("UPDATE dfp_xero SET status = 'INACTIVE', updated_at = datetime('now'), updated_by = ? WHERE lower(email) = ?").bind(who, email).run();
         await env.DB.prepare("INSERT INTO profile_audit (event, person, email, section_title, by_name, note) VALUES ('offboarded', ?, ?, 'Offboard', ?, 'Moved to the past team')").bind(row.name || "", row.email || "", who).run();
-        return reply(env, 200, { ok: true, status: "INACTIVE" });
+        let folder;
+        try { folder = await moveStaffFolderToPast(env, row.name, row.preferred_name); }
+        catch (e) { console.log("offboard folder move error", String(e && e.message || e).slice(0, 200)); folder = { moved: false, why: String(e && e.message || e).slice(0, 200) }; }
+        return reply(env, 200, { ok: true, status: "INACTIVE", folderMoved: folder.moved, folderWhy: folder.why || "" });
       } catch (e) {
         console.log("offboard error", String(e && e.message || e));
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });

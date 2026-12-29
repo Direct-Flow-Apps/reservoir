@@ -611,6 +611,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
   const [offAsk, setOffAsk] = useState(false);
   const [offBusy, setOffBusy] = useState(false);
   const [offErr, setOffErr] = useState("");
+  const [offNote, setOffNote] = useState("");
   const [profTab, setProfTab] = useState(0);
   const [profPay, setProfPay] = useState(null);
   const [lpEdit, setLpEdit] = useState(false);
@@ -825,19 +826,18 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     if (!profWho || offBusy) return;
     setOffBusy(true); setOffErr("");
     profileApi("/api/xero/offboard", { method: "POST", body: JSON.stringify({ email: profWho.email }) }).then((j) => {
-      if (j && j.ok) { const k = profWho.id || profWho.name; setProfPeople((a) => (a || []).map((x) => ((x.id || x.name) === k ? { ...x, status: "INACTIVE" } : x))); setOffAsk(false); setProfSel(""); setLpEdit(false); }
+      if (j && j.ok) { const k = profWho.id || profWho.name; setProfPeople((a) => (a || []).map((x) => ((x.id || x.name) === k ? { ...x, status: "INACTIVE" } : x))); setOffAsk(false); setProfSel(""); setLpEdit(false); if (j.folderMoved === false) setOffNote(`Offboarded, but the employee folder was not moved to Past Employees. ${j.folderWhy}.`); }
       else setOffErr(`Not saved. ${j && j.error || "No answer from the server."}`);
     }).catch((e) => setOffErr(`Not saved. ${String(e && e.message || e).slice(0, 160)}`)).finally(() => setOffBusy(false));
   };
-  const offDialog = offAsk && profWho ? lbdDialog({ title: "Offboard", icon: I_UserMinus, lines: [`This will close the employment with DFP and ${profWho.preferredName || docFirst} will be moved to Past Team Members.`, offErr].filter(Boolean), onCancel: () => setOffAsk(false), onOk: offConfirm, okOff: offBusy, okCls: "xfinal" }) : null;
+  const offDialog = offAsk && profWho ? lbdDialog({ title: "Offboard", icon: I_UserMinus, lines: [`This will close the employment with DFP and ${profWho.preferredName || docFirst} will be moved to Past Team Members.`, offErr].filter(Boolean), onCancel: () => setOffAsk(false), onOk: offConfirm, okOff: offBusy, okCls: "xfinal" }) : offNote ? lbdDialog({ title: "Offboard", icon: I_UserMinus, lines: [offNote], okLabel: "OK", onOk: () => setOffNote("") }) : null;
   const dfield = (label, node) => jsxs("label", { className: "input-field-label", children: [label, node] }, label);
   const docSheetOff = docSheet && (docSheet.kind === "contract" ? docSheet.scanning : !docSheet.type || docSheet.type === "other" && !docSheet.label.trim());
   const docDialog = docDel ? lbdDialog({ title: "Delete Document", icon: I_Trash, lines: [`Delete ${docDel.slot === "contract" ? "the Employment Contract" : docDel.label || "this document"}${docDel.docDate ? ` dated ${isoShown(docDel.docDate)}` : ""}?`, docDel.name].filter(Boolean), onCancel: docClose, onOk: docRemove })
     : !docSheet ? null
     : docSheet.kind === "contract" ? lbdDialog({ title: "Confirm Contract", icon: I_FileSignature, lines: [`Confirm this is the contract for ${docFirst}.`, docSheet.file.name], onCancel: docClose, onOk: docSheetOff ? () => {} : docSave, okOff: docSheetOff, body: [
-      lbdDialogText(docSheet.scanning ? "Reading the contract" : docSheet.readable ? docSheet.nameFound ? `The name ${docFirst} was found in the contract.` : `The name ${docFirst} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand."),
-      dfield("Commencement Date", jsx("input", { type: "date", className: "xin", value: docSheet.commenced, onChange: (e) => setSheet({ commenced: e.target.value }) })),
-      dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))] })
+      jsx("div", { className: "xdlg-gap", children: lbdDialogText(docSheet.scanning ? "Reading the contract" : docSheet.readable ? docSheet.nameFound ? `The name ${docFirst} was found in the contract.` : `The name ${docFirst} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand.") }, "read"),
+      jsxs("div", { className: "xdlg-gap xdlg-pair", children: [dfield("Commencement Date", jsx("input", { type: "date", className: "xin", value: docSheet.commenced, onChange: (e) => setSheet({ commenced: e.target.value }) })), dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))] }, "dates")] })
     : lbdDialog({ title: "Additional Document", icon: I_FileText, lines: [`Additional document for ${docFirst}.`, docSheet.file.name], onCancel: docClose, onOk: docSheetOff ? () => {} : docSave, okOff: docSheetOff, body: [
       dfield("Document Type", jsxs("select", { className: "xin", "aria-label": "Document Type", value: docSheet.type, onChange: (e) => setSheet({ type: e.target.value }), children: [jsx("option", { value: "", children: "Select Document Type" }), ...EXTRA_DOC_TYPES.map((t) => jsx("option", { value: t[0], children: t[1] }, t[0]))] })),
       docSheet.type === "other" ? dfield("Document Name", jsx("input", { className: "xin", value: docSheet.label, onChange: (e) => setSheet({ label: e.target.value }) })) : null,

@@ -995,6 +995,9 @@ button.lbd-row{cursor:pointer}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .xdlgbox .xtiles,.sx:where(.fin) .xdlgbox .xtiles,.lbdp.lbdp .xdlgbox .xtiles{justify-content:flex-end;gap:10px}
 .sx.sx:where(.dt,.cul,.boardroom,.ops,.sup,.qty,.sjn,.phn) .xdlgbox .heading-label,.sx:where(.fin) .xdlgbox .heading-label,.lbdp.lbdp .xdlgbox .heading-label{display:flex;align-items:center;gap:10px}
 /* Decline popup (the one that asks for a note): the whole window points to Critical Red. Icon, note border and Confirm button. */
+/* A popup block that stands a full line space below the one above it, and a pair of fields side by side */
+.sx.sx .xdlgbox>.xdlg-gap,.lbdp.lbdp .xdlgbox>.xdlg-gap{margin-top:1lh;font-size:var(--lbd-text-body)}
+.sx.sx .xdlgbox>.xdlg-pair,.lbdp.lbdp .xdlgbox>.xdlg-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sx.sx .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .xin{border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .abtn.main-action,.lbdp.lbdp .xdlgbox.xdecline .abtn.main-action{background:var(--lbd-critical-red);border-color:var(--lbd-critical-red);color:var(--lbd-snowball)}
