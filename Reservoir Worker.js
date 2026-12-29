@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.29-w96";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w97";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6554,6 +6554,101 @@ async function mailLocalRoutes(env, user, box, addr, url) {
   return reply(env, 404, { error: "not found" });
 }
 // ---- LOCAL MAILBOX END ----
+// ---- DUPLICATE SWEEP START. Each Monday from 1am the Archive copies of emails a mailbox sent and blind copied to itself are moved to Deleted Items, which the 7am sweep empties. The Sent Items original stays. ----
+// The list of candidates comes from the local copy. Nothing is moved until Microsoft itself shows both the Sent Items original and the Archive copy.
+const MAIL_DUPE_BOXES = ["jobs", "accounts"];
+const MAIL_DUPE_PER_RUN = 40;
+const MAIL_DUPE_FROM_MINS = 60;
+const MAIL_DUPE_TO_MINS = 7 * 60;
+const MAIL_DUPE_LOCK_MS = 4 * 60000;
+// Sends requests 4 at a time and returns one answer for each, in order. A request Microsoft says it is too busy for is asked again, up to three times.
+async function mailDupeBatch(env, requests) {
+  const out = new Array(requests.length);
+  let waiting = requests.map((q, i) => i);
+  for (let attempt = 0; attempt < 4 && waiting.length; attempt++) {
+    const busy = [];
+    let wait = 0;
+    for (let i = 0; i < waiting.length; i += 4) {
+      const part = waiting.slice(i, i + 4);
+      const r = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: part.map((n) => ({ id: String(n), ...requests[n] })) }) });
+      if (!r.ok) throw new Error("batch " + r.status);
+      for (const a of (await r.json()).responses || []) {
+        out[Number(a.id)] = a;
+        if (a.status === 429) { busy.push(Number(a.id)); wait = Math.max(wait, Number((a.headers || {})["Retry-After"]) || 2); }
+      }
+    }
+    waiting = busy;
+    if (waiting.length && attempt < 3) await new Promise((done) => setTimeout(done, Math.min(10, wait) * 1000));
+  }
+  return requests.map((q, i) => out[i] || { status: 0 });
+}
+// One group of emails for one mailbox. The register row is marked finished when none are left.
+async function mailDupeGroup(env, day, box, addr, row) {
+  const mine = addr.toLowerCase();
+  const rows = ((await env.DB.prepare("SELECT id, imid FROM mail_local_messages WHERE box = ? AND folder = 'archive' AND id > ? AND imid <> '' AND imid IN (SELECT imid FROM mail_local_messages WHERE box = ? AND folder = 'sentitems' AND imid <> '' AND instr(lower(bcc_list), ?) > 0) ORDER BY id LIMIT ?").bind(box, row.cursor, box, mine, MAIL_DUPE_PER_RUN).all()).results) || [];
+  if (!rows.length) {
+    await env.DB.prepare("UPDATE mail_dupe_sweeps SET finished_at = ? WHERE day = ? AND box = ?").bind(new Date().toISOString(), day, box).run();
+    return false;
+  }
+  const sentRows = ((await env.DB.prepare(`SELECT id, imid FROM mail_local_messages WHERE box = ? AND folder = 'sentitems' AND instr(lower(bcc_list), ?) > 0 AND imid IN (${rows.map(() => "?").join(",")})`).bind(box, mine, ...rows.map((x) => x.imid)).all()).results) || [];
+  const sentId = new Map(sentRows.map((x) => [x.imid, x.id]));
+  const folderId = async (name) => {
+    const r = await mailGraph(env, addr, `/mailFolders/${name}?$select=id`);
+    if (!r.ok || !r.json || !r.json.id) throw new Error(name + " folder " + r.status);
+    return r.json.id;
+  };
+  const archive = await folderId("archive"), sentItems = await folderId("sentitems");
+  const base = `/users/${encodeURIComponent(addr)}`;
+  const look = (id, select) => ({ method: "GET", url: `${base}/messages/${encodeURIComponent(id)}?$select=${select}` });
+  const originals = await mailDupeBatch(env, rows.map((x) => look(sentId.get(x.imid), "parentFolderId,internetMessageId,bccRecipients")));
+  const copies = await mailDupeBatch(env, rows.map((x) => look(x.id, "parentFolderId,internetMessageId")));
+  // Microsoft being busy or down stops the group before anything moves, and the next run takes the same group again.
+  const down = [...originals, ...copies].find((a) => a.status === 0 || a.status === 429 || a.status >= 500);
+  if (down) throw new Error("check " + down.status);
+  const move = [];
+  let skipped = 0, failed = 0;
+  rows.forEach((x, i) => {
+    const sent = originals[i], copy = copies[i];
+    if (copy.status === 404 || sent.status === 404) { skipped++; return; }
+    if (sent.status !== 200 || copy.status !== 200) { failed++; return; }
+    const same = (m, folder) => m.parentFolderId === folder && String(m.internetMessageId || "").slice(0, 300) === x.imid;
+    const held = (sent.body.bccRecipients || []).some((p) => mailPart(p).address.toLowerCase() === mine);
+    if (held && same(sent.body, sentItems) && same(copy.body, archive)) move.push(x.id); else skipped++;
+  });
+  const done = await mailDupeBatch(env, move.map((id) => ({ method: "POST", url: `${base}/messages/${encodeURIComponent(id)}/move`, headers: { "Content-Type": "application/json" }, body: { destinationId: "deleteditems" } })));
+  const moved = done.filter((a) => a.status === 200 || a.status === 201).length;
+  failed += done.length - moved;
+  await env.DB.prepare("UPDATE mail_dupe_sweeps SET cursor = ?, moved = moved + ?, skipped = skipped + ?, failed = failed + ? WHERE day = ? AND box = ?").bind(rows[rows.length - 1].id, moved, skipped, failed, day, box).run();
+  return true;
+}
+// Run by the one minute timer. It takes one group a minute until both mailboxes are finished. mail_dupe_sweeps is the register: one row for each mailbox each Monday.
+async function mailDupeSweep(env, at = new Date()) {
+  if (!env.GRAPH_CLIENT_SECRET || !env.MAILSTORE) return;
+  const now = tsMelbourne(at);
+  if (now.dow !== 1 || now.mins < MAIL_DUPE_FROM_MINS || now.mins >= MAIL_DUPE_TO_MINS) return;
+  await settingsTable(env);
+  await mailLocalTables(env);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_dupe_sweeps (day TEXT NOT NULL, box TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT, cursor TEXT NOT NULL DEFAULT '', moved INTEGER NOT NULL DEFAULT 0, skipped INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, box))").run();
+  const key = "mail.dupe.lock", time = Date.now(), mine = String(time + MAIL_DUPE_LOCK_MS);
+  const got = await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now')) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE CAST(app_settings.value AS INTEGER) < ?").bind(key, mine, time).run();
+  if (!got.meta.changes) return;
+  try {
+    for (const box of MAIL_DUPE_BOXES) {
+      await env.DB.prepare("INSERT OR IGNORE INTO mail_dupe_sweeps (day, box, started_at) VALUES (?, ?, ?)").bind(now.date, box, new Date().toISOString()).run();
+      const row = await env.DB.prepare("SELECT * FROM mail_dupe_sweeps WHERE day = ? AND box = ?").bind(now.date, box).first();
+      if (row.finished_at) continue;
+      try {
+        if (await mailDupeGroup(env, now.date, box, mailAddress(env, MAILBOXES.find((x) => x.id === box)), row)) return;
+      } catch (e) {
+        // One mailbox being refused does not stop the other.
+        console.log("duplicate sweep box failed", box, String(e && e.message || e));
+      }
+    }
+  } finally {
+    await env.DB.prepare("UPDATE app_settings SET value = '0' WHERE key = ? AND value = ?").bind(key, mine).run();
+  }
+}
+// ---- DUPLICATE SWEEP END ----
 async function mailRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/mail")) return null;
   const mine = MAILBOXES.filter((b) => mailAllowed(b, user));
@@ -13370,8 +13465,8 @@ export default {
       return;
     }
     // The one minute trigger sends the after hours emails, only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
-    // It also keeps the local mailbox copy up to date, every minute of the day.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
+    // It also keeps the local mailbox copy up to date, every minute of the day. After that, on Monday mornings, it runs the duplicate sweep.
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
