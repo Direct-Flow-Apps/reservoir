@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "4e39deb42ec7bd8d605fa2cfd5d9a06e3b6e5c5fe4ad9e88f1d4e17d51ee37ef",
-  "file": "BusinessPhone-2026.12.29-v5.js",
+  "hash": "a0f2a355a76e6de9db11f5aa93e659baaceaea91a54b64b28deeb1385f0cdb20",
+  "file": "BusinessPhone-2026.12.29-v6.js",
   "history": [
+   {
+    "v": "2026.12.29 v6",
+    "at": "2026-12-29T12:49",
+    "line": "Safety First card: the DFP tile joins PPE Bag, Test and Tag and First Aid, and their logos fill more of each tile; Today card: it sits beside Weather on the phone Dashboard; Personal card: Profile, Timesheets, Leave and Incentives sit four on a row"
+   },
    {
     "v": "2026.12.29 v5",
     "at": "2026-12-29T12:27",

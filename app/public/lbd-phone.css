@@ -101,7 +101,7 @@
   --lbdp-tile-font: var(--lbdp-text-tiny);
   --lbdp-tile-inner-gap: 5px;
   --lbdp-tile-label-line: calc(var(--lbdp-tile-font) * 1.2);   /* the height of one label line */
-  --lbdp-icon-only: calc(var(--lbdp-icon-tile) + var(--lbdp-tile-inner-gap) + var(--lbdp-tile-label-line));   /* the icon of a tile with no label: as tall as an icon and its label together */
+  --lbdp-icon-only: 80%;                   /* the icon of a tile with no label: this much of the tile's height */
   --lbdp-tile-padding: 8px 6px;
   --lbdp-tile-bg: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%);
   --lbdp-tile-border: 1px solid var(--lbd-grey-d11);
@@ -358,25 +358,19 @@
 /* ICON ONLY TILE. A tile with no label (the safety icons, a supplier logo) grows its icon to the height an icon and its label take together: the icon, the gap and one label line, all read from the same values the labelled tiles use. Nothing is set per tile: take the label away and the icon grows. */
 .lbdp .tile > span:not(.count) { line-height: var(--lbdp-tile-label-line); }
 .lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) { padding-block: 0; }
-.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: var(--lbdp-icon-only); height: var(--lbdp-icon-only); flex: none; }
+.lbdp .tile:not(:has(> :not(svg):not(img):not(.count))) :is(svg, img) { width: auto; height: var(--lbdp-icon-only); aspect-ratio: 1; flex: none; }
 .lbdp .tile.tile-bumblebee svg { color: var(--lbd-bumblebee); }   /* a tile can point its icon and its count badge at another accent colour */
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
-/* DASHBOARD. Two halves of loose tiles and cards, tiles two to a row, with the Safety First card across the screen above them and the Direct Flow card under them, down on the footer. */
-.lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
+/* DASHBOARD. Safety First across the screen, Weather and Today in two halves, then Personal and Direct Flow across the screen, down on the footer. */
+.lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }   /* a card's tiles, four on a row */
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
-.lbdp .lbdp-stack { display: flex; flex-direction: column; gap: var(--lbdp-tile-gap); }   /* cards and tiles one above the other in half the width */
-.lbdp .lbdp-stack > .lbdp-half-card { align-self: stretch; }
 .lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
-.lbdp :is(.lbdp-left, .lbdp-right) { align-self: end; }
-.lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the Direct Flow card sits at the bottom, on the footer */
+.lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the Direct Flow card sits at the bottom, on the footer */
 .lbdp .lbdp-wide-card { grid-column: 1 / -1; }   /* across both halves */
-.lbdp .lbdp-tiles.lbdp-tiles-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.lbdp .lbdp-tiles.lbdp-tiles-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
-.lbdp .tile-space { visibility: hidden; }   /* an empty place the size of a tile: holds its neighbour where it is */
 
 /* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
 .lbdp .lbdp-tabtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }
