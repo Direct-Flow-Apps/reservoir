@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v10
+// sinajee-Core-2026.12.29-v11
+// log sinajee-Core-2026.12.29-v11: Widget titles: the orange line is gone, and each widget title and icon is a centred subheader
 // log sinajee-Core-2026.12.29-v10: Widgets, icon tiles, Hub colours, timesheets and buttons: Today cards centred with a faded line, icon only tiles at 70 per cent, Hub tile colours, leave history fills the screen, status coloured timesheet hours and submit, buttons inside cards
 // log sinajee-Core-2026.12.29-v9: Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen.
 // log sinajee-Core-2026.12.29-v8: Email: new footer: The Email screen now has the phone footer, with Email highlighted
@@ -2320,7 +2321,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     const away = sit.annual.length + sit.personal.length + sit.trade.length;
     const dots = SLOTS.filter((k) => k !== "holiday" && sit[k].length);
     return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-today-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
-      jsx("div", { className: "xh3 lbdp-wt", children: "DFP Today" }),
+      jsxs("div", { className: "xh3 lbdp-sub", children: [sxIcon("calendar", "xhi"), "DFP Today"] }),
       jsxs("div", { className: "lbdp-today", children: [
         jsx("span", { className: "lbdp-today-date", children: todayISO().split("-").reverse().join(".") }),
         sit.holiday.length ? jsx("span", { className: "lbdp-today-note holiday", children: "Public holiday" }) : null,

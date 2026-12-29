@@ -1573,9 +1573,14 @@
   ]
  },
  "phone": {
-  "hash": "aab2ad1a3275dbba973933dc45ceb69dd43a3c9e1fbfb2775bf8db22a9f1a1bf",
-  "file": "BusinessPhone-2026.12.29-v18.js",
+  "hash": "f4eca25f7e32b119c39c3d5acfac5ac9e58b5a008bf4509baf386e304f414efe",
+  "file": "BusinessPhone-2026.12.29-v19.js",
   "history": [
+   {
+    "v": "2026.12.29 v19",
+    "at": "2026-12-29T20:20",
+    "line": "Widget titles: the orange line is gone, and each widget title and icon is a centred subheader"
+   },
    {
     "v": "2026.12.29 v18",
     "at": "2026-12-29T20:09",

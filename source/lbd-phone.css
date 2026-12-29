@@ -326,9 +326,8 @@
 .lbdp.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
 .lbdp.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 .lbdp.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
-.lbdp.lbdp .xh3.lbdp-wt { flex-direction: column; justify-content: flex-start; gap: var(--lbdp-top-underline-gap); }   /* a widget tile heading: the name alone, centred, with the orange line under it */
-.lbdp.lbdp .xh3.lbdp-wt::after { content: ""; flex: none; width: calc((100% + var(--lbdp-card-x) * 2) * 0.75); border-top: 1px solid color-mix(in srgb, var(--lbd-dfp-orange) 21%, transparent); }   /* three quarters of the card, the same strength as the row divider */
-.lbdp.lbdp :is(.lbdp-tasks-card, .lbdp-today-card) .xh3.lbdp-wt { margin-bottom: 0; }   /* the space under the line belongs to the content, so it sits centred between the line and the card edge */
+.lbdp.lbdp .lbdp-half-card .xh3 { justify-content: center; }   /* a widget tile heading is a subheader (class lbdp-sub): the icon and the name, centred */
+.lbdp.lbdp :is(.lbdp-tasks-card, .lbdp-today-card) .xh3 { margin-bottom: 0; }   /* the space under the heading belongs to the content, so it sits centred between the heading and the card edge */
 .lbdp.lbdp .lbdp-weather-place { margin: auto 0; text-align: center; font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, centred above the temperature and the gauge */
 .lbdp.lbdp .lbdp-weather-card .xh3 + .lbdp-weather { margin-top: auto; }   /* no suburb yet: the temperature and the gauge still sit at the bottom */
 

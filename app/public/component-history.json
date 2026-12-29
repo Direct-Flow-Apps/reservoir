@@ -1542,6 +1542,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v19",
+   "at": "2026-12-29T20:20",
+   "line": "Widget titles: the orange line is gone, and each widget title and icon is a centred subheader"
+  },
+  {
    "v": "2026.12.29 v18",
    "at": "2026-12-29T20:09",
    "line": "Widgets, icon tiles, Hub colours, timesheets and buttons: Today cards centred with a faded line, icon only tiles at 70 per cent, Hub tile colours, leave history fills the screen, status coloured timesheet hours and submit, buttons inside cards"

@@ -1,13 +1,9 @@
 {
  "finance": "Finance-2026.12.29-v3.js",
  "culture": "WorkplaceCulture-2026.12.29-v2.js",
- "core": "Reservoir-2026.12.29-v11",
+ "core": "Reservoir-2026.12.29-v12",
  "affects": [
-  "dashboard widgets",
-  "icon tiles",
-  "Hub tiles",
-  "timesheets and leave",
-  "action buttons"
+  "Phone dashboard widgets"
  ],
  "template": "DashboardTemplate-2026.12.26-v3.js",
  "operations": "Operations-2026.12.29-v1.js",
@@ -15,5 +11,5 @@
  "quality": "Quality-2026.12.26-v3.js",
  "boardroom": "Boardroom-2026.12.29-v1.js",
  "sinajee": "Sinajee-2026.12.28-v6.js",
- "phone": "BusinessPhone-2026.12.29-v18.js"
+ "phone": "BusinessPhone-2026.12.29-v19.js"
 }
