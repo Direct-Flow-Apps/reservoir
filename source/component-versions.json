@@ -531,9 +531,14 @@
   ]
  },
  "culture": {
-  "hash": "df531c1d48c284b1c005326a879be8c5c29ac0965f50d0093547a18807a08bd8",
-  "file": "WorkplaceCulture-2026.12.29-v1.js",
+  "hash": "45333588d8535f5355c3e8b866d8996e2b79489314bc8b1f827bdc46b6fdec86",
+  "file": "WorkplaceCulture-2026.12.29-v2.js",
   "history": [
+   {
+    "v": "2026.12.29 v2",
+    "at": "2026-12-29T19:36",
+    "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
+   },
    {
     "v": "2026.12.29 v1",
     "at": "2026-12-29T07:57",
@@ -1028,9 +1033,14 @@
   ]
  },
  "boardroom": {
-  "hash": "fe355b99547b7026dbcda8f43bcee1f9f6ffb56f9453dd7bafba8d096d603b2d",
-  "file": "Boardroom-2026.12.28-v4.js",
+  "hash": "633ecc61827508660f169e8df7dc268312dc057e4d7df0303158bdb6caea67ac",
+  "file": "Boardroom-2026.12.29-v1.js",
   "history": [
+   {
+    "v": "2026.12.29 v1",
+    "at": "2026-12-29T19:36",
+    "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
+   },
    {
     "v": "2026.12.28 v4",
     "at": "2026-12-28T12:37",
@@ -1563,9 +1573,14 @@
   ]
  },
  "phone": {
-  "hash": "75ba852379387384ec5b7789f84cefc8b85e6f72d3285e0597211874faea5ffb",
-  "file": "BusinessPhone-2026.12.29-v16.js",
+  "hash": "3a0c7a2d059f3f83ba7066baba553dfbb737fde1b3a304d958119047d49e1ea8",
+  "file": "BusinessPhone-2026.12.29-v17.js",
   "history": [
+   {
+    "v": "2026.12.29 v17",
+    "at": "2026-12-29T19:36",
+    "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
+   },
    {
     "v": "2026.12.29 v16",
     "at": "2026-12-29T18:58",

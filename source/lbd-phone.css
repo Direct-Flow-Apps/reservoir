@@ -167,6 +167,7 @@
   --lbdp-row-min: 0px;
   --lbdp-row-font: var(--lbdp-text-body);
   --lbdp-row-text-font: var(--lbdp-text-small);
+  --lbdp-status-font: var(--lbdp-row-font);   /* a timesheet status word: the size of the first line of its row */
   --lbdp-row-text-flex: 1 1 0;
   --lbdp-row-line: 1px solid var(--lbd-row-divider);
   --lbdp-row-tools-gap: 8px;
@@ -326,6 +327,8 @@
 .lbdp.lbdp .lbdp-weather-temp { font-size: var(--lbdp-weather-temp-font); line-height: var(--lbdp-weather-temp-line); color: var(--lbd-snowball); }
 .lbdp.lbdp .lbdp-weather-uv { zoom: var(--lbdp-weather-uv-zoom); }
 .lbdp.lbdp .lbdp-weather-card .xh3 { margin-bottom: var(--lbdp-weather-head-under); }
+.lbdp.lbdp .xh3.lbdp-wt { flex-direction: column; justify-content: flex-start; gap: var(--lbdp-top-underline-gap); }   /* a widget tile heading: the name alone, centred, with the orange line under it */
+.lbdp.lbdp .xh3.lbdp-wt::after { content: ""; flex: none; width: calc((100% + var(--lbdp-card-x) * 2) * 0.75); border-top: 1px solid var(--lbd-dfp-orange); }   /* three quarters of the card */
 .lbdp.lbdp .lbdp-weather-place { margin: auto 0; text-align: center; font-size: var(--lbdp-tile-font); line-height: var(--lbdp-tile-label-line); color: var(--lbd-snowball); }   /* the suburb: the tile label style, centred above the temperature and the gauge */
 .lbdp.lbdp .lbdp-weather-card .xh3 + .lbdp-weather { margin-top: auto; }   /* no suburb yet: the temperature and the gauge still sit at the bottom */
 
@@ -473,7 +476,9 @@
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */
 .lbdp.lbdp .lbdp-day-detail { --lbdp-row-pad: var(--lbdp-detail-pad); --lbdp-row-font: var(--lbdp-text-small); padding-left: calc(var(--lbdp-date-tile) + var(--lbdp-row-gap)); padding-bottom: var(--lbdp-detail-after); }
 .lbdp.lbdp .lbd-row-text > .lbdp-status { color: var(--status); }
+.lbdp.lbdp .lbd-row-text > .lbdp-status:is(.draft, .submitted, .approved) { font-size: var(--lbdp-status-font); }   /* Draft, Submitted and Approved are the size of the date line above them */
 .lbdp.lbdp .lbd-row-note.lbdp-status { color: var(--status); }
+.lbdp.lbdp .lbd-row-note .lbdp-balance { font-size: var(--lbdp-head-font); color: var(--accent); }   /* an hours balance: the figure in the screen accent at the main header size, its unit stays as the row note */
 .lbdp.lbdp .lbd-row-text > .lbdp-status.new { color: var(--accent); }   /* something new: the screen accent */
 .lbdp.lbdp .lbd-row-note.lbdp-status.alert { color: var(--lbd-critical-red); }
 

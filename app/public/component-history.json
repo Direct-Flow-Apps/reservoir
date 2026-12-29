@@ -528,6 +528,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.29 v2",
+   "at": "2026-12-29T19:36",
+   "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
+  },
+  {
    "v": "2026.12.29 v1",
    "at": "2026-12-29T07:57",
    "line": "Information Row: profile details show the label on top and the information underneath, on the phone Profile, Contract and Records screens and on Team Profiles; Pay Rates Row: pay rates show the label on the left and the rate on the right; Bank and emergency contact: BSB and account number share one line, and so do the emergency contact name and relationship; Payslips: every payslip has a view button that opens the payslip itself"
@@ -1016,6 +1021,11 @@
   }
  ],
  "boardroom": [
+  {
+   "v": "2026.12.29 v1",
+   "at": "2026-12-29T19:36",
+   "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
+  },
   {
    "v": "2026.12.28 v4",
    "at": "2026-12-28T12:37",
@@ -1531,6 +1541,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.29 v17",
+   "at": "2026-12-29T19:36",
+   "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
+  },
   {
    "v": "2026.12.29 v16",
    "at": "2026-12-29T18:58",

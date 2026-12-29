@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.29-v8
+// sinajee-Core-2026.12.29-v9
+// log sinajee-Core-2026.12.29-v9: Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen.
 // log sinajee-Core-2026.12.29-v8: Email: new footer: The Email screen now has the phone footer, with Email highlighted
 // log sinajee-Core-2026.12.29-v7: Email: Weir now opens inside the app: The Email button shows your own mailbox inside Reservoir, with no second sign in or notification screen
 // log sinajee-Core-2026.12.29-v6: Phone Dashboard: Weather beside the safety tiles, Today's Tasks wheel, smaller safety icons
@@ -2318,7 +2319,7 @@ export function LbdCalendar({ leave: leaveIn, canAdd, noHead, phone, todayCard, 
     const away = sit.annual.length + sit.personal.length + sit.trade.length;
     const dots = SLOTS.filter((k) => k !== "holiday" && sit[k].length);
     return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-today-card", "aria-label": rows.length ? `Today, ${SLOTS.filter((k) => sit[k].length).map((k) => ROW_LABEL[k]).join(", ")}` : "Today, no events", onClick: onOpen, children: [
-      jsxs("div", { className: "xh3", children: [sxIcon("calendar", "xhi"), "Today"] }),
+      jsx("div", { className: "xh3 lbdp-wt", children: "DFP Today" }),
       jsxs("div", { className: "lbdp-today", children: [
         jsx("span", { className: "lbdp-today-date", children: todayISO().split("-").reverse().join(".") }),
         sit.holiday.length ? jsx("span", { className: "lbdp-today-note holiday", children: "Public holiday" }) : null,
@@ -2495,7 +2496,7 @@ export const lbdDateField = (label, value, onChange, bad) => lbdField(label, jsx
   jsx(iconLibrary("CalendarDays"), { className: "xdico", strokeWidth: 1.4 })
 ] }));
 // The global icon action buttons. Each kind is one class in the style sheet (.abtn.delete and so on) and one icon from the icon library, and the line weight comes from the style sheet. Screens build these here and never type the button themselves.
-var LBD_ACTION_ICONS = { delete: "Trash2", view: "Eye", repeat: "RefreshCw", manual: "CircleCheck" };
+var LBD_ACTION_ICONS = { delete: "Trash2", view: "Eye", repeat: "RefreshCw", manual: "CircleCheck", camera: "Camera" };
 export const lbdActionBtn = (kind, label, onClick, disabled) => jsx("button", { type: "button", className: "abtn " + kind, "aria-label": label, disabled, onClick, children: jsx(iconLibrary(LBD_ACTION_ICONS[kind])) }, label);
 // The text buttons. The one Cancel (or Back) button and the one main action button, so no screen types either itself.
 export const lbdCancelBtn = (onClick, disabled, label = "Cancel") => jsx("button", { type: "button", className: "abtn cancel", disabled, onClick, children: label });
@@ -2562,36 +2563,34 @@ function useLbdHubOpen() {
   useEffect(() => { lbdHubSubs.add(setO); setO(lbdHubOpen); return () => { lbdHubSubs.delete(setO); }; }, []);
   return o;
 }
-export function LbdHub() {
+// The Hub: the tiles card picks a category and the card under it lists that category's documents. The phone shows the first four tiles, the desktop all six.
+var HUB_TILES = [["policy", "Policies", "ShieldTick", "No policies yet"], ["guide", "Guides", "BookOpen", "No guides yet"], ["sop", "SOPs", "checklist", "No SOPs yet"], ["toolbox", "Toolbox", "MessagesSquare", "No toolbox records yet"], ["template", "Templates", "Copy", "No templates yet"], ["swms", "SWMS", "ClipboardCheck", "No SWMS yet"]];
+export function LbdHub({ phone }) {
   const [docs, setDocs] = useState(null);
   const [err, setErr] = useState("");
-  const [query, setQuery] = useState("");
-  const hits = usePolicyHits(query, "hub");
+  const [tab, setTab] = useState("policy");
   useEffect(() => {
     let alive = true;
-    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setDocs((d.policies || []).filter((p) => (p.kind === "policy" || p.kind === "guide" || p.kind === "sop") && p.hasFile !== false)); }).catch((e) => { if (alive) { setDocs([]); setErr(String(e && e.message || "The Hub could not be read.")); } });
+    polFetch("/api/policies").then((r) => r.json()).then((d) => { if (alive) setDocs((d.policies || []).filter((p) => p.hasFile !== false)); }).catch((e) => { if (alive) { setDocs([]); setErr(String(e && e.message || "The Hub could not be read.")); } });
     return () => { alive = false; };
   }, []);
   const open = async (d) => { setErr(""); try { await viewDocument(d.title, await (await polFetch(`/api/policies/${encodeURIComponent(d.id)}/file`)).blob()); } catch (e) { setErr("That document could not be opened. Try again."); } };
-  const q = query.trim().toLowerCase();
-  const rows = (docs || []).filter((d) => !q || d.title.toLowerCase().includes(q) || hits[d.id] !== void 0).sort((a, b) => a.title.localeCompare(b.title));
-  const sxi = (n, cls) => jsx(tlIcon(n), { className: cls || "sx-icon" });
-  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [
-    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [sxi("resources"), jsx("h2", { children: "The Hub" })] })] }) }, "hh"),
-    jsx("section", { className: "surface lbd-blank-card vh-body", "aria-label": "Documents", children: jsxs("div", { className: "vh-scroll", children: [
-      jsxs("div", { children: [
-        jsx("input", { className: "lbdp-field lbd-hub-q", "aria-label": "Search The Hub", placeholder: "Search The Hub", maxLength: 80, value: query, onChange: (e) => setQuery(e.target.value) }),
-        err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
-        ...(docs === null ? [jsx("div", { className: "lbd-row-text", children: jsx("span", { children: "Loading." }) }, "ld")] : [["policy", "Policies", "No policies yet"], ["guide", "Guides", "No guides yet"], ["sop", "SOPs", "No SOPs yet"]].flatMap(([k, label, none]) => {
-          const list = rows.filter((d) => d.kind === k);
-          return [jsx(Fragment, { children: lbdSubhead(iconLibrary("checklist"), label, null, `hubk-${k}`) }, `${k}-head`), jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: q ? "No documents match your search" : none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
-            jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
-            jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
-          ] }, d.id)) }, `${k}-rows`)];
-        }))
-      ] })
-    ] }) }, "hb")
-  ] });
+  const [, label, icon, none] = HUB_TILES.find((t) => t[0] === tab);
+  const list = (docs || []).filter((d) => d.kind === tab).sort((a, b) => a.title.localeCompare(b.title));
+  const tiles = (phone ? HUB_TILES.slice(0, 4) : HUB_TILES).map(([k, name, ic]) => jsxs("button", { type: "button", className: (phone ? "tile" : "xproftile") + (tab === k ? " on" : ""), "aria-pressed": tab === k, "aria-label": name, onClick: () => setTab(k), children: [jsx(iconLibrary(ic), phone ? { className: "sx-icon" } : { className: "sx-icon xproftileicon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { className: phone ? void 0 : "xproftilelabel", children: name })] }, k));
+  const tileCard = jsx("section", { className: "surface lbd-blank-card " + (phone ? "lbdp-profile-tabs" : "xproftilescard"), "aria-label": "Hub Categories", children: jsx("div", { className: phone ? "lbdp-tabtiles" : "xproftiles", children: tiles }) }, "ht");
+  const rows = docs === null ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: "Loading." }) }) : jsx("div", { className: "lbd-rows", children: list.length === 0 ? jsx("div", { className: "lbd-row-text", children: jsx("span", { children: none }) }) : list.map((d) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${d.title}`, onClick: () => open(d), children: [
+    jsx("span", { className: "lbd-row-text", children: jsx("span", { children: properCase(d.title) }) }),
+    jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })
+  ] }, d.id)) });
+  const body = jsxs("section", { className: "surface lbd-blank-card " + (phone ? "lbdp-scroll-card" : "vh-body"), "aria-label": "Documents", children: [
+    lbdSubhead(iconLibrary(icon), label, null, "hubsub"),
+    err ? jsx("span", { role: "alert", className: "late vh-msg", children: err }) : null,
+    phone ? rows : jsx("div", { className: "vh-scroll", children: rows })
+  ] }, "hb");
+  if (phone) return jsxs(Fragment, { children: [tileCard, body] });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "The Hub", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(tlIcon("resources"), { className: "sx-icon" }), jsx("h2", { children: "The Hub" })] }) }) }, "hh");
+  return jsxs("div", { className: "dates xf xovw xovt lbd-hubcol", children: [head, tileCard, body] });
 }
 // =====================================================================================================
 // SECTION: NOTIFICATIONS. The bell in every top bar. The notices themselves (loading, counts, the push taps that open a screen) are kept by the core root, which hands the list and what each button does to lbdNoticesFeed. Everything on screen lives here: on a computer the screen takes over the right hand column the way The Hub does, on a phone the same screen sits in the phone template (PhoneNotifications).

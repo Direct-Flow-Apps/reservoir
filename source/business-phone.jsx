@@ -1,7 +1,7 @@
 // business-phone
 // Reservoir Business phone: its own file, built to its own JS file (BusinessPhone-date-vN.js) that the core loads when Reservoir opens on a phone, and when Phone is picked in the More menu of the dashboard top bar. Phones only: tablets and iPads open the dashboards. The phone's top bar, header bar, footer menu and every phone screen live here and nowhere else. It draws no styles of its own: every style comes from lbd-phone.css. The core only supplies the shared functions (session, calendar, hub, icons).
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, LbdTaskRing, sessionRead, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
+import { C, COMPANY, polFetch, PREVIEW_BYPASS_AUTH, compressImage, pickFile, openCardPhoto, shortFundName, addrCase, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, tenureParts, fmtDayLong, isPlumbingAward, useLiveTick, ANNUAL_LEAVE_DAYS_PER_YEAR, MON_FULL, PERSONAL_LEAVE_DAYS_PER_YEAR, expiryTag, fmtMoney, nextPayday, probationEnd, incCard, incentiveDate, incentiveDone, incentiveFirst, INCENTIVE_DAYS, loadMyIncentives, sendIncentiveReceipt, LbdCalendar, LbdCompany, LbdHub, LbdNotifications, LbdSignOutButton, LbdTaskRing, sessionRead, RSV, UPDATE_STATE, UvGauge, WeirEnvelope, WxArt, iconLibrary, jsx, jsxs, lbdDateTile, lbdErr, lbdIconBtn, lbdMainBtn, lbdSubhead, statusColour, statusLabel, useLbdUpdateState, useLocalWeather, uvWord, wxKind, mapsHref, workerApi, DAY_TYPES, DOW_FULL, OVERTIME_OFF, STATUS, addDays, breakOf, dayMinutes, effectiveStatus, fmtDMY, fmtDay, fmtHours, fmtTime, hoursOnly, isLockedDay, isoDate, isoKeyOf, keyOf, lbdDialog, leaveApi, leaveOnDay, leaveRateName, legacyAutoBreak, lockedDayMins, mondayOf, parseISO, parseKey, payDay, periodMinutes, periodSplit, timesheetHoliday, satRates, splitLabel, splitMinutes, timesheetApi, leaveLabel, leaveDays, LEAVE_TYPES, XERO_LEAVE_TYPES, todayISO, to12, xeroChipStatus, xeroDayHours, xeroHours, DOC_VIEW, REQUEST_SUBJECTS, SEED_USER_NAME, SIGNED_IN_AS, buildReceiptRecord, fullDriverName, hasAccess, lbdMonthGroups, nowStamp, openReceipt, pickPhotos, preferredFull, rcEyes, receiptShownName, repairActions, repairNorm, repairStage, reqApply, reqNorm, stampClock, toolsGet, useReceiptFiles, DRIVER_TOOLS, NOT_RECORDED, PPE_ITEMS_UI, PPE_SIZE_NAMES, REPAIR_KINDS, REPORT_SUBJECTS, fleetLabel, lbdCancelBtn, lbdActionBtn, ppeCall, ppeStageText, repairDuplicate, repairIsDriver, repairStatusText, sameDriver, sortTeamTools, teamToolsList, toolOrder, toolsSave, LbdTodaysFocus, LbdComponentTasks, useLbdTaskLists, useMyTasks } from "./sinajee-Core.jsx";
 
 // THE TOP BAR. The Reservoir mark and name on the left. On the right: the update button (purple when a newer core is live, one tap updates the app), the notifications bell with its unread count, and the Hub button. The mark takes the person home only when it is given somewhere to go (the Phone screen opened from the dashboard menu on a computer); on a phone it stays where it is.
 function PhoneTopBar({ title, accent, bell, onHome }) {
@@ -601,6 +601,7 @@ function CardPhotoField({ title, noun = "Licence", value, onChange }) {
   const [scanning, setScanning] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
   const v = value || {};
   const side = !v.front ? "front" : !v.back ? "back" : null;
   const picked = (e) => {
@@ -625,8 +626,8 @@ function CardPhotoField({ title, noun = "Licence", value, onChange }) {
   return jsxs("div", { className: "lbdp-card-photo", children: [
     jsx("span", { className: "lbdp-fieldlabel", children: side ? `${title}${side === "back" ? ", back of the card (optional)" : ""}` : `${title}, front and back added` }),
     side ? jsx("div", { className: "lbd-rows", children: [
-      jsxs("div", { className: "lbd-row lbdp-pick", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: busy ? "Reading" : "Take photo or choose file" }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }), jsx("input", { type: "file", accept: "image/*", multiple: true, className: "lbdp-pick-input", "aria-label": `Choose photos for the ${side} of the card`, onChange: picked, disabled: busy })] }, "file"),
-      jsxs("button", { type: "button", className: "lbd-row", onClick: () => { setErr(""); setScanning(side); }, children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `Scan ${noun}` }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" })] }, "scan")
+      jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: busy ? "Reading" : "Take photo or choose file" }) }), lbdActionBtn("camera", `Choose photos for the ${side} of the card`, () => fileRef.current.click(), busy), jsx("input", { ref: fileRef, type: "file", accept: "image/*", multiple: true, hidden: true, onChange: picked })] }, "file"),
+      jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `Scan ${noun}` }) }), lbdActionBtn("camera", `Scan ${noun}`, () => { setErr(""); setScanning(side); })] }, "scan")
     ] }) : null,
     err ? lbdErr(err, "err") : null,
     v.front || v.back ? jsx("div", { className: "lbdp-card-thumbs", children: [tile("front", "Front"), tile("back", "Back")] }) : null,
@@ -1143,7 +1144,7 @@ function PhoneTasks({ openId, onOpened }) {
 function PhoneTaskCard({ onOpen }) {
   const { fOpenToday, fDoneToday } = useLbdTaskLists("Phone", null, useMyTasks);
   return jsxs("button", { type: "button", className: "surface lbd-blank-card lbdp-half-card lbdp-tasks-card", "aria-label": `Today\u2019s Tasks, ${fOpenToday.length} due`, onClick: onOpen, children: [
-    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("target"), { className: "xhi" }), "Today\u2019s Tasks"] }),
+    jsx("div", { className: "xh3 lbdp-wt", children: "Today\u2019s Tasks" }),
     jsx("div", { className: "lbdp-tasks-wheel", children: jsx("span", { className: "sx phn", children: jsx(LbdTaskRing, { open: fOpenToday.length, done: fDoneToday.length }) }) })
   ] });
 }
@@ -1180,7 +1181,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   ] }, id);
   // Not tappable: the Weather card shows the suburb you are in under its heading, then today's temperature with the sky above it and the UV gauge (arc, number, word) straight on the card, the way the Today card shows the date. The sky and temperature are as tall as the gauge.
   const weather = jsxs("section", { className: "surface lbd-blank-card lbdp-half-card lbdp-weather-card", "aria-label": wx ? `Weather, ${Math.round(wx.temp)} degrees, UV ${wx.uv}, ${uvWord(wx.uv)}` : "Weather, not available", children: [
-    jsxs("div", { className: "xh3", children: [jsx(iconLibrary("CloudSun"), { className: "xhi" }), "Weather"] }),
+    jsx("div", { className: "xh3 lbdp-wt", children: "Weather" }),
     wx && wx.place ? jsx("p", { className: "lbdp-weather-place", children: wx.place }) : null,
     jsxs("div", { className: "lbdp-weather", children: [
       jsxs("div", { className: "lbdp-weather-now", children: [wx ? jsx(WxArt, { kind: wxKind(wx.code), day: wx.day }) : null, jsx("span", { className: "lbdp-weather-temp", children: wx ? `${Math.round(wx.temp)}\u00b0` : "--" })] }),
@@ -1199,7 +1200,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   const personal = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] });
   const daily = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] });
   let upper;
-  if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, {}) });
+  if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, { phone: true }) });
   else if (view === "company") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneCompany, {}) });
   else if (view === "onsite") upper = jsxs("div", { className: "lbdp-upper lbdp-onsite", children: [jsx(iconLibrary("Reservoir On-Site Logo"), { className: "lbdp-onsite-logo" }), jsx("p", { className: "lbdp-onsite-note", children: ["Something", "new", "is", "coming."].map((w, i) => jsx("span", { className: "lbdp-onsite-word", style: { "--i": i }, children: w }, w)) })] });
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
@@ -1250,8 +1251,8 @@ const LEAVE_DAY_LABELS = { annual_leave: "Annual Leave", personal_leave: "Person
 const weekRange = (monday) => `${fmtDMY(monday)} to ${fmtDMY(addDays(monday, 6))}`;
 
 // A card heading: the icon, the title, and the buttons at the right.
-function phoneHead(icon, text, buttons) {
-  return jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(icon), { className: "sx-icon" }), jsx("h2", { children: text })] }), buttons ? jsx("div", { className: "xhb", children: buttons }) : null] });
+function phoneHead(icon, text, buttons, iconColour) {
+  return jsxs("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(iconLibrary(icon), { className: "sx-icon", style: iconColour ? { color: iconColour } : void 0 }), jsx("h2", { children: text })] }), buttons ? jsx("div", { className: "xhb", children: buttons }) : null] });
 }
 
 // A list field: a label over a box that shows the chosen option, with the phone's own list sitting invisibly over it. options are [value, label] pairs.
@@ -1307,7 +1308,7 @@ function PhoneWeek({ frame, title, range, total, status, days, totals, notes, su
     jsxs("section", { ref: mark, className: "surface lbd-blank-card", "aria-label": "Week Total", children: [
       phoneHead("Clock", "Week Total", lbdIconBtn("ChevronLeft", "Back", onBack)),
       jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
-        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: range }), jsx("span", { className: "lbdp-status", style: { "--status": statusColour(status) }, children: statusLabel(status) })] }),
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: range }), jsx("span", { className: "lbdp-status " + status, style: { "--status": statusColour(status) }, children: statusLabel(status) })] }),
         jsx("span", { className: "lbd-row-note", children: `${total} hrs` })
       ] }) })
     ] }, "week"),
@@ -1356,25 +1357,26 @@ function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
   };
   const items = list.map(toItem);
   const hero = items.find((it) => it.kind === "open") || items[0];
+  const heroTitle = hero && hero.kind !== "open" ? "Latest Week" : "Current Week";
   const fromReservoir = (it) => { const p = periods[keyOf(it.monday)]; return !!p && p.status === "submitted"; };
   const rest = items.filter((it) => it !== hero && fromReservoir(it));
   const xeroOnly = items.filter((it) => it !== hero && !fromReservoir(it));
   const weekRows = (list) => jsx("div", { className: "lbd-rows", children: list.map((it) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
     lbdDateTile(it.monday),
-    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: weekRange(it.monday) }), jsx("span", { className: "lbdp-status", style: { "--status": statusColour(it.status) }, children: statusLabel(it.status) })] }),
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: weekRange(it.monday) }), jsx("span", { className: "lbdp-status " + it.status, style: { "--status": statusColour(it.status) }, children: statusLabel(it.status) })] }),
     jsx("span", { className: "lbd-row-note", children: `${it.hours} hrs` }),
     jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Timesheet ${weekRange(it.monday)}`, it.onOpen) })
   ] }) }, it.key)) });
   const card = (icon, title, rows) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [phoneHead(icon, title), rows] }, title);
   const noteRow = (text, key) => jsx("div", { className: "lbd-row", children: jsx("span", { className: "lbd-row-text", children: jsx("span", { children: text }) }) }, key);
   return jsx(PhoneScreen, { title: "Timesheets", frame, accent: "bumblebee", footerId: "profile", children: [
-    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Weekly Timesheets", children: [
-      phoneHead("Clock", "Weekly Timesheets", lbdIconBtn("ChevronLeft", "Back", onBack)),
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": heroTitle, children: [
+      phoneHead("CalendarDays", heroTitle, lbdIconBtn("ChevronLeft", "Back", onBack), hero ? statusColour(hero.status) : void 0),
       !xeroReady ? jsx("div", { className: "lbd-rows", children: noteRow("Reading your timesheets", "load") }) : null,
       xero && xero.status === "ok" && xero.note ? jsx("div", { className: "lbd-rows", children: noteRow(xero.note, "note") }) : null,
-      xero && xero.status === "failed" ? lbdErr(`Could not read your Xero timesheets. ${xero.why || ""}`, "failed") : null
-    ] }, "head"),
-    hero ? card("CalendarDays", hero.kind === "open" ? "This Week" : "Latest Week", weekRows([hero])) : null,
+      xero && xero.status === "failed" ? lbdErr(`Could not read your Xero timesheets. ${xero.why || ""}`, "failed") : null,
+      hero ? weekRows([hero]) : null
+    ] }, "current"),
     rest.length > 0 ? card("Archive", "Previous Timesheets", weekRows(rest)) : null,
     xeroOnly.length > 0 ? card("Archive", "XeroMe Timesheets", weekRows(xeroOnly)) : null
   ] });
@@ -1635,7 +1637,7 @@ const leavePaid = (l, now) => payDay(mondayOf(parseISO(l.to))) <= now;
 const leaveDayCount = (l) => { const n = leaveDays(l).length; return `[${n} ${n === 1 ? "day" : "days"}]`; };
 
 // props: frame, leave (the person's leave), declined, balance, loaded, error, notice ("edit" or "cancel" when a request has just gone to the office), onDismissNotice, onBack, onRequest, onEdit(leave), onCancel(leave)
-function PhoneLeave({ frame, leave, declined, balance, loaded, error, notice, onDismissNotice, onBack, onRequest, onEdit, onCancel }) {
+function PhoneLeave({ frame, leave, declined, balance, loaded, error, notice, onDismissNotice, onRequest, onEdit, onCancel }) {
   const [confirm, setConfirm] = useState(null);
   const now = new Date();
   const annualHours = balance && typeof balance.annualHours === "number" ? balance.annualHours : null;
@@ -1654,7 +1656,7 @@ function PhoneLeave({ frame, leave, declined, balance, loaded, error, notice, on
       jsxs("span", { className: "lbd-row-text", children: [
         jsx("span", { children: leaveLabel(l) }),
         jsx("span", { children: `${leaveRange(l)} ${leaveDayCount(l)}` }),
-        tag ? jsx("span", { className: "lbdp-status", style: { "--status": statusColour(status) }, children: tag }) : null,
+        tag ? jsx("span", { className: "lbdp-status " + status, style: { "--status": statusColour(status) }, children: tag }) : null,
         last ? jsx("span", { children: last }) : null
       ] }),
       canChange ? jsxs("span", { className: "lbd-row-tools", children: [lbdIconBtn("PencilLine", `Edit ${leaveLabel(l)}`, () => onEdit(l)), lbdIconBtn("X", `Cancel ${leaveLabel(l)}`, () => setConfirm(l))] }) : null
@@ -1680,21 +1682,18 @@ function PhoneLeave({ frame, leave, declined, balance, loaded, error, notice, on
     onOk: onDismissNotice
   }) : null;
   return jsx(PhoneScreen, { title: "Leave", frame, accent: "bumblebee", footerId: "profile", popup, children: [
-    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Annual Leave", children: [
-      phoneHead("Leave", "Annual Leave", lbdIconBtn("ChevronLeft", "Back", onBack)),
+    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Request Leave", children: [
+      phoneHead("Leave", "Request Leave", lbdIconBtn("Plus", "Request Leave", onRequest)),
       jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [
         jsxs("span", { className: "lbd-row-text", children: [
           jsx("span", { children: "Your Balance" }),
           jsx("span", { children: annualHours === null ? (loaded ? "No balance yet" : "Reading balance") : `${Math.round(annualHours / dayHours * 10) / 10} days at ${dayHours} hours a day` })
         ] }),
-        annualHours === null ? null : jsx("span", { className: "lbd-row-note", children: `${fmtHours(annualHours * 60)} hrs` })
+        annualHours === null ? null : jsxs("span", { className: "lbd-row-note", children: [jsx("span", { className: "lbdp-balance", children: fmtHours(annualHours * 60) }), " hrs"] })
       ] }) }),
       lbdErr(error, "error")
     ] }, "balance"),
-    jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Request Leave", children: [
-      phoneHead("CalendarDays", "Request Leave", lbdIconBtn("Plus", "Request Leave", onRequest))
-    ] }, "request"),
-    listCard("Hourglass", "Pending Leave", pending, "Pending", "submitted", "No pending leave yet"),
+    pending.length > 0 ? listCard("Hourglass", "Pending Leave", pending, "Pending", "submitted") : null,
     listCard("CalendarCheck", "Approved Leave", comingUp, "Approved", "approved", "No approved leave yet"),
     listCard("Archive", "Leave History", history, "Processed", "processed", "No leave history yet"),
     declined.length > 0 ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Declined Leave", children: [
