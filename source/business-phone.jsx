@@ -1129,13 +1129,9 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   // A blank tile holds Leave's place for someone who has no leave.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
   const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
-  // A card across the screen with its header and four tiles on one row (Safety First).
-  const wideCard = (icon, title, tiles) => jsxs("section", { className: "surface lbd-blank-card lbdp-wide-card", "aria-label": title, children: [
-    jsxs("h3", { className: "xh3", children: [jsx(iconLibrary(icon), { className: "xhi" }), title] }),
-    jsx("div", { className: "lbdp-tiles", children: tiles })
-  ] });
-  // Down the screen: Safety First, then four loose tiles (icons Bumblebee) beside Weather, then down at the footer Today (tapping it opens the calendar) beside four more, two to a row.
-  const safety = wideCard("ShieldTick", "Safety First", [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, tile(["injuryreport", "First Aid", "FirstAid"]), logoTile]);
+  // Down the screen, two halves to a row: a blank card beside the four safety tiles, four loose tiles (icons Bumblebee) beside Weather, then down at the footer Today (tapping it opens the calendar) beside four more.
+  const blankCard = jsx("section", { className: "surface lbd-blank-card lbdp-space-card", "aria-hidden": "true" });
+  const safety = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, tile(["injuryreport", "First Aid", "FirstAid"]), logoTile] });
   const today = jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey);
   const personal = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["profile", "Profile", "UserRound"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] });
   const daily = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] });
@@ -1146,7 +1142,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
   else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: jsx(PhoneTasks, { openId: openTask, onOpened: () => setOpenTask("") }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });
-  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [safety, personal, weather, today, daily] }) });
+  else upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsxs("div", { className: "lbdp-pair lbdp-pair-dash", children: [blankCard, safety, personal, weather, today, daily] }) });
   const pick = (id) => { if (id === "home" || id === "calendar") { setView(id); setCalKey((k) => k + 1); } else if (id === "profile" || id === "hub" || id === "onsite" || id === "tasks") setView(id); else if (id === "email") onPick("myemail"); };
   // The screen's accent colour: Profile (and Records) is Bumblebee like Team Profiles, every other screen (Dashboard, Calendar) keeps DFP Orange.
   const accent = view === "profile" ? "bumblebee" : "";

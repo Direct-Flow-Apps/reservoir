@@ -1532,6 +1532,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v9",
+   "at": "2026-12-29T13:30",
+   "line": "Phone: 12 pixel gaps on every screen; Dashboard safety tiles beside a blank card; smaller Today dots"
+  },
+  {
    "v": "2026.12.29 v8",
    "at": "2026-12-29T13:02",
    "line": "Dashboard: Weather on the right; Profile, Timesheets, Leave and Incentives above Today; Today card centred with bigger dots"

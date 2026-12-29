@@ -46,7 +46,8 @@
   --lbdp-icon-row: 16px;                   /* the chevron at the end of a row */
 
   /* Cards */
-  --lbdp-card-gap: 10px;
+  --lbdp-gap: 12px;                        /* every phone screen: one gap between everything, cards and tiles, across and down, and above the footer */
+  --lbdp-card-gap: var(--lbdp-gap);
   --lbdp-card-x: 12px;
   --lbdp-card-bottom: 15px;
   --lbdp-card-bare-top: var(--lbdp-card-bottom);   /* a card with no header and no subheader: the top gap equals the bottom gap */
@@ -95,8 +96,7 @@
   --lbdp-badge-top: -3px;
 
   /* Tiles */
-  --lbdp-tile-gap: 8px;
-  --lbdp-dash-gap: 12px;                   /* the Dashboard: one gap between everything, cards and tiles, across and down */
+  --lbdp-tile-gap: var(--lbdp-gap);
   --lbdp-tile-radius: 12px;
   --lbdp-tile-ratio: 1.25;
   --lbdp-tile-font: var(--lbdp-text-tiny);
@@ -120,8 +120,8 @@
   --lbdp-weather-uv-zoom: 1.5;             /* the UV gauge is drawn at 46 by 27 and grows by this much on the Weather card */
   --lbdp-weather-gap: 4px;                 /* the sky picture and the temperature, and the gauge and its word */
   --lbdp-weather-head-under: 3px;   /* the Weather header follows the global header style except the gap under it, which is only 3, so the suburb sits close under the word Weather */
-  --lbdp-dot-key: 32px;                    /* the dots on the Today card */
-  --lbdp-dot-key-gap: 3px;
+  --lbdp-dot-key: 21px;                    /* the dots on the Today card */
+  --lbdp-dot-key-gap: 12px;
 
   /* Calendar */
   --lbdp-calendar-height: 391px;
@@ -364,14 +364,13 @@
 .lbdp .tile.tile-bumblebee .count { background: var(--lbd-bumblebee); }
 .lbdp .tile .count { position: absolute; right: var(--lbdp-count-x); top: var(--lbdp-count-y); min-width: var(--lbdp-count-size); height: var(--lbdp-count-size); padding: 0 var(--lbdp-count-pad); border-radius: calc(var(--lbdp-count-size) / 2); background: var(--accent); color: var(--lbd-espresso); font-size: var(--lbdp-count-font); line-height: var(--lbdp-count-size); }
 
-/* DASHBOARD. Safety First across the screen, then two rows of two halves: four tiles and Weather, then Today and four tiles, down on the footer. */
+/* DASHBOARD. Three rows of two halves: a blank card and four tiles, four tiles and Weather, then Today and four tiles, down on the footer. */
 .lbdp .lbdp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); }   /* a card's tiles, four on a row */
 .lbdp .lbdp-tiles.lbdp-tiles-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* loose tiles in half the screen, two to a row */
 .lbdp .lbdp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lbdp-card-gap); flex: none; }
 .lbdp .lbdp-pair > * { min-width: 0; }
-.lbdp .lbdp-pair-dash { --lbdp-card-gap: var(--lbdp-dash-gap); --lbdp-tile-gap: var(--lbdp-dash-gap); flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
+.lbdp .lbdp-pair-dash { flex: 1 1 auto; min-height: 0; container-type: inline-size; --lbdp-tile-h: calc(((100cqw - var(--lbdp-card-gap)) / 2 - var(--lbdp-tile-gap)) / 2 / var(--lbdp-tile-ratio)); --lbdp-two-rows: calc(var(--lbdp-tile-h) * 2 + var(--lbdp-tile-gap)); }   /* the Dashboard pair fills the screen down from the header bar; --lbdp-tile-h is the height of one tile and --lbdp-two-rows the height of two rows of tiles */
 .lbdp .lbdp-pair-dash { grid-template-rows: auto auto auto; align-content: safe end; row-gap: var(--lbdp-tile-gap); }   /* the last row sits at the bottom, on the footer */
-.lbdp .lbdp-wide-card { grid-column: 1 / -1; }   /* across both halves */
 .lbdp .tile-blank { cursor: default; }   /* a blank function tile: the tile shape with nothing in it */
 
 /* PROFILE. The card of four tiles sits across the screen, the tile you are on lit in the screen's accent colour exactly like the lit tile on a dashboard; the card under it takes the rest of the screen. */
@@ -379,7 +378,7 @@
 .lbdp .tile.on { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint), var(--lbd-grey-d11)), color-mix(in srgb, var(--accent) var(--lbd-ql-on-tint-end), var(--lbd-grey-d5)) 80%); border: var(--lbd-ql-on-border-width) solid var(--accent); padding: var(--lbd-ql-on-padding); }
 .lbdp .xh3 .lbdp-sub-tools { margin-left: auto; display: flex; align-items: center; gap: var(--lbdp-row-tools-gap); }   /* the pencil at the right of a section heading */
 .lbdp .lbdp-half-card { align-self: end; display: flex; flex-direction: column; align-items: stretch; min-height: 0; text-align: left; color: var(--ink); }
-.lbdp :is(.lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the Today card and the Weather card are both as tall as two rows of tiles */
+.lbdp :is(.lbdp-space-card, .lbdp-today-card, .lbdp-weather-card) { height: var(--lbdp-two-rows); }   /* the blank card, the Today card and the Weather card are each as tall as two rows of tiles */
 /* Today: one dot for each kind of thing on the day, and the date. */
 .lbdp .lbdp-today { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: var(--lbdp-today-gap); margin-bottom: calc(var(--lbdp-card-bottom) * -1); text-align: center; }   /* everything under the main header is centred, across and up and down, the card's bottom padding included */
 .lbdp .lbdp-today-date { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); color: var(--lbd-snowball); white-space: nowrap; }
@@ -424,7 +423,7 @@
 .lbdp .xcal-dot.holiday { background: var(--lbd-ev-holiday); }
 .lbdp .xcal-dot.event { background: var(--lbd-ev-event); }
 .lbdp .xcal-dot.trade { background: var(--lbd-ev-trade); }
-.lbdp .xcal-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-cal-gap); flex: 1 1 0; min-height: 0; }
+.lbdp .xcal-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: var(--lbdp-tile-gap); flex: 1 1 0; min-height: 0; }
 .lbdp .xcal-mon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: var(--lbdp-cal-month-pad); border: 1px solid var(--lbd-row-divider); border-radius: var(--lbdp-cal-radius); font-size: var(--lbdp-text-base); }
 .lbdp .xcal-mon small { font-size: var(--lbdp-text-small); color: var(--muted); }
 /* The day card: its rows have no line, no padding, and the words keep their own width */

@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "b31c1e0eb4edac68bf868144b5b5067a600b97d8714d825107cabe067f5acbc9",
-  "file": "BusinessPhone-2026.12.29-v8.js",
+  "hash": "329f03ed27ab75cbd824f2d89e848882e95d756c68588d772ea23c529fc2ca0e",
+  "file": "BusinessPhone-2026.12.29-v9.js",
   "history": [
+   {
+    "v": "2026.12.29 v9",
+    "at": "2026-12-29T13:30",
+    "line": "Phone: 12 pixel gaps on every screen; Dashboard safety tiles beside a blank card; smaller Today dots"
+   },
    {
     "v": "2026.12.29 v8",
     "at": "2026-12-29T13:02",
