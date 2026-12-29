@@ -1081,7 +1081,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w98";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w99";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -6251,7 +6251,7 @@ async function mailOpenSlow(env, user, boxId, msg, m, steps, total) {
 }
 // ---- LOCAL MAILBOX START. A copy of a mailbox held in Reservoir: the list, folders and attachment names in D1, the email text in file storage (MAILSTORE). Attachment files stay at Microsoft. ----
 // Each folder is kept current with Microsoft's delta query. It returns only what changed since the saved link, so a run that stops part way carries on from that link next time.
-const MAIL_LOCAL_BOXES = ["accounts", "jobs"];
+const MAIL_LOCAL_BOXES = ["accounts", "jobs", "tayler"];
 const MAIL_LOCAL_PAGE = 50;
 const MAIL_LOCAL_PAGES_PER_RUN = 8;
 const MAIL_LOCAL_LOCK_MS = 4 * 60000;
