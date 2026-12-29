@@ -15,7 +15,7 @@
    ------------------------------------------------------------------------------------------------ */
 
 /* SIZES AND STYLES. Every phone size and style, once. Colours are the named colours from lbd-desktop.css. */
-.lbdp {
+.lbdp { touch-action: pan-y;
   /* Colour and font */
   --accent: var(--lbd-dfp-orange);
   --ink: var(--lbd-eggshell);
@@ -259,7 +259,9 @@
 .lbdp button { cursor: pointer; border: 0; background: transparent; margin: 0; font: inherit; color: inherit; }
 .lbdp .sx-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .lbdp-fixed { flex: none; width: 100%; padding: var(--lbdp-card-gap) 3.6% 0; }   /* the top bar, locked at the top of the screen */
-.lbdp-body { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; overflow-y: auto; padding: 0 3.6%; }   /* the screen body, the only part that scrolls */
+.lbdp-body { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 0 3.6%; }   /* the screen body, the only part that scrolls */
+/* SCROLL BOXES. Everything on the phone that scrolls goes up and down only: it never pans sideways or drags past its ends. */
+.lbdp :is(.lbdp-body, .lbdp-scroll-card, .lbdp-history-scroll, .xcal-day-card, .xcal-day-card .lbd-rows, .lbdp-wheel, .lbdp-inc-note, .vh-scroll) { overflow: hidden auto; overscroll-behavior: none; touch-action: pan-y; }
 .lbdp-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); }
 /* The cards, one column. The upper part (the calendar, or the card a shortcut opened) takes what is left above the Shortcuts card. */
 .lbdp-cards { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--lbdp-card-gap); container-type: inline-size; }
@@ -433,8 +435,8 @@
 .lbdp .xcal-mon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 0; padding: var(--lbdp-cal-month-pad); border: 1px solid var(--lbd-row-divider); border-radius: var(--lbdp-cal-radius); font-size: var(--lbdp-text-base); }
 .lbdp .xcal-mon small { font-size: var(--lbdp-text-small); color: var(--muted); }
 /* The day card: its rows have no line, no padding, and the words keep their own width */
-.lbdp .xcal-day-card { --lbdp-row-gap: 8px; --lbdp-row-pad: 0px; --lbdp-row-min: 33.1px; --lbdp-row-text-flex: none; --lbdp-row-line: none; flex: 1 1 auto; min-height: var(--lbdp-low-height); overflow: auto; }
-.lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; overflow-y: auto; }
+.lbdp .xcal-day-card { --lbdp-row-gap: 8px; --lbdp-row-pad: 0px; --lbdp-row-min: 33.1px; --lbdp-row-text-flex: none; --lbdp-row-line: none; flex: 1 1 auto; min-height: var(--lbdp-low-height); }
+.lbdp .xcal-day-card .lbd-rows { flex: none; max-height: 170px; }
 .lbdp .xcal-day-card .lbd-row-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lbdp .date-tile { display: grid; justify-items: center; align-content: center; flex: none; width: var(--lbdp-date-tile); height: var(--lbdp-date-tile); padding: 0; background: var(--lbdp-tile-bg); border: var(--lbdp-tile-border); border-radius: var(--lbdp-tile-radius); box-shadow: var(--lbdp-tile-shadow); }
 .lbdp .date-tile strong { font-size: var(--lbdp-text-small); line-height: 1; }
@@ -486,7 +488,7 @@
 .lbdp .lbdp-wheels { position: relative; display: flex; justify-content: center; gap: var(--lbdp-wheel-gap); padding-top: var(--lbdp-form-gap); }
 .lbdp .lbdp-wheel-band { position: absolute; left: 0; right: 0; top: calc(var(--lbdp-form-gap) + var(--lbdp-wheel-item)); height: var(--lbdp-wheel-item); border-radius: var(--lbdp-field-radius); background: var(--lbdp-field-bg); border: var(--lbdp-field-border); pointer-events: none; }
 .lbdp .lbdp-wheelbox { position: relative; flex: 1; display: flex; justify-content: center; }
-.lbdp .lbdp-wheel { position: relative; flex: 1; height: calc(var(--lbdp-wheel-item) * 3); overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.lbdp .lbdp-wheel { position: relative; flex: 1; height: calc(var(--lbdp-wheel-item) * 3); scroll-snap-type: y mandatory; scrollbar-width: none; }
 .lbdp .lbdp-wheel::-webkit-scrollbar { display: none; }
 .lbdp .lbdp-wheel-pad { height: var(--lbdp-wheel-item); }
 .lbdp .lbdp-wheel-item { display: block; width: 100%; height: var(--lbdp-wheel-item); border: 0; background: transparent; scroll-snap-align: center; font-size: var(--lbdp-text-body); color: var(--lbd-muted-gray); cursor: pointer; }
@@ -576,9 +578,9 @@
 .lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
 .lbdp :is(.xh3.lbdp-fy, .xh3.lbdp-fy .xhi, .lbdp-fy .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
 .lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
-.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; }
 .lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: var(--lbd-sub-top-next); }   /* header to first subheader: double the usual gap */
-.lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); overflow-y: auto; }   /* a card that takes the room left on the screen and scrolls inside */
+.lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */
 .lbdp .lbdp-day-detail { --lbdp-row-pad: var(--lbdp-detail-pad); --lbdp-row-font: var(--lbdp-text-small); padding-left: calc(var(--lbdp-date-tile) + var(--lbdp-row-gap)); padding-bottom: var(--lbdp-detail-after); }
@@ -617,7 +619,7 @@
 .lbdp .lbdp-inc-name { font-size: var(--lbdp-inc-name-font); line-height: 1.1; letter-spacing: -0.04em; }
 .lbdp .lbdp-inc-name.to { color: var(--lbd-dfp-orange); }
 .lbdp .lbdp-inc-value { font-size: var(--lbdp-inc-text-font); line-height: 1.15; }
-.lbdp .lbdp-inc-note { flex: 1 1 auto; min-height: 0; overflow-y: auto; white-space: pre-wrap; }
+.lbdp .lbdp-inc-note { flex: 1 1 auto; min-height: 0; white-space: pre-wrap; }
 .lbdp .lbdp-inc-rule { height: 0; border-top: var(--lbdp-inc-rule); margin: var(--lbdp-inc-rule-gap) 0; }
 .lbdp .lbdp-inc-wrap { padding: var(--lbdp-row-pad) 0; }
 
@@ -625,7 +627,7 @@
 .lbdp .vh-col { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .lbdp .vh-col > .lbd-rhead { display: none; }   /* the top bar names The Hub, so its own header card is not shown on the phone */
 .lbdp .vh-body { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-hub-min-height); }
-.lbdp .vh-scroll { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: var(--lbdp-hub-list-gap); overflow-y: auto; }
+.lbdp .vh-scroll { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: var(--lbdp-hub-list-gap); }
 .lbdp .vh-scroll > * { flex: none; }
 .lbdp .vh-msg { display: block; margin-top: var(--lbdp-row-pad); font-size: var(--lbdp-text-small); }
 .lbdp .vh-msg.late { color: var(--lbd-critical-red); }
