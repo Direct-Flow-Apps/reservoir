@@ -95,7 +95,7 @@ const PROFILE_SECTIONS = [
   { id: "work", title: "Work Details", icon: "Mail",
     rows: [{ label: "Work Email", key: "email", kind: "mail" }], edit: [] },
   { id: "uniform", title: "Uniform Sizes", icon: "UserRoundCog",
-    rows: [{ split: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }], cols: "1-1-1" }],
+    rows: [{ split: [{ label: "Polo", key: "polo" }, { label: "Jumper", key: "jumper" }, { label: "Jacket/Vest", key: "jacket" }], cols: "1-1-1", centre: true }],
     edit: [{ key: "polo", label: "Polo", direct: true }, { key: "jumper", label: "Jumper", direct: true }, { key: "jacket", label: "Jacket/Vest", direct: true }] }
 ];
 // The Records tile, the old Licences, Compliance and Training screens moved here: the same sections, rows and order. A section only shows once it has something on file; the ones that have nothing come from the picker. A card (licence or registration) saves straight away with its photo; anything else goes to the office as a change request.
@@ -678,7 +678,7 @@ function ProfileCell({ r, d, onView }) {
 }
 
 function ProfileRow({ r, d, onView }) {
-  if (r.split) return jsx("div", { className: "lbd-row lbdp-split", "data-cols": r.cols, children: r.split.map((c) => jsx("div", { className: "lbdp-split-cell", children: jsx(ProfileCell, { r: c, d, onView }) }, c.label)) });
+  if (r.split) return jsx("div", { className: "lbd-row lbdp-split", "data-cols": r.cols, "data-align": r.centre ? "centre" : void 0, children: r.split.map((c) => jsx("div", { className: "lbdp-split-cell", children: jsx(ProfileCell, { r: c, d, onView }) }, c.label)) });
   return jsx("div", { className: "lbd-row", children: jsx(ProfileCell, { r, d, onView }) });
 }
 
@@ -1071,14 +1071,17 @@ function ProfilePayslips({ p, bar }) {
     if (last && last.label === label) last.items.push(s); else months.push({ label, items: [s] });
   });
   const openYear = (fy) => { place.current = historyList.current ? historyList.current.scrollTop : 0; setOpenFy(fy); };
-  const yearRow = (f) => jsx("div", { className: "lbd-rows", children: line("Financial Year", fyShort(f), jsx(iconLibrary("ChevronRight"), { className: "sx-icon" }), () => openYear(f.fy), "lbdp-fy") }, "fy" + f.fy);
+  const yearRow = (f) => jsxs("div", { className: "lbdp-fy", children: [
+    lbdSubhead(iconLibrary("finance"), "Financial Year", null, "lbdp-sub"),
+    jsx("div", { className: "lbd-rows", children: jsxs("div", { className: "lbd-row", children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: f.label }) }), jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("ChevronRight", `Open the ${f.label} financial year`, () => openYear(f.fy)) })] }) })
+  ] }, "fy" + f.fy);
   // Newest first: each completed year goes in above the first month that falls inside it.
   const waiting = state.fy.filter((f) => fyComplete(f, filed)).sort((a, b) => b.fy.localeCompare(a.fy));
   const list = [];
   months.forEach((m) => {
     while (waiting.length && m.items[0].paid <= new Date(Number(waiting[0].fy) + 1, 5, 30)) list.push(yearRow(waiting.shift()));
     list.push(
-      jsxs("h3", { className: "xh3", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), m.label] }, "h" + m.label),
+      jsxs("h3", { className: "xh3 lbdp-sub", children: [jsx(iconLibrary("FileText"), { className: "xhi" }), m.label] }, "h" + m.label),
       jsx("div", { className: "lbd-rows", children: m.items.map((s) => line(`Paid ${fmtDMY(s.paid)}`, `${fmtDMY(s.start)} to ${fmtDMY(s.end)}`, jsx("span", { className: "lbd-row-tools", children: lbdIconBtn("Eye", `View payslip paid ${fmtDMY(s.paid)}`, () => viewSlip(s.id)) }))) }, "r" + m.label)
     );
   });
@@ -1088,7 +1091,7 @@ function ProfilePayslips({ p, bar }) {
     bar,
     card("Next Pay", "lbdp-nextpay", [
       jsx(Fragment, { children: phoneHead("CalendarDays", "Next Pay") }, "h"),
-      jsx("div", { className: "lbd-row", children: infoText(`${fmtDMY(next.start)} to ${fmtDMY(next.end)}`, `Due ${fmtDMY(next.paid)}`) }, "r")
+      jsxs("div", { className: "lbd-row", children: [infoText(`${fmtDMY(next.start)} to ${fmtDMY(next.end)}`, `Due ${fmtDMY(next.paid)}`), jsx("span", { className: "lbd-row-tools", children: jsx("button", { type: "button", className: "ibtn", "aria-label": "View next payslip", title: "View next payslip", disabled: !next.id, onClick: () => viewSlip(next.id), children: jsx(iconLibrary("Eye"), { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) })] }, "r")
     ]),
     card("Payslip History", "lbdp-history-card", [
       jsx(Fragment, { children: phoneHead("FileText", "Payslip History") }, "h"),

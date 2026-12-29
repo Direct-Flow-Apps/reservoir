@@ -63,6 +63,7 @@
   --lbdp-empty-pad: 14px 16px;             /* the blue message in an empty card */
 
   /* Main headers (every card heading on the phone is a main header, the same sizes as LBD Desktop: font 20, icon 20) */
+  --lbdp-btn-off: 0.4;                     /* a button with nothing to open yet */
   --lbdp-head-top: 15px;
   --lbdp-head-under: 10px;
   --lbdp-head-font: 20px;
@@ -321,9 +322,12 @@
 .lbdp .lbd-rhead > .card-heading { width: 100%; }
 
 /* MAIN HEADERS. The one heading style on the phone, in every card. A card heading brought down from a dashboard (icon and h2) is drawn the same way. */
-.lbdp :is(.xh3, .card-heading) { margin: var(--lbdp-head-top) 0 var(--lbdp-head-under); }
+.lbdp :is(.xh3:where(:not(.lbdp-sub)), .card-heading) { margin: var(--lbdp-head-top) 0 var(--lbdp-head-under); }
 .lbdp :is(.xh3, .heading-label) { display: flex; align-items: center; gap: var(--lbdp-head-gap); }
-.lbdp :is(.xh3, .card-heading h2) { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); }
+.lbdp :is(.xh3:where(:not(.lbdp-sub)), .card-heading h2) { font-size: var(--lbdp-head-font); line-height: var(--lbdp-head-line); }
+/* SUBHEADERS: the global subheader sizes and gaps, under a main header. */
+.lbdp .xh3.lbdp-sub { margin: var(--lbd-sub-top) 0 var(--lbd-sub-under); font-size: var(--lbd-sub-font); line-height: var(--lbd-sub-icon); }
+.lbdp .xh3.lbdp-sub .xhi { width: var(--lbd-sub-icon); height: var(--lbd-sub-icon); }
 .lbdp .card-heading { display: flex; align-items: center; justify-content: space-between; }
 .lbdp :is(.xhi, .heading-label > .sx-icon) { position: relative; top: var(--lbdp-head-icon-shift); color: var(--accent); }
 .lbdp .xhb { display: flex; align-items: center; gap: var(--lbdp-head-btns-gap); margin-left: auto; }
@@ -503,7 +507,7 @@
 .lbdp .lbdp-desk.sx .xrow > .abtn:is(.cancel, .main-action) { flex: 1 1 0; width: auto; min-width: 0; }   /* the three form buttons fit the card: Archive keeps its square, the other two share the rest */
 .lbdp .lbdp-desk.sx .xrow > .abtn.archive { flex: 0 0 var(--lbd-icon-btn); width: var(--lbd-icon-btn); min-width: 0; }
 
-.lbdp .ibtn.lbdp-edit svg { color: var(--lbd-chartreuse); }   /* the edit pencil on the Profile screen */
+.lbdp .ibtn.lbdp-edit svg { color: var(--lbd-critical-red); }   /* the edit pencil on the Profile screen */
 
 /* ROWS. One row style, in every card: the row, its text lines, its note on the right, and the line under it. A card that needs another look sets the row tokens on itself. */
 .lbdp .lbd-row { display: flex; align-items: center; gap: var(--lbdp-row-gap); width: 100%; min-width: 0; min-height: var(--lbdp-row-min); padding: var(--lbdp-row-pad) 0; text-align: left; font-size: var(--lbdp-row-font); color: var(--ink); }
@@ -525,6 +529,7 @@
 .lbdp .lbdp-split[data-cols="2-1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .lbdp .lbdp-split[data-cols="1-1-1"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lbdp .lbdp-split[data-cols="2-1-1"] { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) minmax(0, 1fr); }
+.lbdp .lbdp-split[data-align="centre"] :is(.lbdp-split-cell, .lbd-info-text) { justify-content: center; justify-items: center; text-align: center; }
 .lbdp .lbdp-split-cell { display: flex; align-items: center; gap: var(--lbdp-row-gap); min-width: 0; }
 
 /* INFORMATION ROW. Details about one record: the label on top with its information underneath. Sizes as the dashboards; the label is muted and the information is the normal text colour. A list of items uses the row text above instead. */
@@ -564,14 +569,15 @@
 .lbdp .lbdp-flip-dot::before { content: ""; width: var(--lbdp-flip-dot); height: var(--lbdp-flip-dot); border-radius: 50%; background: var(--lbd-muted-gray); }
 .lbdp .lbdp-suggest { display: grid; }   /* the address matches under the address field */
 .lbdp .ibtn { display: inline-grid; place-items: center; width: var(--lbd-icon-btn); height: var(--lbd-icon-btn); padding: 0; border-radius: var(--lbd-action-radius); border: 1px solid var(--lbd-grey-d11); background: linear-gradient(150deg, var(--lbd-grey-d11), var(--lbd-grey-d5) 80%); box-shadow: 0 5px 10px var(--lbd-shadow-light); color: var(--lbd-snowball); flex: none; cursor: pointer; }   /* the global icon button */
+.lbdp .ibtn:disabled { opacity: var(--lbdp-btn-off); cursor: default; }
 .lbdp .ibtn svg { width: var(--lbd-icon-btn-glyph); height: var(--lbd-icon-btn-glyph); color: inherit; }
 .lbdp :is(.lbd-rows, .lbd-row) ~ .xh3 { margin-top: var(--lbd-sub-top-next); }   /* a subheader after rows gets the global gap above it */
 .lbdp .lbdp-nextpay { flex: none; }   /* Payslips: the Next Pay card stays put above the History card */
 .lbdp .lbdp-nextpay .lbd-info-value { color: var(--accent); }
-.lbdp .lbdp-fy :is(.lbd-info-label, .lbd-info-value) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
+.lbdp .lbdp-fy :is(.xh3, .lbd-row-text > span) { color: var(--lbd-chartreuse); }   /* a completed financial year in the Payslip History card */
 .lbdp .lbdp-history-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); }   /* the main header stays put, the list under it scrolls */
 .lbdp .lbdp-history-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.lbdp .lbdp-history-scroll > .xh3:first-child { margin-top: calc(var(--lbdp-head-top) - var(--lbdp-head-under)); }   /* header to first month: the same gap as any header to its subheader */
+.lbdp .lbdp-history-scroll > :is(.xh3:first-child, .lbdp-fy:first-child > .xh3) { margin-top: calc(var(--lbdp-head-top) - var(--lbdp-head-under)); }   /* header to first month: the same gap as any header to its subheader */
 .lbdp .lbdp-scroll-card { flex: 1 1 0; min-height: var(--lbdp-scroll-card-min); overflow-y: auto; }   /* a card that takes the room left on the screen and scrolls inside */
 
 /* TIMESHEETS. The week screens (Current Timesheet, Weekly Timesheet). Each day is a row; its detail lines (Work Day, Unpaid Break) sit under it, in line with the day name. A status word takes the colour of its status from the one status list. */

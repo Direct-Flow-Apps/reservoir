@@ -1563,9 +1563,14 @@
   ]
  },
  "phone": {
-  "hash": "ccc709bd195594a7f3e1c122d264a0b3f50c79d3f3cb78609d6ded04ba9cd60b",
-  "file": "BusinessPhone-2026.12.29-v13.js",
+  "hash": "b268f22eb00ce73953e268d787cadcddb41704ad7244684fd5c33befeabca586",
+  "file": "BusinessPhone-2026.12.29-v14.js",
   "history": [
+   {
+    "v": "2026.12.29 v14",
+    "at": "2026-12-29T17:59",
+    "line": "Phone: subheaders, financial year row, next payslip view, uniform sizes in three centred columns, red edit icons"
+   },
    {
     "v": "2026.12.29 v13",
     "at": "2026-12-29T17:42",

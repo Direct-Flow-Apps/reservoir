@@ -1532,6 +1532,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v14",
+   "at": "2026-12-29T17:59",
+   "line": "Phone: subheaders, financial year row, next payslip view, uniform sizes in three centred columns, red edit icons"
+  },
+  {
    "v": "2026.12.29 v13",
    "at": "2026-12-29T17:42",
    "line": "Payslips and Profile: Next Pay card locked above a Payslip History card with its header held in place, a Financial Year screen for each completed year, and chartreuse edit pencils"
