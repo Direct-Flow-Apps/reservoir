@@ -1339,7 +1339,7 @@ function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
   const thisMonday = mondayOf(now);
   const latest = now < new Date(thisMonday.getTime() + 6 * 3600 * 1000) ? addDays(thisMonday, -7) : thisMonday;
   const todayKey = isoKeyOf(now);
-  const xeroReady = !!xero && xero.status !== "loading";
+  const ready = !!xero && xero.status !== "loading";   // nothing is listed until everything is in, so no week moves
   const xeroItems = xero && xero.status === "ok" ? xero.items : [];
   const entries = new Map();
   xeroItems.forEach((x) => entries.set(x.start, { key: x.start, kind: "xero", sheet: x }));
@@ -1351,10 +1351,10 @@ function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
   });
   // The oldest week that is still open and unpaid is the one to work on. Later weeks stay hidden until it is submitted.
   const open = candidates.filter((m) => !entries.has(isoKeyOf(m)) && isoKeyOf(payDay(m)) >= todayKey).sort((a, b) => a - b)[0];
-  if (open && xeroReady) entries.set(isoKeyOf(open), { key: isoKeyOf(open), kind: "open", monday: open, period: periods[keyOf(open)] });
+  if (open) entries.set(isoKeyOf(open), { key: isoKeyOf(open), kind: "open", monday: open, period: periods[keyOf(open)] });
   // The history keeps this month and last month. A week belongs to the month it starts in.
   const from = isoKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  const list = [...entries.values()].filter((e) => e.key >= from).sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
+  const list = !ready ? [] : [...entries.values()].filter((e) => e.key >= from).sort((a, b) => a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
   const toItem = (e) => {
     if (e.kind === "xero") {
       const total = e.sheet.totalHours || (e.sheet.lines || []).reduce((t, l) => t + (l.units || []).reduce((a, b) => a + (Number(b) || 0), 0), 0);
@@ -1379,9 +1379,8 @@ function PhoneTimesheets({ frame, periods, onBack, onOpen, xero, onOpenXero }) {
   return jsx(PhoneScreen, { title: "Timesheets", frame, accent: "bumblebee", footerId: "profile", children: [
     jsxs("section", { className: "surface lbd-blank-card", "aria-label": heroTitle, children: [
       phoneHead("CalendarDays", heroTitle, lbdIconBtn("ChevronLeft", "Back", onBack), hero ? statusColour(hero.status) : void 0),
-      !xeroReady ? jsx("div", { className: "lbd-rows", children: noteRow("Reading your timesheets", "load") }) : null,
-      xero && xero.status === "ok" && xero.note ? jsx("div", { className: "lbd-rows", children: noteRow(xero.note, "note") }) : null,
-      xero && xero.status === "failed" ? lbdErr(`Could not read your Xero timesheets. ${xero.why || ""}`, "failed") : null,
+      !ready ? jsx("div", { className: "lbd-rows", children: noteRow("Reading your timesheets", "load") }) : null,
+      xero && xero.status === "failed" ? lbdErr(`Could not read your timesheet history. ${xero.why || ""}`, "failed") : null,
       hero ? weekRows([hero], true) : null
     ] }, "current"),
     rest.length > 0 ? card("Archive", "Previous Timesheets", weekRows(rest)) : null,
@@ -1702,7 +1701,7 @@ function PhoneLeave({ frame, leave, declined, balance, loaded, error, notice, on
     ] }, "balance"),
     pending.length > 0 ? listCard("Hourglass", "Pending Leave", pending, "Pending", "submitted") : null,
     listCard("CalendarCheck", "Approved Leave", comingUp, "Approved", "approved", "No approved leave yet"),
-    listCard("Archive", "Leave History", history, "Processed", "processed", "No leave history yet", true),   // fills the screen down to the gap above the footer
+    listCard("Archive", "Leave History", history, "Processed", "completed", "No leave history yet", true),   // fills the screen down to the gap above the footer
     declined.length > 0 ? jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Declined Leave", children: [
       phoneHead("Ban", "Declined Leave"),
       jsx("div", { className: "lbd-rows", children: declined.map((l) => leaveRow({ ...l, status: "declined" }, "Declined", "rejected", l.declineNote ? `Reason: ${l.declineNote}` : "")) })
@@ -1769,7 +1768,7 @@ const REQUEST_CHOICES = { "Fuel Card": ["Lost", "Damaged", "Stolen"], "Test and 
 const alphabetical = (x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" });
 const sortOtherLast = (list) => [...list].sort((x, y) => x === "Other" ? 1 : y === "Other" ? -1 : alphabetical(x, y));
 // The word a request status shows, and the status colour it takes from the one status list.
-const REQUEST_STATUS = { pending: ["Pending", "submitted"], approved: ["Approved", "approved"], declined: ["Declined", "rejected"], completed: ["Completed", "processed"] };
+const REQUEST_STATUS = { pending: ["Pending", "submitted"], approved: ["Approved", "approved"], declined: ["Declined", "rejected"], completed: ["Completed", "completed"] };
 const requestStatus = (r) => REQUEST_STATUS[r.status] || REQUEST_STATUS.pending;
 const stampText = (stamp, time) => `${fmtDMY(parseISO(stamp))}${time || stampClock(stamp) ? ` at ${time || stampClock(stamp)}` : ""}`;
 

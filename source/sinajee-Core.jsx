@@ -1,4 +1,6 @@
-// sinajee-Core-2026.12.29-v15
+// sinajee-Core-2026.12.29-v17
+// log sinajee-Core-2026.12.29-v17: Timesheets: open at once from Reservoir's tables, no Xero lookup; processed timesheets muted gray
+// log sinajee-Core-2026.12.29-v16: Processed timesheets: muted gray accent
 // log sinajee-Core-2026.12.29-v15: View buttons on Hub documents; Download and Close buttons on the file viewer with a darker blurred background
 // log sinajee-Core-2026.12.29-v14: Phone vehicles: tiles stay at the top with the vehicle under them, driver order, director's car not listed
 // log sinajee-Core-2026.12.29-v13: Icons and screens: Lucide people icons everywhere; Screens: below a dashboard the last card fills the screen, single row cards have no lines, financial year row, team availability colours, signed documents last on the contract, smaller icons on tiles with no label
@@ -3522,7 +3524,8 @@ export var STATUS = {
   draft: { label: "Draft", colour: "var(--lbd-bluebird)" },
   submitted: { label: "Submitted", colour: "var(--lbd-bumblebee)" },
   approved: { label: "Approved", colour: "var(--lbd-chartreuse)" },
-  processed: { label: "Processed", colour: "var(--lbd-dfp-orange)" },
+  processed: { label: "Processed", colour: "var(--lbd-muted-gray)" },
+  completed: { label: "Completed", colour: "var(--lbd-dfp-orange)" },   // leave history and finished requests
   rejected: { label: "Rejected", colour: "var(--lbd-critical-red)" }
 };
 
@@ -9878,16 +9881,6 @@ function ReservoirTeam({ auth }) {
     }, () => {});
     return () => { alive = false; };
   }, [auth.signedIn, viewName]);
-  // The person's own Xero timesheets are read from the database each time the Timesheets screen opens.
-  useEffect(() => {
-    if (!auth.signedIn || screen !== "timesheets") return void 0;
-    let alive = true;
-    timesheetApi.me().then(
-      (d) => { if (alive) setXeroSheets({ status: "ok", filedEnd: d && typeof d.filedEnd === "string" ? d.filedEnd : undefined, items: (Array.isArray(d && d.items) ? d.items : []).map((x) => ({ ...x, filedKnown: !!d && typeof d.filedEnd === "string", filed: !!d && typeof d.filedEnd === "string" && !!d.filedEnd && String(x.end || "").slice(0, 10) <= d.filedEnd })), why: "", note: d && d.refreshError ? `Xero could not be reached just now, so this is the last saved copy. ${d.refreshError}` : "" }); },
-      (e) => { if (alive) setXeroSheets({ status: "failed", items: [], why: String(e && e.message || e).slice(0, 160) }); }
-    );
-    return () => { alive = false; };
-  }, [auth.signedIn, screen === "timesheets", viewName]);
   // Weeks the person has typed into, kept in the database as they go. dirty = changed here and not yet saved.
   const periodDirty = useRef({});
   const periodsRef = useRef({});
@@ -9919,21 +9912,31 @@ function ReservoirTeam({ auth }) {
       window.removeEventListener("pagehide", flushDrafts);
     };
   }, []);
+  // Timesheets are read from Reservoir as soon as the app opens, so the screen is ready before it is tapped. The saved weeks and the history land together, so no week ever moves on screen.
   useEffect(() => {
-    if (!auth.signedIn || screen !== "menu" && screen !== "timesheets") return void 0;
+    if (!auth.signedIn) return void 0;
     let alive = true;
-    timesheetApi.drafts().then((d) => {
-      if (!alive || !d || !Array.isArray(d.weeks) || d.weeks.length === 0) return;
-      setPeriods((cur) => {
+    Promise.allSettled([timesheetApi.drafts(), timesheetApi.me()]).then(([drafts, mine]) => {
+      if (!alive) return;
+      const weeks = drafts.status === "fulfilled" && drafts.value && Array.isArray(drafts.value.weeks) ? drafts.value.weeks : [];
+      if (weeks.length > 0) setPeriods((cur) => {
         const next = { ...cur };
-        d.weeks.forEach((w) => {
+        weeks.forEach((w) => {
           if (w && w.key && w.period && !periodDirty.current[w.key]) next[w.key] = w.period;
         });
         return next;
       });
-    }, () => {});
+      if (mine.status === "fulfilled") {
+        const d = mine.value;
+        const known = !!d && typeof d.filedEnd === "string";
+        setXeroSheets({ status: "ok", why: "", filedEnd: known ? d.filedEnd : void 0, items: (Array.isArray(d && d.items) ? d.items : []).map((x) => ({ ...x, filedKnown: known, filed: known && !!d.filedEnd && String(x.end || "").slice(0, 10) <= d.filedEnd })) });
+      } else {
+        const why = String(mine.reason && mine.reason.message || mine.reason).slice(0, 160);
+        setXeroSheets((cur) => cur.status === "ok" ? cur : { status: "failed", items: [], why });
+      }
+    });
     return () => { alive = false; };
-  }, [auth.signedIn, screen === "timesheets" || screen === "menu", viewName]);
+  }, [auth.signedIn, screen === "timesheets", screen === "menu", viewName]);
   // Timesheet notifications and approvals. Read again every 15 seconds and whenever the app comes back to the front.
   const [, setInbox] = useState({ notices: [], mine: [] });
   const [submitState, setSubmitState] = useState({ busy: false, error: "" });

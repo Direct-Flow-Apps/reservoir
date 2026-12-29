@@ -1562,6 +1562,16 @@
  ],
  "phone": [
   {
+   "v": "2026.12.29 v25",
+   "at": "2026-12-29T22:09",
+   "line": "Timesheets: open at once from Reservoir's tables, no Xero lookup; processed timesheets muted gray"
+  },
+  {
+   "v": "2026.12.29 v24",
+   "at": "2026-12-29T22:05",
+   "line": "Processed timesheets: muted gray accent"
+  },
+  {
    "v": "2026.12.29 v23",
    "at": "2026-12-29T21:45",
    "line": "Phone vehicles: tiles stay at the top with the vehicle under them, driver order, director's car not listed"

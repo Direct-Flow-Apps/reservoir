@@ -3654,6 +3654,15 @@ async function timesheetTable(env) {
   timesheetTableMade = true;
 }
 // Brings every Xero timesheet that ends on or after 1 January 2026 into D1, for every person Reservoir knows from Xero payroll. Safe to run again, each timesheet is saved once and refreshed.
+// One Xero timesheet written to Reservoir's own copy. The pull and every push to Xero use this.
+function tsCopyStatement(env, t, p, rateNames, start, end) {
+  const lines = (Array.isArray(t.TimesheetLines) ? t.TimesheetLines : []).map((l) => ({ rateId: String(l.EarningsRateID || ""), rateName: rateNames.get(l.EarningsRateID) || "", units: (Array.isArray(l.NumberOfUnits) ? l.NumberOfUnits : []).map(xnum) }));
+  let total = xnum(t.Hours);
+  if (!total) total = lines.reduce((a, l) => a + l.units.reduce((x, y) => x + y, 0), 0);
+  const um = /\/Date\((-?\d+)/.exec(String(t.UpdatedDateUTC || ""));
+  const updated = um ? new Date(Number(um[1])).toISOString() : String(t.UpdatedDateUTC || "");
+  return env.DB.prepare("INSERT INTO xero_timesheets (id, employee_id, email, name, start_date, end_date, status, total_hours, lines, xero_updated, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET employee_id = excluded.employee_id, email = excluded.email, name = excluded.name, start_date = excluded.start_date, end_date = excluded.end_date, status = excluded.status, total_hours = excluded.total_hours, lines = excluded.lines, xero_updated = excluded.xero_updated, synced_at = datetime('now') WHERE xero_timesheets.status <> 'PROCESSED'").bind(t.TimesheetID, t.EmployeeID, p.email || null, p.name || "", start, end, String(t.Status || ""), total, JSON.stringify(lines), updated);
+}
 async function timesheetSync(env) {
   await timesheetTable(env);
   await dfpTables(env);
@@ -3700,12 +3709,7 @@ async function timesheetSync(env) {
       if (start < tsHistoryFrom()) { out.beforeCutoff++; continue; }
       const p = byEmp.get(t.EmployeeID);
       if (!p) { out.skippedNotStaff++; continue; }
-      const lines = (Array.isArray(t.TimesheetLines) ? t.TimesheetLines : []).map((l) => ({ rateId: String(l.EarningsRateID || ""), rateName: rateNames.get(l.EarningsRateID) || "", units: (Array.isArray(l.NumberOfUnits) ? l.NumberOfUnits : []).map(xnum) }));
-      let total = xnum(t.Hours);
-      if (!total) total = lines.reduce((a, l) => a + l.units.reduce((x, y) => x + y, 0), 0);
-      const um = /\/Date\((-?\d+)/.exec(String(t.UpdatedDateUTC || ""));
-      const updated = um ? new Date(Number(um[1])).toISOString() : String(t.UpdatedDateUTC || "");
-      pending.push(env.DB.prepare("INSERT INTO xero_timesheets (id, employee_id, email, name, start_date, end_date, status, total_hours, lines, xero_updated, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET employee_id = excluded.employee_id, email = excluded.email, name = excluded.name, start_date = excluded.start_date, end_date = excluded.end_date, status = excluded.status, total_hours = excluded.total_hours, lines = excluded.lines, xero_updated = excluded.xero_updated, synced_at = datetime('now') WHERE xero_timesheets.status <> 'PROCESSED'").bind(t.TimesheetID, t.EmployeeID, p.email || null, p.name || "", start, end, String(t.Status || ""), total, JSON.stringify(lines), updated));
+      pending.push(tsCopyStatement(env, t, p, rateNames, start, end));
       out.seen++;
       out.saved++;
       const st = String(t.Status || "UNKNOWN");
@@ -9311,6 +9315,12 @@ async function tsPushXero(env, sub) {
     if (!made) return { fail: "Xero answered but sent back no timesheet." };
     const errs = (made.ValidationErrors || []).map((x) => x.Message).filter(Boolean);
     if (errs.length) return { fail: `Xero refused it: ${errs.join(" ")}` };
+    // Xero has the week now, so a failure to keep the copy must not report the push as failed. The next pull picks it up.
+    try {
+      await timesheetTable(env);
+      const rateNames = new Map((items.EarningsRates || []).map((x) => [x.EarningsRateID, x.Name]));
+      await tsCopyStatement(env, { ...body[0], ...made, TimesheetLines: made.TimesheetLines || lines, Status: made.Status || status }, sub, rateNames, sub.week_start, sub.week_end).run();
+    } catch (e) { console.log("timesheet copy not written", String(e && e.message || e).slice(0, 160)); }
     return { ok: true, xeroStatus: String(made.Status || status).toUpperCase() };
   };
   const first = await send("APPROVED");
@@ -10926,12 +10936,7 @@ async function timesheetRoutes(request, env, user, url) {
       const email = String(user.email || "").trim().toLowerCase();
       if (!email) return reply(env, 400, { error: "No email on your sign in" });
       await timesheetTable(env);
-      // Xero is the truth for a submitted week. If the database copy is more than two minutes old it is refreshed from Xero first, so an approved week always shows Xero's hours.
-      try {
-        const last = await env.DB.prepare("SELECT MAX(synced_at) AS s FROM xero_timesheets").first();
-        const age = last && last.s ? Date.now() - Date.parse(String(last.s).replace(" ", "T") + "Z") : Infinity;
-        if (!(age < 120000)) await timesheetSync(env);
-      } catch (e) { /* the copy already in the database is used */ }
+      // Read from Reservoir's own tables only. Xero is never called here.
       const rows = ((await env.DB.prepare("SELECT id, start_date, end_date, status, total_hours, lines, xero_updated, synced_at FROM xero_timesheets WHERE lower(email) = ? AND start_date >= ? ORDER BY start_date DESC").bind(email, tsHistoryFrom()).all()).results) || [];
       const items = rows.map((r) => {
         let lines;

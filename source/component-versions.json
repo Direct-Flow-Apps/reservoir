@@ -1593,9 +1593,19 @@
   ]
  },
  "phone": {
-  "hash": "7ff4db80d8b56f73a49aeb3008c70a6bd28896a0cf69d61ac0bb23c9477bc671",
-  "file": "BusinessPhone-2026.12.29-v23.js",
+  "hash": "80fac42394331efbb18f8b25bc24ad3c5d76defb80dbb5d0c0aae5d2e8809a75",
+  "file": "BusinessPhone-2026.12.29-v25.js",
   "history": [
+   {
+    "v": "2026.12.29 v25",
+    "at": "2026-12-29T22:09",
+    "line": "Timesheets: open at once from Reservoir's tables, no Xero lookup; processed timesheets muted gray"
+   },
+   {
+    "v": "2026.12.29 v24",
+    "at": "2026-12-29T22:05",
+    "line": "Processed timesheets: muted gray accent"
+   },
    {
     "v": "2026.12.29 v23",
     "at": "2026-12-29T21:45",
