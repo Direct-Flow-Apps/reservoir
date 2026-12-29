@@ -1,4 +1,4 @@
-// WEIR BUILD. Builds the Weir app on its own: weir-app.jsx and the two files it imports (weir-base.jsx, weir-mail.jsx) into one bundle, named for its version. Nothing here reads the Reservoir files.
+// WEIR BUILD. Builds the Weir app on its own: weir.jsx into one bundle, named for its version. Nothing here reads the Reservoir files.
 // usage (from the source folder): node weir/build.js <out dir> live|preview Weir-YYYY.MM.DD-vN
 // live turns the preview switch off (no sample data). preview leaves it on.
 // The bundle name is written into APP_VERSION and into the page (index.html in the out dir), weir.css is copied beside it, and every older bundle but the one before this is removed.
@@ -17,18 +17,16 @@ const plugin = { name: "weir", setup(b) {
   // The icon library: every .svg file in weir/icons, keyed by file name without the extension.
   b.onResolve({ filter: /^icon-library$/ }, () => ({ path: "icon-library", namespace: "icons" }));
   b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(here, "icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js", resolveDir: here }; });
-  b.onLoad({ filter: /weir-[\w-]+\.jsx$/ }, (a) => {
+  b.onLoad({ filter: /[\\/]weir\.jsx$/ }, (a) => {
     let code = fs.readFileSync(a.path, "utf8");
-    if (/weir-base\.jsx$/.test(a.path)) {
-      code = swap(code, /export var APP_VERSION = "[^"]*";/.exec(code)[0], `export var APP_VERSION = "${name}";`);
-      if (mode !== "preview") code = swap(code, "export var PREVIEW_BYPASS_AUTH = true;", "export var PREVIEW_BYPASS_AUTH = false;");
-    }
+    code = swap(code, /var APP_VERSION = "[^"]*";/.exec(code)[0], `var APP_VERSION = "${name}";`);
+    if (mode !== "preview") code = swap(code, "var PREVIEW_BYPASS_AUTH = true;", "var PREVIEW_BYPASS_AUTH = false;");
     return { contents: previewSwitch(code), loader: "jsx", resolveDir: here };
   });
 } };
 
 fs.mkdirSync(out, { recursive: true });
-esbuild.build({ entryPoints: [path.join(here, "weir-app.jsx")], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: [path.join(here, "..", "node_modules")], write: false })
+esbuild.build({ entryPoints: [path.join(here, "weir.jsx")], bundle: true, minify: true, define: { __PREVIEW__: mode === "preview" ? "true" : "false" }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx" }, jsx: "transform", logLevel: "error", plugins: [plugin], nodePaths: [path.join(here, "..", "node_modules")], write: false })
   .then((r) => {
     const file = path.join(out, name + ".js");
     fs.writeFileSync(file, r.outputFiles[0].text);
