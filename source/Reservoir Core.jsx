@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v3
+// Reservoir-Core-2026.12.30-v4
+// log Reservoir-Core-2026.12.30-v4: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
 // log Reservoir-Core-2026.12.30-v3: Integrations: Development renamed with a plug icon, Worker version moved to Sinajee's Version Status (Worker w113)
 // log Reservoir-Core-2026.12.30-v2: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
 // log Reservoir-Core-2026.12.30-v1: Reservoir Core: the Little Black Dress code has its own file
@@ -822,9 +823,9 @@ export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
 export var ICON = { size: 18, stroke: 1.5 };
 
 
-// Icon library. Every Little Black Dress icon is one SVG file in source/icons, named by its job (home, Plus, Droplets...). A screen asks for an icon by that name with iconLibrary("Droplets") and never draws one or imports one from Lucide. The build copies the files into the bundle. To change an icon everywhere, replace its file and build.
+// Icon library. Every Little Black Dress icon is one SVG file in source/Reservoir Icons, named by its job (home, Plus, Droplets...). A screen asks for an icon by that name with iconLibrary("Droplets") and never draws one or imports one from Lucide. The build copies the files into the bundle. To change an icon everywhere, replace its file and build.
 const LIB_COMPONENTS = {};
-// Every icon name in the library, A to Z. These are also the file names in source/icons (name.svg).
+// Every icon name in the library, A to Z. These are also the file names in source/Reservoir Icons (name.svg).
 // The picture inside a library icon that is a raster logo wrapped in an SVG (DFP, Samios...), as its data address. Only for raw SVG text that cannot hold a component (the card game card faces).
 export const iconLibraryPicture = (name) => { const m = /<image[^>]*\shref="([^"]+)"/.exec(ICON_FILES[name] || ""); return m ? m[1] : ""; };
 export const iconLibraryNames = () => Object.keys(ICON_FILES).sort((x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" }));
@@ -1287,7 +1288,7 @@ function ppePickToday() {
 export const ppeBagName = () => "PPEBag" + (ppePickToday() + 1);
 
 
-// Staff avatars. Each is one SVG file in source/icons named after the person (Andrew.svg, Zac.svg ...): the person's name as a picture, square. avatarFor matches on the first name and gives back the icon name.
+// Staff avatars. Each is one SVG file in source/Reservoir Icons named after the person (Andrew.svg, Zac.svg ...): the person's name as a picture, square. avatarFor matches on the first name and gives back the icon name.
 const AVATAR_NAMES = ["Andrew", "Andrey", "Chad", "Hamish", "Mark", "Mitch", "Tayler", "Tyler", "Zac"];
 
 const AVATAR_ALIASES = { zachary: "zac", mitchell: "mitch", mitchel: "mitch", hamish: "hamish", chadwick: "chad", marcus: "mark", andrey: "andrey" };
@@ -1911,7 +1912,7 @@ function lbdBadgeTotal(group) {
   return Object.keys(group || {}).reduce((t, k) => t + (group[k] > 0 ? group[k] : 0), 0);
 }
 
-// The icon each component has in the menu bar, by its name in the icon library (source/icons). This is the only place the menu bar icons are chosen.
+// The icon each component has in the menu bar, by its name in the icon library (source/Reservoir Icons). This is the only place the menu bar icons are chosen.
 var MENU_ICON = { [CID.operations]: "DoubleCog", [CID.boardroom]: "BsBuildings", [CID.ops]: "DoubleCog", [CID.support]: "UserStar", [CID.quality]: "ShieldTick", [CID.finance]: "finance", [CID.culture]: "Users", [CID.dt]: "LayoutDashboard", [CID.sinajee]: "Sinajee" };
 function lbdMenuIconName(id) {
   return MENU_ICON[id] || "grid";

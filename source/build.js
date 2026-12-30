@@ -55,9 +55,9 @@ const previewSwitch = (code) => code.split("\n").map((l) => (/^\s*(import|export
 const swap = (code, from, to) => { if (code.split(from).length !== 2) throw new Error("line not found: " + from); return code.replace(from, to); };
 const plugin = { name: "sinajee", setup(b) {
   b.onResolve({ filter: /^sinajee-entry$/ }, () => ({ path: "sinajee-entry", namespace: "entry" }));
-  // The icon library: every .svg file in source/icons, keyed by file name without the extension.
+  // The icon library: every .svg file in source/Reservoir Icons, keyed by file name without the extension.
   b.onResolve({ filter: /^icon-library$/ }, () => ({ path: "icon-library", namespace: "icons" }));
-  b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js", resolveDir: src, watchFiles: [] }; });
+  b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "Reservoir Icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js", resolveDir: src, watchFiles: [] }; });
   b.onLoad({ filter: /.*/, namespace: "entry" }, () => ({ contents: entry, loader: "jsx", resolveDir: src }));
   // Sample data and preview only branches are written as `if (PREVIEW_BYPASS_AUTH) ...`. The build turns that switch into a plain constant (false in a live build) so esbuild drops those branches, and the sample data they hold, from the live file. The JSX files keep all of it for preview builds.
   b.onLoad({ filter: /(sinajee-\w+|Reservoir Core)\.jsx$/ }, (a) => {
@@ -86,7 +86,7 @@ async function buildComponents() {
   for (const c of SEPARATE) {
     const r = await esbuild.build({ entryPoints: [path.join(src, c.file)], bundle: true, minify: true, write: false, define: { __COMPONENT_VERSION__: JSON.stringify("@@V@@") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [hostShim, { name: "icons", setup(b) {
       b.onResolve({ filter: /^icon-library$/ }, () => ({ path: "icon-library", namespace: "icons" }));
-      b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js" }; });
+      b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "Reservoir Icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js" }; });
     } }], nodePaths: (process.env.NODE_PATH || "").split(":") });
     const code = r.outputFiles[0].text, h = hashOf(code);
     let file, version;
@@ -119,7 +119,7 @@ fs.mkdirSync(out, { recursive: true });
 const coreHash = () => {
   const h = crypto.createHash("sha256");
   for (const f of fs.readdirSync(src).filter((x) => /^(sinajee-\w+|Reservoir Core)\.jsx$/.test(x)).sort()) h.update(f + splitHead(fs.readFileSync(path.join(src, f), "utf8")).body);
-  const dir = path.join(src, "icons"); for (const f of fs.readdirSync(dir).sort()) h.update(f + fs.readFileSync(path.join(dir, f), "utf8"));
+  const dir = path.join(src, "Reservoir Icons"); for (const f of fs.readdirSync(dir).sort()) h.update(f + fs.readFileSync(path.join(dir, f), "utf8"));
   h.update(entry);
   return h.digest("hex");
 };

@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v5
+// sinajee-Core-2026.12.30-v6
+// log sinajee-Core-2026.12.30-v6: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
 // log sinajee-Core-2026.12.30-v5: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
 // log sinajee-Core-2026.12.30-v4: Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted
 // log sinajee-Core-2026.12.30-v3: Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile
@@ -312,7 +313,7 @@ const BsBuildingsFill = bsIcon([{"d": "M15 .5a.5.5 0 0 0-.724-.447l-8 4A.5.5 0 0
 
 const BsListCheck = bsIcon([{"d": "M5 11.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5M3.854 2.146a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 3.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708L2 7.293l1.146-1.147a.5.5 0 0 1 .708 0m0 4a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0", "fillRule": "evenodd"}], [0, 0, 16, 16]);
 
-// OneDrive logo: only the Weir save attachments button uses it. The OneDrive file in source/icons, four overlapping blue clouds.
+// OneDrive logo: only the Weir save attachments button uses it. The OneDrive file in source/Reservoir Icons, four overlapping blue clouds.
 export const OneDriveLogo = ({ size = 20 }) => jsx(iconLibrary("OneDrive"), { size: size + 6, style: { display: "block", flexShrink: 0, margin: -3 } });
 
 // Desktop left menu logos: one tile per item, charcoal when the item is closed and its own colour when it is open. Drawn at 26 like the Weir logo.
