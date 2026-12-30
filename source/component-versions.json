@@ -1199,9 +1199,14 @@
   ]
  },
  "operations": {
-  "hash": "4489fceadf36be984a42b4a33c1590a85d6103276abe2e687b4125d7eb318cdd",
-  "file": "Operations-2026.12.30-v3.js",
+  "hash": "729cb3f202433821805c1003adb88dd339293f746582c787811d6e526abae117",
+  "file": "Operations-2026.12.30-v4.js",
   "history": [
+   {
+    "v": "2026.12.30 v4",
+    "at": "2026-12-30T22:25",
+    "line": "Operations: the AroFlo connection and the business partners list moved into the Reservoir core, so Operations takes nothing from Sinajee Core"
+   },
    {
     "v": "2026.12.30 v3",
     "at": "2026-12-30T13:48",

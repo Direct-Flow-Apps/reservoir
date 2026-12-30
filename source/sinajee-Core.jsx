@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v12
+// sinajee-Core-2026.12.30-v13
+// log sinajee-Core-2026.12.30-v13: Operations: the AroFlo connection and the business partners list moved into the Reservoir core, so Operations takes nothing from Sinajee Core
 // log sinajee-Core-2026.12.30-v12: Games moved into the Sinajee Toolbox: converted to Little Black Dress screens and removed from the old left menu
 // log sinajee-Core-2026.12.30-v11: Team Requests: one tile on Workplace Culture for everything the team sends the office, replacing Leave, with bank, super and profile changes moved in from the old screens; Removed: App Details, Team Bank, Team Super, Team Profile, OHS, Injuries and Injury Report screens and their code
 // log sinajee-Core-2026.12.30-v10: Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile
@@ -1277,23 +1278,6 @@ var WEIR_SIGNIN_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCA
 // Logo picker: reads the pictures in an email's signature, offers the icon part and the whole logo of each, and files the chosen one in the Client Logos folder named for the sender's web address.
 export function mxLoadImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 
-export var arofloApi = {
-  suburbs(list, mode) {
-    return profileApi(`/api/aroflo/suburbs?mode=${mode || "report"}&s=${encodeURIComponent(list.join("|"))}`);
-  },
-  job(number, coll) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: "1", number, client: "Levonix Homes", address: "60 Mindil St, Armstrong Creek VIC 3217", notes: [{ text: "Sample note from AroFlo. Gas test passed.", by: "Mitch Saba", when: "2026-10-27" }], documents: [{ name: "Sample tax invoice.pdf", when: "2026-10-26" }], haveNotes: true, haveDocs: true, steps: ["Preview sample"] });
-    return profileApi(`/api/aroflo/job?number=${encodeURIComponent(number)}` + (coll ? `&coll=${encodeURIComponent(coll)}` : ""));
-  },
-  async pushFile(coll, id, file) {
-    if (PREVIEW_BYPASS_AUTH) return { ok: true, attempts: [{ label: "preview", path: "-", status: 200, body: "Not sent in preview" }] };
-    const token = await getApiToken();
-    const res = await fetch(`${FLEET_API_URL}/api/aroflo/push-file?coll=${encodeURIComponent(coll)}&id=${encodeURIComponent(id)}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": file.type || "image/jpeg", Authorization: `Bearer ${token}` }, body: file });
-    if (!res.ok) throw new Error(res.status === 413 ? "That photo is too large." : "The photo did not send.");
-    return res.json();
-  }
-};
-
 export function nextPayday() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -1339,74 +1323,6 @@ export function viewAsTierFor(name) {
 
 export var DRIVER_NONE = "__unassigned";
 
-export var PARTNERS_SEED = [
-  { id: "p35", name: "WorkSafe (WorkCover Allianz)", website: "https://www4.worksafe.vic.gov.au/", email: "", account: "15468828", username: "", password: "" },
-  { id: "p01", name: "Amazon", website: "", email: "accounts@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p02", name: "AroFlo Academy", website: "", email: "tayler@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p03", name: "Barwon Water", website: "", email: "dfpjobs@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p04", kind: "supplier", name: "Bunnings", website: "www.bunningspowerpass.com.au", email: "", account: "244547901", username: "DirectFlow", password: "" },
-  { id: "p05", name: "Ebix Trade Monitor", website: "", email: "", account: "", username: "306883", password: "" },
-  { id: "p06", name: "Estimate1", website: "", email: "dfpjobs@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p07", name: "Fleetcard", website: "", email: "", account: "", username: "operations@directflow.com.au", password: "" },
-  { id: "p08", name: "Geelong City Council Permits", website: "", email: "maintenance@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p09", name: "Google", website: "", email: "dflowplumbing@gmail.com", account: "", username: "", password: "" },
-  { id: "p10", name: "Greater Western Water", website: "", email: "dfpjobs@directflow.com.au", account: "5257313940", username: "", password: "" },
-  { id: "p11", name: "HazardCo", website: "", email: "dfpjobs@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p12", name: "JJ Waste & Recycling", website: "", email: "accounts@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p13", name: "Kennards Hire", website: "", email: "accounts@directflow.com.au", account: "1101586", username: "", password: "" },
-  { id: "p14", name: "LeavePlus", website: "", email: "accounts@directflow.com.au", account: "3027908", username: "", password: "" },
-  { id: "p15", name: "Officeworks", website: "", email: "accounts@directflow.com.au", account: "106503050", username: "", password: "" },
-  { id: "p16", name: "Optus", website: "", email: "andrew@directflow.com.au", account: "6236 1072 200", username: "", password: "" },
-  { id: "p17", name: "Plus Embroidery", website: "www.plusembroidery.com.au", email: "", account: "", username: "", password: "" },
-  { id: "p18", name: "SMATA", website: "", email: "dfpjobs@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p19", name: "Stripe", website: "", email: "accounts@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p20", kind: "supplier", name: "Total Tools", website: "", email: "andrew@directflowplumbing.com.au", account: "244870", username: "", password: "" },
-  { id: "p21", kind: "supplier", name: "Tradelink", website: "", email: "northgeelong@tradelink.com.au", account: "49118144", username: "", password: "" },
-  { id: "p22", name: "VBA", website: "", email: "dfpjobs@directflow.com.au", account: "", username: "", password: "" },
-  {
-    id: "p23",
-    name: "VentraIP",
-    website: "",
-    email: "accounts@directflow.com.au",
-    phone: "13 24 85",
-    account: "2259240",
-    username: "",
-    password: "",
-    notes: "Registrar for the domains.\nwww.directflow.com.au and www.directflow.au, registered 19 December 2023, email operations@directflow.com.au.\nAccount number 51894673 is also listed against directflow.au.\nHosting for www.directflowplumbing.com.au, activated 29.10.2019, renewal date in the spreadsheet is 04.11.2024."
-  },
-  { id: "p24", name: "WEX Motorpass Fuel", website: "", email: "accounts@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p25", name: "Facebook", website: "", email: "accounts@directflow.com.au", account: "", username: "", password: "" },
-  { id: "p26", name: "Instagram", website: "", email: "", account: "", username: "directflowplumbing", password: "" },
-  { id: "p27", name: "AusDomains", website: "https://web.ausdomains.com.au/members/", email: "", account: "M7900975", username: "", password: "", notes: "Domain: www.directflowplumbing.com.au" },
-  { id: "p28", name: "Microsoft", website: "https://admin.microsoft.com/#/homepage", email: "", account: "", username: "", password: "" },
-  { id: "p29", name: "VicRoads", website: "", email: "accounts@directflow.com.au", account: "37688780", username: "", password: "", notes: "The spreadsheet lists the website as DFP Vic Roads Accounts." },
-  { id: "p30", name: "Toyota Finance", website: "www.toyotafinanceonline.com.au", email: "accounts@directflow.com.au", account: "82872643", username: "", password: "" },
-  { id: "p31", name: "Linkt", website: "https://www.linkt.com.au/", email: "", account: "", username: "accounts@directflow.com.au", password: "" },
-  { id: "p32", name: "ScotPac Finance", website: "", email: "", account: "", username: "", password: "", notes: "No customer portal." },
-  {
-    id: "p33",
-    name: "Blood Toyota",
-    website: "https://bloodtoyota.dealer.toyota.com.au/service/booking",
-    email: "",
-    phone: "03 5222 3000",
-    account: "",
-    username: "",
-    password: "",
-    notes: "Services the vehicles."
-  },
-  {
-    id: "p34",
-    name: "Kevin Peuker Diesel Service & Hydraulink Geelong",
-    website: "",
-    email: "office@kevinpeuckerds.com.au",
-    phone: "03 5244 2304",
-    account: "",
-    username: "",
-    password: "",
-    notes: "Services the machinery."
-  }
-].map((p) => ({ phone: "", notes: "", ...p }));
-
 export async function docUpload(vehicleId, file, replace, folder) {
   const token = await getApiToken();
   const res = await fetch(`${FLEET_API_URL}/api/fleet/${encodeURIComponent(vehicleId)}/docs?name=${encodeURIComponent(file.name)}${replace ? "&replace=1" : ""}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", Authorization: `Bearer ${token}` }, body: file });
@@ -1448,12 +1364,6 @@ export async function contactSearch(q) {
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()).items || [];
 }
-
-export var partnersLoad = () => workerApi("/api/partners");
-
-export var partnerDelete = (id) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/partners/${encodeURIComponent(id)}`, { method: "DELETE" });
-
-export var partnerSave = (p) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/partners/${encodeURIComponent(p.id)}`, { method: "PUT", body: JSON.stringify({ kind: p.kind || "", name: p.name, phone: p.phone || "", website: p.website || "", address: p.address || "", account: p.account || "", username: p.username || "", password: p.password || "", email: p.email || "", notes: p.notes || "" }) });
 
 export function ageFrom(iso) {
   const b = parseISO(iso);

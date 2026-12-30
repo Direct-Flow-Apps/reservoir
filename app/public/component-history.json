@@ -1184,6 +1184,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.30 v4",
+   "at": "2026-12-30T22:25",
+   "line": "Operations: the AroFlo connection and the business partners list moved into the Reservoir core, so Operations takes nothing from Sinajee Core"
+  },
+  {
    "v": "2026.12.30 v3",
    "at": "2026-12-30T13:48",
    "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
