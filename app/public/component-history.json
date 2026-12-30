@@ -1169,6 +1169,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.30 v2",
+   "at": "2026-12-30T11:33",
+   "line": "AroFlo fields from the tables: Task details, Quality labour, incident lookup and the BPC Certificates screen now read the database tables, not AroFlo"
+  },
+  {
    "v": "2026.12.30 v1",
    "at": "2026-12-30T11:14",
    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"

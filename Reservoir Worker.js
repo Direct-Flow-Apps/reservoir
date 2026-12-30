@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w108";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w109";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -3761,59 +3761,17 @@ async function accessTiers(env) {
 }
 // ---- AroFlo (API v2, personal access token). Read only. Access1 and above. The token is the Worker secret AROFLO_TOKEN and is never returned. ----
 const AROFLO_BASE = "https://api.aroflo.com/v2";
-// One task from AroFlo by the number people see. From AroFlo's v2 spec: GET /tasks takes sortBy=jobnumber, ascending, page, limit (max 100) and each item carries jobNumber, id, client and location, so the list is read newest job number first until the number is found or passed. A project number is read from GET /projects (projectNumber), then its first task via /tasks?projectId. GET /tasks/{id} then gives the client full name (client.name) and the site (location).
-async function aroTaskByNumber(env, url, user, number, cache) {
-  const asked = String(number), digits = parseInt(asked.replace(/^P/i, ""), 10);
-  if (Number.isFinite(digits)) {
-    const hit = (await aroTableTasks(env, /^P/i.test(asked) ? "project_id IN (SELECT id FROM aroflo_projects WHERE CAST(number AS INTEGER) = ?) ORDER BY CAST(job_number AS INTEGER) DESC LIMIT 1" : "CAST(job_number AS INTEGER) = ? LIMIT 1", digits))[0];
-    if (hit) return { ok: true, id: hit.id, client: String(hit.client.name).slice(0, 160), address: String(hit.address).slice(0, 300), taskName: String(hit.name).slice(0, 200), jobNumber: hit.jobNumber, status: hit.substatus.name || hit.status.replace(/_/g, " "), statusName: hit.status.replace(/_/g, " ").slice(0, 60), substatusName: hit.substatus.name.slice(0, 60) };
-  }
-  if (!env.AROFLO_TOKEN) return { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker." };
-  // With a cache, the same list page asked for twice in one call is read from AroFlo once.
-  const arofloGet = cache ? async (e, path) => { if (!cache.has(path)) cache.set(path, await arofloGetRaw(e, path)); return cache.get(path); } : arofloGetRaw;
-  const want = parseInt(String(number).replace(/^P/i, ""), 10);
-  const isP = /^P/i.test(String(number));
-  const steps = [];
-  const itemsOf = (r) => (r.ok && r.json && Array.isArray(r.json.items) ? r.json.items : null);
-  let tid = "";
-  if (!isP) {
-    for (const extra of ["", "&statusList=-1,0,1,2,3,4"]) {
-      for (let pg = 1; pg <= 20 && !tid; pg++) {
-        const r = await arofloGet(env, `/tasks?sortBy=jobnumber&ascending=false&limit=100&page=${pg}${extra}`);
-        const items = itemsOf(r);
-        if (!items) { steps.push(`/tasks page ${pg}${extra ? " with statuses" : ""} answered ${r.status}`); break; }
-        const hit = items.find((x) => Number(x.jobNumber) === want);
-        if (hit) { tid = String(hit.id); break; }
-        const nums = items.map((x) => Number(x.jobNumber)).filter(Number.isFinite);
-        if (!items.length || (nums.length && Math.min(...nums) < want)) { steps.push(`/tasks${extra ? " with statuses" : ""} read to job ${nums.length ? Math.min(...nums) : "none"}, ${want} not in it`); break; }
-      }
-      if (tid) break;
-    }
-  }
-  if (!tid) {
-    for (const st of ["OPEN", "CLOSED"]) {
-      for (let pg = 1; pg <= 20 && !tid; pg++) {
-        const r = await arofloGet(env, `/projects?status=${st}&limit=100&page=${pg}`);
-        const items = itemsOf(r);
-        if (!items) { steps.push(`/projects ${st} page ${pg} answered ${r.status}`); break; }
-        if (!items.length) break;
-        const hit = items.find((x) => Number(x.projectNumber) === want);
-        if (hit) {
-          const l = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(hit.id)}&limit=1`);
-          const it = itemsOf(l) && itemsOf(l)[0];
-          if (it) tid = String(it.id); else steps.push(`project ${want} has no task`);
-        }
-      }
-      if (tid) break;
-    }
-  }
-  if (!tid) return { ok: false, error: `AroFlo has no task or project numbered ${number}. ${steps.join("; ")}` };
-  const g = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
-  if (!g.ok || !g.json) return { ok: false, error: `AroFlo task read answered ${g.status}.` };
-  const t = g.json, loc = t.location || {};
-  const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
-  const address = [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(t.locationText || "").trim();
-  return { ok: true, id: tid, client: String(t.client && t.client.name || "").slice(0, 160), address: address.slice(0, 300), taskName: String(t.name || "").slice(0, 200), jobNumber: t.jobNumber, status: String(t.substatus && t.substatus.name || "") || String(t.status || "").replace(/_/g, " "), statusName: String(t.status || "").replace(/_/g, " ").slice(0, 60), substatusName: String(t.substatus && t.substatus.name || "").slice(0, 60) };
+// One task by the number people see, read from the tasks table (and the projects table for a project number). AroFlo is not asked: a job made in AroFlo since the last 1am or 1pm sweep is found after the next one.
+async function aroTaskByNumber(env, number) {
+  const asked = String(number).trim(), isP = /^P/i.test(asked), digits = parseInt(asked.replace(/^P/i, ""), 10);
+  const missing = { ok: false, error: `No task or project numbered ${asked}.` };
+  if (!Number.isFinite(digits)) return missing;
+  await arofloProjectsTable(env);
+  const byProject = () => aroTableTasks(env, "project_id IN (SELECT id FROM aroflo_projects WHERE CAST(number AS INTEGER) = ?) ORDER BY CAST(job_number AS INTEGER) DESC LIMIT 1", digits);
+  let hit = isP ? (await byProject())[0] : (await aroTableTasks(env, "CAST(job_number AS INTEGER) = ? LIMIT 1", digits))[0];
+  if (!hit && !isP) hit = (await byProject())[0];
+  if (!hit) return missing;
+  return { ok: true, id: hit.id, client: String(hit.client.name).slice(0, 160), address: String(hit.address).slice(0, 300), taskName: String(hit.name).slice(0, 200), jobNumber: hit.jobNumber, status: hit.substatus.name || hit.status.replace(/_/g, " "), statusName: hit.status.replace(/_/g, " ").slice(0, 60), substatusName: hit.substatus.name.slice(0, 60) };
 }
 async function arofloGet(env, path) { return arofloGetRaw(env, path); }
 async function arofloGetRaw(env, path) {
@@ -7809,89 +7767,6 @@ async function arofloFindUser(env, user, log) {
   log.push("No AroFlo user matched the email, name and surname initial.");
   return "";
 }
-// ---- AroFlo labour records. Shared reading helpers for the Quality job labour: find labour records in an AroFlo reply, shape each one, and the routes to try. ----
-// Every list of records inside a reply whose records look like labour: each has an hours or duration field, or a start and an end, and someone's name.
-function labourFind(json) {
-  const found = [];
-  const walk = (node, depth) => {
-    if (!node || typeof node !== "object" || depth > 6) return;
-    if (Array.isArray(node)) {
-      const objs = node.filter((x) => x && typeof x === "object" && !Array.isArray(x));
-      if (objs.length) {
-        const keys = arofloFlat(objs[0], "", [], 0).map(([k]) => k);
-        const timey = keys.some((k) => /(^|\.)(hours|hrs|duration|labourhours|totalhours)$/i.test(k)) || (keys.some((k) => /(start|begin)/i.test(k)) && keys.some((k) => /(end|finish)/i.test(k)));
-        const who = keys.some((k) => /(user|staff|worker|employee|resource|person|technician)/i.test(k));
-        if (timey && who) { objs.forEach((o) => found.push(o)); return; }
-      }
-      node.forEach((x) => walk(x, depth + 1));
-      return;
-    }
-    Object.keys(node).forEach((k) => walk(node[k], depth + 1));
-  };
-  walk(json, 0);
-  return found;
-}
-// Local time as HH:MM. AroFlo times with no offset are already local; ones with Z or an offset are turned into Melbourne time.
-function labourClock(v) {
-  const t = String(v || "");
-  if (/(Z|[+-]\d{2}:?\d{2})$/.test(t) && /T/.test(t)) {
-    const d = new Date(t);
-    if (isNaN(d)) return "";
-    return d.toLocaleTimeString("en-GB", { timeZone: "Australia/Melbourne", hour: "2-digit", minute: "2-digit", hour12: false });
-  }
-  const m = t.match(/(\d{1,2}):(\d{2})/);
-  return m ? m[1].padStart(2, "0") + ":" + m[2] : "";
-}
-function labourDay(v) {
-  const t = String(v || "");
-  if (/(Z|[+-]\d{2}:?\d{2})$/.test(t) && /T/.test(t)) {
-    const d = new Date(t);
-    return isNaN(d) ? "" : d.toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
-  }
-  const m = t.match(/^(\d{4})[-\/](\d{2})[-\/](\d{2})/);
-  return m ? m[1] + "-" + m[2] + "-" + m[3] : "";
-}
-function labourMinutes(hm) { const m = String(hm || "").match(/^(\d{2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
-// One labour record turned into who, day, start, end and hours. Anything AroFlo does not send stays blank, and hours are worked out from start and end when no hours field is sent.
-function labourShape(rec) {
-  const flat = arofloFlat(rec, "", [], 0).filter(([, v]) => v !== "" && v !== "(empty list)");
-  const groups = {};
-  flat.forEach(([k, v]) => {
-    if (!/(user|staff|worker|employee|resource|person|technician)/i.test(k) || !/(givenName|familyName|firstName|lastName|fullName|(^|\.)name)$/i.test(k) || /(created|posted|inserted|updated|org|client|customer|contact|verified|approved|locked)/i.test(k)) return;
-    const g = k.slice(0, Math.max(0, k.lastIndexOf(".")));
-    groups[g] = groups[g] || [];
-    groups[g].push([k.split(".").pop().toLowerCase(), String(v)]);
-  });
-  const names = Object.values(groups).map((parts) => {
-    const full = parts.find(([n]) => n === "fullname" || n === "name");
-    if (full) return full[1];
-    const f = parts.find(([n]) => n === "givenname" || n === "firstname");
-    const l = parts.find(([n]) => n === "familyname" || n === "lastname");
-    return [f && f[1], l && l[1]].filter(Boolean).join(" ");
-  }).filter(Boolean);
-  const who = names[0] || "";
-  const pickV = (re) => { const f = flat.find(([k]) => re.test(k.split(".").pop())); return f ? String(f[1]) : ""; };
-  const start = pickV(/^(workdatetimestart|startdatetime|starttime|start|begin|from)$/i) || pickV(/start/i);
-  const end = pickV(/^(workdatetimeend|enddatetime|endtime|end|finish|to)$/i) || pickV(/(end|finish)/i);
-  let day = labourDay(pickV(/^(workdate|date|day)$/i)) || labourDay(start);
-  let hours = null;
-  const hv = pickV(/^(hours|hrs|labourhours|totalhours)$/i);
-  if (hv !== "") {
-    const hm = hv.match(/^(\d+):(\d{2})$/);
-    const n = hm ? Number(hm[1]) + Number(hm[2]) / 60 : Number(hv);
-    if (Number.isFinite(n)) hours = Math.round(n * 100) / 100;
-  }
-  const a = labourMinutes(labourClock(start)), b = labourMinutes(labourClock(end));
-  if (hours === null && a !== null && b !== null && b > a) hours = Math.round((b - a) / 60 * 100) / 100;
-  const type = pickV(/^(worktype|type)$/i);
-  const deleted = flat.some(([k, v]) => /(^|\.)deleted$/i.test(k) && /^(true|1|yes)$/i.test(String(v)));
-  return { who, day, start: labourClock(start), end: labourClock(end), hours, type, deleted };
-}
-// The candidate routes for one task's labour, tried in this order until one answers with labour records.
-function labourCandidates(id) {
-  const t = encodeURIComponent(id);
-  return [`/tasks/${t}/labours`, `/tasks/${t}/labour`, `/tasks/${t}/tasklabours`, `/tasks/${t}/timesheets`, `/tasks/${t}/worklogs`, `/labours?taskId=${t}`, `/labour?taskId=${t}`, `/tasklabours?taskId=${t}`, `/timesheets?taskId=${t}`, `/tasks/${t}`];
-}
 const siphonText = (v) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const siphonName = (u) => u ? [u.givenName, u.familyName].filter(Boolean).join(" ") || String(u.name || "") : "";
 // One AroFlo project record turned into the table's columns. A blank value never replaces anything.
@@ -8237,7 +8112,7 @@ async function aroTableTasks(env, where, ...binds) {
   return rows.map((r) => {
     let schedule = null;
     try { schedule = r.schedule ? JSON.parse(r.schedule) : null; } catch (e) { schedule = null; }
-    return { id: String(r.id), jobNumber: r.job_number ? Number(r.job_number) || r.job_number : "", name: r.name || "", status: r.status || "", substatus: { name: r.substatus_name || "" }, client: { name: r.client_name || "" }, address: r.location_name || r.location_text || "", schedule, timestampUpdated: r.timestamp_updated || "" };
+    return { id: String(r.id), jobNumber: r.job_number ? Number(r.job_number) || r.job_number : "", name: r.name || "", status: r.status || "", substatus: { name: r.substatus_name || "" }, client: { name: r.client_name || "" }, address: r.location_name || r.location_text || "", schedule, timestampUpdated: r.timestamp_updated || "", projectId: String(r.project_id || "") };
   });
 }
 const aroProjectTasks = (env, projectId) => aroTableTasks(env, "project_id = ? ORDER BY CAST(job_number AS INTEGER)", String(projectId));
@@ -8553,20 +8428,17 @@ async function arofloRoutes(request, env, user, url) {
     if (url.pathname === "/api/aroflo/suburbs") {
       await arofloProjectsTable(env);
       const mode = String(url.searchParams.get("mode") || "");
-      if (mode === "refresh") return reply(env, 200, await arofloProjectsRefresh(env, !!url.searchParams.get("force"), String(url.searchParams.get("status") || "").toUpperCase()));
-      // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
-      if (mode === "pt-detail" || mode === "pt-report") {
-        const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
-        if (!ptName) return reply(env, 400, { error: "no project type" });
-        const ptScope = AROFLO_PT_SCOPE;
-        if (mode === "pt-detail") return reply(env, 200, await arofloPtDetail(env, ptName, String(url.searchParams.get("since") || ""), String(url.searchParams.get("status") || "").toUpperCase()));
-        const rows = (await env.DB.prepare(`SELECT id, number, name, status, custom, bpc_number FROM aroflo_projects WHERE ${ptScope} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
-        await bpcCertTable(env);
-        const certs = new Map((((await env.DB.prepare("SELECT bpc, MAX(version) AS v FROM bpc_certificates GROUP BY bpc").all()).results) || []).map((r) => [String(r.bpc), r.v]));
-        const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, closed: String(r.status || "").toUpperCase() === "CLOSED", bpc: r.bpc_number || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(r.bpc_number || "")) || 0 }; });
-        return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
-      }
-      return reply(env, 400, { error: "unknown mode" });
+      // The BPC Certificates screen: the projects of one project type with their BPC numbers from the projects table and their Fit Off tasks from the tasks table. AroFlo is not asked.
+      if (mode !== "pt-report") return reply(env, 400, { error: "unknown mode" });
+      const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
+      if (!ptName) return reply(env, 400, { error: "no project type" });
+      const rows = (await env.DB.prepare(`SELECT id, number, name, status, bpc_number, custom_read_at FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE} ORDER BY CAST(number AS INTEGER) DESC`).bind(ptName).all()).results || [];
+      const byProject = {};
+      (await aroTableTasks(env, `project_id IN (SELECT id FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}) ORDER BY CAST(job_number AS INTEGER)`, ptName)).forEach((t) => { (byProject[t.projectId] = byProject[t.projectId] || []).push(t); });
+      await bpcCertTable(env);
+      const certs = new Map((((await env.DB.prepare("SELECT bpc, MAX(version) AS v FROM bpc_certificates GROUP BY bpc").all()).results) || []).map((r) => [String(r.bpc), r.v]));
+      const items = rows.map((r) => ({ id: r.id, number: r.number, project: r.name, closed: String(r.status || "").toUpperCase() === "CLOSED", bpc: r.bpc_number || "", read: !!r.custom_read_at, fit: arofloFitOffs(byProject[String(r.id)]), cert: certs.get(String(r.bpc_number || "")) || 0 }));
+      return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
     }
     // One job by its number: client, site address, then its notes and its documents. Read only. AroFlo's v2 paths are not published, so each possible path is tried and what AroFlo answered is reported.
     if (url.pathname === "/api/aroflo/job") {
@@ -11030,7 +10902,7 @@ async function supportRoutes(request, env, user, url) {
     if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     const n = String(url.searchParams.get("number") || "").trim();
     if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "That project number is not valid" });
-    const t = await aroTaskByNumber(env, url, user, n);
+    const t = await aroTaskByNumber(env, n);
     if (!t.ok || !t.address) return reply(env, 200, { ok: false, error: t.ok ? "AroFlo sent no location for that job." : t.error, worker: WORKER_BUILD });
     return reply(env, 200, { ok: true, location: t.address, client: t.client, worker: WORKER_BUILD });
   }
@@ -11323,23 +11195,13 @@ async function qualityAroTable(env) {
 // A task Quality picks up: In Progress with the substatus To Invoice. AroFlo writes substatus names with a leading dash, such as "- To Invoice".
 const qualityIsReady = (t) => !!t && t.status === "IN_PROGRESS" && /^[-\s]*to\s*invoice$/i.test(String(t.substatus && t.substatus.name || "").trim());
 const qualityStatusText = (s) => String(s || "").toLowerCase().replace(/_/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
-// Takes one task from the tasks table and its labour from the labour table (brought up to date first) and keeps both. Returns { ok, error }.
+// Takes one task from the tasks table and its labour from the labour table and keeps both. Returns { ok, error }.
 async function qualityKeep(env, jobId, taskId) {
   await qualityAroTable(env);
-  let t = (await aroTableTasks(env, "id = ?", String(taskId)))[0];
-  if (!t) {
-    // A job added by number before the sweep has brought it in.
-    const g = await arofloGet(env, `/tasks/${encodeURIComponent(taskId)}`);
-    if (!g.ok || !g.json) return { ok: false, error: `GET /tasks/${taskId} answered ${g.status}. ${String(g.text || "").slice(0, 120)}` };
-    const loc = g.json.location || {};
-    const street = [loc.address1, loc.address2].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
-    t = { ...g.json, address: [street, loc.suburb, loc.state, loc.postCode].map((x) => String(x || "").trim()).filter(Boolean).join(", ") || String(g.json.locationText || "").trim() };
-  }
+  const t = (await aroTableTasks(env, "id = ?", String(taskId)))[0];
+  if (!t) return { ok: false, error: `Task ${taskId} is not in the tasks table.` };
   const address = String(t.address || "");
   await aroLabourTable(env);
-  await arofloTasksTable(env);
-  const pulled = await aroLabourPull(env, taskId);
-  if (!pulled.ok) return { ok: false, error: `GET /tasks/${taskId}/labours answered ${pulled.status}. ${pulled.text || ""}` };
   const items = (await env.DB.prepare("SELECT entry_type, date, start_time, finish_time, hours, user_name FROM aroflo_labour WHERE task_id = ?").bind(String(taskId)).all()).results || [];
   const by = {};
   items.filter((x) => x.entry_type !== "EXPENSE_TIMESHEETS").forEach((x) => {
@@ -11450,84 +11312,6 @@ async function qualityRoutes(request, env, user, url) {
     if (buf.byteLength > 200000) return reply(env, 200, { ok: false, worker: WORKER_BUILD });
     return reply(env, 200, { ok: true, data: `data:image/png;base64,${toB64(buf)}`, worker: WORKER_BUILD });
   }
-  // One job's full details, read live from AroFlo when the details screen opens: the client's full name, the site address in order, every labour entry (who, which days, hours) and who moved the task to To Invoice when AroFlo says. Kept for ten minutes so reopening is quick.
-  if (url.pathname === "/api/quality/detail" && request.method === "GET") {
-    const id = String(url.searchParams.get("id") || "").trim();
-    if (!/^[A-Za-z0-9_.-]{1,40}$/.test(id)) return reply(env, 400, { error: "That job number is not valid" });
-    const row = await env.DB.prepare("SELECT id FROM quality_jobs WHERE id = ?").bind(id).first();
-    if (!row) return reply(env, 404, { error: "not found" });
-    const kept = await qualityGet(env, "quality.detail." + id);
-    if (kept && url.searchParams.get("fresh") !== "1") {
-      try { const k = JSON.parse(kept.value); if (Date.now() - Date.parse(k.at) < 600000) return reply(env, 200, { ...k, cached: true, worker: WORKER_BUILD }); } catch (e) { /* read again */ }
-    }
-    const out = { ok: false, at: new Date().toISOString(), client: "", address: "", taskName: "", labour: null, totalHours: null, statusBy: null, notes: [] };
-    try {
-      const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(id)}`);
-      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "Access1" }, u2);
-      const j = r ? await r.json().catch(() => ({})) : {};
-      if (!j || !j.ok) { out.notes.push("AroFlo did not return this task."); return reply(env, 200, { ...out, worker: WORKER_BUILD }); }
-      out.client = String(j.client || "").slice(0, 160);
-      out.address = String(j.address || "").slice(0, 300);
-      out.taskName = String(j.taskName || "").slice(0, 200);
-      const tid = String(j.id || "");
-      const fields = Array.isArray(j.fields) ? j.fields : [];
-      // Who changed the status: only what AroFlo itself sends on the task, never a guess.
-      const sb = fields.find(([k, v]) => /(sub)?status.*(changed|modified|updated|set).*(by|user)|(changed|modified|updated).*status.*(by|user)/i.test(k) && v !== "");
-      if (sb) out.statusBy = { who: String(sb[1]).slice(0, 80), when: "" };
-      // Labour: the route Reservoir already proved for the labour report, or the candidates until one answers with labour records.
-      if (tid) {
-        let route = "";
-        try { const g = await qualityGet(env, "labour.route"); route = g && g.value || ""; } catch (e) { route = ""; }
-        let recs = null;
-        if (route) {
-          const res = await arofloGet(env, route.replace("{id}", encodeURIComponent(tid)));
-          if (res.ok && res.json) recs = labourFind(res.json);
-          else out.notes.push(`Labour route answered ${res.status}.`);
-        } else {
-          for (const path of labourCandidates(tid)) {
-            const res = await arofloGet(env, path);
-            if (!res.ok || !res.json) continue;
-            const found = labourFind(res.json);
-            if (found.length) { recs = found; await qualitySet(env, "labour.route", path.replace(encodeURIComponent(tid), "{id}")); break; }
-          }
-          if (!recs) out.notes.push("No AroFlo route returned labour for this task.");
-        }
-        if (recs) {
-          const shaped = recs.map(labourShape).filter((x) => !x.deleted);
-          const by = {};
-          shaped.forEach((x) => {
-            const who = x.who || "Unknown";
-            const g = by[who] = by[who] || { who, hours: 0, entries: [] };
-            if (x.hours !== null) g.hours = Math.round((g.hours + x.hours) * 100) / 100;
-            g.entries.push({ day: x.day, start: x.start, end: x.end, hours: x.hours, type: x.type });
-          });
-          out.labour = Object.values(by).map((g) => ({ ...g, entries: g.entries.sort((a, b) => String(a.day).localeCompare(String(b.day))) }));
-          out.totalHours = Math.round(out.labour.reduce((t, g) => t + g.hours, 0) * 100) / 100;
-        }
-        if (!out.statusBy) {
-          for (const path of [`/tasks/${encodeURIComponent(tid)}/history`, `/tasks/${encodeURIComponent(tid)}/statushistory`, `/tasks/${encodeURIComponent(tid)}/audit`]) {
-            const res = await arofloGet(env, path);
-            if (!res.ok || !res.json) continue;
-            const list = arofloList(res.json) || [];
-            const hit = list.find((it) => arofloFlat(it, "", [], 0).some(([k, v]) => /(status|substatus)/i.test(k) && /to\s*invoice/i.test(String(v))));
-            if (hit) {
-              const fl = arofloFlat(hit, "", [], 0);
-              const nm = [fl.find(([k]) => /(given|first)name$/i.test(k)), fl.find(([k]) => /(family|last)name$/i.test(k))].filter(Boolean).map((x) => x[1]).join(" ") || (fl.find(([k]) => /(user|by).*name$/i.test(k)) || [])[1] || "";
-              const wh = fl.find(([k, v]) => /(date|time|created|changed)/i.test(k) && /^\d{4}-\d{2}-\d{2}/.test(String(v)));
-              if (nm) { out.statusBy = { who: String(nm).slice(0, 80), when: wh ? String(wh[1]).slice(0, 10) : "" }; break; }
-            }
-          }
-          if (!out.statusBy) out.notes.push("AroFlo does not say who moved this task to To Invoice.");
-        }
-      }
-      out.ok = true;
-      await env.DB.prepare("UPDATE quality_jobs SET client = CASE WHEN ? <> '' THEN ? ELSE client END, address = CASE WHEN ? <> '' THEN ? ELSE address END WHERE id = ?").bind(out.client, out.client, out.address, out.address, id).run();
-      await qualitySet(env, "quality.detail." + id, JSON.stringify(out));
-    } catch (e) {
-      out.notes.push("Reading AroFlo stopped: " + String(e && e.message || e).slice(0, 160));
-    }
-    return reply(env, 200, { ...out, worker: WORKER_BUILD });
-  }
   if (url.pathname === "/api/quality/clear-seed" && request.method === "POST") {
     const r = await env.DB.prepare("DELETE FROM quality_jobs WHERE source = 'seed'").run();
     return reply(env, 200, { ok: true, removed: (r.meta && r.meta.changes) || 0, worker: WORKER_BUILD });
@@ -11553,7 +11337,7 @@ async function qualityRoutes(request, env, user, url) {
       if (have.status === "before") await env.DB.prepare("UPDATE quality_jobs SET status = 'waiting', source = 'manual', updated_at = ? WHERE id = ?").bind(now, id).run();
       return reply(env, 200, { ok: true, existing: have.status !== "before", worker: WORKER_BUILD });
     }
-    const t = await aroTaskByNumber(env, url, user, id);
+    const t = await aroTaskByNumber(env, id);
     if (!t.ok) return reply(env, 200, { ok: false, error: "That job was not found in AroFlo.", worker: WORKER_BUILD });
     await env.DB.prepare("INSERT OR IGNORE INTO quality_jobs (id, ref, name, client, address, plumber, status, source, found_at, updated_at) VALUES (?, ?, ?, '', '', '', 'waiting', 'manual', ?, ?)").bind(id, "QC" + id, String(t.taskName || "").slice(0, 120), now, now).run();
     const k = await qualityKeep(env, id, t.id);
@@ -11571,11 +11355,9 @@ async function incidentRoutes(request, env, user, url) {
       const b = await request.json().catch(() => ({}));
       const n = String(b.number || "").trim();
       if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "Enter a task number" });
-      const u2 = new URL(`${url.origin}/api/aroflo/job?number=${encodeURIComponent(n)}`);
-      const r = await arofloRoutes(new Request(u2.toString(), { method: "GET" }), env, { ...user, tier: "Access1" }, u2);
-      const j = r ? await r.json().catch(() => ({})) : {};
-      if (!j || !j.ok) return reply(env, 200, { ok: false, error: (j && j.error) || "That task was not found in AroFlo." });
-      return reply(env, 200, { ok: true, address: String(j.address || "").slice(0, 300), taskName: String(j.taskName || "").slice(0, 200), client: String(j.client || "").slice(0, 120) });
+      const t = await aroTaskByNumber(env, n);
+      if (!t.ok) return reply(env, 200, { ok: false, error: t.error });
+      return reply(env, 200, { ok: true, address: t.address, taskName: t.taskName, client: t.client.slice(0, 120) });
     }
     if (url.pathname === "/api/incidents/photo" && request.method === "POST") {
       const bytes = await request.arrayBuffer();
@@ -11633,7 +11415,7 @@ async function incidentRoutes(request, env, user, url) {
   }
 }
 
-// AroFlo project list kept in the Worker's own table so screens read from the database and AroFlo is only asked when the list is refreshed (the 7am daily pull, or the manual refresh button).
+// The AroFlo projects table. The 1am and 1pm sweeps and the fill keep it, and screens read only the table.
 const AROFLO_PT_SCOPE = "UPPER(status) IN ('OPEN', 'CLOSED') AND LOWER(COALESCE(ptype, '')) = ?";
 const aroProjectsReady = new WeakSet();
 async function arofloProjectsTable(env) {
@@ -11649,51 +11431,6 @@ const AROFLO_PROJECT_COLUMNS = [
   "calculation_method", "client_access", "contact_id", "contact_name", "description", "estimated_completion_calculation", "include_no_stage", "location_id", "location_name", "progress_breakdown", "progress_summary", "quoted", "task_document_visibility", "stages", "record",
   "bpc_number", "consent_number", "hc_number", "custom_read_at"
 ];
-async function arofloProjectsRefresh(env, force, status) {
-  await arofloProjectsTable(env);
-  const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
-  const pend0 = await env.DB.prepare(pendingQ).first();
-  const have = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first();
-  const stamp = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'aroflo.projects.refreshed'").first().catch(() => null);
-  const fresh = stamp && stamp.value && Date.now() - Number(stamp.value) < 30 * 60 * 1000;
-  if (fresh && have && have.n > 0 && !force) return { ok: true, cached: true, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD };
-  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  // AroFlo limits how fast it can be asked (429). Read gently, one page at a time, and wait and retry once if it says slow down.
-  const getSlow = async (path) => {
-    let r = await arofloGet(env, path);
-    if (r.status === 429) { await pause(2500); r = await arofloGet(env, path); }
-    return r;
-  };
-  const only = status === "OPEN" || status === "CLOSED" ? `&status=${status}` : "";
-  const r1 = await getSlow("/projects?limit=100" + only);
-  const l1 = r1.ok ? arofloList(r1.json) : null;
-  if (!l1) {
-    if (have && have.n > 0) return { ok: true, throttled: r1.status === 429, scanned: have.n, pending: pend0 ? pend0.n : 0, worker: WORKER_BUILD };
-    return { ok: false, error: r1.status === 429 ? "AroFlo is limiting how fast it can be asked right now. Wait a few minutes and press Refresh." : `AroFlo answered ${r1.status} for the project list.`, worker: WORKER_BUILD };
-  }
-  const last = arofloLastPage(arofloMeta(r1.json), l1.length) || 1;
-  const all = [...l1];
-  let failed = 0, throttled = false, read = 1;
-  for (let pg = last; pg >= 2 && read < 30; pg--) {
-    const rp = await getSlow("/projects?limit=100" + only + "&page=" + pg);
-    if (rp.ok) { all.push(...(arofloList(rp.json) || [])); read++; } else { failed++; if (rp.status === 429) { throttled = true; break; } }
-    await pause(150);
-  }
-  const stmts = [];
-  for (const rec of all) {
-    const id = String((rec && (rec.id ?? rec.projectId ?? rec.ID)) ?? "");
-    if (!id) continue;
-    const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
-    stmts.push(env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET number = excluded.number, name = excluded.name, client = excluded.client, status = excluded.status, created = excluded.created, ptype = excluded.ptype, seen = excluded.seen").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null));
-  }
-  for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
-  if (!throttled && !failed) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('aroflo.projects.refreshed', ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(Date.now()), "AroFlo refresh").run().catch(() => {});
-  const pend = await env.DB.prepare(pendingQ).first();
-  const typeCount = {};
-  for (const rec of all) { const tn = rec && rec.projectType && rec.projectType.name ? String(rec.projectType.name) : ""; if (tn) typeCount[tn] = (typeCount[tn] || 0) + 1; }
-  const typeStats = { withType: Object.values(typeCount).reduce((a, b) => a + b, 0), names: Object.entries(typeCount).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${k} (${v})`) };
-  return { ok: true, scanned: all.length, pagesRead: read, lastPage: last, failedPages: failed, throttled, pending: pend ? pend.n : 0, typeStats, worker: WORKER_BUILD };
-}
 // The Fit Off tasks of one project as the BPC screen keeps them. A task counts when its name holds the words Fit Off anywhere (AroFlo names it "address: Fit Off", old Track tasks "Fit Off" followed by a Track reference). keep is true for the only two statuses the screen lists: Completed, and In Progress with the substatus To Invoice.
 function arofloFitOffs(tasks) {
   const norm = (v) => String(v || "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -11775,57 +11512,8 @@ async function bpcCertPull(env, ptName, nextUrl) {
   out.left = wanted.size;
   return out;
 }
-async function arofloPtDetail(env, ptName, since, status) {
-  await arofloProjectsTable(env);
-  const onlyStatus = status === "OPEN" || status === "CLOSED" ? ` AND UPPER(status) = '${status}'` : "";
-  const notReadQ = `${AROFLO_PT_SCOPE}${onlyStatus} AND (custom IS NULL OR COALESCE(json_extract(custom, '$.at'), '') < ?)`;
-    const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${notReadQ} LIMIT 10`).bind(ptName, since).all()).results || [];
-    let done = 0, failed = 0, limited = false, firstErr = "";
-    for (let k = 0; k < rows.length && !limited; k += 3) {
-      await Promise.all(rows.slice(k, k + 3).map(async (row) => {
-        try {
-          const c = await aroCustomPull(env, row.id);
-          if (c.status === 429) { limited = true; return; }
-          if (!c.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${c.status}`; return; }
-          const out = {};
-          out.fit = arofloFitOffs(await aroProjectTasks(env, row.id));
-          out.at = new Date().toISOString();
-          await env.DB.prepare("UPDATE aroflo_projects SET custom = ? WHERE id = ?").bind(JSON.stringify(out), row.id).run();
-          done++;
-        } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
-      }));
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    const pendP = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${notReadQ}`).bind(ptName, since).first();
-    return { ok: true, done, failed, limited, firstErr, pending: pendP ? pendP.n : 0, worker: WORKER_BUILD };
-}
-// 7am every day (Melbourne, the first run between 7:00 and 9:00): refresh the AroFlo project list and read the BPC Certificate Number of every open project of the BPC Certificates project type, so the screen only ever reads the database.
+// The project type whose custom fields the fill reads first.
 const BPC_PROJECT_TYPE = "New Build: Escape";
-async function bpcPull(env) {
-  const r = await arofloProjectsRefresh(env, true);
-  if (!r || r.ok === false) return { ok: false, error: (r && r.error) || "AroFlo did not answer" };
-  const name = BPC_PROJECT_TYPE.toLowerCase();
-  const since = new Date().toISOString();
-  let pending = 1, last = -1, guard = 0, d = null;
-  while (pending > 0 && guard++ < 80) {
-    d = await arofloPtDetail(env, name, since);
-    if (d.limited) return { ok: false, limited: true, pending: d.pending };
-    if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) return { ok: false, error: `AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`, pending: d.pending };
-    pending = d.pending; last = d.pending;
-  }
-  return { ok: true };
-}
-async function bpcDaily(env) {
-  const now = tsMelbourne(new Date());
-  if (now.mins < 7 * 60 || now.mins >= 9 * 60) return;
-  await settingsTable(env);
-  const key = "bpc.pulled";
-  const done = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
-  if (done && done.value === now.date) return;
-  const r = await bpcPull(env);
-  if (r.ok) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Worker', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(key, now.date).run();
-  else console.log("bpc daily pull failed", String(r.error || (r.limited ? "AroFlo limited the pull" : "")).slice(0, 200));
-}
 // One off test: Saturday 24 Oct 2026, first half hour tick at or after 3:30pm Melbourne sends Andrey a timesheet reminder push. Sends once only.
 // 7am every day: one notification per person, counting the emails in the DFP Jobs and Accounts inboxes that carry a category with that person's first name on it. Nobody with none gets nothing. Sent once a day, between 7:00 and 9:00 Melbourne time. Devices still follow their own notification hours.
 async function morningCountPush(env) {
@@ -12910,7 +12598,6 @@ export default {
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
     ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
-    ctx.waitUntil(bpcDaily(env).catch((e) => console.log("bpc daily failed", String(e && e.message || e))));
     ctx.waitUntil(siphonSweep(env).catch((e) => console.log("siphon sweep failed", String(e && e.message || e))));
     // Statuses are brought up to date first, so Quality reads them fresh.
     if (event && event.cron === "*/30 * * * *") ctx.waitUntil(siphonStatusSweep(env).catch((e) => console.log("status sweep failed", String(e && e.message || e))).then(() => qualitySweep(env, "half hour")).catch((e) => console.log("quality sweep failed", String(e && e.message || e))));

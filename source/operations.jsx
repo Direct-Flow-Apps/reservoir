@@ -54,13 +54,13 @@ function SuppliersPane() {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, tiles, body] });
 }
 
-// BPC CERTIFICATES: the BPC Certificates function tile. One card under the header with the open AroFlo projects of one project type, each row the project name and its BPC Certificate Number. The Worker pulls the list from AroFlo into its own table at 7am every day and this screen only reads that table. The refresh button in the header asks the Worker to pull again right now (temporary, until the daily pull is trusted).
+// BPC CERTIFICATES: the BPC Certificates function tile. One card under the header with the open AroFlo projects of one project type, each row the project name and its BPC Certificate Number. The list is read from the projects and tasks tables. The refresh buttons in the header read the tables again.
 const BPC_TYPES = ["New Build: Escape", "New Build: Vest", "New Build: Levonix"];
 function BpcPane() {
   const [type, setType] = useState(BPC_TYPES[0]);
   const [pickOpen, setPickOpen] = useState(false);
   const [state, setState] = useState({ phase: "", items: null, error: "", note: "" });
-  const [tick, setTick] = useState({ n: 0, pull: false, status: "" });
+  const [tick, setTick] = useState({ n: 0 });
   const [mail, setMail] = useState({ phase: "", note: "" });
   const busy = !!state.phase || !!mail.phase;
   useLbdLive((live) => {
@@ -68,30 +68,10 @@ function BpcPane() {
     (async () => {
       try {
         const q = encodeURIComponent(type);
-        let ts = "";
-        if (tick.pull) {
-          setState((s) => ({ ...s, phase: `Reading the ${tick.status === "CLOSED" ? "closed" : "open"} project list from AroFlo`, error: "" }));
-          step = "Reading the project list";
-          const r = await arofloApi.suburbs([], "refresh&force=1&status=" + tick.status);
-          if (!r || r.ok === false) throw new Error((r && r.error) || "AroFlo did not answer.");
-          ts = r.typeStats ? `AroFlo returned ${r.scanned} projects, ${r.typeStats.withType} with a project type.${r.typeStats.names.length ? " Types seen: " + r.typeStats.names.join(", ") + "." : ""}` : "";
-          const since = encodeURIComponent(new Date().toISOString());
-          let pending = 1, last = -1, guard = 0;
-          while (pending > 0 && guard++ < 80 && live()) {
-            setState((s) => ({ ...s, phase: "Reading the certificate numbers" + (last > 0 ? `, ${last} still to read` : "") }));
-            step = "Reading the certificate numbers";
-            const d = await arofloApi.suburbs([], "pt-detail&type=" + q + "&since=" + since + "&status=" + tick.status);
-            if (!d || d.ok === false) throw new Error((d && d.error) || "AroFlo did not answer.");
-            if (d.limited) throw new Error(`AroFlo is limiting how fast it can be asked. ${d.pending} projects still to read. Press refresh again in a few minutes, it carries on where it stopped.`);
-            if (d.pending > 0 && d.pending >= last && last >= 0 && d.done === 0) throw new Error(`AroFlo would not give the details for the remaining projects. ${d.failed} failed. ${d.firstErr || ""}`);
-            pending = d.pending;
-            last = d.pending;
-          }
-        }
         step = "Loading the saved list";
         const rep = await arofloApi.suburbs([], "pt-report&type=" + q);
         if (!rep || rep.ok === false) throw new Error((rep && rep.error) || "The list did not load.");
-        if (live()) setState({ phase: "", items: rep.items || [], error: "", note: ts });
+        if (live()) setState({ phase: "", items: rep.items || [], error: "", note: "" });
       } catch (e) {
         if (live()) setState((s) => ({ phase: "", items: s.items, error: (step ? step + " failed: " : "") + String(e && e.message || e).slice(0, 300), note: "" }));
       }
@@ -128,7 +108,7 @@ function BpcPane() {
   const items = state.items;
   // Only three kinds of line are listed: no Fit Off task loaded, a Fit Off that is Completed, and a Fit Off that is To Invoice. A line not read since Fit Off reading began stays listed until the next refresh.
   const shown = items ? items.filter((x) => !Array.isArray(x.fit) || !x.fit.length || x.fit.some((f) => f.keep)) : null;
-  const choose = (t) => { setPickOpen(false); if (t === type) return; setType(t); setState({ phase: "", items: null, error: "", note: "" }); setMail({ phase: "", note: "" }); setTick((k) => ({ n: k.n + 1, pull: false, status: "" })); };
+  const choose = (t) => { setPickOpen(false); if (t === type) return; setType(t); setState({ phase: "", items: null, error: "", note: "" }); setMail({ phase: "", note: "" }); setTick((k) => ({ n: k.n + 1 })); };
   const picker = jsxs("div", { className: "xpick", children: [
     jsxs("button", { type: "button", className: "xpickbtn", "aria-haspopup": "listbox", "aria-expanded": pickOpen, "aria-label": "Select project type", disabled: busy, onClick: () => setPickOpen((o) => !o), children: [jsx("span", { className: "sel", children: type }), sxIcon("arrow")] }),
     pickOpen ? jsx("div", { className: "xpickshield", onClick: () => setPickOpen(false) }) : null,
@@ -136,7 +116,7 @@ function BpcPane() {
   ] });
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "BPC Certificates", children: jsxs("div", { className: "card-heading", children: [
     heading("BPC Certificates", jsx(iconLibrary("ClipboardCheck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
-    jsxs("span", { className: "bpc-actions", children: [picker, jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Search the DFP Jobs mailbox for certificates now", disabled: busy, onClick: pullMail, children: jsx(iconLibrary("Mail"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link bpc-open", "aria-label": "Pull the open projects from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true, status: "OPEN" })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link bpc-closed", "aria-label": "Pull the closed projects from AroFlo now", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1, pull: true, status: "CLOSED" })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })] })
+    jsxs("span", { className: "bpc-actions", children: [picker, jsx("button", { type: "button", className: "lbd-rhead-link", "aria-label": "Search the DFP Jobs mailbox for certificates now", disabled: busy, onClick: pullMail, children: jsx(iconLibrary("Mail"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link bpc-open", "aria-label": "Reload the open projects", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1 })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) }), jsx("button", { type: "button", className: "lbd-rhead-link bpc-closed", "aria-label": "Reload the closed projects", disabled: busy, onClick: () => setTick((t) => ({ n: t.n + 1 })), children: jsx(iconLibrary("RefreshCw"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) })] })
   ] }) });
   const bpcList = (title, list, cls) => !list.length ? null : jsxs("div", { className: "vh-sec " + cls, children: [lbdSubhead(iconLibrary("ClipboardCheck"), title), jsx("div", { className: "lbd-rows", children: list.map((x) => {
     const f = Array.isArray(x.fit) ? x.fit.find((t) => t.keep) || x.fit[0] : null;

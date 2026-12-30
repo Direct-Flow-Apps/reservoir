@@ -1184,9 +1184,14 @@
   ]
  },
  "operations": {
-  "hash": "d91658af39bb39fe0e3c4461d1904b66cd0dd5995e06d276c7f6834a8ea301c5",
-  "file": "Operations-2026.12.30-v1.js",
+  "hash": "f2273155f2725bb53b7e1ca42f6e5c36b9cc4ad58846fbccf37ee26f9fa52044",
+  "file": "Operations-2026.12.30-v2.js",
   "history": [
+   {
+    "v": "2026.12.30 v2",
+    "at": "2026-12-30T11:33",
+    "line": "AroFlo fields from the tables: Task details, Quality labour, incident lookup and the BPC Certificates screen now read the database tables, not AroFlo"
+   },
    {
     "v": "2026.12.30 v1",
     "at": "2026-12-30T11:14",
