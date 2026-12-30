@@ -2,7 +2,7 @@
 
 Repo: Direct-Flow-Apps/reservoir, branch main. Pushing to main deploys by itself (Workers Builds). Checks to watch on the commit: "Workers Builds: reservoir" (app files) and "reservoir-api" (Worker). Both must be success.
 
-Layout: source/ holds "Reservoir Core.jsx" (the new Reservoir, Little Black Dress), the three sinajee-*.jsx files (Core is the current Reservoir, then Weir and PersonalHome), build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
+Layout: source/ holds "Reservoir Core.jsx" (the new Reservoir, Little Black Dress), the two sinajee-*.jsx files (Core is the current Reservoir, then Weir), build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
 
 Access: if the repo is not in the session, call add_repo for Direct-Flow-Apps/reservoir with push access, clone it, and register it. Never ask Tayler for a Mac folder.
 

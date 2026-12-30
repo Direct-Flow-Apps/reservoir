@@ -8,7 +8,7 @@ const esbuild = require("esbuild");
 const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
 if (!out || !["live", "preview", "test"].includes(mode) || !(mode === "test" ? name === "Sinajee-Test" : /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || ""))) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN, or node build.js <out dir> test Sinajee-Test"); process.exit(1); }
 const crypto = require("crypto");
-const ALL = ["ReservoirCore", "Core", "Weir", "PersonalHome"];
+const ALL = ["ReservoirCore", "Core", "Weir"];
 // Where each versioned file lives and the name its version line carries. "Reservoir Core.jsx" is the new Reservoir, the sinajee files are the current one.
 const fileOf = (n) => (n === "ReservoirCore" ? "Reservoir Core.jsx" : `sinajee-${n}.jsx`);
 const tagOf = (n) => (n === "ReservoirCore" ? "Reservoir-Core" : `sinajee-${n}`);
@@ -38,7 +38,7 @@ function bumpVersions() {
   return bumped;
 }
 if (mode === "live") { const b = bumpVersions(); console.log(b.length ? "versions up: " + b.join(", ") : "no file changed since the last live build"); }
-const COMPONENTS = ["Weir", "PersonalHome"];
+const COMPONENTS = ["Weir"];
 const entry = `import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";

@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v11
+// Reservoir-Core-2026.12.31-v1
+// log Reservoir-Core-2026.12.31-v1: Old home screens removed: the Team Home Screen and the Personal Home file are deleted, a computer now opens the Email Box, and unused old code and the sample receipt are gone
 // log Reservoir-Core-2026.12.30-v11: Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core
 // log Reservoir-Core-2026.12.30-v10: Operations: the AroFlo connection and the business partners list moved into the Reservoir core, so Operations takes nothing from Sinajee Core
 // log Reservoir-Core-2026.12.30-v9: Team Requests: one tile on Workplace Culture for everything the team sends the office, replacing Leave, with bank, super and profile changes moved in from the old screens; Removed: App Details, Team Bank, Team Super, Team Profile, OHS, Injuries and Injury Report screens and their code
@@ -5363,14 +5364,16 @@ export function useAppData(auth) {
   const desktop = useDesktop();
   const landscapeNow = useLandscape();
   const [confirmOut, setConfirmOut] = useState(false);
-  const { EmailBox, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF } = RSV;
+  const { EmailBox } = RSV;
   const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
   const [holPending, setHolPending] = useState(0);
   const holReload = () => loadHolidays().then(setHolPending).catch(() => {});
   useEffect(() => { if (auth.signedIn && !PREVIEW_BYPASS_AUTH) holReload(); }, [auth.signedIn]);
-  const [screen, setScreen] = useState(auth.signedIn ? xeroBack ? CID.sinajee : resumeScreen() : "signin");
+  const [picked, setScreen] = useState(auth.signedIn ? xeroBack ? CID.sinajee : resumeScreen() : "signin");
+  // "menu" is Home: the phone home screen. A computer has no home screen of its own, so Home there is the Email Box.
+  const screen = desktop && picked === "menu" ? "emailbox" : picked;
   const appOnly = rsvStart();
   const appRoot = appOnly === "mail" ? "emailbox" : "";
   useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
@@ -6180,7 +6183,7 @@ export function useAppData(auth) {
   LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending, fleet) : {};
   DEPT_ALERT = hasAccess("Access2") ? { [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = hasAccess("Access2") ? { [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)), [CID.culture]: lbdEarliestStamp(lbdTeamWaiting(requests, fleet)) } : {};
-  return { phoneTile, EmailBox, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
+  return { phoneTile, EmailBox, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
 }
 
 // =====================================================================================================
@@ -6594,3 +6597,146 @@ function Reservoir() {
 
 export { HEADS, LOWEST_ACCESS, MENU_COMPONENT, OFF_TILES, Reservoir, SCREEN_FADE_MS, VIEW_AS_SET, XERO_SAMPLE_STAFF, headsSet, lbdMenuItems, mailKept, signOut, bizClock };
 export default Reservoir;
+
+// ===== Notices, profile details, leave kinds and alerts =====
+
+var noticesApi = {
+  simList() { return noticeSim.list.slice(); },
+  list() { return PREVIEW_BYPASS_AUTH ? Promise.resolve({ notices: noticeSim.list.slice() }) : profileApi("/api/notices"); },
+  read(id) {
+    if (PREVIEW_BYPASS_AUTH) { noticeSim.list = noticeSim.list.map((n) => n.id === id ? { ...n, read: true } : n); return Promise.resolve({ ok: true }); }
+    return profileApi(`/api/notices/${encodeURIComponent(id)}/read`, { method: "POST" });
+  },
+  remove(id) {
+    if (PREVIEW_BYPASS_AUTH) { noticeSim.list = noticeSim.list.filter((n) => n.id !== id); return Promise.resolve({ ok: true }); }
+    return profileApi(`/api/notices/${encodeURIComponent(id)}/delete`, { method: "POST" });
+  },
+  readAll(clear) {
+    if (PREVIEW_BYPASS_AUTH) { noticeSim.list = noticeSim.list.map((n) => n.todo && !clear ? n : { ...n, read: true, done: n.todo ? true : n.done }); return Promise.resolve({ ok: true }); }
+    return profileApi("/api/notices/read-all", { method: "POST", body: JSON.stringify({ clear: !!clear }) });
+  },
+  done(id) {
+    if (PREVIEW_BYPASS_AUTH) { noticeSim.list = noticeSim.list.map((n) => n.id === id ? { ...n, done: true, read: true } : n); return Promise.resolve({ ok: true }); }
+    return profileApi(`/api/notices/${encodeURIComponent(id)}/done`, { method: "POST" });
+  },
+  resetCard(n, note) {
+    const d = n.data || {};
+    if (PREVIEW_BYPASS_AUTH) {
+      noticeSim.list = [{ id: `n${Date.now()}`, kind: "cardreset", title: `Your ${d.label} needs doing again`, body: note || "The photo was not clear enough. Please scan it again and take your time.", todo: true, done: false, read: false, data: { card: d.card }, by: "Office", createdAt: new Date().toISOString(), office: false }, ...noticeSim.list.map((x) => x.id === n.id ? { ...x, done: true, read: true } : x)];
+      return Promise.resolve({ reset: true });
+    }
+    return profileApi("/api/profile/card/reset", { method: "POST", body: JSON.stringify({ email: d.email, card: d.card, note, noticeId: n.id }) });
+  }
+};
+
+var LEAVE_REQUEST_KINDS = ["leave", "leavecancel", "leaveedit", "leaveaway"];
+
+var EMPLOYMENT_BASIS = { FULLTIME: "Full Time", PARTTIME: "Part Time", CASUAL: "Casual", LABOURHIRE: "Labour Hire", SUPERINCOMESTREAM: "Super Income Stream" };
+
+function openExternal(url) {
+  const safari = url.replace(/^https?:\/\//i, (m) => `x-safari-${m}`);
+  let left = false;
+  const onHide = () => {
+    if (document.visibilityState === "hidden") left = true;
+  };
+  document.addEventListener("visibilitychange", onHide);
+  window.location.href = safari;
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left) window.open(url, "_blank", "noopener");
+  }, 1300);
+}
+
+if (typeof document !== "undefined" && typeof navigator !== "undefined" && navigator.standalone === true) {
+  document.addEventListener("click", (ev) => {
+    const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+    if (!a || a.hasAttribute("download") || a.target !== "_blank") return;
+    const href = a.href || "";
+    if (!/^https?:\/\//i.test(href)) return;
+    ev.preventDefault();
+    openExternal(href);
+  });
+}
+
+// Profile details that are DFP's own live in Reservoir's database (Worker tables staff_profile and profile_requests), not in this file. Job title is kept in dfp_xero and reaches the app through the profile and Team Members routes.
+var PROFILE_KEYS = ["dayHours", "polo", "jumper", "jacket", "whiteCard", "usi", "leavePlus", "wwccNo", "wwccExpiry", "firstAidExpiry", "cprExpiry", "driverNo", "driverExpiry", "truckClass", "truckNo", "truckExpiry", "forkliftNo", "forkliftExpiry", "excavatorNo", "excavatorExpiry", "plumbRegNo", "plumbRegExpiry", "driverCopy", "truckCopy", "forkliftCopy", "excavatorCopy", "plumbRegCopy", "training"];
+
+var UPPER_KEYS = ["polo", "jumper", "jacket", "whiteCard", "usi", "leavePlus", "wwccNo", "driverNo", "truckClass", "truckNo", "forkliftNo", "excavatorNo", "plumbRegNo"];
+
+function profilePick(o) {
+  const r = {};
+  PROFILE_KEYS.forEach((k) => {
+    if (o && o[k] !== void 0 && o[k] !== null) r[k] = k === "training" ? (Array.isArray(o[k]) ? o[k].map((t) => ({ ...t })) : []) : o[k];
+  });
+  return r;
+}
+
+// The sample staff in this file are only for the preview. In the live app these fields start empty and are filled from the database.
+function liveSeed(p) {
+  if (!p || PREVIEW_BYPASS_AUTH) return p;
+  const c = { ...p };
+  PROFILE_KEYS.forEach((k) => { c[k] = k === "training" ? [] : ""; });
+  c.title = "";
+  return c;
+}
+
+function fileSeed() {
+  const p = liveSeed(STAFF_SEED.find((x) => x.name.split(" ")[0] === SIGNED_IN_AS));
+  const copies = p ? Object.fromEntries(Object.entries(p).filter(([k]) => k.endsWith("Copy"))) : {};
+  return {
+    name: p ? p.name : SIGNED_IN_AS,
+    address: p && p.address ? p.address : "",
+    dob: p ? p.dob : "",
+    mobile: "",
+    email: "",
+    accountName: "",
+    bsb: "",
+    accountNumber: "",
+    emName: "",
+    emRelationship: "",
+    emMobile: "",
+    emEmail: "",
+    personalEmail: "",
+    commenced: p && p.joined ? p.joined : "",
+    title: p ? p.title : "",
+    polo: p ? p.polo : "",
+    jumper: p ? p.jumper : "",
+    jacket: p ? p.jacket : "",
+    whiteCard: p ? p.whiteCard : "",
+    usi: p ? p.usi : "",
+    leavePlus: p ? p.leavePlus : "",
+    wwccNo: p ? p.wwccNo : "",
+    wwccExpiry: p ? p.wwccExpiry : "",
+    firstAidExpiry: p ? p.firstAidExpiry : "",
+    cprExpiry: p ? p.cprExpiry : "",
+    driverNo: p ? p.driverNo : "",
+    driverExpiry: p ? p.driverExpiry : "",
+    truckClass: p ? p.truckClass : "",
+    truckNo: p ? p.truckNo : "",
+    truckExpiry: p ? p.truckExpiry : "",
+    forkliftNo: p ? p.forkliftNo : "",
+    forkliftExpiry: p ? p.forkliftExpiry : "",
+    excavatorNo: p ? p.excavatorNo : "",
+    excavatorExpiry: p ? p.excavatorExpiry : "",
+    plumbRegNo: p ? p.plumbRegNo : "",
+    plumbRegExpiry: p ? p.plumbRegExpiry : "",
+    training: p ? p.training.map((x) => ({ ...x })) : [],
+    ...copies
+  };
+}
+
+function requesterAlerts(requests) {
+  return (requests || []).filter((r) => r.kind === "request" && r.by === SIGNED_IN_AS).map(reqNorm).filter((r) => r.driverAlert).length;
+}
+
+function vehicleDriverAlerts(fleet, staff) {
+  let n = 0;
+  (fleet || []).forEach((f) => (f.repairs || []).forEach((r0) => {
+    const r = repairNorm(r0);
+    if (r.driverAlert && repairIsDriver(f, r, staff)) n += 1;
+  }));
+  return n;
+}
+
+// Preview only: every receipt added while testing, kept across View As switches so the history can be checked from the other side.
+var previewReceipts = [];
