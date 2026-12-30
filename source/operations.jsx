@@ -2,7 +2,8 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, HarrisLogo, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, arofloApi, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete, secretsLoad, PREVIEW_BYPASS_AUTH } from "./sinajee-Core.jsx";
+import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, secretsLoad, PREVIEW_BYPASS_AUTH } from "./Reservoir Core.jsx";
+import { HarrisLogo, arofloApi, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";

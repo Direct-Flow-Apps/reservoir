@@ -2,7 +2,8 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, fmtStamp, pickFile, mxLoadImg, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, arofloApi, launchStatus, launchLockRequests, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton, C, FONT, TYPE, CARD_TEXT } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, launchStatus, launchLockRequests, C, FONT, TYPE, CARD_TEXT } from "./Reservoir Core.jsx";
+import { fmtStamp, pickFile, mxLoadImg, arofloApi, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -332,7 +333,7 @@ function SinajeeTasks() {
 
 // The developer tools on the Sandbox card. Each opens its own screen in the old Reservoir and comes back to the Wall; Login As and Logo Maker open as popups here. Only the developer's own people see the full list.
 const SANDBOX_TOOLS = [
-  ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["aroflo", "AroFlo"], ["arostatus", "AroFlo Status"], ["arotimesheets", "AroFlo Timesheets"], ["arobills", "AroFlo Bills"], ["linktest", "Link Test"], ["loginas", "Login As"], ["logomaker", "Logo Maker"], ["xeroprobe", "Xero Probe"], ["aroflopush", "AroFlo Push"], ["aroflojob", "AroFlo Job"], ["arobulk", "AroFlo Maintenance"], ["aroclose", "AroFlo Close"], ["aroclosecctv", "AroFlo Close CCTV"]
+  ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["loginas", "Login As"], ["logomaker", "Logo Maker"]
 ];
 // ICON LIBRARY SECTIONS: the icons that sit under their own subheader in the Icon Library screen. Every other icon sits under LBD Icons. A name here is the icon file name without .svg.
 const ICON_SECTIONS = [

@@ -8,7 +8,10 @@ const esbuild = require("esbuild");
 const src = __dirname, [out, mode, name, note] = process.argv.slice(2);
 if (!out || !["live", "preview", "test"].includes(mode) || !(mode === "test" ? name === "Sinajee-Test" : /^Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+$/.test(name || ""))) { console.error("usage: node build.js <out dir> live|preview Reservoir-YYYY.MM.DD-vN, or node build.js <out dir> test Sinajee-Test"); process.exit(1); }
 const crypto = require("crypto");
-const ALL = ["Core", "Weir", "PersonalHome"];
+const ALL = ["ReservoirCore", "Core", "Weir", "PersonalHome"];
+// Where each versioned file lives and the name its version line carries. "Reservoir Core.jsx" is the new Reservoir, the sinajee files are the current one.
+const fileOf = (n) => (n === "ReservoirCore" ? "Reservoir Core.jsx" : `sinajee-${n}.jsx`);
+const tagOf = (n) => (n === "ReservoirCore" ? "Reservoir-Core" : `sinajee-${n}`);
 // The Melbourne date and time as YYYY-MM-DDTHH:MM, stored with each version so the Version History can show when it was deployed.
 const nowMelb = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ".");
@@ -19,12 +22,12 @@ function bumpVersions() {
   const seen = fs.existsSync(vf) ? JSON.parse(fs.readFileSync(vf, "utf8")) : {};
   const next = {}, bumped = [];
   for (const n of ALL) {
-    const f = path.join(src, `sinajee-${n}.jsx`), h = splitHead(fs.readFileSync(f, "utf8"));
+    const f = path.join(src, fileOf(n)), h = splitHead(fs.readFileSync(f, "utf8"));
     let stamp = h.stamp, log = h.log;
     if (seen[n] !== hashOf(h.body) && n in seen) {
-      const m = /^\/\/ sinajee-\w+-(\d{4}\.\d{2}\.\d{2})-v(\d+)$/.exec(stamp.trim());
+      const m = /^\/\/ (?:sinajee-\w+|Reservoir-Core)-(\d{4}\.\d{2}\.\d{2})-v(\d+)$/.exec(stamp.trim());
       if (!m) throw new Error(`bad version line in ${n}: ${stamp}`);
-      stamp = `// sinajee-${n}-${today}-v${m[1] === today ? Number(m[2]) + 1 : 1}`;
+      stamp = `// ${tagOf(n)}-${today}-v${m[1] === today ? Number(m[2]) + 1 : 1}`;
       log = [`// log ${stamp.slice(3)}: ${note || "changed"}`, ...log];
       fs.writeFileSync(f, [stamp, ...log, h.body].join("\n"));
       bumped.push(stamp.slice(3));
@@ -39,11 +42,12 @@ const COMPONENTS = ["Weir", "PersonalHome"];
 const entry = `import React from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
-import Reservoir, * as CoreNS from "./sinajee-Core.jsx";
+import * as OldNS from "./sinajee-Core.jsx";
+import Reservoir, * as CoreNS from "./Reservoir Core.jsx";
 ${COMPONENTS.map((c) => `import "./sinajee-${c}.jsx";`).join("\n")}
 window.__rxPortal = (t, e, n) => createPortal(t, e, n);
 // What the separately loaded component files (Finance and the others to come) read from: the core and React, as already loaded.
-window.__rsvHost = { core: CoreNS, react: React };
+window.__rsvHost = { core: CoreNS, old: OldNS, react: React };
 createRoot(document.getElementById("root")).render(React.createElement(Reservoir));
 `;
 // A name written alone inside an object ({ A, PREVIEW_BYPASS_AUTH, B }) keeps its name, because other files read it by that key.
@@ -56,9 +60,9 @@ const plugin = { name: "sinajee", setup(b) {
   b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js", resolveDir: src, watchFiles: [] }; });
   b.onLoad({ filter: /.*/, namespace: "entry" }, () => ({ contents: entry, loader: "jsx", resolveDir: src }));
   // Sample data and preview only branches are written as `if (PREVIEW_BYPASS_AUTH) ...`. The build turns that switch into a plain constant (false in a live build) so esbuild drops those branches, and the sample data they hold, from the live file. The JSX files keep all of it for preview builds.
-  b.onLoad({ filter: /sinajee-\w+\.jsx$/ }, (a) => {
+  b.onLoad({ filter: /(sinajee-\w+|Reservoir Core)\.jsx$/ }, (a) => {
     let code = fs.readFileSync(a.path, "utf8");
-    if (!/sinajee-Core\.jsx$/.test(a.path)) return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
+    if (!/Reservoir Core\.jsx$/.test(a.path)) return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
     code = swap(code, /export var APP_VERSION = "[^"]*";/.exec(code)[0], `export var APP_VERSION = "${name}";`);
     if (mode !== "preview") code = swap(code, "export var PREVIEW_BYPASS_AUTH = true;", "export var PREVIEW_BYPASS_AUTH = false;");
     return { contents: previewSwitch(code), loader: "jsx", resolveDir: src };
@@ -70,8 +74,9 @@ const plugin = { name: "sinajee", setup(b) {
 const SEPARATE = [{ key: "finance", file: "finance.jsx", label: "Finance", name: "Finance" }, { key: "culture", file: "workplace-culture.jsx", label: "Workplace Culture", name: "WorkplaceCulture" }, { key: "template", file: "dashboard-template.jsx", label: "Dashboard Template", name: "DashboardTemplate" }, { key: "boardroom", file: "boardroom.jsx", label: "The Boardroom", name: "Boardroom" }, { key: "operations", file: "operations.jsx", label: "Operations", name: "Operations" }, { key: "support", file: "support.jsx", label: "Support", name: "Support" }, { key: "quality", file: "quality.jsx", label: "Quality", name: "Quality" }, { key: "sinajee", file: "sinajee.jsx", label: "Sinajee", name: "Sinajee" }, { key: "phone", file: "business-phone.jsx", label: "Business Phone", name: "BusinessPhone" }];
 const hostShim = { name: "host-shim", setup(b) {
   b.onResolve({ filter: /^react$/ }, () => ({ path: "react", namespace: "host" }));
-  b.onResolve({ filter: /sinajee-Core\.jsx$/ }, () => ({ path: "core", namespace: "host" }));
-  b.onLoad({ filter: /.*/, namespace: "host" }, (a) => ({ contents: a.path === "react" ? "module.exports = window.__rsvHost.react;" : "module.exports = window.__rsvHost.core;", loader: "js" }));
+  b.onResolve({ filter: /Reservoir Core\.jsx$/ }, () => ({ path: "core", namespace: "host" }));
+  b.onResolve({ filter: /sinajee-Core\.jsx$/ }, () => ({ path: "old", namespace: "host" }));
+  b.onLoad({ filter: /.*/, namespace: "host" }, (a) => ({ contents: `module.exports = window.__rsvHost.${a.path};`, loader: "js" }));
 } };
 async function buildComponents() {
   const cvf = path.join(src, "component-versions.json");
@@ -113,7 +118,7 @@ fs.mkdirSync(out, { recursive: true });
 // The core bundle only gets a new name when the core itself changed (any core jsx body, the icons or the entry). When only a component (Finance, Workplace Culture, Dashboard Template) or the style sheet changed, the core bundle and its name stay as they are, the component files and the manifest are rebuilt, and the entry pages are left alone. The hash of the core's inputs is kept in core-version.json next to the name it was built as.
 const coreHash = () => {
   const h = crypto.createHash("sha256");
-  for (const f of fs.readdirSync(src).filter((x) => /^sinajee-\w+\.jsx$/.test(x)).sort()) h.update(f + splitHead(fs.readFileSync(path.join(src, f), "utf8")).body);
+  for (const f of fs.readdirSync(src).filter((x) => /^(sinajee-\w+|Reservoir Core)\.jsx$/.test(x)).sort()) h.update(f + splitHead(fs.readFileSync(path.join(src, f), "utf8")).body);
   const dir = path.join(src, "icons"); for (const f of fs.readdirSync(dir).sort()) h.update(f + fs.readFileSync(path.join(dir, f), "utf8"));
   h.update(entry);
   return h.digest("hex");

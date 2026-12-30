@@ -4,7 +4,7 @@
 import re, sys, os
 pub, bundle = sys.argv[1], "Sinajee-Test"
 assert os.path.exists(os.path.join(pub, bundle + ".js")), "bundle file not found in " + pub
-core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sinajee-Core.jsx"), encoding="utf-8").read()
+core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Reservoir Core.jsx"), encoding="utf-8").read()
 assert "window.RSV_API" in core, "Core does not read window.RSV_API yet, so this page would talk to the live Worker"
 API = "https://sandbox.directflow.workers.dev"
 h = open(os.path.join(pub, "index.html"), encoding="utf-8").read()

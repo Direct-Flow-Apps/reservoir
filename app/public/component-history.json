@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2026.12.30 v1",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
+  {
    "v": "2026.12.29 v3",
    "at": "2026-12-29T09:21",
    "line": "Reimbursements added from Finance: they now go to Xero as approved bills, or drafts if Xero will not approve them"
@@ -528,6 +533,11 @@
  ],
  "culture": [
   {
+   "v": "2026.12.30 v2",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
+  {
    "v": "2026.12.30 v1",
    "at": "2026-12-30T10:05",
    "line": "Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile"
@@ -1037,6 +1047,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.30 v1",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
+  {
    "v": "2026.12.29 v1",
    "at": "2026-12-29T19:36",
    "line": "Hub, widgets, timesheets and leave: Camera action button, DFP Digital tile, rebuilt Hub, dashboard widget headings, one card timesheets and tidier leave screen."
@@ -1153,6 +1168,11 @@
   }
  ],
  "operations": [
+  {
+   "v": "2026.12.30 v1",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
   {
    "v": "2026.12.29 v2",
    "at": "2026-12-29T21:03",
@@ -1351,6 +1371,11 @@
  ],
  "support": [
   {
+   "v": "2026.12.30 v2",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
+  {
    "v": "2026.12.30 v1",
    "at": "2026-12-30T10:05",
    "line": "Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile"
@@ -1439,6 +1464,11 @@
   }
  ],
  "sinajee": [
+  {
+   "v": "2026.12.30 v4",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
   {
    "v": "2026.12.30 v3",
    "at": "2026-12-30T10:05",
@@ -1586,6 +1616,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.30 v2",
+   "at": "2026-12-30T11:14",
+   "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+  },
   {
    "v": "2026.12.30 v1",
    "at": "2026-12-30T10:05",

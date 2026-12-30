@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w105";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w106";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7892,128 +7892,6 @@ function labourCandidates(id) {
   const t = encodeURIComponent(id);
   return [`/tasks/${t}/labours`, `/tasks/${t}/labour`, `/tasks/${t}/tasklabours`, `/tasks/${t}/timesheets`, `/tasks/${t}/worklogs`, `/labours?taskId=${t}`, `/labour?taskId=${t}`, `/tasklabours?taskId=${t}`, `/timesheets?taskId=${t}`, `/tasks/${t}`];
 }
-// AroFlo Bulk (AroFlo Maintenance). A job names the project types to change from, the project type to change to and the ending the project name must have. The maintenance job (the AroFlo Maintenance tile) now does Renovation: any client, open and closed, a project name that holds space dash space Renovation and a project type other than Renovation become project type Renovation. Reads live from AroFlo and re-reads every project after the change to prove it.
-const BULK_JOBS = {
-  maintenance: { to: "renovation", test: (rec) => /\s-\s*renovation/i.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) && bulkTypeName(rec) !== "renovation" },
-};
-const bulkJob = (key) => BULK_JOBS[String(key || "maintenance")] || BULK_JOBS.maintenance;
-const bulkTypeName = (rec) => String(rec && rec.projectType && rec.projectType.name || "").toLowerCase().replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").trim();
-const bulkMatches = (job, rec) => job.test ? job.test(rec) : job.nameEnd.test(String(rec && rec.name || "").replace(/[\u2013\u2014]/g, "-")) && job.from.includes(bulkTypeName(rec));
-async function arofloBulkFind(env, job, status, from) {
-  const items = [];
-  let target = "", page = from, scanned = 0, stop = false, err = "";
-  for (let k = 0; k < 28 && !stop; k++, page++) {
-    let r = await arofloGet(env, `/projects?status=${status}&limit=100&page=${page}`);
-    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, `/projects?status=${status}&limit=100&page=${page}`); }
-    if (!r.ok) { err = `AroFlo answered ${r.status} for page ${page} of the ${status.toLowerCase()} projects. ${String(r.text || "").slice(0, 120)}`; stop = true; break; }
-    const list = arofloList(r.json) || [];
-    scanned += list.length;
-    for (const rec of list) {
-      if (!target && bulkTypeName(rec) === job.to && rec.projectType && rec.projectType.id) target = String(rec.projectType.id);
-      if (bulkMatches(job, rec)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), status: String(rec.status || status), type: String(rec.projectType && rec.projectType.name || "No project type") });
-    }
-    if (list.length < 100) { stop = true; page = 0; break; }
-    await new Promise((x) => setTimeout(x, 120));
-  }
-  return { ok: !err, error: err, items, target, scanned, next: stop ? 0 : page };
-}
-async function arofloBulkApply(env, job, ids, target) {
-  const out = [];
-  for (const id of ids) {
-    const enc = encodeURIComponent(id);
-    try {
-      const g = await arofloGet(env, "/projects/" + enc);
-      const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
-      if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
-      if (!bulkMatches(job, rec)) { out.push({ id, ok: false, why: "It no longer matches, so it was left alone" }); continue; }
-      const res = await fetch(AROFLO_BASE + "/projects/" + enc, { method: "PATCH", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ projectTypeId: target }) });
-      if (res.status === 429) { out.push({ id, ok: false, limited: true, why: "AroFlo is limiting how fast it can be asked" }); break; }
-      if (!res.ok) { out.push({ id, ok: false, why: `AroFlo refused the change (${res.status}). ${(await res.text()).slice(0, 140)}` }); continue; }
-      const v = await arofloGet(env, "/projects/" + enc);
-      const rv = v.ok && v.json ? (v.json.data && !Array.isArray(v.json.data) ? v.json.data : v.json) : null;
-      const now = rv && rv.projectType ? String(rv.projectType.id || "") : "";
-      out.push(now === target ? { id, ok: true } : { id, ok: false, why: `AroFlo answered ${res.status} but the type reads back as ${rv && rv.projectType ? rv.projectType.name : "none"}` });
-    } catch (e) { out.push({ id, ok: false, why: String(e && e.message || e).slice(0, 140) }); }
-  }
-  return out;
-}
-// AroFlo Close. The tasks of one project, every page, each with its status. A task whose status the list leaves out is read on its own. ok is false when AroFlo limited the call or refused it.
-async function arofloAllTasks(env, projectId) {
-  const tasks = [];
-  for (let pg = 1; pg <= 5; pg++) {
-    let r = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(projectId)}&limit=100&page=${pg}`);
-    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, `/tasks?projectId=${encodeURIComponent(projectId)}&limit=100&page=${pg}`); }
-    if (!r.ok) return { ok: false, limited: r.status === 429, error: `AroFlo answered ${r.status} for the tasks of ${projectId}` };
-    const list = arofloList(r.json) || [];
-    for (const it of list) {
-      let t = it;
-      if (t.status === undefined && it.id) { const d = await arofloGet(env, `/tasks/${encodeURIComponent(it.id)}`); if (d.ok && d.json) t = d.json.data && !Array.isArray(d.json.data) ? d.json.data : d.json; }
-      let cd = t.completionDate === undefined && it.id ? undefined : t.completionDate;
-      if (cd === undefined && it.id) { const d = await arofloGet(env, `/tasks/${encodeURIComponent(it.id)}`); if (d.ok && d.json) { const dt = d.json.data && !Array.isArray(d.json.data) ? d.json.data : d.json; cd = dt.completionDate; } }
-      tasks.push({ st: String(t.status || "").toUpperCase(), done: cd ? Date.parse(cd) || null : null });
-    }
-    if (list.length < 100) return { ok: true, tasks };
-    await new Promise((x) => setTimeout(x, 120));
-  }
-  return { ok: false, error: `${projectId} has more than 500 tasks, so it was left alone` };
-}
-// Which open projects each AroFlo Close tile looks at: maintenance is every project of type Maintenance, cctv is every project whose project type name holds Vest and CCTV Only, however its spaces and dashes are written.
-const CLOSE_JOBS = {
-  maintenance: { test: (rec) => bulkTypeName(rec) === "maintenance", by: 0 },
-  // cctv also needs every task completed on or before 31 October 2026, Melbourne time (the end of that day is 13:00 UTC), so November and December completions stay open.
-  cctv: { test: (rec) => { const t = bulkTypeName(rec).replace(/[^a-z0-9]/g, ""); return t.includes("vest") && t.includes("cctvonly"); }, by: Date.parse("2026-10-31T13:00:00Z") }
-};
-const closeJob = (key) => CLOSE_JOBS[String(key || "maintenance")] || CLOSE_JOBS.maintenance;
-// A project is ready when it has tasks and every one is Completed. A job with a by date also needs every task to carry a completion time on or before it, so a task with no time is never ready.
-const closeReady = (tasks, by) => tasks.length > 0 && tasks.every((t) => t.st === "COMPLETED" && (!by || (t.done !== null && t.done < by)));
-const closeLast = (tasks) => { const d = tasks.map((t) => t.done).filter((v) => v !== null); return d.length ? new Date(Math.max(...d) + 11 * 3600000).toISOString().slice(0, 10) : ""; };
-// Checks the next 10 open projects the job looks at, counting from the start of the open list (from is how many of them are already passed).
-async function arofloCloseCheck(env, from, job) {
-  const items = [];
-  let seen = 0, checked = 0, done = false, err = "";
-  for (let page = 1; page <= 40 && checked < 10 && !err; page++) {
-    let r = await arofloGet(env, `/projects?status=OPEN&limit=100&page=${page}`);
-    if (r.status === 429) { await new Promise((x) => setTimeout(x, 2500)); r = await arofloGet(env, `/projects?status=OPEN&limit=100&page=${page}`); }
-    if (!r.ok) { err = `AroFlo answered ${r.status} for page ${page} of the open projects.`; break; }
-    const list = arofloList(r.json) || [];
-    for (const rec of list) {
-      if (!job.test(rec)) continue;
-      if (seen++ < from) continue;
-      if (checked >= 10) break;
-      const t = await arofloAllTasks(env, rec.id);
-      if (!t.ok) { err = t.error; break; }
-      checked++;
-      if (closeReady(t.tasks, job.by)) items.push({ id: String(rec.id ?? ""), number: String(rec.projectNumber ?? ""), name: String(rec.name || ""), type: String(rec.projectType && rec.projectType.name || ""), tasks: t.tasks.length, last: job.by ? closeLast(t.tasks) : "" });
-      await new Promise((x) => setTimeout(x, 120));
-    }
-    if (!err && list.length < 100 && checked < 10) done = true;
-    if (list.length < 100) break;
-  }
-  if (!err && checked < 10) done = true;
-  return { ok: !err, error: err, items, checked, next: from + checked, done };
-}
-async function arofloCloseApply(env, ids, job) {
-  const out = [];
-  for (const id of ids) {
-    const enc = encodeURIComponent(id);
-    try {
-      const g = await arofloGet(env, "/projects/" + enc);
-      const rec = g.ok && g.json ? (g.json.data && !Array.isArray(g.json.data) ? g.json.data : g.json) : null;
-      if (!rec) { out.push({ id, ok: false, why: `Could not read it first (${g.status})` }); continue; }
-      if (String(rec.status || "").toUpperCase() !== "OPEN" || !job.test(rec)) { out.push({ id, ok: false, why: "It is no longer an open project of this kind, so it was left alone" }); continue; }
-      const t = await arofloAllTasks(env, id);
-      if (!t.ok) { out.push({ id, ok: false, limited: t.limited, why: t.error }); if (t.limited) break; continue; }
-      if (!closeReady(t.tasks, job.by)) { out.push({ id, ok: false, why: "A task is no longer completed in time, so it was left alone" }); continue; }
-      const res = await fetch(AROFLO_BASE + "/projects/" + enc, { method: "PATCH", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ status: "CLOSED" }) });
-      if (res.status === 429) { out.push({ id, ok: false, limited: true, why: "AroFlo is limiting how fast it can be asked" }); break; }
-      if (!res.ok) { out.push({ id, ok: false, why: `AroFlo refused the change (${res.status}). ${(await res.text()).slice(0, 140)}` }); continue; }
-      const v = await arofloGet(env, "/projects/" + enc);
-      const rv = v.ok && v.json ? (v.json.data && !Array.isArray(v.json.data) ? v.json.data : v.json) : null;
-      out.push(rv && String(rv.status || "").toUpperCase() === "CLOSED" ? { id, ok: true } : { id, ok: false, why: `AroFlo answered ${res.status} but the status reads back as ${rv ? rv.status : "nothing"}` });
-    } catch (e) { out.push({ id, ok: false, why: String(e && e.message || e).slice(0, 140) }); }
-  }
-  return out;
-}
 const siphonText = (v) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 const siphonName = (u) => u ? [u.givenName, u.familyName].filter(Boolean).join(" ") || String(u.name || "") : "";
 // One AroFlo project record turned into the table's columns. A blank value never replaces anything.
@@ -8339,13 +8217,6 @@ async function aroCustomPull(env, id) {
   await env.DB.prepare("UPDATE aroflo_projects SET bpc_number = ?, consent_number = ?, hc_number = ?, custom_read_at = ? WHERE id = ?").bind(values.bpc, values.consent, values.hc, new Date().toISOString(), String(id)).run();
   return { ok: true, status: r.status, values };
 }
-// What a screen uses: the columns. A project the table has never read the custom fields of is read once, then kept.
-async function aroProjectCustom(env, id) {
-  await arofloProjectsTable(env);
-  const row = await env.DB.prepare("SELECT bpc_number, consent_number, hc_number FROM aroflo_projects WHERE id = ?").bind(String(id)).first();
-  if (row && row.bpc_number !== null && row.bpc_number !== undefined) return { ok: true, values: { bpc: row.bpc_number || "", consent: row.consent_number || "", hc: row.hc_number || "" } };
-  return aroCustomPull(env, id);
-}
 // The labour table: one row per labour entry on a task, linked by task_id. record keeps AroFlo's whole entry.
 async function aroLabourTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS aroflo_labour (id TEXT PRIMARY KEY, task_id TEXT NOT NULL, entry_type TEXT, date TEXT, start_time TEXT, finish_time TEXT, hours REAL, user_id TEXT, user_name TEXT, work_type_id TEXT, work_type_name TEXT, tracking_centre_id TEXT, tracking_centre_name TEXT, overhead_id TEXT, overhead_name TEXT, note TEXT, cost_rate REAL, sell_rate REAL, eod_approved INTEGER, labour_signed INTEGER, weekly_signed INTEGER, signature TEXT, record TEXT)").run();
@@ -8423,7 +8294,7 @@ async function aroFill(env) {
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/status-test" || url.pathname === "/api/aroflo/filter-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull" || url.pathname === "/api/aroflo/bulk-type-apply" || url.pathname === "/api/aroflo/close-apply") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -8445,54 +8316,21 @@ async function arofloRoutes(request, env, user, url) {
       if (!file.ok) return reply(env, 502, { error: "The certificate could not be downloaded" });
       return new Response(file.body, { status: 200, headers: { ...cors(env), "Content-Type": "application/pdf", "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(row.file_name || "certificate.pdf")}` } });
     }
-    // AroFlo Bulk. Find: one stretch of the project list (open or closed) per call. Apply: change up to 8 projects, reading each before and after.
-    if (url.pathname === "/api/aroflo/bulk-type-find" && request.method === "GET") {
-      const st = String(url.searchParams.get("status") || "OPEN").toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
-      const from = Math.max(1, Number(url.searchParams.get("from") || 1) | 0);
-      return reply(env, 200, { ...(await arofloBulkFind(env, bulkJob(url.searchParams.get("job")), st, from)), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/bulk-type-apply" && request.method === "POST") {
-      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-      const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[A-Za-z0-9_.-]{1,60}$/.test(x)).slice(0, 8);
-      const target = String(body.target || "");
-      const bj = bulkJob(body.job);
-      if (!ids.length || !/^[A-Za-z0-9_.-]{1,60}$/.test(target)) return reply(env, 400, { error: "Nothing to change" });
-      return reply(env, 200, { ok: true, results: await arofloBulkApply(env, bj, ids, target), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/close-check" && request.method === "GET") {
-      return reply(env, 200, { ...(await arofloCloseCheck(env, Math.max(0, Number(url.searchParams.get("from") || 0) | 0), closeJob(url.searchParams.get("job")))), worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/close-apply" && request.method === "POST") {
-      let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-      const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter((x) => /^[A-Za-z0-9_.-]{1,60}$/.test(x)).slice(0, 5);
-      if (!ids.length) return reply(env, 400, { error: "Nothing to close" });
-      return reply(env, 200, { ok: true, results: await arofloCloseApply(env, ids, closeJob(body.job)), worker: WORKER_BUILD });
-    }
     if (url.pathname === "/api/aroflo/siphon-sweeps" && request.method === "GET") {
       return reply(env, 200, { ok: true, sweeps: await siphonSweepList(env), worker: WORKER_BUILD });
     }
     // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
-    // Add a note, or a photo, to a job. A director presses the button on the AroFlo Push screen. AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
-    if (isPush && (url.pathname === "/api/aroflo/push-note" || url.pathname === "/api/aroflo/push-file")) {
-      const isNote = url.pathname === "/api/aroflo/push-note";
-      let body = {};
-      let bytes = null;
-      let coll = "", id = "", name = "";
-      if (isNote) { try { body = await request.json(); } catch (e) { body = {}; } coll = String(body.coll || ""); id = String(body.id || ""); }
-      else { coll = String(url.searchParams.get("coll") || ""); id = String(url.searchParams.get("id") || ""); name = String(url.searchParams.get("name") || "photo.jpg").replace(/[^A-Za-z0-9._ -]/g, "").slice(0, 80) || "photo.jpg"; bytes = await request.arrayBuffer(); if (!bytes.byteLength) return reply(env, 400, { error: "empty file" }); if (bytes.byteLength > 12 * 1024 * 1024) return reply(env, 413, { error: "file too large" }); }
+    // Add a photo or file to a job (the AroFlo button on an open email). AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
+    if (isPush && url.pathname === "/api/aroflo/push-file") {
+      const coll = String(url.searchParams.get("coll") || "");
+      const id = String(url.searchParams.get("id") || "");
+      const name = String(url.searchParams.get("name") || "photo.jpg").replace(/[^A-Za-z0-9._ -]/g, "").slice(0, 80) || "photo.jpg";
+      const bytes = await request.arrayBuffer();
+      if (!bytes.byteLength) return reply(env, 400, { error: "empty file" });
+      if (bytes.byteLength > 12 * 1024 * 1024) return reply(env, 413, { error: "file too large" });
       if (!/^\/(tasks|projects|jobs)$/.test(coll) || !/^[A-Za-z0-9_.-]{1,60}$/.test(id)) return reply(env, 400, { error: "bad job" });
-      const text = isNote ? String(body.text || "").trim().slice(0, 4000) : "";
-      if (isNote && !text) return reply(env, 400, { error: "Write a note first" });
       const enc = encodeURIComponent(id);
       const attempts = [];
-      const send = async (label, path, init) => {
-        try {
-          const res = await fetch(AROFLO_BASE + path, { ...init, headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", ...(init.headers || {}) } });
-          const t = (await res.text()).slice(0, 240);
-          attempts.push({ label, path, status: res.status, body: t });
-          return res.ok;
-        } catch (e) { attempts.push({ label, path, status: 0, body: String(e && e.message || e).slice(0, 160) }); return false; }
-      };
       let ok = false;
       const hdrs = (res) => { const o = []; for (const k of ["allow", "www-authenticate", "content-type", "x-error", "x-message"]) { const v = res.headers.get(k); if (v) o.push(k + ": " + v); } return o.join("; "); };
       const send2 = async (label, path, init) => {
@@ -8505,51 +8343,35 @@ async function arofloRoutes(request, env, user, url) {
         } catch (e) { attempts.push({ label, path, status: 0, body: String(e && e.message || e).slice(0, 160) }); return false; }
       };
       // First ask AroFlo which methods each route allows.
-      const probe = isNote ? [`${coll}/${enc}/notes`, `/notes`, `${coll}/${enc}`] : [`${coll}/${enc}/documents`, `/documents`, `${coll}/${enc}`];
+      const probe = [`${coll}/${enc}/documents`, `/documents`, `${coll}/${enc}`];
       for (const p of probe) await send2("options", p, { method: "OPTIONS" });
       const J = { "Content-Type": "application/json" };
       // A write only counts when the job shows it afterwards, because AroFlo answers 204 even when it ignores the body.
-      const listPath = isNote ? `${coll}/${enc}/notes` : `${coll}/${enc}/documents`;
-      const marker = isNote ? text.slice(0, 24) : name.replace(/\.[^.]*$/, "");
+      const listPath = `${coll}/${enc}/documents`;
+      const marker = name.replace(/\.[^.]*$/, "");
       const shows = async () => { const g = await arofloGet(env, listPath); const hit = !!(g.ok && JSON.stringify(g.json || g.text || "").includes(marker)); attempts.push({ label: "check the job", path: listPath, status: g.status, body: hit ? "It is on the job." : "Not on the job." }); return hit; };
       const tryIt = async (label, path, init) => { const r = await send2(label, path, init); if (!r) return false; return await shows(); };
-      if (isNote) {
-        const html = "<p>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br />") + "</p>";
-        const nb = { content: html, visibility: "INTERNAL_ONLY" };
-        const bulk = `${coll}/${enc}/notes/bulk`;
-        // AroFlo says each item needs a "filter". Documents use documentFilter INTERNAL_ONLY, so the note filter is most likely who can see it.
-        const tries = [];
-        for (const f of ["INTERNAL_ONLY", "INTERNAL", "PUBLIC", "EXTERNAL", "CLIENT", "ALL"]) tries.push([`bulk filter ${f}`, bulk, "POST", { taskNotes: [{ content: html, filter: f }] }]);
-        tries.push(["bulk filter as the task id", bulk, "POST", { taskNotes: [{ content: html, filter: id }] }]);
-        tries.push(["bulk filter object with task id", bulk, "POST", { taskNotes: [{ content: html, filter: { taskId: id } }] }]);
-        tries.push(["bulk filter object with id", bulk, "POST", { taskNotes: [{ content: html, filter: { id } }] }]);
-        tries.push(["bulk filter object with visibility", bulk, "POST", { taskNotes: [{ content: html, filter: { visibility: "INTERNAL_ONLY" } }] }]);
-        tries.push(["bulk filter with task id in the item", bulk, "POST", { taskNotes: [{ taskId: id, content: html, filter: "INTERNAL_ONLY" }] }]);
-        tries.push(["bulk filter with id in the item", bulk, "POST", { taskNotes: [{ id, content: html, filter: "INTERNAL_ONLY" }] }]);
-        for (const [lab, p, m, b] of tries) { if (ok) break; ok = await tryIt(`note, ${lab}`, p, { method: m, headers: J, body: JSON.stringify(b) }); }
-      } else {
-        const type = request.headers.get("Content-Type") || "image/jpeg";
-        const b64 = (() => { const u = new Uint8Array(bytes); let bin = ""; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); })();
-        const up = `${coll}/${enc}/documents/upload`;
-        const q = encodeURIComponent(name);
-        const tries = [
-          ["raw octet-stream with fileName", `${up}?fileName=${q}`, { "Content-Type": "application/octet-stream" }, bytes],
-          ["raw octet-stream with name", `${up}?name=${q}`, { "Content-Type": "application/octet-stream" }, bytes],
-          ["raw octet-stream with disposition", up, { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${name}"` }, bytes],
-          ["raw octet-stream with name headers", up, { "Content-Type": "application/octet-stream", "X-File-Name": name, "X-Filename": name }, bytes],
-          ["json base64 fileName and content", up, J, JSON.stringify({ fileName: name, content: b64 })],
-          ["json base64 name and data", up, J, JSON.stringify({ name, data: b64 })],
-          ["json base64 name and content", up, J, JSON.stringify({ name, content: b64 })],
-          ["json base64 fileName and data", up, J, JSON.stringify({ fileName: name, data: b64 })],
-          ["json base64 filename and file", up, J, JSON.stringify({ filename: name, file: b64 })],
-          ["json base64 displayName and base64", up, J, JSON.stringify({ displayName: name, fileName: name, base64: b64 })],
-          ["json base64 with content type", up, J, JSON.stringify({ name, fileName: name, contentType: type, mimeType: type, data: b64, content: b64 })]
-        ];
-        // This body is the one AroFlo answers 201 to. A 201 is the upload, so it counts without a second look at the job's list, which does not always show the new name straight away.
-        const win = tries.find((t) => t[0] === "json base64 displayName and base64");
-        if (win) { ok = await send2(`photo, ${win[0]}, POST`, win[1], { method: "POST", headers: win[2], body: win[3] }); }
-        for (const [lab, p, h, b] of tries) { if (ok) break; if (win && lab === win[0]) continue; ok = await tryIt(`photo, ${lab}, POST`, p, { method: "POST", headers: h, body: b }); }
-      }
+      const type = request.headers.get("Content-Type") || "image/jpeg";
+      const b64 = (() => { const u = new Uint8Array(bytes); let bin = ""; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); })();
+      const up = `${coll}/${enc}/documents/upload`;
+      const q = encodeURIComponent(name);
+      const tries = [
+        ["raw octet-stream with fileName", `${up}?fileName=${q}`, { "Content-Type": "application/octet-stream" }, bytes],
+        ["raw octet-stream with name", `${up}?name=${q}`, { "Content-Type": "application/octet-stream" }, bytes],
+        ["raw octet-stream with disposition", up, { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename="${name}"` }, bytes],
+        ["raw octet-stream with name headers", up, { "Content-Type": "application/octet-stream", "X-File-Name": name, "X-Filename": name }, bytes],
+        ["json base64 fileName and content", up, J, JSON.stringify({ fileName: name, content: b64 })],
+        ["json base64 name and data", up, J, JSON.stringify({ name, data: b64 })],
+        ["json base64 name and content", up, J, JSON.stringify({ name, content: b64 })],
+        ["json base64 fileName and data", up, J, JSON.stringify({ fileName: name, data: b64 })],
+        ["json base64 filename and file", up, J, JSON.stringify({ filename: name, file: b64 })],
+        ["json base64 displayName and base64", up, J, JSON.stringify({ displayName: name, fileName: name, base64: b64 })],
+        ["json base64 with content type", up, J, JSON.stringify({ name, fileName: name, contentType: type, mimeType: type, data: b64, content: b64 })]
+      ];
+      // This body is the one AroFlo answers 201 to. A 201 is the upload, so it counts without a second look at the job's list, which does not always show the new name straight away.
+      const win = tries.find((t) => t[0] === "json base64 displayName and base64");
+      if (win) { ok = await send2(`photo, ${win[0]}, POST`, win[1], { method: "POST", headers: win[2], body: win[3] }); }
+      for (const [lab, p, h, b] of tries) { if (ok) break; if (win && lab === win[0]) continue; ok = await tryIt(`photo, ${lab}, POST`, p, { method: "POST", headers: h, body: b }); }
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
     }
     // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar (the user with their email, their preferred or first name and their surname initial), then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
@@ -8611,130 +8433,6 @@ async function arofloRoutes(request, env, user, url) {
       const found = items.find((x) => x && String(x.id) === madeId);
       log.push(`GET /schedules for the task answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the task, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
       return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
-    }
-    // Status test. Reads a task's status and substatus, tries to change them, and tries to change the filter of a document already on the task. Every write is checked by reading the task again, because AroFlo answers 204 even when it ignores a body. Directors only, and only when a button is pressed.
-    if (url.pathname === "/api/aroflo/status-test") {
-      let body = {};
-      try { body = await request.json(); } catch (e) { body = {}; }
-      const id = String(body.id || ""), act = String(body.act || "read");
-      if (!/^[A-Za-z0-9_.-]{1,60}$/.test(id)) return reply(env, 400, { error: "bad task" });
-      const T = `/tasks/${encodeURIComponent(id)}`;
-      const H = { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" };
-      const log = [];
-      const call = async (method, path, payload) => {
-        try {
-          const res = await fetch(AROFLO_BASE + path, { method, headers: H, ...(payload !== undefined ? { body: JSON.stringify(payload) } : null) });
-          const t = (await res.text()).replace(/\s+/g, " ");
-          let json = null; try { json = JSON.parse(t); } catch (e) { json = null; }
-          return { status: res.status, text: t.slice(0, 300), json, allow: res.headers.get("allow") || "" };
-        } catch (e) { return { status: 0, text: String(e && e.message || e).slice(0, 200), json: null, allow: "" }; }
-      };
-      const statusOf = async () => {
-        const r = await call("GET", T);
-        const rec = r.json && r.json.data && typeof r.json.data === "object" && !Array.isArray(r.json.data) ? r.json.data : r.json;
-        const flat = rec ? arofloFlat(rec, "", [], 0).filter(([k]) => /status/i.test(k)) : [];
-        return { http: r.status, fields: flat.map(([k, v]) => `${k}=${String(v).slice(0, 60)}`).join(", ") };
-      };
-      const docsOf = async () => {
-        const r = await call("GET", `${T}/documents`);
-        const list = r.json ? (arofloList(r.json) || (Array.isArray(r.json) ? r.json : [])) : [];
-        return { http: r.status, list, text: r.text };
-      };
-      const filterOf = (d) => String(d && (d.documentFilter || d.filter) || "");
-      const nameOf = (d) => String(d && (d.displayName || d.name || d.fileName) || "");
-      if (act === "read") {
-        const st = await statusOf();
-        log.push(`GET ${T} answered ${st.http}. Status fields: ${st.fields || "none found"}`);
-        for (const p of ["/substatuses", "/substatus", "/tasks/substatuses", "/tasks/subStatuses", "/taskSubStatuses", "/tasks/statuses"]) {
-          const r = await call("GET", p);
-          log.push(`GET ${p} answered ${r.status}${r.status === 200 ? ": " + r.text.slice(0, 260) : ""}`);
-          if (r.status === 200) break;
-        }
-        const d = await docsOf();
-        log.push(`GET ${T}/documents answered ${d.http}. ${d.list.length} documents${d.list.length ? ": " + d.list.slice(0, 8).map((x) => `${nameOf(x)} [${filterOf(x) || "no filter shown"}]`).join(", ") : ". " + d.text.slice(0, 160)}`);
-        return reply(env, 200, { ok: true, log, worker: WORKER_BUILD });
-      }
-      if (act === "po") {
-        // Purchase orders and suppliers. Reads both lists, asks each route which methods it allows, then sends an empty purchase order, which AroFlo cannot turn into a real one. 405 means the route has no create, 400 means the route exists and wanted fields.
-        for (const p of ["/suppliers", "/purchaseorders", "/purchase-orders"]) {
-          const r = await call("GET", `${p}?limit=5`);
-          const list = r.json ? (arofloList(r.json) || (Array.isArray(r.json) ? r.json : [])) : [];
-          log.push(`GET ${p} answered ${r.status}${r.status === 200 ? `. ${list.length} returned${list.length ? ": " + list.slice(0, 5).map((x) => String(x.name || x.supplierName || x.number || x.purchaseOrderNumber || x.id || "").slice(0, 40)).join(", ") : ". " + r.text.slice(0, 120)}` : " " + r.text.slice(0, 140)}`);
-          const o = await call("OPTIONS", p);
-          log.push(`OPTIONS ${p} answered ${o.status}. Allowed methods: ${o.allow || "not stated"}`);
-        }
-        for (const p of ["/purchaseorders", "/purchase-orders"]) {
-          const r = await call("POST", p, {});
-          log.push(`POST ${p} with an empty body answered ${r.status}. ${r.text.slice(0, 200)}`);
-        }
-        const sup = await call("POST", "/suppliers", {});
-        log.push(`POST /suppliers with an empty body answered ${sup.status}. ${sup.text.slice(0, 200)}`);
-        return reply(env, 200, { ok: true, log, worker: WORKER_BUILD });
-      }
-      if (act === "set") {
-        const status = String(body.status || "").slice(0, 40), sub = String(body.sub || "").slice(0, 60);
-        if (!status && !sub) return reply(env, 400, { error: "Enter a status or a substatus" });
-        const before = await statusOf();
-        log.push(`Before: ${before.fields || "none found"}`);
-        const tries = [];
-        if (status) tries.push(["status", { status }]);
-        if (sub) { tries.push(["subStatus by name", { subStatus: sub }]); tries.push(["subStatusName", { subStatusName: sub }]); tries.push(["subStatus object", { subStatus: { name: sub } }]); tries.push(["substatus lower case", { substatus: sub }]); if (/^[A-Za-z0-9=+/_-]{4,40}$/.test(sub)) tries.push(["subStatusId", { subStatusId: sub }]); }
-        let changed = false, last = before.fields;
-        for (const [lab, payload] of tries) {
-          const r = await call("PATCH", T, payload);
-          const after = await statusOf();
-          const moved = after.fields !== last;
-          log.push(`PATCH ${lab} ${JSON.stringify(payload)} answered ${r.status}${r.status >= 300 ? " " + r.text.slice(0, 160) : ""}. Read back: ${after.fields || "none found"}. ${moved ? "CHANGED" : "no change"}`);
-          if (moved) { last = after.fields; changed = true; if (lab !== "status") break; }
-        }
-        return reply(env, 200, { ok: true, changed, log, worker: WORKER_BUILD });
-      }
-      if (act === "docfilter") {
-        const up = await call("POST", `${T}/documents/upload`, { displayName: "status-test", fileName: "status-test.txt", base64: btoa("status test"), documentFilter: "SHOW_ALL" });
-        const m = /"(?:documentId|id)"\s*:\s*"?([A-Za-z0-9=+/_-]+)"?/.exec(up.text);
-        log.push(`Upload with SHOW_ALL answered ${up.status}. ${up.text.slice(0, 220)}`);
-        const docId = m ? m[1] : "";
-        const find = async () => { const d = await docsOf(); const hit = d.list.find((x) => nameOf(x).includes("status-test") || (docId && String(x.id || x.documentId || "") === docId)); return { d, hit }; };
-        let f0 = await find();
-        log.push(`Document found on the task: ${f0.hit ? "yes, filter " + (filterOf(f0.hit) || "not shown") + ", id " + String(f0.hit.id || f0.hit.documentId || docId) : "no (list answered " + f0.d.http + ")"}`);
-        const did = String((f0.hit && (f0.hit.id || f0.hit.documentId)) || docId);
-        if (!did) { log.push("No document id, so no change could be tried."); return reply(env, 200, { ok: true, changed: false, log, worker: WORKER_BUILD }); }
-        const D = `${T}/documents/${encodeURIComponent(did)}`;
-        const tries = [["PATCH document documentFilter", "PATCH", D, { documentFilter: "INTERNAL_ONLY" }], ["PUT document documentFilter", "PUT", D, { documentFilter: "INTERNAL_ONLY" }], ["PATCH document filter", "PATCH", D, { filter: "INTERNAL_ONLY" }], ["PATCH document /filter", "PATCH", `${D}/filter`, { documentFilter: "INTERNAL_ONLY" }], ["PUT document /filter", "PUT", `${D}/filter`, { documentFilter: "INTERNAL_ONLY" }], ["PATCH documents list item", "PATCH", `${T}/documents`, { documents: [{ id: did, documentFilter: "INTERNAL_ONLY" }] }]];
-        let changed = false;
-        for (const [lab, method, path, payload] of tries) {
-          const r = await call(method, path, payload);
-          const f1 = await find();
-          const now = f1.hit ? filterOf(f1.hit) : "";
-          const moved = !!now && now !== filterOf(f0.hit);
-          log.push(`${lab} answered ${r.status}${r.status >= 300 ? " " + r.text.slice(0, 140) : ""}. Read back filter: ${now || "not shown"}. ${moved ? "CHANGED" : "no change"}`);
-          if (moved) { changed = true; break; }
-        }
-        return reply(env, 200, { ok: true, changed, log, worker: WORKER_BUILD });
-      }
-      return reply(env, 400, { error: "bad action" });
-    }
-    // Maps the document filter. Uploads a tiny text file with each filter value and reports what AroFlo answered, including the filter it says it stored. A made up value goes first so AroFlo's own error can list the real ones.
-    if (url.pathname === "/api/aroflo/filter-test") {
-      let body = {};
-      try { body = await request.json(); } catch (e) { body = {}; }
-      const coll = String(body.coll || ""), id = String(body.id || "");
-      if (!/^\/(tasks|projects|jobs)$/.test(coll) || !/^[A-Za-z0-9_.-]{1,60}$/.test(id)) return reply(env, 400, { error: "bad job" });
-      const up = `${coll}/${encodeURIComponent(id)}/documents/upload`;
-      const b64 = btoa("filter test");
-      const out = [];
-      const vals = ["ZZZ_NOT_A_FILTER", "INTERNAL_ONLY", "INTERNAL_ADMIN_ONLY", "INTERNAL_ADMIN_AND_MANAGER_ONLY", "INTERNAL_ADMIN_MANAGER_ONLY", "SHOW_CLIENT", "SHOW_CONTRACTOR", "SHOW_ALL"];
-      let n = 0;
-      for (const v of vals) {
-        n++;
-        try {
-          const res = await fetch(AROFLO_BASE + up, { method: "POST", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ displayName: `filter-test-${n}`, fileName: `filter-test-${n}.txt`, base64: b64, documentFilter: v }) });
-          const t = (await res.text()).replace(/\s+/g, " ");
-          const m = /"documentFilter"\s*:\s*"([^"]*)"/.exec(t);
-          out.push({ sent: v, status: res.status, stored: m ? m[1] : "", body: t.slice(0, 260) });
-        } catch (e) { out.push({ sent: v, status: 0, stored: "", body: String(e && e.message || e).slice(0, 160) }); }
-      }
-      return reply(env, 200, { ok: true, results: out, worker: WORKER_BUILD });
     }
     if (isPush) {
       let body = {};
@@ -8811,52 +8509,8 @@ async function arofloRoutes(request, env, user, url) {
     // Open projects by suburb. AroFlo's project list has no suburb, only a full project record does. So the list is read in pages and kept in D1, then open projects without a suburb yet are read one by one in batches of 40 (a Worker can only make about 50 calls at a time), and the report is built from D1. After the first full run only new projects need reading.
     if (url.pathname === "/api/aroflo/suburbs") {
       await arofloProjectsTable(env);
-      const mode = String(url.searchParams.get("mode") || "report");
-      const wantedAll = String(url.searchParams.get("s") || "").split("|").map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 12);
-      const pendingQ = "SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL";
+      const mode = String(url.searchParams.get("mode") || "");
       if (mode === "refresh") return reply(env, 200, await arofloProjectsRefresh(env, !!url.searchParams.get("force"), String(url.searchParams.get("status") || "").toUpperCase()));
-      if (mode === "detail") {
-        const rows = (await env.DB.prepare("SELECT id FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NULL LIMIT 40").all()).results || [];
-        let done = 0, failed = 0;
-        let limited = false;
-        let firstErr = "";
-        for (let k = 0; k < rows.length && !limited; k += 4) {
-          await Promise.all(rows.slice(k, k + 4).map(async (row) => {
-            try {
-              const rd = await arofloGet(env, "/projects/" + encodeURIComponent(row.id));
-              if (rd.status === 429) { limited = true; return; }
-              if (!rd.ok || !rd.json) { failed++; if (!firstErr) firstErr = `project ${row.id} answered ${rd.status} ${String(rd.text || "").slice(0, 120)}`; return; }
-              const loc = rd.json.location || {};
-              const extra = arofloFlat(rd.json, "", [], 0).filter(([k2, v]) => v !== "" && /consent|heps|custom/i.test(k2 + " " + v)).slice(0, 12).map(([k2, v]) => `${k2.split(".").slice(-2).join(".")}=${String(v).slice(0, 40)}`).join(" | ");
-              await env.DB.prepare("UPDATE aroflo_projects SET suburb = ?, address = ?, state = ?, extra = ? WHERE id = ?").bind(String(loc.suburb || ""), String(loc.address1 || ""), String(loc.state || ""), extra, row.id).run();
-              done++;
-            } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
-          }));
-          await new Promise((r) => setTimeout(r, 250));
-        }
-        const pend = await env.DB.prepare(pendingQ).first();
-        return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pend ? pend.n : 0, worker: WORKER_BUILD });
-      }
-      if (mode === "custom") {
-        if (!wantedAll.length) return reply(env, 400, { error: "no suburbs" });
-        const marks = wantedAll.map(() => "?").join(",");
-        const unread = `UPPER(status) = 'OPEN' AND bpc_number IS NULL AND LOWER(suburb) IN (${marks})`;
-        const rows = (await env.DB.prepare(`SELECT id FROM aroflo_projects WHERE ${unread} LIMIT 24`).bind(...wantedAll).all()).results || [];
-        let done = 0, failed = 0, limited = false, firstErr = "";
-        for (let k = 0; k < rows.length && !limited; k += 4) {
-          await Promise.all(rows.slice(k, k + 4).map(async (row) => {
-            try {
-              const c = await aroProjectCustom(env, row.id);
-              if (c.status === 429) { limited = true; return; }
-              if (!c.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${c.status}`; return; }
-              done++;
-            } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
-          }));
-          await new Promise((r) => setTimeout(r, 250));
-        }
-        const pendC = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${unread}`).bind(...wantedAll).first();
-        return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendC ? pendC.n : 0, worker: WORKER_BUILD });
-      }
       // Open projects of one AroFlo project type (the BPC Certificates screen). pt-detail reads the BPC Certificate Number of the ones not read yet, pt-report lists them.
       if (mode === "pt-detail" || mode === "pt-report") {
         const ptName = String(url.searchParams.get("type") || "").trim().toLowerCase();
@@ -8869,139 +8523,7 @@ async function arofloRoutes(request, env, user, url) {
         const items = rows.map((r) => { let c = {}; try { c = JSON.parse(r.custom || "{}"); } catch (e) { c = {}; } return { id: r.id, number: r.number, project: r.name, closed: String(r.status || "").toUpperCase() === "CLOSED", bpc: r.bpc_number || "", read: !!c.at, fit: Array.isArray(c.fit) ? c.fit : null, cert: certs.get(String(r.bpc_number || "")) || 0 }; });
         return reply(env, 200, { ok: true, items, worker: WORKER_BUILD });
       }
-      // Escape Homes report. Every Escape Homes project from the last six months, with the full site address and the BPC Certificate Number.
-      if (mode === "eh-detail" || mode === "eh-report") {
-        const cut = new Date(); cut.setMonth(cut.getMonth() - 6);
-        const ehKey0 = String(url.searchParams.get("client") || "escape").toLowerCase().replace(/[^a-z]/g, "");
-        const cutoff = ehKey0 === "wyndhamvale" ? "2026-01-01" : cut.toISOString().slice(0, 10);
-        const ehKey = String(url.searchParams.get("client") || "escape").toLowerCase().replace(/[^a-z]/g, "") || "escape";
-        const ehMatch = ehKey === "levonix" ? "(LOWER(client) LIKE '%levon%' OR LOWER(client) LIKE '%lavon%')" : ehKey === "arvee" ? "LOWER(client) LIKE '%arvee%'" : ehKey === "wyndhamvale" ? "(LOWER(suburb) LIKE '%wyndham vale%' OR LOWER(address) LIKE '%wyndham vale%')" : "LOWER(client) LIKE '%escape%'";
-        const scope = ehMatch + " AND (created IS NULL OR created >= ?)";
-        if (mode === "eh-detail") {
-          const rows = (await env.DB.prepare(`SELECT id, location_name FROM aroflo_projects WHERE ${scope} AND site IS NULL LIMIT 18`).bind(cutoff).all()).results || [];
-          let done = 0, failed = 0, limited = false, firstErr = "";
-          for (const row of rows) {
-            try {
-              const c = await aroProjectCustom(env, row.id);
-              if (c.status === 429) { limited = true; break; }
-              if (!c.ok) { failed++; if (!firstErr) firstErr = `custom fields for ${row.id} answered ${c.status}`; continue; }
-              await env.DB.prepare("UPDATE aroflo_projects SET site = ? WHERE id = ?").bind(String(row.location_name || ""), row.id).run();
-              done++;
-            } catch (e) { failed++; if (!firstErr) firstErr = String(e && e.message || e).slice(0, 160); }
-          }
-          const pendE = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${scope} AND site IS NULL`).bind(cutoff).first();
-          return reply(env, 200, { ok: true, done, failed, limited, firstErr, pending: pendE ? pendE.n : 0, worker: WORKER_BUILD });
-        }
-        const rows = (await env.DB.prepare(`SELECT id, number, name, client, status, site, location_name, bpc_number, created FROM aroflo_projects WHERE ${scope} ORDER BY CAST(number AS INTEGER) DESC`).bind(cutoff).all()).results || [];
-        const items = rows.map((x) => ({ id: x.id, number: x.number, location: x.location_name || x.site || "", project: x.name || "", client: x.client || "", bpc: x.bpc_number || "", created: x.created || "", status: x.status || "" }));
-        const pendE = await env.DB.prepare(`SELECT COUNT(*) AS n FROM aroflo_projects WHERE ${scope} AND site IS NULL`).bind(cutoff).first();
-        const total = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects").first();
-        const dated = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects WHERE created IS NOT NULL").first();
-        return reply(env, 200, { ok: true, items, cutoff, pending: pendE ? pendE.n : 0, scanned: total ? total.n : 0, dated: dated ? dated.n : 0, undated: items.filter((x) => !x.created).length, worker: WORKER_BUILD });
-      }
-      const wanted = wantedAll;
-      if (!wanted.length) return reply(env, 400, { error: "no suburbs" });
-      const rows = (await env.DB.prepare("SELECT id, number, name, client, status, suburb, address, state, extra, consent_number, hc_number, bpc_number FROM aroflo_projects WHERE UPPER(status) = 'OPEN' AND suburb IS NOT NULL ORDER BY CAST(number AS INTEGER) DESC").all()).results || [];
-      const items = rows.filter((x) => wanted.includes(String(x.suburb).toLowerCase())).map((x) => ({ suburb: String(x.suburb).toLowerCase(), number: x.number, client: x.client, address: x.address || x.name, status: x.status, extra: x.extra || "", consent: x.consent_number || "", hcps: x.hc_number || "", bpc: x.bpc_number || "", id: x.id }));
-      const pend = await env.DB.prepare(pendingQ).first();
-      const totalOpen = await env.DB.prepare("SELECT COUNT(*) AS n FROM aroflo_projects WHERE UPPER(status) = 'OPEN'").first();
-      // Where do the custom fields (Consent Number, HC/PS Number, BPC Certificate Number) come from? Try the likely routes on one open project and say what each one answered.
-      let probe = "";
-      if (url.searchParams.get("probe") && rows.length) {
-        const pid = encodeURIComponent(rows[0].id);
-        const tries = [`/projects/${pid}/customFields`, `/projects/${pid}/custom-fields`, `/projects/${pid}/userDefinedFields`, `/projects/${pid}?include=customFields`, `/projects/${pid}?expand=customFields`, `/projects/${pid}?fields=customFields`, `/projects/${pid}/custom`, `/customFields`, `/projects/customFields`, `/customFields?entity=PROJECT`];
-        const out = await Promise.all(tries.map(async (t) => {
-          try {
-            const r = await arofloGet(env, t);
-            const body = r.json ? JSON.stringify(r.json) : String(r.text || "");
-            const at = body.search(/consent|hc\/ps|bpc/i);
-            return `${t} ${r.status}${at >= 0 ? " HAS IT: " + body.slice(Math.max(0, at - 60), at + 160) : " " + body.slice(0, 70)}`;
-          } catch (e) { return `${t} failed`; }
-        }));
-        probe = out.join("  ///  ");
-      }
-      return reply(env, 200, { ok: true, items, pending: pend ? pend.n : 0, totalOpen: totalOpen ? totalOpen.n : 0, probe, worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/projects") {
-      const r = await arofloGet(env, "/projects");
-      let list = r.ok ? arofloList(r.json) : null;
-      if (!list) {
-        return reply(env, 200, { ok: false, status: r.status, path: "/projects", body: r.json ? JSON.stringify(r.json).slice(0, 600) : r.text, discovery: await arofloDiscover(env), worker: WORKER_BUILD });
-      }
-      // AroFlo hands the list over in pages, oldest first, so the first page holds the oldest projects. When it says how many pages there are, go to the last one (and the ones before it if the last is short) to reach the newest.
-      const meta = arofloMeta(r.json);
-      const first = list.length;
-      const lastPage = arofloLastPage(meta, list.length);
-      const steps = [`First page held ${first} projects.`];
-      if (lastPage > 1) {
-        const pagesRead = [];
-        for (const pg of [lastPage, lastPage - 1, lastPage - 2]) {
-          if (pg < 1) break;
-          if (pagesRead.length && list.length >= 10) break;
-          try {
-            const rp = await arofloGet(env, "/projects?page=" + pg);
-            const lp = rp.ok ? arofloList(rp.json) : null;
-            if (lp && lp.length) { pagesRead.push(pg); list = pagesRead.length === 1 ? lp : lp.concat(list); steps.push(`Page ${pg} of ${lastPage} held ${lp.length}.`); }
-            else steps.push(`Page ${pg} answered ${rp.status} with no list.`);
-          } catch (e) { steps.push(`Page ${pg} failed.`); }
-          if (list.length >= 10) break;
-        }
-      } else steps.push("AroFlo did not say how many pages there are, so only the first page was read.");
-      const rows = list.map((rec, i) => ({ rec, i, shape: arofloShape(rec) }));
-      const numericId = (x) => { const v = x.rec && typeof x.rec === "object" ? (x.rec.id ?? x.rec.projectId ?? x.rec.ID) : null; return Number(v); };
-      const haveDates = rows.filter((x) => x.shape.when).length > rows.length / 2;
-      let orderedBy = "list order, newest last";
-      if (haveDates) { rows.sort((a, b) => String(b.shape.when).localeCompare(String(a.shape.when))); orderedBy = "created date"; }
-      else if (rows.every((x) => Number.isFinite(numericId(x)))) { rows.sort((a, b) => numericId(b) - numericId(a)); orderedBy = "highest id"; }
-      else rows.reverse();
-      const top = rows.slice(0, 10).map((x) => ({ id: String((x.rec && (x.rec.id ?? x.rec.projectId ?? x.rec.ID)) ?? x.shape.number ?? x.i), number: x.shape.number, client: x.shape.client, address: x.shape.address, when: x.shape.when, fields: arofloFlat(x.rec, "", [], 0) }));
-      return reply(env, 200, { ok: true, status: r.status, total: list.length, orderedBy, steps, meta, lastPage, items: top, worker: WORKER_BUILD });
-    }
-    // A file from AroFlo's document store (a photo or a document), passed through so the app can show it. Directors only, read only. AroFlo's download route is not published, so the document's own record is read for links and the likely routes are tried, and every answer is reported.
-    if (url.pathname === "/api/aroflo/file") {
-      const p = String(url.searchParams.get("path") || "");
-      const doc = String(url.searchParams.get("doc") || "");
-      const coll = String(url.searchParams.get("coll") || "");
-      const job = String(url.searchParams.get("job") || "");
-      if (!/^\/DocStorage\/[A-Za-z0-9_-]{4,80}$/.test(p) || (doc && !/^[A-Za-z0-9_-]{3,60}$/.test(doc)) || (job && !/^[A-Za-z0-9_.-]{1,60}$/.test(job)) || (coll && !/^\/(tasks|projects|jobs)$/.test(coll))) return reply(env, 400, { error: "bad request" });
-      const tried = [];
-      const cands = [];
-      const known = new Set();
-      const add = (u) => { if (u && !known.has(u)) { known.add(u); cands.push(u); } };
-      // Links named in the document's own record.
-      const recs = [];
-      if (doc) { if (coll && job) recs.push(`${AROFLO_BASE}${coll}/${encodeURIComponent(job)}/documents/${encodeURIComponent(doc)}`); recs.push(`${AROFLO_BASE}/documents/${encodeURIComponent(doc)}`); }
-      for (const u of recs) {
-        try {
-          const r = await fetch(u, { headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json" } });
-          const t = await r.text();
-          tried.push(`${u.replace(AROFLO_BASE, "")} record ${r.status}`);
-          let j = null; try { j = JSON.parse(t); } catch (e) { j = null; }
-          if (r.ok && j) arofloFlat(j, "", [], 0).forEach(([k, v]) => { if (/(url|link|href|download|signed|location)/i.test(k) && /^(https?:\/\/|\/)/.test(String(v)) && !/insertedByUser|avatar/i.test(k)) add(String(v).startsWith("/") ? (String(v).startsWith("/v2") ? "https://api.aroflo.com" + v : AROFLO_BASE + v) : String(v)); });
-        } catch (e) { tried.push("record failed"); }
-      }
-      if (doc) for (const seg of ["download", "content", "file", "original", "data", ""]) {
-        add(`${AROFLO_BASE}/documents/${encodeURIComponent(doc)}${seg ? "/" + seg : ""}`);
-        if (coll && job) add(`${AROFLO_BASE}${coll}/${encodeURIComponent(job)}/documents/${encodeURIComponent(doc)}${seg ? "/" + seg : ""}`);
-      }
-      add(AROFLO_BASE + p);
-      add("https://api.aroflo.com" + p);
-      const isFile = (res) => { const ct = res.headers.get("content-type") || ""; return res.ok && !/text\/html|application\/json|text\/plain/i.test(ct); };
-      for (const u of cands.slice(0, 20)) {
-        try {
-          let res = await fetch(u, { headers: { Authorization: "Bearer " + env.AROFLO_TOKEN }, redirect: "manual" });
-          const short = u.replace("https://api.aroflo.com", "").replace(/^\/v2/, "").slice(0, 90);
-          if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-            const loc = new URL(res.headers.get("location"), u).toString();
-            tried.push(`${short} redirected`);
-            res = await fetch(loc, { redirect: "follow" });
-            tried.push(`${short} then ${res.status}`);
-          } else tried.push(`${short} ${res.status}`);
-          if (isFile(res)) return new Response(res.body, { status: 200, headers: { "Content-Type": res.headers.get("content-type") || "application/octet-stream", "Cache-Control": "private, max-age=300", ...cors(env) } });
-          if (res.ok && /json/i.test(res.headers.get("content-type") || "")) { try { const j = await res.json(); const link = arofloFlat(j, "", [], 0).find(([k, v]) => /(url|link|href|download|signed)/i.test(k) && /^https?:\/\//.test(String(v))); if (link) { const r2 = await fetch(String(link[1]), { redirect: "follow" }); tried.push(`its link ${r2.status}`); if (isFile(r2)) return new Response(r2.body, { status: 200, headers: { "Content-Type": r2.headers.get("content-type") || "application/octet-stream", "Cache-Control": "private, max-age=300", ...cors(env) } }); } } catch (e) { /* not a link */ } }
-        } catch (e) { tried.push(`${u.slice(-40)} failed`); }
-      }
-      return reply(env, 502, { error: "AroFlo would not give that file", tried });
+      return reply(env, 400, { error: "unknown mode" });
     }
     // One job by its number: client, site address, then its notes and its documents. Read only. AroFlo's v2 paths are not published, so each possible path is tried and what AroFlo answered is reported.
     if (url.pathname === "/api/aroflo/job") {
@@ -9090,189 +8612,6 @@ async function arofloRoutes(request, env, user, url) {
       const nameFlat = jobFlat.filter(([k, v]) => v !== "" && v !== "(empty list)");
       const taskNameF = nameFlat.find(([k]) => /^(taskName|name|title|summary|description)$/i.test(k)) || nameFlat.find(([k]) => /(^|\.)(taskName|title|summary)$/i.test(k));
       return reply(env, 200, { ok: true, collection: coll, id, taskName: taskNameF ? String(taskNameF[1]).slice(0, 200) : "", description: (() => { const d = nameFlat.find(([k]) => /(^|\.)(description|details|summary|jobDescription|taskDescription)$/i.test(k) && !/(photo|document|note)/i.test(k)); return d ? String(d[1]).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""; })(), number: shape.number || want, client: bestName ? String(bestName[1]) : shape.client, address: siteAddress || shape.address, fields: jobFlat.slice(0, 120), notes: subs.notes || [], documents: subs.documents || subs.attachments || subs.files || subs.photos || [], haveNotes: !!subs.notes, haveDocs: !!(subs.documents || subs.attachments || subs.files || subs.photos), steps, worker: WORKER_BUILD });
-    }
-    // Timesheet and labour report. Read only: nothing is ever written to AroFlo. Lists every route AroFlo publishes that has to do with time, labour, schedules or users, which methods each route allows (so what could be changed from outside AroFlo), and every field of a live sample record with an example value. Fields in AroFlo's published schema carry its own read only mark where it gives one.
-    // Read only. Counts the bills AroFlo holds in each of its four bill statuses (the In Progress, Pending Approval, Approved and Processed tabs), and asks for a few likely Bill Imports routes to see whether AroFlo answers any. Nothing is written to AroFlo.
-    if (url.pathname === "/api/aroflo/bills-count") {
-      const steps = [];
-      const counts = [];
-      const imports = [];
-      const out = { ok: false, steps, counts, imports, worker: WORKER_BUILD };
-      const PAGES = 9;
-      for (const st of ["IN_PROGRESS", "PENDING_APPROVAL", "APPROVED", "PROCESSED"]) {
-        let n = 0, status = 0, more = false, note = "";
-        for (let pg = 1; pg <= PAGES; pg++) {
-          const r = await arofloGet(env, `/bills?status=${st}&limit=100&page=${pg}`);
-          status = r.status;
-          const list = r.ok ? arofloList(r.json) : null;
-          if (!list) { note = r.ok ? "no list in the answer" : `AroFlo answered ${r.status}: ${String(r.text || "").slice(0, 160)}`; break; }
-          n += list.length;
-          if (list.length < 100) break;
-          if (pg === PAGES) more = true;
-        }
-        counts.push({ status: st, count: n, atLeast: more, httpStatus: status, note });
-      }
-      steps.push("Bills counted per status from GET /bills, 100 a page, up to " + PAGES + " pages each.");
-      for (const path of ["/bills/imports", "/bills/import", "/bill-imports", "/billimports", "/bills/uploads", "/bill-uploads", "/imports/bills"]) {
-        try {
-          const r = await arofloGet(env, path);
-          const list = r.ok ? arofloList(r.json) : null;
-          imports.push({ path, httpStatus: r.status, count: list ? list.length : null, text: list ? "" : String(r.text || "").slice(0, 140) });
-        } catch (e) {
-          imports.push({ path, httpStatus: 0, count: null, text: String(e && e.message || e).slice(0, 140) });
-        }
-      }
-      out.ok = counts.some((c) => c.httpStatus === 200);
-      return reply(env, 200, out);
-    }
-    if (url.pathname === "/api/aroflo/timesheet-fields") {
-      const steps = [];
-      const routes = [];
-      const fields = [];
-      const out = { ok: false, steps, routes, fields, worker: WORKER_BUILD };
-      const TIMEY = /time|labou?r|hour|work|sheet|schedul|overhead|attend|clock|roster|shift|user|staff|worker|resource/i;
-      const FIELD = /time|hour|labou?r|start|finish|end|date|duration|break|min|rate|cost|user|staff|worker|status|approved|locked|invoice|created|modified|updated|type|note/i;
-      const HTTP = ["get", "put", "post", "patch", "delete"];
-      let spec = null;
-      for (const p of ["/openapi.json", "/swagger.json", "/docs/json"]) {
-        try { const r = await arofloGet(env, p); if (r.json && r.json.paths) { spec = r.json; steps.push(`AroFlo publishes its route list at ${p}: ${Object.keys(r.json.paths).length} routes.`); break; } } catch (e) { /* try the next */ }
-      }
-      if (!spec) steps.push("AroFlo does not publish a route list, so likely routes were tried one at a time.");
-      const resolve = (node, depth) => {
-        if (!node || typeof node !== "object" || depth > 4) return node;
-        if (node.$ref && spec) { const parts = String(node.$ref).replace(/^#\//, "").split("/"); let cur = spec; for (const k of parts) cur = cur && cur[k]; return resolve(cur, depth + 1); }
-        return node;
-      };
-      const schemaFields = (schema, prefix, depth, out2) => {
-        const sc = resolve(schema, 0);
-        if (!sc || depth > 3 || out2.length > 250) return out2;
-        if (sc.type === "array" && sc.items) return schemaFields(sc.items, prefix, depth + 1, out2);
-        for (const k of ["allOf", "oneOf", "anyOf"]) if (Array.isArray(sc[k])) sc[k].forEach((x) => schemaFields(x, prefix, depth + 1, out2));
-        const props = sc.properties || {};
-        for (const k of Object.keys(props)) {
-          const pr = resolve(props[k], 0) || {};
-          out2.push([prefix ? prefix + "." + k : k, `${pr.type || (pr.properties ? "object" : "")}${pr.format ? " " + pr.format : ""}${pr.enum ? " one of " + pr.enum.slice(0, 8).join("/") : ""}${pr.description ? ", " + String(pr.description).slice(0, 80) : ""}`, pr.readOnly === true ? "read only" : pr.readOnly === false ? "writable" : ""]);
-          if (pr.type === "object" || pr.properties || pr.type === "array") schemaFields(pr, prefix ? prefix + "." + k : k, depth + 1, out2);
-        }
-        return out2;
-      };
-      const wanted = [];
-      if (spec) {
-        for (const path of Object.keys(spec.paths)) {
-          if (!TIMEY.test(path)) continue;
-          const item = spec.paths[path] || {};
-          const methods = HTTP.filter((m) => item[m]).map((m) => m.toUpperCase());
-          routes.push({ path, methods: methods.join(", "), summary: HTTP.map((m) => item[m] && item[m].summary ? `${m.toUpperCase()}: ${String(item[m].summary).slice(0, 80)}` : "").filter(Boolean).join(" | "), changeable: methods.some((m) => m !== "GET") ? "Yes, the route allows " + methods.filter((m) => m !== "GET").join(", ") : "No, read only" });
-          if (item.get) {
-            const params = (item.get.parameters || []).map((q) => resolve(q, 0)).filter(Boolean).map((q) => `${q.name}${q.required ? "*" : ""}`);
-            if (params.length) routes[routes.length - 1].params = params.join(", ");
-            const resp = item.get.responses && (item.get.responses["200"] || item.get.responses["default"]);
-            const content = resp && resolve(resp, 0) && resolve(resp, 0).content;
-            const sch = content && (content["application/json"] || content[Object.keys(content)[0]]) && (content["application/json"] || content[Object.keys(content)[0]]).schema;
-            if (sch) schemaFields(sch, "", 0, []).filter(([k]) => FIELD.test(k) || TIMEY.test(path)).slice(0, 80).forEach(([k, t, ro]) => fields.push([path, k, t, ro || (methods.some((m) => m !== "GET") ? "route allows changes, field not marked" : "read only")]));
-          }
-          if (!/\{/.test(path) && item.get) wanted.push(path);
-        }
-        steps.push(`${routes.length} routes mention time, labour, hours, schedules, overheads or users.`);
-      } else {
-        for (const p of ["/timesheets", "/timesheet", "/labour", "/labor", "/worklogs", "/hours", "/schedules", "/schedule", "/overheads", "/users", "/tasks"]) wanted.push(p);
-      }
-      // Live samples. Each readable list route gets one page read, and the first record's fields are listed with a real value as the example.
-      const samples = {};
-      for (const path of wanted.slice(0, 14)) {
-        try {
-          const r = await arofloGet(env, path);
-          let allow = "";
-          try { const o = await fetch(AROFLO_BASE + path, { method: "OPTIONS", headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json" } }); allow = o.headers.get("allow") || o.headers.get("access-control-allow-methods") || ""; } catch (e) { allow = ""; }
-          if (!spec) routes.push({ path, methods: r.status === 200 ? "GET" : "", summary: `GET answered ${r.status}`, changeable: allow ? "Route says it allows " + allow : "Not stated (nothing was written to find out)" });
-          else { const hit = routes.find((x) => x.path === path); if (hit) hit.summary = `${hit.summary ? hit.summary + " | " : ""}live GET answered ${r.status}${allow ? ", allows " + allow : ""}`; }
-          const list = r.ok ? arofloList(r.json) : null;
-          if (list && list.length) {
-            samples[path] = list[0];
-            steps.push(`GET ${path} answered ${r.status}, ${list.length} records on the first page.`);
-            arofloFlat(list[0], "", [], 0).filter(([k]) => FIELD.test(k)).slice(0, 80).forEach(([k, v]) => fields.push([path, k, "e.g. " + String(v).slice(0, 80), "live field"]));
-          } else if (r.ok) steps.push(`GET ${path} answered ${r.status} with no list.`);
-          else steps.push(`GET ${path} answered ${r.status}.`);
-        } catch (e) { steps.push(`GET ${path} failed: ${String(e && e.message || e).slice(0, 100)}`); }
-      }
-      // Time and labour recorded against a task: the first task's own sub routes.
-      const task = samples["/tasks"];
-      const tid = task ? String(task.id ?? task.taskId ?? task.ID ?? "") : "";
-      if (tid) {
-        for (const sub of ["timesheets", "labour", "labor", "worklogs", "hours", "schedules", "time"]) {
-          try {
-            const r = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}/${sub}`);
-            steps.push(`GET /tasks/{id}/${sub} answered ${r.status}.`);
-            const list = r.ok ? arofloList(r.json) : null;
-            if (list && list.length) arofloFlat(list[0], "", [], 0).slice(0, 80).forEach(([k, v]) => fields.push([`/tasks/{id}/${sub}`, k, "e.g. " + String(v).slice(0, 80), "live field"]));
-          } catch (e) { /* not a route */ }
-        }
-        try {
-          const r = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
-          if (r.ok && r.json) arofloFlat(r.json, "", [], 0).filter(([k]) => /time|hour|labou?r|worklog|timesheet|duration|schedul/i.test(k)).slice(0, 80).forEach(([k, v]) => fields.push(["/tasks/{id}", k, "e.g. " + String(v).slice(0, 80), "live field"]));
-        } catch (e) { /* the task record is a bonus */ }
-      }
-      out.ok = routes.length > 0 || fields.length > 0;
-      out.fields = fields.slice(0, 600);
-      return reply(env, 200, out);
-    }
-    // One task pulled raw, every field AroFlo sends for it. AroFlo does not look a task up by its task number, so the list is searched for the number, then the task is read again by the id AroFlo gave it.
-    if (url.pathname === "/api/aroflo/task-fields") {
-      const want = String(url.searchParams.get("number") || "").trim();
-      if (!want || !/^[A-Za-z0-9_.-]{1,40}$/.test(want)) return reply(env, 400, { error: "Enter a task number" });
-      const steps = [];
-      const out = { ok: false, detail: null, listed: null, steps, worker: WORKER_BUILD };
-      const NUMBER_KEY = /(number|num|no|ref|code|id)$/i;
-      const findMatch = (list) => {
-        for (const rec of list) {
-          const flat = arofloFlat(rec, "", [], 0);
-          const m = flat.find(([k, v]) => NUMBER_KEY.test(k) && String(v).trim() === want);
-          if (m) return { rec, flat, key: m[0] };
-        }
-        return null;
-      };
-      const first = await arofloGet(env, "/tasks");
-      const l0 = first.ok ? arofloList(first.json) : null;
-      if (!l0) {
-        steps.push(`GET /tasks answered ${first.status} with no list`);
-        return reply(env, 200, out);
-      }
-      const lastPage = arofloLastPage(arofloMeta(first.json), l0.length) || 1;
-      const sample = l0[0] ? arofloFlat(l0[0], "", [], 0).filter(([k]) => NUMBER_KEY.test(k)).map(([k, v]) => `${k}=${String(v).slice(0, 40)}`).join(", ") : "";
-      steps.push(`GET /tasks answered ${first.status}, ${l0.length} tasks on page 1, ${lastPage} pages`);
-      steps.push(`First task on page 1 carries these number fields: ${sample || "none"}`);
-      let hit = findMatch(l0), scanned = 1;
-      const order = [];
-      for (let a = 2, b = lastPage; a <= b; a++, b--) { order.push(a); if (b > a) order.push(b); }
-      for (let k = 0; !hit && k < order.length && scanned < 60; k += 6) {
-        const batch = order.slice(k, k + 6);
-        const rs = await Promise.all(batch.map((pg) => arofloGet(env, `/tasks?page=${pg}`)));
-        scanned += batch.length;
-        for (const rp of rs) { const lp = rp.ok ? arofloList(rp.json) : null; if (lp && !hit) hit = findMatch(lp); }
-      }
-      steps.push(hit ? `Found in the task list, matched on the field ${hit.key}, after reading ${scanned} pages` : `Not found in the task list after reading ${scanned} of ${lastPage} pages`);
-      if (hit) {
-        out.listed = hit.flat.map(([k, v]) => [k, String(v).slice(0, 400)]);
-        const tid = String(hit.rec.id ?? hit.rec.taskId ?? hit.rec.ID ?? "");
-        if (tid) {
-          const r = await arofloGet(env, `/tasks/${encodeURIComponent(tid)}`);
-          steps.push(`GET /tasks/${tid} answered ${r.status}`);
-          if (r.ok && r.json && typeof r.json === "object") {
-            const rec = (r.json.data && typeof r.json.data === "object" && !Array.isArray(r.json.data)) ? r.json.data : r.json;
-            out.detail = arofloFlat(rec, "", [], 0).map(([k, v]) => [k, String(v).slice(0, 400)]);
-          }
-        }
-      }
-      out.ok = !!(out.detail || out.listed);
-      return reply(env, 200, out);
-    }
-    // One project pulled raw. Lists every field AroFlo sends for it.
-    if (url.pathname === "/api/aroflo/project") {
-      const id = String(url.searchParams.get("id") || "").trim();
-      if (!id || !/^[A-Za-z0-9_.-]{1,80}$/.test(id)) return reply(env, 400, { error: "No project id" });
-      const r = await arofloGet(env, "/projects/" + encodeURIComponent(id));
-      if (!r.json) return reply(env, 200, { ok: false, status: r.status, path: "/projects/" + id, body: r.text, worker: WORKER_BUILD });
-      return reply(env, 200, { ok: r.ok, status: r.status, path: "/projects/" + id, fields: arofloFlat(r.json, "", [], 0), worker: WORKER_BUILD });
     }
     return reply(env, 404, { error: "not found" });
   } catch (e) {

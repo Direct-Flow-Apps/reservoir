@@ -2,7 +2,7 @@
 
 Repo: Direct-Flow-Apps/reservoir, branch main. Pushing to main deploys by itself (Workers Builds). Checks to watch on the commit: "Workers Builds: reservoir" (app files) and "reservoir-api" (Worker). Both must be success.
 
-Layout: source/ holds the three sinajee-*.jsx files (Core, Weir, PersonalHome), build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
+Layout: source/ holds "Reservoir Core.jsx" (the new Reservoir, Little Black Dress), the three sinajee-*.jsx files (Core is the current Reservoir, then Weir and PersonalHome), build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
 
 Access: if the repo is not in the session, call add_repo for Direct-Flow-Apps/reservoir with push access, clone it, and register it. Never ask Tayler for a Mac folder.
 
@@ -34,13 +34,13 @@ There are two Little Black Dress style sheets. lbd-desktop.css (LBD Desktop) sty
 Neither file is inside the bundle. build.js copies both to app/public on every build, and index.html, sandbox.html and sinajee.html load them with link tags (mail.html and weir.html are made from index.html). _headers sets Cache-Control: no-cache on both so browsers check for a new copy on every load. A style only change needs no bundle and no version number: copy the changed file from source to app/public and push. No dashboard carries its own copy of the shared rules.
 
 ## Three independent dashboard files
-dashboard-template.jsx, finance.jsx and workplace-culture.jsx each hold one whole dashboard and nothing else. Each imports only React and sinajee-Core.jsx, never another dashboard file, never reads RSV for anything but registering itself, and carries no style inside the bundle. Each reads only its own section of lbd-desktop.css (selectors gated by .sx:where(.dt), .sx:where(.fin), .sx:where(.cul)) plus the core. Core mounts them. All three build to their own versioned files (see below). Every card carries the class lbd-blank-card, the one global card look.
+dashboard-template.jsx, finance.jsx and workplace-culture.jsx each hold one whole dashboard and nothing else. Each imports only React, "Reservoir Core.jsx" and sinajee-Core.jsx, never another dashboard file, never reads RSV for anything but registering itself, and carries no style inside the bundle. Each reads only its own section of lbd-desktop.css (selectors gated by .sx:where(.dt), .sx:where(.fin), .sx:where(.cul)) plus the core. Core mounts them. All three build to their own versioned files (see below). Every card carries the class lbd-blank-card, the one global card look.
 
 
 Finance fetches its own data. finance.jsx loads and saves its own tasks (/api/dept-tasks/finance), expenses (/api/budget, /api/budget/bills), receipts (/api/receipt-records) and staff names (/api/xero/staff). The core holds none of it and passes Finance only the menu and the bell. Finance still imports the core's shared tools (React, session, workerApi, profileApi).
 
 ## Business Phone is its own JS file
-business-phone.jsx is the phone version of Reservoir Business (phones only, tablets and iPads open the dashboards). It holds the phone top bar, header bar, footer menu and every phone screen, and imports only React and sinajee-Core.jsx for the shared functions (calendar, hub, icons, session). It builds to BusinessPhone-YYYY.MM.DD-vN.js, manifest key "phone", registers BusinessPhone in RSV and draws no styles of its own: every phone style is in lbd-phone.css. The core mounts it with LoadedComponent when Reservoir opens on a phone, and as the Phone screen (Access1 and above) from the More menu of the dashboard top bar on a computer.
+business-phone.jsx is the phone version of Reservoir Business (phones only, tablets and iPads open the dashboards). It holds the phone top bar, header bar, footer menu and every phone screen, and imports only React, "Reservoir Core.jsx" and sinajee-Core.jsx for the shared functions (calendar, hub, icons, session). It builds to BusinessPhone-YYYY.MM.DD-vN.js, manifest key "phone", registers BusinessPhone in RSV and draws no styles of its own: every phone style is in lbd-phone.css. The core mounts it with LoadedComponent when Reservoir opens on a phone, and as the Phone screen (Access1 and above) from the More menu of the dashboard top bar on a computer.
 
 ## Finance is its own JS file (first separate component)
 
@@ -48,7 +48,7 @@ finance.jsx and workplace-culture.jsx are no longer inside the Reservoir bundle.
 - The file reads the core and React from the page (window.__rsvHost, set by the bundle) and registers FinanceDashboard in RSV. It imports nothing else.
 - The version goes up only when the built Finance code changed since the last live build (hash kept in source/component-versions.json, which is committed). N restarts at v1 each new date. The date and version are written into the file and shown when hovering the word Finance in the dashboard header.
 - app/public/components.json names the current file per component, for example {"finance": "Finance-2026.12.16-v1.js"}. Every live build rewrites it. It is never cached (_headers).
-- The core opens Finance by reading components.json, then loading the file it names (LoadedComponent in sinajee-Core.jsx). A Finance only change therefore needs a new Finance file and a new components.json line, not a new bundle.
+- The core opens Finance by reading components.json, then loading the file it names (LoadedComponent in Reservoir Core.jsx). A Finance only change therefore needs a new Finance file and a new components.json line, not a new bundle.
 - A live build keeps the current and the one previous Finance file and removes older ones, the same as the bundle.
 - Preview and test builds write Finance-Test.js and components-test.json, no version numbers. A Sandbox test deploy must put those two files on main with Sinajee-Test.js.
 - On deploy, git add must include the new Finance file, components.json, component-versions.json and _headers if changed. Push live only after the load check passes and the Finance dashboard opens.

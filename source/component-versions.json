@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "c033748a7b5137403d07de60095b4c55da16db519dfbd89d3e735fe31960628c",
-  "file": "Finance-2026.12.29-v3.js",
+  "hash": "5da78cef19a959d37c55cc70465b6fc9274cc42df82bb792ab730e695e76460b",
+  "file": "Finance-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.29 v3",
     "at": "2026-12-29T09:21",
@@ -531,9 +536,14 @@
   ]
  },
  "culture": {
-  "hash": "3395d6086be212491d7d58ac63d5dfc7b982cd6b0789f07e8d986771b3a657fa",
-  "file": "WorkplaceCulture-2026.12.30-v1.js",
+  "hash": "6af835f95877a0b52930e80fa5eff05f3b9998637ca4da087acce1198384a35b",
+  "file": "WorkplaceCulture-2026.12.30-v2.js",
   "history": [
+   {
+    "v": "2026.12.30 v2",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.30 v1",
     "at": "2026-12-30T10:05",
@@ -1048,9 +1058,14 @@
   ]
  },
  "boardroom": {
-  "hash": "633ecc61827508660f169e8df7dc268312dc057e4d7df0303158bdb6caea67ac",
-  "file": "Boardroom-2026.12.29-v1.js",
+  "hash": "441f11ac62b8c8789be48407004b0f34e1a0ab5614cf08ddeaf83ad4dca47108",
+  "file": "Boardroom-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.29 v1",
     "at": "2026-12-29T19:36",
@@ -1169,9 +1184,14 @@
   ]
  },
  "operations": {
-  "hash": "538cea3aa65a85ba56d774dc8b74246fc20a29608d2e2cda27621e49830c6fbc",
-  "file": "Operations-2026.12.29-v2.js",
+  "hash": "d91658af39bb39fe0e3c4461d1904b66cd0dd5995e06d276c7f6834a8ea301c5",
+  "file": "Operations-2026.12.30-v1.js",
   "history": [
+   {
+    "v": "2026.12.30 v1",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.29 v2",
     "at": "2026-12-29T21:03",
@@ -1370,9 +1390,14 @@
   ]
  },
  "support": {
-  "hash": "04d4f7048a757f66c3b20d4d12d53cea00ebadc66f9029b705560ec6fe3dc640",
-  "file": "Support-2026.12.30-v1.js",
+  "hash": "9499dae2dd780f94e00c234c376600571fd851d79ab4cb20a99d4c89efd2fa11",
+  "file": "Support-2026.12.30-v2.js",
   "history": [
+   {
+    "v": "2026.12.30 v2",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.30 v1",
     "at": "2026-12-30T10:05",
@@ -1467,9 +1492,14 @@
   ]
  },
  "sinajee": {
-  "hash": "77b7014f2fc42501c3b9334a5c12d8807d33044ce07aeaac3f0bfca69381ffe7",
-  "file": "Sinajee-2026.12.30-v3.js",
+  "hash": "55b8acad1fca05b7b4aad1a0cf89fc9384c890d00ead23724bf36437ecdd1004",
+  "file": "Sinajee-2026.12.30-v4.js",
   "history": [
+   {
+    "v": "2026.12.30 v4",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.30 v3",
     "at": "2026-12-30T10:05",
@@ -1618,9 +1648,14 @@
   ]
  },
  "phone": {
-  "hash": "6d5a2d55fe73abb455d9d35972820b15888d174f984d445bf9af050af4fe9940",
-  "file": "BusinessPhone-2026.12.30-v1.js",
+  "hash": "fefeaa8df92466351aa5ba7380b59b33009cbde6ec94d99bbdebf0240593802c",
+  "file": "BusinessPhone-2026.12.30-v2.js",
   "history": [
+   {
+    "v": "2026.12.30 v2",
+    "at": "2026-12-30T11:14",
+    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
+   },
    {
     "v": "2026.12.30 v1",
     "at": "2026-12-30T10:05",
