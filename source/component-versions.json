@@ -1497,9 +1497,14 @@
   ]
  },
  "sinajee": {
-  "hash": "09eacd29938a355429f20e07fa9359ebe42c838aa9e972e52ef0d8a403cf03a1",
-  "file": "Sinajee-2026.12.30-v6.js",
+  "hash": "53df539442116f83c712c3230f1514dd8f994ddabd1f562bc903a4ab9d64384c",
+  "file": "Sinajee-2026.12.30-v7.js",
   "history": [
+   {
+    "v": "2026.12.30 v7",
+    "at": "2026-12-30T12:38",
+    "line": "AroFlo Sweep moved to the Development tab with two days of results kept, Nominate removed (Worker w112)"
+   },
    {
     "v": "2026.12.30 v6",
     "at": "2026-12-30T12:31",

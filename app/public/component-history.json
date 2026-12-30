@@ -1470,6 +1470,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.30 v7",
+   "at": "2026-12-30T12:38",
+   "line": "AroFlo Sweep moved to the Development tab with two days of results kept, Nominate removed (Worker w112)"
+  },
+  {
    "v": "2026.12.30 v6",
    "at": "2026-12-30T12:31",
    "line": "Development tab: Files card removed with its code, payslips use the built in logo, Xero and Neuron Counter cards made smaller (Worker w110)"

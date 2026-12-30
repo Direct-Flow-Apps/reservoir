@@ -54,6 +54,7 @@
 .sx.sx.sjn .shortcuts .tile{aspect-ratio:var(--lbd-ql-tile-ratio)}
 .sx.sx.sjn .desktop-main>.xcompcol.xcompcol{grid-area:1/3/4/4;display:flex;flex-direction:column;gap:var(--lbd-tile-gap);min-height:0}
 .sx.sx.sjn .xcompcol>.rc-body{flex:1;min-height:0}
+.sx.sx.sjn .xcompcol.xdev>.lbd-blank-card:not(.rc-body){flex:none}
 .sx.sx.sjn .xcompcol.xscroll{overflow-y:auto}
 .sx.sx.sjn .xcompcol.xscroll>:where(.lbd-blank-card){flex:none}
 .sx.sx.sjn .xcompcol.xscroll .xtiles{flex-wrap:wrap}

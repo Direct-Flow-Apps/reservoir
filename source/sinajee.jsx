@@ -333,7 +333,7 @@ function SinajeeTasks() {
 
 // The developer tools on the Sandbox card. Each opens its own screen in the old Reservoir and comes back to the Wall; Login As and Logo Maker open as popups here. Only the developer's own people see the full list.
 const SANDBOX_TOOLS = [
-  ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["nominate", "Nominate"], ["loginas", "Login As"], ["logomaker", "Logo Maker"]
+  ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["loginas", "Login As"], ["logomaker", "Logo Maker"]
 ];
 // ICON LIBRARY SECTIONS: the icons that sit under their own subheader in the Icon Library screen. Every other icon sits under LBD Icons. A name here is the icon file name without .svg.
 const ICON_SECTIONS = [
@@ -341,8 +341,6 @@ const ICON_SECTIONS = [
   ["Safety", ["FireSafety", "FirstAid", "Hazard", "PPEBag1", "PPEBag2", "PPEBag3", "PPEBag4", "TestTag"]],
   ["Logos", ["Burnetts", "DFP", "Microsoft", "NAB", "OneDrive", "Reece", "Reservoir Business Logo", "Reservoir On-Site Logo", "Samios", "Sinajee logo", "Teleca", "Tradelink", "VBA", "WorkSafe"]]
 ];
-
-const SIPHON_TOOLS = [["aroprojects", "AroFlo Sweep"]];
 
 // One card: the heading with its icon, then its lines. A line holds one or more cells side by side (a small accent label over its text, and a note under it) and, at its right end, an optional button.
 const devCell = ([label, value, note], i) => jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: label }), jsx("p", { children: value }), note ? jsx("p", { children: note }) : null] }, i);
@@ -536,7 +534,7 @@ const toolList = (title, icon, tools, onOpen) => jsxs("section", { className: "s
 const siphonApi = { sweeps: () => profileApi("/api/aroflo/siphon-sweeps") };
 
 // AROFLO SWEEP: what each 1am and 1pm sweep did, newest first, a projects line and a tasks line. The sweep adds new AroFlo projects and tasks to the tables and rewrites the cells of those AroFlo says changed; a sweep that was cut short says why. The card fills the right column and its rows scroll inside it.
-function AroFloSweepCard({ onClose }) {
+function AroFloSweepCard() {
   const live = !PREVIEW_BYPASS_AUTH;
   const [sweeps, setSweeps] = useState(null);
   const [error, setError] = useState(live ? "" : "Not available in preview");
@@ -561,30 +559,23 @@ function AroFloSweepCard({ onClose }) {
     jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: fmtStamp(new Date(w.at)) }), jsx("p", { children: summary(w) })] }, "n" + w.id)
   ]);
   return jsxs("section", { className: "rc-body surface lbd-blank-card", "aria-label": "AroFlo Sweep", children: [
-    jsxs("div", { className: "card-heading", children: [
-      heading("AroFlo Sweep", jsx(I_Refresh, { className: "sx-icon" })),
-      jsx("span", { className: "xhb", children: jsx("button", { type: "button", className: "ibtn", "aria-label": "Close AroFlo Sweep", onClick: onClose, children: jsx(I_Close, { strokeWidth: 1.4 }) }) })
-    ] }),
+    jsx("div", { className: "card-heading", children: heading("AroFlo Sweep", jsx(I_Refresh, { className: "sx-icon" })) }),
     error ? jsx("div", { className: "xempty", children: error }) : sweeps === null ? jsx("div", { className: "xempty", children: "Loading" }) : rows.length ? jsx("div", { className: "lbd-rows card-rows", children: rows }) : jsx("div", { className: "xempty", children: "No sweep has run yet. The first runs at 1am or 1pm." })
   ] });
 }
 
-// SANDBOX: the tool list, the two tools that open as popups and the Project Siphon card that takes the list's place.
+// SANDBOX: the tool list and the two tools that open as popups.
 function SandboxView({ onTool }) {
   const [popup, setPopup] = useState("");
-  const [card, setCard] = useState("");
-  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else if (id === "aroprojects") setCard(id); else onTool(id); };
-  return jsxs("div", { className: card ? "xcompcol" : "xcompcol xscroll", children: [
-    card === "aroprojects" ? jsx(AroFloSweepCard, { onClose: () => setCard("") }) : jsxs(Fragment, { children: [
-      toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
-      toolList("Project Siphon", iconLibrary("Download"), SIPHON_TOOLS, open)
-    ] }),
+  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else onTool(id); };
+  return jsxs("div", { className: "xcompcol xscroll", children: [
+    toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
     popup === "loginas" ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
     popup === "logomaker" ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
   ] });
 }
 
-// DEVELOPMENT: the cards, headed by the app and Worker version.
+// DEVELOPMENT: the cards, headed by the app and Worker version. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself.
 function DevelopmentView({ onTool }) {
   const ver = String(APP_VERSION).replace(/^Reservoir-/, "");
   const [workerNo, setWorkerNo] = useState("");
@@ -593,10 +584,11 @@ function DevelopmentView({ onTool }) {
     accessApi.mine().then((d) => { if (live && d && d.worker) setWorkerNo(String(d.worker).split("-").pop()); }).catch(() => {});
     return () => { live = false; };
   }, []);
-  return jsxs("div", { className: "xcompcol xscroll", children: [
+  return jsxs("div", { className: "xcompcol xdev", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Development", children: jsx("div", { className: "card-heading", children: heading(`Development ${ver}${workerNo ? " Worker " + workerNo : ""}`, sxIcon("cogs")) }) }),
     jsx(XeroCard, {}),
     jsx(NeuronCard, {}),
+    jsx(AroFloSweepCard, {})
   ] });
 }
 

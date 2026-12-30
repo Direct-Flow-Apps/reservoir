@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w111";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w112";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7691,6 +7691,11 @@ async function siphonSweepRun(env) {
 async function siphonSweepTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS siphon_sweeps (id INTEGER PRIMARY KEY AUTOINCREMENT, slot TEXT, at TEXT, ok INTEGER, added INTEGER, changed INTEGER, synced INTEGER, cells INTEGER, error TEXT, problems TEXT)").run();
   for (const col of ["task_added", "task_changed", "task_synced", "task_cells"]) { try { await env.DB.prepare(`ALTER TABLE siphon_sweeps ADD COLUMN ${col} INTEGER`).run(); } catch (e) { /* already there */ } }
+  // One time: the sweep results from before 30.12.2026 are dropped. From then on siphonSweep keeps two days of them.
+  if (!(await migDone(env, "siphon_sweeps_from_30_12_2026"))) {
+    await env.DB.prepare("DELETE FROM siphon_sweeps WHERE substr(slot, 1, 10) < '2026-12-30'").run();
+    await migMark(env, "siphon_sweeps_from_30_12_2026", "sweep results before 30.12.2026 removed");
+  }
 }
 async function siphonSweepList(env) {
   await siphonSweepTable(env);
@@ -7793,6 +7798,8 @@ async function siphonSweep(env) {
     const ok = p.ok && t.ok;
     await siphonSweepTable(env);
     await env.DB.prepare("INSERT INTO siphon_sweeps (slot, at, ok, added, changed, synced, cells, task_added, task_changed, task_synced, task_cells, error, problems) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(key, new Date().toISOString(), ok ? 1 : 0, p.added, p.changed, p.synced, p.cells, t.added, t.changed, t.synced, t.cells, error, problems).run();
+    // The results are statistics only: two days are kept, this sweep's and the day before.
+    await env.DB.prepare("DELETE FROM siphon_sweeps WHERE substr(slot, 1, 10) < date(?, '-1 day')").bind(now.date).run();
     if (ok) await siphonSetting(env, "siphon.sweep.slot", key, null);
   } finally {
     await siphonSetting(env, "siphon.sweep.running", "0", null);
