@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w116";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w117";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5993,15 +5993,16 @@ const mailLocalList = (v) => { try { return JSON.parse(v || "[]"); } catch (e) {
 // The copy held for an address, if there is one.
 const mailLocalBoxOf = (env, addr) => env.MAILSTORE ? MAIL_LOCAL_BOXES.find((x) => mailAddress(env, x).toLowerCase() === String(addr).toLowerCase()) || null : null;
 let mailLocalTablesMade = false;
+// Each statement is run on its own. A request is handed a stand in for a table statement already made, and the database refuses stand ins sent to it as a group.
 async function mailLocalTables(env) {
   if (mailLocalTablesMade) return;
-  await env.DB.batch([
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_folders (box TEXT NOT NULL, gid TEXT NOT NULL, fid TEXT NOT NULL, name TEXT NOT NULL, parent TEXT, pos INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, link TEXT, gen INTEGER NOT NULL DEFAULT 1, complete INTEGER NOT NULL DEFAULT 0, synced_at TEXT, error TEXT, PRIMARY KEY (box, gid))"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_messages (box TEXT NOT NULL, id TEXT NOT NULL, folder TEXT NOT NULL, gen INTEGER NOT NULL DEFAULT 1, at TEXT NOT NULL DEFAULT '', subject TEXT, from_name TEXT, from_address TEXT, to_list TEXT, cc_list TEXT, bcc_list TEXT, importance TEXT, is_read INTEGER NOT NULL DEFAULT 0, is_draft INTEGER NOT NULL DEFAULT 0, has_attach INTEGER NOT NULL DEFAULT 0, categories TEXT, flag TEXT, ans TEXT, preview TEXT, imid TEXT, html INTEGER NOT NULL DEFAULT 0, attachments TEXT, PRIMARY KEY (box, id))"),
-    env.DB.prepare("CREATE INDEX IF NOT EXISTS mail_local_list ON mail_local_messages (box, folder, at DESC)"),
-    env.DB.prepare("CREATE INDEX IF NOT EXISTS mail_local_unread ON mail_local_messages (box, folder, at DESC) WHERE is_read = 0"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_words (box TEXT NOT NULL, id TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (box, id))")
-  ]);
+  for (const sql of [
+    "CREATE TABLE IF NOT EXISTS mail_local_folders (box TEXT NOT NULL, gid TEXT NOT NULL, fid TEXT NOT NULL, name TEXT NOT NULL, parent TEXT, pos INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, link TEXT, gen INTEGER NOT NULL DEFAULT 1, complete INTEGER NOT NULL DEFAULT 0, synced_at TEXT, error TEXT, PRIMARY KEY (box, gid))",
+    "CREATE TABLE IF NOT EXISTS mail_local_messages (box TEXT NOT NULL, id TEXT NOT NULL, folder TEXT NOT NULL, gen INTEGER NOT NULL DEFAULT 1, at TEXT NOT NULL DEFAULT '', subject TEXT, from_name TEXT, from_address TEXT, to_list TEXT, cc_list TEXT, bcc_list TEXT, importance TEXT, is_read INTEGER NOT NULL DEFAULT 0, is_draft INTEGER NOT NULL DEFAULT 0, has_attach INTEGER NOT NULL DEFAULT 0, categories TEXT, flag TEXT, ans TEXT, preview TEXT, imid TEXT, html INTEGER NOT NULL DEFAULT 0, attachments TEXT, PRIMARY KEY (box, id))",
+    "CREATE INDEX IF NOT EXISTS mail_local_list ON mail_local_messages (box, folder, at DESC)",
+    "CREATE INDEX IF NOT EXISTS mail_local_unread ON mail_local_messages (box, folder, at DESC) WHERE is_read = 0",
+    "CREATE TABLE IF NOT EXISTS mail_local_words (box TEXT NOT NULL, id TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (box, id))"
+  ]) await env.DB.prepare(sql).run();
   mailLocalTablesMade = true;
 }
 // Only one run works on a thing at a time, and the lock lapses by itself if a run is cut off. Gives back the function that releases it, or nothing while another run holds it.
@@ -6229,7 +6230,8 @@ async function mailLocalFolderSync(env, box, addr, f, allow) {
       const done = !j["@odata.nextLink"];
       link = j["@odata.nextLink"] || j["@odata.deltaLink"];
       if (!link) throw new Error("delta gave no link");
-      if (done) {
+      // Only a full read of a folder can leave behind rows it did not meet, so a run that only brings changes does not go through the folder's emails.
+      if (done && !f.complete) {
         const old = ((await env.DB.prepare("SELECT id FROM mail_local_messages WHERE box = ? AND folder = ? AND gen < ?").bind(box, f.fid, f.gen).all()).results) || [];
         await mailLocalForget(env, box, old.map((x) => x.id));
       }
@@ -6574,7 +6576,7 @@ const MAIL_DUPE_FROM_MINS = 60;
 const MAIL_DUPE_TO_MINS = 7 * 60;
 const MAIL_DUPE_LOCK_MS = 4 * 60000;
 // Sends requests 4 at a time and returns one answer for each, in order. A request Microsoft says it is too busy for is asked again, up to three times.
-async function mailDupeBatch(env, requests) {
+async function mailBatch(env, requests) {
   const out = new Array(requests.length);
   let waiting = requests.map((q, i) => i);
   for (let attempt = 0; attempt < 4 && waiting.length; attempt++) {
@@ -6612,8 +6614,8 @@ async function mailDupeGroup(env, day, box, addr, row) {
   const archive = await folderId("archive"), sentItems = await folderId("sentitems");
   const base = `/users/${encodeURIComponent(addr)}`;
   const look = (id, select) => ({ method: "GET", url: `${base}/messages/${encodeURIComponent(id)}?$select=${select}` });
-  const originals = await mailDupeBatch(env, rows.map((x) => look(sentId.get(x.imid), "parentFolderId,internetMessageId,bccRecipients")));
-  const copies = await mailDupeBatch(env, rows.map((x) => look(x.id, "parentFolderId,internetMessageId")));
+  const originals = await mailBatch(env, rows.map((x) => look(sentId.get(x.imid), "parentFolderId,internetMessageId,bccRecipients")));
+  const copies = await mailBatch(env, rows.map((x) => look(x.id, "parentFolderId,internetMessageId")));
   // Microsoft being busy or down stops the group before anything moves, and the next run takes the same group again.
   const down = [...originals, ...copies].find((a) => a.status === 0 || a.status === 429 || a.status >= 500);
   if (down) throw new Error("check " + down.status);
@@ -6627,7 +6629,7 @@ async function mailDupeGroup(env, day, box, addr, row) {
     const held = (sent.body.bccRecipients || []).some((p) => mailPart(p).address.toLowerCase() === mine);
     if (held && same(sent.body, sentItems) && same(copy.body, archive)) move.push(x.id); else skipped++;
   });
-  const done = await mailDupeBatch(env, move.map((id) => ({ method: "POST", url: `${base}/messages/${encodeURIComponent(id)}/move`, headers: { "Content-Type": "application/json" }, body: { destinationId: "deleteditems" } })));
+  const done = await mailBatch(env, move.map((id) => ({ method: "POST", url: `${base}/messages/${encodeURIComponent(id)}/move`, headers: { "Content-Type": "application/json" }, body: { destinationId: "deleteditems" } })));
   const moved = done.filter((a) => a.status === 200 || a.status === 201).length;
   failed += done.length - moved;
   await env.DB.prepare("UPDATE mail_dupe_sweeps SET cursor = ?, moved = moved + ?, skipped = skipped + ?, failed = failed + ? WHERE day = ? AND box = ?").bind(rows[rows.length - 1].id, moved, skipped, failed, day, box).run();
@@ -6679,7 +6681,8 @@ async function mailRoutes(request, env, user, url) {
     }
     if ((url.pathname === "/api/mail/boxes" || url.pathname === "/api/mail/local/boxes") && !post) {
       const local = url.pathname === "/api/mail/local/boxes";
-      const out = await Promise.all(mine.map(async (b) => {
+      // Weir never shows the mailboxes kept for Reservoir, so they are not counted for it.
+      const out = await Promise.all((local ? mine.filter((b) => !b.who) : mine).map(async (b) => {
         // Weir's tiles count from the copy where there is one.
         const held = local ? await mailLocalCounts(env, mailAddress(env, b)).catch(() => null) : null;
         if (held) return { id: b.id, label: b.label, address: mailAddress(env, b), personal: !!b.only, reservoirOnly: !!b.who, ...held, error: "" };
@@ -7426,25 +7429,22 @@ async function mailRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, worker: WORKER_BUILD });
       }
       if (act === "bulkmove") {
-        // Many emails moved in one go, twenty to a request, so Microsoft is not asked hundreds of times at once. Moves into Archive are marked read first.
+        // Many emails moved in one go, 4 to a request, which is as many as Microsoft works on at once for one mailbox. One it is too busy for is asked again. Moves into Archive are marked read first.
         const ids = (Array.isArray(body.ids) ? body.ids : []).map((x) => String(x || "")).filter(Boolean).slice(0, 500);
         const dest = mailFolderId(body.dest);
         if (!ids.length) return reply(env, 200, { ok: false, error: "Nothing was selected.", worker: WORKER_BUILD });
         const toArchive = String(dest).toLowerCase() === "archive";
         const run = async (chunk, mk) => {
-          const br = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: chunk.map((id, k) => mk(id, String(k))) }) });
-          if (!br.ok) return chunk.map(() => ({ status: br.status }));
-          let bj = null; try { bj = await br.json(); } catch (e) { bj = null; }
-          const out = chunk.map(() => ({ status: 500 }));
-          ((bj && bj.responses) || []).forEach((r) => { const k = Number(r.id); if (out[k]) out[k] = { status: r.status, id: r.body && r.body.id ? String(r.body.id) : "" }; });
-          return out;
+          try {
+            return (await mailBatch(env, chunk.map(mk))).map((r) => ({ status: r.status, id: r.body && r.body.id ? String(r.body.id) : "" }));
+          } catch (e) { return chunk.map(() => ({ status: 500 })); }
         };
         let moved = 0, failed = 0;
         const newIds = {};
         for (let i = 0; i < ids.length; i += 4) {
-          const chunk = ids.slice(i, i + 20);
-          if (toArchive) await run(chunk, (id, k) => ({ id: k, method: "PATCH", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}`, headers: { "Content-Type": "application/json" }, body: { isRead: true } }));
-          const res = await run(chunk, (id, k) => ({ id: k, method: "POST", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}/move`, headers: { "Content-Type": "application/json" }, body: { destinationId: dest } }));
+          const chunk = ids.slice(i, i + 4);
+          if (toArchive) await run(chunk, (id) => ({ method: "PATCH", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}`, headers: { "Content-Type": "application/json" }, body: { isRead: true } }));
+          const res = await run(chunk, (id) => ({ method: "POST", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}/move`, headers: { "Content-Type": "application/json" }, body: { destinationId: dest } }));
           res.forEach((r, k) => { if (r.status >= 200 && r.status < 300) { moved++; if (r.id) newIds[chunk[k]] = r.id; } else failed++; });
         }
         await mailLocalMove(env, addr, Object.entries(newIds), dest);

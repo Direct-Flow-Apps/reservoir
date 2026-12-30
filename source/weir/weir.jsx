@@ -3304,21 +3304,25 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
   const discardDraft = () => {
     mailApi.act("discarddraft", { id: box, msg: msgId }).then((r) => { if (r && r.ok === false) setErr(r.error || "The draft was not deleted."); else onChanged(msgId, { gone: true }); }).catch((e) => setErr(String(e && e.message || e).slice(0, 200)));
   };
+  // Fit to width (see mailFit). The room comes from the card, never from the frame, because an iPhone can stretch a frame to its content.
+  const fitFrame = (f) => { try {
+    const d = f.contentDocument, host = f.parentElement;
+    const room = host ? host.clientWidth : 0;
+    if (!d || !d.documentElement || !d.body || !room) return;
+    const { w, h, k } = mailFit(f, room);
+    setFrame((p) => p.w === w && p.h === h && p.k === k ? p : { w, h, k });
+  } catch (x) {} };
+  // Links, keys and window resizing are wired once, then the email is fitted.
+  const readyFrame = (f) => {
+    try { const d0 = f.contentDocument; if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
+    if (!f.rxFit) { f.rxFit = true; const rs = () => { if (f.isConnected) { fitFrame(f); setTimeout(() => fitFrame(f), 150); setTimeout(() => fitFrame(f), 600); } else { window.removeEventListener("resize", rs); window.removeEventListener("orientationchange", rs); } }; window.addEventListener("resize", rs); window.addEventListener("orientationchange", rs); }
+    fitFrame(f);
+  };
   const fit = (e) => {
     const f = e.target;
-    try { const d0 = f.contentDocument; if (d0 && !d0.rxMail) { d0.rxMail = true; d0.addEventListener("click", (ev) => { const a = ev.target && ev.target.closest ? ev.target.closest("a") : null; const h = a ? a.getAttribute("href") || "" : ""; if (/^mailto:/i.test(h)) { ev.preventDefault(); openMail(h); } }); d0.addEventListener("keydown", (ev) => { if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && String(ev.key).toLowerCase() === "a") { ev.preventDefault(); const sl0 = d0.getSelection(); if (sl0 && d0.body) sl0.selectAllChildren(d0.body); return; } if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && String(ev.key).toLowerCase() === "z") { ev.preventDefault(); window.dispatchEvent(new Event("mx-undo")); } }); } } catch (x) {}
-    // Fit to width (see mailFit). The room comes from the card, never from the frame, because an iPhone can stretch a frame to its content.
-    const go = () => { try {
-      const d = f.contentDocument, host = f.parentElement;
-      const room = host ? host.clientWidth : 0;
-      if (!d || !d.documentElement || !d.body || !room) return;
-      const { w, h, k } = mailFit(f, room);
-      setFrame((p) => p.w === w && p.h === h && p.k === k ? p : { w, h, k });
-    } catch (x) {} };
-    if (!f.rxFit) { f.rxFit = true; const rs = () => { if (f.isConnected) { go(); setTimeout(go, 150); setTimeout(go, 600); } else { window.removeEventListener("resize", rs); window.removeEventListener("orientationchange", rs); } }; window.addEventListener("resize", rs); window.addEventListener("orientationchange", rs); }
-    go();
-    setTimeout(go, 400);
-    setTimeout(go, 1500);
+    readyFrame(f);
+    setTimeout(() => fitFrame(f), 400);
+    setTimeout(() => fitFrame(f), 1500);
   };
   const ok = res && res.ok && !busy;
   const urgent = !!ok && mxUrgent({ flag, uoff, subject: res.subject, preview: String(res.body || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").slice(0, 3000) });
@@ -3331,6 +3335,27 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
   const sigHide = ok && /plumbhaus/i.test(String((res.from && res.from.address) || "") + " " + String((res.from && res.from.name) || ""));
   const [sigPic, setSigPic] = useState("");
   useEffect(() => { let live = true; setSigPic(""); if (sigHide && res.from && res.from.address) mailApi.senderPhoto(box, res.from.address).then((u) => { if (live && u) setSigPic(u); }).catch(() => {}); return () => { live = false; }; }, [sigHide, box, res && res.from && res.from.address]);
+  // The frame's own load event waits for every picture, which would hold the email as a short strip until the last one arrived. So it is fitted as soon as its words are there, and again as each picture comes in.
+  const frameRef = useRef(null);
+  const page = ok && res.html ? mailFrameDoc(res.body, sigHide, sigPic) : "";
+  useLayoutEffect(() => {
+    const f = frameRef.current;
+    if (!page || !f) return void 0;
+    // What the frame holds now is the blank or earlier page, not this one.
+    const before = f.contentDocument;
+    let timer = 0, arrived = -1, looks = 0;
+    const watch = () => {
+      const d = f.contentDocument;
+      if (d && d !== before && d.URL === "about:srcdoc" && d.body && d.readyState !== "loading") {
+        const n = Array.from(d.images).filter((im) => im.complete).length;
+        if (n !== arrived) { arrived = n; readyFrame(f); }
+        if (d.readyState === "complete") return;
+      }
+      if (looks++ < 600) timer = setTimeout(watch, 100);
+    };
+    watch();
+    return () => clearTimeout(timer);
+  }, [page]);
   const [whoMenu, setWhoMenu] = useState(null);
   const sub = ok ? [["Subject", vmOpen || "No subject"]] : [];
   const shortWho = (p) => p ? p.name || p.address || "" : "";
@@ -3411,13 +3436,13 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
     ] }) }, "reps"),
     ok && res.attachments && res.attachments.length > 0 && jsx(MxCard, { style: { marginTop: 0, marginBottom: 12, padding: 8, ...(res.attachments.every((a) => mxIsVm(res.from && res.from.address, res.subject) && (/\.wav$/i.test(String(a.name || "")) || /^audio\//i.test(String(a.type || "")))) ? { backgroundColor: "rgba(98,156,206,0.12)", border: "2px solid #629CCE" } : null) }, children: jsxs("div", { style: { display: "flex", alignItems: "flex-start", gap: 6 }, children: [
       jsxs("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, flex: "1 1 0", minWidth: 0 }, children: [
-      ...res.attachments.map((a, i) => (mxIsVm(res.from && res.from.address, res.subject) && (/\.wav$/i.test(String(a.name || "")) || /^audio\//i.test(String(a.type || ""))) ? jsx(MxVmCard, { box, msgId, a, label: mxVmLabel(res.body, vmOpen), dur: mxVmDur(vmOpen), setErr }, a.id || i) : (mxPrepDrag(box, msgId, a), jsxs("div", { draggable: true, onMouseEnter: () => mxPrepDrag(box, msgId, a), onDragStart: (e) => { const d = MX_DRAG[`${msgId}:${a.id}`]; if (!d || !d.url || d.exp < Date.now()) { mxPrepDrag(box, msgId, a); e.preventDefault(); return; } if (!d.file && d.why) setErr("Could not attach the file to the drag: " + d.why); try { e.dataTransfer.clearData(); if (d.file) { e.dataTransfer.items.add(d.file); e.dataTransfer.effectAllowed = "copy"; } else { e.dataTransfer.setData("DownloadURL", `${d.mime}:${String(a.name || "attachment").replace(/[:\/\\]/g, "-")}:${d.url}`); e.dataTransfer.effectAllowed = "copyMove"; } } catch (x) {} }, style: { position: "relative", display: "flex", alignItems: "center", flex: "0 0 auto", width: tmb(a) ? 136 : 160, minWidth: 0, boxSizing: "border-box", borderRadius: 10, backgroundColor: "#F6F3F1" }, children: [
+      ...res.attachments.map((a, i) => (mxIsVm(res.from && res.from.address, res.subject) && (/\.wav$/i.test(String(a.name || "")) || /^audio\//i.test(String(a.type || ""))) ? jsx(MxVmCard, { box, msgId, a, label: mxVmLabel(res.body, vmOpen), dur: mxVmDur(vmOpen), setErr }, a.id || i) : jsxs("div", { draggable: true, onPointerEnter: (e) => { if (e.pointerType === "mouse") mxPrepDrag(box, msgId, a); }, onDragStart: (e) => { const d = MX_DRAG[`${msgId}:${a.id}`]; if (!d || !d.url || d.exp < Date.now()) { mxPrepDrag(box, msgId, a); e.preventDefault(); return; } if (!d.file && d.why) setErr("Could not attach the file to the drag: " + d.why); try { e.dataTransfer.clearData(); if (d.file) { e.dataTransfer.items.add(d.file); e.dataTransfer.effectAllowed = "copy"; } else { e.dataTransfer.setData("DownloadURL", `${d.mime}:${String(a.name || "attachment").replace(/[:\/\\]/g, "-")}:${d.url}`); e.dataTransfer.effectAllowed = "copyMove"; } } catch (x) {} }, style: { position: "relative", display: "flex", alignItems: "center", flex: "0 0 auto", width: tmb(a) ? 136 : 160, minWidth: 0, boxSizing: "border-box", borderRadius: 10, backgroundColor: "#F6F3F1" }, children: [
         jsxs("button", { type: "button", onClick: () => { if (!mxViewable(a)) return; setErr(""); mailApi.attachment(box, msgId, a, true).catch((e) => setErr(String(e && e.message || e).slice(0, 200))); }, "aria-label": `View attachment ${a.name}`, style: { display: "flex", flexDirection: tmb(a) ? "column" : "row", alignItems: tmb(a) ? "stretch" : "center", gap: tmb(a) ? 4 : 8, flexGrow: 1, minWidth: 0, boxSizing: "border-box", margin: 0, padding: tmb(a) ? 8 : "6px 4px 6px 8px", border: 0, backgroundColor: "transparent", textAlign: "left", cursor: "pointer", fontFamily: MX_FONT, color: MX.ink }, children: [
           tmb(a) ? jsx(MxThumb, { box, msgId, a, px: 120 }) : jsx(MxFileIcon, { name: a.name, type: a.type, size: 22 }),
           jsxs("div", { style: { flexGrow: 1, minWidth: 0 }, children: [jsx("div", { style: { fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: a.name }), jsx("div", { style: { fontSize: 10.5, color: MX.grey, marginTop: 1 }, children: mailSize(a.size) })] })
         ] }),
         jsx("button", { type: "button", "aria-label": `Save attachment ${a.name}`, onClick: () => { setErr(""); mailApi.attachment(box, msgId, a).catch((e) => setErr(String(e && e.message || e).slice(0, 200))); }, style: { ...(tmb(a) ? { position: "absolute", top: 8, right: 8, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.85)", width: 30, height: 30 } : {}), display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, flexShrink: 0, margin: 0, padding: 0, border: 0, backgroundColor: "transparent", cursor: "pointer" }, children: jsx(L_Download, { size: 18, strokeWidth: ICON.stroke, color: MX.grey }) })
-      ] }, a.id || i)))),
+      ] }, a.id || i))),
       ] }),
       res.attachments.every((a) => mxIsVm(res.from && res.from.address, res.subject) && (/\.wav$/i.test(String(a.name || "")) || /^audio\//i.test(String(a.type || "")))) ? null : jsxs("div", { style: { display: "flex", gap: 6, flexShrink: 0 }, children: [
       jsx("button", { type: "button", "aria-label": res.attachments.length > 1 ? "Download all attachments as one zip" : "Download attachment", title: res.attachments.length > 1 ? "Download all as one zip" : "Download", disabled: zipBusy, onClick: async () => { setErr(""); if (res.attachments.length === 1) { mailApi.attachment(box, msgId, res.attachments[0]).catch((e) => setErr(String(e && e.message || e).slice(0, 200))); return; } setZipBusy(true); try { const files = []; for (const a of res.attachments) files.push({ name: a.name, data: new Uint8Array(await (await mailApi.attachmentBlob(box, msgId, a)).arrayBuffer()) }); const href = URL.createObjectURL(mxZip(files)); const link = document.createElement("a"); link.href = href; link.download = (String(res.subject || "Attachments").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Attachments") + ".zip"; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(href), 60000); } catch (e) { setErr(String(e && e.message || e).slice(0, 200)); } setZipBusy(false); }, style: { display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, padding: 0, margin: 0, flexShrink: 0, borderRadius: 10, border: "1px solid #434343", backgroundColor: "#fff", cursor: "pointer" }, children: jsx(L_Download, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }) }, "dl"),
@@ -3425,7 +3450,7 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
       ] })
     ] }) }, "files"),
     odOpen && res && res.attachments && res.attachments.length ? jsx(MxSaveOneDrive, { box, msgId, atts: res.attachments, onClose: () => setOdOpen(false) }, "odp") : null,
-    ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body, sigHide, sigPic), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
+    ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", ref: frameRef, srcDoc: page, onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
 
   ] });
 }
@@ -4161,12 +4186,13 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
     const t = setInterval(() => setPops((c) => c.some((p) => p.pp.win.closed) ? c.filter((p) => !p.pp.win.closed) : c), 500);
     return () => clearInterval(t);
   }, [pops.length]);
-  const [id, setId] = useState(initial || "");
   const [catMap, setCatMap] = useState({});
   const [catMgr, setCatMgr] = useState(false);
   const boxFilter = (b) => personalOnly ? b.personal : (rsvStart() === "mail" ? !b.reservoirOnly : true);
   const firstBoxId = (list) => (list.find((b) => b.personal) || list.find((b) => b.unread > 0) || list[0] || {}).id || "";
   const [boxes, setBoxes] = useState(() => mxBoxesLoad().filter(boxFilter));
+  // The mailbox opens from this device's last list of mailboxes, so its folders and emails load while the counts are still coming.
+  const [id, setId] = useState(() => initial || firstBoxId(boxes));
   const boxesRef = useRef([]);
   boxesRef.current = boxes;
   const [targets, setTargets] = useState([]);
@@ -4191,7 +4217,7 @@ function EmailBoxInner({ initial, initialFolder, onBack, personalOnly }) {
   const [view, setView] = useState({ kind: "list" });
   useEffect(() => {
     let live = true;
-    mailApi.boxes().then((r) => { if (!live) return; const got = ((r && r.boxes) || []).filter(boxFilter); const list = got.length ? mxBoxesMerge(boxesRef.current, got) : boxesRef.current; if (got.length) { setBoxes(list); mxBoxesSave(list); } if (r && r.targets) setTargets(r.targets); if (!id) { if (list.length) setId(firstBoxId(list)); else { setErr("Weir could not load the mailboxes. It will try again."); setBusy(false); } } }).catch((e) => { if (live && !id && !boxesRef.current.length) { setErr(String(e && e.message || e).slice(0, 200)); setBusy(false); } else if (live && !id) setId(firstBoxId(boxesRef.current)); });
+    mailApi.boxes().then((r) => { if (!live) return; const got = ((r && r.boxes) || []).filter(boxFilter); const list = got.length ? mxBoxesMerge(boxesRef.current, got) : boxesRef.current; if (got.length) { setBoxes(list); mxBoxesSave(list); } if (r && r.targets) setTargets(r.targets); if (list.length) setId((cur) => cur && (cur === initial || list.some((b) => b.id === cur)) ? cur : firstBoxId(list)); else if (!id) { setErr("Weir could not load the mailboxes. It will try again."); setBusy(false); } }).catch((e) => { if (live && !id && !boxesRef.current.length) { setErr(String(e && e.message || e).slice(0, 200)); setBusy(false); } else if (live && !id) setId(firstBoxId(boxesRef.current)); });
     return () => { live = false; };
   }, []);
   useEffect(() => {
