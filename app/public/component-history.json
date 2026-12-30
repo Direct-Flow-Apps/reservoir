@@ -1047,6 +1047,11 @@
  ],
  "boardroom": [
   {
+   "v": "2026.12.30 v2",
+   "at": "2026-12-30T18:12",
+   "line": "Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile"
+  },
+  {
    "v": "2026.12.30 v1",
    "at": "2026-12-30T11:14",
    "line": "Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted"
@@ -1661,6 +1666,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.30 v5",
+   "at": "2026-12-30T18:12",
+   "line": "Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile"
+  },
   {
    "v": "2026.12.30 v4",
    "at": "2026-12-30T13:48",

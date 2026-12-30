@@ -41,7 +41,7 @@ function PhoneFooter({ active, accent, onPick }) {
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with eight loose tiles in two blocks, one beside Weather and one beside Today; the footer goes between Dashboard, Profile, Calendar, Email and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
-// Safety icons that carry their own wording (PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
+// Safety icons that carry their own wording (First Aid, PPE, Fire Safety, Hazardous Materials) stand alone on the phone: no label under them, and the icon takes the whole tile.
 const PHONE_ICON_ONLY = ["ppe", "firesafety", "hazmat"];
 
 // THE COMPANY DETAILS SCREEN, behind the DFP tile. Every detail comes from the company details table in Cloudflare; the Worker leaves out the rows this person's access cannot see. A row of kind map opens the address in maps and a row of kind call rings the number.
@@ -1127,9 +1127,11 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   // A blank tile holds Leave's place for someone who has no leave.
   const blankTile = (key) => jsx("div", { className: "tile tile-blank", "aria-hidden": "true" }, key);
   const testTagTile = jsx("button", { type: "button", className: "tile", "aria-label": "Test & Tag", title: "Test & Tag", children: jsx(iconLibrary("TestTag"), { className: "sx-icon" }) }, "testtag");
+  // The First Aid tile is only its icon for now.
+  const firstAidTile = jsx("button", { type: "button", className: "tile", "aria-label": "First Aid", title: "First Aid", children: jsx(iconLibrary("FirstAid"), { className: "sx-icon" }) }, "firstaid");
   // Down the screen, two halves to a row: Weather beside the four safety tiles, four loose tiles (icons Bumblebee) beside Today's Tasks, then down at the footer Today (tapping it opens the calendar) beside four more.
   const tasksCard = jsx(PhoneTaskCard, { onOpen: () => pick("tasks") });
-  const safety = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, blankTile("firstaid"), logoTile] });
+  const safety = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["ppe", "PPE Bag", "PPEBag1"]), testTagTile, firstAidTile, logoTile] });
   const today = jsx(LbdCalendar, { todayCard: true, phone: true, onOpen: () => pick("calendar") }, calKey);
   const personal = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["profile", "Profile", "User"], "bumblebee"), tile(["timesheets", "Timesheets", "Clock"], "bumblebee"), hasLeave ? tile(["leave", "Leave", "Leave"], "bumblebee") : blankTile("blank-leave"), tile(["myincentives", "Incentives", "Trophy"], "bumblebee")] });
   const daily = jsx("div", { className: "lbdp-tiles lbdp-tiles-two", children: [tile(["vehiclereport", "Vehicles", "Car"]), tile(["makerequest", "Requests", "MessagesSquare"]), tile(["receipts", "Receipts", "Receipt"]), tile(["hub", "The Hub", "resources"])] });

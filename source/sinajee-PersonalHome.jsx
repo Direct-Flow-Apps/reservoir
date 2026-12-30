@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.30-v2
+// sinajee-PersonalHome-2026.12.30-v3
+// log sinajee-PersonalHome-2026.12.30-v3: Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile
 // log sinajee-PersonalHome-2026.12.30-v2: Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted
 // log sinajee-PersonalHome-2026.12.30-v1: Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile
 // log sinajee-PersonalHome-2026.12.29-v3: View buttons on Hub documents; Download and Close buttons on the file viewer with a darker blurred background
@@ -49,18 +50,12 @@
 // Personal Home Screen: my file, leave, timesheets, payslips, documents, requests, credentials
 // CURRENT RESERVOIR. Old Reservoir code waiting to move into the Little Black Dress core and then be deleted from here. Nothing new is written in this file.
 import { createPortal as rxCreatePortal } from "react-dom";
-import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
+import React, { createContext, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { lbdIconBtn, useDesktop, awardLinkFor, isoShown, EMPLOYMENT_DOCUMENTS, EMPLOYMENT_DOC_SLOTS, MY_DOCUMENTS, leaveLoadingText, C, CARD_TEXT, CHROME, ICON, NOT_RECORDED, PDF_FLOAT, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, STAFF_SEED, TYPE, fmtDMY, jsx, jsxs, loadPdfJs, parseISO, polFetch, profileApi, properCase, repairIsDriver, repairNorm, nowStamp, lbdEarliestStamp, reqNorm, savePayslipPdf, shortFundName, todayISO, useLiveTick, vehicleOfficeUpdates, vehicleReportsPending, viewDocument } from "./Reservoir Core.jsx";
-import { ActionRow, BsArrowCounterclockwise, BsPencilSquare, CARD_HEIGHTS, CARD_SPACE, COL_12, Clock, Download, EditField, HeaderButton, ICON_GAP, ICON_HIT, InfoRow, OWN_INBOX_SECTIONS, PAGE_BODY_SCROLL, RXD, RXD_GAP, RxDTpNote, RxDTpTile, SCREEN_COL, SectionDivider, SentNote, SplitRow, TopBar, Upload, WEIGHT, X, cardStyle, cardSurface, fmtMoney, formCard, nextPayday } from "./sinajee-Core.jsx";
+import { lbdIconBtn, useDesktop, CHROME, PDF_FLOAT, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, STAFF_SEED, loadPdfJs, profileApi, repairIsDriver, repairNorm, lbdEarliestStamp, reqNorm, savePayslipPdf, todayISO, vehicleOfficeUpdates, vehicleReportsPending } from "./Reservoir Core.jsx";
+import { Clock, Download, OWN_INBOX_SECTIONS, RXD, RXD_GAP, RxDTpNote, RxDTpTile, Upload, X } from "./sinajee-Core.jsx";
 import { RSV, CID, noticeSim } from "./Reservoir Core.jsx";
 import { rowOf, buttonStyle } from "./sinajee-Core.jsx";
-
-
-
-
-
-
 
 
 // noticeSim, the preview only notice list, now lives in the core (Little Black Dress foundations) and is imported above.
@@ -111,103 +106,7 @@ function leaveOfficeRequests(data) {
 var LEAVE_REQUEST_KINDS = ["leave", "leavecancel", "leaveedit", "leaveaway"];
 
 
-// The award name with its Modern Award code, for example "Plumbing and Fire Sprinklers Award 2020 [MA000036]". The code comes from the Classification text if it holds one, otherwise from the matching award link.
-function awardWithCode(classification) {
-  const c = String(classification || "").trim();
-  if (!c) return "";
-  const inText = c.match(/MA\d{6}/i);
-  const link = awardLinkFor(c);
-  const code = inText ? inText[0].toUpperCase() : link ? (link.url.match(/MA\d{6}/) || [""])[0] : "";
-  const name = c.replace(/\s*\[?\(?MA\d{6}\)?\]?\s*/i, " ").trim();
-  return code ? `${name} [${code}]` : name;
-}
-
 var EMPLOYMENT_BASIS = { FULLTIME: "Full Time", PARTTIME: "Part Time", CASUAL: "Casual", LABOURHIRE: "Labour Hire", SUPERINCOMESTREAM: "Super Income Stream" };
-
-// The pay line for someone on an annual salary. The counterclockwise arrow on the right steps through the yearly amount, the weekly gross and the hourly rate, then back to the year. Only the arrow is tappable. The weekly and hourly figures come from the salary and the weekly hours on the pay template.
-function SalaryRow({ annual, weekHours, text, first }) {
-  const [mode, setMode] = useState(0);
-  const weekly = annual / 52;
-  const views = [
-    { label: "Annual Salary", value: fmtMoney(annual).replace(/\.00$/, "") },
-    { label: "Weekly Gross", value: fmtMoney(weekly) },
-    ...weekHours > 0 ? [{ label: "Hourly Rate", value: `${fmtMoney(weekly / weekHours)} per hour` }] : []
-  ];
-  const v = views[mode % views.length];
-  const pad = Math.max(0, Math.round((ICON_HIT - ICON.size) / 2));
-  return jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", paddingTop: first ? 0 : 12, borderTop: first ? "none" : `1px solid ${C.line}` }, children: [
-    jsx("span", { style: { ...text, color: C.text }, children: v.label }),
-    jsxs("span", { style: { display: "inline-flex", alignItems: "center", gap: ICON_GAP }, children: [
-      jsx("span", { style: { ...text, color: C.text }, children: v.value }),
-      jsx("button", { type: "button", onClick: () => setMode((m) => (m + 1) % views.length), "aria-label": `${v.label} ${v.value}. Show the next breakdown`, style: { flex: "0 0 auto", boxSizing: "content-box", width: ICON.size, height: ICON.size, padding: pad, margin: -pad, border: 0, background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }, children: jsx(BsArrowCounterclockwise, { size: ICON.size, color: ICON.accent }) })
-    ] })
-  ] });
-}
-
-// The wage sections: Pay Days, Pay Rates, Allowances and Superannuation. The Wages screen shows them in that order. The director's Team Details screen reuses the same pieces in its own order.
-function wageSections({ pay, requests, onSubmit, onSeen, readOnly, bank }) {
-  const sup = pay && pay.superMemberships && pay.superMemberships[0] || null;
-  const superDetails = { ...fileSeed(), superFund: sup ? shortFundName(sup.fundName) : "", superMember: sup ? sup.memberNumber : "", superUsi: sup ? sup.usi : "" };
-  const rates = pay && pay.rates;
-  const overtime = !!(pay && pay.hasOvertime);
-  const perHour = (v) => v === null || v === void 0 ? NOT_RECORDED : `${fmtMoney(v)} per hour`;
-  const text = { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, lineHeight: 1.4 };
-  const row = (label, value, first) => jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingTop: first ? 0 : 12, borderTop: first ? "none" : `1px solid ${C.line}` }, children: [
-    jsx("span", { style: { ...text, color: C.text }, children: properCase(label) }),
-    jsx("span", { style: text, children: value })
-  ] }, label);
-  const section = (label, children) => jsxs("div", { style: COL_12, children: [
-    jsx(SectionDivider, { label }),
-    ...children
-  ] }, label);
-  return {
-    payDays: (
-jsxs("div", { style: COL_12, children: [
-        jsx(SectionDivider, { label: "Pay Days" }),
-        jsx("div", { style: { ...cardStyle, height: CARD_HEIGHTS.single, padding: "0 16px", boxSizing: "border-box", justifyContent: "center" }, children: jsxs("span", { style: text, children: [
-          "Paid every Thursday. Next pay day is ",
-          jsx("span", { style: { fontWeight: WEIGHT.bold, color: C.orange }, children: nextPayday().getTime() === new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime() ? "TODAY!" : fmtDMY(nextPayday()) })
-        ] }) }, "paydays")
-      ] })
-    ),
-    payRates: (
-section("Pay Rates", [
-        jsxs("div", { style: { ...cardStyle, gap: 12 }, children: [
-          pay && pay.annualSalary > 0 ? jsx(SalaryRow, { annual: pay.annualSalary, weekHours: pay.weekHours, text, first: true }) : row("Ordinary", perHour(rates && rates.ordinary), true),
-          overtime && row("Overtime < 2 Hours", perHour(rates && rates.ot15)),
-          overtime && row("Overtime > 2 Hours", perHour(rates && rates.ot2)),
-          pay && pay.superPct > 0 && row("Superannuation - Statutory Rate", `${Math.round(pay.superPct * 10) / 10}%`),
-          pay && pay.superSacrifice > 0 && row("Superannuation - Salary Sacrifice", fmtMoney(pay.superSacrifice)),
-          pay && pay.leaveLoading === true && row("Annual Leave Loading", leaveLoadingText(pay.leaveLoadingRate))
-        ] }, "rates")
-      ])
-    ),
-    allowances: (
-section("Award and Allowances", [
-        jsxs("div", { style: { ...cardStyle, gap: 12, padding: "12px 16px", minHeight: CARD_HEIGHTS.single, boxSizing: "border-box", justifyContent: "center" }, children: [
-          jsx("div", { style: { display: "flex", alignItems: "baseline" }, children: pay && pay.classification ? awardLinkFor(pay.classification) ? jsx("a", { href: awardLinkFor(pay.classification).url, target: "_blank", rel: "noopener noreferrer", style: { ...text, color: C.orange, textDecoration: "underline" }, children: awardWithCode(pay.classification) }) : jsx("span", { style: { ...text, color: C.text }, children: awardWithCode(pay.classification) }) : jsx("span", { style: { ...text, color: C.text }, children: pay && pay.noAward ? "Position is not governed by an award." : NOT_RECORDED }) }, "awardname"),
-          overtime && jsx("div", { style: { display: "flex", alignItems: "baseline", paddingTop: 12, borderTop: `1px solid ${C.line}` }, children: jsx("span", { style: { ...text, color: C.text }, children: "Eligible allowances are included in your hourly pay." }) }, "allow")
-        ] }, "awardallow")
-      ])
-    ),
-    bank: bank ? jsx(FileScreen, { ids: ["bank"], details: bank, requests: requests || [], onSubmit: onSubmit || (() => {}), onSeen, readOnly: !onSubmit }, "bank") : null,
-    superannuation: (
-jsx(FileScreen, { ids: ["super"], details: superDetails, requests: requests || [], onSubmit: onSubmit || (() => {}), onSeen, readOnly: readOnly || !onSubmit }, "super")
-    )
-  };
-}
-
-// The Wages screen: how you get paid.
-function WagesScreen({ onBack, pay, requests, onSubmit, onSeen, bank }) {
-  const salaried = !!(pay && pay.annualSalary > 0);
-  const w = wageSections({ pay, requests, onSubmit, onSeen, bank });
-  return jsxs("div", { style: SCREEN_COL, children: [
-    jsx(TopBar, { title: salaried ? "Salary Details" : "Wage Details", onBack }),
-    jsxs("div", { style: PAGE_BODY_SCROLL, children: [w.payDays, w.payRates, w.allowances, w.bank, w.superannuation] })
-  ] });
-}
-
-
 
 function openExternal(url) {
   const safari = url.replace(/^https?:\/\//i, (m) => `x-safari-${m}`);
@@ -235,59 +134,8 @@ if (typeof document !== "undefined" && typeof navigator !== "undefined" && navig
 }
 
 
-
-async function openStaffDoc(id, title) {
-  const res = await polFetch(`/api/staffdocs/${encodeURIComponent(id)}/file`);
-  await viewDocument(title || "Document", await res.blob());
-}
-
-// The Employment Documents row (the Employment Contract is the only one). The row shows the date the contract was signed, with a view button on what is on file. Filing a contract is done on the Employment tab of Team Profiles in Workplace Culture.
-function employmentDocRows(docs) {
-  const rows = [];
-  EMPLOYMENT_DOCUMENTS.forEach((label) => {
-    const slot = EMPLOYMENT_DOC_SLOTS[label];
-    const d = (docs || []).filter((x) => x.slot === slot)[0];
-    const value = d ? isoShown(d.docDate) || "On File" : NOT_RECORDED;
-    rows.push(jsx(InfoRow, { compact: true, boldLabel: true, first: rows.length === 0, label, value, ...d ? { kind: "view", onOpen: () => openStaffDoc(d.id, label).catch(() => {}) } : {} }, label));
-  });
-  return rows;
-}
-
-function MyDocumentsScreen({ onBack, embedded }) {
-  const [docs, setDocs] = useState([]);
-  const tick = useLiveTick();
-  useEffect(() => {
-    if (PREVIEW_BYPASS_AUTH) return void 0;
-    let alive = true;
-    polFetch("/api/staffdocs/me").then((r) => r.json()).then((d) => {
-      if (alive) setDocs(d.docs || []);
-    }).catch(() => {
-    });
-    return () => {
-      alive = false;
-    };
-  }, [tick]);
-  const section = (label, children) => jsxs("div", { style: COL_12, children: [
-    jsx(SectionDivider, { label }),
-    ...children
-  ] }, label);
-  const listCard = (items) => items.map((d) => jsx("div", { style: cardStyle, children: jsx("span", { style: { fontSize: TYPE.body, fontWeight: CARD_TEXT.weight, lineHeight: 1.4 }, children: d.name }) }, d.id));
-  return jsxs("div", { style: embedded ? { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap } : { flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
-    embedded ? null : jsx(TopBar, { title: "Documents", onBack }),
-    jsxs("div", { style: embedded ? { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap } : PAGE_BODY_SCROLL, children: [
-      section("Employment Contract", [
-        jsx("div", { style: cardSurface, children: employmentDocRows(docs) }, "employment")
-      ]),
-      MY_DOCUMENTS.notices.length > 0 ? section("Formal Notices", listCard(MY_DOCUMENTS.notices)) : null
-    ] })
-  ] });
-}
-
 // Profile details that are DFP's own live in Reservoir's database (Worker tables staff_profile and profile_requests), not in this file. Job title is kept in dfp_xero and reaches the app through the profile and Team Members routes.
 var PROFILE_KEYS = ["dayHours", "polo", "jumper", "jacket", "whiteCard", "usi", "leavePlus", "wwccNo", "wwccExpiry", "firstAidExpiry", "cprExpiry", "driverNo", "driverExpiry", "truckClass", "truckNo", "truckExpiry", "forkliftNo", "forkliftExpiry", "excavatorNo", "excavatorExpiry", "plumbRegNo", "plumbRegExpiry", "driverCopy", "truckCopy", "forkliftCopy", "excavatorCopy", "plumbRegCopy", "training"];
-
-// Short codes and sizes are always kept in capitals: N/A, XL, card and licence numbers.
-var NUMERIC_KEYS = ["driverNo", "truckNo", "forkliftNo", "excavatorNo", "plumbRegNo", "bsb", "accountNumber", "emMobile", "mobile", "superMember"];
 
 var UPPER_KEYS = ["polo", "jumper", "jacket", "whiteCard", "usi", "leavePlus", "wwccNo", "driverNo", "truckClass", "truckNo", "forkliftNo", "excavatorNo", "plumbRegNo"];
 
@@ -353,124 +201,7 @@ function fileSeed() {
   };
 }
 
-function fileSections(d) {
-  const info = (label, v, first, extra) => jsx(InfoRow, { compact: true, first, label, value: v || NOT_RECORDED, ...!!v && !String(v).startsWith("[") ? extra : {} }, label);
-  const copy = { kind: "copy" };
-  return [
-    { id: "bank", title: "Bank Details", edit: [{ key: "accountName", label: "Account Name" }, { key: "bsb", label: "BSB" }, { key: "accountNumber", label: "Account Number" }], valid: (dr) => {
-      const bsb = String(dr.bsb || "").replace(/\D/g, ""), num = String(dr.accountNumber || "").replace(/\D/g, "");
-      const changed = ["accountName", "bsb", "accountNumber"].some((k) => String(dr[k] || "").trim() !== String(d[k] || ""));
-      return changed && bsb.length === 6 && num.length >= 6 && num.length <= 9 && String(dr.accountName || "").trim() !== "";
-    }, rows: [
-      { keys: ["accountName"], render: (f) => info("Account Name", d.accountName, f) },
-      { keys: ["bsb"], render: (f) => info("BSB", d.bsb, f, copy) },
-      { keys: ["accountNumber"], render: (f) => info("Account Number", d.accountNumber, f, copy) }
-    ] },
-    { id: "super", title: "Superannuation", edit: [{ key: "superFund", label: "Fund Name" }, { key: "superMember", label: "Member Number" }, { key: "superUsi", label: "USI" }], valid: (dr) => {
-      const changed = ["superFund", "superMember", "superUsi"].some((k) => String(dr[k] || "").trim() !== String(d[k] || "").trim());
-      return changed && ["superFund", "superMember", "superUsi"].every((k) => String(dr[k] || "").trim() !== "");
-    }, rows: [
-      { keys: ["superFund"], render: (f) => info("Fund Name", d.superFund, f) },
-      { keys: ["superMember", "superUsi"], render: (f) => jsx(SplitRow, { first: f, cells: [{ label: "Member Number", value: d.superMember }, { label: "USI", value: d.superUsi }] }, "superids") }
-    ] }
-  ];
-}
-
 // Time of birth, picked on the same wheel as the timesheet times. It is optional: until one is chosen the age counter stays at years, months and days.
-
-function FileScreen({ details, requests, onSubmit, onSeen, ids, readOnly }) {
-  const [editing, setEditing] = useState(null);
-  const [saveNote, setSaveNote] = useState("");
-  const [draft, setDraft] = useState({});
-  // Sections whose "details updated" banner is showing on this visit. The server is told it has been seen, so it will not come back next time.
-  const [doneShown, setDoneShown] = useState({});
-  useEffect(() => {
-    const fresh = (requests || []).filter((r) => r.kind === "detailschange" && r.by === SIGNED_IN_AS && r.status === "processed" && r.seen === false && DONE_BANNER[r.section] && ids.includes(r.section));
-    if (!fresh.length) return;
-    setDoneShown((prev) => { const next = { ...prev }; fresh.forEach((r) => { next[r.section] = true; }); return next; });
-    fresh.forEach((r) => { if (onSeen) onSeen(r.id); });
-  }, [requests]);
-  const box = cardSurface;
-  const shown = (f, v) => f.date ? v ? fmtDMY(parseISO(v)) : NOT_RECORDED : v || NOT_RECORDED;
-  const startEdit = (sec) => {
-    const dr = {};
-    sec.edit.forEach((f) => { dr[f.key] = details[f.key] || ""; });
-    setDraft(dr);
-    setEditing(sec.id);
-    setSaveNote("");
-  };
-  const changedFields = (sec) => sec.edit.filter((f) => (draft[f.key] || "").trim() !== (details[f.key] || "") && ((draft[f.key] || "").trim() !== "" || f.clearable));
-  const ready = (sec) => sec.valid ? sec.valid(draft) : changedFields(sec).length > 0;
-  const send = (sec, fields, values) => {
-    const res = onSubmit({
-      id: `d${Date.now()}`,
-      kind: "detailschange",
-      type: "Details Change",
-      section: sec.id,
-      sectionTitle: sec.title,
-      fields,
-      values,
-      text: fields.map((f) => `${f.label}: ${f.to}`).join(". "),
-      status: "new",
-      by: SIGNED_IN_AS,
-      date: nowStamp()
-    });
-    if (res && typeof res.then === "function") {
-      setSaveNote("Saving");
-      res.then(() => {
-        setSaveNote("");
-        setEditing(null);
-      }, (e) => setSaveNote(`Could not send the change request. ${String(e && e.message || e).slice(0, 160)}`));
-      return;
-    }
-    setEditing(null);
-  };
-  const submit = (sec) => {
-    if (!ready(sec)) return;
-    const changed = changedFields(sec);
-    submitRest(sec, changed);
-  };
-  const submitRest = (sec, changed) => {
-    const values = {};
-    changed.forEach((f) => {
-      values[f.key] = draft[f.key].trim();
-    });
-    const fields = changed.map((f) => ({ key: f.key, label: f.label, from: shown(f, details[f.key]), to: shown(f, draft[f.key].trim()) }));
-    send(sec, fields, sec.build ? sec.build(draft, details) : values);
-  };
-  const section = (sec) => {
-    const pending = requests.some((r) => r.kind === "detailschange" && r.by === SIGNED_IN_AS && r.section === sec.id && r.status === "new");
-    const isEditing = editing === sec.id;
-    const editKeys = isEditing && !sec.build ? sec.edit.map((f) => f.key) : [];
-    const visible = sec.rows.filter((r) => r.alt || !r.keys.some((k) => editKeys.includes(k)));
-    const editFields = sec.edit.map((f) => jsx(EditField, { label: f.label, aria: f.label, type: f.date ? "date" : f.type || "text", inputModeProp: NUMERIC_KEYS.includes(f.key) ? "numeric" : void 0, upper: UPPER_KEYS.includes(f.key), value: draft[f.key] || "", onChange: (v) => setDraft({ ...draft, [f.key]: v }) }, f.key));
-    const canEdit = sec.edit.length > 0 && !isEditing && !pending && editing === null && !readOnly;
-    return jsxs("div", { style: COL_12, children: [
-      jsx(SectionDivider, { label: properCase(sec.title), action: canEdit ? jsx(HeaderButton, { Icon: BsPencilSquare, onClick: () => startEdit(sec), aria: `Edit ${sec.title}` }) : null }),
-      pending && !isEditing && jsx(SentNote, { orange: true, children: SENT_BANNER }),
-      !pending && !isEditing && doneShown[sec.id] && DONE_BANNER[sec.id] && jsx(SentNote, { orange: true, children: DONE_BANNER[sec.id] }),
-      ...(() => {
-        const boxes = [];
-        visible.forEach((r) => {
-          const g = r.group || "_";
-          const last = boxes[boxes.length - 1];
-          if (last && last.g === g) last.rows.push(r);
-          else boxes.push({ g, rows: [r] });
-        });
-        return boxes.map((b) => jsx("div", { style: box, children: b.rows.map((r, i) => (isEditing && r.alt ? r.alt : r.render)(i === 0)) }, b.g));
-      })(),
-      isEditing && formCard(editFields),
-      isEditing && jsx(ActionRow, { buttons: [
-        { label: "Cancel", aria: `Cancel ${sec.title} change`, onClick: () => setEditing(null) },
-        { label: "Submit Change Request", onClick: () => submit(sec), disabled: !ready(sec) || saveNote === "Saving" }
-      ] }),
-    ] }, sec.id);
-  };
-  return jsxs("div", { style: { display: "flex", flexDirection: "column", gap: CARD_SPACE.gap }, children: [
-    saveNote && saveNote !== "Saving" && jsx(SentNote, { children: saveNote }),
-    ...fileSections(details).filter((x) => ids.includes(x.id)).map(section)
-  ] });
-}
 
 function requestOfficeUpdates(requests) {
   return (requests || []).filter((r) => r.kind === "request").map(reqNorm).filter((r) => r.status === "approved" && r.officeAlert);
@@ -519,12 +250,7 @@ function deptOldest(requests, fleet) {
 // Bank and super changes go to their own tiles on the Workplace Culture and Payroll screen, so they are kept out of Team Requests.
 var PROFILE_CHANGE_SECTIONS = ["personal", "emergency"];
 
-// The banner under a section header. It shows from the moment a change is sent until the office processes it, then once more, the first time the person opens the screen afterwards.
-var SENT_BANNER = "Your changes have gone through to the office for processing.";
-
-var DONE_BANNER = {};
-
 // Preview only: a reimbursement already processed for Mitch, and every receipt added while testing, kept across View As switches so the history can be checked from his side.
 var previewReceipts = [{ id: "rcseed1", kind: "receipt", receiptType: "reimbursement", amount: "", text: "", itemId: "", fileName: "20261020 Reimbursement Mitch 1105.pdf", photos: [], preview: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fff"/><text x="150" y="60" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#333">SAMPLE RECEIPT</text><text x="150" y="110" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#555">Tax invoice</text></svg>'), status: "paid", by: "Mitch", date: "2026-10-20", doneDate: "2026-10-21", server: true }];
 
-Object.assign(RSV, { deptAlerts, deptOldest, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts });
+Object.assign(RSV, { deptAlerts, deptOldest, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts });

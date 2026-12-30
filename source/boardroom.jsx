@@ -2,7 +2,7 @@
 // The Boardroom dashboard: its own file, built to its own JS file (Boardroom-date-vN.js) that the core loads when the Boardroom menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture and the Dashboard Template. It is a copy of the Dashboard Template made 20.12.2026, so it starts as a flat dashboard with no sub screens and no functions. It draws no styles of its own: every style comes from lbd-desktop.css. Only Core (and React) are imported.
 import { useEffect, useRef, useState } from "react";
 import BOARDROOM_CSS from "./Boardroom.css";
-import { useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, mapsHref, expiryTag, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, docOpen, repairsList, repairAdd, lbdAlert, imagePages, buildImagesPdf, toolsAdmin, toolsAdminList, teamToolsAdmin, teamToolsList, TEAM_TOOLS_GROUPS, accessApi, INC_CARDS, statusColour } from "./Reservoir Core.jsx";
+import { COMPANY, useLbdLive, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, heading, lbdLeftColumn, lbdComponentPage, lbdBlankCards, lbdCalendarTile, fleetLabel, fullDriverName, preferredFull, fmtDMY, parseISO, mapsHref, expiryTag, NOT_RECORDED, todayISO, profileApi, PREVIEW_BYPASS_AUTH, lbdIco, lbdSubhead, lbdField, lbdDateField, lbdIconBtn, lbdRow, lbdPaneHead, getBizHours, setBizHours, bizClock, renameFile, docOpen, repairsList, repairAdd, lbdAlert, imagePages, buildImagesPdf, toolsAdmin, toolsAdminList, teamToolsAdmin, teamToolsList, TEAM_TOOLS_GROUPS, accessApi, INC_CARDS, statusColour } from "./Reservoir Core.jsx";
 import { fmtPhone, byShown, DRIVER_NONE, pickFile, docDelete, docUpload, docSendXero, contactSearch } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
@@ -745,12 +745,20 @@ function IncentivesPane() {
   ] });
 }
 
+// The Boardroom's own links, shown by the Links row on the Resources card.
+const BOARDROOM_LINKS = [{ name: "WorkCover", rows: [
+  { label: "Insurer", value: COMPANY.workcover.insurer },
+  { label: "Customer Number", value: COMPANY.workcover.customerNumber },
+  { label: "Password", value: COMPANY.workcover.password, secret: true, secretKey: "company.workcover.password" },
+  { label: "Website", value: COMPANY.workcover.website.replace(/^https?:\/\//, "").replace(/\/$/, ""), kind: "web", href: COMPANY.workcover.website }
+] }];
 function BoardroomDashboard({ nav, bell, onAvatar, fleet, setFleet, staff, startPane = "" }) {
   const [calOn, setCalOn] = useState(false);
   const [pane, setPane] = useState(startPane || null);
   // The Quick Links: DFP Tools, Team Tools and Fleet Finance Details open their panes in the right hand column; Calendar is the shared one.
   const quickTile = (id, iconName, label) => jsxs("button", { type: "button", className: pane === id ? "tile on" : "tile", "aria-current": pane === id ? "page" : void 0, "aria-label": label, onClick: () => { setCalOn(false); setPane(pane === id ? null : id); }, children: [jsx(iconLibrary(iconName), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: label })] }, id);
   return lbdComponentPage({
+    links: BOARDROOM_LINKS,
     cls: "boardroom", css: BOARDROOM_CSS, nav, bell, onAvatar, self: CID.boardroom,
     left: lbdLeftColumn({
       title: COMPONENT,
