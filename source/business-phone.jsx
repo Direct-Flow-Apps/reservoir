@@ -836,7 +836,7 @@ function makePayslipPdf(p) {
   const hline = (yy, x1, x2, hex, wd) => { doc.setDrawColor(hex || RULE); doc.setLineWidth(wd || 0.25); doc.line(x1, yy, x2, yy); };
   const boxAt = (x, yy, w, h, fill) => { doc.setDrawColor(RULE); doc.setLineWidth(0.25); if (fill) { doc.setFillColor(fill); doc.rect(x, yy, w, h, "FD"); } else doc.rect(x, yy, w, h); };
   // Logo, employee name and address on the left
-  const logoSrc = p.logo || PAYSLIP_LOGO_SRC;
+  const logoSrc = PAYSLIP_LOGO_SRC;
   let logoW = 26, logoH = 26;
   try { const ip = doc.getImageProperties(logoSrc); const k = Math.min(62 / ip.width, 26 / ip.height); logoW = ip.width * k; logoH = ip.height * k; } catch (err) { /* keep square */ }
   try { doc.addImage(logoSrc, logoFormat(logoSrc), L, 12, logoW, logoH); } catch (err) { /* no logo */ }
@@ -944,16 +944,11 @@ function makePayslipPdf(p) {
   return doc.output("blob");
 }
 
-// Fetches one payslip for the view and the PDF: the figures from Xero and the payslip logo (the one uploaded on the Development tab, else the built in one).
+// Fetches one payslip for the view and the PDF: the figures from Xero, with the employer details added.
 async function loadPayslip(id, jobTitle) {
   const j = await workerApi(`/api/xero/payslips/${encodeURIComponent(id)}`);
   if (!j || !j.payslip) throw new Error(j && (j.error || j.reason) || "The payslip could not be loaded");
-  let logo = "";
-  try {
-    const lj = await workerApi("/api/files/payslip-logo");
-    if (lj && lj.found && /^data:image\/(png|jpeg);base64,/.test(lj.data || "")) logo = lj.data;
-  } catch (e) { /* the built in logo is used */ }
-  const slip = { ...j.payslip, logo, employer: { name: COMPANY.legalName, abn: COMPANY.abn, address: COMPANY.address } };
+  const slip = { ...j.payslip, employer: { name: COMPANY.legalName, abn: COMPANY.abn, address: COMPANY.address } };
   return { ...slip, employee: { ...(slip.employee || {}), jobTitle: (slip.employee && slip.employee.jobTitle) || jobTitle || "" } };
 }
 

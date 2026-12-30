@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w110";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w111";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1443,15 +1443,6 @@ async function xeroAccess(env, force) {
 }
 const xeroSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---- Go live lock. While testing, a director (Access1 and above) can remove closed requests. On go live day the director presses Lock Request Removal on the Development screen. From then on nobody can remove a request, so every request stays on record. There is no unlock in the app. ----
-// ---- Files kept in the database for the app to use (Development tab, Files card) ----
-// Only slots named here can be stored. readAll is true when any signed in person may read the file (the pay slip logo is printed on everyone's slip).
-const FILE_SLOTS = { "payslip-logo": { label: "Pay Slip Logo", readAll: true, mimes: ["image/png", "image/jpeg"], maxChars: 900000 } };
-let filesTableMade = false;
-async function filesTable(env) {
-  if (filesTableMade) return;
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_files (slot TEXT PRIMARY KEY, name TEXT, mime TEXT, size INTEGER, data TEXT, updated_at TEXT DEFAULT (datetime('now')), updated_by TEXT)").run();
-  filesTableMade = true;
-}
 // One settings table for everything that is a name and a value: go live switches (launch.*), company passwords and IDs (secret.*) and the flags for one time migrations already run (migration.*). It replaces launch_settings, secrets and dfp_migrations. The first start after this deploy copies those three across once. They are then no longer read or written, and are left in place until Tayler says to drop them.
 let settingsTableMade = false;
 async function settingsTable(env) {
@@ -12806,42 +12797,6 @@ export default {
         console.log("profile person save error", name, msg);
         return reply(env, /^bad /.test(msg) ? 400 : 500, { error: /^bad /.test(msg) ? "That value is not valid" : "Could not save the profile", detail: msg.slice(0, 200) });
       }
-    }
-    if (url.pathname === "/api/dfp/files" && request.method === "GET") {
-      // Director only (Access1 and above). What is stored, without the file contents.
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      await filesTable(env);
-      const rows = ((await env.DB.prepare("SELECT slot, name, mime, size, updated_at, updated_by FROM dfp_files").all()).results) || [];
-      return reply(env, 200, { slots: Object.keys(FILE_SLOTS).map((k) => { const r = rows.find((x) => x.slot === k); return { slot: k, label: FILE_SLOTS[k].label, stored: !!r, name: r ? r.name : "", size: r ? r.size : 0, updatedAt: r ? r.updated_at : "", updatedBy: r ? r.updated_by : "" }; }), worker: WORKER_BUILD });
-    }
-    const fs = url.pathname.match(/^\/api\/dfp\/files\/([a-z0-9-]{1,40})$/);
-    if (fs && (request.method === "PUT" || request.method === "DELETE")) {
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      const slot = FILE_SLOTS[fs[1]];
-      if (!slot) return reply(env, 404, { error: "unknown file slot" });
-      await filesTable(env);
-      if (request.method === "DELETE") {
-        await env.DB.prepare("DELETE FROM dfp_files WHERE slot = ?").bind(fs[1]).run();
-        return reply(env, 200, { ok: true });
-      }
-      let body;
-      try { body = await request.json(); } catch (e) { return reply(env, 400, { error: "bad request" }); }
-      const m = String(body.data || "").match(/^data:([a-z]+\/[a-z+.-]+);base64,([A-Za-z0-9+\/=]+)$/);
-      if (!m || !slot.mimes.includes(m[1])) return reply(env, 400, { error: `That file type is not allowed here. Use ${slot.mimes.map((x) => x.split("/")[1].toUpperCase()).join(" or ")}.` });
-      if (String(body.data).length > slot.maxChars) return reply(env, 413, { error: "That file is too large." });
-      const name = String(body.name || "").replace(/[^\w .()-]/g, "").slice(0, 80);
-      await env.DB.prepare("INSERT OR REPLACE INTO dfp_files (slot, name, mime, size, data, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, datetime('now'), ?)").bind(fs[1], name, m[1], Math.floor(m[2].length * 3 / 4), body.data, String(user.email || user.name || "")).run();
-      return reply(env, 200, { ok: true });
-    }
-    const fr = url.pathname.match(/^\/api\/files\/([a-z0-9-]{1,40})$/);
-    if (fr && request.method === "GET") {
-      // The stored file for a slot that every signed in person may read (the pay slip logo). Other slots are director only.
-      const slot = FILE_SLOTS[fr[1]];
-      if (!slot || (!slot.readAll && !hasAccess(user, "Access1"))) return reply(env, 404, { found: false });
-      await filesTable(env);
-      const r = await env.DB.prepare("SELECT mime, data FROM dfp_files WHERE slot = ?").bind(fr[1]).first();
-      if (!r) return reply(env, 200, { found: false });
-      return reply(env, 200, { found: true, mime: r.mime, data: r.data });
     }
     if (url.pathname === "/api/profile/requests" && request.method === "POST") {
       // Any signed in person asking the office to change their own details.

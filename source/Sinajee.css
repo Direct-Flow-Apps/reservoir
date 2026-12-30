@@ -75,5 +75,7 @@
 .sx.sx.sjn .xnote{padding:8px 4px 4px 8px}
 .sx.sx.sjn .xnote .xnhrow{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
 .sx.sx.sjn .xnote .xnhrow .xnh{margin:0 !important}
+.sx.sx.sjn .xdevline{display:flex;align-items:center;gap:8px}
+.sx.sx.sjn .xdevline>.xnote{flex:1 1 0;min-width:0}
 .sx.sx.sjn .shortcuts .tile .sjbox{display:flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;overflow:hidden}
 .sx.sx.sjn .shortcuts .tile .sjbox svg{width:100%;height:100%;max-width:30px;max-height:30px}

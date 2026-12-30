@@ -1470,6 +1470,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.30 v6",
+   "at": "2026-12-30T12:31",
+   "line": "Development tab: Files card removed with its code, payslips use the built in logo, Xero and Neuron Counter cards made smaller (Worker w110)"
+  },
+  {
    "v": "2026.12.30 v5",
    "at": "2026-12-30T12:22",
    "line": "Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)"
@@ -1626,6 +1631,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.30 v3",
+   "at": "2026-12-30T12:31",
+   "line": "Development tab: Files card removed with its code, payslips use the built in logo, Xero and Neuron Counter cards made smaller (Worker w110)"
+  },
   {
    "v": "2026.12.30 v2",
    "at": "2026-12-30T11:14",
