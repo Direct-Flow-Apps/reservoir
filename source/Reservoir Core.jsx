@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v6
+// Reservoir-Core-2026.12.30-v7
+// log Reservoir-Core-2026.12.30-v7: Menu: phone screens are removed from the old left menu and no longer opened by the old menu code
 // log Reservoir-Core-2026.12.30-v6: Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile
 // log Reservoir-Core-2026.12.30-v5: Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted
 // log Reservoir-Core-2026.12.30-v4: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
@@ -5653,6 +5654,11 @@ export function useAppData(auth) {
       }
   };
   const phoneProfile = { details: profileDetails, contract: contractDetails, pay: payRates, hasLeave: leaveAvailable, requests, onSubmit: submitDetails, onSaveDirect: saveDirectDetails, onSaveCard: saveCard, jobTitle: fileDetails.title || "" };
+  // What a phone Dashboard tile opens.
+  const phoneTile = (id) => {
+    if (id === "vehiclereport") setScreen("vehiclefleet");
+    else if (["timesheets", "makerequest", "leave", "myincentives", "myemail", "receipts", "ppe"].includes(id)) setScreen(id);
+  };
   const phonePick = (id) => {
     if (id === "email") { setScreen("myemail"); return; }
     setPhoneStart(id === "home" ? "" : id);
@@ -5694,19 +5700,14 @@ export function useAppData(auth) {
   DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
   DEPT_SINCE[CID.support] = DEPT_SINCE[CID.business];
   DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
-  return { deptAlerts, deptOldest, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, bumpSettings, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, setCompany, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payStatus, setPayStatus, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, loadSecrets, pushSecret, changeCompany, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, markSeen, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
+  return { phoneTile, deptAlerts, deptOldest, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, WagesScreen, openExternal, MyDocumentsScreen, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, bumpSettings, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, setCompany, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payStatus, setPayStatus, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, loadSecrets, pushSecret, changeCompany, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, markSeen, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
 }
 
 // =====================================================================================================
 // PHONE SCREEN SWITCHING. Which phone screen shows.
 // =====================================================================================================
 export function phoneScreen(app) {
-  const { requesterAlerts, vehicleDriverAlerts, screen, setScreen, periods, xeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, entryDraft, setEntryDraft, staff, setHomeScreen, phoneStart, setPhoneStart, clock, setPhoneProfileOpen, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, draftSaveFailed, submitState, notices, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, goHome, openNotices, seenLink, pickWeek, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, phoneProfile, phonePick, desktop } = app;
-  // What a Dashboard tile opens.
-  const phoneTile = (id) => {
-    if (id === "vehiclereport") setScreen("vehiclefleet");
-    else if (["timesheets", "makerequest", "leave", "myincentives", "myemail", "receipts", "ppe"].includes(id)) setScreen(id);
-  };
+  const { phoneTile, requesterAlerts, vehicleDriverAlerts, screen, setScreen, periods, xeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, entryDraft, setEntryDraft, staff, setHomeScreen, phoneStart, setPhoneStart, clock, setPhoneProfileOpen, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, draftSaveFailed, submitState, notices, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, goHome, openNotices, seenLink, pickWeek, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, phoneProfile, phonePick, desktop } = app;
   if (screen === "signin") {
     return jsx(SignInScreen, { onSignIn: startSignIn });
   }

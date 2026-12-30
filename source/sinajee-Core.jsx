@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v8
+// sinajee-Core-2026.12.30-v9
+// log sinajee-Core-2026.12.30-v9: Menu: phone screens are removed from the old left menu and no longer opened by the old menu code
 // log sinajee-Core-2026.12.30-v8: Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile
 // log sinajee-Core-2026.12.30-v7: Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted
 // log sinajee-Core-2026.12.30-v6: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
@@ -3207,13 +3208,10 @@ function GamesScreen({ onBack }) {
 var OLD_SCREENS = [
   { id: "teambank", label: "Team Bank", lowest: "Access1" }, { id: "teamsuper", label: "Team Super", lowest: "Access1" }, { id: "teamprofile", label: "Team Profile", lowest: "Access1" },
   { id: "appdetails", label: "App Details" },
-  { id: "ohs", label: "OHS" }, { id: "injuries", label: "Injuries" }, { id: "injuryreport", label: "Injury Report" }, { id: "ppe", label: "PPE" },
-  { id: "receipts", label: "Receipts" }, { id: "makerequest", label: "Make Request" },
-  { id: "vehiclefleet", label: "Vehicle Fleet" }, { id: "vehiclehistory", label: "Vehicle History" }, { id: "vehiclereport", label: "Vehicle Report" }, { id: "drivertools", label: "Driver Tools" },
-  { id: "timesheets", label: "Timesheets" }, { id: "period", label: "Timesheet Week" }, { id: "entry", label: "Timesheet Entry" }, { id: "xerosheet", label: "Xero Timesheet" },
-  { id: "notices", label: "Notices" }, { id: "myincentives", label: "My Incentives" }, { id: "games", label: "Games" }, { id: "mydocs", label: "My Documents" },
-  { id: "myemail", label: "My Email" }, { id: "emailbox", label: "Email Box" },
-  { id: "wages", label: "Wages" }, { id: "leave", label: "Leave" }, { id: "leaverequest", label: "Leave Request" }
+  { id: "ohs", label: "OHS" }, { id: "injuries", label: "Injuries" }, { id: "injuryreport", label: "Injury Report" },
+  { id: "games", label: "Games" }, { id: "mydocs", label: "My Documents" },
+  { id: "emailbox", label: "Email Box" },
+  { id: "wages", label: "Wages" }
 ].map((x) => ({ ...x, Icon: (p) => jsx(iconLibrary("FileText"), p) }));
 var OLD_SCREEN_IDS = OLD_SCREENS.map((x) => x.id);
 
@@ -3239,7 +3237,7 @@ function SideNav({ active, onPick, company }) {
 
 // The screens that are not phone screens, and the look around them. Part 1 (APP FRAME) points here.
 function useOldScreens(app) {
-  const { EmailBox, WagesScreen, openExternal, MyDocumentsScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, holReload, screen, setScreen, appRoot, setLiveTick, bumpSettings, periods, company, staff, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, paneFor, clock, fileDetails, setPhoneProfileOpen, payStatus, payRates, notices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, leaveAvailable, fleet, setFleet, changeCompany, requests, setRequests, appRootBack, goHome, processDetails, processPpe, submitDetails, markSeen, openNotices, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut } = app;
+  const { phoneTile, EmailBox, WagesScreen, openExternal, MyDocumentsScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, holReload, screen, setScreen, appRoot, setLiveTick, bumpSettings, periods, company, staff, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, paneFor, clock, fileDetails, setPhoneProfileOpen, payStatus, payRates, notices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, leaveAvailable, fleet, setFleet, changeCompany, requests, setRequests, appRootBack, goHome, processDetails, processPpe, submitDetails, markSeen, openNotices, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut } = app;
   const onFooter = (id) => {
     if (id === "home") {
       setHomeScreen("menu");
@@ -3277,16 +3275,11 @@ function useOldScreens(app) {
     }
   };
   const onMenuTile = (id) => {
-    if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "ppeedit" && hasAccess("Access2") || id === "wages" || id === "handbook" || id === "mydocs" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || ACCESS.tiles.includes(id);
     if (!open) return;
-    if (id === "timesheets") setScreen("timesheets");
-    else if (id === "makerequest") setScreen("makerequest");
-    else if (id === "wages") setScreen("wages");
-    else if (id === "leave") setScreen("leave");
+    if (id === "wages") setScreen("wages");
     else if (id === "mydocs") setScreen("mydocs");
-    else if (id === "drivertools") setScreen("drivertools");
     else if (id === "opsdocs") {
       if (OPS_DOCUMENTS_URL) {
         if (typeof navigator !== "undefined" && navigator.standalone === true) openExternal(OPS_DOCUMENTS_URL);
@@ -3294,14 +3287,10 @@ function useOldScreens(app) {
       }
     }
     else if (id === "games") setScreen("games");
-    else if (id === "myincentives") setScreen("myincentives");
     else if (id === "teambank" && hasAccess("Access1")) setScreen("teambank");
     else if (id === "teamsuper" && hasAccess("Access1")) setScreen("teamsuper");
     else if (id === "teamprofile" && hasAccess("Access1")) setScreen("teamprofile");
     else if (id === "ohs") setScreen("ohs");
-    else if (id === "receipts") setScreen("receipts");
-    else if (id === "ppe") setScreen("ppe");
-    else if (id === "vehiclereport") setScreen("vehiclefleet");
     else if (id === "appdetails") setScreen("appdetails");
   };
   const footerActive = OLD_SCREEN_IDS.includes(screen) ? screen : screen === "menu" ? CID.home : hasAccess("Access1") && screen === CID.dt ? CID.dt : hasAccess("Access1") && screen === CID.sinajee ? CID.sinajee : hasAccess("Access1") && screen === CID.culture ? CID.culture : hasAccess("Access1") && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
@@ -3324,7 +3313,7 @@ function useOldScreens(app) {
     } else if (screen === CID.phone && hasAccess("Access1")) {
       view = jsx(LoadedComponent, { name: "phone", exportName: "BusinessPhone", props: { onPick: (id) => {
         setHomeScreen(CID.phone);
-        onMenuTile(id);
+        phoneTile(id);
       }, unread: inboxUnread, onBell: openNotices, counts: { vehiclereport: vehicleDriverAlerts(fleet, staff), makerequest: requesterAlerts(requests), timesheets: timesheetsDue(periods, clock) }, hasLeave: leaveAvailable, profile: phoneProfile, onProfileView: setPhoneProfileOpen, onHome: () => onFooter(CID.home), startView: phoneStart, onStarted: () => setPhoneStart("") } });
     } else if (screen === CID.sinajee && hasAccess("Access0")) {
       view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "sinajee", exportName: "SinajeeDashboard", props: { nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => phonePick("profile"), onTool: (id) => { setHomeScreen(CID.sinajee); onMenuTile(id); } } }) });
