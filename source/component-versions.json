@@ -1,8 +1,13 @@
 {
  "finance": {
-  "hash": "5da78cef19a959d37c55cc70465b6fc9274cc42df82bb792ab730e695e76460b",
-  "file": "Finance-2026.12.30-v1.js",
+  "hash": "c033748a7b5137403d07de60095b4c55da16db519dfbd89d3e735fe31960628c",
+  "file": "Finance-2026.12.30-v2.js",
   "history": [
+   {
+    "v": "2026.12.30 v2",
+    "at": "2026-12-30T22:41",
+    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
+   },
    {
     "v": "2026.12.30 v1",
     "at": "2026-12-30T11:14",
@@ -536,9 +541,14 @@
   ]
  },
  "culture": {
-  "hash": "02eb1848abafdb6e17e302271673786c66208eb06e502550cee02f92346a30d9",
-  "file": "WorkplaceCulture-2026.12.30-v3.js",
+  "hash": "f9d2cfb1cf3149ed0ec284f8a5a262a9bc2c99cf7985a6097941a7c16023a6ed",
+  "file": "WorkplaceCulture-2026.12.30-v4.js",
   "history": [
+   {
+    "v": "2026.12.30 v4",
+    "at": "2026-12-30T22:41",
+    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
+   },
    {
     "v": "2026.12.30 v3",
     "at": "2026-12-30T19:18",
@@ -1063,9 +1073,14 @@
   ]
  },
  "boardroom": {
-  "hash": "f362f9ff03de2083db0f05fe82d133f88ad8ce3fa97a63fa50b15f1b0e2755f9",
-  "file": "Boardroom-2026.12.30-v3.js",
+  "hash": "b4a90f4b0696b65ec39760d2fb85c9ca6d75e1a65408ccc39db321ccf5f9e813",
+  "file": "Boardroom-2026.12.30-v4.js",
   "history": [
+   {
+    "v": "2026.12.30 v4",
+    "at": "2026-12-30T22:41",
+    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
+   },
    {
     "v": "2026.12.30 v3",
     "at": "2026-12-30T19:18",
@@ -1527,9 +1542,14 @@
   ]
  },
  "sinajee": {
-  "hash": "0f5d2e40ce7c0ec0f37487f76fe8e68c83dab38b4795aa55d1e8f605a99c8fb4",
-  "file": "Sinajee-2026.12.30-v13.js",
+  "hash": "24bafbbb00b75c83f31fcf1797d5099419618f8854b7bdd8f80b3757e5526bc2",
+  "file": "Sinajee-2026.12.30-v14.js",
   "history": [
+   {
+    "v": "2026.12.30 v14",
+    "at": "2026-12-30T22:41",
+    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
+   },
    {
     "v": "2026.12.30 v13",
     "at": "2026-12-30T20:17",
@@ -1728,9 +1748,14 @@
   ]
  },
  "phone": {
-  "hash": "6ebbf3859c4b8e80359264e86d2727442689b8607134ec357d5d04e617a72eed",
-  "file": "BusinessPhone-2026.12.30-v5.js",
+  "hash": "8f24966f1f5a53b989cd9a34cf0b92c3008849d82512c1b27f2f9cee2ddcdec8",
+  "file": "BusinessPhone-2026.12.30-v6.js",
   "history": [
+   {
+    "v": "2026.12.30 v6",
+    "at": "2026-12-30T22:41",
+    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
+   },
    {
     "v": "2026.12.30 v5",
     "at": "2026-12-30T18:12",

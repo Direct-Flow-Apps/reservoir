@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v10
+// Reservoir-Core-2026.12.30-v11
+// log Reservoir-Core-2026.12.30-v11: Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core
 // log Reservoir-Core-2026.12.30-v10: Operations: the AroFlo connection and the business partners list moved into the Reservoir core, so Operations takes nothing from Sinajee Core
 // log Reservoir-Core-2026.12.30-v9: Team Requests: one tile on Workplace Culture for everything the team sends the office, replacing Leave, with bank, super and profile changes moved in from the old screens; Removed: App Details, Team Bank, Team Super, Team Profile, OHS, Injuries and Injury Report screens and their code
 // log Reservoir-Core-2026.12.30-v8: Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile
@@ -1187,6 +1188,290 @@ export async function workerApi(path, options = {}) {
     if (isTodoWrite) { todoWrites.busy -= 1; todoWrites.last = Date.now(); }
   }
 }
+
+// ===== Shared tools the Little Black Dress components use =====
+
+// Shared look used by buttons: corner radius, shadows, weight and the one button style.
+export var CARD_RADIUS = 5;
+
+// The only corner radii in the app. Cards, fields, buttons and tiles use card; chips, badges and the back button are square; dots are round.
+export var RADIUS = { card: CARD_RADIUS, square: 0, round: "50%" };
+
+export var LIFT_SHADOW = "0 2px 8px rgba(0, 0, 0, 0.16)";
+
+// Shadows and screen dimmers, one place each.
+export var SHADOW = { lift: LIFT_SHADOW, menu: "0 6px 18px rgba(0,0,0,0.12)", bar: "0 -1px 4px rgba(0,0,0,0.12)" };
+
+// The only two font weights. Body text is 400; bold is for titles, labels and values that must stand out.
+export var WEIGHT = { bold: 700 };
+
+// THE one button. Every button in the app is this size and this style. Red is only for Cancel, Delete, Remove and Decline. Every other button, whatever it says (Confirm, Submit, Save, Done, OK), is orange. There is no wide button. A label that is too long for the standard width is shortened in ACTION_SHORT, so a label never stretches the button.
+export var ACTION_BTN = { width: 100, height: 40 };
+
+export var BUTTON_RED = /^(cancel|delete|remove|decline|confirm decline|reset day)\b/i;
+
+export function buttonLabel(label) { return ACTION_SHORT[label] || label; }
+
+export function buttonStyle(label, disabled) {
+  const text = String(buttonLabel(label));
+  const danger = BUTTON_RED.test(text);
+  const w = ACTION_BTN.width;
+  return {
+    flex: `0 1 ${w}px`, width: w, minWidth: 0, height: ACTION_BTN.height, padding: "0 4px", boxSizing: "border-box", borderRadius: RADIUS.card, boxShadow: SHADOW.lift,
+    fontFamily: FONT, fontSize: TYPE.body, fontWeight: WEIGHT.bold, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", cursor: disabled ? "default" : "pointer",
+    ...(danger ? { border: `1px solid ${DANGER_RED}`, backgroundColor: C.white, color: DANGER_RED, opacity: disabled ? 0.5 : 1 } : { border: 0, background: disabled ? C.field : C.border, color: C.white })
+  };
+}
+
+export var ACTION_SHORT = {
+  "Escalate to Andrew": "Escalate", "Andrew Approved": "Approved", "Andrew Declined": "Declined",
+  "Mark Actioned": "Actioned", "Mark Reviewed": "Reviewed", "Mark Processed": "Processed", "Mark Cancelled": "Cancelled", "Mark Completed": "Completed", "Confirm Approval": "Approve",
+  "Confirm Decline": "Decline", "Delete This Entry": "Delete", "Reset to Defaults": "Defaults",
+  "Upload Receipt": "Receipt", "Save Expiry": "Save", "Send Request": "Send", "Create Group": "Create",
+  "Leave It Short, No Explanation": "Leave Short", "I have read and understood this policy": "Acknowledge", "I have read and understood this document": "Acknowledge", "Save and Send to Xero": "Send to Xero", "Submit Change Request": "Submit", "Connect to Xero": "Connect", "Report to Office": "Report", "Reconnect Xero": "Reconnect", "Submit Training": "Submit",
+  "Apply Change": "Apply", "Back To Options": "Back", "Check Drafts": "Drafts", "Edit Request": "Edit", "Lock Request Removal": "Lock", "Open Receipt": "Open", "Save Changes": "Save", "Use As Background": "Use", "View Receipt": "View", "Refresh Names": "Refresh", "Sync Timesheets": "Sync Time"
+};
+
+export function SmallButton({ children, onClick, ariaLabel, disabled }) {
+  const label = React.Children.toArray(children).join("");
+  return jsx("button", { onClick, disabled, "aria-label": ariaLabel, style: { alignSelf: "center", ...buttonStyle(label, disabled), flex: "0 0 auto" }, children: buttonLabel(label) });
+}
+
+// Dates, money and sorting.
+// A date with its time, written the one way everywhere: 21.10.2026 07:30 AM.
+export function fmtStamp(d) {
+  return `${fmtDMY(d)} ${fmtTime(d.getHours() * 60 + d.getMinutes())}`;
+}
+
+// The one money format. fmtMoney(2041) is $2,041.00; fmtMoney(2041, true) is $2,041 (whole dollars); an empty figure is a dash; a minus sits before the dollar sign.
+export function fmtMoney(n, whole) {
+  if (n == null) return "\u2014";
+  const v = whole ? Math.round(Math.abs(n)) : Math.abs(n);
+  return (n < 0 ? "-" : "") + "$" + v.toLocaleString("en-AU", whole ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function nextPayday() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  while (d.getDay() !== 4) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+export function byShown(a, b) {
+  return preferredFull(a && a.name || a).localeCompare(preferredFull(b && b.name || b), "en-AU", { sensitivity: "base" });
+}
+
+export function ageFrom(iso) {
+  const b = parseISO(iso);
+  const t = new Date();
+  let a = t.getFullYear() - b.getFullYear();
+  const m = t.getMonth() - b.getMonth();
+  if (m < 0 || m === 0 && t.getDate() < b.getDate()) a -= 1;
+  return a;
+}
+
+// Files and pictures.
+export function pickFile(onFile, accept) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = accept || "image/*,application/pdf";
+  input.onchange = () => {
+    const f = input.files && input.files[0];
+    if (f) onFile(f);
+  };
+  input.click();
+}
+
+// Logo picker: reads the pictures in an email's signature, offers the icon part and the whole logo of each, and files the chosen one in the Client Logos folder named for the sender's web address.
+export function mxLoadImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+
+// Policy and Handbook files.
+export function policyDotDate(text) {
+  const pad = (n) => String(n).padStart(2, "0");
+  if (!text) return "";
+  if (/^\d{2}\.\d{2}\.\d{4}$/.test(String(text))) return String(text);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(String(text))) {
+    const d = new Date(text);
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(text))) return `${String(text).slice(8, 10)}.${String(text).slice(5, 7)}.${String(text).slice(0, 4)}`;
+  if (/today/i.test(text)) {
+    const d = new Date();
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+  }
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const m = String(text).match(/(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})/);
+  if (!m) return text;
+  const mi = months.indexOf(m[2].toLowerCase());
+  return mi < 0 ? text : `${pad(m[1])}.${pad(mi + 1)}.${m[3]}`;
+}
+
+// Policy and Handbook file helpers: the accepted file types, the file type to send, a title read from a file name, and the PDF text the Worker needs to read the policy dates. Shared by the Policies screen (Workplace Culture) and the Handbook admin screen.
+export var POLICY_ACCEPT = ".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export var POLICY_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+export var policyType = (f) => f.type || (/\.docx$/i.test(f.name) ? POLICY_DOCX : "application/pdf");
+
+// A policy name out of a file name: no folder, extension, trailing version tag or "(1)", underscores as spaces. The Worker does the same when a title is left blank.
+export function titleFromFile(name) {
+  let t = String(name || "").split(/[\\/]/).pop().replace(/\.(pdf|docx|doc)$/i, "").replace(/_/g, " ");
+  t = t.replace(/\s*\(\d+\)\s*$/, "").replace(/[\s\-]+v\s?\d+(?:\.\d+)*\s*$/i, "").replace(/[\s\-]+(?:version|ver)\s?\d+(?:\.\d+)*\s*$/i, "");
+  return t.replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
+// The text of a PDF, line by line, so the Worker can read the policy dates out of it (the Worker cannot read PDF text itself).
+export async function pdfText(data) {
+  const pdfjs = await loadPdfJs();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(data.slice(0)) }).promise;
+  let out = "";
+  try {
+    for (let n = 1; n <= Math.min(doc.numPages, 80); n++) {
+      const page = await doc.getPage(n);
+      const tc = await page.getTextContent();
+      let px = null, py = null;
+      for (const it of tc.items) {
+        if (typeof it.str !== "string") continue;
+        if (it.str) {
+          const x = it.transform[4], y = it.transform[5];
+          if (px !== null) {
+            if (Math.abs(y - py) > 3) out += "\n";
+            else if (x - px > (it.height || 10) * 0.2) out += " ";
+          }
+          out += it.str;
+          px = x + (it.width || 0);
+          py = y;
+        }
+        if (it.hasEOL) out += "\n";
+      }
+      out += "\n";
+    }
+  } finally {
+    try { await doc.destroy(); } catch (e) { }
+  }
+  return out.trim();
+}
+
+// Sends the text of an uploaded PDF to the Worker so it can read the dates. Best effort: a PDF with no readable text just keeps the upload date.
+export async function postPolicyText(id, file) {
+  try {
+    const text = await pdfText(await file.arrayBuffer());
+    if (!text) return null;
+    return (await (await polFetch(`/api/policies/${encodeURIComponent(id)}/text`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) })).json()).policy;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Staff and View As.
+// A Xero staff row shown by first name and surname, with the preferred name swapped in when one is set (Zac Rochow-O'Toole). Used in every list and dropdown of people.
+export function staffShown(e) {
+  const parts = String(e && e.name || "").trim().split(/\s+/);
+  const first = String(e && e.preferredName || "").trim() || preferredFor(e && e.name) || parts[0];
+  return [first, ...parts.slice(1)].join(" ");
+}
+
+export function useXeroStaff() {
+  const live = !PREVIEW_BYPASS_AUTH;
+  const [rows, setRows] = useState(live ? null : XERO_SAMPLE_STAFF);
+  const [error, setError] = useState("");
+  const [profiles, setProfiles] = useState(live ? [] : STAFF_SEED);
+  const [profileError, setProfileError] = useState("");
+  useEffect(() => {
+    if (!live) return void 0;
+    (async () => {
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/xero/staff`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(xeroFail(res, await res.text()));
+        setRows((await res.json()).employees || []);
+      } catch (e) {
+        setError(`Could not read the team list. ${String(e && e.message || e).slice(0, 220)}`);
+        setRows([]);
+      }
+      try {
+        const token = await getApiToken();
+        const res = await fetch(`${FLEET_API_URL}/api/profile/all`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(xeroFail(res, await res.text()));
+        setProfiles((await res.json()).people || []);
+      } catch (e) {
+        setProfileError(`Could not read the saved profile details. ${String(e && e.message || e).slice(0, 220)}`);
+      }
+    })();
+  }, []);
+  return { rows, error, profiles, profileError };
+}
+
+export var VIEW_AS_TIER_KEY = "reservoir-viewas-tiers";
+
+export function startViewAs(person) {
+  if (VIEW_AS_SET) VIEW_AS_SET(person);
+}
+
+export function viewAsTierFor(name) {
+  try { return (JSON.parse(localStorage.getItem(VIEW_AS_TIER_KEY) || "{}"))[name] || LOWEST_ACCESS.value; } catch (e) { return LOWEST_ACCESS.value; }
+}
+
+// Vehicle documents and contacts.
+export var DRIVER_NONE = "__unassigned";
+
+export async function docUpload(vehicleId, file, replace, folder) {
+  const token = await getApiToken();
+  const res = await fetch(`${FLEET_API_URL}/api/fleet/${encodeURIComponent(vehicleId)}/docs?name=${encodeURIComponent(file.name)}${replace ? "&replace=1" : ""}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}`, { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream", Authorization: `Bearer ${token}` }, body: file });
+  if (!res.ok) throw new Error(res.status === 413 ? "That file is too large. The limit is 25 MB." : "The upload did not go through. Try again.");
+  return res.json();
+}
+
+export async function docDelete(itemId) {
+  const token = await getApiToken();
+  const res = await fetch(`${FLEET_API_URL}/api/docs/${encodeURIComponent(itemId)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error("Could not delete that document. Try again.");
+  return res.json().catch(() => ({}));
+}
+
+export async function docSendXero(itemId) {
+  const token = await getApiToken();
+  const res = await fetch(`${FLEET_API_URL}/api/docs/${encodeURIComponent(itemId)}/xero`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) {
+    let d = "";
+    try {
+      d = (await res.json()).detail || "";
+    } catch (e) {
+    }
+    throw new Error(d || `route ${res.status}`);
+  }
+  return res.json();
+}
+
+// Repairs and maintenance. The Xero contact names the office picks from, and the records on a vehicle.
+export var SAMPLE_CONTACTS = [{ id: "c1", name: "Cold Tread Tyres" }, { id: "c2", name: "Colac Auto Electrical" }, { id: "c3", name: "Geelong Brake and Clutch" }];
+
+export async function contactSearch(q) {
+  if (PREVIEW_BYPASS_AUTH) {
+    const low = q.toLowerCase();
+    return SAMPLE_CONTACTS.filter((c) => c.name.toLowerCase().includes(low)).slice(0, 8);
+  }
+  const token = await getApiToken();
+  const res = await fetch(`${FLEET_API_URL}/api/contacts?q=${encodeURIComponent(q.slice(0, 60))}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()).items || [];
+}
+
+// Leave requests as the office sees them.
+// The office's view of leave, shaped like the other requests so the Team Requests screen, and the home screen alert can use it.
+export function leaveOfficeRequests(data) {
+  const first = (n) => String(n || "").split(" ")[0];
+  const base = (x) => ({ server: true, by: first(x.name), byName: x.name, leaveType: x.actualType || x.type, typeName: x.actualType === "unpaid" ? "Personal/Carer's Leave (Unpaid)" : x.typeName, from: x.from, to: x.to, date: String(x.createdAt || todayISO()).slice(0, 10), createdAt: x.createdAt || "", hours: x.hours, plan: x.plan || [], dayHours: x.dayHours || 0, balance: x.balance || null, unpaidPart: !!x.unpaidPart, splitOf: x.splitOf || "", ackAt: x.acknowledgedAt === void 0 ? null : String(x.acknowledgedAt || ""), reason: x.reason || "" });
+  const out = [];
+  (data.items || []).forEach((x) => {
+    if (x.status === "pending" || x.status === "approved" || x.status === "declined" || x.status === "cancelled") out.push({ ...base(x), id: x.id, kind: "leave", type: "Leave request", status: x.status === "pending" ? "new" : x.status });
+    if (x.cancelRequested) out.push({ ...base(x), id: `${x.id}:cancel`, leaveId: x.id, kind: "leavecancel", type: "Leave cancellation", status: "new" });
+    if (x.editRequested) out.push({ ...base(x), id: `${x.id}:edit`, leaveId: x.id, kind: "leaveedit", type: "Leave change", status: "new", newType: x.newType, newFrom: x.newFrom, newTo: x.newTo });
+  });
+  (data.away || []).forEach((x) => out.push({ ...base(x), id: `${x.id}:away`, kind: "leaveaway", status: "approved" }));
+  return out;
+}
+
 
 // The AroFlo connection and the business partners list.
 export var arofloApi = {
@@ -5078,7 +5363,7 @@ export function useAppData(auth) {
   const desktop = useDesktop();
   const landscapeNow = useLandscape();
   const [confirmOut, setConfirmOut] = useState(false);
-  const { EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF } = RSV;
+  const { EmailBox, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF } = RSV;
   const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -5895,7 +6180,7 @@ export function useAppData(auth) {
   LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending, fleet) : {};
   DEPT_ALERT = hasAccess("Access2") ? { [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = hasAccess("Access2") ? { [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)), [CID.culture]: lbdEarliestStamp(lbdTeamWaiting(requests, fleet)) } : {};
-  return { phoneTile, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
+  return { phoneTile, EmailBox, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
 }
 
 // =====================================================================================================
