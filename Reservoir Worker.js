@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w106";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w108";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7910,7 +7910,7 @@ function siphonColumns(r) {
     quoted: siphonText(r.quoted), task_document_visibility: siphonText(r.taskDocumentVisibility), stages: Array.isArray(r.stages) ? JSON.stringify(r.stages) : "", record: JSON.stringify(r)
   };
 }
-// Reads one project from AroFlo and rewrites every cell of its row that differs from AroFlo's current value (a cell AroFlo has emptied is emptied too). Columns AroFlo does not hold (the BPC and Fit Off details, the dates the Reservoir pull keeps) are never touched. The 1am and 1pm sweep uses it.
+// Reads one project from AroFlo and rewrites every cell of its row that differs from AroFlo's current value (a cell AroFlo has emptied is emptied too). Columns AroFlo does not hold (the BPC and Fit Off details, the dates the Reservoir pull keeps) are never touched. The 1am sweep uses it.
 async function siphonSyncProject(env, id) {
   let g = await arofloGet(env, "/projects/" + encodeURIComponent(id));
   if (g.status === 429) { await new Promise((x) => setTimeout(x, 2500)); g = await arofloGet(env, "/projects/" + encodeURIComponent(id)); }
@@ -7932,8 +7932,8 @@ async function siphonInsertProject(env, id, rec) {
   const loc = rec.location && typeof rec.location === "object" ? rec.location : null;
   await env.DB.prepare("INSERT INTO aroflo_projects (id, number, name, client, status, suburb, created, ptype, seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(id) DO NOTHING").bind(id, String(rec.projectNumber ?? rec.referenceNumber ?? ""), String(rec.name || ""), String((rec.client && rec.client.name) || ""), String(rec.status || ""), loc && loc.suburb ? String(loc.suburb) : null, arofloWhen(rec) || null, rec.projectType && rec.projectType.name ? String(rec.projectType.name) : null).run();
 }
-// Project Siphon sweep, on at 1am and 1pm Melbourne time. AroFlo is asked which projects changed since the last sweep (its last updated list), every project the list holds that the table does not is added, and each of those projects plus any row never filled is read in full and every cell that differs from AroFlo is rewritten. Nothing is deleted. A sweep that is cut short (AroFlo limiting, AroFlo failing, or more than the cap changed) keeps its place and carries on at the next half hour.
-const SIPHON_SWEEP_SLOTS = [{ from: 60, to: 120, tag: "01" }, { from: 780, to: 840, tag: "13" }];
+// Project Siphon sweep, on at 1am Melbourne time. AroFlo is asked which projects changed since the last sweep (its last updated list), every project the list holds that the table does not is added, and each of those projects plus any row never filled is read in full and every cell that differs from AroFlo is rewritten. Nothing is deleted. A sweep that is cut short (AroFlo limiting, AroFlo failing, or more than the cap changed) keeps its place and carries on at the next half hour.
+const SIPHON_SWEEP_SLOTS = [{ from: 60, to: 120, tag: "01" }];
 const SIPHON_SWEEP_CAP = 150;
 const SIPHON_SWEEP_MARGIN_MS = 5 * 60000;
 // AroFlo allows 120 calls a minute, so the sweep waits just over half a second between calls.
@@ -8117,6 +8117,49 @@ async function siphonSweep(env) {
     await siphonSetting(env, "siphon.sweep.running", "0", null);
   }
 }
+// The task status sweep: every half hour from 7am to 7pm Melbourne time. AroFlo's task lists are read and, for tasks already in the table, only the status and substatus cells that differ are rewritten. No task is added or read in full; that is the 1am sweep's work.
+const SIPHON_STATUS_FROM = 7 * 60;
+const SIPHON_STATUS_UNTIL = 19 * 60 + 30;
+const SIPHON_STATUS_PAGES = 100;
+const SIPHON_STATUS_COLUMNS = ["status", "substatus_id", "substatus_name"];
+async function siphonStatusSweep(env) {
+  const now = tsMelbourne(new Date());
+  if (now.mins < SIPHON_STATUS_FROM || now.mins >= SIPHON_STATUS_UNTIL) return null;
+  await settingsTable(env);
+  if (!(await siphonSweepLock(env))) return null;
+  try {
+    await arofloTasksTable(env);
+    const rows = (await env.DB.prepare(`SELECT id, ${SIPHON_STATUS_COLUMNS.join(", ")} FROM aroflo_tasks`).all()).results || [];
+    const held = new Map(rows.map((r) => [String(r.id), r]));
+    const out = { read: 0, changed: 0 };
+    for (const st of AROFLO_TASK_STATUSES) {
+      for (let pg = 1; pg <= SIPHON_STATUS_PAGES; pg++) {
+        const r = await arofloGetPatient(env, `/tasks?status=${st}&sortBy=jobnumber&ascending=false&limit=100&page=${pg}`);
+        const list = r.ok ? arofloList(r.json) : null;
+        if (!list) throw new Error(`AroFlo answered ${r.status} for page ${pg} of task list ${st}.`);
+        const stmts = [];
+        for (const rec of list) {
+          const id = String((rec && (rec.id ?? rec.taskId)) ?? "");
+          const old = held.get(id);
+          if (!old) continue;
+          out.read++;
+          const now = taskColumns(rec);
+          const diff = SIPHON_STATUS_COLUMNS.filter((c) => now[c] !== undefined && String(old[c] ?? "") !== now[c]);
+          if (!diff.length) continue;
+          stmts.push(env.DB.prepare(`UPDATE aroflo_tasks SET ${diff.map((c) => c + " = ?").join(", ")} WHERE id = ?`).bind(...diff.map((c) => now[c]), id));
+          diff.forEach((c) => { old[c] = now[c]; });
+          out.changed++;
+        }
+        for (let k = 0; k < stmts.length; k += 90) await env.DB.batch(stmts.slice(k, k + 90));
+        await new Promise((x) => setTimeout(x, SIPHON_SWEEP_PAUSE_MS));
+        if (list.length < 100) break;
+      }
+    }
+    return out;
+  } finally {
+    await siphonSetting(env, "siphon.sweep.running", "0", null);
+  }
+}
 // Project Siphon. The AroFlo tasks table: every field AroFlo's API holds for a task, one column each, filled by the sweep from the task list and from each task read in full. record holds the whole task and marks it as read.
 const AROFLO_TASK_COLUMNS = [
   "job_number", "name", "status", "substatus_id", "substatus_name", "task_type_id", "task_type_name", "project_id", "project_name", "project_number", "client_id", "client_name", "owner_id", "owner_name",
@@ -8187,7 +8230,7 @@ async function siphonSyncTask(env, id) {
   await arofloTaskUpsert(env, id, cols).run();
   return { cells };
 }
-// Screens that show task information read it from the tasks table, which the 1am and 1pm sweeps keep. A row is handed back shaped like an AroFlo task record.
+// Screens that show task information read it from the tasks table, which the 1am sweep fills and the half hourly status sweep keeps current. A row is handed back shaped like an AroFlo task record.
 async function aroTableTasks(env, where, ...binds) {
   await arofloTasksTable(env);
   const rows = (await env.DB.prepare(`SELECT id, job_number, name, status, substatus_name, project_id, client_name, location_name, location_text, schedule, timestamp_updated FROM aroflo_tasks WHERE ${where}`).bind(...binds).all()).results || [];
@@ -12869,7 +12912,8 @@ export default {
     ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
     ctx.waitUntil(bpcDaily(env).catch((e) => console.log("bpc daily failed", String(e && e.message || e))));
     ctx.waitUntil(siphonSweep(env).catch((e) => console.log("siphon sweep failed", String(e && e.message || e))));
-    if (event && event.cron === "*/30 * * * *") ctx.waitUntil(qualitySweep(env, "half hour").catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
+    // Statuses are brought up to date first, so Quality reads them fresh.
+    if (event && event.cron === "*/30 * * * *") ctx.waitUntil(siphonStatusSweep(env).catch((e) => console.log("status sweep failed", String(e && e.message || e))).then(() => qualitySweep(env, "half hour")).catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
     if (event && (event.cron === "*/30 * * * *" || event.cron === "*/15 * * * *")) return;
     ctx.waitUntil(leaveSync(env).catch((e) => console.log("leave sync failed", String(e && e.message || e))));
   },
