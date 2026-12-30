@@ -3,14 +3,14 @@
 import { useState } from "react";
 import OPS_CSS from "./Operations.css";
 import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, secretsLoad, PREVIEW_BYPASS_AUTH } from "./Reservoir Core.jsx";
-import { HarrisLogo, arofloApi, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./sinajee-Core.jsx";
+import { arofloApi, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./sinajee-Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
 
 // The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
-const TILES = [["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Material Order", iconLibrary("Package"), "order"], ["Business Partners", iconLibrary("briefcase"), "partners"], ["Supplier Accounts", iconLibrary("Truck"), "supplieraccounts"]];
+const TILES = [["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Material Order", iconLibrary("Package"), "order"], ["Business Partners", iconLibrary("briefcase"), "partners"], ["Supplier Accounts", iconLibrary("Suppliers"), "supplieraccounts"]];
 
 // SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
 const SUP_LIST = [
@@ -19,7 +19,7 @@ const SUP_LIST = [
     { name: "Geelong", address: "157 Fyans Street, South Geelong VIC 3220", email: "geelong@samios.net.au", phone: "03 5278 7100" },
     { name: "Ballarat", address: "133A Learmonth Street, Ballarat VIC 3350", email: "ballarat@samios.net.au", phone: "03 4318 6324" }
   ] },
-  { id: "harris", title: "Harris", short: "Harris", Logo: HarrisLogo, branches: [
+  { id: "harris", title: "Harris", short: "Harris", branches: [
     { name: "Melton", address: "19 Harrison Court, Melton VIC 3337", email: "melton@harristps.com.au", phone: "03 9746 6755" },
     { name: "Hoppers Crossing", address: "21 Horne Street, Hoppers Crossing VIC 3029", email: "hopperscrossing@harristps.com.au", phone: "03 8360 9500" }
   ] }
@@ -31,8 +31,8 @@ function SuppliersPane() {
   const sup = SUP_LIST.find((x) => x.id === sel) || SUP_LIST[0];
   const tel = (v) => `tel:${String(v).replace(/[^0-9+]/g, "")}`;
   const list = [...sup.branches].sort((a, b) => a.name.localeCompare(b.name));
-  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Suppliers", children: jsx("div", { className: "card-heading", children: heading("Suppliers", jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
-  const tiles = jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": "Suppliers", children: jsx("div", { className: "vh-tiles", children: SUP_LIST.map((x) => jsxs("button", { type: "button", className: "vh-tile" + (sel === x.id ? " on" : ""), "aria-pressed": sel === x.id, "aria-label": x.title, onClick: () => { setSel(x.id); setOpen(null); }, children: [jsx("span", { className: "sup-logo", children: jsx(x.Logo, { size: 40 }) }), jsx("span", { className: "vh-tile-sub", children: x.short })] }, x.id)) }) });
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Suppliers", children: jsx("div", { className: "card-heading", children: heading("Suppliers", jsx(iconLibrary("Suppliers"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const tiles = jsx("section", { className: "surface lbd-blank-card vh-tilescard", "aria-label": "Suppliers", children: jsx("div", { className: "vh-tiles", children: SUP_LIST.map((x) => jsxs("button", { type: "button", className: "vh-tile" + (sel === x.id ? " on" : ""), "aria-pressed": sel === x.id, "aria-label": x.title, onClick: () => { setSel(x.id); setOpen(null); }, children: [x.Logo ? jsx("span", { className: "sup-logo", children: jsx(x.Logo, { size: 40 }) }) : null, jsx("span", { className: "vh-tile-sub", children: x.short })] }, x.id)) }) });
   const body = jsxs("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": sup.title, children: [
     jsxs("div", { className: "vh-scroll", children: [
       jsxs("div", { className: "vh-sec", children: [
@@ -204,7 +204,7 @@ function PartnersPane({ supplier }) {
   const input = (d, set, k, label, secret) => lbdField(label, jsx("input", { className: "xin", "aria-label": label, type: secret ? "password" : "text", autoComplete: "off", value: d[k] || "", onChange: (e) => set({ [k]: e.target.value }) }));
   const addOk = adding && adding.name.trim() && adding.username.trim() && adding.password.trim();
   const addDlg = adding ? lbdDialog({ title: supplier ? "New Supplier" : "New Partner", icon: iconLibrary("Plus"), body: [jsx("div", { className: "vh-form", children: [["name", "Name"], ["phone", "Phone"], ["website", "Website"], ["address", "Address"], ["account", "Account Number"], ["username", "Username"], ["password", "Password", true]].map(([k, l, sec]) => input(adding, (p) => setAdding((d) => ({ ...d, ...p })), k, l, sec)) }, "f")], onCancel: () => setAdding(null), okLabel: "Save", okOff: !addOk, onOk: addPartner }) : null;
-  const head = (name, onBack, extra) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": name, children: jsxs("div", { className: "card-heading", children: [heading(name, jsx(iconLibrary(supplier ? "Truck" : "briefcase"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), onBack ? lbdIconBtn("ChevronLeft", "Back", onBack) : extra || null] }) });
+  const head = (name, onBack, extra) => jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": name, children: jsxs("div", { className: "card-heading", children: [heading(name, jsx(iconLibrary(supplier ? "Suppliers" : "briefcase"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })), onBack ? lbdIconBtn("ChevronLeft", "Back", onBack) : extra || null] }) });
 
   if (cur) {
     const p = cur;
@@ -220,7 +220,7 @@ function PartnersPane({ supplier }) {
       p.notes ? lbdRow("Notes", p.notes) : null
     ].filter(Boolean);
     const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": p.name, children: jsxs("div", { className: "vh-scroll", children: [jsxs("div", { className: "vh-sec", children: [
-      lbdSubhead(iconLibrary(supplier ? "Truck" : "briefcase"), "Account", !ed ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("PencilLine", "Edit account", () => { setMsg(""); setEd({ name: p.name, website: p.website || "", email: p.email || "", phone: p.phone || "", address: p.address || "", account: p.account || "", username: p.username || "", password: p.password || "", notes: p.notes || "" }); }), lbdIconBtn("Trash2", `Delete ${p.name}`, () => setAskDel(true))] }) : null),
+      lbdSubhead(iconLibrary(supplier ? "Suppliers" : "briefcase"), "Account", !ed ? jsxs("span", { className: "vh-acts", children: [lbdIconBtn("PencilLine", "Edit account", () => { setMsg(""); setEd({ name: p.name, website: p.website || "", email: p.email || "", phone: p.phone || "", address: p.address || "", account: p.account || "", username: p.username || "", password: p.password || "", notes: p.notes || "" }); }), lbdIconBtn("Trash2", `Delete ${p.name}`, () => setAskDel(true))] }) : null),
       lbdAlert(msg, "vh-msg"),
       ed ? jsxs("div", { className: "vh-form", children: [
         ...PARTNER_EDIT.map(([k, l, sec]) => input(ed, setD, k, l, sec)),
@@ -233,7 +233,7 @@ function PartnersPane({ supplier }) {
   }
   const searchCard = jsx("section", { className: "surface lbd-blank-card", "aria-label": `Search ${title}`, children: jsx("div", { className: "vh-form", children: lbdField(`Search ${supplier ? "Suppliers" : "Partners"}`, jsx("input", { className: "xin", "aria-label": `Search ${supplier ? "Suppliers" : "Partners"}`, value: query, onChange: (e) => setQuery(e.target.value) })) }) });
   const listCard = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": title, children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
-    lbdSubhead(iconLibrary(supplier ? "Truck" : "briefcase"), `${title}, ${list.length}`),
+    lbdSubhead(iconLibrary(supplier ? "Suppliers" : "briefcase"), `${title}, ${list.length}`),
     list.length ? jsx("div", { className: "lbd-rows", children: list.map((x) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": `Open ${x.name}`, onClick: () => { setMsg(""); setSelId(x.id); }, children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: x.name }) }), jsx(iconLibrary("ChevronRight"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })] }, x.id)) }) : jsx("div", { className: "lbd-row-text qa-note", children: jsx("span", { children: q ? "No Matches" : "Nothing to show yet" }) })
   ] }) }) });
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head(title, null, lbdIconBtn("Plus", supplier ? "Add supplier" : "Add partner", () => setAdding({ ...PARTNER_BLANK }))), searchCard, listCard, addDlg] });
@@ -265,7 +265,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     tiles: TILES,
     active: supOn || calOn ? null : fnPane || (bpcOn ? "bpc" : "home"),
     onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); setFnPane(["order", "partners", "supplieraccounts"].includes(id) ? id : null); },
-    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setFnPane(null); setBpcOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Truck"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setFnPane(null); setBpcOn(false); setCalOn(!calOn); })]
+    quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setFnPane(null); setBpcOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Suppliers"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setFnPane(null); setBpcOn(false); setCalOn(!calOn); })]
   });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
   const ST_TILES = [["returnClient", "Return Trip", "Client"], ["returnDfp", "Return Trip", "DFP"], ["waitingClient", "Waiting for", "Client"], ["waitingDfp", "Waiting for", "DFP"], ["reschedule", "Reschedule", "Required"]];

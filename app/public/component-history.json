@@ -1169,6 +1169,11 @@
  ],
  "operations": [
   {
+   "v": "2026.12.30 v3",
+   "at": "2026-12-30T13:48",
+   "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
+  },
+  {
    "v": "2026.12.30 v2",
    "at": "2026-12-30T11:33",
    "line": "AroFlo fields from the tables: Task details, Quality labour, incident lookup and the BPC Certificates screen now read the database tables, not AroFlo"
@@ -1470,6 +1475,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.30 v10",
+   "at": "2026-12-30T13:48",
+   "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
+  },
+  {
    "v": "2026.12.30 v9",
    "at": "2026-12-30T13:00",
    "line": "Sinajee: Toolbox and Integrations tidy: Sandbox renamed Toolbox with tools icon, header card and full height list, AroFlo and Cloudflare logos, date removed from Integrations header"
@@ -1646,6 +1656,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2026.12.30 v4",
+   "at": "2026-12-30T13:48",
+   "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
+  },
   {
    "v": "2026.12.30 v3",
    "at": "2026-12-30T12:31",

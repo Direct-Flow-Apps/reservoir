@@ -1184,9 +1184,14 @@
   ]
  },
  "operations": {
-  "hash": "f2273155f2725bb53b7e1ca42f6e5c36b9cc4ad58846fbccf37ee26f9fa52044",
-  "file": "Operations-2026.12.30-v2.js",
+  "hash": "4489fceadf36be984a42b4a33c1590a85d6103276abe2e687b4125d7eb318cdd",
+  "file": "Operations-2026.12.30-v3.js",
   "history": [
+   {
+    "v": "2026.12.30 v3",
+    "at": "2026-12-30T13:48",
+    "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
+   },
    {
     "v": "2026.12.30 v2",
     "at": "2026-12-30T11:33",
@@ -1497,9 +1502,14 @@
   ]
  },
  "sinajee": {
-  "hash": "d627bbf0445421dec85953bb6d9d839ec5c9a2e2be72fab0aca1f03ed1769e7f",
-  "file": "Sinajee-2026.12.30-v9.js",
+  "hash": "2d1efe819d598ae33d37813c678ff7517bfef753f5ca2c3b02265b67436611a9",
+  "file": "Sinajee-2026.12.30-v10.js",
   "history": [
+   {
+    "v": "2026.12.30 v10",
+    "at": "2026-12-30T13:48",
+    "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
+   },
    {
     "v": "2026.12.30 v9",
     "at": "2026-12-30T13:00",
@@ -1678,9 +1688,14 @@
   ]
  },
  "phone": {
-  "hash": "2d347db22b88a09b72186c511b0741f205624a6a54c0cd0dc41a9692a39703c8",
-  "file": "BusinessPhone-2026.12.30-v3.js",
+  "hash": "6aeff519f3dd2d3d70dbeb9d209dcb03a07f9d1dd6d5fbf20b31069506b611a6",
+  "file": "BusinessPhone-2026.12.30-v4.js",
   "history": [
+   {
+    "v": "2026.12.30 v4",
+    "at": "2026-12-30T13:48",
+    "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"
+   },
    {
     "v": "2026.12.30 v3",
     "at": "2026-12-30T12:31",

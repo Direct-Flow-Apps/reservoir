@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v4
+// Reservoir-Core-2026.12.30-v5
+// log Reservoir-Core-2026.12.30-v5: Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted
 // log Reservoir-Core-2026.12.30-v4: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
 // log Reservoir-Core-2026.12.30-v3: Integrations: Development renamed with a plug icon, Worker version moved to Sinajee's Version Status (Worker w113)
 // log Reservoir-Core-2026.12.30-v2: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
@@ -1805,10 +1806,6 @@ export function StaffAvatar({ name, size = 45 }) {
 export var SEED_USER_NAME = "";
 
 
-export const WeirEnvelope = ({ size = 22, strokeWidth = 2, color = "currentColor", style, className }) => jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", style, className, "aria-hidden": "true", children: [
-  jsx("rect", { x: 1.5, y: 4, width: 21, height: 16, rx: 3.5 }),
-  jsx("path", { d: "M2.5 8.5 L8 13.5 L12 9.5 L16 13.5 L21.5 8.5" })
-] });
 
 
 // ##################################################################################################
