@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v8
+// Reservoir-Core-2026.12.30-v9
+// log Reservoir-Core-2026.12.30-v9: Team Requests: one tile on Workplace Culture for everything the team sends the office, replacing Leave, with bank, super and profile changes moved in from the old screens; Removed: App Details, Team Bank, Team Super, Team Profile, OHS, Injuries and Injury Report screens and their code
 // log Reservoir-Core-2026.12.30-v8: Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile
 // log Reservoir-Core-2026.12.30-v7: Menu: phone screens are removed from the old left menu and no longer opened by the old menu code
 // log Reservoir-Core-2026.12.30-v6: Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile
@@ -821,7 +822,7 @@ export var APP_VERSION = "Full-Reservoir-2026.12.01-v14";
 // =====================================================================================================
 
 
-// Global settings: edited from the Development, App Details screen. Everything below reads these values.
+// Global settings. Everything below reads these values.
 // ICON.stroke is the one global line weight. Every icon in the app (Lucide, duo, hand drawn) takes its stroke width from here.
 // Global checkbox style. Every checkbox in the app is this size, no exceptions. Any new checkbox uses the Checkbox component, which reads this.
 export var ICON = { size: 18, stroke: 1.5 };
@@ -1113,6 +1114,20 @@ export function preferredFor(nameOrFirst) {
   return hit ? hit.preferred : "";
 }
 
+// Phone numbers shown the one way everywhere. Mobiles (04), 1300 and 1800 numbers read xxxx xxx xxx. Any other ten digit number reads xx xxxx xxxx. Six digit 13 numbers read 13 xx xx.
+// Anything else (a short local number, text) is shown as it was typed. The Worker saves numbers in the same style (see normPhone there).
+export function fmtPhone(v) {
+  const raw = String(v === null || v === undefined ? "" : v).trim();
+  if (!raw) return raw;
+  let d = raw.replace(/[^0-9+]/g, "");
+  if (/^\+61\d{9}$/.test(d)) d = `0${d.slice(3)}`;
+  else if (/^61\d{9}$/.test(d)) d = `0${d.slice(2)}`;
+  if (/^13\d{4}$/.test(d)) return `${d.slice(0, 2)} ${d.slice(2, 4)} ${d.slice(4)}`;
+  if (!/^\d{10}$/.test(d)) return raw;
+  if (d.startsWith("04") || d.startsWith("1300") || d.startsWith("1800")) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  return `${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}`;
+}
+
 export function preferredFull(nameOrFirst) {
   let n = String(nameOrFirst || "").trim().replace(/\s+[-\u2013]\s+DFP$/i, "");
   if (!n) return "";
@@ -1132,14 +1147,12 @@ export async function profileApi(path, init) {
   return res.json();
 }
 
-// ---- Access levels. The one list of levels for the whole app. value is the name of the app role on the Reservoir enterprise app in Entra, rank 0 is the highest, and tiles are the tiles of the old Reservoir menus that the level sees. Anything that needs access names the lowest level it needs and hasAccess decides who passes. The Worker holds its own list of value, name and rank, and the two lists must match. ----
-var SENIOR_TILES = ["ohs", "injuries", "firstaid", "ppeorders", "expenses", "teamrequests", "timesheets", "appdetails"];
-
+// ---- Access levels. The one list of levels for the whole app. value is the name of the app role on the Reservoir enterprise app in Entra, rank 0 is the highest. Anything that needs access names the lowest level it needs and hasAccess decides who passes. The Worker holds its own list of value, name and rank, and the two lists must match. ----
 export var ACCESS_LEVELS = [
-  { value: "Access0", name: "Sinajee Development", rank: 0, tiles: SENIOR_TILES },
-  { value: "Access1", name: "Senior Team", rank: 1, tiles: SENIOR_TILES },
-  { value: "Access2", name: "Mid Team", rank: 2, tiles: ["ohs", "injuries", "firstaid", "ppeorders", "teamrequests", "timesheets"] },
-  { value: "Access3", name: "General Team", rank: 3, tiles: ["timesheets"] }
+  { value: "Access0", name: "Sinajee Development", rank: 0 },
+  { value: "Access1", name: "Senior Team", rank: 1 },
+  { value: "Access2", name: "Mid Team", rank: 2 },
+  { value: "Access3", name: "General Team", rank: 3 }
 ];
 
 var LOWEST_ACCESS = ACCESS_LEVELS[ACCESS_LEVELS.length - 1];
@@ -1894,15 +1907,15 @@ export function lbdMenuPick(app, id) {
     return true;
   }
   if (item.lowest && !hasAccess(item.lowest)) return true;
-  if (id === CID.support || id === CID.boardroom) setOpenPane((o) => ({ ...o, comp: "", pane: "" }));
+  if (id === CID.support || id === CID.boardroom || id === CID.culture) setOpenPane((o) => ({ ...o, comp: "", pane: "" }));
   setHomeScreen(id);
   setScreen(id);
   return true;
 }
 
-// The screen each menu item opens. null means the current screen is not one of them. openTool is what the Sinajee Toolbox hands its tool to.
-export function lbdMenuScreen(app, openTool) {
-  const { screen, setScreen, setHomeScreen, setLiveTick, holReload, staff, fleet, setFleet, requests, setRequests, processDetails, processPpe, openNotices, inboxUnread, openPane, paneFor, phonePick, phoneTile, periods, clock, leaveAvailable, phoneProfile, setPhoneProfileOpen, phoneStart, setPhoneStart, requestsAttention, requesterAlerts, vehicleDriverAlerts } = app;
+// The screen each menu item opens. null means the current screen is not one of them.
+export function lbdMenuScreen(app) {
+  const { screen, setScreen, setHomeScreen, setLiveTick, holReload, staff, fleet, setFleet, requests, setRequests, processDetails, processPpe, openNotices, inboxUnread, openPane, paneFor, phonePick, phoneTile, periods, clock, leaveAvailable, phoneProfile, setPhoneProfileOpen, phoneStart, setPhoneStart, requesterAlerts, vehicleDriverAlerts } = app;
   const item = FOOTER_ITEMS.find((f) => f.id === screen);
   if (!item || screen === CID.home || (item.lowest && !hasAccess(item.lowest))) return null;
   const onPick = (id) => lbdMenuPick(app, id);
@@ -1910,14 +1923,14 @@ export function lbdMenuScreen(app, openTool) {
   const toPersonal = () => setScreen("personal");
   const toProfile = () => phonePick("profile");
   const dashboard = (name, exportName, props, key) => jsx(LoadedComponent, { name, exportName, props }, key);
-  if (screen === CID.culture) return dashboard("culture", "CultureDashboard", { counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, ...top(), onAvatar: toPersonal });
+  if (screen === CID.culture) return dashboard("culture", "CultureDashboard", { startPane: paneFor(CID.culture), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, ...top(), onAvatar: toPersonal });
   if (screen === CID.boardroom) return dashboard("boardroom", "BoardroomDashboard", { ...top(), onAvatar: toProfile, fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) }, "boardroom" + openPane.n);
   if (screen === CID.ops) return dashboard("operations", "OperationsDashboard", { ...top(), onAvatar: toPersonal });
-  if (screen === CID.support) return dashboard("support", "SupportDashboard", { ...top(), onAvatar: toProfile, startPane: paneFor(CID.support), attention: requestsAttention(requests, fleet), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS) }, "support" + openPane.n);
+  if (screen === CID.support) return dashboard("support", "SupportDashboard", { ...top(), onAvatar: toProfile, startPane: paneFor(CID.support) }, "support" + openPane.n);
   if (screen === CID.quality) return dashboard("quality", "QualityDashboard", { ...top(), onAvatar: toPersonal });
   if (screen === CID.finance) return dashboard("finance", "FinanceDashboard", { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), ...top(), onAvatar: toPersonal });
   if (screen === CID.dt) return dashboard("template", "DashboardTemplate", { ...top(), onAvatar: toPersonal });
-  if (screen === CID.sinajee) return dashboard("sinajee", "SinajeeDashboard", { ...top(), onAvatar: toProfile, onTool: (id) => { setHomeScreen(CID.sinajee); openTool(id); } });
+  if (screen === CID.sinajee) return dashboard("sinajee", "SinajeeDashboard", { ...top(), onAvatar: toProfile });
   if (screen === CID.phone) return dashboard("phone", "BusinessPhone", { onPick: (id) => {
     setHomeScreen(CID.phone);
     phoneTile(id);
@@ -1940,7 +1953,17 @@ export function lbdPayDue(pay) {
   return !!(pay && pay.ok && pay.run && !locked && (pay.rows || []).some((r) => !r.done));
 }
 
-export function lbdTileBadges(requests, payDue, holidaysPending) {
+// The date of each thing a team member has sent the office that is still waiting: leave, bank, superannuation and profile changes, team requests, vehicle reports and PPE orders. All of it sits in Team Requests on Workplace Culture, so the tile badge and the menu alert both count from this one list.
+function lbdTeamWaiting(requests, fleet) {
+  const R = requests || [];
+  return [
+    ...R.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit" || r.kind === "detailschange") || r.kind === "request" && (reqNorm(r).status === "pending" || reqNorm(r).status === "approved") || r.kind === "ppe" && r.status === "requested").map((r) => r.date),
+    ...vehicleReportsPending(fleet).map((x) => x.r.date),
+    ...vehicleOfficeUpdates(fleet).map((x) => x.r.date)
+  ];
+}
+
+export function lbdTileBadges(requests, payDue, holidaysPending, fleet) {
   const R = requests || [];
   return {
     [CID.finance]: {
@@ -1948,7 +1971,7 @@ export function lbdTileBadges(requests, payDue, holidaysPending) {
       payroll: payDue ? 1 : 0
     },
     [CID.culture]: {
-      leave: R.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit")).length,
+      requests: lbdTeamWaiting(R, fleet).length,
       holidays: holidaysPending || 0
     }
   };
@@ -2832,7 +2855,7 @@ export var C = {
   border: "#636363",
   line: "#ecebe8",
   card: "#ffffff",
-  text: "#2b2b2b",
+  text: "#434343",
   field: "#c9c8c4"
 };
 
@@ -2849,25 +2872,15 @@ export var TYPE = {
   // big one-off moments: sign in app name, welcome greeting
   title: 22,
   // screen/section titles, top bar
-  heading: 17,
+  heading: 14,
   // card and row headings
-  body: 15,
+  body: 14,
   // normal readable text, buttons
-  small: 13,
+  small: 14,
   // secondary/meta text
   stat: 20
   // big numbers (totals, hours, money)
 };
-
-export var CARD_TEXT = { weight: (() => {
-  try {
-    const raw = JSON.parse(window.localStorage.getItem("reservoir-global-settings") || "{}");
-    return Number(raw.cardFontWeight) >= 600 ? 700 : 400;
-  } catch (e) {
-    return 400;
-  }
-})() };
-
 
 // Global standard: every trailing icon (chevron, copy, link, map, phone, pencil, plus) sits EDGE pixels in from the right edge of its row or cell.
 export var EDGE = 16;
@@ -4798,7 +4811,6 @@ export function useLiveTick() {
   return n;
 }
 export var secretsLoad = () => workerApi("/api/secrets");
-var secretSave = (key, value) => PREVIEW_BYPASS_AUTH ? Promise.resolve() : workerApi(`/api/secrets/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value }) });
 export var accessApi = {
   people() {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, roles: ACCESS_LEVELS.map((l) => l.value), people: [{ id: "a1", name: "Tayler", email: "tayler@directflow.com.au", tier: "Access0", direct: "Access0", viaGroup: "", me: true, tilesOff: 0 }, { id: "a2", name: "Mitch", email: "mitch@directflow.com.au", tier: "Access3", direct: "Access3", viaGroup: "", me: false, tilesOff: 2 }, { id: "a3", name: "Casual Cass", email: "cass@directflow.com.au", tier: "", direct: "", viaGroup: "", me: false, tilesOff: 0 }] });
@@ -4975,7 +4987,7 @@ export function useAppData(auth) {
   const desktop = useDesktop();
   const landscapeNow = useLandscape();
   const [confirmOut, setConfirmOut] = useState(false);
-  const { deptAlerts, deptOldest, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF } = RSV;
+  const { EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF } = RSV;
   const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -4987,7 +4999,6 @@ export function useAppData(auth) {
   const appRoot = appOnly === "mail" ? "emailbox" : "";
   useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
   const [liveTick, setLiveTick] = useState(0);
-  const [, bumpSettings] = useState(0);
   const [docView, setDocView] = useState(null);
   const viewerCount = useRef(0);
   DOC_VIEW.open = (v) => setDocView({ ...v, n: ++viewerCount.current });
@@ -4999,7 +5010,7 @@ export function useAppData(auth) {
   const [xeroSheetSel, setXeroSheetSel] = useState(null);
   const [activeKey, setActiveKey] = useState(null);
   const [entryDraft, setEntryDraft] = useState(null);
-  const [company, setCompany] = useState(COMPANY);
+  const [company] = useState(COMPANY);
   const [staff, setStaff] = useState(() => STAFF_SEED.map(liveSeed));
   const [homeScreen, setHomeScreen] = useState(xeroBack ? CID.sinajee : auth.signedIn && (whereWasI() || {}).home || "menu");
   // The screen of the phone app the next visit to it opens on (a footer icon pressed on a screen that is not the Dashboard).
@@ -5349,23 +5360,6 @@ export function useAppData(auth) {
       }
     });
   };
-  const loadSecrets = () => secretsLoad().then((m) => {
-    setCompany((c) => ({
-      ...c,
-      workcover: { ...c.workcover, password: m["company.workcover.password"] ?? c.workcover.password }
-    }));
-  }).catch((e) => console.error("Secrets load failed", e));
-  useEffect(() => {
-    if (auth.signedIn && hasAccess("Access2") && !PREVIEW_BYPASS_AUTH) { loadSecrets(); }
-  }, []);
-  const pushSecret = (key, value) => secretSave(key, value || "").catch((e) => {
-    console.error("Secret save failed", e);
-    loadSecrets();
-  });
-  const changeCompany = (next) => {
-    if (next.workcover.password !== company.workcover.password) pushSecret("company.workcover.password", next.workcover.password);
-    setCompany(next);
-  };
   const [requests, setRequests] = useState(() => PREVIEW_BYPASS_AUTH ? previewReceipts : []);
   useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
   const [reportItem, setReportItem] = useState("");
@@ -5439,7 +5433,7 @@ export function useAppData(auth) {
     return profileApi("/api/profile/requests", { method: "POST", body: JSON.stringify({ section: r.section, sectionTitle: r.sectionTitle, fields: r.fields, values: r.values, text: r.text }) })
       .then((res) => setRequests((list) => [res.request, ...list.filter((x) => x.id !== res.request.id)]));
   };
-  const profileScreen = [CID.finance, "teambank", "teamsuper", "teamprofile"].includes(screen) ? screen : "other";
+  const profileScreen = [CID.finance, CID.culture].includes(screen) ? screen : "other";
   const requestsLive = !!hasAccess("Access2");
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn) return void 0;
@@ -5523,9 +5517,9 @@ export function useAppData(auth) {
       profileApi(`/api/requests/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => {});
     });
   }, [requests, auth.signedIn]);
-  // The office sees every PPE order. Others see only their own, on the PPE screen.
+  // The office sees every PPE order, read for Team Requests on Workplace Culture. Others see only their own, on the PPE screen.
   useEffect(() => {
-    if (!auth.signedIn || !hasAccess("Access2") || screen !== CID.support) return void 0;
+    if (!auth.signedIn || !hasAccess("Access2") || screen !== CID.culture) return void 0;
     let alive = true;
     (async () => {
       try {
@@ -5534,7 +5528,7 @@ export function useAppData(auth) {
       } catch (e) { console.error("PPE orders load failed", e); }
     })();
     return () => { alive = false; };
-  }, [auth.signedIn, screen, screen === CID.support ? liveTick : 0]);
+  }, [auth.signedIn, screen, screen === CID.culture ? liveTick : 0]);
   // The office sees leave waiting on them. Read from the database on every screen, because the Workplace Culture menu line depends on it.
   const loadOfficeLeave = () => leaveApi.office().then((d) => {
     setRequests((list) => [...leaveOfficeRequests(d), ...list.filter((x) => !(x.server && LEAVE_REQUEST_KINDS.includes(x.kind)))]);
@@ -5629,13 +5623,13 @@ export function useAppData(auth) {
     // On the phone a mail notice opens the Email screen.
     if (mm && !desktop) { phonePick("email"); return; }
     if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
-    if (L === "teamrequests" && hasAccess("Access2")) { openAt(CID.support, "requests"); return; }
+    if (L === "teamrequests" && hasAccess("Access1")) { openAt(CID.culture, "requests"); return; }
     if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
     if (L === "profile") { phonePick("profile"); return; }
     // A new task notice opens that task on the phone. A computer has no phone task list, so it opens the notices.
     if (/^task:[A-Za-z0-9_-]{1,35}$/.test(L)) { if (!desktop) phonePick("tasks:" + L.slice(5)); else openNotices(); return; }
     const sc = L;
-    const gated = { teamrequests: hasAccess("Access2"), incentives: hasAccess("Access1") };
+    const gated = { teamrequests: hasAccess("Access1"), incentives: hasAccess("Access1") };
     if (!/^[a-z]+$/.test(sc) || sc === "notices" || sc === "policies" || sc === "handbook" || (sc in gated && !gated[sc])) { openNotices(); return; }
     setMailFolder("");
     setScreen(sc);
@@ -5807,14 +5801,10 @@ export function useAppData(auth) {
       if (mq && mq.removeEventListener) mq.removeEventListener("change", settle);
     };
   }, []);
-  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending) : {};
-  DEPT_ALERT = hasAccess("Access2") ? { ...deptAlerts(requests, fleet), [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
-  DEPT_SINCE = hasAccess("Access2") ? { ...deptOldest(requests, fleet), [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)) } : {};
-  DEPT_ALERT[CID.support] = DEPT_ALERT[CID.business];
-  DEPT_ALERT[CID.ops] = DEPT_ALERT[CID.operations];
-  DEPT_SINCE[CID.support] = DEPT_SINCE[CID.business];
-  DEPT_SINCE[CID.ops] = DEPT_SINCE[CID.operations];
-  return { phoneTile, deptAlerts, deptOldest, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, bumpSettings, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, setCompany, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, loadSecrets, pushSecret, changeCompany, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
+  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending, fleet) : {};
+  DEPT_ALERT = hasAccess("Access2") ? { [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
+  DEPT_SINCE = hasAccess("Access2") ? { [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)), [CID.culture]: lbdEarliestStamp(lbdTeamWaiting(requests, fleet)) } : {};
+  return { phoneTile, EmailBox, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, PersonalHome, PF, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
 }
 
 // =====================================================================================================
@@ -6087,7 +6077,7 @@ export function useAppFrame(app, view, look) {
 function AppShell({ auth }) {
   const app = useAppData(auth);
   const old = useOldScreens(app);
-  const menu = lbdMenuScreen(app, old.openTool);
+  const menu = lbdMenuScreen(app);
   const own = menu || phoneScreen(app);
   return useAppFrame(app, own || old.view(), menu || (own && !app.desktop) ? null : old.look());
 }

@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w115";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w116";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9233,7 +9233,7 @@ async function noticesTable(env) {
   }
 }
 // Push notifications. Which kinds of notice also go to people's phones is decided here, once. Anything marked todo (someone has to act) also pushes. To change what pushes, change this list.
-const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "mail", "incident", "incentive", "leavedecline", "summerhours", "task"];
+const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "mail", "incentive", "leavedecline", "summerhours", "task"];
 const b64uEnc = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const b64uDec = (str) => { const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const concatBytes = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -10854,31 +10854,6 @@ async function payrollSweep(env) {
   try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
 }
 
-// ---- Incident reports. Any team member lodges one from the First Aid tile. The directors and managers (Access2 and above) get an urgent alert, open the report, and one of them presses Assign to Me. Nobody can assign it to anyone else. Until someone does, the alert repeats every half hour. ----
-async function incidentTables(env) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS incident_reports (id TEXT PRIMARY KEY, created_at TEXT DEFAULT (datetime('now')), reporter_email TEXT, reporter_name TEXT, injury_type TEXT, incident_date TEXT, location_kind TEXT, location TEXT, aroflo_task TEXT, description TEXT, injured TEXT, witnesses TEXT, action_taken TEXT, photo_ids TEXT, assigned_to TEXT, assigned_email TEXT, assigned_at TEXT, last_alert_at TEXT)").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS incident_photos (id TEXT PRIMARY KEY, reporter_email TEXT, name TEXT, mime TEXT, data TEXT, created_at TEXT DEFAULT (datetime('now')))").run();
-}
-async function incidentAlert(env, row, repeat) {
-  return; // Incident alerts switched off until the rebuilt incident report is live.
-  await notify(env, { to: "@office", kind: "incident", title: repeat ? "Incident report still needs someone to take it" : "URGENT: someone has been injured", body: repeat ? `${row.reporter_name} reported an injury and nobody has taken the report yet. Open Reservoir and press Assign to Me.` : `${row.reporter_name} has submitted an incident report: ${String(row.injury_type || "").slice(0, 80)}. Open Reservoir to read it.`, link: "notices" });
-  await env.DB.prepare("UPDATE incident_reports SET last_alert_at = datetime('now') WHERE id = ?").bind(row.id).run();
-}
-async function incidentReminders(env) {
-  await incidentTables(env);
-  // One off clean up: delete the unreadable incident report and its photos, which stops the repeat alerts. Remove this block once the rebuilt incident report is live.
-  await env.DB.prepare("DELETE FROM incident_reports").run();
-  await env.DB.prepare("DELETE FROM incident_photos").run();
-  return;
-  const rows = ((await env.DB.prepare("SELECT * FROM incident_reports WHERE assigned_to IS NULL AND (last_alert_at IS NULL OR last_alert_at <= datetime('now', '-29 minutes'))").all()).results) || [];
-  for (const r of rows) await incidentAlert(env, r, true);
-}
-const incidentOut = (r, full) => {
-  const arr = (v) => { try { return JSON.parse(v || "[]"); } catch (e) { return []; } };
-  const o = { id: r.id, at: r.created_at, by: r.reporter_name, injuryType: r.injury_type, date: r.incident_date, location: r.location, assignedTo: r.assigned_to || "" };
-  if (full) Object.assign(o, { locationKind: r.location_kind, aroflo: r.aroflo_task || "", description: r.description, injured: arr(r.injured), witnesses: arr(r.witnesses), actionTaken: r.action_taken, photos: arr(r.photo_ids), assignedAt: r.assigned_at || "" });
-  return o;
-};
 // ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. Access1 and above. ----
 const SUPPORT_RECYCLED_SEED = [{"id":"r01","address":"351 Charlemont Road (Lot 8109), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18991163","ref1":"01040490513","ref2":"HC490513","ug":"2026-11-06","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r02","address":"55 Hammond Street (Lot 11534), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981845","ref1":"01040490393","ref2":"HC490393","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r03","address":"353 Charlemont Road (Lot 8108), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981846","ref1":"01040490498","ref2":"HC490498","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r04","address":"11 Goodenia Street (Lot 1314), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18981844","ref1":"01040490521","ref2":"HC490521","ug":"2026-11-05","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r05","address":"8 Sabino Street (Lot 210), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"19022023","ref1":"01040490373","ref2":"HC490373","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r06","address":"16 Beveridge Circuit (Lot 37), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885594","ref1":"01040490280","ref2":"HC490280","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r07","address":"365 Charlemont Road (Lot 8102), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18885536","ref1":"01040490381","ref2":"HC490381","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r08","address":"343 Charlemont Road (Lot 8113), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18834520","ref1":"01040490266","ref2":"HC490266","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r09","address":"12 Flow Way (Lot 510), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18814863","ref1":"01040489816","ref2":"HC489816","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r10","address":"359 Charlemont Road (Lot 8105), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18809971","ref1":"01040490103","ref2":"HC490103","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r11","address":"7 Amazon Street (Lot 104), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18791824","ref1":"01040489994","ref2":"HC489994","ug":"","r1":{"s":"done"},"r2":{"s":"done"},"r3":{"s":""}},{"id":"r12","address":"345 Charlemont Road (Lot 8112), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18785434","ref1":"01040489993","ref2":"HC489993","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r13","address":"11 Candide Grove (Lot 35), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18736923","ref1":"01040489929","ref2":"HC489929","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r14","address":"4 Amazon Street (Lot 137), Armstrong Creek, VIC, 3217","client":"Escape Homes","bpc":"18746197","ref1":"01040489899","ref2":"HC489899","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r15","address":"55 Vaughan Drive (Lot 135), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18840753","ref1":"01040490006","ref2":"HC490006","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r16","address":"34 Sabino Street (Lot 136), Armstrong Creek, VIC, 3217","client":"Levonix Homes","bpc":"18686015","ref1":"01040489647","ref2":"HC489647","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r17","address":"25 Buffalo Circuit (Lot 104), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026147","ref1":"01040490303","ref2":"HC490303","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r18","address":"24 Colombard Street (Lot 124), Mount Duneed, VIC, 3217","client":"Arvee Homes","bpc":"19026149","ref1":"01040490235","ref2":"HC490235","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r19","address":"27 Buffalo Circuit (Lot 105) Mount Duneed","client":"Arvee Homes","bpc":"19064891","ref1":"01040490301","ref2":"HC490301","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}},{"id":"r20","address":"29 Buffalo Circuit Mount Duneed","client":"Arvee Homes","bpc":"19064893","ref1":"01040490333","ref2":"HC490333","ug":"","r1":{"s":"done"},"r2":{"s":""},"r3":{"s":""}}];
 async function supportRoutes(request, env, user, url) {
@@ -11330,76 +11305,6 @@ async function qualityRoutes(request, env, user, url) {
   }
   return reply(env, 404, { error: "not found" });
 }
-async function incidentRoutes(request, env, user, url) {
-  if (!url.pathname.startsWith("/api/incidents")) return null;
-  const email = String(user.email || "").trim().toLowerCase();
-  const office = hasAccess(user, "Access2");
-  try {
-    await incidentTables(env);
-    if (url.pathname === "/api/incidents/lookup" && request.method === "POST") {
-      const b = await request.json().catch(() => ({}));
-      const n = String(b.number || "").trim();
-      if (!/^[A-Za-z0-9_.-]{1,40}$/.test(n)) return reply(env, 400, { error: "Enter a task number" });
-      const t = await aroTaskByNumber(env, n);
-      if (!t.ok) return reply(env, 200, { ok: false, error: t.error });
-      return reply(env, 200, { ok: true, address: t.address, taskName: t.taskName, client: t.client.slice(0, 120) });
-    }
-    if (url.pathname === "/api/incidents/photo" && request.method === "POST") {
-      const bytes = await request.arrayBuffer();
-      if (!bytes.byteLength) return reply(env, 400, { error: "empty photo" });
-      if (bytes.byteLength > 1800000) return reply(env, 413, { error: "That photo is too large" });
-      const u8 = new Uint8Array(bytes);
-      let bin = "";
-      for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
-      const id = crypto.randomUUID();
-      const mime = /^image\/(jpeg|png|webp)$/.test(String(request.headers.get("Content-Type") || "")) ? request.headers.get("Content-Type") : "image/jpeg";
-      await env.DB.prepare("INSERT INTO incident_photos (id, reporter_email, name, mime, data) VALUES (?, ?, ?, ?, ?)").bind(id, email, String(url.searchParams.get("name") || "photo.jpg").slice(0, 80), mime, btoa(bin)).run();
-      return reply(env, 200, { id });
-    }
-    const pm = url.pathname.match(/^\/api\/incidents\/photo\/([0-9a-fA-F-]{20,40})$/);
-    if (pm && request.method === "GET") {
-      const p = await env.DB.prepare("SELECT * FROM incident_photos WHERE id = ?").bind(pm[1]).first();
-      if (!p || (!office && p.reporter_email !== email)) return reply(env, 404, { error: "not found" });
-      const bin = atob(p.data);
-      const out = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return new Response(out, { status: 200, headers: { "Content-Type": p.mime || "image/jpeg", ...cors(env), "Cache-Control": "private, max-age=3600" } });
-    }
-    if (url.pathname === "/api/incidents" && request.method === "POST") {
-      const b = await request.json().catch(() => ({}));
-      const txt = (v, n) => String(v || "").trim().slice(0, n);
-      const list = (v) => (Array.isArray(v) ? v : []).map((x) => txt(x, 80)).filter(Boolean).slice(0, 20);
-      const rec = { injuryType: txt(b.injuryType, 200), date: txt(b.incidentDate, 10), kind: b.locationKind === "aroflo" ? "aroflo" : "address", location: txt(b.location, 300), aroflo: txt(b.arofloTask, 40), description: txt(b.description, 6000), injured: list(b.injured), witnesses: list(b.witnesses), action: txt(b.actionTaken, 4000), photos: list(b.photoIds) };
-      if (!rec.injuryType || !/^\d{4}-\d{2}-\d{2}$/.test(rec.date) || !rec.location || !rec.description || !rec.injured.length || !rec.witnesses.length || !rec.action || !rec.photos.length) return reply(env, 400, { error: "Every question needs an answer, and at least one photo." });
-      const id = crypto.randomUUID();
-      await env.DB.prepare("INSERT INTO incident_reports (id, reporter_email, reporter_name, injury_type, incident_date, location_kind, location, aroflo_task, description, injured, witnesses, action_taken, photo_ids) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, email, String(user.name || email).slice(0, 80), rec.injuryType, rec.date, rec.kind, rec.location, rec.aroflo, rec.description, JSON.stringify(rec.injured), JSON.stringify(rec.witnesses), rec.action, JSON.stringify(rec.photos)).run();
-      const row = await env.DB.prepare("SELECT * FROM incident_reports WHERE id = ?").bind(id).first();
-      await incidentAlert(env, row, false);
-      return reply(env, 200, { ok: true, id });
-    }
-    if (!office) return reply(env, 403, { error: "forbidden" });
-    if (url.pathname === "/api/incidents" && request.method === "GET") {
-      const rows = ((await env.DB.prepare("SELECT * FROM incident_reports ORDER BY created_at DESC LIMIT 200").all()).results) || [];
-      return reply(env, 200, { reports: rows.map((r) => incidentOut(r, false)) });
-    }
-    const dm = url.pathname.match(/^\/api\/incidents\/([0-9a-fA-F-]{20,40})(\/assign)?$/);
-    if (dm && request.method === "GET" && !dm[2]) {
-      const r = await env.DB.prepare("SELECT * FROM incident_reports WHERE id = ?").bind(dm[1]).first();
-      return r ? reply(env, 200, incidentOut(r, true)) : reply(env, 404, { error: "not found" });
-    }
-    if (dm && dm[2] && request.method === "POST") {
-      // Only the person taking the report can assign it, and only to themselves.
-      const r = await env.DB.prepare("UPDATE incident_reports SET assigned_to = ?, assigned_email = ?, assigned_at = datetime('now') WHERE id = ? AND assigned_to IS NULL").bind(String(user.name || email).slice(0, 80), email, dm[1]).run();
-      const now = await env.DB.prepare("SELECT * FROM incident_reports WHERE id = ?").bind(dm[1]).first();
-      return now ? reply(env, 200, { ok: true, report: incidentOut(now, true) }) : reply(env, 404, { error: "not found" });
-    }
-    return reply(env, 404, { error: "not found" });
-  } catch (e) {
-    console.log("incident error", String(e && e.message || e).slice(0, 200));
-    return reply(env, 500, { error: "Could not complete that." });
-  }
-}
-
 // The AroFlo projects table. The 1am and 1pm sweeps and the fill keep it, and screens read only the table.
 const AROFLO_PT_SCOPE = "UPPER(status) IN ('OPEN', 'CLOSED') AND LOWER(COALESCE(ptype, '')) = ?";
 const aroProjectsReady = new WeakSet();
@@ -12582,7 +12487,6 @@ export default {
     ctx.waitUntil(invMailCron(env).catch((e) => console.log("invoice mail cron failed", String(e && e.message || e))));
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
-    ctx.waitUntil(incidentReminders(env).catch((e) => console.log("incident reminders failed", String(e && e.message || e))));
     ctx.waitUntil(siphonSweep(env).catch((e) => console.log("siphon sweep failed", String(e && e.message || e))));
     // Statuses are brought up to date first, so Quality reads them fresh.
     if (event && event.cron === "*/30 * * * *") ctx.waitUntil(siphonStatusSweep(env).catch((e) => console.log("status sweep failed", String(e && e.message || e))).then(() => qualitySweep(env, "half hour")).catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
@@ -13284,7 +13188,6 @@ export default {
         return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
       }
     }
-    if (url.pathname.startsWith("/api/incidents")) return incidentRoutes(request, env, user, url);
     if (url.pathname === "/api/xero/pay" && request.method === "GET") {
       // The signed in person's own pay details, read from xero_payroll (the snapshot the one time fill and the Saturday sweep keep). Nothing is read from Xero. Any tier, only their own record.
       try {
@@ -13807,28 +13710,18 @@ export default {
       } catch (e) { return reply(env, 502, { error: "address service" }); }
     }
 
-    const sm = url.pathname.match(/^\/api\/secrets(?:\/([A-Za-z0-9._-]{1,100}))?$/);
+    const sm = url.pathname === "/api/secrets";
     if (sm) {
-      // Company passwords and IDs. Only Access2 and above can read or change them, and the Director ID is Access1 and above.
+      // Company passwords and IDs. Only Access2 and above can read them, and the Director ID is Access1 and above.
       if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
-      const skey = sm[1];
       const allowed = (k) => k !== "company.directorId" || hasAccess(user, "Access1");
-      if (request.method === "GET" && !skey) {
+      if (request.method === "GET") {
         await settingsTable(env);
         await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value, by_name) VALUES ('secret.company.vba.password', 'Se@sidePDE3214', 'Reservoir')").run();
         const { results } = await env.DB.prepare("SELECT key, value FROM app_settings WHERE key LIKE 'secret.%'").all();
         const out = {};
         results.forEach((r) => { const k = r.key.slice(7); if (allowed(k)) out[k] = r.value; });
         return reply(env, 200, out);
-      }
-      if (request.method === "PUT" && skey) {
-        if (!allowed(skey)) return reply(env, 403, { error: "forbidden" });
-        let body;
-        try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
-        const value = String(body.value ?? "").slice(0, 500);
-        await settingsTable(env);
-        await env.DB.prepare("INSERT INTO app_settings (key, value, by_name) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = datetime('now'), by_name = excluded.by_name").bind("secret." + skey, value, user.name).run();
-        return reply(env, 200, { ok: true });
       }
       return reply(env, 405, { error: "method not allowed" });
     }

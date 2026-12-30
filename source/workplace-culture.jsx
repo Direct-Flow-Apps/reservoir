@@ -2,12 +2,12 @@
 // Workplace Culture dashboard: its own file, built to its own JS file (WorkplaceCulture-date-vN.js) that the core loads when the Workplace Culture menu item is opened. It starts as a copy of the Dashboard Template: no sub screens and no functions yet. It reads only two things: the core (the import below) and the Workplace Culture section of lbd-desktop.css. It never reads another dashboard.
 import { Fragment, useEffect, useState } from "react";
 import CUL_CSS from "./Workplace Culture.css";
-import { useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, fmtDMY, statusColour, statusLabel, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, FlipTile, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, properCase, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr, lbdSubhead, lbdField, lbdDateField, SIGNED_IN_AS } from "./Reservoir Core.jsx";
+import { fmtPhone, REPAIR_KINDS, stampClock, fleetLabel, openCardPhoto, pickPhotos, DOC_VIEW, PREVIEW_BYPASS_AUTH, reqNorm, reqApply, repairNorm, repairActions, repairDuplicate, vehicleReportsPending, vehicleOfficeUpdates, lbdRow, useLbdLive, lbdActionBtn, lbdCancelBtn, lbdMainBtn, lbdSaveBtn, lbdDialog, lbdDialogText, holidayShort, leaveApi, leaveLabel, mondayOf, payDay, ANNUAL_LEAVE_DAYS_PER_YEAR, isPlumbingAward, leaveLoadingText, NOT_RECORDED, PERSONAL_LEAVE_DAYS_PER_YEAR, fmtDMY, statusColour, statusLabel, normName, parseISO, preferredFull, probationEnd, profileApi, shortFundName, tenureParts, FlipTile, todayISO, jsx, jsxs, CID, RSV, LbdCalendar, iconLibrary, polFetch, viewDocument, properCase, lbdIco, sxIcon, heading, lbdLeftColumn, LbdPpeEditor, lbdComponentPage, lbdSafetyTiles, lbdChevron, lbdDateTile, lbdMonthGroups, lbdMonthRow, lbdErr, lbdSubhead, lbdField, lbdDateField, SIGNED_IN_AS } from "./Reservoir Core.jsx";
 import { ageFrom, fmtStamp, fmtMoney, pickFile, policyDotDate, POLICY_ACCEPT, policyType, titleFromFile, postPolicyText } from "./sinajee-Core.jsx";
 
 const I_MessagesSquare = iconLibrary("MessagesSquare"), I_Circle = iconLibrary("Circle"), I_Archive = iconLibrary("Archive"), I_UserMinus = iconLibrary("UserMinus"), I_Users = iconLibrary("Users"), I_UserPlus = iconLibrary("UserPlus"), I_FileText = iconLibrary("FileText"), I_Banknote = iconLibrary("CircleDollarSign"), I_BookOpen = iconLibrary("BookOpen"), I_CalendarDays = iconLibrary("CalendarDays"), I_ClipboardCheck = iconLibrary("ClipboardCheck"), I_Coins = iconLibrary("Coins"), I_FileSignature = iconLibrary("FileSignature"), I_Landmark = iconLibrary("Landmark"), I_Mail = iconLibrary("Mail"), I_MapPin = iconLibrary("MapPin"), I_Phone = iconLibrary("Phone"), I_User = iconLibrary("User"), I_Plus = iconLibrary("Plus"), I_Check = iconLibrary("Check"), I_X = iconLibrary("X"), I_CircleCheck = iconLibrary("CircleCheck"), I_Ban = iconLibrary("Ban"), I_Eye = iconLibrary("Eye"), I_Trash = iconLibrary("Trash2"), I_Upload = iconLibrary("Upload"), I_PencilLine = iconLibrary("PencilLine"), I_Leave = iconLibrary("Leave"), I_CalStar = iconLibrary("CalendarStar");
 
-const TILES = [["Team Profiles", I_Users, "profiles"], ["Leave", I_Leave, "leave"], ["Training", iconLibrary("GraduationCap")], ["1:2:1", I_MessagesSquare, "assess"], ["The Hub", iconLibrary("resources"), "policies"]];
+const TILES = [["Team Profiles", I_Users, "profiles"], ["Team Requests", I_ClipboardCheck, "requests"], ["Training", iconLibrary("GraduationCap")], ["1:2:1", I_MessagesSquare, "assess"], ["The Hub", iconLibrary("resources"), "policies"]];
 
 
 // Close of business on a day: 3:30pm from the start of summer hours (07.12.2026), otherwise 4:00pm.
@@ -149,7 +149,7 @@ function PolicyLibrary({ all, setAll, loadErr }) {
   return jsxs(Fragment, { children: [head, body, dlg] });
 }
 
-// Leave: the director's leave requests. Waiting requests (new leave, a cancellation, a change) are decided here, approved leave not yet paid sits in Future Leave, and everything decided is kept by month in History. The office list is read from the Worker and read again when the screen comes back to the front.
+// The office leave list, used by Team Requests and the calendar. It is read from the Worker and read again when the screen comes back to the front.
 function useCultureLeave(onChanged) {
   const [items, setItems] = useState(null);
   const load = () => leaveApi.office().then((d) => setItems(RSV.leaveOfficeRequests(d).filter((x) => x.kind !== "leaveaway")), (e) => { console.error("Leave load failed", e); setItems((c) => c || []); });
@@ -158,24 +158,38 @@ function useCultureLeave(onChanged) {
   return { items: items || [], loaded: items !== null, decide, reload: load };
 }
 
-function SxLeave({ items, loaded, decide, reload }) {
+const RQ_HOW = ["receipt", "organise"];
+const rqDay = (v) => String(v || "").slice(0, 10);
+const rqWhen = (r) => `${fmtDMY(parseISO(rqDay(r.date)))}${r.time || stampClock(r.date) ? ` at ${r.time || stampClock(r.date)}` : ""}`;
+// What a details change says: each field from the old value to the new one, phone numbers in phone format.
+const rqChangeText = (f) => `${/mobile|phone/i.test(f.label) ? fmtPhone(f.from) : f.from} to ${/mobile|phone/i.test(f.label) ? fmtPhone(f.to) : f.to}`;
+const rqReadBox = (label, value) => lbdField(label, jsx("textarea", { className: "xin xtxt", readOnly: true, value }));
+
+// TEAM REQUESTS: everything a team member sends the office, in one list in the right hand column. Leave (new, cancel and change), bank, superannuation and profile changes, team requests (fuel cards, tools and so on), vehicle reports and PPE orders. A row opens in place, shows everything about it, and ends in the buttons that act on it. Approved leave not yet paid sits in Upcoming Leave, and everything decided is kept by month in History. Reimbursements are not here, they go to Finance.
+function TeamRequestsPane({ lv, requests, setRequests, fleet, setFleet, staff, onProcessDetails, onProcessPpe, canEdit }) {
   const [sel, setSel] = useState("");
   const [ask, setAsk] = useState(null);
+  const [why, setWhy] = useState("");
+  const [how, setHow] = useState("");
+  const [subj, setSubj] = useState("");
+  const [note, setNote] = useState("");
+  const [edit, setEdit] = useState(null);
+  const [copied, setCopied] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [errs, setErrs] = useState({});
-  const [why, setWhy] = useState("");
   const [openMon, setOpenMon] = useState(null);
   const [done, setDone] = useState("");
+  const [openChange, setOpenChange] = useState("");
   // The director adds leave for staff who cannot, or a trade break for the team. Trade break goes to Xero as annual leave.
   const [add, setAdd] = useState(null);
-  const [staff, setStaff] = useState(null);
+  const [team, setTeam] = useState(null);
   const openAdd = () => {
     setAdd({ type: "", who: "", picked: null, from: "", to: "", busy: false, err: "" });
-    if (!staff) profileApi("/api/xero/staff").then((j) => setStaff(((j && j.employees) || []).filter((x) => x.status === "ACTIVE" && x.email)), () => setStaff([]));
+    if (!team) profileApi("/api/xero/staff").then((j) => setTeam(((j && j.employees) || []).filter((x) => x.status === "ACTIVE" && x.email)), () => setTeam([]));
   };
   const setType = (type) => setAdd((a) => ({ ...a, type, who: "", picked: null }));
   // Everyone is ticked for a trade break except Andrew and Tayler, until a tick is changed.
-  const pickedNow = !add ? [] : add.picked || (staff || []).filter((x) => !/^(andrew|tayler)\b/i.test(x.name)).map((x) => x.email);
+  const pickedNow = !add ? [] : add.picked || (team || []).filter((x) => !/^(andrew|tayler)\b/i.test(x.name)).map((x) => x.email);
   const togglePick = (em) => setAdd((a) => ({ ...a, picked: pickedNow.includes(em) ? pickedNow.filter((x) => x !== em) : [...pickedNow, em] }));
   // Before anything is added the Worker works out what the dates would do to each person's leave balance: how much goes as paid leave and how much as unpaid. Confirm Add waits for that answer.
   const [chk, setChk] = useState(null);
@@ -200,18 +214,16 @@ function SxLeave({ items, loaded, decide, reload }) {
     try {
       await profileApi("/api/leave/office-add", { method: "POST", body: JSON.stringify({ type: add.type, emails: add.type === "tradebreak" ? pickedNow : [add.who], from: add.from, to: add.to, unpaidOnly: choiceNow === "unpaid", exhaust: choiceNow === "exhaust" }) });
       setAdd(null);
-      if (reload) await reload();
+      if (lv.reload) await lv.reload();
     } catch (e) { setAdd((a) => ({ ...a, busy: false, err: String(e && e.message || e).slice(0, 240) || "That did not go through. Try again." })); }
   };
   const rangeOf = (r) => r.from === r.to ? fmtDMY(parseISO(r.from)) : `${fmtDMY(parseISO(r.from))} to ${fmtDMY(parseISO(r.to))}`;
   const nameOf = (r) => preferredFull(r.byName || r.by);
-  const waiting = items.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit"));
-  const closed = items.filter((r) => r.kind === "leave" && (r.status === "approved" || r.status === "declined" || r.status === "cancelled"));
+  const waiting = lv.items.filter((r) => r.status === "new" && (r.kind === "leave" || r.kind === "leavecancel" || r.kind === "leaveedit"));
+  const closed = lv.items.filter((r) => r.kind === "leave" && (r.status === "approved" || r.status === "declined" || r.status === "cancelled"));
   const nowDay = new Date();
   const upcoming = closed.filter((r) => r.status === "approved" && r.to && payDay(mondayOf(parseISO(r.to))) > nowDay).sort((a, b) => String(a.from || "").localeCompare(String(b.from || "")));
-  const history = closed.filter((r) => !upcoming.includes(r));
-  const groups = lbdMonthGroups(history, (r) => r.from || r.date);
-  const effMon = openMon === null ? "" : openMon;
+  const lvPast = closed.filter((r) => !upcoming.includes(r));
   const kindOf = (r) => r.kind === "leavecancel" ? "cancel" : r.kind === "leaveedit" ? "edit" : "new";
   const labelOf = (r) => kindOf(r) === "cancel" ? "Leave Cancellation" : kindOf(r) === "edit" ? "Leave Change" : leaveLabel(r);
   const balHrs = (n) => `${(Math.round((Number(n) || 0) * 100) / 100).toFixed(2)} hrs`;
@@ -266,26 +278,26 @@ function SxLeave({ items, loaded, decide, reload }) {
     return { top, rest, reason: asked ? String(r.reason || "") : null };
   };
   const reqRow = ([l, v, alert], i, all, joined) => jsxs("div", { className: "lbd-row" + (joined && i === all.length - 1 ? " xjoin" : ""), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { className: alert ? "late" : "", children: l }) }), jsx("span", { className: "lbd-row-value" + (alert ? " late" : ""), children: v })] }, l);
-  const run = async (r, action, note) => {
+  const leaveRun = async (r, action, note) => {
     setBusyId(r.id);
     setErrs((e) => ({ ...e, [r.id]: "" }));
     try {
-      const res = await decide(r, action, note);
+      const res = await lv.decide(r, action, note);
       if (res && res.note) setDone(res.note);
       setSel("");
       setWhy("");
     } catch (e) { setErrs((m) => ({ ...m, [r.id]: String(e && e.message || e).slice(0, 220) || "That did not go through. Try again." })); }
     setBusyId("");
   };
-  const confirm = (title, r, go, icon) => setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, go: () => { setAsk(null); go(); } });
-  const confirmNote = (title, r, go, icon) => { setWhy(""); setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, note: "Reason For Declining", go: (text) => { setAsk(null); go(text); } }); };
-  const waitRow = (r) => {
+  const leaveConfirm = (title, r, go, icon) => setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, go: () => { setAsk(null); go(); } });
+  const leaveConfirmNote = (title, r, go, icon) => { setWhy(""); setAsk({ title, lines: [`${nameOf(r)}, ${rangeOf(r)}`], icon, note: "Reason For Declining", go: (text) => { setAsk(null); go(text); } }); };
+  const leaveWaitRow = (r) => {
     const kind = kindOf(r);
     const open = sel === r.id;
     return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
       jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${labelOf(r)} from ${nameOf(r)}`, onClick: () => setSel(open ? "" : r.id), children: kind === "new" ? [
         lbdDateTile(madeDay(r)),
-        jsx("span", { className: "lbd-row-text", children: jsx("span", { children: nameOf(r) }) }),
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsx("small", { children: labelOf(r) })] }),
         jsx("span", { className: "lbd-row-note", style: { color: statusColour("submitted") }, children: statusLabel("submitted") }),
         lbdChevron()
       ] : [
@@ -305,7 +317,7 @@ function SxLeave({ items, loaded, decide, reload }) {
       ] }) : null
     ] }, r.id);
   };
-  const waitBtns = (r) => {
+  const leaveButtons = (r) => {
     const kind = kindOf(r);
     const busy = busyId === r.id;
     const yesWord = kind === "new" ? "Approve" : kind === "cancel" ? "Mark Cancelled" : "Apply Change";
@@ -313,42 +325,206 @@ function SxLeave({ items, loaded, decide, reload }) {
     const noWord = kind === "new" ? "Decline" : "Keep Leave";
     const noAction = kind === "new" ? "decline" : "keep";
     return jsxs("div", { className: "xrbtns", children: [
-      kind === "new" ? lbdActionBtn("delete", `Delete leave request from ${nameOf(r)}`, () => !busy && confirm("Delete Request", r, () => run(r, "delete"), I_Trash), busy) : null,
+      kind === "new" ? lbdActionBtn("delete", `Delete leave request from ${nameOf(r)}`, () => !busy && leaveConfirm("Delete Request", r, () => leaveRun(r, "delete"), I_Trash), busy) : null,
       lbdCancelBtn(() => setSel("")),
-      jsx("button", { type: "button", className: "abtn decline", "aria-label": `${noWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (busy) return; if (kind === "new") confirmNote("Decline", r, (text) => run(r, "decline", text.trim()), I_Ban); else confirm(noWord, r, () => run(r, noAction), I_Ban); }, children: "Decline" }),
-      jsx("button", { type: "button", className: "abtn approve", "aria-label": `${yesWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (!busy) confirm(yesWord, r, () => run(r, yesAction), I_CircleCheck); }, children: "Approve" })
+      jsx("button", { type: "button", className: "abtn decline", "aria-label": `${noWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (busy) return; if (kind === "new") leaveConfirmNote("Decline", r, (text) => leaveRun(r, "decline", text.trim()), I_Ban); else leaveConfirm(noWord, r, () => leaveRun(r, noAction), I_Ban); }, children: "Decline" }),
+      jsx("button", { type: "button", className: "abtn approve", "aria-label": `${yesWord} for ${nameOf(r)}`, disabled: busy, onClick: () => { if (!busy) leaveConfirm(yesWord, r, () => leaveRun(r, yesAction), I_CircleCheck); }, children: "Approve" })
     ] });
   };
   // The leave type shows in its own calendar colour.
   const typeHue = (r) => r.leaveType === "annual" ? "var(--lbd-ev-annual)" : r.leaveType === "personal" || /personal/i.test(String(r.typeName || "")) ? "var(--lbd-ev-personal)" : void 0;
-  const pastRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
+  const leavePastRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [
     jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsxs("small", { children: [jsx("span", { style: { color: typeHue(r) }, children: leaveLabel(r) }), `, ${rangeOf(r)}${r.status === "declined" && r.ackAt !== null && r.ackAt !== void 0 ? (r.ackAt ? `, Acknowledged ${fmtDMY(parseISO(String(r.ackAt).slice(0, 10)))}` : ", Not yet acknowledged") : ""}`] })] }),
     jsx("span", { className: "lbd-row-note", children: r.status === "approved" ? "Processed" : r.status === "declined" ? "Declined" : "Cancelled" })
   ] }) }, r.id);
-  const monRow = (g) => lbdMonthRow(g, effMon === g.key, () => setOpenMon(effMon === g.key ? "" : g.key), "Request", pastRow);
-  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Leave Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_Leave, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Leave Requests" }) })] }), jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) })] }) });
-  const selRec = waiting.find((r) => r.id === sel);
-  const shown = selRec ? [selRec] : waiting;
   const upRow = (r) => jsx("div", { className: "lbd-item", children: jsxs("div", { className: "lbd-row", children: [jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: nameOf(r) }), jsxs("small", { children: [jsx("span", { style: { color: typeHue(r) }, children: leaveLabel(r) }), `, ${rangeOf(r)}`] })] }), jsx("span", { className: "lbd-row-note", style: { color: typeHue(r) || statusColour("approved") }, children: statusLabel("approved") })] }) }, r.id);
-  // One card: Pending Requests (only when something is waiting), Upcoming Leave (only when there is some) and History. A request that is open shows alone. A lone subheader stays locked to the card, outside the scrolling list.
-  const pendHead = jsxs("h3", { className: "xh3", children: [lbdIco(I_Leave), "Pending Requests"] }, "ph");
-  const upHead = jsxs("h3", { className: "xh3" + (waiting.length ? " xsub" : ""), children: [jsx(I_CalendarDays, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Upcoming Leave"] }, "uh");
-  const histHead = jsxs("h3", { className: "xh3" + (waiting.length || upcoming.length ? " xsub" : ""), children: [lbdIco(I_CalendarDays), "History"] }, "hh");
-  const loneHead = selRec ? pendHead : (waiting.length || upcoming.length ? null : histHead);
-  const leaveCard = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Leave Requests", children: [
-    loneHead,
-    jsx("div", { className: "xelist", children: [
+  const patchReq = (id, fn) => setRequests((list) => list.map((x) => x.id === id && x.kind === "request" ? reqApply(x, fn(reqNorm(x))) : x));
+  const dropReq = (id) => setRequests((list) => list.filter((x) => x.id !== id));
+  const dupReq = (id) => setRequests((list) => { const x = list.find((y) => y.id === id && y.kind === "request"); return x ? [repairDuplicate(x), ...list] : list; });
+  const patchRepair = (fid, rid, fn) => setFleet((list) => list.map((f) => f.id === fid ? { ...f, repairs: (f.repairs || []).map((r) => r.id === rid ? fn(repairNorm(r)) : r) } : f));
+  const dropRepair = (fid, rid) => setFleet((list) => list.map((f) => f.id === fid ? { ...f, repairs: (f.repairs || []).filter((r) => r.id !== rid) } : f));
+  const dupRepair = (fid, rid) => setFleet((list) => list.map((f) => {
+    if (f.id !== fid) return f;
+    const x = (f.repairs || []).find((r) => r.id === rid);
+    return x ? { ...f, repairs: [repairDuplicate(x), ...(f.repairs || [])] } : f;
+  }));
+  // One entry per thing waiting or decided. act holds the handlers that change a request or a vehicle report.
+  const reqAct = (r) => repairActions(reqNorm(r), patchReq, dropReq, null, staff, canEdit, dupReq);
+  const vehAct = (f, r) => repairActions(repairNorm(r), (id, fn) => patchRepair(f.id, id, fn), (id) => dropRepair(f.id, id), f, staff, canEdit, (id) => dupRepair(f.id, id));
+  const reqs = (requests || []).filter((r) => r.kind === "request").map(reqNorm);
+  const entry = (o) => ({ date: "", ...o });
+  const reqEntry = (r) => entry({ key: r.id, type: "req", rec: r, date: r.date, name: preferredFull(r.by), title: `${r.subject}${r.amount ? `, $${r.amount}` : ""}`, act: reqAct(r) });
+  const vehEntry = ({ f, r }) => entry({ key: `${f.id}:${r.id}`, type: "veh", f, rec: r, date: r.date, name: preferredFull(r.by), title: `${f.rego || fleetLabel(f)}: ${r.subject || "Request"}`, act: vehAct(f, r) });
+  const office = [
+    ...reqs.filter((r) => r.status === "pending" || r.status === "approved").map(reqEntry),
+    ...vehicleReportsPending(fleet).map(vehEntry),
+    ...vehicleOfficeUpdates(fleet).map(vehEntry),
+    ...(requests || []).filter((r) => r.kind === "detailschange" && r.status === "new").map((r) => entry({ key: r.id, type: "change", rec: r, date: r.date, name: preferredFull(r.by), title: r.report ? `${r.sectionTitle} could not be loaded` : `Details change, ${r.sectionTitle}` })),
+    ...(requests || []).filter((r) => r.kind === "ppe" && ["requested", "approved", "provided"].includes(r.status)).map((r) => entry({ key: r.id, type: "ppe", rec: r, date: r.date, name: preferredFull(r.byName || r.by), title: "PPE order" }))
+  ];
+  // Bank, superannuation and profile changes that have been processed, read from the change record. A waiting change never shows in History.
+  const [audit, setAudit] = useState([]);
+  const [auditErr, setAuditErr] = useState("");
+  const changesDone = (requests || []).filter((r) => r.kind === "detailschange" && r.status === "processed").length;
+  useLbdLive((live) => {
+    if (PREVIEW_BYPASS_AUTH) return;
+    profileApi("/api/profile/audit").then((d) => { if (live()) { setAudit(d.entries || []); setAuditErr(""); } }, (e) => { if (live()) setAuditErr(String(e && e.message || e).slice(0, 200)); });
+  }, { deps: [changesDone] });
+  const changes = (() => {
+    const byReq = new Map();
+    [...audit].reverse().forEach((e) => {
+      if (!e.requestId) return;
+      const cur = byReq.get(e.requestId) || { id: e.requestId, person: e.person, sectionTitle: e.sectionTitle, fields: [], requestedAt: "", processedAt: "", processedBy: "" };
+      if (e.fields && e.fields.length && (e.event === "submitted" || !cur.fields.length)) cur.fields = e.fields;
+      if (e.event === "submitted") cur.requestedAt = e.at;
+      if (e.event === "processed") { cur.processedAt = e.at; cur.processedBy = e.by || ""; }
+      byReq.set(e.requestId, cur);
+    });
+    return [...byReq.values()].filter((x) => x.processedAt);
+  })();
+  const stampOf = (v) => { const d = new Date(String(v).includes("T") ? v : `${String(v).replace(" ", "T")}Z`); return Number.isNaN(d.getTime()) ? "" : fmtStamp(d); };
+  const byName = (v) => { const raw = String(v || "").trim(); const first = raw.includes("@") ? raw.split("@")[0].split(/[._-]/)[0] : raw; return first ? preferredFull(first.charAt(0).toUpperCase() + first.slice(1)) : ""; };
+  const changeRow = (c) => {
+    const open = openChange === c.id;
+    return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${c.sectionTitle} change from ${preferredFull(c.person)}`, onClick: () => setOpenChange(open ? "" : c.id), children: [
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: preferredFull(c.person) }), jsx("small", { children: `${c.sectionTitle} change` })] }),
+        jsx("span", { className: "lbd-row-note", children: "Processed" }),
+        lbdChevron()
+      ] }),
+      open ? jsx("div", { className: "xrmid", children: jsx("div", { className: "lbd-rows", children: [["Processed", stampOf(c.processedAt)], ["Processed By", byName(c.processedBy)], ...c.fields.map((f) => [f.label, rqChangeText(f)])].filter((x) => x[1]).map(([l, v]) => lbdRow(l, v)) }) }) : null
+    ] }, c.id);
+  };
+  // One list of what is waiting (newest first) and one History, grouped by month.
+  const pending = [...waiting.map((r) => entry({ key: r.id, type: "leave", rec: r, date: r.date })), ...office].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const past = [
+    ...reqs.filter((r) => r.status === "completed" || r.status === "declined").map((r) => ({ day: rqDay(r.date), row: () => pastRow(reqEntry(r)) })),
+    ...lvPast.map((r) => ({ day: r.from || r.date, row: () => leavePastRow(r) })),
+    ...changes.map((c) => ({ day: rqDay(c.requestedAt || c.processedAt), row: () => changeRow(c) }))
+  ].sort((a, b) => String(b.day || "").localeCompare(String(a.day || "")));
+  const groups = lbdMonthGroups(past, (x) => x.day);
+  const effMon = openMon === null ? "" : openMon;
+  const selRec = pending.find((it) => it.key === sel) || reqs.filter((r) => r.status === "completed" || r.status === "declined").map(reqEntry).find((it) => it.key === sel);
+  const reset = () => { setNote(""); setEdit(null); setCopied(false); setHow(""); setSubj(""); };
+  // Leaving a row that carried a reply tells the system the office has read it.
+  const leave = () => { if (selRec && selRec.act && selRec.rec.officeAlert) selRec.act.onSeen("office"); };
+  const pick = (key) => { leave(); reset(); setSel(key === sel ? "" : key); };
+  const close = () => { leave(); reset(); setSel(""); };
+  const fail = (it, e) => setErrs((m) => ({ ...m, [it.key]: String(e && e.message || e).slice(0, 200) || "That did not go through. Try again." }));
+  const run = async (it, go) => {
+    setBusyId(it.key);
+    setErrs((m) => ({ ...m, [it.key]: "" }));
+    try { await go(); setSel(""); reset(); } catch (e) { fail(it, e); }
+    setBusyId("");
+  };
+  const confirm = (title, it, lines, go, icon) => setAsk({ title, lines: [it.name, ...lines], icon, go: () => { setAsk(null); go(); } });
+  const confirmNote = (title, it, go, icon) => { setWhy(""); setAsk({ title, lines: [it.name, it.title], icon, note: "Reason For Declining", go: (text) => { setAsk(null); go(text); } }); };
+  const confirmVeh = (it) => { setWhy(""); setHow(""); setSubj(it.rec.subject || ""); setAsk({ title: "Approve", lines: [it.name, it.title], icon: iconLibrary("CircleCheck"), veh: it, note: "Note To The Driver (Optional)" }); };
+  const saveEdit = (it) => { it.act.onEdit({ by: edit.by.trim() || it.rec.by, subject: edit.subject.trim() || it.rec.subject, text: edit.text }); setEdit(null); };
+  // The rows that sit inside an opened entry.
+  const photoGrid = (list) => list && list.length ? jsx("div", { className: "rq-photos", children: list.map((p, i) => jsx("button", { type: "button", className: "rq-photo", "aria-label": `Open ${p.name || "photo"}`, onClick: () => { const full = p.view || p.thumb; if (full && DOC_VIEW.open) DOC_VIEW.open({ title: p.name || "Photo", kind: "image", url: full }); }, children: p.thumb ? jsx("img", { src: p.thumb, alt: p.name || "Photo" }) : null }, `${p.name}-${i}`)) }) : null;
+  const notesList = (r) => (r.notes || []).map((n) => rqReadBox(`${n.role === "office" ? "Office" : preferredFull(n.by)}, ${rqWhen(n)}`, n.text));
+  const rows = (list) => jsx("div", { className: "lbd-rows", children: list.filter((x) => x[1]).map(([l, v]) => lbdRow(l, v)) });
+  const detailRows = (it) => {
+    const r = it.rec;
+    if (it.type === "req" || it.type === "veh") {
+      const n = repairNorm(r);
+      return [
+        rows([["Requested By", preferredFull(r.by)], ["Requested", rqWhen(r)], ["Status", n.status === "pending" ? "Pending" : n.status === "approved" ? "Approved" : n.status === "completed" ? "Completed" : "Declined"], ["Subject", n.subject]]),
+        rqReadBox("Details", n.text),
+        photoGrid(r.photos),
+        ...notesList(n)
+      ];
+    }
+    if (it.type === "change") return [rows([["Requested By", preferredFull(r.by)], ["Requested", rqWhen(r)], ...(r.report ? [] : (r.fields || []).map((f) => [f.label, rqChangeText(f)]))]), r.report ? rqReadBox("Details", r.text) : null];
+    return [rows([["Ordered By", preferredFull(r.byName || r.by)], ["Ordered", rqWhen(r)], ["Status", r.status === "requested" ? "Requested" : r.status === "approved" ? "Approved" : "Provided, waiting for them to confirm"], ["Source", r.source === "bag check" ? "Bag check" : ""]]), rqReadBox("Details", r.text)];
+  };
+  const editForm = (it) => {
+    const names = [...new Set([...(it.act.staffNames || []), ...(edit.by ? [edit.by] : [])])];
+    const subjects = [...new Set([...(it.act.subjects || []), ...(edit.subject ? [edit.subject] : [])])];
+    const sel2 = (label, key, list) => lbdField(label, jsx("select", { className: "xin", value: edit[key], onChange: (e) => setEdit({ ...edit, [key]: e.target.value }), children: list.map((v) => jsx("option", { value: v, children: v }, v)) }));
+    return [
+      sel2("Requested By", "by", names),
+      sel2("Subject", "subject", subjects),
+      lbdField("Details", jsx("textarea", { className: "xin xtxt", value: edit.text, onChange: (e) => setEdit({ ...edit, text: e.target.value }) })),
+      photoGrid(it.rec.photos),
+      jsx("div", { className: "rq-tools", children: [
+        ...(it.rec.photos || []).map((p, i) => lbdActionBtn("delete", `Remove ${p.name || "photo"}`, () => it.act.onSetPhotos((it.rec.photos || []).filter((_, k) => k !== i)))),
+        lbdMainBtn("Add Photo", () => pickPhotos((got) => it.act.onSetPhotos([...(it.rec.photos || []), ...got])))
+      ] }),
+      copied ? jsx("span", { className: "vh-msg ok", children: "A copy is now waiting in Pending Requests. Edit this one and the copy down to one job each." }) : null
+    ];
+  };
+  // The buttons under an opened entry.
+  const buttons = (it) => {
+    const r = it.rec;
+    const busy = busyId === it.key;
+    const cancel = lbdCancelBtn(close);
+    const no = (label, go) => jsx("button", { type: "button", className: "abtn decline", "aria-label": `${label} ${it.title} from ${it.name}`, disabled: busy, onClick: go, children: label }, label);
+    const yes = (label, go, off) => jsx("button", { type: "button", className: "abtn approve", "aria-label": `${label} ${it.title} from ${it.name}`, disabled: busy || off, onClick: go, children: label }, label);
+    const del = () => lbdActionBtn("delete", `Delete request from ${it.name}`, () => !busy && confirm("Delete Request", it, [it.title], () => { it.act.onRemove(); setSel(""); reset(); }, iconLibrary("Trash2")), busy);
+    if (!canEdit) return [cancel];
+    if (it.type === "req") {
+      if (r.status === "declined" || r.status === "completed") return [del(), cancel];
+      if (r.status === "approved") return [del(), cancel, yes("Mark Completed", () => confirm("Mark Completed", it, [it.title], () => it.act.onComplete(""), iconLibrary("CircleCheck")))];
+      return [del(), cancel, ...note.trim() ? [lbdMainBtn("Send Note", () => { it.act.onNote("office", note.trim(), []); setNote(""); })] : [], no("Decline", () => confirmNote("Decline", it, (text) => { it.act.onDecline(text.trim()); setSel(""); reset(); }, iconLibrary("Ban"))), yes("Approve", () => confirm("Approve", it, [it.title], () => { it.act.onApprove(null, ""); setSel(""); reset(); }, iconLibrary("CircleCheck")))];
+    }
+    if (it.type === "veh") {
+      if (edit) return [lbdCancelBtn(() => { setEdit(null); setCopied(false); }), lbdMainBtn("Duplicate", () => { it.act.onDuplicate(); setCopied(true); }), lbdMainBtn("Save Changes", () => saveEdit(it))];
+      if (r.status === "approved") return [cancel, ...note.trim() ? [lbdMainBtn("Send Note", () => { it.act.onNote("office", note.trim(), []); setNote(""); })] : [], yes("Mark Completed", () => confirm("Mark Completed", it, [it.title], () => { it.act.onComplete(""); setSel(""); reset(); }, iconLibrary("CircleCheck")))];
+      return [cancel, lbdMainBtn("Edit Request", () => setEdit({ by: r.by || "", subject: r.subject || "", text: repairNorm(r).text || "" })), ...note.trim() ? [lbdMainBtn("Send Note", () => { it.act.onNote("office", note.trim(), []); setNote(""); })] : [], no("Decline", () => confirmNote("Decline", it, (text) => { it.act.onDecline(text.trim()); setSel(""); reset(); }, iconLibrary("Ban"))), yes("Approve", () => confirmVeh(it))];
+    }
+    if (it.type === "change") return [
+      ...(r.fields || []).filter((f) => /Copy$/.test(f.key) && r.values && r.values[f.key]).map((f) => lbdActionBtn("view", `View ${f.label}`, () => openCardPhoto(r.values[f.key], f.label).catch((e) => fail(it, e)))),
+      cancel,
+      yes("Mark Processed", () => confirm("Mark Processed", it, [it.title], () => run(it, () => onProcessDetails(r)), iconLibrary("CircleCheck")))
+    ];
+    if (r.status === "requested") return [cancel, no("Decline", () => confirm("Decline", it, [it.title], () => run(it, () => onProcessPpe(r, "declined")), iconLibrary("Ban"))), yes("Approve", () => confirm("Approve", it, [it.title], () => run(it, () => onProcessPpe(r, "approved")), iconLibrary("CircleCheck")))];
+    if (r.status === "approved") return [cancel, yes("Mark Provided", () => confirm("Mark Provided", it, [it.title], () => run(it, () => onProcessPpe(r, "provided")), iconLibrary("CircleCheck")))];
+    return [cancel];
+  };
+  const noteBox = (it) => canEdit && !edit && (it.type === "req" && it.rec.status === "pending" || it.type === "veh" && (it.rec.status === "pending" || it.rec.status === "approved"))
+    ? lbdField(it.rec.status === "pending" ? "Ask For Details" : "Add A Note", jsx("textarea", { className: "xin xtxt", value: note, onChange: (e) => setNote(e.target.value) })) : null;
+  const noteOf = (it) => it.type === "req" || it.type === "veh" ? (it.rec.officeAlert ? "Replied" : repairNorm(it.rec).status === "pending" ? statusLabel("submitted") : statusLabel("approved")) : it.type === "ppe" ? (it.rec.status === "requested" ? statusLabel("submitted") : it.rec.status === "approved" ? statusLabel("approved") : statusLabel("processed")) : statusLabel("submitted");
+  const hueOf = (it) => it.type === "req" || it.type === "veh" ? (it.rec.officeAlert || repairNorm(it.rec).status === "pending" ? statusColour("submitted") : statusColour("approved")) : it.type === "ppe" ? statusColour(it.rec.status === "requested" ? "submitted" : it.rec.status === "approved" ? "approved" : "processed") : statusColour("submitted");
+  const waitRow = (it) => {
+    if (it.type === "leave") return leaveWaitRow(it.rec);
+    const open = sel === it.key;
+    return jsxs("div", { className: "lbd-item" + (open ? " xrexp" : ""), children: [
+      jsxs("button", { type: "button", className: "lbd-row", "aria-expanded": open, "aria-label": `${it.title} from ${it.name}`, onClick: () => pick(it.key), children: [
+        lbdDateTile(rqDay(it.date)),
+        jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: it.name }), jsx("small", { children: it.title })] }),
+        jsx("span", { className: "lbd-row-note", style: { color: hueOf(it) }, children: noteOf(it) }),
+        lbdChevron()
+      ] }),
+      open ? jsxs("div", { className: "xrmid", children: [...edit ? editForm(it) : [...detailRows(it), noteBox(it)], lbdErr(errs[it.key])] }) : null
+    ] }, it.key);
+  };
+  const pastRow = (it) => jsx("div", { className: "lbd-item", children: jsxs("button", { type: "button", className: "lbd-row", "aria-label": `${it.title} from ${it.name}`, onClick: () => pick(it.key), children: [
+    jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: it.name }), jsx("small", { className: it.rec.status === "declined" ? "late" : "", children: it.title })] }),
+    jsx("span", { className: "lbd-row-note", children: it.rec.status === "declined" ? "Declined" : "Completed" }),
+    lbdChevron()
+  ] }) }, it.key);
+  const monRow = (g) => lbdMonthRow(g, effMon === g.key, () => setOpenMon(effMon === g.key ? "" : g.key), "Request", (x) => x.row());
+  const headCard = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Team Requests", children: jsx("div", { className: "card-heading", children: [jsxs("div", { className: "heading-label", children: [jsx(I_ClipboardCheck, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Team Requests" }) })] }), jsx("button", { type: "button", className: "ibtn", "aria-label": "Add leave", onClick: openAdd, children: jsx(I_Plus, { strokeWidth: 1.4 }) })] }) });
+  const above = pending.length || upcoming.length;
+  const pendHead = jsxs("h3", { className: "xh3", children: [lbdIco(I_ClipboardCheck), "Pending Requests"] }, "ph");
+  const upHead = jsxs("h3", { className: "xh3" + (pending.length ? " xsub" : ""), children: [jsx(I_CalendarDays, { className: "sx-icon xhi", strokeWidth: 1.2, absoluteStrokeWidth: true }), "Upcoming Leave"] }, "uh");
+  const histHead = jsxs("h3", { className: "xh3" + (above ? " xsub" : ""), children: [lbdIco(I_CalendarDays), "History"] }, "hh");
+  const card = jsxs("section", { className: "surface lbd-blank-card", "aria-label": "Team Requests List", children: [
+    selRec ? pendHead : above ? null : histHead,
+    jsx("div", { className: "xelist", children: selRec ? jsx("div", { className: "xrlist lbd-rows", children: waitRow(selRec) }, "sr") : [
       lbdErr(done, "dn"),
-      waiting.length && !selRec ? pendHead : null,
-      waiting.length ? jsx("div", { className: "xrlist lbd-rows", children: shown.map(waitRow) }, "pr") : null,
-      selRec ? null : upcoming.length ? upHead : null,
-      selRec ? null : upcoming.length ? jsx("div", { className: "lbd-rows", children: upcoming.map(upRow) }, "ur") : null,
-      selRec ? null : (waiting.length || upcoming.length ? histHead : null),
-      selRec ? null : groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: loaded ? "Nothing has been decided yet" : "Loading" }, "he")
+      lbdErr(auditErr && `Could not load the change history. ${auditErr}`, "ae"),
+      pending.length ? pendHead : null,
+      pending.length ? jsx("div", { className: "xrlist lbd-rows", children: pending.map(waitRow) }, "pr") : null,
+      upcoming.length ? upHead : null,
+      upcoming.length ? jsx("div", { className: "lbd-rows", children: upcoming.map(upRow) }, "ur") : null,
+      above ? histHead : null,
+      groups.length ? jsx("div", { className: "lbd-rows", children: groups.map(monRow) }, "hr") : jsx("div", { className: "xempty", children: lv.loaded ? "No requests have been decided yet" : "Loading" }, "he")
     ] }),
-    selRec ? waitBtns(selRec) : null
+    selRec ? selRec.type === "leave" ? leaveButtons(selRec.rec) : jsx("div", { className: "xrbtns", children: buttons(selRec) }) : null
   ] });
-  const dlg = ask ? lbdDialog({ title: ask.title, icon: ask.icon, lines: ask.lines, note: ask.note, noteValue: why, onNote: setWhy, onCancel: () => setAsk(null), onOk: () => ask.go(why), okOff: !!ask.note && !why.trim() }) : null;
   const fmtPick = (iso) => iso ? fmtDMY(parseISO(iso)) : "Select Date";
   const dateBox = (label, key, min) => jsxs("div", { className: "input-field-label", children: [label, jsxs("div", { className: "xdate", children: [
     jsx("input", { className: "xin", "aria-label": label, type: "date", min, value: add[key], onClick: (e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch (_) {} }, onChange: (e) => { const v = e.target.value; setAdd((a) => ({ ...a, [key]: v, ...(key === "from" && (!a.to || a.to < v) ? { to: v } : {}) })); } }),
@@ -364,9 +540,9 @@ function SxLeave({ items, loaded, decide, reload }) {
       jsxs("div", { className: "xtwo", children: [dateBox("From Date", "from", void 0), dateBox("To Date", "to", add.from || void 0)] }),
       add.type && add.type !== "tradebreak" ? jsxs("label", { className: "input-field-label", children: ["Team Member", jsxs("select", { className: "xin" + (add.who ? " xhue" : ""), value: add.who, onChange: (e) => { const v = e.target.value; setAdd((a) => ({ ...a, who: v })); }, children: [
         jsx("option", { value: "", children: "Select Team Member" }),
-        ...(staff || []).map((x) => jsx("option", { value: x.email, children: preferredFull(x.name) }, x.email))
+        ...(team || []).map((x) => jsx("option", { value: x.email, children: preferredFull(x.name) }, x.email))
       ] })] }) : null,
-      add.type === "tradebreak" ? jsx("div", { className: "lbd-rows", children: (staff || []).map((x) => { const on = pickedNow.includes(x.email); return jsxs("button", { type: "button", className: "lbd-row", "aria-pressed": on, "aria-label": preferredFull(x.name), onClick: () => togglePick(x.email), children: [
+      add.type === "tradebreak" ? jsx("div", { className: "lbd-rows", children: (team || []).map((x) => { const on = pickedNow.includes(x.email); return jsxs("button", { type: "button", className: "lbd-row", "aria-pressed": on, "aria-label": preferredFull(x.name), onClick: () => togglePick(x.email), children: [
         jsx("span", { className: "lbd-row-text", children: jsx("span", { children: preferredFull(x.name) }) }),
         jsx(on ? I_CircleCheck : I_Circle, { className: "lbd-row-chev", strokeWidth: 1.4 })
       ] }, x.email); }) }) : null,
@@ -411,9 +587,25 @@ function SxLeave({ items, loaded, decide, reload }) {
       lbdMainBtn("Confirm Add", addNow, !addReady || add.busy)
     ] })
   ] }) : null;
-  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, addCard || leaveCard, dlg] });
+  const dlg = !ask ? null : lbdDialog({
+    title: ask.title, icon: ask.icon, lines: ask.lines, note: ask.note, noteValue: why, onNote: setWhy,
+    body: ask.veh ? [
+      lbdField("How It Happens", jsx("select", { className: "xin", value: how, onChange: (e) => setHow(e.target.value), children: [jsx("option", { value: "", children: "Select an Option" }, "none"), ...RQ_HOW.map((k) => jsx("option", { value: k, children: REPAIR_KINDS[k] }, k))] })),
+      lbdField("Subject", jsx("select", { className: "xin", value: subj, onChange: (e) => setSubj(e.target.value), children: [...new Set([...(ask.veh.act.subjects || []), subj])].filter(Boolean).map((v) => jsx("option", { value: v, children: v }, v)) }))
+    ] : [],
+    onCancel: () => setAsk(null),
+    okOff: ask.veh ? !how : !!ask.note && !why.trim(),
+    onOk: () => {
+      if (!ask.veh) { ask.go(why); return; }
+      const it = ask.veh;
+      setAsk(null);
+      if (subj.trim() && subj.trim() !== it.rec.subject) it.act.onEdit({ subject: subj.trim() });
+      it.act.onApprove(how, why.trim());
+      setSel(""); reset();
+    }
+  });
+  return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, addCard || card, dlg] });
 }
-
 
 // Public Holidays. One list kept in the database: the dates are confirmed or still waiting to be confirmed, and only confirmed dates count in leave, timesheets and pay.
 function SxHolidays({ onChanged }) {
@@ -565,17 +757,17 @@ function SxAssess() {
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, bodyCard] });
 }
 
-function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolidays, counts }) {
+function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolidays, counts, startPane = "", requests, setRequests, fleet, setFleet, staff, onProcessDetails, onProcessPpe, canEdit }) {
   const title = "Workplace Culture";
   const [profOn, setProfOn] = useState(false);
-  const [lvOn, setLvOn] = useState(false);
+  const [rqOn, setRqOn] = useState(startPane === "requests");
   const [holOn, setHolOn] = useState(false);
   const [ppeOn, setPpeOn] = useState(false);
   const [asOn, setAsOn] = useState(false);
   const lvApi = useCultureLeave(onChanged);
   const [libKind, setLibKind] = useState("");
   const polOn = libKind !== "";
-  useEffect(() => { if (profOn || lvOn || holOn || libKind || asOn) setPpeOn(false); }, [profOn, lvOn, holOn, libKind, asOn]);
+  useEffect(() => { if (profOn || rqOn || holOn || libKind || asOn) setPpeOn(false); }, [profOn, rqOn, holOn, libKind, asOn]);
   // The policy list is read as soon as the dashboard opens, so it is already here when Policies is tapped.
   const [polAll, setPolAll] = useState(null);
   const [polErr, setPolErr] = useState("");
@@ -775,19 +967,19 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     ]]];
   const leftColumn = lbdLeftColumn({
     title,
-    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, id === "leave" ? { count: counts && counts.leave, aria: counts && counts.leave > 0 ? `${label}, ${counts.leave} pending` : label } : void 0]),
-    active: asOn ? "assess" : lvOn ? "leave" : profOn ? "profiles" : libKind === "policy" ? "policies" : !polOn && !holOn && !ppeOn ? "home" : null,
+    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, id === "requests" ? { count: counts && counts.requests, aria: counts && counts.requests > 0 ? `${label}, ${counts.requests} pending` : label } : void 0]),
+    active: asOn ? "assess" : rqOn ? "requests" : profOn ? "profiles" : libKind === "policy" ? "policies" : !polOn && !holOn && !ppeOn ? "home" : null,
     onPick: (id) => {
-      if (id === "home") { setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setPpeOn(false); setAsOn(false); }
-      else if (id === "leave") { setLvOn(true); setHolOn(false); setProfOn(false); setLibKind(""); setAsOn(false); }
-      else if (id === "assess") { setAsOn(true); setLvOn(false); setHolOn(false); setProfOn(false); setLibKind(""); }
-      else if (id === "profiles") { setProfOn(true); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }
-      else if (id === "policies") { setLibKind("policy"); setProfOn(false); setLvOn(false); setHolOn(false); setAsOn(false); }
+      if (id === "home") { setProfOn(false); setLibKind(""); setRqOn(false); setHolOn(false); setPpeOn(false); setAsOn(false); }
+      else if (id === "requests") { setRqOn(true); setHolOn(false); setProfOn(false); setLibKind(""); setAsOn(false); }
+      else if (id === "assess") { setAsOn(true); setRqOn(false); setHolOn(false); setProfOn(false); setLibKind(""); }
+      else if (id === "profiles") { setProfOn(true); setLibKind(""); setRqOn(false); setHolOn(false); setAsOn(false); }
+      else if (id === "policies") { setLibKind("policy"); setProfOn(false); setRqOn(false); setHolOn(false); setAsOn(false); }
     },
     // Onboarding sits in the blank place of the safety tiles, beside Holidays.
-    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setHolOn(false); setAsOn(false); }, false).slice(0, 2),
+    quick: [...lbdSafetyTiles(ppeOn, () => { setPpeOn(true); setProfOn(false); setLibKind(""); setRqOn(false); setHolOn(false); setAsOn(false); }, false).slice(0, 2),
       jsxs("button", { type: "button", className: "tile", "aria-label": "Onboarding", children: [jsx(I_UserPlus, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Onboarding" })] }, "onboarding"),
-      jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setLvOn(false); setAsOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
+      jsxs("button", { type: "button", className: holOn ? "tile on" : "tile", "aria-current": holOn ? "page" : void 0, "aria-label": counts && counts.holidays > 0 ? `Holidays, ${counts.holidays} to confirm` : "Holidays", onClick: () => { setHolOn(true); setProfOn(false); setLibKind(""); setRqOn(false); setAsOn(false); }, children: [counts && counts.holidays > 0 ? jsx("span", { className: "count", children: counts.holidays }) : null, jsx(I_CalStar, { strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Holidays" })] }, "holidays")]
   });
   const profHead = jsx("section", { className: pastOn ? "surface lbd-blank-card lbd-rhead xpast" : "surface lbd-blank-card lbd-rhead", "aria-label": "Team Profiles", children: jsxs("div", { className: "card-heading", children: [heading("Team Profiles", jsx(I_Users, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })),
     jsxs("div", { className: "xpick", children: [
@@ -827,11 +1019,11 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     left: leftColumn,
     right: [
       polOn ? jsx(PolicyLibrary, { all: polAll, setAll: setPolAll, loadErr: polErr }) : null,
-      lvOn ? jsx(SxLeave, { ...lvApi }) : null,
+      rqOn ? jsx(TeamRequestsPane, { lv: lvApi, requests, setRequests, fleet, setFleet, staff, onProcessDetails, onProcessPpe, canEdit }) : null,
       holOn ? jsx(SxHolidays, { onChanged: onHolidays }) : null,
       ppeOn ? jsx(LbdPpeEditor, {}) : null,
       asOn ? jsx(SxAssess, {}) : null,
-      polOn || lvOn || holOn || ppeOn || asOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
+      polOn || rqOn || holOn || ppeOn || asOn ? null : profOn ? jsxs("div", { className: "xprofcol", children: [profHead, profTiles, profBody] }, "profcol") : jsx(LbdCalendar, { leave: lvApi.items, canAdd: true })
     ],
     after: [docDialog, offDialog]
   });

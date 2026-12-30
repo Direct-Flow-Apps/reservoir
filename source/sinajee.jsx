@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, FLEET_API_URL, accessApi, mailApi, C, FONT, TYPE, CARD_TEXT } from "./Reservoir Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, FLEET_API_URL, accessApi, mailApi, C, FONT, TYPE } from "./Reservoir Core.jsx";
 import { fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./sinajee-Core.jsx";
 
 
@@ -317,9 +317,9 @@ function SinajeeTasks() {
 // # Xero, AroFlo and the Worker. Both are drawn in the Little Black Dress style.                    #
 // ##################################################################################################
 
-// The developer tools on the Toolbox card. Each opens its own screen in the old Reservoir and comes back to the Wall; Login As and Logo Maker open as popups here. Only the developer's own people see the full list.
+// The developer tools on the Toolbox card. Each opens as a popup here. Only the developer's own people see the full list.
 const TOOLBOX_TOOLS = [
-  ["appdetails", "App Details"], ["loginas", "Login As"], ["logomaker", "Logo Maker"]
+  ["loginas", "Login As"], ["logomaker", "Logo Maker"]
 ];
 // ICON LIBRARY SECTIONS: the icons that sit under their own subheader in the Icon Library screen. Every other icon sits under LBD Icons. A name here is the icon file name without .svg.
 const ICON_SECTIONS = [
@@ -545,19 +545,18 @@ function AroFloSweepCard() {
 }
 
 // TOOLBOX: its header, then the tool list filling the rest of the column, and the two tools that open as popups.
-function ToolboxView({ onTool }) {
+function ToolboxView() {
   const [popup, setPopup] = useState("");
-  const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else onTool(id); };
   return jsxs("div", { className: "xcompcol xdev", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Toolbox", children: jsx("div", { className: "card-heading", children: heading("Toolbox", jsx(iconLibrary("BsTools"), { className: "sx-icon" })) }) }),
-    jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Tools", children: jsx("div", { className: "lbd-rows card-rows", children: TOOLBOX_TOOLS.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => open(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) }) }),
+    jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Tools", children: jsx("div", { className: "lbd-rows card-rows", children: TOOLBOX_TOOLS.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => setPopup(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) }) }),
     popup === "loginas" ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
     popup === "logomaker" ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
   ] });
 }
 
 // INTEGRATIONS: the cards for the outside services. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself. The Xero card sits behind the Xero tile.
-function DevelopmentView({ onTool }) {
+function DevelopmentView() {
   return jsxs("div", { className: "xcompcol xdev", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Integrations", children: jsx("div", { className: "card-heading", children: heading("Integrations", jsx(iconLibrary("Plug"), { className: "sx-icon" })) }) }),
     jsx(NeuronCard, {}),
@@ -578,7 +577,7 @@ const TILES = [...TILES_TOP, ...TILES_REST];
 // Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens the Xero tile.
 let WALL_VIEW = "dashboard";
 
-function SinajeeDashboard({ nav, bell, onTool }) {
+function SinajeeDashboard({ nav, bell }) {
   const title = COMPONENT;
 
   const header = jsx(SinajeeTopBar, { nav, bell });
@@ -606,7 +605,7 @@ function SinajeeDashboard({ nav, bell, onTool }) {
     lbdSubhead(iconLibrary("grid"), "LBD Icons"),
     jsxs("div", { className: "xiconscroll", children: [iconGrid(allIcons.filter((n) => !sectioned.includes(n))), ICON_SECTIONS.map(([title, names]) => jsxs(Fragment, { children: [lbdSubhead(iconLibrary("grid"), title), iconGrid(allIcons.filter((n) => names.includes(n)))] }, title))] })
   ] });
-  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, { onTool }, "toolbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : view === "xero" ? [jsx(XeroView, {}, "xero")] : [rightHead, rightBody, help];
+  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, {}, "toolbox")] : view === "development" ? [jsx(DevelopmentView, {}, "development")] : view === "xero" ? [jsx(XeroView, {}, "xero")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [
@@ -622,7 +621,7 @@ Object.assign(RSV, { SinajeeDashboard, ViewAsBanner });
 
 // The strip that says whose app is being looked at, with the way out. The core loads it while View As is on.
 function ViewAsBanner({ person }) {
-  return jsxs("div", { role: "status", style: { flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "calc(6px + env(safe-area-inset-top, 0px)) 16px 6px", backgroundColor: C.dark, color: C.white, fontFamily: FONT, fontSize: TYPE.small, fontWeight: CARD_TEXT.weight }, children: [
+  return jsxs("div", { role: "status", style: { flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "calc(6px + env(safe-area-inset-top, 0px)) 16px 6px", backgroundColor: C.dark, color: C.white, fontFamily: FONT, fontSize: TYPE.small, fontWeight: 400 }, children: [
     jsx("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: `Viewing as ${person.display || person.name}, ${person.tier}` }),
     jsx(SmallButton, { onClick: () => startViewAs(null), ariaLabel: "Exit View As", children: "Exit" })
   ] });

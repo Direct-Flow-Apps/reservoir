@@ -1,4 +1,5 @@
-// sinajee-PersonalHome-2026.12.30-v3
+// sinajee-PersonalHome-2026.12.30-v4
+// log sinajee-PersonalHome-2026.12.30-v4: Team Requests: one tile on Workplace Culture for everything the team sends the office, replacing Leave, with bank, super and profile changes moved in from the old screens; Removed: App Details, Team Bank, Team Super, Team Profile, OHS, Injuries and Injury Report screens and their code
 // log sinajee-PersonalHome-2026.12.30-v3: Menu: the desktop menu bar and the screens it opens moved into the new Reservoir core; Links: a Links screen on every dashboard, with WorkCover on the Boardroom; Old screens: Wages and My Documents deleted with their code; First Aid: the icon is back on the phone Dashboard tile
 // log sinajee-PersonalHome-2026.12.30-v2: Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted
 // log sinajee-PersonalHome-2026.12.30-v1: Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile
@@ -52,9 +53,9 @@
 import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
-import { lbdIconBtn, useDesktop, CHROME, PDF_FLOAT, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, STAFF_SEED, loadPdfJs, profileApi, repairIsDriver, repairNorm, lbdEarliestStamp, reqNorm, savePayslipPdf, todayISO, vehicleOfficeUpdates, vehicleReportsPending } from "./Reservoir Core.jsx";
-import { Clock, Download, OWN_INBOX_SECTIONS, RXD, RXD_GAP, RxDTpNote, RxDTpTile, Upload, X } from "./sinajee-Core.jsx";
-import { RSV, CID, noticeSim } from "./Reservoir Core.jsx";
+import { lbdIconBtn, useDesktop, CHROME, PDF_FLOAT, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, STAFF_SEED, loadPdfJs, profileApi, repairIsDriver, repairNorm, reqNorm, savePayslipPdf, todayISO } from "./Reservoir Core.jsx";
+import { Clock, Download, RXD, RXD_GAP, RxDTpNote, RxDTpTile, Upload, X } from "./sinajee-Core.jsx";
+import { RSV, noticeSim } from "./Reservoir Core.jsx";
 import { rowOf, buttonStyle } from "./sinajee-Core.jsx";
 
 
@@ -203,10 +204,6 @@ function fileSeed() {
 
 // Time of birth, picked on the same wheel as the timesheet times. It is optional: until one is chosen the age counter stays at years, months and days.
 
-function requestOfficeUpdates(requests) {
-  return (requests || []).filter((r) => r.kind === "request").map(reqNorm).filter((r) => r.status === "approved" && r.officeAlert);
-}
-
 function requesterAlerts(requests) {
   return (requests || []).filter((r) => r.kind === "request" && r.by === SIGNED_IN_AS).map(reqNorm).filter((r) => r.driverAlert).length;
 }
@@ -221,36 +218,8 @@ function vehicleDriverAlerts(fleet, staff) {
 }
 
 
-function requestsAttention(requests, fleet) {
-  const a = (requests || []).filter(
-    (r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert) || r.kind === "injury" && r.status === "new" || r.kind === "detailschange" && r.status === "new" && !OWN_INBOX_SECTIONS.includes(r.section) || r.kind === "receipt" && r.receiptType === "reimbursement" && r.status === "submitted" || r.kind === "ppe" && r.status === "requested"
-  ).length;
-  return a + vehicleReportsPending(fleet).length + vehicleOfficeUpdates(fleet).length + requestOfficeUpdates(requests).length;
-}
-
-// What is waiting for the office, split by the department that works it. The menu draws a flashing bar under that department's icon.
-function deptAlerts(requests, fleet) {
-  const R = requests || [];
-  return {
-    operations: R.filter((r) => r.kind === "injury" && r.status === "new" || r.kind === "ppe" && r.status === "requested").length + vehicleReportsPending(fleet).length + vehicleOfficeUpdates(fleet).length,
-    [CID.business]: R.filter((r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert)).length + requestOfficeUpdates(R).length
-  };
-}
-
-// The date (yyyy-mm-dd) of the oldest item each department has waiting for the office, read by the alert lines under the menu icons to work out how long something has been left. It counts exactly the items deptAlerts counts.
-function deptOldest(requests, fleet) {
-  const R = requests || [];
-  const oldest = lbdEarliestStamp;
-  return {
-    operations: oldest([...R.filter((r) => r.kind === "injury" && r.status === "new" || r.kind === "ppe" && r.status === "requested").map((r) => r.date), ...vehicleReportsPending(fleet).map((x) => x.r.date), ...vehicleOfficeUpdates(fleet).map((x) => x.r.date)]),
-    [CID.business]: oldest([...R.filter((r) => r.kind === "request" && (reqNorm(r).status === "pending" || r.status === "approved" && !r.officeAlert)).map((r) => r.date), ...requestOfficeUpdates(R).map((r) => r.date)])
-  };
-}
-
-// Bank and super changes go to their own tiles on the Workplace Culture and Payroll screen, so they are kept out of Team Requests.
-var PROFILE_CHANGE_SECTIONS = ["personal", "emergency"];
 
 // Preview only: a reimbursement already processed for Mitch, and every receipt added while testing, kept across View As switches so the history can be checked from his side.
 var previewReceipts = [{ id: "rcseed1", kind: "receipt", receiptType: "reimbursement", amount: "", text: "", itemId: "", fileName: "20261020 Reimbursement Mitch 1105.pdf", photos: [], preview: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fff"/><text x="150" y="60" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#333">SAMPLE RECEIPT</text><text x="150" y="110" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#555">Tax invoice</text></svg>'), status: "paid", by: "Mitch", date: "2026-10-20", doneDate: "2026-10-21", server: true }];
 
-Object.assign(RSV, { deptAlerts, deptOldest, noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, previewReceipts });
+Object.assign(RSV, { noticeSim, noticesApi, leaveOfficeRequests, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts });
