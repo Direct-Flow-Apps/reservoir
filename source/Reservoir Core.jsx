@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v2
+// Reservoir-Core-2026.12.30-v3
+// log Reservoir-Core-2026.12.30-v3: Integrations: Development renamed with a plug icon, Worker version moved to Sinajee's Version Status (Worker w113)
 // log Reservoir-Core-2026.12.30-v2: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
 // log Reservoir-Core-2026.12.30-v1: Reservoir Core: the Little Black Dress code has its own file
 import ICON_FILES from "icon-library";
@@ -2613,6 +2614,14 @@ export function LbdUpdatesSlot({ children }) {
 }
 export function LbdUpdates({ name, version, mkey }) {
   const upd = useLbdUpdateState(mkey, version);
+  // Sinajee's Version Status also carries the Worker's version, on its own row under the Reservoir line. The Worker is live the moment it is deployed, so it never waits for an update.
+  const [workerNo, setWorkerNo] = useState("");
+  useEffect(() => {
+    if (mkey !== CID.sinajee) return void 0;
+    let live = true;
+    accessApi.mine().then((d) => { if (live && d && d.worker) setWorkerNo(String(d.worker).split("-").pop().replace(/^w/, "")); }).catch(() => {});
+    return () => { live = false; };
+  }, [mkey]);
   const waiting = upd.file || (upd.core && upd.affected);
   const behind = waiting || upd.core;
   const [hist, setHist] = useState([]);
@@ -2653,7 +2662,13 @@ export function LbdUpdates({ name, version, mkey }) {
           jsx("span", { className: "lbd-row-text", children: jsx("span", { children: coreShown }) }),
           jsx("span", { className: upd.core ? "lbd-upd-text wait" : "lbd-upd-text ok", role: "status", children: upd.core ? "Update Available" : "Up To Date" }),
           upd.core ? null : jsx("span", { className: "ibtn ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
-        ] })
+        ] }),
+        workerNo ? jsxs("div", { className: "lbd-row", children: [
+          jsx("span", { className: "xdt ok", "aria-hidden": "true" }),
+          jsx("span", { className: "lbd-row-text", children: jsx("span", { children: `Worker ${workerNo}` }) }),
+          jsx("span", { className: "lbd-upd-text ok", role: "status", children: "Up To Date" }),
+          jsx("span", { className: "ibtn ok", role: "img", "aria-label": "Up To Date", children: sxIcon("Check") })
+        ] }) : null
       ] })
     ] }, "ub"),
     jsxs("section", { className: "rc-body surface lbd-blank-card lbd-upd", "aria-label": "Version History", children: [

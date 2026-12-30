@@ -1497,9 +1497,14 @@
   ]
  },
  "sinajee": {
-  "hash": "53df539442116f83c712c3230f1514dd8f994ddabd1f562bc903a4ab9d64384c",
-  "file": "Sinajee-2026.12.30-v7.js",
+  "hash": "10e6df02032673b4c70598df82ad24317ac8075ddf6506afb1ad5349e4f7812c",
+  "file": "Sinajee-2026.12.30-v8.js",
   "history": [
+   {
+    "v": "2026.12.30 v8",
+    "at": "2026-12-30T12:47",
+    "line": "Integrations: Development renamed with a plug icon, Worker version moved to Sinajee's Version Status (Worker w113)"
+   },
    {
     "v": "2026.12.30 v7",
     "at": "2026-12-30T12:38",

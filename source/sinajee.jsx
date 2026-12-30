@@ -327,7 +327,7 @@ function SinajeeTasks() {
 
 // ##################################################################################################
 // # SANDBOX AND DEVELOPMENT: the two tool tiles on the Wall, moved here from the old Reservoir.      #
-// # Sandbox lists the developer tools. Development holds the cards that read from and write to      #
+// # Sandbox lists the developer tools. Integrations holds the cards that read from and write to      #
 // # Xero, AroFlo and the Worker. Both are drawn in the Little Black Dress style.                    #
 // ##################################################################################################
 
@@ -575,17 +575,11 @@ function SandboxView({ onTool }) {
   ] });
 }
 
-// DEVELOPMENT: the cards, headed by the app and Worker version. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself.
+// INTEGRATIONS: the cards for the outside services, headed by the app version. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself.
 function DevelopmentView({ onTool }) {
   const ver = String(APP_VERSION).replace(/^Reservoir-/, "");
-  const [workerNo, setWorkerNo] = useState("");
-  useEffect(() => {
-    let live = true;
-    accessApi.mine().then((d) => { if (live && d && d.worker) setWorkerNo(String(d.worker).split("-").pop()); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
   return jsxs("div", { className: "xcompcol xdev", children: [
-    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Development", children: jsx("div", { className: "card-heading", children: heading(`Development ${ver}${workerNo ? " Worker " + workerNo : ""}`, sxIcon("cogs")) }) }),
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Integrations", children: jsx("div", { className: "card-heading", children: heading(`Integrations ${ver}`, jsx(iconLibrary("Plug"), { className: "sx-icon" })) }) }),
     jsx(XeroCard, {}),
     jsx(NeuronCard, {}),
     jsx(AroFloSweepCard, {})
@@ -594,10 +588,10 @@ function DevelopmentView({ onTool }) {
 
 // The sixteen function tiles: Dashboard, Icons, Components and Weir first, then the rest in their old order.
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
-const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Sandbox", iconLibrary("TestTag"), "sandbox"], ["Development", iconLibrary("cogs"), "development"]];
+const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Sandbox", iconLibrary("TestTag"), "sandbox"], ["Integrations", iconLibrary("Plug"), "development"]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
-// Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens Development.
+// Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens Integrations.
 let WALL_VIEW = "dashboard";
 
 function SinajeeDashboard({ nav, bell, onTool }) {
