@@ -57,7 +57,7 @@ import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldA
 import { lbdIconBtn, useDesktop, CHROME, PDF_FLOAT, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, STAFF_SEED, loadPdfJs, profileApi, repairIsDriver, repairNorm, reqNorm, savePayslipPdf, todayISO, leaveOfficeRequests } from "./Reservoir Core.jsx";
 import { Clock, Download, RXD, RXD_GAP, RxDTpNote, RxDTpTile, Upload, X } from "./sinajee-Core.jsx";
 import { RSV, noticeSim } from "./Reservoir Core.jsx";
-import { rowOf, buttonStyle } from "./sinajee-Core.jsx";
+import { rowOf } from "./sinajee-Core.jsx";
 
 
 // noticeSim, the preview only notice list, now lives in the core (Little Black Dress foundations) and is imported above.
