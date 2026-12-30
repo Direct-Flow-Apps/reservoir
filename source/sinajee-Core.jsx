@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v4
+// sinajee-Core-2026.12.30-v5
+// log sinajee-Core-2026.12.30-v5: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
 // log sinajee-Core-2026.12.30-v4: Core split: Reservoir Core holds the new app and sinajee-Core the current one; Old tests removed: the AroFlo screens, Xero Probe and Link Test are deleted
 // log sinajee-Core-2026.12.30-v3: Notifications: the office, dead and critical notifications are deleted; Viewer: one viewer for phone and desktop and the old viewers are deleted; New screens: phone screens, app data, screen switching, app frame and shared helpers have their own sections in the Little Black Dress part of the core; Phone popups: summer hours and leave declined popups use the Little Black Dress; Sign in: the sign in screen is moved and the access message is deleted; Popups: the critical popup and the sample Shout Out notices are deleted; Mail notice: on the phone it opens Email; First Aid: the old First Aid stub is deleted and the phone tile is blank; Flip tiles: flip tiles have their own section; Voice guide: the voice guide is deleted; View As: the banner is in Sinajee; Helpers: address and date helpers are in the phone file; Weather: temperature and UV match the date size; Today's Tasks: the widget uses the Tasks icon; Recycled Water: fields are read from our database only; Onboarding: moved to Quick Links beside Holidays; Training: new Training function tile
 // log sinajee-Core-2026.12.30-v2: Holiday lockout: moved into its own section in the Little Black Dress part of the core
@@ -1367,8 +1368,8 @@ var ACTION_SHORT = {
   "Mark Actioned": "Actioned", "Mark Reviewed": "Reviewed", "Mark Processed": "Processed", "Mark Cancelled": "Cancelled", "Mark Completed": "Completed", "Confirm Approval": "Approve",
   "Confirm Decline": "Decline", "Delete This Entry": "Delete", "Reset to Defaults": "Defaults",
   "Send Injury Report": "Send", "Upload Receipt": "Receipt", "Save Expiry": "Save", "Send Request": "Send", "Create Group": "Create",
-  "Leave It Short, No Explanation": "Leave Short", "I have read and understood this policy": "Acknowledge", "I have read and understood this document": "Acknowledge", "Save and Send to Xero": "Send to Xero", "Submit Change Request": "Submit", "Connect to Xero": "Connect", "Report to Office": "Report", "Reconnect Xero": "Reconnect", "Test Xero": "Test", "Compare Team": "Staff", "Submit Training": "Submit",
-  "Apply Change": "Apply", "Back To Options": "Back", "Check Drafts": "Drafts", "Edit Request": "Edit", "Lock Request Removal": "Lock", "Open Receipt": "Open", "Populate DFP Internal": "Populate", "Save Changes": "Save", "Use As Background": "Use", "View Receipt": "View", "Refresh Names": "Refresh", "Sync Timesheets": "Sync Time"
+  "Leave It Short, No Explanation": "Leave Short", "I have read and understood this policy": "Acknowledge", "I have read and understood this document": "Acknowledge", "Save and Send to Xero": "Send to Xero", "Submit Change Request": "Submit", "Connect to Xero": "Connect", "Report to Office": "Report", "Reconnect Xero": "Reconnect", "Submit Training": "Submit",
+  "Apply Change": "Apply", "Back To Options": "Back", "Check Drafts": "Drafts", "Edit Request": "Edit", "Lock Request Removal": "Lock", "Open Receipt": "Open", "Save Changes": "Save", "Use As Background": "Use", "View Receipt": "View", "Refresh Names": "Refresh", "Sync Timesheets": "Sync Time"
 };
 
 export function ActionRow({ buttons }) {
@@ -1882,9 +1883,6 @@ export function mxLoadImg(src) { return new Promise((ok, no) => { const im = new
 
 
 export var arofloApi = {
-  test() {
-    return profileApi("/api/aroflo/test");
-  },
   suburbs(list, mode) {
     return profileApi(`/api/aroflo/suburbs?mode=${mode || "report"}&s=${encodeURIComponent(list.join("|"))}`);
   },
@@ -1898,18 +1896,6 @@ export var arofloApi = {
     const res = await fetch(`${FLEET_API_URL}/api/aroflo/push-file?coll=${encodeURIComponent(coll)}&id=${encodeURIComponent(id)}&name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "Content-Type": file.type || "image/jpeg", Authorization: `Bearer ${token}` }, body: file });
     if (!res.ok) throw new Error(res.status === 413 ? "That photo is too large." : "The photo did not send.");
     return res.json();
-  },
-  overheadTest(date, to) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."] });
-    return profileApi("/api/aroflo/overhead-test", { method: "POST", body: JSON.stringify({ date, to }) });
-  },
-  taskEntryTest(number, date, from, to) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."] });
-    return profileApi("/api/aroflo/task-entry-test", { method: "POST", body: JSON.stringify({ number, date, from, to }) });
-  },
-  pushTest(jobNumber) {
-    if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: false, log: ["Not available in preview."], attempts: [] });
-    return profileApi("/api/aroflo/push-test", { method: "POST", body: JSON.stringify({ jobNumber }) });
   }
 };
 
@@ -3120,49 +3106,6 @@ export function useXeroStaff() {
   return { rows, error, profiles, profileError };
 }
 
-function XeroStaffScreen({ onBack }) {
-  const { rows, error } = useXeroStaff();
-  const norm = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const dmy = (iso) => iso ? fmtDMY(parseISO(iso)) : "";
-  const section = (x) => {
-    const p = STAFF_SEED.find((s) => norm(s.name) === norm(x.name)) || null;
-    const app = p ? { name: p.name, address: p.address, dob: p.dob, mobile: "", email: "", accountName: "", bsb: "", accountNumber: "", commenced: p.joined } : null;
-    const age = x.dob || (app && app.dob) ? ageFrom(x.dob || app.dob) : null;
-    let count = 0;
-    const nextFirst = () => count++ === 0;
-    const line = (label, xv, av, fmt = (v) => v, extra) => {
-      const same = xv && av && norm(xv) === norm(av);
-      const appText = app ? av ? `App: ${fmt(av)}${xv && !same ? ". Differs." : ""}` : `App: ${NOT_RECORDED}` : "App: No matching team member";
-      return jsx(InfoRow, { compact: true, first: nextFirst(), label, value: xv ? `${fmt(xv)}${extra || ""}` : "Not in Xero", note: appText }, label);
-    };
-    const kids = [
-      line("Name", x.name, app && app.name),
-      line("Address", x.address, app && app.address),
-      line("Date of Birth", x.dob, app && app.dob, dmy, age !== null && x.dob ? `, age ${age}` : ""),
-      line("Mobile Number", x.mobile, app && app.mobile, fmtPhone),
-      line("Email", x.email, app && app.email),
-      line("Account Name", x.accountName, app && app.accountName),
-      line("BSB", x.bsb, app && app.bsb),
-      line("Account Number", x.accountNumber, app && app.accountNumber),
-      jsx(InfoRow, { compact: true, first: nextFirst(), label: "Emergency Contact", value: x.emName ? [x.emName, x.emRelationship, fmtPhone(x.emMobile), x.emEmail].filter(Boolean).join(", ") : NOT_RECORDED, note: `App: ${NOT_RECORDED}` }, "em"),
-      line("Date Commenced", x.commenced, app && app.commenced, dmy)
-    ];
-    return jsxs(Fragment, { children: [
-      jsx(SectionDivider, { label: x.status && x.status !== "ACTIVE" ? `${x.name} (${x.status.toLowerCase()})` : x.name }),
-      jsx(ViewCard, { children: kids })
-    ] }, x.id || x.name);
-  };
-  return jsxs("div", { children: [
-    jsx(TopBar, { title: "Xero Team", onBack }),
-    jsxs("div", { style: PAGE_BODY, children: [
-      rows === null && jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Team", value: "Reading team" }, "l")] }),
-      error && jsx(ViewCard, { children: [jsx(InfoRow, { compact: true, first: true, label: "Xero", value: error }, "e")] }),
-      rows && rows.map(section)
-    ] })
-  ] });
-}
-
-
 // Lucide's cloud-backup icon (newer than the installed lucide-react), drawn the same way as the library icons.
 export function CloudBackup({ size = 24, color = "currentColor" }) {
   return jsxs("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: iconFit("CloudBackup", size).viewBox, fill: "none", stroke: color, strokeWidth: iconFit("CloudBackup", size).sw, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [
@@ -3685,7 +3628,7 @@ function GamesScreen({ onBack }) {
 
 // Every screen of the current Reservoir, one entry each in the left menu on a computer. The label is the screen's name; a screen that needs something chosen first (a policy, a vehicle, a week) opens blank until it is reached the normal way. lowest is the least access that sees the entry.
 var OLD_SCREENS = [
-  { id: "teambank", label: "Team Bank", lowest: "Access1" }, { id: "teamsuper", label: "Team Super", lowest: "Access1" }, { id: "teamprofile", label: "Team Profile", lowest: "Access1" }, { id: "xerostaff", label: "Xero Staff", lowest: "Access1" },
+  { id: "teambank", label: "Team Bank", lowest: "Access1" }, { id: "teamsuper", label: "Team Super", lowest: "Access1" }, { id: "teamprofile", label: "Team Profile", lowest: "Access1" },
   { id: "appdetails", label: "App Details" }, { id: "iconlibrary", label: "Icon Library" },
   { id: "ohs", label: "OHS" }, { id: "injuries", label: "Injuries" }, { id: "injuryreport", label: "Injury Report" }, { id: "ppe", label: "PPE" },
   { id: "receipts", label: "Receipts" }, { id: "makerequest", label: "Make Request" },
@@ -3843,7 +3786,7 @@ function useOldScreens(app) {
   const onMenuTile = (id) => {
     if (id === "myemail") { setScreen("myemail"); return; }
     if (typeof id === "string" && id.startsWith("mail:")) { setMailBox(id.slice(5)); setMailFolder(""); setScreen("emailbox"); return; }
-    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "xerostaff" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
+    const open = id === "myincentives" || id === "ppeedit" && hasAccess("Access2") || id === "vehiclereport" || id === "timesheets" || id === "wages" || id === "handbook" || id === "makerequest" || id === "leave" || id === "mydocs" || id === "drivertools" || id === "games" || id === "opsdocs" && hasAccess("Access2") || id === "labourreport" && hasAccess("Access1") || id === "assess" && hasAccess("Access1") || id === "xeropayslips" && hasAccess("Access1") || (id === "teambank" || id === "teamsuper" || id === "teamprofile" || id === "financereceipts") && hasAccess("Access1") || id === "iconlibrary" && hasAccess("Access1") || id === "policies" || IMPORTANT_TILES.some((t) => t.id === id) || id === "receipts" || ACCESS.tiles.includes(id);
     if (!open) return;
     if (id === "timesheets") setScreen("timesheets");
     else if (id === "makerequest") setScreen("makerequest");
@@ -3859,7 +3802,6 @@ function useOldScreens(app) {
     }
     else if (id === "games") setScreen("games");
     else if (id === "myincentives") setScreen("myincentives");
-    else if (id === "xerostaff" && hasAccess("Access1")) setScreen("xerostaff");
     else if (id === "teambank" && hasAccess("Access1")) setScreen("teambank");
     else if (id === "teamsuper" && hasAccess("Access1")) setScreen("teamsuper");
     else if (id === "teamprofile" && hasAccess("Access1")) setScreen("teamprofile");
@@ -3903,8 +3845,6 @@ function useOldScreens(app) {
       view = jsx(ChangesInbox, { sections: ["super"], title: "Superannuation", requests, onProcess: processDetails, onBack: goHome });
     } else if (screen === "teamprofile" && hasAccess("Access1")) {
       view = jsx(ChangesInbox, { sections: PROFILE_CHANGE_SECTIONS, title: "Profile", requests, onProcess: processDetails, onBack: goHome });
-    } else if (screen === "xerostaff" && hasAccess("Access1")) {
-      view = jsx(XeroStaffScreen, { onBack: goHome });
     } else if (screen === "appdetails") {
       view = jsx(AppDetails, { company, onBack: goHome, settings: globalSettings, onSettings: (patch) => {
         globalSettings = { ...globalSettings, ...patch };

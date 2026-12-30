@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w109";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w110";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1470,7 +1470,6 @@ async function settingsTable(env) {
   }
   settingsTableMade = true;
 }
-const launchTable = settingsTable;
 async function migDone(env, name) {
   await settingsTable(env);
   return !!(await env.DB.prepare("SELECT key FROM app_settings WHERE key = ?").bind("migration." + name).first());
@@ -1479,12 +1478,6 @@ async function migMark(env, name, detail) {
   await settingsTable(env);
   await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, detail, at) VALUES (?, ?, datetime('now'))").bind("migration." + name, detail || "").run();
 }
-async function requestsLock(env) {
-  await settingsTable(env);
-  const r = await env.DB.prepare("SELECT value, by_name, at FROM app_settings WHERE key = 'launch.requests_locked'").first();
-  return r && r.value === "1" ? { locked: true, by: r.by_name || "", at: r.at || "" } : { locked: false, by: "", at: "" };
-}
-const REMOVAL_LOCKED = "Removing requests is locked. Every request is kept for the record.";
 // ---- Xero call counter. One row per Melbourne day. Every call made to api.xero.com is counted (retries after a 401 or a rate limit count too, as Xero counts them), and the "calls left" figures Xero sends back are kept. Counting never stops a call from working. ----
 let xeroCallsTableMade = false;
 async function xeroCallsTable(env) {
@@ -2791,7 +2784,7 @@ async function payslipPull(env, opts) {
   await dfpTables(env);
   await payslipTables(env);
   const people = ((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE employee_id IS NOT NULL AND email IS NOT NULL AND email <> '' AND COALESCE(status, 'ACTIVE') = 'ACTIVE'").all()).results) || [];
-  if (!people.length) return { fail: { status: 409, error: "No current employees are in the database yet. Run Populate DFP Internal first." } };
+  if (!people.length) return { fail: { status: 409, error: "No current employees are in the database yet." } };
   const byId = new Map(people.map((x) => [x.employee_id, x]));
   // Always read the pay run list fresh, so a run posted in Xero a moment ago is seen. With replace, runs posted here but not yet filed are rebuilt from Xero.
   xeroRunsKept = null;
@@ -3028,74 +3021,6 @@ async function xeroSuperPcts(env, ids) {
   }
   return { found, calls };
 }
-// Seeding only: reads every ACTIVE employee's record as it already sits in Xero (3 at a time) and splits it into one dfp_xero row and one xero_payroll row each. Used for the one time fill. It is not how DFP's data is kept up to date, DFP pushes to Xero.
-// Returns { fail } or { people, calls }. Nothing is written here.
-async function dfpReadFromXero(env) {
-  const got = await xeroEmployeeList(env);
-  if (got.fail) return { fail: got.fail };
-  const active = got.list.filter((x) => String(x.Status || "ACTIVE").toUpperCase() === "ACTIVE");
-  let calls = 1;
-  const pr = await xeroFetch(env, "payroll.xro/1.0/PayItems");
-  calls++;
-  if (!pr.ok) return { fail: { status: pr.status, detail: await xeroWhy(pr) } };
-  const earnings = ((await pr.json()).PayItems || {}).EarningsRates || [];
-  // The super funds list, and the product name of each fund that has no name, are read once here so the people fetched in parallel below do not each ask again.
-  const kept = { funds: [], why: "", products: {} };
-  try {
-    const sr = await xeroFetch(env, "payroll.xro/1.0/Superfunds");
-    calls++;
-    if (sr.ok) kept.funds = (await sr.json()).SuperFunds || [];
-    else kept.why = `Xero refused the super funds list (${sr.status})`;
-  } catch (e) { kept.why = "Could not read the super funds list from Xero"; }
-  for (const f of kept.funds) {
-    const usi = String(f.USI || "").trim();
-    if (!usi || String(f.Name || "").trim() || usi in kept.products) continue;
-    kept.products[usi] = "";
-    try {
-      const r = await xeroFetch(env, `payroll.xro/1.0/SuperfundProducts?USI=${encodeURIComponent(usi)}`);
-      calls++;
-      if (r.ok) { const prod = ((await r.json()).SuperFundProducts || [])[0]; if (prod && prod.ProductName) kept.products[usi] = String(prod.ProductName).trim(); }
-    } catch (e) { /* leave the name blank */ }
-  }
-  const people = await xeroEach(active, async (item) => {
-    let full = null;
-    try {
-      const r = await xeroFetch(env, `payroll.xro/1.0/Employees/${item.EmployeeID}`);
-      calls++;
-      if (r.ok) full = ((await r.json()).Employees || [])[0] || null;
-    } catch (e) { /* use the list entry below */ }
-    const record = full || item;
-    const row = xeroStaffRow(record);
-    const email = String(row.email || "").trim().toLowerCase();
-    const rates = xeroRates(record, earnings);
-    const sup = await xeroSuperFor(env, record, kept);
-    const td = record.TaxDeclaration || {};
-    const balances = (Array.isArray(record.LeaveBalances) ? record.LeaveBalances : []).map((b) => ({ name: String(b.LeaveName || ""), typeId: String(b.LeaveTypeID || ""), units: xnum(b.NumberOfUnits), unitType: String(b.TypeOfUnits || "") }));
-    const fund = (sup.memberships || [])[0] || {};
-    // Allowances on the pay template: earnings lines whose earnings rate is of type ALLOWANCE.
-    const rateById = new Map(earnings.map((x) => [x.EarningsRateID, x]));
-    const allowances = ((record.PayTemplate && record.PayTemplate.EarningsLines) || []).filter((l) => { const er = rateById.get(l.EarningsRateID); return er && String(er.EarningsType || "").toUpperCase() === "ALLOWANCE"; }).map((l) => ({ name: String((rateById.get(l.EarningsRateID) || {}).Name || ""), rate: l.RatePerUnit === undefined || l.RatePerUnit === null ? null : xnum(l.RatePerUnit), amount: l.FixedAmount === undefined || l.FixedAmount === null ? null : xnum(l.FixedAmount), calc: String(l.CalculationType || "") }));
-    return {
-      xero: { email, xeroId: row.id, name: row.name, address: row.address, dob: row.dob, mobile: row.mobile, startDate: row.commenced, jobTitle: row.title, bank: { name: row.accountName, bsb: row.bsb, number: row.accountNumber }, em: { name: row.emName, relationship: row.emRelationship, mobile: row.emMobile, email: row.emEmail } },
-      payroll: { employeeId: row.id, email, name: row.name, status: row.status || "ACTIVE", classification: String(record.Classification || "").trim(), basis: xeroBasis(record), ordinary: rates.rates.ordinary, annual: rates.rates.annual, weekHours: rates.rates.weekHours, ot15: rates.rates.ot15, ot2: rates.rates.ot2, hasOvertime: rates.hasOvertime ? 1 : 0, ratesNote: rates.why.join("; "), leaveLoading: typeof td.EligibleToReceiveLeaveLoading === "boolean" ? (td.EligibleToReceiveLeaveLoading ? 1 : 0) : null, fundName: fund.fundName || "", memberNumber: fund.memberNumber || "", usi: fund.usi || "", balances: JSON.stringify(balances), balanceCount: balances.length, allowances: JSON.stringify(allowances), allowanceCount: allowances.length }
-    };
-  });
-  let superWhy = "";
-  try {
-    const sp = await xeroSuperPcts(env, people.map((x) => x.payroll.employeeId).filter(Boolean));
-    calls += sp.calls;
-    superWhy = sp.why || "";
-    for (const x of people) { const hit = sp.found.get(x.payroll.employeeId); if (hit) { x.payroll.superPct = hit.pct; x.payroll.superRunDate = hit.date; x.payroll.superSacrifice = hit.sacrifice; } }
-  } catch (e) { superWhy = String(e && e.message || e).slice(0, 160); }
-  return { people, calls, superWhy };
-}
-// Names of the fields that came back empty, never their values.
-function dfpGaps(p) {
-  const i = p.xero, y = p.payroll;
-  const gap = [];
-  [["email", i.email], ["address", i.address], ["dob", i.dob], ["mobile", i.mobile], ["start date", i.startDate], ["job title", i.jobTitle], ["bank account name", (i.bank || {}).name], ["bsb", (i.bank || {}).bsb], ["bank account number", (i.bank || {}).number], ["classification", y.classification], ["ordinary rate", y.ordinary], ["super fund", y.fundName], ["super member number", y.memberNumber]].forEach(([k, v]) => { if (v === "" || v === null || v === undefined) gap.push(k); });
-  return gap;
-}
 
 
 // ---- Phone numbers. One style everywhere, the same as fmtPhone in the app. Mobiles (04), 1300 and 1800 read xxxx xxx xxx, other ten digit numbers xx xxxx xxxx, six digit 13 numbers 13 xx xx. Anything else is kept as typed. ----
@@ -3136,7 +3061,7 @@ async function phonesNormalise(env) {
   await schemaMark(env, "once:phones");
 }
 // ---- Leave. The app reads only this table (xero_leave). Xero is written to only when the office approves a request or applies a change. ----
-// Balances come from xero_payroll.leave_balances. History is brought in from Xero by the leave sync (leaveSync) and by nothing else.
+// Balances come from xero_payroll.leave_balances.
 let leaveTableMade = false;
 async function leaveTable(env) {
   if (leaveTableMade) return;
@@ -3509,70 +3434,7 @@ async function leaveRefreshBalances(env, email) {
     if (!rec) return;
     const balances = (Array.isArray(rec.LeaveBalances) ? rec.LeaveBalances : []).map((b) => ({ name: String(b.LeaveName || ""), typeId: String(b.LeaveTypeID || ""), units: xnum(b.NumberOfUnits), unitType: String(b.TypeOfUnits || "") }));
     await env.DB.prepare("UPDATE xero_payroll SET leave_balances = ?, synced_at = datetime('now') WHERE email = ?").bind(JSON.stringify(balances), email).run();
-  } catch (e) { /* the weekly sync will catch up */ }
-}
-// The leave sync. Reads every active person's balances and the last 12 months of leave applications from Xero into D1. Nothing here ever writes to Xero.
-async function leaveSync(env) {
-  await leaveTable(env);
-  await dfpTables(env);
-  const people = ((await env.DB.prepare("SELECT employee_id, email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || [];
-  const byEmp = new Map(people.map((p) => [p.employee_id, p]));
-  let balances = 0;
-  await xeroEach(people, async (p) => {
-    try {
-      const r = await xeroFetch(env, `payroll.xro/1.0/Employees/${p.employee_id}`);
-      if (!r.ok) return;
-      const rec = ((await r.json()).Employees || [])[0];
-      if (!rec) return;
-      const list = (Array.isArray(rec.LeaveBalances) ? rec.LeaveBalances : []).map((b) => ({ name: String(b.LeaveName || ""), typeId: String(b.LeaveTypeID || ""), units: xnum(b.NumberOfUnits), unitType: String(b.TypeOfUnits || "") }));
-      await env.DB.prepare("UPDATE xero_payroll SET leave_balances = ?, synced_at = datetime('now') WHERE employee_id = ?").bind(JSON.stringify(list), p.employee_id).run();
-      balances++;
-    } catch (e) { /* skip this person, try again next sync */ }
-  });
-  const since = melbourneDay(Date.now() - 366 * 86400000);
-  const typeNames = new Map();
-  try {
-    const pi = await xeroFetch(env, "payroll.xro/1.0/PayItems");
-    if (pi.ok) (((await pi.json()).PayItems || {}).LeaveTypes || []).forEach((t) => typeNames.set(t.LeaveTypeID, t.Name));
-  } catch (e) { /* names fall back to the balances */ }
-  for (const p of people) {
-    try {
-      const pay = await env.DB.prepare("SELECT leave_balances FROM xero_payroll WHERE employee_id = ?").bind(p.employee_id).first();
-      JSON.parse((pay && pay.leave_balances) || "[]").forEach((b) => { if (b.typeId && b.name && !typeNames.has(b.typeId)) typeNames.set(b.typeId, b.name); });
-    } catch (e) { /* ignore */ }
-  }
-  let seen = 0, added = 0, updated = 0, pages = 0;
-  // What happened to each recent application, so a leave that does not show can be traced to its reason.
-  const recent = [], recentFrom = melbourneDay(Date.now() - 21 * 86400000);
-  for (let page = 1; page <= 20; page++) {
-    const res = await xeroFetch(env, `payroll.xro/1.0/LeaveApplications?page=${page}`);
-    if (!res.ok) return { ok: false, balances, error: await xeroWhy(res) };
-    const list = (await res.json()).LeaveApplications || [];
-    pages++;
-    if (!list.length) break;
-    for (const a of list) {
-      const p = byEmp.get(a.EmployeeID);
-      const from = xeroDate(a.StartDate), to = xeroDate(a.EndDate);
-      const mark = (why) => { if (from && to && to >= recentFrom) recent.push(`${p ? p.name : "unknown person " + String(a.EmployeeID || "").slice(0, 8)} ${from}${to !== from ? " to " + to : ""}: ${why}`); };
-      if (!p || !from || !to || to < since) { mark(!p ? "skipped, not an active person with an email in Reservoir payroll" : "skipped, dates out of range"); continue; }
-      seen++;
-      const name = typeNames.get(a.LeaveTypeID) || a.Title || "";
-      const kind = leaveKind(name);
-      const dayApp = await env.DB.prepare("SELECT leave_id FROM xero_leave_apps WHERE xero_id = ?").bind(a.LeaveApplicationID).first();
-      if (dayApp) { mark("skipped, sent from Reservoir one day at a time"); continue; }
-      const known = await env.DB.prepare("SELECT id, status FROM xero_leave WHERE xero_id = ?").bind(a.LeaveApplicationID).first();
-      if (known) {
-        if (known.status === "approved") { await env.DB.prepare("UPDATE xero_leave SET from_date = ?, to_date = ?, type = ?, type_name = ? WHERE id = ?").bind(from, to, kind, name, known.id).run(); updated++; mark(`already stored as approved ${kind}, stored under ${p.email}`); }
-        else mark(`already stored as ${known.status}, left alone`);
-        continue;
-      }
-      await env.DB.prepare("INSERT INTO xero_leave (id, email, name, employee_id, type, type_name, leave_type_id, from_date, to_date, status, xero_id, source, decided_by, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, 'xero', 'Xero', datetime('now'))").bind(`lv_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, p.email, p.name, p.employee_id, kind, name, a.LeaveTypeID || "", from, to, a.LeaveApplicationID).run();
-      added++;
-      mark(`added as approved ${kind}, stored under ${p.email}`);
-    }
-    if (list.length < 100) break;
-  }
-  return { ok: true, balances, leaveSeen: seen, added, updated, pages, recent: recent.slice(0, 40) };
+  } catch (e) { /* the saved figure stands */ }
 }
 // ---- Timesheet history. Xero timesheets for this month and last month, kept in D1 as a read only record per person (xero_timesheets). Reads from Xero only, never writes. A week belongs to the month it starts in. ----
 // The first day of last month in Melbourne. The timesheet history starts here, so on the 1st of each month the oldest month drops out.
@@ -3676,39 +3538,6 @@ async function timesheetSync(env) {
   out.people = who.size;
   out.rawPeople = rawWho.size;
   return out;
-}
-// A read only check of what Xero actually sends for timesheets, to settle whether drafts come through. Asks the older and the newer Payroll API with and without a status filter and reports plainly. Writes nothing.
-async function timesheetProbe(env) {
-  const people = ((await env.DB.prepare("SELECT employee_id, name FROM xero_payroll").all()).results) || [];
-  const nameOf = new Map(people.map((p) => [p.employee_id, p.name]));
-  const lines = [];
-  const dmy = (iso) => String(iso || "").split("-").reverse().join(".");
-  const ask = async (label, path, pick) => {
-    try {
-      const res = await xeroFetch(env, path);
-      if (!res.ok) { lines.push(`${label}: ${await xeroWhy(res)}`); return null; }
-      const j = await res.json();
-      const list = pick(j);
-      return list;
-    } catch (e) { lines.push(`${label}: ${String(e && e.message || e).slice(0, 120)}`); return null; }
-  };
-  const count = (list, f) => list.reduce((m, t) => { const k = String(f(t) || "UNKNOWN"); m[k] = (m[k] || 0) + 1; return m; }, {});
-  const show = (m) => Object.entries(m).map(([k, v]) => `${k} ${v}`).join(", ") || "none";
-  const v1 = await ask("Older API, everything", "payroll.xro/1.0/Timesheets?page=1", (j) => j.Timesheets || []);
-  if (v1) lines.push(`Older API, no filter, first page: ${v1.length} timesheets. By status: ${show(count(v1, (t) => t.Status))}.`);
-  const v1d = await ask("Older API, Draft only", `payroll.xro/1.0/Timesheets?where=${encodeURIComponent('Status=="DRAFT"')}`, (j) => j.Timesheets || []);
-  if (v1d) {
-    lines.push(`Older API, Draft only: ${v1d.length} timesheets.`);
-    v1d.slice(0, 12).forEach((t) => lines.push(`Draft: ${nameOf.get(t.EmployeeID) || t.EmployeeID}, ${dmy(xeroDate(t.StartDate))} to ${dmy(xeroDate(t.EndDate))}, ${xnum(t.Hours)} hours.`));
-  }
-  const v2 = await ask("Newer API, Draft only", "payroll.xro/2.0/Timesheets?status=Draft", (j) => j.timesheets || j.Timesheets || []);
-  if (v2) {
-    lines.push(`Newer API, Draft only: ${v2.length} timesheets.`);
-    v2.slice(0, 12).forEach((t) => lines.push(`Draft (newer): ${nameOf.get(t.employeeId || t.EmployeeID) || t.employeeId || t.EmployeeID}, ${dmy(String(t.startDate || t.StartDate || "").slice(0, 10))} to ${dmy(String(t.endDate || t.EndDate || "").slice(0, 10))}.`));
-  }
-  const v2a = await ask("Newer API, everything", "payroll.xro/2.0/Timesheets", (j) => j.timesheets || j.Timesheets || []);
-  if (v2a) lines.push(`Newer API, no filter: ${v2a.length} timesheets. By status: ${show(count(v2a, (t) => t.status || t.Status))}.`);
-  return { ok: true, lines };
 }
 // The Timesheets screen reads only what is already stored here. It never calls Xero.
 // ---- Real access levels, as set on each person in Microsoft Entra (the Access0 to Access3 app roles on the Reservoir enterprise app). Read through Graph with the app's own login. Needs the Graph app to hold the Directory.Read.All application permission with admin consent. Read only. Kept for five minutes. ----
@@ -3854,20 +3683,6 @@ function arofloWhen(rec) {
   const pick = (re) => flat.find(([k]) => re.test(k));
   const hit = pick(/(created|added|loaded|inserted|entered|logged)/i) || pick(/(start|open|date)/i);
   return hit ? String(hit[1]).slice(0, 10).replace(/\//g, "-") : "";
-}
-async function arofloDiscover(env) {
-  const tries = ["/openapi.json", "/swagger.json", "/docs/json", "/", "/healthcheck"];
-  const found = [];
-  for (const p of tries) {
-    try {
-      const r = await arofloGet(env, p);
-      const paths = r.json && r.json.paths ? Object.keys(r.json.paths).slice(0, 120) : [];
-      found.push({ path: p, status: r.status, paths, text: paths.length ? "" : r.text.slice(0, 300) });
-    } catch (e) {
-      found.push({ path: p, status: 0, paths: [], text: String(e && e.message || e).slice(0, 120) });
-    }
-  }
-  return found;
 }
 // ---- Email Accounts. Read only view and new mail pings for four DFP mailboxes, through the same Microsoft Graph app as SharePoint. The app registration needs the Mail.Read application permission (admin consent), ideally limited to these mailboxes. ----
 
@@ -8212,7 +8027,7 @@ async function aroFill(env) {
 async function arofloRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/aroflo")) return null;
   if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-  const isPush = (url.pathname === "/api/aroflo/overhead-test" || url.pathname === "/api/aroflo/task-entry-test" || url.pathname === "/api/aroflo/push-test" || url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull") && request.method === "POST";
+  const isPush = (url.pathname === "/api/aroflo/push-file" || url.pathname === "/api/aroflo/bpc-cert-pull") && request.method === "POST";
   if (request.method !== "GET" && !isPush) return reply(env, 404, { error: "not found" });
   if (!env.AROFLO_TOKEN) return reply(env, 200, { ok: false, error: "The AROFLO_TOKEN secret is not set on the Worker.", worker: WORKER_BUILD });
   try {
@@ -8237,7 +8052,6 @@ async function arofloRoutes(request, env, user, url) {
     if (url.pathname === "/api/aroflo/siphon-sweeps" && request.method === "GET") {
       return reply(env, 200, { ok: true, sweeps: await siphonSweepList(env), worker: WORKER_BUILD });
     }
-    // A test only. Finds one project by its number, then tries to add a note and a small test PDF to it, and reports exactly what AroFlo answered for every attempt. Directors only, and only when the button is pressed.
     // Add a photo or file to a job (the AroFlo button on an open email). AroFlo's write routes are not published, so the likely ones are tried in turn and every answer is reported.
     if (isPush && url.pathname === "/api/aroflo/push-file") {
       const coll = String(url.searchParams.get("coll") || "");
@@ -8291,137 +8105,6 @@ async function arofloRoutes(request, env, user, url) {
       if (win) { ok = await send2(`photo, ${win[0]}, POST`, win[1], { method: "POST", headers: win[2], body: win[3] }); }
       for (const [lab, p, h, b] of tries) { if (ok) break; if (win && lab === win[0]) continue; ok = await tryIt(`photo, ${lab}, POST`, p, { method: "POST", headers: h, body: b }); }
       return reply(env, 200, { ok, attempts, worker: WORKER_BUILD });
-    }
-    // Leave test. Puts one ad hoc entry titled Annual Leave on the signed in director's AroFlo calendar (the user with their email, their preferred or first name and their surname initial), then reads the calendar back to prove it landed. AroFlo has no overhead on schedules, so this is an ad hoc entry only. AroFlo takes the times as local time with no offset. Directors only, and only when the button is pressed.
-    if (url.pathname === "/api/aroflo/overhead-test") {
-      let body = {};
-      try { body = await request.json(); } catch (e) { body = {}; }
-      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : "2026-12-09";
-      const log = [];
-      const call = (method, path, payload) => arofloCall(env, method, path, payload);
-      const uid = await arofloFindUser(env, user, log);
-      if (!uid) { log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
-      // 7:30am to 4pm local time.
-      const lastDay = /^\d{4}-\d{2}-\d{2}$/.test(String(body.to || "")) && String(body.to) >= day ? String(body.to) : day;
-      const start = `${day}T07:30:00`, end = `${lastDay}T16:00:00`;
-      const made = await call("POST", "/schedules", { eventType: "ADHOC", title: "Annual Leave", description: "Annual Leave", resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
-      log.push(`POST /schedules (ADHOC, ${start} to ${end} local) answered ${made.status}: ${made.text.slice(0, 260)}`);
-      const madeId = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
-      if (made.status < 200 || made.status >= 300 || !madeId) return reply(env, 200, { ok: false, log, worker: WORKER_BUILD });
-      let landed = 0;
-      for (let d = new Date(day + "T00:00:00Z"); d.toISOString().slice(0, 10) <= lastDay; d.setUTCDate(d.getUTCDate() + 1)) {
-        const dayStr = d.toISOString().slice(0, 10);
-        const back = await call("GET", `/schedules?scheduleZone=USER&zoneId=${encodeURIComponent(uid)}&currentDate=${dayStr}`);
-        const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
-        const found = items.find((x) => x && String(x.id) === madeId);
-        if (found) landed++;
-        log.push(`GET /schedules for ${dayStr} answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the calendar, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
-      }
-      return reply(env, 200, { ok: landed > 0, log, worker: WORKER_BUILD });
-    }
-    // Task entry test. Finds a task by its job number, then puts a schedule entry for the signed in director on it and reads the task's schedule back to prove it landed. Directors only, and only when the button is pressed.
-    if (url.pathname === "/api/aroflo/task-entry-test") {
-      let body = {};
-      try { body = await request.json(); } catch (e) { body = {}; }
-      const number = String(body.number || "").trim();
-      const day = String(body.date || ""), from = String(body.from || ""), to = String(body.to || "");
-      if (!/^\d{1,8}$/.test(number) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) return reply(env, 400, { error: "Enter a job number, a date and a start and finish time" });
-      const log = [];
-      const want = Number(number);
-      let taskId = "";
-      for (let pg = 1; pg <= 30 && !taskId; pg++) {
-        const r = await arofloCall(env, "GET", `/tasks?sortBy=jobnumber&ascending=true&limit=100&page=${pg}`);
-        if (r.status !== 200) { log.push(`GET /tasks page ${pg} answered ${r.status}: ${r.text}`); break; }
-        const list = (r.json && arofloList(r.json)) || [];
-        const hit = list.find((t) => Number(t && t.jobNumber) === want);
-        if (hit) { taskId = String(hit.id); log.push(`Found job ${number} on page ${pg}: ${hit.name || ""}, task ${taskId}.`); break; }
-        const last = list.length ? Number(list[list.length - 1].jobNumber) : 0;
-        if (!list.length || last > want) { log.push(`Job ${number} is not in the list: page ${pg} runs to job ${last || "none"}.`); break; }
-      }
-      if (!taskId) { if (!log.length || !/Found|not in the list|answered/.test(log[log.length - 1])) log.push(`Job ${number} was not found in the first 3000 tasks.`); log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
-      const uid = await arofloFindUser(env, user, log);
-      if (!uid) { log.push("Nothing was created."); return reply(env, 200, { ok: false, log, worker: WORKER_BUILD }); }
-      const start = `${day}T${from}:00`, end = `${day}T${to}:00`;
-      const made = await arofloCall(env, "POST", "/schedules", { eventType: "TASK", taskId, resources: [{ resourceId: uid, resourceType: "USER" }], startDateTime: start, endDateTime: end });
-      log.push(`POST /schedules (TASK ${taskId}, ${start} to ${end} local) answered ${made.status}: ${made.text.slice(0, 260)}`);
-      const madeId = made.json && Array.isArray(made.json.items) && made.json.items[0] ? String(made.json.items[0].id || "") : "";
-      if (made.status < 200 || made.status >= 300 || !madeId) return reply(env, 200, { ok: false, log, worker: WORKER_BUILD });
-      const back = await arofloCall(env, "GET", `/schedules?scheduleZone=TASK&zoneId=${encodeURIComponent(taskId)}`);
-      const items = back.json && Array.isArray(back.json.items) ? back.json.items : [];
-      const found = items.find((x) => x && String(x.id) === madeId);
-      log.push(`GET /schedules for the task answered ${back.status}, ${items.length} entries. ${found ? `Entry ${madeId} is on the task, ${found.startTime} to ${found.endTime}.` : `Entry ${madeId} was not in that list.`}`);
-      return reply(env, 200, { ok: !!found, log, worker: WORKER_BUILD });
-    }
-    if (isPush) {
-      let body = {};
-      try { body = await request.json(); } catch (e) { body = {}; }
-      const want = String(body.jobNumber || "").trim();
-      if (!want || !/^[A-Za-z0-9_.-]{1,40}$/.test(want)) return reply(env, 400, { error: "Enter a job number" });
-      const log = [];
-      const note = (m) => log.push(m);
-      let pid = "";
-      const direct = await arofloGet(env, "/projects/" + encodeURIComponent(want));
-      if (direct.ok && direct.json) { pid = want; note(`Found project ${want} directly.`); }
-      else {
-        note(`Direct lookup of ${want} answered ${direct.status}. Searching the list.`);
-        const first = await arofloGet(env, "/projects");
-        let lastPage = 1;
-        if (first.ok) {
-          const l0 = arofloList(first.json) || [];
-          lastPage = arofloLastPage(arofloMeta(first.json), l0.length) || 1;
-          const hit0 = l0.find((rec) => { const sh = arofloShape(rec); return sh.number === want || String(rec && (rec.id ?? rec.projectId ?? rec.ID)) === want; });
-          if (hit0) pid = String(hit0.id ?? hit0.projectId ?? hit0.ID);
-        }
-        for (let pg = lastPage; !pid && pg >= 1 && pg > lastPage - 8; pg--) {
-          const rp = await arofloGet(env, "/projects?page=" + pg);
-          const lp = rp.ok ? arofloList(rp.json) : null;
-          if (!lp) { note(`Page ${pg} answered ${rp.status}.`); continue; }
-          const hit = lp.find((rec) => { const sh = arofloShape(rec); return sh.number === want || String(rec && (rec.id ?? rec.projectId ?? rec.ID)) === want; });
-          if (hit) pid = String(hit.id ?? hit.projectId ?? hit.ID);
-        }
-        note(pid ? `Found project id ${pid} for ${want}.` : `No project matched ${want} in the newest ${Math.min(8, lastPage)} pages.`);
-      }
-      if (!pid) return reply(env, 200, { ok: false, log, attempts: [], worker: WORKER_BUILD });
-      const disc = await arofloDiscover(env);
-      const interesting = [];
-      disc.forEach((d) => (d.paths || []).forEach((p) => { if (/note|document|attach|file|photo|comment|upload|image/i.test(p)) interesting.push(p); }));
-      note(interesting.length ? `AroFlo lists these related paths: ${Array.from(new Set(interesting)).slice(0, 25).join(", ")}` : "AroFlo published no list of paths to read.");
-      const attempts = [];
-      const send = async (label, path, init) => {
-        try {
-          const res = await fetch(AROFLO_BASE + path, { ...init, headers: { Authorization: "Bearer " + env.AROFLO_TOKEN, Accept: "application/json", ...(init.headers || {}) } });
-          const text = (await res.text()).slice(0, 300);
-          attempts.push({ label, path, method: init.method, status: res.status, allow: res.headers.get("allow") || "", body: text });
-          return res.ok;
-        } catch (e) { attempts.push({ label, path, method: init.method, status: 0, allow: "", body: String(e && e.message || e).slice(0, 200) }); return false; }
-      };
-      const stamp = new Date().toISOString();
-      const msg = `Reservoir test, please ignore. ${stamp}`;
-      const enc = encodeURIComponent(pid);
-      let noteOk = false;
-      for (const key of ["note", "text", "content"]) {
-        for (const seg of ["notes", "comments"]) {
-          if (noteOk) break;
-          noteOk = await send(`note as ${key}`, `/projects/${enc}/${seg}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [key]: msg }) });
-        }
-      }
-      const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 60>>stream\nBT /F1 12 Tf 10 50 Td (Reservoir test) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
-      let docOk = false;
-      for (const seg of ["documents", "attachments", "files", "photos"]) {
-        if (docOk) break;
-        const fd = new FormData();
-        fd.append("file", new Blob([pdf], { type: "application/pdf" }), "Reservoir test.pdf");
-        docOk = await send(`file upload to ${seg}`, `/projects/${enc}/${seg}`, { method: "POST", body: fd });
-      }
-      return reply(env, 200, { ok: noteOk || docOk, noteOk, docOk, projectId: pid, log, attempts, worker: WORKER_BUILD });
-    }
-    if (url.pathname === "/api/aroflo/test") {
-      // Defaults to the healthcheck. A different GET path can be tried with ?path=/something, GET only.
-      let path = String(url.searchParams.get("path") || "/healthcheck");
-      if (!path.startsWith("/") || path.includes("..") || path.includes("//") || path.includes("\\")) path = "/healthcheck";
-      const r = await arofloGet(env, path);
-      const shown = r.json ? JSON.stringify(r.json).slice(0, 1500) : r.text;
-      return reply(env, 200, { ok: r.ok, status: r.status, path, contentType: r.contentType, body: shown, worker: WORKER_BUILD });
     }
     // The 10 newest projects. Asks AroFlo for the project list, keeps the newest 10 (by a created or added date when the records have one, otherwise by the highest id), and shapes each for the card.
     // Open projects by suburb. AroFlo's project list has no suburb, only a full project record does. So the list is read in pages and kept in D1, then open projects without a suburb yet are read one by one in batches of 40 (a Worker can only make about 50 calls at a time), and the report is built from D1. After the first full run only new projects need reading.
@@ -10320,11 +10003,6 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
     if (out.error) return reply(env, out.status, { error: out.error });
     return reply(env, 200, { ok: true, worker: WORKER_BUILD });
   }
-  if (parts[2] === "auto-run" && parts.length === 3 && request.method === "POST") {
-    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-    const actions = await tsAutoRun(rawEnv);
-    return reply(env, 200, { ok: true, actions, worker: WORKER_BUILD });
-  }
   if (parts[2] === "office" && parts.length === 3 && request.method === "GET") {
     if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
     return tsOfficeRoute(env, user);
@@ -10425,20 +10103,6 @@ async function timesheetRoutes(request, env, user, url) {
       await timesheetDraftsTable(env);
       await env.DB.prepare("INSERT INTO timesheet_drafts (email, week_start, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(email, week_start) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(email, week, text, new Date().toISOString()).run();
       return reply(env, 200, { ok: true });
-    }
-    if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-    if (parts.length === 3 && parts[2] === "probe") {
-      const out = await timesheetProbe(env);
-      return reply(env, 200, { ...out, worker: WORKER_BUILD });
-    }
-    if (parts.length === 3 && parts[2] === "sync" && request.method === "POST") {
-      const out = await timesheetSync(env);
-      return reply(env, out.ok ? 200 : 502, { ...out, worker: WORKER_BUILD });
-    }
-    if (parts.length === 3 && parts[2] === "status" && request.method === "GET") {
-      await timesheetTable(env);
-      const r = await env.DB.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT employee_id) AS people, MIN(start_date) AS earliest, MAX(end_date) AS latest, MAX(synced_at) AS synced FROM xero_timesheets").first();
-      return reply(env, 200, { count: Number(r && r.n) || 0, people: Number(r && r.people) || 0, earliest: (r && r.earliest) || "", latest: (r && r.latest) || "", syncedAt: (r && r.synced) || "", worker: WORKER_BUILD });
     }
     return reply(env, 404, { error: "not found" });
   } catch (e) {
@@ -10783,11 +10447,6 @@ async function leaveRoutes(request, env, user, url) {
       const aroBad = aroOld.fail || aroNew.fail;
       await leaveRefreshBalances(env, row.email);
       return reply(env, 200, { ok: true, ...aroBad ? { note: `The change is made, but the AroFlo calendar did not fully follow. ${aroBad}` } : {} });
-    }
-    if (parts.length === 3 && parts[2] === "sync" && method === "POST") {
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      const out = await leaveSync(env);
-      return reply(env, out.ok ? 200 : 502, { ...out, worker: WORKER_BUILD });
     }
     return reply(env, 404, { error: "not found" });
   } catch (e) {
@@ -12576,7 +12235,7 @@ export default {
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
     ctx.waitUntil(holidaysCheck(env).catch((e) => console.log("holiday check failed", String(e && e.message || e).slice(0, 160))));
-    // Every run checks the automatic timesheets and the payroll sweeps. The leave sync keeps its own schedule and is skipped on the half hourly one.
+    // Every run checks the automatic timesheets and the payroll sweeps.
     ctx.waitUntil(fuelDraftFix(env).catch((e) => console.log("fuel draft fix failed", String(e && e.message || e))));
     ctx.waitUntil(xeroVerify(env).catch((e) => console.log("xero verify failed", String(e && e.message || e))));
     ctx.waitUntil(tsAutoRun(env).catch((e) => console.log("auto timesheets failed", String(e && e.message || e))));
@@ -12601,8 +12260,6 @@ export default {
     ctx.waitUntil(siphonSweep(env).catch((e) => console.log("siphon sweep failed", String(e && e.message || e))));
     // Statuses are brought up to date first, so Quality reads them fresh.
     if (event && event.cron === "*/30 * * * *") ctx.waitUntil(siphonStatusSweep(env).catch((e) => console.log("status sweep failed", String(e && e.message || e))).then(() => qualitySweep(env, "half hour")).catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
-    if (event && (event.cron === "*/30 * * * *" || event.cron === "*/15 * * * *")) return;
-    ctx.waitUntil(leaveSync(env).catch((e) => console.log("leave sync failed", String(e && e.message || e))));
   },
   async fetch(request, rawEnv, ctx) {
     MAIL_CTX = ctx;
@@ -13186,25 +12843,6 @@ export default {
       if (!r) return reply(env, 200, { found: false });
       return reply(env, 200, { found: true, mime: r.mime, data: r.data });
     }
-    if (url.pathname === "/api/launch/status" && request.method === "GET") {
-      // Whether removing requests is still allowed. Directors and managers (the people who see Team Requests).
-      if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
-      try { const l = await requestsLock(env); return reply(env, 200, { requestsLocked: l.locked, lockedBy: l.by, lockedAt: l.at }); }
-      catch (e) { return reply(env, 500, { error: "Could not read the launch settings" }); }
-    }
-    if (url.pathname === "/api/launch/lock-requests" && request.method === "POST") {
-      // The go live switch. Director (Access1 and above) only. One way: there is no route that turns it off.
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      try {
-        await launchTable(env);
-        await env.DB.prepare("INSERT OR IGNORE INTO app_settings (key, value, by_name) VALUES ('launch.requests_locked', '1', ?)").bind(String(user.name || user.email || "").slice(0, 120)).run();
-        const l = await requestsLock(env);
-        return reply(env, 200, { requestsLocked: l.locked, lockedBy: l.by, lockedAt: l.at });
-      } catch (e) {
-        console.log("launch lock error", String(e && e.message || e));
-        return reply(env, 500, { error: "Could not set the lock", detail: String(e && e.message || e).slice(0, 200) });
-      }
-    }
     if (url.pathname === "/api/profile/requests" && request.method === "POST") {
       // Any signed in person asking the office to change their own details.
       if (!user.name && !user.email) return reply(env, 400, { error: "No name on your sign in" });
@@ -13242,10 +12880,9 @@ export default {
     }
     const prd = url.pathname.match(/^\/api\/profile\/requests\/([0-9a-fA-F-]{20,40})$/);
     if (prd && request.method === "DELETE") {
-      // Removing a closed request from Team Requests. Directors (Access1 and above) only, only once it has been processed, and never once the go live lock is on.
+      // Removing a closed request from Team Requests. Directors (Access1 and above) only, and only once it has been processed.
       if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
-        if ((await requestsLock(env)).locked) return reply(env, 403, { error: REMOVAL_LOCKED });
         await profileTables(env);
         const row = await env.DB.prepare("SELECT id, status FROM profile_requests WHERE id = ?").bind(prd[1]).first();
         if (!row) return reply(env, 200, { removed: false, alreadyGone: true });
@@ -13625,53 +13262,6 @@ export default {
         return reply(env, 500, { error: "Could not save the preferred name" });
       }
     }
-    if (url.pathname === "/api/dfp/names" && request.method === "POST") {
-      // Director only. Brings each person's legal name from Xero into Reservoir's own tables, for people already there. One Xero call (the employee list). Matched on the Xero employee ID, then on work email. Nobody is ever added.
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      try {
-        await dfpTables(env);
-        await reservoirTables(env);
-        const res = await xeroFetch(env, "payroll.xro/1.0/Employees");
-        if (!res.ok) return reply(env, 502, { error: "Xero refused the request", status: res.status, detail: await xeroWhy(res) });
-        const list = (await res.json()).Employees || [];
-        const out = { checked: 0, changed: [], middleSet: [], unchanged: 0, notInReservoir: [], worker: WORKER_BUILD };
-        const sameLetters = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const everyone = ((await env.DB.prepare("SELECT email, name, middle_names FROM dfp_xero").all()).results) || [];
-        for (const e of list) {
-          const nameNow = [e.FirstName, e.LastName].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
-          if (!nameNow) continue;
-          out.checked++;
-          const mail = String(e.Email || "").trim().toLowerCase();
-          let row = await env.DB.prepare("SELECT email, name, middle_names FROM dfp_xero WHERE xero_employee_id = ?").bind(e.EmployeeID).first();
-          if (!row && mail) row = await env.DB.prepare("SELECT email, name, middle_names FROM dfp_xero WHERE lower(email) = ?").bind(mail).first();
-          // Last resort: the same name once punctuation is ignored (Rochow-OToole and Rochow-O'Toole), so a corrected spelling still finds the person.
-          if (!row) { const key = sameLetters(nameNow); const hits = everyone.filter((x) => x.name && sameLetters(x.name) === key); if (hits.length === 1) row = hits[0]; }
-          if (!row) { out.notInReservoir.push(nameNow); continue; }
-          // Middle names. The employee list may leave them out, so ask for that one person when it does. Never cleared on a failed read.
-          let mid = e.MiddleNames;
-          if (mid === undefined && e.EmployeeID) {
-            try { const one = await xeroFetch(env, `payroll.xro/1.0/Employees/${e.EmployeeID}`); if (one.ok) { const rec = ((await one.json()).Employees || [])[0]; if (rec && rec.MiddleNames !== undefined) mid = rec.MiddleNames; else if (rec) mid = ""; } } catch (e3) { /* leave as it was */ }
-          }
-          if (mid !== undefined) {
-            const midNow = String(mid || "").trim().replace(/\s+/g, " ");
-            if (midNow !== String(row.middle_names || "").trim()) {
-              await env.DB.prepare("UPDATE dfp_xero SET middle_names = ?, updated_at = datetime('now'), updated_by = ? WHERE email = ?").bind(midNow || null, (user.email || "").toLowerCase(), row.email).run();
-              out.middleSet.push({ name: row.name || nameNow, middle: midNow });
-            }
-          }
-          if (row.name === nameNow) { out.unchanged++; continue; }
-          await env.DB.prepare("UPDATE dfp_xero SET name = ?, xero_employee_id = COALESCE(xero_employee_id, ?), updated_at = datetime('now'), updated_by = ? WHERE email = ?").bind(nameNow, e.EmployeeID, (user.email || "").toLowerCase(), row.email).run();
-          await env.DB.prepare("UPDATE xero_payroll SET name = ? WHERE employee_id = ?").bind(nameNow, e.EmployeeID).run();
-          for (const t of ["xero_timesheets", "xero_leave"]) { try { await env.DB.prepare(`UPDATE ${t} SET name = ? WHERE employee_id = ?`).bind(nameNow, e.EmployeeID).run(); } catch (e2) { /* that table is not made yet */ } }
-          await env.DB.prepare("UPDATE dfp_reservoir SET name = ? WHERE lower(email) = ?").bind(nameNow, String(row.email).toLowerCase()).run();
-          out.changed.push({ from: row.name || "", to: nameNow });
-        }
-        return reply(env, 200, out);
-      } catch (e) {
-        console.log("names refresh error", String(e && e.message || e));
-        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
-      }
-    }
     if (url.pathname === "/api/staffdocs/scan" && request.method === "POST") {
       // Director only. Reads a contract PDF for the person's name, the commencement date and the signed date. The text itself is never sent back.
       if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
@@ -13913,7 +13503,6 @@ export default {
           return reply(env, 200, { removed: true, ...(await ppeMe(env, user)) });
         } else {
           if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-          if ((await requestsLock(env)).locked) return reply(env, 403, { error: REMOVAL_LOCKED });
           if (row.status !== "received" && row.status !== "declined") return reply(env, 409, { error: "Only a received or declined order can be removed" });
         }
         await env.DB.prepare("DELETE FROM ppe_orders WHERE id = ?").bind(row.id).run();
@@ -13988,100 +13577,6 @@ export default {
         return reply(env, 500, { error: "Could not update the order", detail: String(e && e.message || e).slice(0, 200) });
       }
     }
-    if (url.pathname === "/api/dfp/populate" && (request.method === "GET" || request.method === "POST")) {
-      // One time seeding of DFP's tables from what Xero already holds. Director only (Access1 and above). After this, DFP's data is the source and Xero is fed from it.
-      // GET is a preview: it reads Xero and reports what would be saved, and writes nothing to the new tables. POST saves.
-      // dfp_xero gets DFP's six fields for each current employee, only when the person has no row yet. dfp_reservoir gets a row for each person who does not have one (the old tables' data is merged in by reservoirTables). xero_payroll rows are replaced with Xero's current values.
-      // The reply carries counts, names and the names of empty fields. It never carries a personal value, bank details included.
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      try {
-        const save = request.method === "POST";
-        const got = await dfpReadFromXero(env);
-        if (got.fail) {
-          console.log("dfp populate failed", got.fail.detail);
-          return reply(env, 502, { error: "Xero refused the request", status: got.fail.status, detail: got.fail.detail });
-        }
-        const out = { saved: save, worker: WORKER_BUILD, employeesRead: got.people.length, xeroCalls: got.calls, dfpXeroAdded: 0, dfpXeroAlreadyThere: 0, dfpReservoirAdded: 0, dfpReservoirAlreadyThere: 0, xeroPayrollSaved: 0, noWorkEmail: [], people: [] };
-        if (save) { await dfpTables(env); await reservoirTables(env); }
-        for (const p of got.people) {
-          const i = p.xero, y = p.payroll;
-          const entry = { name: i.name, missing: dfpGaps(p), leaveBalancesFound: y.balanceCount, allowancesFound: y.allowanceCount };
-          if (save) {
-            if (i.email) {
-              const bk = i.bank || {};
-              const bankIn = { name: String(bk.name || "").trim(), bsb: String(bk.bsb || "").trim(), number: String(bk.number || "").trim() };
-              const existing = await env.DB.prepare("SELECT email, bank_account_name, bsb, account_number FROM dfp_xero WHERE email = ?").bind(i.email).first();
-              const blank = (v) => v === null || v === undefined || String(v).trim() === "";
-              if (existing) {
-                // Only blank fields are filled (a row made by a saved emergency contact has none of these yet). Anything already saved is kept, bank details included.
-                await env.DB.prepare("UPDATE dfp_xero SET xero_employee_id = COALESCE(xero_employee_id, ?), name = COALESCE(name, ?), address = COALESCE(address, ?), dob = COALESCE(dob, ?), mobile = COALESCE(mobile, ?), start_date = COALESCE(start_date, ?), job_title = COALESCE(job_title, ?), bank_account_name = CASE WHEN bank_account_name IS NULL OR TRIM(bank_account_name) = '' THEN COALESCE(NULLIF(?, ''), bank_account_name) ELSE bank_account_name END, bsb = CASE WHEN bsb IS NULL OR TRIM(bsb) = '' THEN COALESCE(NULLIF(?, ''), bsb) ELSE bsb END, account_number = CASE WHEN account_number IS NULL OR TRIM(account_number) = '' THEN COALESCE(NULLIF(?, ''), account_number) ELSE account_number END WHERE email = ?").bind(i.xeroId, i.name, i.address, i.dob, normPhone(i.mobile), i.startDate, i.jobTitle, bankIn.name, bankIn.bsb, bankIn.number, i.email).run();
-                out.dfpXeroAlreadyThere++; entry.dfpXero = "kept as it was, blanks filled";
-                const filled = (blank(existing.bank_account_name) && bankIn.name ? 1 : 0) + (blank(existing.bsb) && bankIn.bsb ? 1 : 0) + (blank(existing.account_number) && bankIn.number ? 1 : 0);
-                if (filled) { out.bankDetailsFilled = (out.bankDetailsFilled || 0) + 1; entry.bankDetails = filled === 3 ? "filled from Xero" : "partly filled from Xero"; }
-                else if (!blank(existing.bank_account_name) || !blank(existing.bsb) || !blank(existing.account_number)) entry.bankDetails = "already saved, kept";
-                else entry.bankDetails = "none in Xero";
-              }
-              else {
-                await env.DB.prepare("INSERT OR IGNORE INTO dfp_xero (email, xero_employee_id, name, address, dob, mobile, start_date, job_title, bank_account_name, bsb, account_number, status, source, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), 'ACTIVE', 'xero one time population', ?)").bind(i.email, i.xeroId, i.name, i.address, i.dob, normPhone(i.mobile), i.startDate, i.jobTitle, bankIn.name, bankIn.bsb, bankIn.number, user.name || user.email || "").run();
-                out.dfpXeroAdded++; entry.dfpXero = "added";
-                if (bankIn.name || bankIn.bsb || bankIn.number) { out.bankDetailsFilled = (out.bankDetailsFilled || 0) + 1; entry.bankDetails = "filled from Xero"; }
-                else entry.bankDetails = "none in Xero";
-              }
-              // An emergency contact Xero already holds is copied in, but only for someone DFP has no saved contact for. A contact saved through Reservoir is never touched.
-              const em = i.em || {};
-              if (em.name || em.relationship || em.mobile || em.email) {
-                const rr = await reservoirRowFor(env, i.email, i.name, true);
-                const r2 = await env.DB.prepare("UPDATE dfp_reservoir SET em_name = ?, em_relationship = ?, em_mobile = ?, em_email = ?, em_saved_at = datetime('now') WHERE person_key = ? AND em_saved_at IS NULL").bind(em.name || "", em.relationship || "", normPhone(em.mobile || ""), em.email || "", rr.person_key).run();
-                if (r2 && r2.meta && r2.meta.changes) { out.emergencySeeded = (out.emergencySeeded || 0) + 1; entry.emergencyContact = "copied from Xero"; }
-              }
-            } else { entry.dfpXero = "not saved, no work email in Xero"; }
-            let superPct = y.superPct === undefined ? null : y.superPct, superRun = y.superRunDate || null;
-            let superSac = y.superSacrifice > 0 ? y.superSacrifice : null;
-            if (superPct === null) {
-              const before = await env.DB.prepare("SELECT super_pct, super_run_date, super_sacrifice FROM xero_payroll WHERE employee_id = ?").bind(y.employeeId).first();
-              if (before && before.super_pct !== null && before.super_pct !== undefined) { superPct = before.super_pct; superRun = before.super_run_date || null; superSac = before.super_sacrifice > 0 ? before.super_sacrifice : null; }
-            }
-            const had = await reservoirRowFor(env, i.email, i.name, false);
-            if (had) { out.dfpReservoirAlreadyThere++; entry.dfpReservoir = "already there"; }
-            else { await reservoirRowFor(env, i.email, i.name, true); out.dfpReservoirAdded++; entry.dfpReservoir = "added"; }
-            await env.DB.prepare("INSERT OR REPLACE INTO xero_payroll (employee_id, email, name, status, classification, employment_basis, rate_ordinary, rate_ot15, rate_ot2, has_overtime, rates_note, leave_loading, super_fund_name, super_member_number, super_usi, leave_balances, allowances, super_amount_period, last_pay_run_id, synced_at, source, annual_salary, week_hours, super_pct, super_run_date, super_sacrifice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, datetime('now'), 'xero one time population', ?, ?, ?, ?, ?)").bind(y.employeeId, y.email, y.name, y.status, y.classification, y.basis, y.ordinary, y.ot15, y.ot2, y.hasOvertime, y.ratesNote, y.leaveLoading, y.fundName, y.memberNumber, y.usi, y.balances, y.allowances, y.annual === null || y.annual === undefined ? null : y.annual, y.weekHours === null || y.weekHours === undefined ? null : y.weekHours, superPct, superRun, superSac).run();
-            out.xeroPayrollSaved++;
-          }
-          if (!i.email) out.noWorkEmail.push(i.name);
-          out.people.push(entry);
-        }
-        out.people.sort((a, b) => a.name.localeCompare(b.name));
-        return reply(env, 200, out);
-      } catch (e) {
-        console.log("dfp populate error", String(e && e.message || e));
-        return reply(env, 502, { error: String(e && e.message || e).slice(0, 300) });
-      }
-    }
-    if (url.pathname === "/api/xero/test" && request.method === "GET") {
-      // Reads the organisation name and employee count to prove the link and the payroll scopes work.
-      if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
-      try {
-        const org = await xeroFetch(env, "api.xro/2.0/Organisation");
-        const emp = await xeroFetch(env, "payroll.xro/1.0/Employees");
-        let fields = null;
-        let emergencyShape = null;
-        try {
-          const first = emp.ok ? ((await emp.clone().json()).Employees || [])[0] : null;
-          if (first) {
-            const one = await xeroFetch(env, `payroll.xro/1.0/Employees/${first.EmployeeID}`);
-            const rec = one.ok ? ((await one.json()).Employees || [])[0] : null;
-            if (rec) {
-              fields = Object.keys(rec);
-              emergencyShape = Object.keys(rec).filter((k) => /emergency/i.test(k)).map((k) => { const v = rec[k]; const o = Array.isArray(v) ? v[0] : v; return k + (o && typeof o === "object" ? " {" + Object.keys(o).join(", ") + "}" : ""); });
-            }
-          }
-        } catch (e) { fields = null; }
-        const orgData = org.ok ? await org.json() : null;
-        const empData = emp.ok ? await emp.json() : null;
-        return reply(env, 200, { accounting: org.status, organisation: orgData && orgData.Organisations && orgData.Organisations[0] ? orgData.Organisations[0].Name : null, payroll: emp.status, employees: empData && empData.Employees ? empData.Employees.length : null, fields, emergencyShape });
-      } catch (e) { return reply(env, 502, { error: String(e.message || e).slice(0, 200) }); }
-    }
-
     if (url.pathname === "/api/address" && request.method === "GET") {
       // Australian address suggestions from Geoscape. The key is a Worker secret, never in the app.
       if (!env.GEOSCAPE_KEY) return reply(env, 503, { error: "address service not set up" });

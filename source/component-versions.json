@@ -1497,9 +1497,14 @@
   ]
  },
  "sinajee": {
-  "hash": "55b8acad1fca05b7b4aad1a0cf89fc9384c890d00ead23724bf36437ecdd1004",
-  "file": "Sinajee-2026.12.30-v4.js",
+  "hash": "dd1c0b7e449290bea0c2614bee35f71e76dfa7be9e90f8f3e1dff3c38e869bb1",
+  "file": "Sinajee-2026.12.30-v5.js",
   "history": [
+   {
+    "v": "2026.12.30 v5",
+    "at": "2026-12-30T12:22",
+    "line": "Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)"
+   },
    {
     "v": "2026.12.30 v4",
     "at": "2026-12-30T11:14",

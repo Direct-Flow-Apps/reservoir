@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v1
+// Reservoir-Core-2026.12.30-v2
+// log Reservoir-Core-2026.12.30-v2: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
 // log Reservoir-Core-2026.12.30-v1: Reservoir Core: the Little Black Dress code has its own file
 import ICON_FILES from "icon-library";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, Fragment } from "react";
@@ -1096,10 +1097,6 @@ export var leaveApi = {
       Object.assign(x, { editRequested: false, newType: "", newFrom: "", newTo: "" });
     }
     return Promise.resolve({ ok: true });
-  },
-  sync() {
-    if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/leave/sync", { method: "POST" });
-    return Promise.resolve({ ok: true, balances: 0, leaveSeen: 0, added: 0, updated: 0 });
   }
 };
 
@@ -2776,7 +2773,6 @@ export function mapsHref(address, ua) {
   return `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
 
-var PREVIEW_NAME = "Tayler Reid";
 
 // =====================================================================================================
 // FILES AND PHOTOS. Choosing a photo, shrinking it, making a PDF from pictures and opening a document. Used by Requests, Receipts and Vehicles.
@@ -3428,26 +3424,9 @@ export async function savePayslipPdf(blob, name) {
 
 // ---- Timesheet history. Xero timesheets from 1 January 2026, brought into the database by the office. Reads from Xero only. ----
 export var timesheetApi = {
-  sync() {
-    if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/timesheets/sync", { method: "POST" });
-    return Promise.resolve({ ok: true, saved: 0, people: 0, pages: 0, byStatus: {}, earliest: "", latest: "" });
-  },
-  // Runs the automatic timesheets for Tayler and Andrew now, the same run the half hourly trigger does. Resolves { actions: [lines] }.
-  autoRun() {
-    if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/timesheets/auto-run", { method: "POST" });
-    return Promise.resolve({ ok: true, actions: ["Preview, nothing is run."] });
-  },
-  status() {
-    if (!PREVIEW_BYPASS_AUTH) return profileApi("/api/timesheets/status");
-    return Promise.resolve({ count: 0, people: 0, earliest: "", latest: "", syncedAt: "" });
-  },
   // The person's own timesheets as Xero holds them, read from the database. Always the live answer, in the preview too, with nothing built in.
   me() {
     return profileApi("/api/timesheets/me");
-  },
-  // A read only check of what Xero sends for timesheets, drafts included.
-  probe() {
-    return profileApi("/api/timesheets/probe");
   },
   // The person's own half filled weeks, kept in the database so closing the app loses nothing.
   drafts() {
@@ -3857,23 +3836,6 @@ export function reqApply(x, y) {
     o.tools = [];
   }
   return o;
-}
-
-// ---- Go live lock. While testing, a director can remove closed requests. On go live day the director locks it on the Development screen and from then on nobody can, so every request stays on record. ----
-var launchSim = { locked: false, at: "" };
-
-export function launchStatus() {
-  if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ requestsLocked: launchSim.locked, lockedBy: launchSim.locked ? PREVIEW_NAME : "", lockedAt: launchSim.at });
-  return profileApi("/api/launch/status");
-}
-
-export function launchLockRequests() {
-  if (PREVIEW_BYPASS_AUTH) {
-    launchSim.locked = true;
-    launchSim.at = new Date().toISOString().slice(0, 10);
-    return launchStatus();
-  }
-  return profileApi("/api/launch/lock-requests", { method: "POST" });
 }
 
 // =====================================================================================================

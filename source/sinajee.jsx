@@ -2,8 +2,8 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, polFetch, FLEET_API_URL, APP_VERSION, accessApi, mailApi, leaveApi, timesheetApi, launchStatus, launchLockRequests, C, FONT, TYPE, CARD_TEXT } from "./Reservoir Core.jsx";
-import { fmtStamp, pickFile, mxLoadImg, arofloApi, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./sinajee-Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, FLEET_API_URL, APP_VERSION, accessApi, mailApi, C, FONT, TYPE, CARD_TEXT } from "./Reservoir Core.jsx";
+import { fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./sinajee-Core.jsx";
 
 
 // =====================================================================
@@ -352,7 +352,7 @@ const devCard = (title, icon, rows, buttons, extra) => jsxs("section", { classNa
   buttons.length ? jsx("div", { className: "xtiles", children: buttons.map((b, i) => jsx("button", { type: "button", className: "abtn main-action", "aria-label": b.aria || b.label, disabled: b.disabled, onClick: b.onClick, children: b.label }, i)) }) : null
 ] });
 
-function XeroCard({ onOpenStaff }) {
+function XeroCard() {
   const live = !PREVIEW_BYPASS_AUTH;
   const [status, setStatus] = useState(live ? "Checking" : "Not available in preview");
   const [connected, setConnected] = useState(false);
@@ -387,22 +387,6 @@ function XeroCard({ onOpenStaff }) {
   useEffect(() => {
     if (live) refresh();
   }, []);
-  const populate = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const token = await getApiToken();
-      const res = await fetch(`${FLEET_API_URL}/api/dfp/populate`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      const r = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(r.detail || r.error || String(res.status));
-      const gaps = (r.people || []).filter((x) => x.missing && x.missing.length).length;
-      setNote(`Read ${r.employeesRead} employees from Xero in ${r.xeroCalls} calls. DFP Xero: ${r.dfpXeroAdded} added, ${r.dfpXeroAlreadyThere} already there. Reservoir: ${r.dfpReservoirAdded} added, ${r.dfpReservoirAlreadyThere} already there. Xero Payroll: ${r.xeroPayrollSaved} saved.${r.noWorkEmail && r.noWorkEmail.length ? " No work email in Xero for " + r.noWorkEmail.join(", ") + "." : ""}${gaps ? " " + gaps + " people have empty fields." : ""}`);
-    } catch (e) {
-      setNote(`The population did not run. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    refresh();
-    setBusy(false);
-  };
   const connect = async () => {
     setBusy(true);
     try {
@@ -413,25 +397,11 @@ function XeroCard({ onOpenStaff }) {
       setBusy(false);
     }
   };
-  const test = async () => {
-    setBusy(true);
-    try {
-      const r = await call("/api/xero/test");
-      setNote(`Accounting ${r.accounting === 200 ? "ok" : "failed (" + r.accounting + ")"}${r.organisation ? ", " + r.organisation : ""}. Payroll ${r.payroll === 200 ? "ok, " + r.employees + " employees" : "failed (" + r.payroll + ")"}.${r.fields ? " Employee fields: " + r.fields.join(", ") + "." : ""}${r.emergencyShape ? (r.emergencyShape.length ? " Emergency fields: " + r.emergencyShape.join("; ") + "." : " Xero returns no emergency contact field.") : ""}`);
-    } catch (e) {
-      setNote("The test could not run.");
-    }
-    refresh();
-    setBusy(false);
-  };
   return devCard("Xero", jsx(I_Xero, { className: "sx-icon" }), [
     ["Connection", status, note],
     live && usage ? ["Xero Calls Today", `Reservoir made ${usage.today} ${usage.today === 1 ? "call" : "calls"} today. ${typeof usage.dayRemaining === "number" ? `Xero says ${usage.dayRemaining.toLocaleString("en-AU")} left.` : "Xero's own figure shows after the next call."}`] : null
   ], [
-    { label: connected ? "Reconnect Xero" : "Connect to Xero", onClick: connect, disabled: !live || busy },
-    { label: "Test Xero", onClick: test, disabled: !live || !connected || busy },
-    { label: "Compare Team", onClick: onOpenStaff, disabled: live && (!connected || busy) },
-    { label: "Populate DFP Internal", onClick: populate, disabled: !live || !connected || busy }
+    { label: connected ? "Reconnect Xero" : "Connect to Xero", onClick: connect, disabled: !live || busy }
   ]);
 }
 
@@ -482,73 +452,6 @@ function FilesCard() {
   ], jsx("input", { ref: pick, type: "file", accept: "image/png,image/jpeg", style: { display: "none" }, onChange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; upload(f); } }));
 }
 
-function LaunchCard() {
-  const [state, setState] = useState(null);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  useEffect(() => {
-    let alive = true;
-    launchStatus().then((l) => { if (alive) setState(l); }, () => { if (alive) setNote("Could not read the go live setting."); });
-    return () => { alive = false; };
-  }, []);
-  const lock = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      setState(await launchLockRequests());
-      setConfirming(false);
-    } catch (e) {
-      setNote(`Could not lock it. ${String(e && e.message || e).slice(0, 160)}`);
-    }
-    setBusy(false);
-  };
-  const locked = !!(state && state.requestsLocked);
-  const since = locked && state.lockedAt ? ` since ${fmtDMY(parseISO(String(state.lockedAt).slice(0, 10)))}` : "";
-  return devCard("Go Live", sxIcon("Play"), [
-    ["Remove Closed Requests", state === null ? "Checking" : locked ? `Locked${since}. Nobody can remove a request.` : "Allowed for directors while testing", note],
-    state && !locked && confirming ? ["Lock For Go Live", "This cannot be undone in the app. After this nobody can remove a closed request, so every request stays on record. Lock it now?"] : null
-  ], !state || locked ? [] : confirming ? [
-    { label: "Cancel", onClick: () => setConfirming(false), disabled: busy },
-    { label: "Lock Now", onClick: lock, disabled: busy }
-  ] : [{ label: "Lock Request Removal", aria: "Lock request removal for go live", onClick: () => setConfirming(true) }]);
-}
-
-function NamesSyncCard() {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const run = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await (await polFetch("/api/dfp/names", { method: "POST" })).json();
-      const miss = r.notInReservoir && r.notInReservoir.length ? ` Not found in Reservoir: ${r.notInReservoir.join(", ")}.` : "";
-      setNote((r.changed && r.changed.length ? `Updated ${r.changed.length}: ${r.changed.map((c) => `${c.from} to ${c.to}`).join(", ")}.` : `Checked ${r.checked} people. Every name Reservoir holds already matches Xero.`) + (r.middleSet && r.middleSet.length ? ` Middle names read for ${r.middleSet.map((m) => m.name).join(", ")}.` : "") + miss);
-    } catch (e) {
-      setNote(`Could not refresh names. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy(false);
-  };
-  return devCard("Names", sxIcon("Users"), [["Xero Names", note || "Legal names read from Xero into Reservoir for people already here. Nobody is added."]], [{ label: busy ? "Reading" : "Refresh Names", aria: "Refresh names from Xero", onClick: run, disabled: busy }]);
-}
-
-function LeaveSyncCard() {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const run = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await leaveApi.sync();
-      setNote(`Read ${r.balances} leave balances. Found ${r.leaveSeen} leave records, ${r.added} new.${Array.isArray(r.recent) && r.recent.length ? " " + r.recent.join(". ") + "." : ""}`);
-    } catch (e) {
-      setNote(`Could not sync leave. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy(false);
-  };
-  return devCard("Leave Sync", sxIcon("Leave"), [["Xero Leave", note || "Balances and 12 months of leave, read from Xero into Reservoir"]], [{ label: busy ? "Syncing" : "Sync Leave", aria: "Sync leave from Xero", onClick: run, disabled: busy }]);
-}
-
 function NeuronCard() {
   const [d, setD] = useState(null);
   const [tick, setTick] = useState(0);
@@ -565,125 +468,6 @@ function NeuronCard() {
     ["Last 7 Days", d ? `${n(week.neurons)} Neurons, ${n(week.calls)} checks` : "Reading"],
     ["Tokens Today", d ? `${n(d.today.tin)} in, ${n(d.today.tout)} out` : "Reading"]
   ], [{ label: "Refresh", aria: "Refresh neuron counter", onClick: () => { setD(null); setTick((x) => x + 1); } }]);
-}
-
-function TimesheetSyncCard() {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [saved, setSaved] = useState("");
-  const dmy = (iso) => iso ? iso.split("-").reverse().join(".") : "";
-  const describe = (r) => r && r.count ? `${r.count} timesheets for ${r.people} people saved, ${dmy(r.earliest)} to ${dmy(r.latest)}` : "";
-  useEffect(() => {
-    let live = true;
-    timesheetApi.status().then((r) => { if (live) setSaved(describe(r)); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  const check = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await timesheetApi.probe();
-      setNote((r.lines || []).join(" ") || "Xero sent nothing back.");
-    } catch (e) {
-      setNote(`Could not check drafts. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy(false);
-  };
-  const auto = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await timesheetApi.autoRun();
-      setNote((r.actions || []).join(" ") || "Nothing to do.");
-    } catch (e) {
-      setNote(`Could not run the automatic timesheets. ${String(e && e.message || e).slice(0, 200)}`);
-    }
-    setBusy(false);
-  };
-  const run = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await timesheetApi.sync();
-      if (r.ok === false) throw new Error(r.error || "Xero did not answer");
-      const kinds = Object.entries(r.byStatus || {}).map(([k, v]) => `${k.charAt(0)}${k.slice(1).toLowerCase()} ${v}`).join(", ");
-      const held = r.rawCount ? ` Xero holds ${r.rawCount} timesheets in all for ${r.rawPeople} people, the earliest starting ${dmy(r.rawEarliest)}.` : "";
-      setNote(r.saved ? `Saved ${r.saved} timesheets for ${r.people} people, ${dmy(r.earliest)} to ${dmy(r.latest)}.${kinds ? ` ${kinds}.` : ""}${held}` : `Xero has no timesheets from 1 January 2026 for the people in Reservoir.${held}`);
-      setSaved("");
-    } catch (e) {
-      setNote(`Could not sync timesheets. ${String(e && e.message || e).slice(0, 300)}`);
-    }
-    setBusy(false);
-  };
-  return devCard("Timesheet Sync", sxIcon("Clock"), [["Xero Timesheets", note || saved || "Every timesheet since 1 January 2026, read from Xero into Reservoir"]], [
-    { label: busy ? "Working" : "Sync Timesheets", aria: "Sync timesheets from Xero", onClick: run, disabled: busy },
-    { label: "Check Drafts", aria: "Check which timesheets Xero sends, drafts included", onClick: check, disabled: busy },
-    { label: busy ? "Working" : "Auto Run", aria: "Run the automatic timesheets now", onClick: auto, disabled: busy }
-  ]);
-}
-
-function AroFloTestCard() {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [jobNo, setJobNo] = useState("");
-  const push = async () => {
-    if (busy || !jobNo.trim()) return;
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await arofloApi.pushTest(jobNo.trim());
-      if (r.error) throw new Error(r.error);
-      const lines = [...(r.log || []), ...(r.attempts || []).map((a) => `${a.label}, ${a.method} ${a.path}, answered ${a.status}${a.allow ? `, allows ${a.allow}` : ""}${a.body ? `: ${String(a.body).slice(0, 120)}` : ""}`), r.ok ? `Something was accepted (note ${r.noteOk ? "yes" : "no"}, document ${r.docOk ? "yes" : "no"}).` : "Nothing was accepted."];
-      setNote(lines.join("\n"));
-    } catch (e) {
-      setNote(`Push test failed. ${String(e && e.message || e).slice(0, 300)}`);
-    }
-    setBusy(false);
-  };
-  const leaveTest = async () => {
-    if (busy) return;
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await arofloApi.overheadTest("2027-01-22", "2027-01-28");
-      if (r.error) throw new Error(r.error);
-      setNote([...(r.log || []), r.ok ? "Done. AroFlo accepted it." : "AroFlo did not accept it."].join("\n"));
-    } catch (e) {
-      setNote(`Leave test failed. ${String(e && e.message || e).slice(0, 300)}`);
-    }
-    setBusy(false);
-  };
-  const taskEntry = async () => {
-    if (busy || !jobNo.trim()) return;
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await arofloApi.taskEntryTest(jobNo.trim(), "2026-12-10", "07:30", "11:00");
-      if (r.error) throw new Error(r.error);
-      setNote([...(r.log || []), r.ok ? "Done. AroFlo accepted it." : "AroFlo did not accept it."].join("\n"));
-    } catch (e) {
-      setNote(`Task entry test failed. ${String(e && e.message || e).slice(0, 300)}`);
-    }
-    setBusy(false);
-  };
-  const run = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const r = await arofloApi.test();
-      if (r.error) throw new Error(r.error);
-      setNote(`AroFlo answered ${r.status}${r.ok ? ", connected" : ", not connected"}. ${String(r.body || "").slice(0, 400)}`);
-    } catch (e) {
-      setNote(`Could not reach AroFlo. ${String(e && e.message || e).slice(0, 300)}`);
-    }
-    setBusy(false);
-  };
-  return devCard("AroFlo", jsx(I_AroFlo, { className: "sx-icon" }), [["Connection Test", note || "Test AroFlo reads only. Push Test tries to add a note and a small test PDF to the job number below."]], [
-    { label: busy ? "Working" : "Test AroFlo", aria: "Test the AroFlo connection", onClick: run, disabled: busy },
-    { label: busy ? "Working" : "Push Test", aria: "Push a test note and document to the job", onClick: push, disabled: busy || !jobNo.trim() },
-    { label: busy ? "Working" : "Leave Test", aria: "Try to put annual leave on my AroFlo calendar for 09.12.2026", onClick: leaveTest, disabled: busy },
-    { label: busy ? "Working" : "Task Entry", aria: "Put a calendar entry on the job number above for 10.12.2026, 7:30am to 11am", onClick: taskEntry, disabled: busy || !jobNo.trim() }
-  ], jsxs("label", { className: "input-field-label", children: ["Job Number", jsx("input", { className: "xin", "aria-label": "Job number to push the test to", value: jobNo, onChange: (e) => setJobNo(e.target.value) })] }));
 }
 
 // Reduces a chosen logo to at most 1200 pixels wide and returns it as a PNG data URL, keeping transparency.
@@ -877,14 +661,9 @@ function DevelopmentView({ onTool }) {
   }, []);
   return jsxs("div", { className: "xcompcol xscroll", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Development", children: jsx("div", { className: "card-heading", children: heading(`Development ${ver}${workerNo ? " Worker " + workerNo : ""}`, sxIcon("cogs")) }) }),
-    jsx(XeroCard, { onOpenStaff: () => onTool("xerostaff") }),
+    jsx(XeroCard, {}),
     jsx(FilesCard, {}),
-    jsx(LeaveSyncCard, {}),
-    jsx(NamesSyncCard, {}),
-    jsx(TimesheetSyncCard, {}),
     jsx(NeuronCard, {}),
-    jsx(AroFloTestCard, {}),
-    jsx(LaunchCard, {})
   ] });
 }
 
