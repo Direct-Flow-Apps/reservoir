@@ -1522,9 +1522,14 @@
   ]
  },
  "sinajee": {
-  "hash": "0526bba96efc457a79e416c233d647107b20a78eedb79c946002714f86f2d326",
-  "file": "Sinajee-2026.12.30-v12.js",
+  "hash": "0f5d2e40ce7c0ec0f37487f76fe8e68c83dab38b4795aa55d1e8f605a99c8fb4",
+  "file": "Sinajee-2026.12.30-v13.js",
   "history": [
+   {
+    "v": "2026.12.30 v13",
+    "at": "2026-12-30T20:17",
+    "line": "Games moved into the Sinajee Toolbox: converted to Little Black Dress screens and removed from the old left menu"
+   },
    {
     "v": "2026.12.30 v12",
     "at": "2026-12-30T19:18",
