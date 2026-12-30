@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, FLEET_API_URL, APP_VERSION, accessApi, mailApi, C, FONT, TYPE, CARD_TEXT } from "./Reservoir Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdDateTile, getApiToken, FLEET_API_URL, accessApi, mailApi, C, FONT, TYPE, CARD_TEXT } from "./Reservoir Core.jsx";
 import { fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./sinajee-Core.jsx";
 
 
@@ -13,7 +13,7 @@ import { fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor,
 const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir Business Logo");
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
-const I_Refresh = iconLibrary("RefreshCw"), I_Close = iconLibrary("X");
+const I_Close = iconLibrary("X");
 
 // Custom icons: logos Sinajee draws itself, stored here (not in the shared icon library). Path data first, then one component per logo.
 const CLOUDFLARE_DARK = "M25.7 161.2C24.4 154.5 29.0 142.2 35.2 136.3C39.0 132.6 45.8 129.4 51.5 128.5C55.5 127.8 55.5 127.8 55.6 122.2C55.7 113.4 59.9 106.5 67.7 102.6C72.1 100.4 81.6 100.5 86.3 102.9C90.0 104.8 90.0 104.8 92.3 99.6C109.3 62.9 162.7 63.0 179.7 99.7C183.6 108.0 183.6 110.8 180.2 118.6C176.2 127.6 171.8 132.7 165.6 135.6C160.6 137.8 159.4 137.9 121.2 138.6C91.7 139.1 81.7 139.6 80.9 140.6C80.2 141.5 80.3 142.1 81.2 142.6C81.9 143.1 98.9 143.6 119.0 143.8C139.3 143.9 157.1 144.5 159.2 145.0C166.0 146.9 168.6 153.1 165.9 160.9C164.8 164.0 164.8 164.0 95.5 164.0C26.2 164.0 26.2 164.0 25.7 161.2Z";
@@ -326,13 +326,13 @@ function SinajeeTasks() {
 
 
 // ##################################################################################################
-// # SANDBOX AND DEVELOPMENT: the two tool tiles on the Wall, moved here from the old Reservoir.      #
-// # Sandbox lists the developer tools. Integrations holds the cards that read from and write to      #
+// # TOOLBOX AND INTEGRATIONS: the two tool tiles on the Wall, moved here from the old Reservoir.      #
+// # Toolbox lists the developer tools. Integrations holds the cards that read from and write to      #
 // # Xero, AroFlo and the Worker. Both are drawn in the Little Black Dress style.                    #
 // ##################################################################################################
 
-// The developer tools on the Sandbox card. Each opens its own screen in the old Reservoir and comes back to the Wall; Login As and Logo Maker open as popups here. Only the developer's own people see the full list.
-const SANDBOX_TOOLS = [
+// The developer tools on the Toolbox card. Each opens its own screen in the old Reservoir and comes back to the Wall; Login As and Logo Maker open as popups here. Only the developer's own people see the full list.
+const TOOLBOX_TOOLS = [
   ["iconlibrary", "Icon Library"], ["appdetails", "App Details"], ["loginas", "Login As"], ["logomaker", "Logo Maker"]
 ];
 // ICON LIBRARY SECTIONS: the icons that sit under their own subheader in the Icon Library screen. Every other icon sits under LBD Icons. A name here is the icon file name without .svg.
@@ -412,7 +412,7 @@ function NeuronCard() {
   }, [tick]);
   const n = (x) => Math.round(Number(x) || 0).toLocaleString("en-AU");
   const week = d ? (d.week || []).reduce((t, r) => ({ calls: t.calls + (r.calls || 0), neurons: t.neurons + (r.neurons || 0) }), { calls: 0, neurons: 0 }) : { calls: 0, neurons: 0 };
-  return devCard("Neuron Counter", sxIcon("Gauge"), [
+  return devCard("Neuron Counter", jsx(I_Cloudflare, { className: "sx-icon" }), [
     { cells: [
       ["Today", d ? `${n(d.today.neurons)} of ${n(d.free)} Neurons, ${n(d.today.calls)} checks` : "Reading"],
       ["Last 7 Days", d ? `${n(week.neurons)} Neurons, ${n(week.calls)} checks` : "Reading"]
@@ -524,12 +524,6 @@ function LoginAsDialog({ onClose }) {
   ] })] }) : [], onCancel: onClose, okLabel: "Login As", onOk: choose, okOff: !key || picking });
 }
 
-// A list card of tools: each row opens one tool.
-const toolList = (title, icon, tools, onOpen) => jsxs("section", { className: "surface lbd-blank-card", "aria-label": title, children: [
-  jsx("div", { className: "card-heading", children: heading(title, jsx(icon, { className: "sx-icon" })) }),
-  jsx("div", { className: "lbd-rows card-rows", children: tools.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => onOpen(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) })
-] });
-
 // The call behind Project Siphon.
 const siphonApi = { sweeps: () => profileApi("/api/aroflo/siphon-sweeps") };
 
@@ -559,27 +553,27 @@ function AroFloSweepCard() {
     jsxs("div", { className: "xnote", children: [jsx("small", { className: "xnh", children: fmtStamp(new Date(w.at)) }), jsx("p", { children: summary(w) })] }, "n" + w.id)
   ]);
   return jsxs("section", { className: "rc-body surface lbd-blank-card", "aria-label": "AroFlo Sweep", children: [
-    jsx("div", { className: "card-heading", children: heading("AroFlo Sweep", jsx(I_Refresh, { className: "sx-icon" })) }),
+    jsx("div", { className: "card-heading", children: heading("AroFlo Sweep", jsx(I_AroFlo, { className: "sx-icon" })) }),
     error ? jsx("div", { className: "xempty", children: error }) : sweeps === null ? jsx("div", { className: "xempty", children: "Loading" }) : rows.length ? jsx("div", { className: "lbd-rows card-rows", children: rows }) : jsx("div", { className: "xempty", children: "No sweep has run yet. The first runs at 1am or 1pm." })
   ] });
 }
 
-// SANDBOX: the tool list and the two tools that open as popups.
-function SandboxView({ onTool }) {
+// TOOLBOX: its header, then the tool list filling the rest of the column, and the two tools that open as popups.
+function ToolboxView({ onTool }) {
   const [popup, setPopup] = useState("");
   const open = (id) => { if (id === "loginas" || id === "logomaker") setPopup(id); else onTool(id); };
-  return jsxs("div", { className: "xcompcol xscroll", children: [
-    toolList("Sandbox", iconLibrary("TestTag"), SANDBOX_TOOLS, open),
+  return jsxs("div", { className: "xcompcol xdev", children: [
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Toolbox", children: jsx("div", { className: "card-heading", children: heading("Toolbox", jsx(iconLibrary("BsTools"), { className: "sx-icon" })) }) }),
+    jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Tools", children: jsx("div", { className: "lbd-rows card-rows", children: TOOLBOX_TOOLS.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => open(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) }) }),
     popup === "loginas" ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
     popup === "logomaker" ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
   ] });
 }
 
-// INTEGRATIONS: the cards for the outside services, headed by the app version. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself.
+// INTEGRATIONS: the cards for the outside services. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself.
 function DevelopmentView({ onTool }) {
-  const ver = String(APP_VERSION).replace(/^Reservoir-/, "");
   return jsxs("div", { className: "xcompcol xdev", children: [
-    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Integrations", children: jsx("div", { className: "card-heading", children: heading(`Integrations ${ver}`, jsx(iconLibrary("Plug"), { className: "sx-icon" })) }) }),
+    jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Integrations", children: jsx("div", { className: "card-heading", children: heading("Integrations", jsx(iconLibrary("Plug"), { className: "sx-icon" })) }) }),
     jsx(XeroCard, {}),
     jsx(NeuronCard, {}),
     jsx(AroFloSweepCard, {})
@@ -588,7 +582,7 @@ function DevelopmentView({ onTool }) {
 
 // The sixteen function tiles: Dashboard, Icons, Components and Weir first, then the rest in their old order.
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
-const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Sandbox", iconLibrary("TestTag"), "sandbox"], ["Integrations", iconLibrary("Plug"), "development"]];
+const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Toolbox", iconLibrary("BsTools"), "toolbox"], ["Integrations", iconLibrary("Plug"), "development"]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
 // Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens Integrations.
@@ -622,7 +616,7 @@ function SinajeeDashboard({ nav, bell, onTool }) {
     lbdSubhead(iconLibrary("grid"), "LBD Icons"),
     jsxs("div", { className: "xiconscroll", children: [iconGrid(allIcons.filter((n) => !sectioned.includes(n))), ICON_SECTIONS.map(([title, names]) => jsxs(Fragment, { children: [lbdSubhead(iconLibrary("grid"), title), iconGrid(allIcons.filter((n) => names.includes(n)))] }, title))] })
   ] });
-  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "sandbox" ? [jsx(SandboxView, { onTool }, "sandbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
+  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, { onTool }, "toolbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [

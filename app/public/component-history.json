@@ -1470,6 +1470,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.30 v9",
+   "at": "2026-12-30T13:00",
+   "line": "Sinajee: Toolbox and Integrations tidy: Sandbox renamed Toolbox with tools icon, header card and full height list, AroFlo and Cloudflare logos, date removed from Integrations header"
+  },
+  {
    "v": "2026.12.30 v8",
    "at": "2026-12-30T12:47",
    "line": "Integrations: Development renamed with a plug icon, Worker version moved to Sinajee's Version Status (Worker w113)"

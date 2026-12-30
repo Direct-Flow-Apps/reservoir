@@ -1497,9 +1497,14 @@
   ]
  },
  "sinajee": {
-  "hash": "10e6df02032673b4c70598df82ad24317ac8075ddf6506afb1ad5349e4f7812c",
-  "file": "Sinajee-2026.12.30-v8.js",
+  "hash": "d627bbf0445421dec85953bb6d9d839ec5c9a2e2be72fab0aca1f03ed1769e7f",
+  "file": "Sinajee-2026.12.30-v9.js",
   "history": [
+   {
+    "v": "2026.12.30 v9",
+    "at": "2026-12-30T13:00",
+    "line": "Sinajee: Toolbox and Integrations tidy: Sandbox renamed Toolbox with tools icon, header card and full height list, AroFlo and Cloudflare logos, date removed from Integrations header"
+   },
    {
     "v": "2026.12.30 v8",
     "at": "2026-12-30T12:47",
