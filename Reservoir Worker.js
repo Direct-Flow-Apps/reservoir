@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w113";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w114";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -2324,12 +2324,7 @@ async function uploadUnderItem(env, driveBase, folderId, subSegs, fileName, byte
   return last.json();
 }
 // ---- Policies, stored in D1 with the PDFs in SharePoint ----
-let policyAckMade = false;
 let hubDocsReady = false;
-async function policyAckTable(env) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS policy_ack_log (id INTEGER PRIMARY KEY AUTOINCREMENT, person_key TEXT NOT NULL, name TEXT, email TEXT, policy_id TEXT NOT NULL, policy_title TEXT, version INTEGER, opened_at TEXT, read_at TEXT, acked_at TEXT NOT NULL)").run();
-  await env.DB.prepare("CREATE INDEX IF NOT EXISTS policy_ack_person ON policy_ack_log (person_key, policy_id)").run();
-}
 async function policyTable(env) {
   // The table that held only policies now holds every document of The Hub (policies, guides and SOPs, told apart by the kind column). Renamed once, rows kept.
   if (!hubDocsReady) {
@@ -2337,8 +2332,7 @@ async function policyTable(env) {
     if (!(await has("the_hub_documents")) && (await has("policies"))) await env.DB.prepare("ALTER TABLE policies RENAME TO the_hub_documents").run();
     hubDocsReady = true;
   }
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS the_hub_documents (id TEXT PRIMARY KEY, title TEXT NOT NULL, item_id TEXT, file_name TEXT, needs_ack INTEGER NOT NULL DEFAULT 0, removed INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')), version INTEGER NOT NULL DEFAULT 1, folder TEXT)").run();
-  if (!policyAckMade) { try { await env.DB.prepare("UPDATE the_hub_documents SET needs_ack = 1 WHERE needs_ack <> 1").run(); policyAckMade = true; } catch (e) { /* tried again next time */ } }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS the_hub_documents (id TEXT PRIMARY KEY, title TEXT NOT NULL, item_id TEXT, file_name TEXT, removed INTEGER NOT NULL DEFAULT 0, updated_by TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')), version INTEGER NOT NULL DEFAULT 1, folder TEXT)").run();
   for (const col of ["version INTEGER NOT NULL DEFAULT 1", "folder TEXT", "docx_item_id TEXT", "docx_name TEXT", "body TEXT", "effective TEXT", "updated_on TEXT", "updated_src TEXT", "kind TEXT NOT NULL DEFAULT 'policy'"]) { try { await env.DB.prepare(`ALTER TABLE the_hub_documents ADD COLUMN ${col}`).run(); } catch (e) { /* column already there */ } }
   // The Expectations document was first stored with the spelling "Expecations". Its title, folder and file names are corrected here; the pointer to the file is not touched.
   await env.DB.prepare("UPDATE the_hub_documents SET title = REPLACE(title, 'Expecations', 'Expectations'), folder = REPLACE(folder, 'Expecations', 'Expectations'), file_name = REPLACE(file_name, 'Expecations', 'Expectations'), docx_name = REPLACE(docx_name, 'Expecations', 'Expectations') WHERE title LIKE '%expecations%' OR folder LIKE '%expecations%' OR file_name LIKE '%expecations%' OR docx_name LIKE '%expecations%'").run();
@@ -2587,7 +2581,7 @@ async function archiveLeftovers(env, dest) {
   }
   return moved;
 }
-const policyOut = (r) => ({ id: r.id, title: r.title, version: r.version || 1, hasWord: !!r.docx_item_id, effective: r.effective || "", fileName: r.file_name || "", hasFile: !!r.item_id, needsAck: true, kind: r.kind === "guide" || r.kind === "sop" ? r.kind : "policy", updatedOn: r.updated_on || "", updatedSrc: r.updated_on ? (policyDateManual(r) ? "manual" : r.updated_src) : "", updated: r.updated_on ? r.updated_on : String(r.updated_at || "").replace(" ", "T") + "Z" });
+const policyOut = (r) => ({ id: r.id, title: r.title, version: r.version || 1, hasWord: !!r.docx_item_id, effective: r.effective || "", fileName: r.file_name || "", hasFile: !!r.item_id, kind: r.kind === "guide" || r.kind === "sop" ? r.kind : "policy", updatedOn: r.updated_on || "", updatedSrc: r.updated_on ? (policyDateManual(r) ? "manual" : r.updated_src) : "", updated: r.updated_on ? r.updated_on : String(r.updated_at || "").replace(" ", "T") + "Z" });
 // The "last updated" date shown for a policy is the date the director sets from the document itself. Until one is set, the upload date is shown. A plain yyyy-mm-dd, or "" to clear it.
 function policyDateOk(v) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v || ""))) return false;
@@ -2618,7 +2612,7 @@ async function policyTextSave(env, row, request) {
   let skipped = false;
   if (row.docx_item_id && cur && cur.body) skipped = true;
   else await policyApplyText(env, row, text);
-  const out = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
+  const out = await env.DB.prepare("SELECT id, title, item_id, file_name, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
   return { policy: policyOut(out), skipped };
 }
 
@@ -8905,7 +8899,7 @@ async function noticesTable(env) {
   }
 }
 // Push notifications. Which kinds of notice also go to people's phones is decided here, once. Anything marked todo (someone has to act) also pushes. To change what pushes, change this list.
-const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "policy", "mail", "incident", "incentive", "leavedecline", "summerhours", "task"];
+const PUSH_KINDS = ["message", "timesheet", "payroll", "cardreset", "card", "request", "mail", "incident", "incentive", "leavedecline", "summerhours", "task"];
 const b64uEnc = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const b64uDec = (str) => { const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const concatBytes = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
@@ -12441,71 +12435,6 @@ export default {
     const qualityReply = await qualityRoutes(request, env, user, url);
     if (qualityReply) return qualityReply;
 
-    if (url.pathname === "/api/policies/acks" && request.method === "GET") {
-      // The signed in person's own acknowledgements. The latest one for each policy.
-      try {
-        await policyAckTable(env);
-        const who = ppePerson(user);
-        if (!who.key) return reply(env, 200, { acks: {} });
-        const rows = ((await env.DB.prepare("SELECT policy_id, version, opened_at, read_at, acked_at FROM policy_ack_log WHERE person_key = ? ORDER BY id").bind(who.key).all()).results) || [];
-        const acks = {};
-        for (const r of rows) acks[r.policy_id] = { version: r.version, openedAt: r.opened_at, readAt: r.read_at, ackedAt: r.acked_at };
-        return reply(env, 200, { acks });
-      } catch (e) {
-        console.log("policy acks read error", String(e && e.message || e));
-        return reply(env, 500, { error: "Could not read the acknowledgements" });
-      }
-    }
-    const ackRoute = url.pathname.match(/^\/api\/policies\/([^/]+)\/ack$/);
-    if (ackRoute && request.method === "POST") {
-      // An acknowledgement. Every one is kept for good: who, which policy and version, when it was opened, when it was read to the end, and when it was acknowledged.
-      let body;
-      try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
-      const iso = (v) => { const t = Date.parse(String(v || "")); return Number.isFinite(t) ? new Date(t).toISOString() : ""; };
-      const openedAt = iso(body.openedAt), readAt = iso(body.readAt);
-      if (!openedAt || !readAt) return reply(env, 400, { error: "Open the policy and read it to the end before acknowledging." });
-      try {
-        await policyTable(env);
-        await policyAckTable(env);
-        const id = decodeURIComponent(ackRoute[1]);
-        const pol = await env.DB.prepare("SELECT id, title, version FROM the_hub_documents WHERE id = ? AND removed = 0").bind(id).first();
-        if (!pol) return reply(env, 404, { error: "That policy was not found" });
-        const who = ppePerson(user);
-        if (!who.key) return reply(env, 400, { error: "No name on your sign in" });
-        const ackedAt = new Date().toISOString();
-        await env.DB.prepare("INSERT INTO policy_ack_log (person_key, name, email, policy_id, policy_title, version, opened_at, read_at, acked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(who.key, who.name, who.email, pol.id, pol.title, pol.version || 1, openedAt, readAt, ackedAt).run();
-        return reply(env, 200, { saved: true, ackedAt, version: pol.version || 1 });
-      } catch (e) {
-        console.log("policy ack error", String(e && e.message || e));
-        return reply(env, 500, { error: "Could not save the acknowledgement" });
-      }
-    }
-    if (url.pathname === "/api/policies/search" && request.method === "GET") {
-      // Staff search: matches the policy title or the text inside the current Word version. Any signed in tier.
-      try {
-        await policyTable(env);
-        const terms = String(url.searchParams.get("q") || "").toLowerCase().split(/\s+/).map((x) => x.replace(/[%_\\]/g, "")).filter((x) => x.length >= 2).slice(0, 6);
-        if (!terms.length) return reply(env, 200, { hits: [] });
-        const where = terms.map(() => "(lower(title) LIKE ? ESCAPE '\\' OR lower(COALESCE(body, '')) LIKE ? ESCAPE '\\')").join(" AND ");
-        const args = terms.flatMap((x) => [`%${x}%`, `%${x}%`]);
-        const rows = await env.DB.prepare(`SELECT id, title, body FROM the_hub_documents WHERE removed = 0 AND ${url.searchParams.get("kind") === "hub" ? "COALESCE(kind, 'policy') IN ('policy', 'guide', 'sop')" : "COALESCE(kind, 'policy') = 'policy'"} AND ${where} ORDER BY title COLLATE NOCASE LIMIT 30`).bind(...args).all();
-        const hits = (rows.results || []).map((r) => {
-          const body = String(r.body || "");
-          const at = body.toLowerCase().indexOf(terms[0]);
-          const inTitle = String(r.title || "").toLowerCase().includes(terms[0]);
-          let snippet = "";
-          if (at >= 0 && !inTitle) {
-            const from = Math.max(0, at - 50);
-            snippet = (from > 0 ? "..." : "") + body.slice(from, at + 90).replace(/\s+/g, " ").trim() + (at + 90 < body.length ? "..." : "");
-          }
-          return { id: r.id, snippet };
-        });
-        return reply(env, 200, { hits });
-      } catch (e) {
-        return reply(env, 500, { error: String(e && e.message || e).slice(0, 200) });
-      }
-    }
     if (url.pathname === "/api/policies" && request.method === "GET") {
       // The company policy list. Any signed in tier can read it.
       try {
@@ -12513,7 +12442,7 @@ export default {
         // Policies saved before dates were read get their effective date worked out from the stored text once.
         const pend = await env.DB.prepare("SELECT id, body FROM the_hub_documents WHERE removed = 0 AND effective IS NULL AND body IS NOT NULL AND body <> ''").all();
         for (const r of pend.results || []) await env.DB.prepare("UPDATE the_hub_documents SET effective = ? WHERE id = ?").bind(findEffective(r.body), r.id).run();
-        const rows = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE removed = 0 ORDER BY title COLLATE NOCASE").all();
+        const rows = await env.DB.prepare("SELECT id, title, item_id, file_name, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE removed = 0 ORDER BY title COLLATE NOCASE").all();
         return reply(env, 200, { policies: (rows.results || []).map(policyOut) });
       } catch (e) {
         return reply(env, 500, { error: String(e && e.message || e).slice(0, 200) });
@@ -12547,8 +12476,8 @@ export default {
         const found = !madeOn && pub.body ? findLastUpdated(pub.body) : null;
         const updOn = madeOn || (found ? found.iso : null);
         const updSrc = madeOn ? "manual" : policySrc(found);
-        await env.DB.prepare("INSERT INTO the_hub_documents (id, title, item_id, file_name, docx_item_id, docx_name, body, effective, needs_ack, updated_by, version, folder, updated_on, updated_src, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, title, pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, 1, (user.email || "").toLowerCase(), first, folder, updOn, updSrc, kind).run();
-        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(id).first();
+        await env.DB.prepare("INSERT INTO the_hub_documents (id, title, item_id, file_name, docx_item_id, docx_name, body, effective, updated_by, version, folder, updated_on, updated_src, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, title, pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, (user.email || "").toLowerCase(), first, folder, updOn, updSrc, kind).run();
+        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(id).first();
         return reply(env, 200, { policy: policyOut(row) });
       } catch (e) {
         console.log("policy add error", String(e && e.message || e));
@@ -12559,7 +12488,7 @@ export default {
     if (pm) {
       try {
         await policyTable(env);
-        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, removed, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(pm[1]).first();
+        const row = await env.DB.prepare("SELECT id, title, item_id, file_name, removed, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(pm[1]).first();
         if (!row || row.removed) return reply(env, 404, { error: "policy not found" });
         if (pm[2] === "/file" && request.method === "GET") {
           // Open the policy PDF. Any signed in tier.
@@ -12594,16 +12523,7 @@ export default {
           const keep = policyDateManual(row);
           const found = !keep && pub.body ? findLastUpdated(pub.body) : null;
           await env.DB.prepare("UPDATE the_hub_documents SET item_id = ?, file_name = ?, docx_item_id = ?, docx_name = ?, body = ?, effective = ?, version = ?, folder = ?, updated_by = ?, updated_at = datetime('now')" + (keep ? "" : ", updated_on = ?, updated_src = ?") + " WHERE id = ?").bind(...[pub.itemId, pub.fileName, pub.docxId, pub.docxName, pub.body, pub.effective, next, folder, who, ...(keep ? [] : [found ? found.iso : null, policySrc(found)]), row.id]).run();
-          const outV = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
-          // A new version wipes everyone's acknowledgement (the app matches on version), so every active staff member except the director is told to read and acknowledge it again.
-          if (row.needs_ack) {
-            try {
-              const isHb = docKind(row.kind) !== "policy";
-              const staff = (((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []).filter((p) => !/andrew\s+wowk/i.test(String(p.name || "")));
-              // Everyone is asked to acknowledge, every level. Only Andrew, the director, is skipped (filtered above).
-              for (const p of staff) await notify(env, { to: String(p.email).toLowerCase(), kind: "policy", title: `${row.title} has been updated`, body: `A new version of the ${isHb ? "document" : "policy"} is out. Open it, read it to the end and acknowledge it again.`, link: isHb ? "handbook" : "policies", by: user.name || who });
-            } catch (e) { console.log("policy notice failed", String(e && e.message || e).slice(0, 200)); }
-          }
+          const outV = await env.DB.prepare("SELECT id, title, item_id, file_name, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
           return reply(env, 200, { policy: policyOut(outV), archived });
         } else if (pm[2] === "/text" && request.method === "POST") {
           return reply(env, 200, await policyTextSave(env, row, request));
@@ -12612,14 +12532,14 @@ export default {
           try { body = await request.json(); } catch { return reply(env, 400, { error: "bad json" }); }
           const title = txt(body.title, 120);
           if (!title) return reply(env, 400, { error: "A policy needs a title" });
-          await env.DB.prepare("UPDATE the_hub_documents SET title = ?, needs_ack = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(title, who, row.id).run();
+          await env.DB.prepare("UPDATE the_hub_documents SET title = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(title, who, row.id).run();
         } else if (!pm[2] && request.method === "DELETE") {
           await env.DB.prepare("UPDATE the_hub_documents SET removed = 1, updated_by = ?, updated_at = datetime('now') WHERE id = ?").bind(who, row.id).run();
           return reply(env, 200, { removed: true });
         } else {
           return reply(env, 405, { error: "method not allowed" });
         }
-        const out = await env.DB.prepare("SELECT id, title, item_id, file_name, needs_ack, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
+        const out = await env.DB.prepare("SELECT id, title, item_id, file_name, updated_at, updated_on, updated_src, version, folder, docx_item_id, docx_name, effective, kind FROM the_hub_documents WHERE id = ?").bind(row.id).first();
         return reply(env, 200, { policy: policyOut(out) });
       } catch (e) {
         console.log("policy error", String(e && e.message || e));

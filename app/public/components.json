@@ -1,13 +1,13 @@
 {
  "finance": "Finance-2026.12.30-v1.js",
  "culture": "WorkplaceCulture-2026.12.30-v2.js",
- "core": "Reservoir-2026.12.30-v26",
+ "core": "Reservoir-2026.12.30-v27",
  "affects": [],
  "template": "DashboardTemplate-2026.12.26-v3.js",
  "operations": "Operations-2026.12.30-v3.js",
  "support": "Support-2026.12.30-v2.js",
  "quality": "Quality-2026.12.26-v3.js",
  "boardroom": "Boardroom-2026.12.30-v1.js",
- "sinajee": "Sinajee-2026.12.30-v10.js",
+ "sinajee": "Sinajee-2026.12.30-v11.js",
  "phone": "BusinessPhone-2026.12.30-v4.js"
 }

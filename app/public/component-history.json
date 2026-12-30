@@ -1475,6 +1475,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.30 v11",
+   "at": "2026-12-30T14:37",
+   "line": "Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile"
+  },
+  {
    "v": "2026.12.30 v10",
    "at": "2026-12-30T13:48",
    "line": "Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted"

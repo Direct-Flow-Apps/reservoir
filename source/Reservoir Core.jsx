@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.30-v5
+// Reservoir-Core-2026.12.30-v6
+// log Reservoir-Core-2026.12.30-v6: Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile
 // log Reservoir-Core-2026.12.30-v5: Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted
 // log Reservoir-Core-2026.12.30-v4: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
 // log Reservoir-Core-2026.12.30-v3: Integrations: Development renamed with a plug icon, Worker version moved to Sinajee's Version Status (Worker w113)
@@ -849,29 +850,6 @@ export const iconLibrary = (name) => {
 // =====================================================================================================
 
 // Search over the document titles and the text inside them. One hook and one box for Policies and the Handbook, so both screens behave the same.
-export function usePolicyHits(query, kind) {
-  const [hits, setHits] = useState({});
-  useEffect(() => {
-    const q = query.trim();
-    if (PREVIEW_BYPASS_AUTH || q.length < 3) {
-      setHits({});
-      return void 0;
-    }
-    let alive = true;
-    const timer = setTimeout(() => {
-      polFetch(`/api/policies/search?q=${encodeURIComponent(q)}${kind === "hub" ? "&kind=hub" : ""}`).then((r) => r.json()).then((d) => {
-        if (alive) setHits(Object.fromEntries((d.hits || []).map((h) => [h.id, h.snippet || ""])));
-      }, () => {
-        if (alive) setHits({});
-      });
-    }, 350);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [query]);
-  return hits;
-}
 
 export var MON_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -1153,13 +1131,13 @@ export async function profileApi(path, init) {
 }
 
 // ---- Access levels. The one list of levels for the whole app. value is the name of the app role on the Reservoir enterprise app in Entra, rank 0 is the highest, and tiles are the tiles of the old Reservoir menus that the level sees. Anything that needs access names the lowest level it needs and hasAccess decides who passes. The Worker holds its own list of value, name and rank, and the two lists must match. ----
-var SENIOR_TILES = ["ohs", "injuries", "firstaid", "ppeorders", "expenses", "teamrequests", "timesheets", "policies", "appdetails"];
+var SENIOR_TILES = ["ohs", "injuries", "firstaid", "ppeorders", "expenses", "teamrequests", "timesheets", "appdetails"];
 
 export var ACCESS_LEVELS = [
   { value: "Access0", name: "Sinajee Development", rank: 0, tiles: SENIOR_TILES },
   { value: "Access1", name: "Senior Team", rank: 1, tiles: SENIOR_TILES },
-  { value: "Access2", name: "Mid Team", rank: 2, tiles: ["ohs", "injuries", "firstaid", "ppeorders", "teamrequests", "timesheets", "policies"] },
-  { value: "Access3", name: "General Team", rank: 3, tiles: ["timesheets", "policies"] }
+  { value: "Access2", name: "Mid Team", rank: 2, tiles: ["ohs", "injuries", "firstaid", "ppeorders", "teamrequests", "timesheets"] },
+  { value: "Access3", name: "General Team", rank: 3, tiles: ["timesheets"] }
 ];
 
 var LOWEST_ACCESS = ACCESS_LEVELS[ACCESS_LEVELS.length - 1];
@@ -4285,8 +4263,8 @@ export function usePinch(max) {
 }
 
 // The viewer itself. It takes one of: blob (the file), data (a PDF's bytes), url (a picture), or load (an async call that
-// returns { blob, name }). With onRead, the Acknowledge action button appears once the last page has been seen.
-export function Viewer({ title, blob, data, url, load, onClose, onRead, what = "Policy" }) {
+// returns { blob, name }).
+export function Viewer({ title, blob, data, url, load, onClose }) {
   useEffect(() => {
     PDF_FLOAT.open = true;
     CHROME.hide = true;
@@ -4300,10 +4278,8 @@ export function Viewer({ title, blob, data, url, load, onClose, onRead, what = "
   const { t, touch } = usePinch(5);
   const [state, setState] = useState({ status: "loading", why: "", done: false });
   const [note, setNote] = useState("");
-  const [atEnd, setAtEnd] = useState(false);
   const [width, setWidth] = useState(() => typeof window !== "undefined" ? window.innerWidth : 360);
   const host = useRef(null);
-  const endRef = useRef(null);
   const fileRef = useRef(null);
   const nameRef = useRef("");
   useEffect(() => {
@@ -4390,12 +4366,6 @@ export function Viewer({ title, blob, data, url, load, onClose, onRead, what = "
       try { if (doc) doc.destroy(); } catch (e) { /* already gone */ }
     };
   }, [width]);
-  useEffect(() => {
-    if (!onRead || !state.done || !endRef.current || typeof IntersectionObserver === "undefined") return void 0;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setAtEnd(true); }, { threshold: 0 });
-    io.observe(endRef.current);
-    return () => io.disconnect();
-  }, [state.done]);
   const download = async () => {
     setNote("");
     try {
@@ -4410,7 +4380,6 @@ export function Viewer({ title, blob, data, url, load, onClose, onRead, what = "
   };
   return jsxs("div", { role: "dialog", "aria-modal": "true", className: "lbd-viewer", children: [
     jsx("div", { className: "lbd-viewer-bar", children: jsxs("span", { className: "lbd-row-tools", children: [
-      onRead && atEnd ? lbdIconBtn("Send", `Acknowledge ${what}`, () => onRead()) : null,
       lbdIconBtn("download", `Download ${title}`, download),
       lbdIconBtn("X", "Close", onClose)
     ] }) }),
@@ -4418,7 +4387,6 @@ export function Viewer({ title, blob, data, url, load, onClose, onRead, what = "
       state.status === "loading" && jsx("p", { className: "lbd-viewer-note", children: "Loading" }),
       state.status === "failed" && jsx("p", { className: "lbd-viewer-note", children: `Could not load this document. ${state.why}` }),
       jsx("div", { ref: host, "data-testid": "pdf-pages", style: { width: "100%", transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transformOrigin: "center top" } }),
-      onRead ? jsx("div", { ref: endRef, "aria-hidden": "true", style: { height: 1 } }) : null,
       note && jsx("p", { className: "lbd-viewer-note", children: note })
     ] })
   ] });
@@ -5148,7 +5116,6 @@ export function useAppData(auth) {
   }, [auth.signedIn, liveTick, viewName]);
   // Preview only: sample notices so the Notifications screen can be seen with something on it. The live app starts empty and loads from the database.
   const [notices, setNotices] = useState(PREVIEW_BYPASS_AUTH ? [
-    { id: "d1", title: "New policy to acknowledge", body: "The Digital Platforms Policy has been updated.", createdAt: new Date(Date.now() - 26 * 3600e3).toISOString(), todo: false, read: false, link: "policies" },
     { id: "d3", title: "Request approved", body: "Your Replacement Tools request has been approved.", createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(), todo: false, read: false, link: "makerequest" },
     { id: "d4", title: "Receipt processed", body: "Your receipt from Bunnings was sent to Xero.", createdAt: new Date(Date.now() - 80 * 3600e3).toISOString(), todo: false, read: true },
   ] : []);
@@ -5552,10 +5519,9 @@ export function useAppData(auth) {
     if (L === "profile") { phonePick("profile"); return; }
     // A new task notice opens that task on the phone. A computer has no phone task list, so it opens the notices.
     if (/^task:[A-Za-z0-9_-]{1,35}$/.test(L)) { if (!desktop) phonePick("tasks:" + L.slice(5)); else openNotices(); return; }
-    const alias = { policies: "all" };
-    const sc = alias[L] || L;
+    const sc = L;
     const gated = { teamrequests: hasAccess("Access2"), incentives: hasAccess("Access1") };
-    if (!/^[a-z]+$/.test(sc) || sc === "notices" || (sc in gated && !gated[sc])) { openNotices(); return; }
+    if (!/^[a-z]+$/.test(sc) || sc === "notices" || sc === "policies" || sc === "handbook" || (sc in gated && !gated[sc])) { openNotices(); return; }
     setMailFolder("");
     setScreen(sc);
   };
@@ -5952,7 +5918,7 @@ export function useAppFrame(app, view, look) {
     return () => clearTimeout(t);
   }, [screenKey]);
   const outgoingView = navRef.current.outgoing;
-  const pdfOpen = screen === "policyview" || screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
+  const pdfOpen = screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
   const tiltBlock = landscapeNow && !desktop && !pdfOpen;
   const outKey = outgoingView ? navRef.current.outKey : "";
   const notice = (title, text, onOk) => jsx("div", { className: "lbdp", style: { display: "contents" }, children: lbdDialog({ title, lines: text, onOk, okLabel: "Acknowledge", onCancel: null }) });

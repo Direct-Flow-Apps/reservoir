@@ -556,22 +556,26 @@ function ToolboxView({ onTool }) {
   ] });
 }
 
-// INTEGRATIONS: the cards for the outside services. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself.
+// INTEGRATIONS: the cards for the outside services. The AroFlo Sweep takes the room left under the other cards and scrolls inside itself. The Xero card sits behind the Xero tile.
 function DevelopmentView({ onTool }) {
   return jsxs("div", { className: "xcompcol xdev", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Integrations", children: jsx("div", { className: "card-heading", children: heading("Integrations", jsx(iconLibrary("Plug"), { className: "sx-icon" })) }) }),
-    jsx(XeroCard, {}),
     jsx(NeuronCard, {}),
     jsx(AroFloSweepCard, {})
   ] });
 }
 
+// XERO: the Xero connection card, behind the Xero tile.
+function XeroView() {
+  return jsx("div", { className: "xcompcol xdev", children: jsx(XeroCard, {}) });
+}
+
 // The sixteen function tiles: Dashboard, Icons, Components and Weir first, then the rest in their old order.
 const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
-const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Toolbox", iconLibrary("BsTools"), "toolbox"], ["Integrations", iconLibrary("Plug"), "development"]];
+const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero, "xero"], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Toolbox", iconLibrary("BsTools"), "toolbox"], ["Integrations", iconLibrary("Plug"), "development"]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
-// Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens Integrations.
+// Which tile the Wall had open. Kept here so coming back from a tool screen opens the same tile, and the Xero sign in return (the address carries xero=) opens the Xero tile.
 let WALL_VIEW = "dashboard";
 
 function SinajeeDashboard({ nav, bell, onTool }) {
@@ -580,7 +584,7 @@ function SinajeeDashboard({ nav, bell, onTool }) {
   const header = jsx(SinajeeTopBar, { nav, bell });
   const navBar = jsx(LbdMenuBar, { nav, self: CID.sinajee });
   const [view, setView0] = useState(() => {
-    try { if (/[?&]xero=/.test(window.location.search)) WALL_VIEW = "development"; } catch (e) { /* no address to read */ }
+    try { if (/[?&]xero=/.test(window.location.search)) WALL_VIEW = "xero"; } catch (e) { /* no address to read */ }
     return WALL_VIEW;
   });
   const setView = (v) => { WALL_VIEW = v; setView0(v); };
@@ -602,7 +606,7 @@ function SinajeeDashboard({ nav, bell, onTool }) {
     lbdSubhead(iconLibrary("grid"), "LBD Icons"),
     jsxs("div", { className: "xiconscroll", children: [iconGrid(allIcons.filter((n) => !sectioned.includes(n))), ICON_SECTIONS.map(([title, names]) => jsxs(Fragment, { children: [lbdSubhead(iconLibrary("grid"), title), iconGrid(allIcons.filter((n) => names.includes(n)))] }, title))] })
   ] });
-  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, { onTool }, "toolbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : [rightHead, rightBody, help];
+  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, { onTool }, "toolbox")] : view === "development" ? [jsx(DevelopmentView, { onTool }, "development")] : view === "xero" ? [jsx(XeroView, {}, "xero")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [

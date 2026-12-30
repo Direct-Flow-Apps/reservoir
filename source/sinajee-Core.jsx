@@ -1,4 +1,5 @@
-// sinajee-Core-2026.12.30-v7
+// sinajee-Core-2026.12.30-v8
+// log sinajee-Core-2026.12.30-v8: Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile
 // log sinajee-Core-2026.12.30-v7: Icons: mail icons and brand logos come from Reservoir Icons files, drawn versions removed, Harris logo removed, Suppliers icon added, old icon library screen deleted
 // log sinajee-Core-2026.12.30-v6: Icons folder: the Reservoir icon files folder renamed Reservoir Icons
 // log sinajee-Core-2026.12.30-v5: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
@@ -266,7 +267,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState, Fragment } from "react";
 import { RefreshCw as L_Refresh, Send as L_SendPlane, Download as L_Download, Check as L_Check, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, ExternalLink as L_ExternalLink, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, Plus as L_Plus, LogOut as L_LogOut, X as L_X } from "lucide-react";
 // What this file still takes from Reservoir Core.jsx.
-import { ACCESS, ALLER_FONT, APP_VERSION, C, CARD_TEXT, CHROME, CID, COMPANY, DANGER_RED, DEPT_ALERT, DIV, EDGE, EDIT_ACCESS, FLEET_API_URL, FONT, HEADS, ICON, LBD_TILE_BADGES, LOWEST_ACCESS, LoadedComponent, MENU_COMPONENT, NOT_RECORDED, OFF_TILES, PDF_FLOAT, PREVIEW_BYPASS_AUTH, Reservoir, SCREEN_FADE_MS, SIGNED_IN_AS, STAFF_SEED, StaffAvatar, TYPE, UvGauge, VIEW_AS_SET, Viewer, WxArt, XERO_SAMPLE_STAFF, addDays, fmtDMY, fmtTime, getApiToken, hasAccess, headsSet, iconLibrary, iconLibraryPicture, jsx, jsxs, lbdMenuItems, loadPdfJs, mailKept, parseISO, polFetch, ppeBagName, preferredFor, preferredFull, profileApi, properCase, rsvStart, signOut, timesheetsDue, useDesktop, usePolicyHits, workerApi, wxKind, xeroFail } from "./Reservoir Core.jsx";
+import { ACCESS, ALLER_FONT, APP_VERSION, C, CARD_TEXT, CHROME, CID, COMPANY, DANGER_RED, DEPT_ALERT, DIV, EDGE, EDIT_ACCESS, FLEET_API_URL, FONT, HEADS, ICON, LBD_TILE_BADGES, LOWEST_ACCESS, LoadedComponent, MENU_COMPONENT, NOT_RECORDED, OFF_TILES, PREVIEW_BYPASS_AUTH, Reservoir, SCREEN_FADE_MS, SIGNED_IN_AS, STAFF_SEED, StaffAvatar, TYPE, UvGauge, VIEW_AS_SET, WxArt, XERO_SAMPLE_STAFF, addDays, fmtDMY, fmtTime, getApiToken, hasAccess, headsSet, iconLibrary, iconLibraryPicture, jsx, jsxs, lbdMenuItems, loadPdfJs, mailKept, parseISO, polFetch, ppeBagName, preferredFor, preferredFull, profileApi, properCase, rsvStart, signOut, timesheetsDue, useDesktop, workerApi, wxKind, xeroFail } from "./Reservoir Core.jsx";
 
 // =====================================================================================================
 // CURRENT RESERVOIR, the old screens.
@@ -388,7 +389,6 @@ const lucideIcon = (Base, name) => (props) => {
 
 
 // Filled Bootstrap icons for the footer.
-const BsBell = bsIcon([{"d": "M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"}], [0, 0, 16, 16]);
 
 // The Profile and Contract tile icons with the person drawn as an outline instead of a fill. The frame and size are the same as the originals.
 
@@ -413,7 +413,6 @@ var flattenKids = (node) => {
   return out;
 };
 
-var FOOTER = { iconSize: 22, stroke: 1.1 };
 
 export var SCREEN_COL = { flexGrow: 1, display: "flex", flexDirection: "column", minHeight: 0 };
 
@@ -945,28 +944,6 @@ export var WEIGHT = { bold: 700 };
 // Popup wording: every title and every line of text inside a popup.
 export var DIALOG = { title: { fontSize: 18, fontWeight: 400, color: "#434343", lineHeight: 1.2 }, text: { fontSize: 14, fontWeight: 400, color: "#434343", lineHeight: 1.4 } };
 
-var POLICIES = [
-  {
-    id: "safety",
-    title: "Safety and PPE Policy",
-    updated: "Uploaded today",
-    needsAck: true
-  },
-  {
-    id: "conduct",
-    title: "Code of Conduct",
-    updated: "14.07.2026",
-    ackedOn: "14.07.2026"
-  },
-  {
-    id: "uniform",
-    title: "Uniform and Presentation",
-    updated: "14.07.2026",
-    ackedOn: "14.07.2026"
-  }
-];
-
-
 // Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark, so the app never flashes the light ground between two screens.
 var DARK_SCREENS = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest", "ppe", "vehiclefleet", "vehiclehistory", "vehiclereport", "drivertools", "myincentives", "notices"];
 var DARK_GROUND = "#1b1c20";
@@ -1201,7 +1178,6 @@ function applyGlobalSettings(v) {
   ICON.size = v.iconSize;
   ICON.accent = v.iconAccent;
   TILE.iconSize = v.tileIconSize;
-  FOOTER.iconSize = v.footerIconSize;
   TILE.labelSize = v.tileLabelSize;
   TYPE.body = v.cardFontSize;
   TYPE.small = v.cardFontSize;
@@ -1418,122 +1394,6 @@ export function policyDotDate(text) {
   if (!m) return text;
   const mi = months.indexOf(m[2].toLowerCase());
   return mi < 0 ? text : `${pad(m[1])}.${pad(mi + 1)}.${m[3]}`;
-}
-
-// A green filled circle with a white tick, shown beside the chevron once a policy has been acknowledged.
-function AckTick({ size = ICON.size }) {
-  return jsxs("svg", { width: size, height: size, viewBox: "0 0 24 24", role: "img", "aria-label": "Acknowledged", style: { display: "block", flexShrink: 0 }, children: [
-    jsx("circle", { cx: 12, cy: 12, r: 11, fill: "#1E9E4E" }),
-    jsx("path", { d: "M7 12.5l3.2 3.2L17 8.8", fill: "none", stroke: "#fff", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" })
-  ] });
-}
-
-export function PolicyRow({ p, first, hint, done, onOpen }) {
-  return jsxs("div", { style: { display: "flex", alignItems: "center", gap: 12, padding: first ? 0 : `${RXD_GAP}px 0 0`, borderTop: first ? 0 : `1px solid ${RXD.pale}`, fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-    jsxs("button", { type: "button", onClick: onOpen, "aria-label": properCase(p.title), style: { flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3, border: 0, padding: 0, margin: 0, background: "transparent", textAlign: "left", cursor: "pointer", fontFamily: ALLER_FONT, fontWeight: 400 }, children: [
-      jsx("span", { style: { fontSize: 14, color: RXD.ink, lineHeight: 1.25, overflowWrap: "anywhere" }, children: properCase(p.title) }),
-      hint ? jsx("span", { style: { fontSize: 12, color: RXD.orange, lineHeight: 1.2 }, children: hint }) : null
-    ] }),
-    done ? jsx(AckTick, { size: 24 }) : null,
-    jsx(RxDTpTile, { Icon: L_ChevronRight, bg: RXD.ink, onClick: onOpen, aria: `Open ${p.title}` })
-  ] });
-}
-
-function DfpAll({ acks, policies, onBack, onOpenPolicy }) {
-  const [query, setQuery] = useState("");
-  const hits = usePolicyHits(query, "policy");
-  const needsAction = (p) => ackRequired() && p.needsAck && !acks[p.id];
-  const sorted = [...(policies || []).filter((p) => p.kind === "policy")].sort((a, b) => a.title.localeCompare(b.title));
-  const q = query.trim().toLowerCase();
-  const filtered = sorted.filter((p) => p.title.toLowerCase().includes(q) || hits[p.id] !== void 0);
-  const hintOf = (p) => hits[p.id] !== void 0 && !p.title.toLowerCase().includes(q) ? "Your search word appears in this policy" : "";
-  const waiting = filtered.filter(needsAction);
-  const rest = filtered.filter((p) => !needsAction(p));
-  const total = sorted.filter(needsAction).length;
-  const list = (arr, done) => jsx("div", { style: { display: "flex", flexDirection: "column", gap: RXD_GAP }, children: arr.map((p, i) => jsx(PolicyRow, { p, first: i === 0, hint: hintOf(p), done: done && ackRequired() && !!acks[p.id], onOpen: () => onOpenPolicy(p.id) }, p.id)) });
-  return jsxs(RxDPage, { onBack, headline: "Company\n*Policies*", children: [
-    jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-      jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-      jsxs("div", { style: { position: "relative" }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: "Policies" }),
-        jsx(RxDHead, { text: total > 0 ? "To *Acknowledge*" : "All *Acknowledged*", accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } }),
-        total > 0 ? jsx("div", { style: { fontSize: 44, lineHeight: 1.1, color: RXD.white, marginTop: 14 }, children: String(total).padStart(2, "0") }) : null,
-        jsx("div", { style: { fontSize: 14, color: RXD.pale, marginTop: 8, lineHeight: 1.3 }, children: policies === null ? "Loading" : `${sorted.length} company ${sorted.length === 1 ? "policy" : "policies"}` })
-      ] })
-    ] }, "hero"),
-    jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, height: 52, borderRadius: 7, backgroundColor: RXD.white, boxShadow: RXD_SHADOW, padding: "0 16px", boxSizing: "border-box", fontFamily: ALLER_FONT }, children: [
-      jsx(Search, { strokeWidth: ICON.stroke, size: 20, color: RXD.ink }),
-      jsx("input", { value: query, onChange: (e) => setQuery(e.target.value), placeholder: "Search policies and their contents", "aria-label": "Search policies", style: { flexGrow: 1, minWidth: 0, border: 0, outline: "none", backgroundColor: "transparent", fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 14, color: RXD.ink } })
-    ] }, "search"),
-    policies !== null && policies.length === 0 ? jsx(RxDTpNote, { children: "No policies yet" }, "none") : null,
-    policies !== null && policies.length > 0 && filtered.length === 0 ? jsx(RxDTpNote, { children: "No policies match your search" }, "nomatch") : null,
-    waiting.length ? jsx(RxDCard, { label: "Waiting", headline: "Needs *Acknowledging*", accentColor: RXD.spareBlue, ruleColor: RXD.spareBlue, children: list(waiting, false) }, "waiting") : null,
-    rest.length ? jsx(RxDCard, { label: "Library", headline: "All *Policies*", children: list(rest, true) }, "rest") : null
-  ] });
-}
-
-
-function policyStamp(text) {
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(String(text || ""))) return policyDotDate(text);
-  return fmtStamp(new Date(text));
-}
-
-export function policyPdfUrl(title) {
-  const esc = (s) => String(s).replace(/([\\()])/g, "\\$1");
-  const stream = `BT /F1 20 Tf 60 760 Td (${esc(title)}) Tj ET\nBT /F1 12 Tf 60 730 Td (Placeholder only. The real policy PDF opens here.) Tj ET`;
-  const objs = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offs = [];
-  objs.forEach((o, i) => {
-    offs.push(pdf.length);
-    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
-  });
-  const x = pdf.length;
-  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
-  return URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-}
-
-function PolicyDetail({ policy, ackedOn, ackError, onBack, onOpenPdf }) {
-  const noun = "policy";
-  const alreadyDone = !!ackedOn;
-  const required = ackRequired() && !!(policy.needsAck || ackedOn);
-  const [pdfMsg, setPdfMsg] = useState("");
-  const hasPdf = PREVIEW_BYPASS_AUTH || policy.hasFile !== false;
-  const words = properCase(policy.title).split(" ");
-  const last = words.pop();
-  const head = `${words.join(" ")} *${last}*`.trim();
-  const open = () => {
-    setPdfMsg("");
-    onOpenPdf(policy).catch((e) => setPdfMsg(e.message));
-  };
-  return jsxs(RxDPage, { onBack, headline: "Policy\n*Details*", children: [
-    jsxs("section", { style: { position: "relative", overflow: "hidden", borderRadius: 7, padding: `${RXD_GAP}px 18px ${RXD_GAP}px 18px`, backgroundColor: RXD.blue, boxShadow: RXD_SHADOW, fontFamily: ALLER_FONT, boxSizing: "border-box" }, children: [
-      jsx("div", { "aria-hidden": "true", style: { position: "absolute", top: 0, left: 0, bottom: 0, width: 8, backgroundColor: RXD.orange } }),
-      jsxs("div", { style: { position: "relative", paddingRight: 96 }, children: [
-        jsx(RxDLabel, { color: RXD.pale, children: "Policy" }),
-        jsx(RxDHead, { text: head, accent: RXD.orange, color: RXD.white, size: 18, style: { marginTop: 6 } }),
-        jsx("div", { style: { fontSize: 14, color: RXD.pale, marginTop: 10, lineHeight: 1.3 }, children: required && !alreadyDone ? "Waiting for your acknowledgement" : alreadyDone && required ? "Acknowledged" : "Open to read" })
-      ] }),
-      hasPdf ? jsxs("button", { type: "button", onClick: open, "aria-label": `Open ${noun} PDF`, style: { position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", height: 52, marginTop: 16, borderRadius: 7, border: 0, padding: "0 16px", boxSizing: "border-box", backgroundColor: RXD.white, color: RXD.ink, fontFamily: ALLER_FONT, fontWeight: 400, fontSize: 16, cursor: "pointer", textAlign: "left" }, children: [
-        jsx("span", { children: required && !alreadyDone ? "Read and acknowledge" : "Open PDF" }),
-        jsx(L_ChevronRight, { size: 18, strokeWidth: ICON.stroke, color: RXD.ink })
-      ] }) : null
-    ] }, "hero"),
-    jsx(RxDCard, { label: "Dates", headline: "Policy *Dates*", children: jsx(RxDFSplit, { first: true, cells: [
-      { label: "Effective From", value: policy.effective ? fmtDMY(parseISO(policy.effective)) : "" },
-      { label: "Last Updated", value: `${policyDotDate(policy.updated)}${policy.hasFile === false ? "" : ` v${policy.version || 1}`}` }
-    ] }) }, "dates"),
-    !hasPdf ? jsx(RxDTpNote, { children: "No PDF yet" }, "nopdf") : null,
-    pdfMsg ? jsx(RxDTpNote, { red: true, children: pdfMsg }, "pm") : null,
-    required && alreadyDone ? jsx(RxDCard, { label: "Done", headline: "*Acknowledged*", accentColor: RXD.spareGreen, ruleColor: RXD.spareGreen, children: jsx(RxDFSplit, { first: true, cells: [{ label: "Acknowledged On", value: policyStamp(ackedOn) }] }) }, "ack") : null,
-    ackError ? jsx(RxDTpNote, { red: true, children: ackError }, "ae") : null
-  ] });
 }
 
 export function Field({ label, tag, children, plain }) {
@@ -1893,7 +1753,6 @@ export function viewAsTierFor(name) {
 }
 
 // Everyone acknowledges the policies except Andrew, the director.
-export var ackRequired = () => SIGNED_IN_AS !== "Andrew";
 
 
 export var DRIVER_NONE = "__unassigned";
@@ -2985,20 +2844,6 @@ function SecretRow({ label, value, first, boldLabel = true, compact = true }) {
 
 
 // Reads the policy file into memory. Live it comes from the Worker with the person's sign in, in the preview it is the placeholder PDF.
-async function fetchPolicyPdf(policy) {
-  try {
-    if (PREVIEW_BYPASS_AUTH) return await (await fetch(policyPdfUrl(policy.title))).arrayBuffer();
-    return await (await polFetch(`/api/policies/${encodeURIComponent(policy.id)}/file`)).arrayBuffer();
-  } catch (e) {
-    throw new Error("Could not open that policy. Try again.");
-  }
-}
-
-
-// The global list card. One or two lines of text sit snug in a single (48) card, three or more lines go to the single and a half (72) card, never anything in between.
-
-
-// Bank and Super screens: the inbox of changes waiting for the director, then the permanent history of every change below it.
 function ChangesInbox({ sections, title, requests, onProcess, onBack }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(null);
@@ -3365,7 +3210,6 @@ var OLD_SCREENS = [
   { id: "ohs", label: "OHS" }, { id: "injuries", label: "Injuries" }, { id: "injuryreport", label: "Injury Report" }, { id: "ppe", label: "PPE" },
   { id: "receipts", label: "Receipts" }, { id: "makerequest", label: "Make Request" },
   { id: "vehiclefleet", label: "Vehicle Fleet" }, { id: "vehiclehistory", label: "Vehicle History" }, { id: "vehiclereport", label: "Vehicle Report" }, { id: "drivertools", label: "Driver Tools" },
-  { id: "all", label: "All Policies" }, { id: "policy", label: "Policy" }, { id: "policyview", label: "Policy View" },
   { id: "timesheets", label: "Timesheets" }, { id: "period", label: "Timesheet Week" }, { id: "entry", label: "Timesheet Entry" }, { id: "xerosheet", label: "Xero Timesheet" },
   { id: "notices", label: "Notices" }, { id: "myincentives", label: "My Incentives" }, { id: "games", label: "Games" }, { id: "mydocs", label: "My Documents" },
   { id: "myemail", label: "My Email" }, { id: "emailbox", label: "Email Box" },
@@ -3393,92 +3237,9 @@ function SideNav({ active, onPick, company }) {
 }
 
 
-function footerWithShield(btns, shield) {
-  if (!shield) return btns;
-  const a = btns.slice();
-  a.splice(Math.floor(a.length / 2), 0, shield);
-  return a;
-}
-
-// The CURRENT RESERVOIR phone footer (not the Little Black Dress one, which is PhoneFooter in business-phone.jsx): it holds only Home, Notifications and Tasks, that is Home and Tasks with the notification bell between them (footerWithShield puts the bell in the middle). Every other component is built for the computer and is not on the phone.
-var PHONE_FOOTER_IDS = [CID.home];
-
-function FooterBar({ active, onPick, company, rx, unreadCount, onBell, onAvatar, accent }) {
-  return jsx(
-    "nav",
-    {
-      "aria-label": "Quick options",
-      style: {
-        flexShrink: 0,
-        zIndex: 10,
-        display: "flex",
-        justifyContent: "center",
-        backgroundColor: rx ? "transparent" : C.white,
-        ...rx ? { borderTop: 0, borderRadius: 0, boxShadow: "none" } : { borderTop: `1px solid ${C.dark}` },
-        paddingBottom: rx ? 28 : 24
-      },
-      children: jsxs("div", { style: { position: "relative", display: "flex", gap: rx ? 12 : 8, height: rx ? 54 : 56, alignItems: "center", ...rx ? { flex: "1 1 auto", justifyContent: "center", margin: "0 16px", borderRadius: 7, backgroundColor: RXD.white, backgroundImage: "linear-gradient(180deg, #FBFBFB 0%, #EDEDED 100%)", border: "1px solid rgba(0,0,0,0.05)", boxSizing: "border-box", boxShadow: `${RXD_SHADOW}, inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.05)` } : {} }, children: [...footerWithShield([...PHONE_FOOTER_IDS.map((fid) => FOOTER_ITEMS.find((f) => f.id === fid)).flatMap(({ id, label, Icon: Icon2 }) => {
-        const on = active === id;
-        return [jsx(
-          "button",
-          {
-            onClick: () => onPick(id),
-            "aria-label": label,
-            "aria-current": on ? "page" : void 0,
-            style: {
-              flex: "none",
-              position: "relative",
-              width: rx ? 40 : 48,
-              height: 56,
-              border: 0,
-              padding: 0,
-              backgroundColor: "transparent",
-              color: on ? reservoirNavAccent(id) : rx ? "#636363" : getBrandColour("Icon colour", C.dark, company),
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer"
-            },
-            children: [jsx(Icon2, { size: FOOTER.iconSize, strokeWidth: FOOTER.stroke, color: "currentColor" }, "i"), jsx(DeptBar, { id, bottom: 4, inset: 6 }, "b")]
-          },
-          id
-        )];
-      })], rx ? jsx("button", { type: "button", onClick: onBell, "aria-label": unreadCount > 0 ? `Notifications, ${unreadCount} waiting` : "Notifications", style: { flex: "none", position: "relative", width: 40, height: 56, border: 0, padding: 0, backgroundColor: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [jsx("style", { key: "bs", children: "@keyframes rxd-shield-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.12; } } .rxd-shield-num { animation: rxd-shield-blink 1.4s ease-in-out infinite; }" }), jsx(BsBell, { size: FOOTER.iconSize, color: unreadCount > 0 ? DANGER_RED : "#636363" }, "bl"), unreadCount > 0 ? jsx("span", { style: { position: "absolute", top: 8, right: 4, minWidth: 18, height: 18, padding: "0 5px", boxSizing: "border-box", borderRadius: 9, backgroundColor: DANGER_RED, opacity: 1, color: "#fff", fontFamily: ALLER_FONT, fontSize: 11, fontWeight: 700, lineHeight: "18px", textAlign: "center", boxShadow: "0 1px 3px rgba(0,0,0,0.35)" }, children: unreadCount > 99 ? "99+" : String(unreadCount) }, "bn") : null] }, "fbell") : null)
-      ] })
-    }
-  );
-}
-
-
-
 // The screens that are not phone screens, and the look around them. Part 1 (APP FRAME) points here.
 function useOldScreens(app) {
-  const { EmailBox, WagesScreen, openExternal, MyDocumentsScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, holReload, screen, setScreen, appRoot, liveTick, setLiveTick, bumpSettings, periods, company, staff, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, paneFor, clock, fileDetails, setPhoneProfileOpen, payStatus, payRates, notices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, leaveAvailable, fleet, setFleet, changeCompany, requests, setRequests, appRootBack, goHome, processDetails, processPpe, submitDetails, markSeen, openNotices, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut } = app;
-  const [policies, setPolicies] = useState(PREVIEW_BYPASS_AUTH ? POLICIES : null);
-  useEffect(() => {
-    const loadsPolicies = screen === "all";
-    if (PREVIEW_BYPASS_AUTH || !loadsPolicies) return void 0;
-    let alive = true;
-    polFetch("/api/policies").then((r) => r.json()).then((d) => {
-      if (alive) setPolicies(d.policies || []);
-    }, () => {
-      if (alive) setPolicies((l) => l || []);
-    });
-    polFetch("/api/policies/acks").then((r) => r.json()).then((d) => {
-      if (alive) setAckRows(d.acks || {});
-    }, () => {});
-    return () => {
-      alive = false;
-    };
-  }, [screen, screen === "all" ? liveTick : 0]);
-  const [openPolicy, setOpenPolicy] = useState("safety");
-  const [policyPdf, setPolicyPdf] = useState(null);
-  const [ackRows, setAckRows] = useState({});
-  const [reads, setReads] = useState({});
-  const [ackError, setAckError] = useState("");
-  // An acknowledgement only counts for the version of the policy it was given to.
-  const acks = {};
-  (policies || []).forEach((p) => { const r = ackRows[p.id]; if (r && String(r.version) === String(p.version || 1)) acks[p.id] = r.ackedAt; });
+  const { EmailBox, WagesScreen, openExternal, MyDocumentsScreen, requesterAlerts, vehicleDriverAlerts, requestsAttention, PROFILE_CHANGE_SECTIONS, holReload, screen, setScreen, appRoot, setLiveTick, bumpSettings, periods, company, staff, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, paneFor, clock, fileDetails, setPhoneProfileOpen, payStatus, payRates, notices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, leaveAvailable, fleet, setFleet, changeCompany, requests, setRequests, appRootBack, goHome, processDetails, processPpe, submitDetails, markSeen, openNotices, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut } = app;
   const onFooter = (id) => {
     if (id === "home") {
       setHomeScreen("menu");
@@ -3537,7 +3298,6 @@ function useOldScreens(app) {
     else if (id === "teambank" && hasAccess("Access1")) setScreen("teambank");
     else if (id === "teamsuper" && hasAccess("Access1")) setScreen("teamsuper");
     else if (id === "teamprofile" && hasAccess("Access1")) setScreen("teamprofile");
-    else if (id === "policies") setScreen("all");
     else if (id === "ohs") setScreen("ohs");
     else if (id === "receipts") setScreen("receipts");
     else if (id === "ppe") setScreen("ppe");
@@ -3545,8 +3305,6 @@ function useOldScreens(app) {
     else if (id === "appdetails") setScreen("appdetails");
   };
   const footerActive = OLD_SCREEN_IDS.includes(screen) ? screen : screen === "menu" ? CID.home : hasAccess("Access1") && screen === CID.dt ? CID.dt : hasAccess("Access1") && screen === CID.sinajee ? CID.sinajee : hasAccess("Access1") && screen === CID.culture ? CID.culture : hasAccess("Access1") && (screen === CID.finance || ["financereceipts", "expenses"].includes(screen)) ? CID.finance : screen === CID.quality ? CID.quality : screen === "all" ? CID.home : null;
-  const policy = (policies || []).find((p) => p.id === openPolicy);
-  const policyAckedOn = policy ? policy.needsAck ? acks[policy.id] : policy.ackedOn : void 0;
   const view = () => {
     let view = null;
     if (screen === "menu") {
@@ -3595,55 +3353,6 @@ function useOldScreens(app) {
           render: renderWorkCover
         }
       );
-    } else if (screen === "all") {
-      view = jsx(
-        DfpAll,
-        {
-          acks,
-          policies,
-          onBack: goHome,
-          onOpenPolicy: (id) => {
-            setOpenPolicy(id);
-            setScreen("policy");
-          }
-        }
-      );
-    } else if (screen === "policy" && policy) {
-      view = jsx(
-        PolicyDetail,
-        {
-          policy,
-          ackedOn: policyAckedOn,
-          ackError,
-          onBack: () => { setAckError(""); setScreen("all"); },
-          onOpenPdf: async (p) => {
-            const data = await fetchPolicyPdf(p);
-            setReads((x) => ({ ...x, [p.id]: { openedAt: (x[p.id] && x[p.id].openedAt) || new Date().toISOString(), readAt: x[p.id] && x[p.id].readAt } }));
-            setPolicyPdf({ title: p.title, data });
-            setScreen("policyview");
-          }
-        }
-      );
-    } else if (screen === "policyview" && policyPdf) {
-      const canRead = !!(policy && ackRequired() && policy.needsAck && !policyAckedOn);
-      view = jsx(Viewer, { title: policyPdf.title, data: policyPdf.data, what: "Policy", onRead: canRead ? () => {
-        // Acknowledging at the end of the PDF is the one step. It records the read time and the acknowledgement together, then returns to the policy so the Acknowledged line shows.
-        const r = reads[policy.id] || {};
-        const readAt = new Date().toISOString();
-        const openedAt = r.openedAt || readAt;
-        const row = { version: policy.version || 1, ackedAt: new Date().toISOString() };
-        setReads((x) => ({ ...x, [policy.id]: { openedAt, readAt } }));
-        setAckError("");
-        if (PREVIEW_BYPASS_AUTH) setAckRows((x) => ({ ...x, [policy.id]: row }));
-        else polFetch(`/api/policies/${encodeURIComponent(policy.id)}/ack`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: row.version, openedAt, readAt }) })
-          .then((res) => res.json())
-          .then((d) => setAckRows((x) => ({ ...x, [policy.id]: { version: row.version, ackedAt: d.ackedAt || row.ackedAt } })), (e) => setAckError(e.message || "The acknowledgement could not be saved. Please try again."));
-        setPolicyPdf(null);
-        setScreen("policy");
-      } : null, onClose: () => {
-        setPolicyPdf(null);
-        setScreen("policy");
-      } });
     } else if (screen === CID.finance && hasAccess("Access1")) {
       view = jsx(RxDAccentCtx.Provider, { value: { noHero: true }, children: jsx(LoadedComponent, { name: "finance", exportName: "FinanceDashboard", props: { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), nav: lbdMenuItems({ onPick: onFooter }), bell: { unreadCount: inboxUnread, onBell: openNotices }, onAvatar: () => setScreen("personal") } }) });
     } else if (screen === "emailbox") {
@@ -3661,7 +3370,6 @@ function useOldScreens(app) {
   };
   const look = () => {
   const phoneHome = !desktop && screen === "menu";
-  const showFooter = !appRoot && screen !== "signin" && !phoneHome && screen !== "timesheets" && screen !== "period" && screen !== "xerosheet" && screen !== "entry" && screen !== "leave" && screen !== "leaverequest" && screen !== "receipts" && screen !== "makerequest" && screen !== "ppe" && screen !== "vehiclefleet" && screen !== "vehiclehistory" && screen !== "vehiclereport" && screen !== "drivertools" && screen !== "myincentives" && screen !== "notices" && screen !== "myemail" && !(landscapeNow && (screen === "policyview" || screen === "emailbox" || screen === "myemail" || PDF_FLOAT.open));
     const dark = (k) => DARK_SCREENS.includes(k);
     const paint = (k) => dark(k) ? { backgroundColor: DARK_GROUND } : { backgroundColor: C.bg, ...ICON_BG_STYLE };
     return {
@@ -3684,7 +3392,6 @@ function useOldScreens(app) {
                           jsx("span", { style: DIALOG.text, children: "You are about to sign out of Reservoir." })
                         ] }, "chromeout")
       ],
-      footer: showFooter && !desktop && jsx(FooterBar, { rx: true, unreadCount: inboxUnread, onBell: openNotices, onAvatar: () => phonePick("profile"), active: footerActive, onPick: onFooter, company }),
       dialogs: (tiltBlock) => [
         summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }),
         leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) })

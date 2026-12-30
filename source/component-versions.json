@@ -1502,9 +1502,14 @@
   ]
  },
  "sinajee": {
-  "hash": "2d1efe819d598ae33d37813c678ff7517bfef753f5ca2c3b02265b67436611a9",
-  "file": "Sinajee-2026.12.30-v10.js",
+  "hash": "0d591a6f847c14a64d94d60f07229895a3c5567cca0386422dff5856853bd5f6",
+  "file": "Sinajee-2026.12.30-v11.js",
   "history": [
+   {
+    "v": "2026.12.30 v11",
+    "at": "2026-12-30T14:37",
+    "line": "Policy screens: the old policy screens, Acknowledge button and old footer bar are removed; Xero: the Xero card now sits behind the Xero tile"
+   },
    {
     "v": "2026.12.30 v10",
     "at": "2026-12-30T13:48",
