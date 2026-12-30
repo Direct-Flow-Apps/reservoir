@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w114";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.30-w115";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5964,7 +5964,7 @@ async function mailOpenSlow(env, user, boxId, msg, m, steps, total) {
     if (res.ok) await env.DB.prepare(`UPDATE mail_open_timing SET sent = 1 WHERE id IN (${rows.map(() => "?").join(",")})`).bind(...rows.map((x) => x.id)).run();
   } catch (e) { console.log("open timing failed", String(e && e.message || e)); }
 }
-// ---- LOCAL MAILBOX START. A copy of a mailbox held in Reservoir: the list, folders and attachment names in D1, the email text in file storage (MAILSTORE). Attachment files stay at Microsoft. ----
+// ---- LOCAL MAILBOX START. A copy of a mailbox held in Reservoir: the list, folders, attachment names and search words in D1, the email text in file storage (MAILSTORE). Attachment files stay at Microsoft. ----
 // Each folder is kept current with Microsoft's delta query. It returns only what changed since the saved link, so a run that stops part way carries on from that link next time.
 // The mailboxes that are copied, in the order their first copy is read. A staff mailbox listed here only is found by its address, so its owner reaches it as their own mailbox.
 const MAIL_LOCAL_BOXES = [
@@ -5974,19 +5974,43 @@ const MAIL_LOCAL_BOXES = [
 const MAIL_LOCAL_PAGE = 50;
 const MAIL_LOCAL_PAGES_PER_RUN = 8;
 const MAIL_LOCAL_LOCK_MS = 4 * 60000;
+// A folder not checked with Microsoft for this long is read from Microsoft instead of from the copy.
+const MAIL_LOCAL_STALE_MS = 10 * 60000;
+// A folder being looked at is checked with Microsoft again once its last check is this old.
+const MAIL_LOCAL_VIEW_MS = 20000;
+const MAIL_LOCAL_SEARCH_PAGE = 100;
+const MAIL_LOCAL_SEARCH_MOST = 1000;
+const MAIL_LOCAL_WORDS_MAX = 30000;
+const MAIL_LOCAL_INDEX_PER_RUN = 2000;
+const MAIL_LOCAL_INDEX_MS = 40000;
+const MAIL_LOCAL_SENT_WAIT_MS = 3000;
 const MAIL_LOCAL_SELECT = "subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,sentDateTime,createdDateTime,isRead,isDraft,importance,bodyPreview,body,hasAttachments,categories,flag,internetMessageId";
 const MAIL_LOCAL_MARKER = "singleValueExtendedProperties($filter=id eq 'Integer 0x1081')";
 const MAIL_LOCAL_FIRST = ["inbox", "sentitems", "drafts", "archive"];
 const mailLocalKey = (box, id) => `mail/${box}/${id}`;
+const mailLocalMarks = (list) => list.map(() => "?").join(",");
+const mailLocalList = (v) => { try { return JSON.parse(v || "[]"); } catch (e) { return []; } };
+// The copy held for an address, if there is one.
+const mailLocalBoxOf = (env, addr) => env.MAILSTORE ? MAIL_LOCAL_BOXES.find((x) => mailAddress(env, x).toLowerCase() === String(addr).toLowerCase()) || null : null;
 let mailLocalTablesMade = false;
 async function mailLocalTables(env) {
   if (mailLocalTablesMade) return;
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_folders (box TEXT NOT NULL, gid TEXT NOT NULL, fid TEXT NOT NULL, name TEXT NOT NULL, parent TEXT, pos INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL DEFAULT 0, link TEXT, gen INTEGER NOT NULL DEFAULT 1, complete INTEGER NOT NULL DEFAULT 0, synced_at TEXT, error TEXT, PRIMARY KEY (box, gid))"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_messages (box TEXT NOT NULL, id TEXT NOT NULL, folder TEXT NOT NULL, gen INTEGER NOT NULL DEFAULT 1, at TEXT NOT NULL DEFAULT '', subject TEXT, from_name TEXT, from_address TEXT, to_list TEXT, cc_list TEXT, bcc_list TEXT, importance TEXT, is_read INTEGER NOT NULL DEFAULT 0, is_draft INTEGER NOT NULL DEFAULT 0, has_attach INTEGER NOT NULL DEFAULT 0, categories TEXT, flag TEXT, ans TEXT, preview TEXT, imid TEXT, html INTEGER NOT NULL DEFAULT 0, attachments TEXT, PRIMARY KEY (box, id))"),
-    env.DB.prepare("CREATE INDEX IF NOT EXISTS mail_local_list ON mail_local_messages (box, folder, at DESC)")
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS mail_local_list ON mail_local_messages (box, folder, at DESC)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS mail_local_unread ON mail_local_messages (box, folder, at DESC) WHERE is_read = 0"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_words (box TEXT NOT NULL, id TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (box, id))")
   ]);
   mailLocalTablesMade = true;
+}
+// Only one run works on a thing at a time, and the lock lapses by itself if a run is cut off. Gives back the function that releases it, or nothing while another run holds it.
+async function mailLocalLock(env, name) {
+  await settingsTable(env);
+  const key = "mail.local.lock." + name, now = Date.now(), mine = String(now + MAIL_LOCAL_LOCK_MS);
+  const got = await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now')) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE CAST(app_settings.value AS INTEGER) < ?").bind(key, mine, now).run();
+  if (!got.meta.changes) return null;
+  return () => env.DB.prepare("UPDATE app_settings SET value = '0' WHERE key = ? AND value = ?").bind(key, mine).run();
 }
 // The columns a delta item carries. A change notice may hold only the properties that changed, so only those present are returned.
 function mailLocalColumns(m) {
@@ -6003,13 +6027,14 @@ function mailLocalColumns(m) {
   if (has("isRead")) c.is_read = m.isRead ? 1 : 0;
   if (has("isDraft")) c.is_draft = m.isDraft ? 1 : 0;
   if (has("hasAttachments")) c.has_attach = m.hasAttachments ? 1 : 0;
-  if (has("categories")) c.categories = JSON.stringify((m.categories || []).slice(0, 6).map((x) => String(x).slice(0, 40)));
+  if (has("categories")) c.categories = mailLocalCategories(m.categories);
   if (has("flag")) c.flag = mailFlag(m.flag);
   if (has("bodyPreview")) c.preview = String(m.bodyPreview || "").replace(/\s+/g, " ").slice(0, 140);
   if (has("internetMessageId")) c.imid = String(m.internetMessageId || "").slice(0, 300);
   if (has("body")) c.html = String((m.body && m.body.contentType) || "").toLowerCase() === "html" ? 1 : 0;
   return c;
 }
+const mailLocalCategories = (list) => JSON.stringify((list || []).slice(0, 6).map((x) => String(x).slice(0, 40)));
 // Reads one thing about each of many emails, 4 emails to a request, which is as many as Microsoft works on at once for one mailbox. An email deleted since the delta page was read is left out. Any other refusal stops this page so it is read again.
 async function mailLocalEach(env, addr, ids, path, what) {
   const out = new Map();
@@ -6038,7 +6063,61 @@ async function mailLocalForget(env, box, ids) {
   for (let i = 0; i < ids.length; i += 50) {
     const part = ids.slice(i, i + 50);
     await env.MAILSTORE.delete(part.map((id) => mailLocalKey(box, id)));
-    await env.DB.prepare(`DELETE FROM mail_local_messages WHERE box = ? AND id IN (${part.map(() => "?").join(",")})`).bind(box, ...part).run();
+    await env.DB.batch(["mail_local_messages", "mail_local_words"].map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE box = ? AND id IN (${mailLocalMarks(part)})`).bind(box, ...part)));
+  }
+}
+// ---- Search words. Each copied email has one line of plain lower case words: sender, recipients, subject, attachment names, then the text. Search reads that line.
+const MAIL_LOCAL_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const mailLocalEntity = (whole, name) => {
+  // An accented letter written by name keeps its letter, as accents are dropped anyway.
+  if (name[0] !== "#") return MAIL_LOCAL_ENTITIES[name.toLowerCase()] || (name.match(/^([a-z])(?:acute|grave|circ|uml|tilde|cedil|ring)$/i) || [])[1] || " ";
+  const n = name[1].toLowerCase() === "x" ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+  return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : " ";
+};
+// The words of an email page. Tags that sit inside a word are taken out, and every other tag parts two words.
+const mailLocalPlain = (text, html) => html ? text.replace(/<(style|script|title)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, " ").replace(/<\/?(?:span|b|i|u|em|strong|font|sup|sub|o:p)\b[^>]*>/gi, "").replace(/<[^>]*>/g, " ").replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, mailLocalEntity) : text;
+// The same tidying is used on what is stored and on what is typed: lower case, no accents, no comma inside a number, and one space between words.
+const mailLocalWords = (s) => String(s).normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g, "$1").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Writes the search line of the emails named. Text that has just been read is passed in; the rest is read from file storage.
+async function mailLocalIndex(env, box, ids, texts) {
+  for (let i = 0; i < ids.length; i += 20) {
+    const part = ids.slice(i, i + 20);
+    const rows = ((await env.DB.prepare(`SELECT id, subject, from_name, from_address, to_list, cc_list, bcc_list, attachments, html FROM mail_local_messages WHERE box = ? AND id IN (${mailLocalMarks(part)})`).bind(box, ...part).all()).results) || [];
+    const writes = await Promise.all(rows.map(async (m) => {
+      let text = texts.get(m.id);
+      if (text === void 0) { const stored = await env.MAILSTORE.get(mailLocalKey(box, m.id)); text = stored ? await stored.text() : ""; }
+      const people = [m.to_list, m.cc_list, m.bcc_list].flatMap((v) => mailLocalList(v).flatMap((p) => [p.name, p.address]));
+      const files = mailLocalList(m.attachments).filter((a) => !a.inline).map((a) => a.name);
+      const words = mailLocalWords([m.from_name, m.from_address, ...people, m.subject, ...files, mailLocalPlain(String(text).slice(0, 400000), !!m.html)].join(" ")).slice(0, MAIL_LOCAL_WORDS_MAX);
+      return env.DB.prepare("INSERT INTO mail_local_words (box, id, words) VALUES (?, ?, ?) ON CONFLICT (box, id) DO UPDATE SET words = excluded.words").bind(box, m.id, " " + words);
+    }));
+    if (writes.length) await env.DB.batch(writes);
+  }
+}
+const mailLocalSearchReady = async (env) => !!(await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'mail.local.words' AND value = 'done'").first());
+// Emails copied before there was search are given their search line, a run at a time, in the order they were copied. Search uses Microsoft until this has finished.
+async function mailLocalIndexOld(env) {
+  if (!env.MAILSTORE) return;
+  await mailLocalTables(env);
+  await settingsTable(env);
+  if (await mailLocalSearchReady(env)) return;
+  const release = await mailLocalLock(env, "words");
+  if (!release) return;
+  const save = (v) => env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('mail.local.words', ?, 'Reservoir', datetime('now')) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(String(v)).run();
+  try {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'mail.local.words'").first();
+    let after = Number((row && row.value) || 0), seen = 0;
+    const until = Date.now() + MAIL_LOCAL_INDEX_MS;
+    while (seen < MAIL_LOCAL_INDEX_PER_RUN && Date.now() < until) {
+      const rows = ((await env.DB.prepare("SELECT m.rowid AS n, m.box, m.id, w.id IS NULL AS missing FROM mail_local_messages m LEFT JOIN mail_local_words w ON w.box = m.box AND w.id = m.id WHERE m.rowid > ? ORDER BY m.rowid LIMIT 100").bind(after).all()).results) || [];
+      if (!rows.length) { await save("done"); return; }
+      for (const box of new Set(rows.map((x) => x.box))) await mailLocalIndex(env, box, rows.filter((x) => x.box === box && x.missing).map((x) => x.id), new Map());
+      after = rows[rows.length - 1].n;
+      seen += rows.length;
+      await save(after);
+    }
+  } finally {
+    await release();
   }
 }
 // Writes one delta page. The folder's saved link only moves on after this has finished, so nothing is skipped.
@@ -6052,7 +6131,7 @@ async function mailLocalApply(env, box, addr, folder, items) {
     const here = [];
     for (let i = 0; i < removed.length; i += 50) {
       const part = removed.slice(i, i + 50);
-      const r = await env.DB.prepare(`SELECT id FROM mail_local_messages WHERE box = ? AND folder = ? AND id IN (${part.map(() => "?").join(",")})`).bind(box, folder.fid, ...part).all();
+      const r = await env.DB.prepare(`SELECT id FROM mail_local_messages WHERE box = ? AND folder = ? AND id IN (${mailLocalMarks(part)})`).bind(box, folder.fid, ...part).all();
       (r.results || []).forEach((x) => here.push(x.id));
     }
     await mailLocalForget(env, box, here);
@@ -6060,7 +6139,7 @@ async function mailLocalApply(env, box, addr, folder, items) {
   const known = new Set();
   for (let i = 0; i < changed.length; i += 50) {
     const part = changed.slice(i, i + 50);
-    const r = await env.DB.prepare(`SELECT id FROM mail_local_messages WHERE box = ? AND id IN (${part.map(() => "?").join(",")})`).bind(box, ...part.map((m) => m.id)).all();
+    const r = await env.DB.prepare(`SELECT id FROM mail_local_messages WHERE box = ? AND id IN (${mailLocalMarks(part)})`).bind(box, ...part.map((m) => m.id)).all();
     (r.results || []).forEach((x) => known.add(x.id));
   }
   // A part item for an email the copy does not hold yet is read in full.
@@ -6080,9 +6159,12 @@ async function mailLocalApply(env, box, addr, folder, items) {
     if (marks.has(m.id)) c.ans = marks.get(m.id);
     if (atts.has(m.id)) c.attachments = atts.get(m.id); else if (m.body || m.hasAttachments === false) c.attachments = "[]";
     const keys = Object.keys(c);
-    return env.DB.prepare(`INSERT INTO mail_local_messages (box, id, ${keys.join(", ")}) VALUES (?, ?, ${keys.map(() => "?").join(", ")}) ON CONFLICT (box, id) DO UPDATE SET ${keys.map((k) => `${k} = excluded.${k}`).join(", ")}`).bind(box, m.id, ...keys.map((k) => c[k]));
+    return env.DB.prepare(`INSERT INTO mail_local_messages (box, id, ${keys.join(", ")}) VALUES (?, ?, ${mailLocalMarks(keys)}) ON CONFLICT (box, id) DO UPDATE SET ${keys.map((k) => `${k} = excluded.${k}`).join(", ")}`).bind(box, m.id, ...keys.map((k) => c[k]));
   });
   if (writes.length) await env.DB.batch(writes);
+  // The search line is written again when the text, the subject or the recipients came with the change.
+  const reworded = changed.filter((m) => m.body || m.subject !== void 0 || m.toRecipients !== void 0).map((m) => m.id);
+  await mailLocalIndex(env, box, reworded, new Map(changed.filter((m) => m.body).map((m) => [m.id, String(m.body.content || "")])));
 }
 // The folder tree as Microsoft has it now. A call that fails stops the run, so a folder is never dropped because it could not be read.
 async function mailLocalWalk(env, addr) {
@@ -6125,6 +6207,7 @@ async function mailLocalFolderList(env, box, addr) {
     await mailLocalForget(env, box, rows.map((x) => x.id));
     await env.DB.prepare("DELETE FROM mail_local_folders WHERE box = ? AND gid = ?").bind(box, f.gid).run();
   }
+  return found;
 }
 // Reads delta pages for one folder until it is up to date or the run's page allowance is used.
 async function mailLocalFolderSync(env, box, addr, f, allow) {
@@ -6177,9 +6260,8 @@ async function mailLocalSync(env, o) {
   const allow = { pages: MAIL_LOCAL_PAGES_PER_RUN };
   for (const b of MAIL_LOCAL_BOXES) {
     const id = b.id, addr = mailAddress(env, b);
-    const key = "mail.local.lock." + id, now = Date.now(), mine = String(now + MAIL_LOCAL_LOCK_MS);
-    const got = await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now')) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at WHERE CAST(app_settings.value AS INTEGER) < ?").bind(key, mine, now).run();
-    if (!got.meta.changes) continue;
+    const release = await mailLocalLock(env, id);
+    if (!release) continue;
     try {
       if (!(o && o.inboxOnly)) await mailLocalFolderList(env, id, addr);
       const all = ((await env.DB.prepare("SELECT * FROM mail_local_folders WHERE box = ? ORDER BY pos").bind(id).all()).results) || [];
@@ -6195,60 +6277,184 @@ async function mailLocalSync(env, o) {
       // One mailbox being refused does not stop the others.
       console.log("local mail box failed", id, String(e && e.message || e));
     } finally {
-      await env.DB.prepare("UPDATE app_settings SET value = '0' WHERE key = ? AND value = ?").bind(key, mine).run();
+      await release();
     }
   }
 }
-// The read routes. They answer in the same shape as the live mail routes, from the copy.
-async function mailLocalRoutes(env, user, box, addr, url) {
-  const copy = MAIL_LOCAL_BOXES.find((x) => mailAddress(env, x) === addr);
-  if (!copy) return reply(env, 404, { error: "not found" });
-  if (!env.MAILSTORE) return reply(env, 200, { ok: false, error: "The local mailbox storage is not set up.", worker: WORKER_BUILD });
+const mailLocalFolder = (env, box, folder) => env.DB.prepare("SELECT * FROM mail_local_folders WHERE box = ? AND (fid = ? OR gid = ?)").bind(box, folder, folder).first();
+// Checks the folders named with Microsoft now, rather than at the next timer run.
+async function mailLocalCatchUp(env, box, addr, folders) {
+  const release = await mailLocalLock(env, box);
+  if (!release) return;
+  try {
+    for (const name of folders) {
+      const f = await mailLocalFolder(env, box, name);
+      if (f) await mailLocalFolderSync(env, box, addr, f, { pages: 2 }).catch((e) => console.log("local mail catch up failed", box, String(e && e.message || e)));
+    }
+  } finally {
+    await release();
+  }
+}
+// ---- Write through. A change Weir makes at Microsoft is made to the copy in the same request, so the next read shows it. A failure here never fails the change itself: the one minute timer puts the copy right.
+async function mailLocalWrite(env, addr, run) {
+  const copy = mailLocalBoxOf(env, addr);
+  if (!copy) return;
+  try {
+    await mailLocalTables(env);
+    await run(copy.id);
+  } catch (e) { console.log("local mail write failed", copy.id, String(e && e.message || e).slice(0, 160)); }
+}
+// One column of the emails named: read, flag or categories.
+const mailLocalSet = (env, addr, ids, column, value) => mailLocalWrite(env, addr, async (box) => {
+  for (let i = 0; i < ids.length; i += 50) {
+    const part = ids.slice(i, i + 50);
+    await env.DB.prepare(`UPDATE mail_local_messages SET ${column} = ? WHERE box = ? AND id IN (${mailLocalMarks(part)})`).bind(value, box, ...part).run();
+  }
+});
+const mailLocalRemove = (env, addr, ids) => mailLocalWrite(env, addr, (box) => mailLocalForget(env, box, ids));
+// Attachments take new ids when their email moves, so their list is read again.
+async function mailLocalNewAttachments(env, box, addr, ids) {
+  const got = await mailLocalAttachments(env, addr, ids);
+  await env.DB.batch(ids.map((id) => env.DB.prepare("UPDATE mail_local_messages SET attachments = ? WHERE box = ? AND id = ?").bind(got.get(id), box, id)));
+}
+// An email moved at Microsoft takes a new id. Its row, text and search line follow it to the new id and folder. moves is a list of [old id, new id].
+const mailLocalMove = (env, addr, moves, dest) => mailLocalWrite(env, addr, async (box) => {
+  const to = await mailLocalFolder(env, box, dest);
+  // An email sent somewhere the copy does not hold, or given no new id, leaves the copy.
+  await mailLocalForget(env, box, moves.filter(([, id]) => !to || !id).map(([old]) => old));
+  if (!to) return;
+  const withFiles = [];
+  const filed = moves.filter(([, id]) => id);
+  for (let i = 0; i < filed.length; i += 20) {
+    const part = filed.slice(i, i + 20);
+    const rows = ((await env.DB.prepare(`SELECT id, attachments FROM mail_local_messages WHERE box = ? AND id IN (${mailLocalMarks(part)})`).bind(box, ...part.map(([old]) => old)).all()).results) || [];
+    const held = new Map(rows.map((x) => [x.id, x]));
+    const here = part.filter(([old]) => held.has(old));
+    if (!here.length) continue;
+    const renamed = here.filter(([old, id]) => old !== id);
+    await Promise.all(renamed.map(async ([old, id]) => {
+      const stored = await env.MAILSTORE.get(mailLocalKey(box, old));
+      if (stored) await env.MAILSTORE.put(mailLocalKey(box, id), await stored.text());
+    }));
+    await env.DB.batch(here.flatMap(([old, id]) => [
+      env.DB.prepare(`UPDATE OR REPLACE mail_local_messages SET id = ?, folder = ?, gen = ?${to.fid === "archive" ? ", is_read = 1" : ""} WHERE box = ? AND id = ?`).bind(id, to.fid, to.gen, box, old),
+      env.DB.prepare("UPDATE OR REPLACE mail_local_words SET id = ? WHERE box = ? AND id = ?").bind(id, box, old)
+    ]));
+    if (renamed.length) await env.MAILSTORE.delete(renamed.map(([old]) => mailLocalKey(box, old)));
+    renamed.forEach(([old, id]) => { if (mailLocalList(held.get(old).attachments).length) withFiles.push(id); });
+  }
+  if (withFiles.length) mailAfter(mailLocalNewAttachments(env, box, addr, withFiles));
+});
+// Reads one email from Microsoft again and puts what it holds now into the copy.
+const mailLocalRefresh = (env, addr, id) => mailLocalWrite(env, addr, async (box) => {
+  const r = await mailGraph(env, addr, `/messages/${encodeURIComponent(id)}?$select=${MAIL_LOCAL_SELECT},parentFolderId`);
+  if (r.status === 404) return mailLocalForget(env, box, [id]);
+  if (!r.ok || !r.json) throw new Error("message " + r.status);
+  const f = await mailLocalFolder(env, box, r.json.parentFolderId);
+  if (!f) return mailLocalForget(env, box, [id]);
+  await mailLocalApply(env, box, addr, f, [r.json]);
+});
+const mailLocalFolders = (env, addr) => mailLocalWrite(env, addr, (box) => mailLocalFolderList(env, box, addr));
+// After an email is sent, Microsoft files it in Sent Items a moment later, and marks the one answered.
+const mailLocalSent = (env, addr, answered) => mailLocalWrite(env, addr, async (box) => {
+  await new Promise((done) => setTimeout(done, MAIL_LOCAL_SENT_WAIT_MS));
+  await mailLocalCatchUp(env, box, addr, ["sentitems", "drafts"]);
+  if (answered) await mailLocalRefresh(env, addr, answered);
+});
+// ---- Reads. They answer in the same shape as the live mail routes. Each gives back nothing when the copy cannot answer as well as Microsoft would, and the live route then answers.
+const mailLocalUsable = (f) => !!(f && f.complete && Date.now() - Date.parse(f.synced_at || "") < MAIL_LOCAL_STALE_MS);
+// The inbox counts for the mailbox tiles.
+async function mailLocalCounts(env, addr) {
+  const copy = mailLocalBoxOf(env, addr);
+  if (!copy) return null;
   await mailLocalTables(env);
+  if (!mailLocalUsable(await mailLocalFolder(env, copy.id, "inbox"))) return null;
+  const unread = await env.DB.prepare("SELECT COUNT(*) AS c FROM mail_local_messages WHERE box = ? AND folder = 'inbox' AND is_read = 0").bind(copy.id).first();
+  const total = await env.DB.prepare("SELECT COUNT(*) AS c FROM mail_local_messages WHERE box = ? AND folder = 'inbox'").bind(copy.id).first();
+  return { unread: unread.c, total: total.c };
+}
+// List rows, with the shared extras: not urgent, markers and notes.
+async function mailLocalRows(env, user, box, rows, extraOf) {
+  const list = rows.map((m) => { const to = mailLocalList(m.to_list); return { id: m.id, ...extraOf(m), from: String(m.from_name || m.from_address || "").slice(0, 80), fromAddr: String(m.from_address || "").toLowerCase(), to: to.map((x) => x.name || x.address).join(", ").slice(0, 120), toAddr: String((to[0] && to[0].address) || "").toLowerCase(), subject: String(m.subject || "(no subject)").slice(0, 160), at: m.at, read: !!m.is_read, attach: !!m.has_attach, categories: mailLocalList(m.categories), flag: m.flag || "", ans: m.ans || "", preview: m.preview || "" }; });
+  const extra = await mailExtraFor(env, box.id, rows.map((m) => m.imid));
+  list.forEach((it, i) => { const imid = rows[i].imid; if (!imid) return; it.imid = imid; const x = extra.get(imid); if (x) { if (x.urgent_off) it.uoff = true; if (x.marker) it.marker = String(x.marker).slice(0, 20); } });
+  const noteSum = await mailNotesSummary(env, box.id, list, user);
+  list.forEach((it) => { const n = noteSum.get(it.imid); if (n && n.count) { it.note = n.count; if (n.flash) it.noteFlash = true; } });
+  if (box.id === "jobs") {
+    const merged = mailAddress(env, MAILBOXES.find((x) => x.id === "maintenance")).toLowerCase(), enquiries = String(env.MAILBOX_ENQUIRIES || ENQUIRIES_ADDR).toLowerCase();
+    list.forEach((it, i) => { if (it.marker) return; const tos = mailLocalList(rows[i].to_list).map((x) => String(x.address || "").toLowerCase()); if (tos.includes(merged)) it.marker = "Maintenance"; else if (tos.includes(enquiries)) it.marker = "Enquiries"; });
+  }
+  return list;
+}
+async function mailLocalSearch(env, user, box, copy, url, q) {
+  // Searching by field (from:, subject: and the like) or with AND, OR or NOT stays with Microsoft.
+  if (/\b(from|to|cc|bcc|subject|body|attachment|hasattachments?|received|sent|participants|category):/i.test(q) || /(^|\s)(AND|OR|NOT)(\s|$)/.test(q)) return null;
+  const terms = q.split(/\s+/).map(mailLocalWords).filter(Boolean).slice(0, 8);
+  const cursor = String(url.searchParams.get("cursor") || "");
+  if (!terms.length || (cursor && !cursor.startsWith("local:")) || !(await mailLocalSearchReady(env))) return null;
+  const offset = Math.max(0, Number(cursor.slice(6)) || 0);
+  const folders = ((await env.DB.prepare("SELECT * FROM mail_local_folders WHERE box = ?").bind(copy.id).all()).results) || [];
+  const folder = mailFolderId(url.searchParams.get("folder"));
+  const one = url.searchParams.get("scope") === "folder";
+  const searched = one ? folders.filter((f) => f.fid === folder || f.gid === folder) : folders;
+  if (!searched.length || searched.some((f) => !f.complete) || !mailLocalUsable(one ? searched[0] : folders.find((f) => f.fid === "inbox"))) return null;
+  const found = ((await env.DB.prepare(`SELECT m.* FROM mail_local_messages m JOIN mail_local_words w ON w.box = m.box AND w.id = m.id WHERE m.box = ?${one ? " AND m.folder = ?" : ""}${terms.map(() => " AND instr(w.words, ?) > 0").join("")} ORDER BY m.at DESC LIMIT ? OFFSET ?`).bind(copy.id, ...(one ? [searched[0].fid] : []), ...terms.map((t) => " " + t), MAIL_LOCAL_SEARCH_PAGE + 1, offset).all()).results) || [];
+  const rows = found.slice(0, MAIL_LOCAL_SEARCH_PAGE);
+  const where = new Map(folders.map((f) => [f.fid, f]));
+  const list = await mailLocalRows(env, user, box, rows, (m) => { const f = where.get(m.folder); return f ? { pf: f.gid, folder: f.name.split(": ").pop().slice(0, 40) } : { pf: "" }; });
+  const next = found.length > MAIL_LOCAL_SEARCH_PAGE && offset + MAIL_LOCAL_SEARCH_PAGE < MAIL_LOCAL_SEARCH_MOST ? "local:" + (offset + MAIL_LOCAL_SEARCH_PAGE) : "";
+  return reply(env, 200, { ok: true, label: box.label, messages: list, more: false, ...(next ? { next } : {}), copy: true, worker: WORKER_BUILD });
+}
+async function mailLocalRoutes(env, user, box, addr, url) {
+  const copy = mailLocalBoxOf(env, addr);
+  if (!copy) return null;
+  await mailLocalTables(env);
+  await settingsTable(env);
   const what = url.pathname.replace("/api/mail/local/", "");
-  const folders = async () => ((await env.DB.prepare("SELECT f.*, (SELECT COUNT(*) FROM mail_local_messages m WHERE m.box = f.box AND m.folder = f.fid) AS copied FROM mail_local_folders f WHERE f.box = ? ORDER BY f.pos").bind(copy.id).all()).results) || [];
-  const people = (v) => { try { return JSON.parse(v || "[]"); } catch (e) { return []; } };
-  if (what === "status") return reply(env, 200, { ok: true, folders: (await folders()).map((f) => ({ id: f.fid, name: f.name, total: f.total, copied: f.copied, complete: !!f.complete, syncedAt: f.synced_at || "", error: f.error || "" })), worker: WORKER_BUILD });
+  if (what === "status") {
+    const all = ((await env.DB.prepare("SELECT f.*, (SELECT COUNT(*) FROM mail_local_messages m WHERE m.box = f.box AND m.folder = f.fid) AS copied FROM mail_local_folders f WHERE f.box = ? ORDER BY f.pos").bind(copy.id).all()).results) || [];
+    return reply(env, 200, { ok: true, search: await mailLocalSearchReady(env), folders: all.map((f) => ({ id: f.fid, name: f.name, total: f.total, copied: f.copied, complete: !!f.complete, syncedAt: f.synced_at || "", error: f.error || "" })), worker: WORKER_BUILD });
+  }
   if (what === "folders") {
-    const out = (await folders()).map((f) => ({ id: f.fid, name: f.name, unread: f.unread, ...(f.parent ? { parent: f.parent } : null) }));
+    const all = ((await env.DB.prepare("SELECT * FROM mail_local_folders WHERE box = ? ORDER BY pos").bind(copy.id).all()).results) || [];
+    if (!mailLocalUsable(all.find((f) => f.fid === "inbox"))) return null;
+    const counted = ((await env.DB.prepare("SELECT folder, COUNT(*) AS c FROM mail_local_messages WHERE box = ? AND is_read = 0 GROUP BY folder").bind(copy.id).all()).results) || [];
+    const unread = new Map(counted.map((x) => [x.folder, x.c]));
+    // A folder still being copied shows Microsoft's own count.
+    const out = all.map((f) => ({ id: f.fid, name: f.name, unread: f.complete ? unread.get(f.fid) || 0 : f.unread, ...(f.parent ? { parent: f.parent } : null) }));
     const held = await mailHoldIds(env, addr);
     if (held.length) { const k = out.findIndex((f) => f.id === "sentitems"); out.splice(k >= 0 ? k + 1 : out.length, 0, { id: "outbox", name: "After Hours Emails", unread: 0, total: held.length }); }
-    return reply(env, 200, { ok: true, folders: out, worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, folders: out, copy: true, worker: WORKER_BUILD });
   }
   if (what === "box") {
+    const q = String(url.searchParams.get("q") || "").replace(/["\\]/g, " ").trim().slice(0, 100);
+    if (q) return mailLocalSearch(env, user, box, copy, url, q);
     const folder = mailFolderId(url.searchParams.get("folder"));
+    // After Hours Emails are only a few and are read from Microsoft.
+    if (folder === "outbox") return null;
+    const f = await mailLocalFolder(env, copy.id, folder);
+    if (!mailLocalUsable(f)) return null;
+    if (Date.now() - Date.parse(f.synced_at) > MAIL_LOCAL_VIEW_MS) mailAfter(mailLocalCatchUp(env, copy.id, addr, [f.fid]));
     const top = Math.max(1, Math.min(200, Number(url.searchParams.get("top")) || 40));
     const filter = url.searchParams.get("filter") || "";
-    const held = await mailHoldIds(env, addr);
-    let rows;
-    if (folder === "outbox") {
-      rows = [];
-      for (const h of held.slice(0, 60)) {
-        const m = await env.DB.prepare("SELECT * FROM mail_local_messages WHERE box = ? AND id = ?").bind(copy.id, h.draft_id).first();
-        if (m) rows.push({ ...m, at: h.send_at });
-      }
-    } else {
-      const extraWhere = filter === "unread" ? " AND is_read = 0" : filter === "attachments" ? " AND has_attach = 1" : "";
-      rows = ((await env.DB.prepare(`SELECT * FROM mail_local_messages WHERE box = ? AND folder = ?${extraWhere} ORDER BY at DESC LIMIT ?`).bind(copy.id, folder, top).all()).results) || [];
-    }
-    const more = folder !== "outbox" && rows.length >= top;
-    if (folder === "drafts" && held.length) { const hid = new Set(held.map((h) => h.draft_id)); rows = rows.filter((m) => !hid.has(m.id)); }
-    const list = rows.map((m) => { const to = people(m.to_list); return { id: m.id, pf: "", from: String(m.from_name || m.from_address || "").slice(0, 80), fromAddr: String(m.from_address || "").toLowerCase(), to: to.map((x) => x.name || x.address).join(", ").slice(0, 120), toAddr: String((to[0] && to[0].address) || "").toLowerCase(), subject: String(m.subject || "(no subject)").slice(0, 160), at: m.at, read: !!m.is_read, attach: !!m.has_attach, categories: people(m.categories), flag: m.flag || "", ans: m.ans || "", preview: m.preview || "" }; });
-    const extra = await mailExtraFor(env, box.id, rows.map((m) => m.imid));
-    list.forEach((it, i) => { const imid = rows[i].imid; if (!imid) return; it.imid = imid; const x = extra.get(imid); if (x) { if (x.urgent_off) it.uoff = true; if (x.marker) it.marker = String(x.marker).slice(0, 20); } });
-    const noteSum = await mailNotesSummary(env, box.id, list, user);
-    list.forEach((it) => { const n = noteSum.get(it.imid); if (n && n.count) { it.note = n.count; if (n.flash) it.noteFlash = true; } });
-    return reply(env, 200, { ok: true, label: box.label, messages: list, more, worker: WORKER_BUILD });
+    const extraWhere = filter === "unread" ? " AND is_read = 0" : filter === "attachments" ? " AND has_attach = 1" : "";
+    let rows = ((await env.DB.prepare(`SELECT * FROM mail_local_messages WHERE box = ? AND folder = ?${extraWhere} ORDER BY at DESC LIMIT ?`).bind(copy.id, f.fid, top).all()).results) || [];
+    const more = rows.length >= top;
+    if (f.fid === "drafts") { const hid = new Set((await mailHoldIds(env, addr)).map((h) => h.draft_id)); rows = rows.filter((m) => !hid.has(m.id)); }
+    const list = await mailLocalRows(env, user, box, rows, () => ({ pf: f.gid }));
+    return reply(env, 200, { ok: true, label: box.label, messages: list, more, copy: true, worker: WORKER_BUILD });
   }
   if (what === "message") {
     const msg = mailId(url.searchParams.get("msg"));
-    if (!msg) return reply(env, 400, { error: "bad request" });
+    if (!msg) return null;
     const m = await env.DB.prepare("SELECT * FROM mail_local_messages WHERE box = ? AND id = ?").bind(copy.id, msg).first();
-    const stored = m ? await env.MAILSTORE.get(mailLocalKey(copy.id, msg)) : null;
-    if (!m || !stored) return reply(env, 200, { ok: false, error: "This email is not in the local copy yet.", worker: WORKER_BUILD });
+    // A draft is always read from Microsoft, so an edit never starts from an older copy.
+    if (!m || m.is_draft || !mailLocalUsable(await mailLocalFolder(env, copy.id, m.folder))) return null;
+    const stored = await env.MAILSTORE.get(mailLocalKey(copy.id, msg));
+    if (!stored) return null;
     const html = !!m.html;
     let shown = (await stored.text()).slice(0, 1500000);
-    const atts = people(m.attachments);
+    const atts = mailLocalList(m.attachments);
     if (html && /cid:/i.test(shown)) {
       // The reading pane (view=1) gets a signed link for each inline picture. Reply and forward get the pictures inside the page, read from Microsoft.
       const view = url.searchParams.get("view") === "1";
@@ -6265,13 +6471,99 @@ async function mailLocalRoutes(env, user, box, addr, url) {
         }
       }
     }
-    if (html && m.is_draft && /cid:dfplogo/i.test(shown)) shown = shown.split("cid:dfplogo").join(originFor(env) + "/dfp-signature-logo.png");
     const ex = m.imid ? (await mailExtraFor(env, box.id, [m.imid])).get(m.imid) : null;
-    const categories = people(m.categories);
+    const categories = mailLocalList(m.categories);
     const nt = m.imid ? await mailNotesFor(env, box.id, m.imid, user, categories) : { notes: [], flash: false };
-    return reply(env, 200, { ok: true, id: m.id, imid: m.imid || "", notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: { name: m.from_name || "", address: m.from_address || "" }, to: people(m.to_list), cc: people(m.cc_list), bcc: people(m.bcc_list), importance: m.importance || "normal", at: m.at, read: !!m.is_read, categories, flag: m.flag || "", html, body: shown, attachments: atts.filter((a) => !a.inline).map((a) => ({ id: a.id, name: a.name, size: a.size, type: a.type })), worker: WORKER_BUILD });
+    return reply(env, 200, { ok: true, id: m.id, imid: m.imid || "", notes: nt.notes, noteFlash: nt.flash, urgentOff: !!(ex && ex.urgent_off), subject: String(m.subject || "(no subject)"), from: { name: m.from_name || "", address: m.from_address || "" }, to: mailLocalList(m.to_list), cc: mailLocalList(m.cc_list), bcc: mailLocalList(m.bcc_list), importance: m.importance || "normal", at: m.at, read: !!m.is_read, categories, flag: m.flag || "", html, body: shown, attachments: atts.filter((a) => !a.inline).map((a) => ({ id: a.id, name: a.name, size: a.size, type: a.type })), copy: true, worker: WORKER_BUILD });
   }
-  return reply(env, 404, { error: "not found" });
+  return null;
+}
+// ---- Count check. The last test before the old Weir is switched off: every folder of every copied mailbox, the number of emails at Microsoft against the number in the copy. It runs once, then emails Tayler the result. Deleting its line (app_settings, key mail.local.check) runs it again.
+const MAIL_LOCAL_CHECK_TRIES = 3;
+// A folder that does not match at first is brought up to date and counted again, so an email that has only just arrived is not reported. Microsoft's folder total can include things that are not emails, so the emails alone are counted.
+async function mailLocalCheckFolder(env, box, addr, found) {
+  await mailLocalFolderSync(env, box, addr, await mailLocalFolder(env, box, found.gid), { pages: MAIL_LOCAL_PAGES_PER_RUN }).catch((e) => console.log("count check folder not brought up to date", box, String(e && e.message || e)));
+  const r = await mailGraph(env, addr, `/mailFolders/${encodeURIComponent(found.gid)}/messages?$count=true&$top=1&$select=id`);
+  if (!r.ok) throw new Error("count " + r.status);
+  const counted = r.json && r.json["@odata.count"];
+  const copy = await env.DB.prepare("SELECT COUNT(*) AS c FROM mail_local_messages WHERE box = ? AND folder = ?").bind(box, found.fid).first();
+  return { microsoft: Number.isInteger(counted) && counted >= 0 ? counted : found.total, copy: copy.c };
+}
+async function mailLocalCheckBox(env, box, addr) {
+  const found = await mailLocalFolderList(env, box, addr);
+  const rows = ((await env.DB.prepare("SELECT folder, COUNT(*) AS c FROM mail_local_messages WHERE box = ? GROUP BY folder").bind(box).all()).results) || [];
+  const held = new Map(rows.map((x) => [x.folder, x.c]));
+  const out = { folders: found.length, microsoft: 0, copy: 0, differ: [] };
+  for (const f of found) {
+    let n = { microsoft: f.total, copy: held.get(f.fid) || 0 };
+    if (n.copy !== n.microsoft) n = await mailLocalCheckFolder(env, box, addr, f);
+    out.microsoft += n.microsoft;
+    out.copy += n.copy;
+    if (n.copy !== n.microsoft) out.differ.push({ folder: f.name, ...n });
+  }
+  // Emails the copy holds in a folder Microsoft does not have.
+  const stray = rows.filter((x) => !found.some((f) => f.fid === x.folder)).reduce((sum, x) => sum + x.c, 0);
+  if (stray) { out.copy += stray; out.differ.push({ folder: "No folder at Microsoft", microsoft: 0, copy: stray }); }
+  return out;
+}
+function mailLocalCheckReport(boxes) {
+  const num = (v) => v.toLocaleString("en-AU");
+  const at = melbStamp();
+  const lines = [], differ = [], failed = [];
+  for (const b of MAIL_LOCAL_BOXES) {
+    const x = boxes[b.id];
+    if (x.failed) { failed.push(`${b.label}: could not be checked (${x.failed})`); continue; }
+    lines.push(`${b.label}: ${num(x.microsoft)} at Microsoft, ${num(x.copy)} in the copy, ${x.folders} folders`);
+    x.differ.forEach((d) => differ.push(`${b.label}, ${d.folder}: ${num(d.microsoft)} at Microsoft, ${num(d.copy)} in the copy`));
+  }
+  const problems = [
+    differ.length ? `${differ.length} ${differ.length === 1 ? "folder differs" : "folders differ"}` : "",
+    failed.length ? `${failed.length} ${failed.length === 1 ? "mailbox" : "mailboxes"} not checked` : ""
+  ].filter(Boolean);
+  const text = [
+    `Checked ${at.slice(8, 10)}.${at.slice(5, 7)}.${at.slice(0, 4)} ${at.slice(11, 16)}.`,
+    problems.length ? "" : "Every folder matches.",
+    differ.length ? "Folders that differ:\n" + differ.join("\n") : "",
+    failed.join("\n"),
+    lines.join("\n")
+  ].filter(Boolean).join("\n\n");
+  return { subject: "Weir count check: " + (problems.join(", ") || "every folder matches"), text };
+}
+// Runs from the one minute timer, after the copy has been brought up to date. A mailbox another run is working on, or one that could not be read, is left for the next run. The email goes once every mailbox has an answer.
+async function mailLocalCheck(env) {
+  if (!env.MAILSTORE || !env.GRAPH_CLIENT_SECRET) return;
+  await mailLocalTables(env);
+  await settingsTable(env);
+  const release = await mailLocalLock(env, "check");
+  if (!release) return;
+  try {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'mail.local.check'").first();
+    const state = row ? JSON.parse(row.value) : { boxes: {}, tries: {} };
+    if (state.sent) return;
+    const save = () => env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('mail.local.check', ?, 'Reservoir', datetime('now')) ON CONFLICT (key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(JSON.stringify(state)).run();
+    for (const b of MAIL_LOCAL_BOXES.filter((x) => !state.boxes[x.id])) {
+      const free = await mailLocalLock(env, b.id);
+      if (!free) continue;
+      try {
+        state.boxes[b.id] = await mailLocalCheckBox(env, b.id, mailAddress(env, b));
+      } catch (e) {
+        const why = String(e && e.message || e).slice(0, 80);
+        console.log("count check mailbox failed", b.id, why);
+        state.tries[b.id] = (state.tries[b.id] || 0) + 1;
+        if (state.tries[b.id] >= MAIL_LOCAL_CHECK_TRIES) state.boxes[b.id] = { failed: why };
+      } finally {
+        await free();
+      }
+      await save();
+    }
+    if (MAIL_LOCAL_BOXES.some((b) => !state.boxes[b.id])) return;
+    const report = mailLocalCheckReport(state.boxes);
+    if (!(await mailTayler(env, report.subject, report.text))) return;
+    state.sent = melbStamp();
+    await save();
+  } finally {
+    await release();
+  }
 }
 // ---- LOCAL MAILBOX END ----
 // ---- DUPLICATE SWEEP START. Each Monday from 1am the Archive copies of emails a mailbox sent and blind copied to itself are moved to Deleted Items, which the 7am sweep empties. The Sent Items original stays. ----
@@ -6385,8 +6677,12 @@ async function mailRoutes(request, env, user, url) {
       const rows = ((await env.DB.prepare("SELECT at, path, first_status, final_status, tries, waited_ms, took_ms, retry_after, request_id, reply, calls_minute, kind FROM graph_log ORDER BY id DESC LIMIT 40").all()).results) || [];
       return reply(env, 200, { rows, now: new Date().toISOString(), worker: WORKER_BUILD });
     }
-    if (url.pathname === "/api/mail/boxes" && !post) {
+    if ((url.pathname === "/api/mail/boxes" || url.pathname === "/api/mail/local/boxes") && !post) {
+      const local = url.pathname === "/api/mail/local/boxes";
       const out = await Promise.all(mine.map(async (b) => {
+        // Weir's tiles count from the copy where there is one.
+        const held = local ? await mailLocalCounts(env, mailAddress(env, b)).catch(() => null) : null;
+        if (held) return { id: b.id, label: b.label, address: mailAddress(env, b), personal: !!b.only, reservoirOnly: !!b.who, ...held, error: "" };
         const r = await mailGraph(env, mailAddress(env, b), "/mailFolders/inbox?$select=unreadItemCount,totalItemCount");
         return { id: b.id, label: b.label, address: mailAddress(env, b), personal: !!b.only, reservoirOnly: !!b.who, unread: r.ok && r.json ? Number(r.json.unreadItemCount || 0) : 0, total: r.ok && r.json ? Number(r.json.totalItemCount || 0) : 0, error: r.ok ? "" : mailWhy(r) };
       }));
@@ -6424,7 +6720,13 @@ async function mailRoutes(request, env, user, url) {
     const box = b || (body && mine.find((x) => x.id === body.id));
     if (!box) return reply(env, 403, { error: "forbidden" });
     const addr = mailAddress(env, box);
-    if (url.pathname.startsWith("/api/mail/local/") && !post) return mailLocalRoutes(env, user, box, addr, url);
+    if (url.pathname.startsWith("/api/mail/local/") && !post) {
+      // Weir reads from the copy. What the copy cannot answer goes on to the live route of the same name.
+      const held = await mailLocalRoutes(env, user, box, addr, url).catch((e) => { console.log("local mail read failed", box.id, String(e && e.message || e).slice(0, 160)); return null; });
+      if (held) return held;
+      url = new URL(url);
+      url.pathname = url.pathname.replace("/local/", "/");
+    }
     if (url.pathname === "/api/mail/count" && !post) {
       // How many emails this mailbox holds and a rough guess at the space a searchable copy of the text would take. Read only.
       const top = await mailGraph(env, addr, "/mailFolders?$top=100&$select=displayName,totalItemCount,childFolderCount");
@@ -6899,14 +7201,28 @@ async function mailRoutes(request, env, user, url) {
         if (!cid) return reply(env, 200, { ok: false, error: "Choose a category.", worker: WORKER_BUILD });
         return done(await mailDo(env, addr, `/outlook/masterCategories/${encodeURIComponent(cid)}`, "DELETE"));
       }
-      if (act === "read" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: !!body.read }));
-      if (act === "pullphotos" && msg) { const pr = await picCleanOne(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); }
-      if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); const ar = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" }); return ar.ok ? reply(env, 200, { ok: true, newId: String((ar.json && ar.json.id) || ""), worker: WORKER_BUILD }) : done(ar); }
+      // What is changed at Microsoft below is changed in the copy too, before the answer goes back.
+      // Moves one email and answers with the new id it was given.
+      const moveOne = async (dest) => {
+        const mv = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: dest });
+        if (!mv.ok) return done(mv);
+        const newId = String((mv.json && mv.json.id) || "");
+        await mailLocalMove(env, addr, [[msg, newId]], dest);
+        return reply(env, 200, { ok: true, newId, worker: WORKER_BUILD });
+      };
+      // Changes one email and keeps the copy's column in step.
+      const patchOne = async (patch, column, value) => {
+        const r = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", patch);
+        if (r.ok) await mailLocalSet(env, addr, [msg], column, value);
+        return done(r);
+      };
+      if (act === "read" && msg) return patchOne({ isRead: !!body.read }, "is_read", body.read ? 1 : 0);
+      if (act === "pullphotos" && msg) { const pr = await picCleanOne(env, addr, msg); if (pr.ok) await mailLocalRefresh(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); }
+      if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); return moveOne("archive"); }
       if (act === "movefolder" && msg) {
         const dest = mailFolderId(body.folder);
         if (!dest) return reply(env, 200, { ok: false, error: "Choose a folder to move it to.", worker: WORKER_BUILD });
-        const mv = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: dest });
-        return mv.ok ? reply(env, 200, { ok: true, newId: String((mv.json && mv.json.id) || ""), worker: WORKER_BUILD }) : done(mv);
+        return moveOne(dest);
       }
       if (act === "moveto" && msg) {
         const tb = MAILBOXES.find((x) => x.id === String(body.target || "") && ((!x.only && !x.who) || mailAllowed(x, user)));
@@ -6926,6 +7242,8 @@ async function mailRoutes(request, env, user, url) {
           if (!fl.ok) console.log("moved copy flag clear failed", fl.status);
         }
         const gone = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "archive" });
+        if (gone.ok) await mailLocalMove(env, addr, [[msg, String((gone.json && gone.json.id) || "")]], "archive");
+        if (created && created.id) await mailLocalRefresh(env, mailAddress(env, tb), created.id);
         // newId is the original now in Archive and copyId is the copy in the other mailbox, so the move can be undone.
         return reply(env, 200, { ok: true, label: tb.label, archived: gone.ok, newId: String((gone.ok && gone.json && gone.json.id) || ""), copyId: String((created && created.id) || ""), worker: WORKER_BUILD });
       }
@@ -7087,6 +7405,7 @@ async function mailRoutes(request, env, user, url) {
         const parent = body.parent ? mailFolderId(body.parent) : "";
         const nf = await mailDo(env, addr, parent ? `/mailFolders/${encodeURIComponent(parent)}/childFolders` : "/mailFolders", "POST", { displayName: name });
         if (!nf.ok) return reply(env, 200, { ok: false, error: nf.status === 409 ? "A folder with that name is already there." : mailWhy(nf, true), worker: WORKER_BUILD });
+        await mailLocalFolders(env, addr);
         return reply(env, 200, { ok: true, folder: { id: String((nf.json && nf.json.id) || ""), name: String((nf.json && nf.json.displayName) || name) }, worker: WORKER_BUILD });
       }
       if (act === "renamefolder" || act === "deletefolder") {
@@ -7098,10 +7417,12 @@ async function mailRoutes(request, env, user, url) {
           if (!nm) return reply(env, 200, { ok: false, error: "Give the folder a name.", worker: WORKER_BUILD });
           const rn = await mailDo(env, addr, `/mailFolders/${encodeURIComponent(fid)}`, "PATCH", { displayName: nm });
           if (!rn.ok) return reply(env, 200, { ok: false, error: rn.status === 409 ? "A folder with that name is already there." : mailWhy(rn, true), worker: WORKER_BUILD });
+          await mailLocalFolders(env, addr);
           return reply(env, 200, { ok: true, worker: WORKER_BUILD });
         }
         const mv = await mailDo(env, addr, `/mailFolders/${encodeURIComponent(fid)}/move`, "POST", { destinationId: "deleteditems" });
         if (!mv.ok) return reply(env, 200, { ok: false, error: mailWhy(mv, true), worker: WORKER_BUILD });
+        await mailLocalFolders(env, addr);
         return reply(env, 200, { ok: true, worker: WORKER_BUILD });
       }
       if (act === "bulkmove") {
@@ -7126,6 +7447,7 @@ async function mailRoutes(request, env, user, url) {
           const res = await run(chunk, (id, k) => ({ id: k, method: "POST", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}/move`, headers: { "Content-Type": "application/json" }, body: { destinationId: dest } }));
           res.forEach((r, k) => { if (r.status >= 200 && r.status < 300) { moved++; if (r.id) newIds[chunk[k]] = r.id; } else failed++; });
         }
+        await mailLocalMove(env, addr, Object.entries(newIds), dest);
         return reply(env, 200, { ok: true, moved, failed, newIds, worker: WORKER_BUILD });
       }
       if (act === "foldermove") {
@@ -7136,6 +7458,7 @@ async function mailRoutes(request, env, user, url) {
         if (fid === dest) return reply(env, 200, { ok: false, error: "A folder cannot go into itself.", worker: WORKER_BUILD });
         const mv = await mailDo(env, addr, `/mailFolders/${encodeURIComponent(fid)}/move`, "POST", { destinationId: mailFolderId(dest) });
         if (!mv.ok) return reply(env, 200, { ok: false, error: mv.status === 409 ? "A folder with that name is already there." : mailWhy(mv, true), worker: WORKER_BUILD });
+        await mailLocalFolders(env, addr);
         return reply(env, 200, { ok: true, newId: String((mv.json && mv.json.id) || ""), worker: WORKER_BUILD });
       }
       if (act === "addnote" || act === "editnote" || act === "acknote") {
@@ -7181,25 +7504,29 @@ async function mailRoutes(request, env, user, url) {
           next = lr.json && lr.json["@odata.nextLink"] ? lr.json["@odata.nextLink"] : "";
         }
         let changed = 0, failed = 0;
+        const marked = new Set();
         for (let i = 0; i < ids.length; i += 4) {
           const chunk = ids.slice(i, i + 20);
           const br = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: chunk.map((id, k) => ({ id: String(k), method: "PATCH", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}`, headers: { "Content-Type": "application/json" }, body: { isRead: want } })) }) });
           if (!br.ok) { failed += chunk.length; continue; }
           let bj = null; try { bj = await br.json(); } catch (e) { bj = null; }
-          ((bj && bj.responses) || []).forEach((r) => { if (r.status >= 200 && r.status < 300) changed++; else failed++; });
+          ((bj && bj.responses) || []).forEach((r) => { if (r.status >= 200 && r.status < 300) { changed++; marked.add(chunk[Number(r.id)]); } else failed++; });
         }
+        await mailLocalSet(env, addr, [...marked], "is_read", want ? 1 : 0);
         return reply(env, 200, { ok: failed === 0, changed, failed, error: failed ? `${failed} of ${ids.length} emails could not be changed.` : "", worker: WORKER_BUILD });
       }
-      if (act === "restore" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "inbox" }));
-      if (act === "flag" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { flag: body.status === "complete" ? { flagStatus: "complete", completedDateTime: { dateTime: new Date().toISOString().slice(0, 19), timeZone: "UTC" } } : { flagStatus: body.status === "flagged" ? "flagged" : "notFlagged" } }));
-      if (act === "categories" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { categories: (Array.isArray(body.categories) ? body.categories : []).map((c) => String(c).slice(0, 40)).slice(0, 12) }));
-      if (act === "delete" && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/move`, "POST", { destinationId: "deleteditems" }));
-      if (act === "reply" && msg) return done(await mailDraftSend(env, addr, msg, "createReply", body.comment, null, body));
-      if (act === "replyall" && msg) return done(await mailDraftSend(env, addr, msg, "createReplyAll", body.comment, null, body));
+      if (act === "restore" && msg) return moveOne("inbox");
+      if (act === "flag" && msg) return patchOne({ flag: body.status === "complete" ? { flagStatus: "complete", completedDateTime: { dateTime: new Date().toISOString().slice(0, 19), timeZone: "UTC" } } : { flagStatus: body.status === "flagged" ? "flagged" : "notFlagged" } }, "flag", body.status === "complete" || body.status === "flagged" ? body.status : "");
+      if (act === "categories" && msg) { const categories = (Array.isArray(body.categories) ? body.categories : []).map((c) => String(c).slice(0, 40)).slice(0, 12); return patchOne({ categories }, "categories", mailLocalCategories(categories)); }
+      if (act === "delete" && msg) return moveOne("deleteditems");
+      // An email that has gone brings Sent Items, Drafts and the answered mark up to date after the answer is back.
+      const sent = (r) => { if (r.ok) mailAfter(mailLocalSent(env, addr, msg)); return done(r); };
+      if (act === "reply" && msg) return sent(await mailDraftSend(env, addr, msg, "createReply", body.comment, null, body));
+      if (act === "replyall" && msg) return sent(await mailDraftSend(env, addr, msg, "createReplyAll", body.comment, null, body));
       if (act === "forward" && msg) {
         const to = mailRecipients(body.to);
         if (!to.length) return reply(env, 200, { ok: false, error: "Add at least one valid email address to forward to.", worker: WORKER_BUILD });
-        return done(await mailDraftSend(env, addr, msg, "createForward", body.comment, to, body));
+        return sent(await mailDraftSend(env, addr, msg, "createForward", body.comment, to, body));
       }
       const draftBody = () => ({ subject: String(body.subject || "").slice(0, 250), body: { contentType: "HTML", content: mailBodyHtml(body, body.text) }, toRecipients: mailRecipients(body.to), ccRecipients: mailRecipients(body.cc), bccRecipients: mailRecipients(body.bcc), importance: body.importance === "high" ? "high" : "normal" });
       if (act === "send") {
@@ -7208,12 +7535,12 @@ async function mailRoutes(request, env, user, url) {
         const msgObj = draftBody();
         const atts = mailAtts(body.attachments), at = mailWhenOk(body.sendAt), holdNew = !!body.hold && !!at;
         // Without a send time, attachments travel inside the one sendMail call (draft, attach and send as three calls only when they are too big for it).
-        if (!at && atts.reduce((n, a) => n + String(a.contentBytes || "").length, 0) < 2500000) return done(await mailDo(env, addr, "/sendMail", "POST", { message: atts.length ? { ...msgObj, attachments: atts } : msgObj, saveToSentItems: true }));
+        if (!at && atts.reduce((n, a) => n + String(a.contentBytes || "").length, 0) < 2500000) return sent(await mailDo(env, addr, "/sendMail", "POST", { message: atts.length ? { ...msgObj, attachments: atts } : msgObj, saveToSentItems: true }));
         const made = await mailDo(env, addr, "/messages", "POST", at && !holdNew ? { ...msgObj, singleValueExtendedProperties: [{ id: "SystemTime 0x3FEF", value: at }] } : msgObj);
         if (!made.ok || !made.json || !made.json.id) return done(made);
         for (const a of atts) { const ar = await mailAttachDraft(env, addr, made.json.id, a); if (!ar.ok) return done(ar); }
         if (holdNew) { await mailHoldAdd(env, addr, made.json.id, at, user.email); return reply(env, 200, { ok: true, held: at, worker: WORKER_BUILD }); }
-        return done(await mailDo(env, addr, `/messages/${encodeURIComponent(made.json.id)}/send`, "POST"));
+        return sent(await mailDo(env, addr, `/messages/${encodeURIComponent(made.json.id)}/send`, "POST"));
       }
       if (act === "savedraft") {
         let id = mailId(body.draftId);
@@ -7223,6 +7550,7 @@ async function mailRoutes(request, env, user, url) {
             const have = await mailGraph(env, addr, `/messages/${encodeURIComponent(id)}/attachments?$select=name`);
             const names = new Set(((have.ok && have.json && have.json.value) || []).map((x) => String(x.name || "")));
             for (const a of mailAtts(body.attachments)) if (!names.has(a.name)) await mailAttachDraft(env, addr, id, a);
+            await mailLocalRefresh(env, addr, id);
           }
           return u.ok ? reply(env, 200, { ok: true, draftId: id, worker: WORKER_BUILD }) : done(u); }
         let made;
@@ -7232,7 +7560,9 @@ async function mailRoutes(request, env, user, url) {
           made = await mailDo(env, addr, "/messages", "POST", draftBody());
           if (made.ok && made.json && made.json.id) for (const a of mailAtts(body.attachments)) await mailAttachDraft(env, addr, made.json.id, a);
         }
-        return made.ok && made.json && made.json.id ? reply(env, 200, { ok: true, draftId: made.json.id, worker: WORKER_BUILD }) : done(made);
+        if (!(made.ok && made.json && made.json.id)) return done(made);
+        await mailLocalRefresh(env, addr, made.json.id);
+        return reply(env, 200, { ok: true, draftId: made.json.id, worker: WORKER_BUILD });
       }
       if (act === "report" && msg) {
         const cat = body.kind === "phishing" ? "phishing" : "notJunk";
@@ -7241,7 +7571,11 @@ async function mailRoutes(request, env, user, url) {
         const denied = r.status === 401 || r.status === 403;
         return reply(env, 200, { ok: false, denied, error: denied ? "Microsoft refused the report. ThreatSubmission.ReadWrite.All needs adding to Reservoir Directories." : "Microsoft report failed (" + r.status + ")", worker: WORKER_BUILD });
       }
-      if ((act === "discarddraft" || act === "purge") && msg) return done(await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/permanentDelete`, "POST"));
+      if ((act === "discarddraft" || act === "purge") && msg) {
+        const r = await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}/permanentDelete`, "POST");
+        if (r.ok) await mailLocalRemove(env, addr, [msg]);
+        return done(r);
+      }
     }
   } catch (e) { return reply(env, 200, { ok: false, error: String(e && e.message || e).slice(0, 160), worker: WORKER_BUILD }); }
   return reply(env, 404, { error: "not found" });
@@ -12222,7 +12556,7 @@ export default {
     }
     // The one minute trigger sends the after hours emails, only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
     // It also keeps the local mailbox copy up to date, every minute of the day. After that, on Monday mornings, it runs the duplicate sweep.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(aroFill(env).catch((e) => console.log("aroflo fill failed", String(e && e.message || e)))); ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(aroFill(env).catch((e) => console.log("aroflo fill failed", String(e && e.message || e)))); ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e))).then(() => mailLocalCheck(env)).catch((e) => console.log("count check failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalIndexOld(env).catch((e) => console.log("search words failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));

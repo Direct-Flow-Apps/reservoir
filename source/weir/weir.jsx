@@ -574,20 +574,21 @@ var MX_DEMO_NOTES = (typeof window !== "undefined" && window.__demoNotes) || {};
 
 var mxDemoNotesOf = (m) => { const l = MX_DEMO_NOTES[m.id] || []; return { ...m, imid: "i-" + m.id, ...(l.length ? { note: l.length, noteFlash: l.some((n) => n.pending) } : null) }; };
 
+// The list, folders, counts, search and each email are read from Reservoir's copy of the mailbox. The server passes to Microsoft whatever the copy cannot answer.
 var mailApi = {
   boxes() {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ targets: [{ id: "jobs", label: "DFP Jobs" }, { id: "maintenance", label: "Maintenance" }, { id: "accounts", label: "Accounts" }], boxes: [{ id: "tayler", label: "Tayler", unread: 3, error: "" }, { id: "jobs", label: "DFP Jobs", unread: 12, error: "" }, { id: "maintenance", label: "Maintenance", unread: 0, error: "" }, { id: "accounts", label: "Accounts", unread: 5, error: "" }] });
-    return profileApi("/api/mail/boxes");
+    return profileApi("/api/mail/local/boxes");
   },
   folders(id) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, folders: [{ id: "inbox", name: "Inbox", unread: 3 }, { id: "sentitems", name: "Sent Items", unread: 0 }, { id: "drafts", name: "Drafts", unread: 0 }, { id: "deleteditems", name: "Deleted Items", unread: 0 }, { id: "junkemail", name: "Junk Email", unread: 0 }, { id: "archive", name: "Archive", unread: 0 }, { id: "scans", name: "Inbox: Scans", unread: 0 }] });
-    return profileApi(`/api/mail/folders?id=${encodeURIComponent(id)}`);
+    return profileApi(`/api/mail/local/folders?id=${encodeURIComponent(id)}`);
   },
   box(id, o) {
     const x = o || {};
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, label: id, more: false, messages: [{ id: "m1", from: "Samios Plumbing Supplies", to: "Tayler Reid", subject: "Tax invoice 20481", ans: "reply", at: new Date().toISOString(), read: false, attach: true, categories: ["Invoices", "Urgent"], flag: "flagged", preview: "Please find your invoice attached." }, { id: "m2", from: "Mitch Saba", to: "Tayler Reid", subject: "Quote for the Geelong West job", at: new Date(Date.now() - 3600000).toISOString(), read: true, attach: false, categories: ["Quotes"], flag: "", preview: "Can you check the numbers before it goes out." }].map(mxDemoNotesOf).filter((m) => !MX_DEMO_AT[m.id] || MX_DEMO_AT[m.id] === (x.folder || "inbox")) });
     const qs = `id=${encodeURIComponent(id)}&folder=${encodeURIComponent(x.folder || "inbox")}&top=${x.top || 40}` + (x.filter ? `&filter=${encodeURIComponent(x.filter)}` : "") + (x.q ? `&q=${encodeURIComponent(x.q)}` : "") + (x.cursor ? `&cursor=${encodeURIComponent(x.cursor)}` : "") + (x.scope ? `&scope=${encodeURIComponent(x.scope)}` : "");
-    return profileApi(`/api/mail/box?${qs}`);
+    return profileApi(`/api/mail/local/box?${qs}`);
   },
   replies(id, msg) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, replies: [{ id: "r1", folder: "Sent Items", by: "Tayler Reid", at: new Date(Date.now() - 3600000).toISOString(), kind: "reply", subject: "RE: Tax invoice 20481" }, { id: "r2", folder: "Archive", by: "Mitch Saba", at: new Date().toISOString(), kind: "forward", subject: "FW: Tax invoice 20481" }] });
@@ -595,7 +596,7 @@ var mailApi = {
   },
   message(id, msg, view) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, id: msg, imid: "i-" + msg, notes: MX_DEMO_NOTES[msg] || [], noteFlash: (MX_DEMO_NOTES[msg] || []).some((n) => n.pending), subject: "Tax invoice 20481", from: { name: "Samios Plumbing Supplies", address: "accounts@samios.example" }, to: [{ name: "DFP Jobs", address: "jobs@directflow.com.au" }, { name: "Accounts", address: "accounts@directflow.com.au" }], cc: [{ name: "Andrew Wowk", address: "andrew@directflow.com.au" }, { name: "Mitch Saba", address: "mitch@directflow.com.au" }, { name: "Hamish Reid", address: "hamish@directflow.com.au" }, { name: "Tayler Reid", address: "tayler@directflow.com.au" }], at: new Date().toISOString(), read: false, html: false, body: "Please find your invoice attached.\n\nRegards\nSamios", attachments: [{ id: "a1", name: "Invoice 20481.pdf", size: 48213, type: "application/pdf" }, { id: "a2", name: "Site photo.jpg", size: 2480213, type: "image/jpeg" }] });
-    return profileApi(`/api/mail/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`);
+    return profileApi(`/api/mail/local/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`);
   },
   categories(id) {
     if (PREVIEW_BYPASS_AUTH) return Promise.resolve({ ok: true, categories: [{ name: "Quotes", color: "preset7" }, { name: "Invoices", color: "preset5" }, { name: "Urgent", color: "preset0" }, { name: "Suppliers", color: "preset8" }] });
