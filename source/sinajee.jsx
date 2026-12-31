@@ -281,14 +281,7 @@ function LbdComponentTasks({ tl }) {
       jsx("button", { type: "button", className: "abtn cancel", onClick: closeForm, children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: isNew ? "Confirm Add" : "Confirm Edit" })
     ] }),
-    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Scribble", children: [
-      jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Scribble" })] }),
-      jsx("p", { children: "This scribble will stop and move to history." }),
-      jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "abtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
-      ] })
-    ] }) }) : null
+    delAsk ? lbdDialog({ title: "Archive Scribble", icon: I_Archive, lines: "This scribble will stop and move to history.", onCancel: () => setDelAsk(false), okLabel: "Confirm Archive", onOk: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); } }) : null
   ] });
   return jsxs("section", { className: "surface lbd-blank-card" + (editId || taskAdd ? " xtedit" : ""), "aria-label": focus === "done" ? "Completed scribbles" : "Workspace scribbles", children: [
       editId || taskAdd ? editForm(!editId) : null,

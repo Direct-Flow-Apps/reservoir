@@ -101,6 +101,8 @@
   --lbd-gift-veil: #ffffffb3;   /* the white veil over a used gift card */
   --lbd-gift-tap-near: #000000a6;   /* the shadow under TAP ME */
   --lbd-gift-tap-far: #00000073;   /* the glow under TAP ME */
+  --lbd-popup-accent: var(--lbd-dfp-orange);   /* every popup, whichever dashboard opened it */
+  --lbd-popup-ink: var(--lbd-espresso);   /* the word on the popup main action */
   --lbd-signin-rule: #85858d66;   /* the upright line between the two logos on the sign in screens */
   --lbd-gift-rule: #0000002e;   /* the line on the back of a gift card */
   --lbd-pdf-ink: #2b2b2b;   /* payslip PDF text */
@@ -999,7 +1001,9 @@ button.lbd-row{cursor:pointer}
 /* A popup block that stands a full line space below the one above it, and a pair of fields side by side */
 .sx.sx .xdlgbox>.xdlg-gap,.lbdp.lbdp .xdlgbox>.xdlg-gap{margin-top:1lh;font-size:var(--lbd-text-body)}
 .sx.sx .xdlgbox>.xdlg-pair,.lbdp.lbdp .xdlgbox>.xdlg-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.sx.sx .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
+/* Every popup is DFP Orange. The one exception is the decline popup under it, which is Critical Red. */
+.sx.sx .xdlgbox,.lbdp.lbdp .xdlgbox{--accent:var(--lbd-popup-accent);--lbd-espresso:var(--lbd-popup-ink)}
+.sx.sx .xdlgbox.xdecline,.lbdp.lbdp .xdlgbox.xdecline{--accent:var(--lbd-critical-red);border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .xin{border-color:var(--lbd-critical-red)}
 .sx.sx .xdlgbox.xdecline .abtn.main-action,.lbdp.lbdp .xdlgbox.xdecline .abtn.main-action{background:var(--lbd-critical-red);border-color:var(--lbd-critical-red);color:var(--lbd-snowball)}
 

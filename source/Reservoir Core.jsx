@@ -14,6 +14,7 @@
 // log Reservoir-Core-2026.12.30-v2: Development cards removed: Go Live, AroFlo test, Timesheet Sync, Names, Leave Sync and three Xero buttons, with their code (Worker w110)
 // log Reservoir-Core-2026.12.30-v1: Reservoir Core: the Little Black Dress code has its own file
 import ICON_FILES from "icon-library";
+import { createPortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, Fragment } from "react";
 // What this file still takes from sinajee-Core.jsx.
 import { useOldScreens } from "./sinajee-Core.jsx";
@@ -2126,14 +2127,7 @@ export function LbdComponentTasks({ tl }) {
       jsx("button", { type: "button", className: "abtn cancel", onClick: closeForm, children: "Cancel" }),
       jsx("button", { type: "button", className: "abtn main-action", disabled: !nt.title.trim(), onClick: addTask, children: isNew ? "Confirm Add" : "Confirm Edit" })
     ] }),
-    delAsk ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Archive Task", children: [
-      jsxs("div", { className: "heading-label", children: [jsx(I_Archive, { className: "sx-icon", strokeWidth: 1.2 }), jsx("h2", { children: "Archive Task" })] }),
-      jsx("p", { children: "This task will stop and move to history." }),
-      jsxs("div", { className: "xtiles", children: [
-        jsx("button", { type: "button", className: "abtn cancel", onClick: () => setDelAsk(false), children: "Cancel" }),
-        jsx("button", { type: "button", className: "abtn main-action", onClick: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); }, children: "Confirm Archive" })
-      ] })
-    ] }) }) : null
+    delAsk ? lbdDialog({ title: "Archive Task", icon: I_Archive, lines: "This task will stop and move to history.", onCancel: () => setDelAsk(false), okLabel: "Confirm Archive", onOk: () => { const id = editId; setDelAsk(false); closeForm(); if (fApi && fApi.onArchive) fApi.onArchive(id); } }) : null
   ] });
   return jsxs("section", { className: "surface lbd-blank-card" + (editId || taskAdd ? " xtedit" : ""), "aria-label": focus === "today" ? "Tasks due today" : "All tasks", children: [
       editId || taskAdd ? editForm(!editId) : null,
@@ -2779,14 +2773,7 @@ export function LbdPpeEditor() {
       msg.text ? jsx("div", { className: "xerr" + (msg.ok ? " ok" : ""), children: msg.text }, "m") : null
     ] })
   ] });
-  const dlg = askReset ? jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card", role: "dialog", "aria-label": "Reset PPE Bags", children: [
-    jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("X"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("h2", { children: "Reset PPE Bags" })] }),
-    jsx("p", { children: "Everyone who has had a handover has to tick their bag again." }),
-    jsxs("div", { className: "xtiles", children: [
-      jsx("button", { type: "button", className: "abtn cancel", onClick: () => setAskReset(false), children: "Cancel" }),
-      jsx("button", { type: "button", className: "abtn main-action", onClick: pushAudit, children: "Reset" })
-    ] })
-  ] }) }) : null;
+  const dlg = askReset ? lbdDialog({ title: "Reset PPE Bags", icon: iconLibrary("X"), lines: "Everyone who has had a handover has to tick their bag again.", onCancel: () => setAskReset(false), okLabel: "Reset", onOk: pushAudit }) : null;
   return jsxs("div", { className: "dates xf xovw xovt xexpc xrc", children: [headCard, addCard, listCard, dlg] });
 }
 // RIGHT COLUMN PANE PARTS: the small parts every pane in a dashboard right hand column is built from (subheader, labelled field, date field, one row, icon button). One copy here; the dashboard components use these and carry none of their own.
@@ -2805,15 +2792,22 @@ export const lbdActionBtn = (kind, label, onClick, disabled) => jsx("button", { 
 export const lbdCancelBtn = (onClick, disabled, label = "Cancel") => jsx("button", { type: "button", className: "abtn cancel", disabled, onClick, children: label });
 export const lbdMainBtn = (label, onClick, disabled, cls = "") => jsx("button", { type: "button", className: "abtn main-action" + (cls ? " " + cls : ""), disabled, onClick, children: label });
 export const lbdSaveBtn = (busy, label, onClick, off) => lbdMainBtn(busy ? "Saving" : label, onClick, busy || off);
+// Every popup is mounted straight into its screen root (.sx on a dashboard, .lbdp on a phone), never inside the bar, card or row that opened it, so the button rules of that bar or card cannot restyle the popup's buttons.
+function LbdPopupHost({ children }) {
+  const mark = useRef(null);
+  const [host, setHost] = useState(null);
+  useEffect(() => { setHost(mark.current.closest(".sx, .lbdp")); }, []);
+  return jsxs(Fragment, { children: [jsx("span", { ref: mark, hidden: true }), host ? createPortal(children, host) : null] });
+}
 // The one popup: title with its icon, the body, then Cancel and the confirm button. A note field makes it the decline version. Each line of lines sits on its own row in one paragraph.
 export const lbdDialogText = (lines) => jsx("p", { children: [].concat(lines).map((t, i) => jsx(Fragment, { children: [i ? jsx("br", {}) : null, t] }, i)) });
-export const lbdDialog = ({ title, icon, lines, body = [], note, onNote, noteValue, onCancel, okLabel = "Confirm", onOk, okOff, okCls, cancelOff }) => jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card" + (note ? " xdecline" : ""), role: "dialog", "aria-label": title, children: [
+export const lbdDialog = ({ title, icon, lines, body = [], note, onNote, noteValue, onCancel, okLabel = "Confirm", onOk, okOff, okCls, cancelOff }) => jsx(LbdPopupHost, { children: jsx("div", { className: "xdlg", children: jsxs("div", { className: "xdlgbox surface lbd-blank-card" + (note ? " xdecline" : ""), role: "dialog", "aria-label": title, children: [
   jsxs("div", { className: "heading-label", children: [icon ? jsx(icon, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) : null, jsx("h2", { children: title })] }),
   lines ? lbdDialogText(lines) : null,
   ...[].concat(body),
   note ? jsxs("label", { className: "input-field-label", children: [note, jsx("textarea", { className: "xin xtxt", autoFocus: true, value: noteValue, onChange: (e) => onNote(e.target.value) })] }) : null,
   jsxs("div", { className: "xtiles", children: [onCancel ? lbdCancelBtn(onCancel, cancelOff) : null, lbdMainBtn(okLabel, onOk, okOff, okCls)] })
-] }) });
+] }) }) });
 // The chevron at the end of an open and close row, and the day over month tile at the start of a dated row. The date can be an ISO text or a Date.
 export const lbdChevron = () => jsx(iconLibrary("ChevronDown"), { className: "lbd-row-chev", strokeWidth: 1.4 });
 export const lbdDateTile = (date, cls) => { const d = typeof date === "string" ? parseISO(date) : date; return jsxs("div", { className: "date-tile" + (cls ? " " + cls : ""), children: [jsx("strong", { children: d.getDate() }), jsx("small", { children: MON_FULL[d.getMonth()].slice(0, 3) })] }); };
