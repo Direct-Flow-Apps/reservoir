@@ -1737,6 +1737,11 @@
  ],
  "phone": [
   {
+   "v": "2026.12.31 v1",
+   "at": "2026-12-31T19:57",
+   "line": "Phone app: every Weir tie removed (Email button and screen); no mail alerts to Reservoir phones (w121)"
+  },
+  {
    "v": "2026.12.30 v6",
    "at": "2026-12-30T22:41",
    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"

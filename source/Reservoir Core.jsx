@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.31-v6
+// Reservoir-Core-2026.12.31-v7
+// log Reservoir-Core-2026.12.31-v7: Phone app: every Weir tie removed (Email button and screen); no mail alerts to Reservoir phones (w121)
 // log Reservoir-Core-2026.12.31-v6: Old Weir: Weir only code moved into its section; Sinajee component no longer uses the Old Weir section
 // log Reservoir-Core-2026.12.31-v5: Sinajee Core and the old left menu deleted; computers open Operations or your chosen home dashboard; right click menu on dashboard icons; Old Weir in the Sinajee menu
 // log Reservoir-Core-2026.12.31-v4: Popups: every popup is DFP Orange with its action buttons spaced correctly; Screen glow: the background glow is now soft and smooth with no arc lines
@@ -236,8 +237,8 @@ function useSleepTimer(authStatus, sessionGone, setAsleep) {
 function whereWasI() {
   try {
     const r = JSON.parse(sessionStorage.getItem("reservoirWhere") || "null");
-    // The Personal Home Screen is gone; anyone who was on it, or on a screen opened from it, comes back to the Team Home Screen.
-    if (r && typeof r.sc === "string" && r.sc && r.sc !== "signin") return { sc: r.sc === "personal" ? "menu" : r.sc, home: typeof r.home === "string" && r.home && r.home !== "personal" ? r.home : "menu" };
+    // Screens that no longer exist come back as Home.
+    if (r && typeof r.sc === "string" && r.sc && r.sc !== "signin") return { sc: r.sc === "personal" || r.sc === "myemail" ? "menu" : r.sc, home: typeof r.home === "string" && r.home && r.home !== "personal" ? r.home : "menu" };
   } catch (e) {
   }
   return null;
@@ -5828,7 +5829,7 @@ export function useAppData(auth) {
   // One place decides where a notice link goes, for a tap on the list and a tap on a push. A link that cannot be opened (no such screen, or no access) opens the notices list instead of a blank screen.
   const goNotice = (link, box) => {
     const L = String(link || "");
-    if (weir.openNotice(L, box, { desktop, phonePick, openNotices })) return;
+    if (weir.openNotice(L, box, { desktop, openNotices })) return;
     if (L === "teamrequests" && hasAccess("Access1")) { openAt(CID.culture, "requests"); return; }
     if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
     if (L === "profile") { phonePick("profile"); return; }
@@ -5945,7 +5946,7 @@ export function useAppData(auth) {
     entries: [],
     breakMins: 0
   }));
-  // The phone footer on a screen the core owns (the Timesheets week): Email opens the personal mail, every other icon returns to the phone app on its own screen.
+  // The phone footer on a screen the core owns (the Timesheets week): every icon returns to the phone app on its own screen.
   const isApprentice = (fileDetails.title || (staff.find((p) => p.name === SEED_USER_NAME) || {}).title || "").toLowerCase().includes("apprentice");
   // What the Profile and Contract screens show, and how a Profile change is saved. The phone Profile uses the same three.
   const profileDetails = (() => { const sup = payRates && payRates.superMemberships && payRates.superMemberships[0] || null; return { ...fileDetails, classification: payRates ? payRates.classification || "" : "", superFund: sup ? shortFundName(sup.fundName) : fileDetails.superFund || "", superMember: sup ? sup.memberNumber : fileDetails.superMember || "", superUsi: sup ? sup.usi : fileDetails.superUsi || "" }; })();
@@ -5971,10 +5972,9 @@ export function useAppData(auth) {
   // What a phone Dashboard tile opens.
   const phoneTile = (id) => {
     if (id === "vehiclereport") setScreen("vehiclefleet");
-    else if (["timesheets", "makerequest", "leave", "myincentives", "myemail", "receipts", "ppe"].includes(id)) setScreen(id);
+    else if (["timesheets", "makerequest", "leave", "myincentives", "receipts", "ppe"].includes(id)) setScreen(id);
   };
   const phonePick = (id) => {
-    if (id === "email") { setScreen("myemail"); return; }
     setPhoneStart(id === "home" ? "" : id);
     setHomeScreen(desktop ? CID.phone : "menu");
     setScreen(desktop ? CID.phone : "menu");
@@ -6110,9 +6110,6 @@ export function phoneScreen(app) {
     onBack: goHome
   } });
   }
-  if (screen === "myemail") {
-    return jsx(LoadedComponent, { name: "phone", exportName: "PhoneEmail", props: { frame: { onPick: phonePick } } });
-  }
   if (screen === "xerosheet" && xeroSheets.items.find((t) => t.id === xeroSheetSel)) {
     return jsx(LoadedComponent, { name: "phone", exportName: "PhoneXeroSheet", props: { frame: { unread: inboxUnread, onBell: openNotices, onPick: phonePick }, sheet: xeroSheets.items.find((t) => t.id === xeroSheetSel), onBack: () => setScreen("timesheets") } });
   }
@@ -6229,7 +6226,7 @@ export function useAppFrame(app, view, look) {
     return () => clearTimeout(t);
   }, [screenKey]);
   const outgoingView = navRef.current.outgoing;
-  const pdfOpen = screen === "emailbox" || screen === "myemail" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
+  const pdfOpen = screen === "emailbox" || (docView && docView.kind !== "image") || PDF_FLOAT.open;
   const tiltBlock = landscapeNow && !desktop && !pdfOpen;
   const outKey = outgoingView ? navRef.current.outKey : "";
   const notice = (title, text, onOk) => jsx("div", { className: "lbdp", style: { display: "contents" }, children: lbdDialog({ title, lines: text, onOk, okLabel: "Acknowledge", onCancel: null }) });
@@ -6275,7 +6272,7 @@ export function useAppFrame(app, view, look) {
     ] })
   });
   return jsxs(Fragment, { children: [rootEl, ...dialogs, tiltBlock && jsxs("div", { role: "alert", style: { position: "fixed", inset: 0, zIndex: 100000, backgroundColor: "#1c1c1c", color: "#d0d0d0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, padding: 24, textAlign: "center", fontFamily: FONT }, children: [
-    jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs and email can be read in landscape mode." }),
+    jsx("span", { style: { fontSize: 18, fontWeight: 700 }, children: "Only PDFs can be read in landscape mode." }),
     jsx("span", { style: { fontSize: 15 }, children: "Tilt your phone back to continue using the app." })
   ] })] });
 }
@@ -6633,11 +6630,11 @@ function useOldWeir({ signedIn, fileDetails, screen, setScreen, setConfirmOut })
     mailApi.signature().then((r) => { if (r && r.ok) MAIL_ME.ent = { first: r.first || "", last: r.last || "", title: r.title || "", phone: r.phone || "" }; }).catch(() => {});
     return void 0;
   }, [signedIn]);
-  // A mail notice: the phone opens its Email screen, a computer opens that mailbox. False means the notice is not a mail notice.
-  const openNotice = (link, box, { desktop, phonePick, openNotices }) => {
+  // A mail notice: a computer opens that mailbox, a phone stays on its notices. False means the notice is not a mail notice.
+  const openNotice = (link, box, { desktop, openNotices }) => {
     const mm = /^emailbox(?::([a-z0-9]+))?(?::([a-z]+))?$/.exec(link);
     if (!mm) return false;
-    if (!desktop) { phonePick("email"); return true; }
+    if (!desktop) { openNotices(); return true; }
     const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : "");
     if (!bx) { openNotices(); return true; }
     setMailBox(bx);

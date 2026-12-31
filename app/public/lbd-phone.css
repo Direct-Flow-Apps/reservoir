@@ -24,7 +24,6 @@
   --lbdp-icon-head: 20px;                  /* every main header */
   --lbdp-icon-tile: 24px;                  /* every function tile that has a label */
   --lbdp-icon-footer: 24px;                /* the footer */
-  --lbdp-line-weir: 1.2;                   /* the line weight of the Email envelope in the footer */
   --lbdp-onsite-logo: 90px;                /* the Reservoir On-Site Logo on the On-Site screen */
   --lbdp-onsite-lead: 1s;                  /* the screen stays blank this long before the first piece starts */
   --lbdp-onsite-piece-time: 1s;            /* each of the four logo pieces fades in over this long */
@@ -245,7 +244,6 @@
 .lbdp.lbdp :is(.xhi, .heading-label > .sx-icon) { width: var(--lbdp-icon-head); height: var(--lbdp-icon-head); }
 .lbdp.lbdp .tile svg { width: var(--lbdp-icon-tile); height: var(--lbdp-icon-tile); }
 .lbdp.lbdp .lbdp-footer-btn .sx-icon { width: var(--lbdp-icon-footer); height: var(--lbdp-icon-footer); }
-.lbdp.lbdp .lbdp-footer-btn .lbdp-footer-weir { display: block; stroke-width: var(--lbdp-line-weir); }
 .lbdp.lbdp .lbd-row > .sx-icon:last-child { width: var(--lbdp-icon-row); height: var(--lbdp-icon-row); }
 
 /* TOP BAR. The Reservoir mark, Reservoir, and the buttons. */
@@ -561,7 +559,3 @@
 .lbdp.lbdp .lbdp-footer-btn { position: relative; display: grid; place-items: center; flex: 1 1 0; min-width: 0; height: var(--lbdp-footer-btn-h); padding: 0; }
 .lbdp.lbdp .lbdp-footer-btn { border-radius: var(--lbd-action-radius); color: var(--muted); }   /* same as the desktop menu bar: each button is a rectangle sharing the card's width */
 .lbdp.lbdp .lbdp-footer-btn.on { background: var(--accent); color: var(--lbd-espresso); }   /* the selected one: accent rectangle, espresso icon */
-
-/* EMAIL. Weir in a frame, filling the screen above the phone footer. The frame cannot see the phone's safe area, so the gap for the status bar is kept here. */
-.lbdp-weir { flex: 1 1 auto; height: 100%; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
-.lbdp-weir > iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; display: block; }

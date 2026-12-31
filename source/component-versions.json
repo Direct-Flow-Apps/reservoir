@@ -1768,9 +1768,14 @@
   ]
  },
  "phone": {
-  "hash": "8f24966f1f5a53b989cd9a34cf0b92c3008849d82512c1b27f2f9cee2ddcdec8",
-  "file": "BusinessPhone-2026.12.30-v6.js",
+  "hash": "c467e1e04de6863489428fb462a5fcdf0184b1a295e1c806cc963eb70b38a60c",
+  "file": "BusinessPhone-2026.12.31-v1.js",
   "history": [
+   {
+    "v": "2026.12.31 v1",
+    "at": "2026-12-31T19:57",
+    "line": "Phone app: every Weir tie removed (Email button and screen); no mail alerts to Reservoir phones (w121)"
+   },
    {
     "v": "2026.12.30 v6",
     "at": "2026-12-30T22:41",

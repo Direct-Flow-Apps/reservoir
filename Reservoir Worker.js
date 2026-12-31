@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w120";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w121";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9259,6 +9259,8 @@ const b64uEnc = (buf) => { const u = new Uint8Array(buf); let s = ""; for (let i
 const b64uDec = (str) => { const s = String(str || "").replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s + "=".repeat((4 - (s.length % 4)) % 4)); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const concatBytes = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
 let pushReady = false;
+// Mail alerts never go to the Reservoir app on a phone or tablet. A device takes them if it is a Weir Mail device or a computer.
+const pushTakesMail = (r) => r.app === "mail" || !/iPhone|iPad|iPod|Android/i.test(String(r.ua || ""));
 async function pushTable(env) {
   if (pushReady) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, email TEXT NOT NULL, tier TEXT, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT, created_at TEXT DEFAULT (datetime('now')), last_ok TEXT)").run();
@@ -9371,12 +9373,12 @@ async function pushForNotice(env, n, id) {
     const rows = to === "@office"
       ? ((await env.DB.prepare(`SELECT * FROM push_subs WHERE tier IN (${ACCESS_LEVELS.filter((l) => l.rank <= accessLevel("Access2").rank).map((l) => `'${l.value}'`).join(", ")})`).all()).results) || []
       : ((await env.DB.prepare("SELECT * FROM push_subs WHERE email = ?").bind(to).all()).results) || [];
-    // Mail alerts go to the Weir Mail devices. A person with no Weir Mail device gets them on their Reservoir devices instead.
+    // Mail alerts go to the Weir Mail devices. A person with no Weir Mail device gets them on their Reservoir computers instead.
     // A person with any Weir Mail device never falls back to Reservoir devices, so turning mail notifications off in Weir stops the alerts.
     const hasWeir = rows.some((r) => r.app === "mail");
     // A device can mute single mailboxes (mail_off holds their ids, comma separated). Only new mail alerts carry a mailbox id.
     const muted = (r) => !!n.box && String(r.mail_off || "").split(",").includes(String(n.box));
-    const sendTo = String(n.kind || "") === "mail" ? (hasWeir ? rows.filter((r) => r.app === "mail" && r.mail_on !== 0 && !muted(r)) : rows.filter((r) => r.mail_on !== 0 && !muted(r))) : rows.filter((r) => r.app !== "mail");
+    const sendTo = String(n.kind || "") === "mail" ? (hasWeir ? rows.filter((r) => r.app === "mail" && r.mail_on !== 0 && !muted(r)) : rows.filter((r) => pushTakesMail(r) && r.mail_on !== 0 && !muted(r))) : rows.filter((r) => r.app !== "mail");
     if (!sendTo.length) return;
     const payload = { title: String(n.title || "Reservoir").slice(0, 120), body: n.kind === "request" || n.kind === "task" ? String(n.body || "Open Reservoir to read it").slice(0, 160) : n.kind === "mail" ? (n.preview ? String(n.body || "").slice(0, 160) : "") : "Open Reservoir to read it", tag: `n-${id || Date.now()}`, open: /^([a-z]+(:[a-z0-9]+){0,2}|task:[A-Za-z0-9_-]{1,35})$/.test(String(n.link || "")) ? String(n.link) : "notices", ...(n.kind === "mail" && /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? { box: String(n.box) } : null) };
     await Promise.allSettled(sendTo.map(async (r) => {
@@ -11448,7 +11450,7 @@ async function morningCountPush(env) {
   }
   await pushTable(env);
   await pushLoadBiz(env);
-  const rows = ((await env.DB.prepare("SELECT * FROM push_subs").all()).results) || [];
+  const rows = (((await env.DB.prepare("SELECT * FROM push_subs").all()).results) || []).filter(pushTakesMail);
   const by = new Map();
   for (const r of rows) { const e = String(r.email || "").toLowerCase(); if (!by.has(e) || (r.app === "mail" && by.get(e).app !== "mail")) by.set(e, r); }
   const counts = [];
