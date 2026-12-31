@@ -34,3 +34,6 @@
 
 /component-history.json
   Cache-Control: no-store
+
+/lbd-glow.png
+  Cache-Control: no-cache

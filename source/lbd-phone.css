@@ -221,7 +221,7 @@
   color: var(--lbd-eggshell);
 }
 /* The glow is also behind the app frame, so it holds still while one screen dissolves into the next. */
-.lbdp, .lbdp-ground { background: radial-gradient(ellipse at 58% -14%, var(--lbd-grey-d9), var(--lbd-grey-d5) 46%, var(--lbd-grey-d1) 93%); }
+.lbdp, .lbdp-ground { background: var(--lbd-screen-glow); }
 .lbdp.lbdp *,.lbdp.lbdp *::before,.lbdp.lbdp *::after { box-sizing: border-box; font-weight: 400; }
 .lbdp.lbdp :is(h1, h2, h3):not(.xempty) { color: var(--lbd-snowball); }
 .lbdp-fixed { flex: none; width: 100%; padding: var(--lbdp-card-gap) 3.6% 0; }   /* the top bar, locked at the top of the screen */

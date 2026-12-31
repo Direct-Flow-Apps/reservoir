@@ -103,6 +103,8 @@
   --lbd-gift-tap-far: #00000073;   /* the glow under TAP ME */
   --lbd-popup-accent: var(--lbd-dfp-orange);   /* every popup, whichever dashboard opened it */
   --lbd-popup-ink: var(--lbd-espresso);   /* the word on the popup main action */
+  /* SCREEN GLOW: the one background glow behind every screen, desktop and phone. The picture is made from the greys d9, d5 and d1 by make-glow.py; run it again after changing one of them. */
+  --lbd-screen-glow: url("/lbd-glow.png") center/100% 100% no-repeat var(--lbd-grey-d1);
   --lbd-signin-rule: #85858d66;   /* the upright line between the two logos on the sign in screens */
   --lbd-gift-rule: #0000002e;   /* the line on the back of a gift card */
   --lbd-pdf-ink: #2b2b2b;   /* payslip PDF text */
@@ -271,8 +273,8 @@
 .sx,.lbdp{font-family:var(--lbd-font-family);font-weight:400;color:var(--lbd-eggshell);--ink:var(--lbd-eggshell);--muted:var(--lbd-muted-gray)}
 :is(.sx,.lbdp),:is(.sx,.lbdp) *,:is(.sx,.lbdp) *::before,:is(.sx,.lbdp) *::after{letter-spacing:var(--lbd-aller-spacing)}
 
-/* SCREEN BACKGROUND: the dark glow behind every dashboard screen (greys d9, d5, d1). It fills the whole viewable screen (full height, scrolls inside). A component puts the class lbd-screen-background on its outer wrapper and holds nothing else about the background. */
-.sx.lbd-screen-background{height:100%;overflow-y:auto;box-sizing:border-box;background:radial-gradient(ellipse at 58% -14%,var(--lbd-grey-d9),var(--lbd-grey-d5) 46%,var(--lbd-grey-d1) 93%)}
+/* SCREEN BACKGROUND: the screen glow behind every dashboard screen. It fills the whole viewable screen (full height, scrolls inside). A component puts the class lbd-screen-background on its outer wrapper and holds nothing else about the background. */
+.sx.lbd-screen-background{height:100%;overflow-y:auto;box-sizing:border-box;background:var(--lbd-screen-glow)}
 
 /* ##################################################################################################
    # SECTION: MAP PIN (the one look for the map pin icon on every Little Black Dress screen)        #
@@ -1143,7 +1145,7 @@ button.lbd-row{cursor:pointer}
 /* A vehicle registration number is shown with its characters spaced out wherever it appears. */
 
 /* HOLIDAY LOCKOUT: the coming soon screen everyone but Tayler sees while Reservoir is being rebuilt. */
-.sx.lbd-hold{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:radial-gradient(120% 90% at 50% 0%,var(--lbd-grey-d4),var(--lbd-grey-d1))}
+.sx.lbd-hold{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:var(--lbd-screen-glow)}
 .sx .lbd-hold-col{width:min(560px,100%);display:flex;flex-direction:column;gap:15px}
 .sx .lbd-hold .dashboard-header-bar{height:auto;min-height:110px}
 .sx .lbd-hold-brand{display:flex;align-items:center;gap:14px}
