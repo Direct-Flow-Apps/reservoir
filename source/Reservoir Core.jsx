@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.31-v3
+// Reservoir-Core-2026.12.31-v4
+// log Reservoir-Core-2026.12.31-v4: Popups: every popup is DFP Orange with its action buttons spaced correctly; Screen glow: the background glow is now soft and smooth with no arc lines
 // log Reservoir-Core-2026.12.31-v3: Sign in logos: The Reservoir and DFP logos sit side by side with an upright line between them on every sign in screen; Unlock icon: The padlock on the tap to unlock screen is eggshell instead of DFP orange
 // log Reservoir-Core-2026.12.31-v2: Old Weir mail: all old Weir mail code moved from sinajee-Core into its own section at the bottom of Reservoir Core; Startup: cache clear and date picker moved into Reservoir Core
 // log Reservoir-Core-2026.12.31-v1: Old home screens removed: the Team Home Screen and the Personal Home file are deleted, a computer now opens the Email Box, and unused old code and the sample receipt are gone

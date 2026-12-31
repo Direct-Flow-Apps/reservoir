@@ -1542,9 +1542,14 @@
   ]
  },
  "sinajee": {
-  "hash": "24bafbbb00b75c83f31fcf1797d5099419618f8854b7bdd8f80b3757e5526bc2",
-  "file": "Sinajee-2026.12.30-v14.js",
+  "hash": "2f1ddb1ff26fa0d16daa8085d715cf39f30cf1a83336938238920a7496491d5d",
+  "file": "Sinajee-2026.12.31-v1.js",
   "history": [
+   {
+    "v": "2026.12.31 v1",
+    "at": "2026-12-31T11:40",
+    "line": "Popups: every popup is DFP Orange with its action buttons spaced correctly; Screen glow: the background glow is now soft and smooth with no arc lines"
+   },
    {
     "v": "2026.12.30 v14",
     "at": "2026-12-30T22:41",

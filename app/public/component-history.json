@@ -1515,6 +1515,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.31 v1",
+   "at": "2026-12-31T11:40",
+   "line": "Popups: every popup is DFP Orange with its action buttons spaced correctly; Screen glow: the background glow is now soft and smooth with no arc lines"
+  },
+  {
    "v": "2026.12.30 v14",
    "at": "2026-12-30T22:41",
    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
