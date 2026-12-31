@@ -1542,9 +1542,14 @@
   ]
  },
  "sinajee": {
-  "hash": "e9a76c2bd87e68168404c96564b5088838ad623d08e9c6f86852e3d59feff8b0",
-  "file": "Sinajee-2026.12.31-v3.js",
+  "hash": "394f07ef972ac32a92a991ed2dd0441759c9e1267207523bef68a7f75da6298d",
+  "file": "Sinajee-2026.12.31-v4.js",
   "history": [
+   {
+    "v": "2026.12.31 v4",
+    "at": "2026-12-31T18:57",
+    "line": "Weir Icon Library: every icon Weir uses is now its own SVG file in source/Weir Icons, shown from a new Weir Icon Library row in the Sinajee Toolbox"
+   },
    {
     "v": "2026.12.31 v3",
     "at": "2026-12-31T12:19",

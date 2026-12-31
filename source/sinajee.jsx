@@ -2,6 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
+import WEIR_ICON_FILES from "weir-icon-library";
 import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdPaneHead, lbdIconBtn, lbdMainBtn, iconLibraryPicture, lbdDateTile, getApiToken, FLEET_API_URL, accessApi, C, FONT, TYPE, fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./Reservoir Core.jsx";
 
 
@@ -314,8 +315,17 @@ function SinajeeTasks() {
 
 // The developer tools on the Toolbox card. Games opens in the column, the others open as popups. Only the developer's own people see the full list.
 const TOOLBOX_TOOLS = [
-  ["games", "Games"], ["loginas", "Login As"], ["logomaker", "Logo Maker"]
+  ["games", "Games"], ["loginas", "Login As"], ["logomaker", "Logo Maker"], ["weiricons", "Weir Icon Library"]
 ];
+// WEIR ICON LIBRARY: every icon Weir uses, one SVG file each in source/Weir Icons, keyed by file name without .svg. Shown by the Weir Icon Library row of the Toolbox. The picture logos sit under their own subheader.
+const WEIR_ICON_NAMES = Object.keys(WEIR_ICON_FILES).sort((x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" }));
+const WEIR_ICON_LOGOS = ["AroFlo", "OneDrive", "Weir", "Weir Mail", "WeirFix"];
+// One Weir icon, drawn from its file exactly as saved.
+const weirIcon = (name) => {
+  const m = /^<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(WEIR_ICON_FILES[name]);
+  const at = (k) => { const r = new RegExp("\\s" + k + '="([^"]*)"').exec(m[1]); return r ? r[1] : void 0; };
+  return jsx("svg", { width: at("width"), height: at("height"), viewBox: at("viewBox"), fill: at("fill"), stroke: at("stroke"), strokeWidth: at("stroke-width"), strokeLinecap: at("stroke-linecap"), strokeLinejoin: at("stroke-linejoin"), color: at("color"), "aria-hidden": "true", dangerouslySetInnerHTML: { __html: m[2] } });
+};
 // ICON LIBRARY SECTIONS: the icons that sit under their own subheader in the Icon Library screen. Every other icon sits under LBD Icons. A name here is the icon file name without .svg.
 const ICON_SECTIONS = [
   ["Avatars", ["Andrew", "Andrey", "Chad", "Hamish", "Mark", "Mitch", "Tayler", "Tyler", "Zac"]],
@@ -829,12 +839,12 @@ function GamesView({ onBack }) {
 }
 
 // TOOLBOX: its header, then the tool list filling the rest of the column, and the two tools that open as popups.
-function ToolboxView() {
+function ToolboxView({ onOpen }) {
   const [popup, setPopup] = useState("");
   if (popup === "games") return jsx(GamesView, { onBack: () => setPopup("") });
   return jsxs("div", { className: "xcompcol xdev", children: [
     jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Toolbox", children: jsx("div", { className: "card-heading", children: heading("Toolbox", jsx(iconLibrary("BsTools"), { className: "sx-icon" })) }) }),
-    jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Tools", children: jsx("div", { className: "lbd-rows card-rows", children: TOOLBOX_TOOLS.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => setPopup(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) }) }),
+    jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Tools", children: jsx("div", { className: "lbd-rows card-rows", children: TOOLBOX_TOOLS.map(([id, label]) => jsxs("button", { type: "button", className: "lbd-row", "aria-label": label, onClick: () => id === "weiricons" ? onOpen(id) : setPopup(id), children: [jsx("span", { className: "lbd-row-text", children: jsx("span", { children: label }) }), lbdChevron()] }, id)) }) }),
     popup === "loginas" ? jsx(LoginAsDialog, { onClose: () => setPopup("") }) : null,
     popup === "logomaker" ? jsx(LogoMakerDialog, { onClose: () => setPopup("") }) : null
   ] });
@@ -873,7 +883,9 @@ function SinajeeDashboard({ nav, bell }) {
   });
   const setView = (v) => { WALL_VIEW = v; setView0(v); };
   const [pick, setPick] = useState("");
-  const tileGrid = (list, label) => jsx("section", { className: "shortcuts", "aria-label": label, children: list.map(([label, Icon, key], i) => jsxs("button", { type: "button", className: key && key === view ? "tile on" : "tile", "aria-current": key && key === view ? "page" : void 0, "aria-label": label || "Blank tile", onClick: key ? () => setView(key) : void 0, children: [jsx("span", { className: "sjbox", children: Icon ? jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) : null }), jsx("span", { children: label })] }, i)) });
+  // The Weir Icon Library belongs to the Toolbox, so the Toolbox tile stays lit while it shows.
+  const shown = view === "weiricons" ? "toolbox" : view;
+  const tileGrid = (list, label) => jsx("section", { className: "shortcuts", "aria-label": label, children: list.map(([label, Icon, key], i) => jsxs("button", { type: "button", className: key && key === shown ? "tile on" : "tile", "aria-current": key && key === shown ? "page" : void 0, "aria-label": label || "Blank tile", onClick: key ? () => setView(key) : void 0, children: [jsx("span", { className: "sjbox", children: Icon ? jsx(Icon, { strokeWidth: 1.2, absoluteStrokeWidth: true }) : null }), jsx("span", { children: label })] }, i)) });
   const leftColumn = lbdLeftColumn({ title, row: tileGrid(TILES, title) });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Stuff 'n' Things", children: jsx("div", { className: "card-heading", children: heading("Stuff 'n' Things", sxIcon("calendar")) }) });
   const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Stuff 'n' Things" });
@@ -884,13 +896,19 @@ function SinajeeDashboard({ nav, bell }) {
   const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
   // ICON LIBRARY: three cards like every right hand screen. The header card and the LBD Icons subheader stay put; only the icons scroll, inside the body card. Every icon in the Little Black Dress library, A to Z, six to a row, each with the file name it is saved under (name.svg). The icons in ICON_SECTIONS sit under their own subheader after the general icons.
   const sectioned = ICON_SECTIONS.flatMap(([, names]) => names), allIcons = iconLibraryNames();
-  const iconGrid = (names) => jsx("div", { className: "shortcuts xicons", children: names.map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [jsx(iconLibrary(n), {}), jsx("span", { children: n + ".svg" })] }, n)) });
+  const iconGrid = (names, draw = (n) => jsx(iconLibrary(n), {})) => jsx("div", { className: "shortcuts xicons", children: names.map((n) => jsxs("div", { className: "tile", title: n + ".svg", children: [draw(n), jsx("span", { children: n + ".svg" })] }, n)) });
   const iconsHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Icon Library", children: jsx("div", { className: "card-heading", children: heading("Icon Library", jsx(iconLibrary("grid"), { className: "sx-icon" })) }) });
   const iconsBody = jsxs("section", { className: "rc-body xicbody surface lbd-blank-card", "aria-label": "LBD Icons", children: [
     lbdSubhead(iconLibrary("grid"), "LBD Icons"),
     jsxs("div", { className: "xiconscroll", children: [iconGrid(allIcons.filter((n) => !sectioned.includes(n))), ICON_SECTIONS.map(([title, names]) => jsxs(Fragment, { children: [lbdSubhead(iconLibrary("grid"), title), iconGrid(allIcons.filter((n) => names.includes(n)))] }, title))] })
   ] });
-  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, {}, "toolbox")] : view === "development" ? [jsx(DevelopmentView, {}, "development")] : view === "xero" ? [jsx(XeroView, {}, "xero")] : [rightHead, rightBody, help];
+  // WEIR ICON LIBRARY: the Icon Library screen again, showing the Weir icons. Opened from its row in the Toolbox.
+  const weirIconsHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Weir Icon Library", children: jsx("div", { className: "card-heading", children: heading("Weir Icon Library", jsx(I_Weir, { className: "sx-icon" })) }) });
+  const weirIconsBody = jsxs("section", { className: "rc-body xicbody surface lbd-blank-card", "aria-label": "Weir Icons", children: [
+    lbdSubhead(iconLibrary("grid"), "Weir Icons"),
+    jsxs("div", { className: "xiconscroll", children: [iconGrid(WEIR_ICON_NAMES.filter((n) => !WEIR_ICON_LOGOS.includes(n)), weirIcon), lbdSubhead(iconLibrary("grid"), "Logos"), iconGrid(WEIR_ICON_NAMES.filter((n) => WEIR_ICON_LOGOS.includes(n)), weirIcon)] })
+  ] });
+  const rightCards = view === "components" ? [compCol] : view === "icons" ? [iconsHead, iconsBody, help] : view === "weiricons" ? [weirIconsHead, weirIconsBody, help] : view === "toolbox" ? [jsx(ToolboxView, { onOpen: setView }, "toolbox")] : view === "development" ? [jsx(DevelopmentView, {}, "development")] : view === "xero" ? [jsx(XeroView, {}, "xero")] : [rightHead, rightBody, help];
   return jsxs("div", { className: "sx sjn lbd-screen-background", children: [
     jsx("style", { children: SJN_CSS }),
     lbdPage(header, [

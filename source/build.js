@@ -83,8 +83,9 @@ async function buildComponents() {
   const manifest = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, "utf8")) : {};
   for (const c of SEPARATE) {
     const r = await esbuild.build({ entryPoints: [path.join(src, c.file)], bundle: true, minify: true, write: false, define: { __COMPONENT_VERSION__: JSON.stringify("@@V@@") }, format: "iife", target: "es2020", loader: { ".jsx": "jsx", ".js": "jsx", ".css": "text" }, jsx: "transform", logLevel: "error", plugins: [hostShim, { name: "icons", setup(b) {
-      b.onResolve({ filter: /^icon-library$/ }, () => ({ path: "icon-library", namespace: "icons" }));
-      b.onLoad({ filter: /.*/, namespace: "icons" }, () => { const dir = path.join(src, "Reservoir Icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js" }; });
+      // Two icon libraries a component can ask for: icon-library is source/Reservoir Icons, weir-icon-library is source/Weir Icons. Each is every .svg file in its folder, keyed by file name without the extension.
+      b.onResolve({ filter: /^(weir-)?icon-library$/ }, (a) => ({ path: a.path, namespace: "icons" }));
+      b.onLoad({ filter: /.*/, namespace: "icons" }, (a) => { const dir = path.join(src, a.path === "weir-icon-library" ? "Weir Icons" : "Reservoir Icons"), o = {}; for (const f of fs.readdirSync(dir).sort()) if (f.endsWith(".svg")) o[f.slice(0, -4)] = fs.readFileSync(path.join(dir, f), "utf8"); return { contents: "export default " + JSON.stringify(o) + ";", loader: "js" }; });
     } }], nodePaths: (process.env.NODE_PATH || "").split(":") });
     const code = r.outputFiles[0].text, h = hashOf(code);
     let file, version;

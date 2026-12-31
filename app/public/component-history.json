@@ -1515,6 +1515,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.31 v4",
+   "at": "2026-12-31T18:57",
+   "line": "Weir Icon Library: every icon Weir uses is now its own SVG file in source/Weir Icons, shown from a new Weir Icon Library row in the Sinajee Toolbox"
+  },
+  {
    "v": "2026.12.31 v3",
    "at": "2026-12-31T12:19",
    "line": "Old Weir: Weir only code moved into its section; Sinajee component no longer uses the Old Weir section"
