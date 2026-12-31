@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w119";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w120";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7494,6 +7494,7 @@ async function mailRoutes(request, env, user, url) {
         return reply(env, 200, { ok: true, worker: WORKER_BUILD });
       }
       if (act === "markall") {
+        // Every email in the folder that is not already as asked is changed, each one once, 4 to a request like a bulk move. One Microsoft is too busy for is asked again.
         const fid = mailFolderId(body.folder), want = !!body.read;
         let next = `/mailFolders/${encodeURIComponent(fid)}/messages?$top=100&$select=id&$filter=${encodeURIComponent("isRead eq " + (want ? "false" : "true"))}`;
         const ids = [];
@@ -7504,15 +7505,16 @@ async function mailRoutes(request, env, user, url) {
           next = lr.json && lr.json["@odata.nextLink"] ? lr.json["@odata.nextLink"] : "";
         }
         let changed = 0, failed = 0;
-        const marked = new Set();
+        const marked = [];
         for (let i = 0; i < ids.length; i += 4) {
-          const chunk = ids.slice(i, i + 20);
-          const br = await graphFetch(env, "/$batch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requests: chunk.map((id, k) => ({ id: String(k), method: "PATCH", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}`, headers: { "Content-Type": "application/json" }, body: { isRead: want } })) }) });
-          if (!br.ok) { failed += chunk.length; continue; }
-          let bj = null; try { bj = await br.json(); } catch (e) { bj = null; }
-          ((bj && bj.responses) || []).forEach((r) => { if (r.status >= 200 && r.status < 300) { changed++; marked.add(chunk[Number(r.id)]); } else failed++; });
+          const chunk = ids.slice(i, i + 4);
+          let res = [];
+          try {
+            res = await mailBatch(env, chunk.map((id) => ({ method: "PATCH", url: `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(id)}`, headers: { "Content-Type": "application/json" }, body: { isRead: want } })));
+          } catch (e) { console.log("mark all batch failed", String(e && e.message || e).slice(0, 80)); }
+          chunk.forEach((id, k) => { if (res[k] && res[k].status >= 200 && res[k].status < 300) { changed++; marked.push(id); } else failed++; });
         }
-        await mailLocalSet(env, addr, [...marked], "is_read", want ? 1 : 0);
+        await mailLocalSet(env, addr, marked, "is_read", want ? 1 : 0);
         return reply(env, 200, { ok: failed === 0, changed, failed, error: failed ? `${failed} of ${ids.length} emails could not be changed.` : "", worker: WORKER_BUILD });
       }
       if (act === "restore" && msg) return moveOne("inbox");
