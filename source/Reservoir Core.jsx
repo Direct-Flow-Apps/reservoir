@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.31-v4
+// Reservoir-Core-2026.12.31-v5
+// log Reservoir-Core-2026.12.31-v5: Sinajee Core and the old left menu deleted; computers open Operations or your chosen home dashboard; right click menu on dashboard icons; Old Weir in the Sinajee menu
 // log Reservoir-Core-2026.12.31-v4: Popups: every popup is DFP Orange with its action buttons spaced correctly; Screen glow: the background glow is now soft and smooth with no arc lines
 // log Reservoir-Core-2026.12.31-v3: Sign in logos: The Reservoir and DFP logos sit side by side with an upright line between them on every sign in screen; Unlock icon: The padlock on the tap to unlock screen is eggshell instead of DFP orange
 // log Reservoir-Core-2026.12.31-v2: Old Weir mail: all old Weir mail code moved from sinajee-Core into its own section at the bottom of Reservoir Core; Startup: cache clear and date picker moved into Reservoir Core
@@ -16,14 +17,11 @@
 // log Reservoir-Core-2026.12.30-v1: Reservoir Core: the Little Black Dress code has its own file
 import ICON_FILES from "icon-library";
 import { createPortal } from "react-dom";
+import { ChevronLeft as L_ChevronLeft, LogOut as L_LogOut } from "lucide-react";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, Fragment } from "react";
-// What this file still takes from sinajee-Core.jsx.
-import { useOldScreens } from "./sinajee-Core.jsx";
-
 // =====================================================================================================
 // RESERVOIR CORE, THE LITTLE BLACK DRESS.
-// Everything in this file is the new Reservoir. The old screens are in sinajee-Core.jsx. What this file still takes from there is named in the import at the top: the old screens.
-// As each screen is rebuilt here, its pointer is replaced and the old one is deleted from sinajee-Core.jsx.
+// Everything in this file is the new Reservoir. The old Weir mail code is in its own section at the bottom.
 // =====================================================================================================
 
 // =====================================================================================================
@@ -2252,8 +2250,12 @@ export var FOOTER_ITEMS = [
 // What a menu bar, top bar or More menu click opens. False means the id is not a menu item.
 export function lbdMenuPick(app, id) {
   const item = FOOTER_ITEMS.find((f) => f.id === id);
-  if (!item) return false;
+  if (!item && id !== "oldweir") return false;
   const { setScreen, setHomeScreen, setOpenPane } = app;
+  if (id === "oldweir") {
+    setScreen("emailbox");
+    return true;
+  }
   if (id === CID.home) {
     setHomeScreen("menu");
     setScreen("menu");
@@ -3176,14 +3178,48 @@ export function LbdUpdates({ name, version, mkey }) {
 }
 
 // The menu bar. nav is what lbdMenuItems hands the dashboard, self is the dashboard's own menu name (that item shows selected), onSelf is what pressing the selected item does (nothing when left out), narrow draws the shorter bar used on a sub screen. The bar under each icon lights up in that component's accent when it has something waiting.
+// HOME DASHBOARD. Each person chooses the dashboard a computer opens on at sign in and when Home is pressed. The Worker holds the choice against the person; this device keeps a copy so the right one is drawn straight away.
+var HOME_DASH_SET = null;
+function homeDashKept() {
+  try { return localStorage.getItem("rsvHomeDash:" + SEED_USER_NAME) || ""; } catch (e) { return ""; }
+}
+function homeDashKeep(id) {
+  try { localStorage.setItem("rsvHomeDash:" + SEED_USER_NAME, id); } catch (e) {}
+}
+// The chosen dashboard, if the person can still open it. Otherwise Operations, and the Email Box for a person who cannot open Operations.
+function homeDashScreen(id) {
+  const item = FOOTER_ITEMS.find((f) => f.id === id);
+  if (item && (!item.lowest || hasAccess(item.lowest))) return id;
+  return hasAccess("Access2") ? CID.ops : "emailbox";
+}
+
 export function LbdMenuBar({ nav, self, onSelf, narrow }) {
   const items = nav && nav.main ? nav.main : [];
+  // The right click menu of a dashboard icon: where the pointer was, and which icon.
+  const [menu, setMenu] = useState(null);
+  useEffect(() => {
+    if (!menu) return void 0;
+    const key = (e) => { if (e.key === "Escape") setMenu(null); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [menu]);
+  const openMenu = (e, id) => {
+    e.preventDefault();
+    const bar = e.currentTarget.closest(".lbd-menubar").getBoundingClientRect();
+    setMenu({ id, x: e.clientX - bar.left, y: e.clientY - bar.top });
+  };
+  const menuRow = (label, run) => jsx("button", { type: "button", role: "menuitem", onClick: () => { setMenu(null); run(); }, children: label }, label);
   return jsxs("div", { className: narrow ? "lbd-menubar narrow" : "lbd-menubar", children: [
     jsx("nav", { className: "lbd-menubar-card", "aria-label": "Main menu", children: items.map((it) => {
       const on = it.id === self;
-      return jsx("button", { type: "button", className: on ? "selected" : "", "aria-label": it.label, "aria-current": on ? "page" : void 0, title: it.label, onClick: () => { if (!on) nav.onPick(it.id); else if (onSelf) onSelf(); }, children: jsx(iconLibrary(lbdMenuIconName(it.id)), { className: "sx-icon" }) }, it.id);
+      return jsx("button", { type: "button", className: on ? "selected" : "", "aria-label": it.label, "aria-current": on ? "page" : void 0, title: it.label, onClick: () => { if (!on) nav.onPick(it.id); else if (onSelf) onSelf(); }, onContextMenu: (e) => openMenu(e, it.id), children: jsx(iconLibrary(lbdMenuIconName(it.id)), { className: "sx-icon" }) }, it.id);
     }) }),
-    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => { const lvl = DEPT_ALERT[it.id] > 0 ? lbdAlertLevel(DEPT_SINCE[it.id]) : 0; return jsx("div", { children: DEPT_ALERT[it.id] > 0 ? [jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }, "a"), lvl >= 1 ? jsx("span", { className: lvl >= 2 ? "late blink" : "late" }, "r1") : null, lvl >= 2 ? jsx("span", { className: "late blink" }, "r2") : null] : null }, it.id); }) })
+    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => { const lvl = DEPT_ALERT[it.id] > 0 ? lbdAlertLevel(DEPT_SINCE[it.id]) : 0; return jsx("div", { children: DEPT_ALERT[it.id] > 0 ? [jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }, "a"), lvl >= 1 ? jsx("span", { className: lvl >= 2 ? "late blink" : "late" }, "r1") : null, lvl >= 2 ? jsx("span", { className: "late blink" }, "r2") : null] : null }, it.id); }) }),
+    menu ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMenu(null), onContextMenu: (e) => { e.preventDefault(); setMenu(null); } }, "s"), jsxs("div", { className: "lbd-menubar-menu", role: "menu", style: { left: menu.x, top: menu.y }, children: [
+      menuRow("Back", () => window.history.back()),
+      menuRow("Reload", () => window.location.reload()),
+      menuRow("Set as home dashboard", () => { if (HOME_DASH_SET) HOME_DASH_SET(menu.id); })
+    ] }, "m")] : null
   ] });
 }
 
@@ -5189,8 +5225,20 @@ export function useAppData(auth) {
   const holReload = () => loadHolidays().then(setHolPending).catch(() => {});
   useEffect(() => { if (auth.signedIn && !PREVIEW_BYPASS_AUTH) holReload(); }, [auth.signedIn]);
   const [picked, setScreen] = useState(auth.signedIn ? xeroBack ? CID.sinajee : resumeScreen() : "signin");
-  // "menu" is Home: the phone home screen. A computer has no home screen of its own, so Home there is the Email Box.
-  const screen = desktop && picked === "menu" ? "emailbox" : picked;
+  // "menu" is Home: the phone home screen. A computer has no home screen of its own, so Home there is the dashboard the person has set as home (homeDashScreen).
+  const [homeDash, setHomeDash] = useState(homeDashKept);
+  useEffect(() => {
+    if (!auth.signedIn || PREVIEW_BYPASS_AUTH) return;
+    workerApi("/api/home-dashboard").then((r) => { if (r && r.ok) { setHomeDash(r.home || ""); homeDashKeep(r.home || ""); } }).catch((e) => console.log("home dashboard not read", e));
+  }, [auth.signedIn]);
+  const screen = desktop && picked === "menu" ? homeDashScreen(homeDash) : picked;
+  HOME_DASH_SET = (id) => {
+    // Someone standing on Home stays on the screen they are looking at when they choose another one as home.
+    if (picked === "menu") setScreen(screen);
+    setHomeDash(id);
+    homeDashKeep(id);
+    workerApi("/api/home-dashboard", { method: "POST", body: JSON.stringify({ home: id }) }).catch((e) => console.log("home dashboard not saved", e));
+  };
   const appOnly = rsvStart();
   const appRoot = appOnly === "mail" ? "emailbox" : "";
   useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
@@ -6272,10 +6320,9 @@ export function useAppFrame(app, view, look) {
 
 function AppShell({ auth }) {
   const app = useAppData(auth);
-  const old = useOldScreens(app);
   const menu = lbdMenuScreen(app);
   const own = menu || phoneScreen(app);
-  return useAppFrame(app, own || oldMailView(app), menu || (own && !app.desktop) ? null : old.look());
+  return useAppFrame(app, own || oldMailView(app), menu || (own && !app.desktop) ? null : oldWeirLook(app));
 }
 
 // =====================================================================================================
@@ -7065,13 +7112,6 @@ export function MxFileIcon({ name, type, size = 22 }) {
   ] });
 }
 
-// Every screen of the current Reservoir, one entry each in the left menu on a computer. The label is the screen's name; a screen that needs something chosen first (a policy, a vehicle, a week) opens blank until it is reached the normal way. lowest is the least access that sees the entry.
-export var OLD_SCREENS = [
-  { id: "emailbox", label: "Email Box" }
-].map((x) => ({ ...x, Icon: (p) => jsx(iconLibrary("FileText"), p) }));
-
-export var OLD_SCREEN_IDS = OLD_SCREENS.map((x) => x.id);
-
 // The Weir Mail sign in screen. Old Reservoir look.
 export function WeirSignIn({ onSignIn, onUnlock }) {
   const sq = (c) => jsx("span", { style: { width: 10, height: 10, background: c } });
@@ -7085,6 +7125,42 @@ export function WeirSignIn({ onSignIn, onUnlock }) {
     jsx("p", { style: { position: "absolute", left: 0, right: 0, bottom: 22, fontFamily: "Arial, sans-serif", fontSize: 12, fontWeight: 700, color: "#434343", margin: 0, textAlign: "center" }, children: "SINAJEE Developments 2026 " + String(APP_VERSION).split("-").pop() })
   ] });
   return mailCard;
+}
+
+// The frame round the Email Box, and round a phone screen opened on a computer: the ground, the back and Log Out button, the Sign Out confirmation and the two notices. APP FRAME draws it.
+// Screens in the dark dress. While one of them fades out or in, the ground behind the fade is dark.
+var OLD_WEIR_DARK = [CID.finance, CID.dt, CID.culture, CID.boardroom, CID.ops, CID.support, CID.quality, CID.sinajee, CID.phone, "timesheets", "period", "xerosheet", "entry", "leave", "leaverequest", "receipts", "makerequest", "ppe", "vehiclefleet", "vehiclehistory", "vehiclereport", "drivertools", "myincentives", "notices"];
+var OLD_WEIR_DARK_GROUND = "#1b1c20";
+
+function oldWeirLook(app) {
+  const { screen, appRoot, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, appRootBack, landscapeNow, desktop, confirmOut, setConfirmOut } = app;
+  const dark = (k) => OLD_WEIR_DARK.includes(k);
+  const paint = (k) => dark(k) ? { backgroundColor: OLD_WEIR_DARK_GROUND } : { backgroundColor: C.bg, ...ICON_BG_STYLE };
+  const logOut = appRoot && (CHROME.onBack === appRootBack || (CHROME.onBack && CHROME.onBack.root));
+  return {
+    root: { background: "#e4e3e0", fontFamily: FONT, color: C.text },
+    inner: { backgroundColor: C.bg, ...ICON_BG_STYLE, boxShadow: "0 0 24px rgba(0,0,0,0.12)" },
+    stage: (outKey) => ({ backgroundColor: dark(screen) || dark(outKey) ? OLD_WEIR_DARK_GROUND : RXD.ground }),
+    paintOut: paint,
+    paintScreen: paint(screen),
+    chrome: [
+      CHROME.owner && !CHROME.hide && !(landscapeNow && !desktop) && CHROME.onBack && jsx("button", {
+        type: "button",
+        onClick: () => CHROME.onBack && CHROME.onBack(),
+        "aria-label": logOut ? "Sign out" : "Back",
+        style: { position: "absolute", top: `calc(${desktop && screen !== "signin" ? 72 : 12}px + env(safe-area-inset-top, 0px))`, left: `max(16px, calc(50% - ${(CHROME.half || 360) - 16}px))`, zIndex: 10, width: 36, height: 36, borderRadius: 7, border: 0, padding: 0, backgroundColor: RXD.blue, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", animation: "dfp-slide-in 350ms ease-in both" },
+        children: jsx(logOut ? L_LogOut : L_ChevronLeft, { size: 18, strokeWidth: ICON.stroke, color: RXD.white })
+      }, `chromeback-${CHROME.kind}`),
+      confirmOut && jsx(DialogFrame, { stripe: DANGER_RED, onDismiss: () => setConfirmOut(false), buttons: [], submit: { headline: "Confirm to *Sign Out*", aria: "Confirm sign out", onClick: () => { setConfirmOut(false); signOut(); } }, children: [
+        jsx("div", { style: DIALOG.title, children: "Sign Out" }),
+        jsx("span", { style: DIALOG.text, children: "You are about to sign out of Reservoir." })
+      ] }, "chromeout")
+    ],
+    dialogs: (tiltBlock) => [
+      summerNotice && !leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Summer Hours Approved", submit: { headline: "Acknowledged *Notice*", onClick: ackSummer, aria: "Acknowledge notice" }, children: jsxs("div", { style: DIALOG.text, children: [jsx("div", { children: "Summer hours begin on Monday." }), jsx("div", { style: { marginTop: 10 }, children: "7:00am - 3:30pm" }), jsx("div", { style: { marginTop: 10 }, children: "Schedule will be updated over the weekend." })] }) }) }),
+      leaveDeclined && !tiltBlock && jsx("div", { style: { position: "fixed", inset: 0, zIndex: 90, fontFamily: FONT }, children: jsx(DialogFrame, { head: "Leave Request Notification", submit: { headline: "Acknowledged *Notice*", onClick: ackLeaveDeclined, aria: "Acknowledge notice" }, children: jsx("div", { style: DIALOG.text, children: "Unfortunately, your leave request has been declined due to being outside of our annual leave policy requirements." }) }) })
+    ]
+  };
 }
 
 // The old Weir mail screen (Email Box). APP FRAME shows it when the screen is not a Little Black Dress one.

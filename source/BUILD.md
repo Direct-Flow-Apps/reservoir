@@ -2,7 +2,7 @@
 
 Repo: Direct-Flow-Apps/reservoir, branch main. Pushing to main deploys by itself (Workers Builds). Checks to watch on the commit: "Workers Builds: reservoir" (app files) and "reservoir-api" (Worker). Both must be success.
 
-Layout: source/ holds "Reservoir Core.jsx" (the new Reservoir, Little Black Dress), the two sinajee-*.jsx files (Core is the current Reservoir, then Weir), build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
+Layout: source/ holds "Reservoir Core.jsx" (the new Reservoir, Little Black Dress), sinajee-Weir.jsx (the old Weir mail), build.js, versions.json, make-entries.py, load-check.py. app/public holds what is served (index.html, mail.html, weir.html, the bundle). "Reservoir Worker.js" is the Worker.
 
 Access: if the repo is not in the session, call add_repo for Direct-Flow-Apps/reservoir with push access, clone it, and register it. Never ask Tayler for a Mac folder.
 
@@ -34,13 +34,13 @@ There are two Little Black Dress style sheets. lbd-desktop.css (LBD Desktop) sty
 Neither file is inside the bundle. build.js copies both to app/public on every build, and index.html, sandbox.html and sinajee.html load them with link tags (mail.html and weir.html are made from index.html). _headers sets Cache-Control: no-cache on both so browsers check for a new copy on every load. A style only change needs no bundle and no version number: copy the changed file from source to app/public and push. No dashboard carries its own copy of the shared rules.
 
 ## Three independent dashboard files
-dashboard-template.jsx, finance.jsx and workplace-culture.jsx each hold one whole dashboard and nothing else. Each imports only React, "Reservoir Core.jsx" and sinajee-Core.jsx, never another dashboard file, never reads RSV for anything but registering itself, and carries no style inside the bundle. Each reads only its own section of lbd-desktop.css (selectors gated by .sx:where(.dt), .sx:where(.fin), .sx:where(.cul)) plus the core. Core mounts them. All three build to their own versioned files (see below). Every card carries the class lbd-blank-card, the one global card look.
+dashboard-template.jsx, finance.jsx and workplace-culture.jsx each hold one whole dashboard and nothing else. Each imports only React, "Reservoir Core.jsx", never another dashboard file, never reads RSV for anything but registering itself, and carries no style inside the bundle. Each reads only its own section of lbd-desktop.css (selectors gated by .sx:where(.dt), .sx:where(.fin), .sx:where(.cul)) plus the core. Core mounts them. All three build to their own versioned files (see below). Every card carries the class lbd-blank-card, the one global card look.
 
 
 Finance fetches its own data. finance.jsx loads and saves its own tasks (/api/dept-tasks/finance), expenses (/api/budget, /api/budget/bills), receipts (/api/receipt-records) and staff names (/api/xero/staff). The core holds none of it and passes Finance only the menu and the bell. Finance still imports the core's shared tools (React, session, workerApi, profileApi).
 
 ## Business Phone is its own JS file
-business-phone.jsx is the phone version of Reservoir Business (phones only, tablets and iPads open the dashboards). It holds the phone top bar, header bar, footer menu and every phone screen, and imports only React, "Reservoir Core.jsx" and sinajee-Core.jsx for the shared functions (calendar, hub, icons, session). It builds to BusinessPhone-YYYY.MM.DD-vN.js, manifest key "phone", registers BusinessPhone in RSV and draws no styles of its own: every phone style is in lbd-phone.css. The core mounts it with LoadedComponent when Reservoir opens on a phone, and as the Phone screen (Access1 and above) from the More menu of the dashboard top bar on a computer.
+business-phone.jsx is the phone version of Reservoir Business (phones only, tablets and iPads open the dashboards). It holds the phone top bar, header bar, footer menu and every phone screen, and imports only React, "Reservoir Core.jsx" for the shared functions (calendar, hub, icons, session). It builds to BusinessPhone-YYYY.MM.DD-vN.js, manifest key "phone", registers BusinessPhone in RSV and draws no styles of its own: every phone style is in lbd-phone.css. The core mounts it with LoadedComponent when Reservoir opens on a phone, and as the Phone screen (Access1 and above) from the More menu of the dashboard top bar on a computer.
 
 ## Finance is its own JS file (first separate component)
 

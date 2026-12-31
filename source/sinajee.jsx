@@ -46,7 +46,10 @@ function SinajeeTopBar({ nav, bell }) {
   const updWaiting = useLbdUpdateWaiting(DASH_KEY, lbdDashVersion(DASH_KEY));
   const unread = bell && bell.unreadCount || 0;
   const pick = (id) => { setMore(false); if (id !== CID.sinajee) nav.onPick(id); };
-  const moreRow = (it) => jsxs("div", { className: "sjn-top-row", children: [jsx("span", { className: "sjn-top-rowname", children: it.label }), jsx("button", { type: "button", className: "sjn-top-rowicon", disabled: !!it.noClick, "aria-label": it.label, onClick: () => pick(it.id), children: it.icon(false) })] }, it.id);
+  const moreRow = (it) => {
+    const label = it.id === CID.home ? "Old Weir" : it.label;
+    return jsxs("div", { className: "sjn-top-row", children: [jsx("span", { className: "sjn-top-rowname", children: label }), jsx("button", { type: "button", className: "sjn-top-rowicon", disabled: !!it.noClick, "aria-label": label, onClick: () => pick(it.id === CID.home ? "oldweir" : it.id), children: it.icon(false) })] }, it.id);
+  };
   return jsxs("header", { className: "sjn-topbar", children: [
     jsx("div", { className: "sjn-top-logo", children: jsx(I_SinajeeLogo, { size: 34 }) }),
     jsx("p", { className: "sjn-top-brand", children: "Sinajee" }),

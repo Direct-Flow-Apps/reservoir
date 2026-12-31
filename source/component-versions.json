@@ -1542,9 +1542,14 @@
   ]
  },
  "sinajee": {
-  "hash": "2f1ddb1ff26fa0d16daa8085d715cf39f30cf1a83336938238920a7496491d5d",
-  "file": "Sinajee-2026.12.31-v1.js",
+  "hash": "ad43e6f0440a267b0679d030b53f1fb64f6edb759a350290d0b94836747f6ce4",
+  "file": "Sinajee-2026.12.31-v2.js",
   "history": [
+   {
+    "v": "2026.12.31 v2",
+    "at": "2026-12-31T11:48",
+    "line": "Sinajee Core and the old left menu deleted; computers open Operations or your chosen home dashboard; right click menu on dashboard icons; Old Weir in the Sinajee menu"
+   },
    {
     "v": "2026.12.31 v1",
     "at": "2026-12-31T11:40",

@@ -660,6 +660,9 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx.sx .lbd-menubar-card .sx-icon{width:26px;height:26px}
 .sx.sx .lbd-menubar-card button:not(.selected):hover{background:var(--lbd-hover)}
 .sx.sx .lbd-menubar-card .selected{background:var(--accent);color:var(--lbd-espresso)}
+.sx.sx .lbd-menubar-menu{position:absolute;z-index:30;min-width:220px;padding:6px;border-radius:12px;background:linear-gradient(145deg,var(--lbd-grey-d4),var(--lbd-grey-d1));border:1px solid var(--lbd-top-line);box-shadow:var(--lbd-top-shadow)}
+.sx.sx .lbd-menubar-menu button{display:block;width:100%;height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:var(--lbd-text-large);text-align:left;cursor:pointer}
+.sx.sx .lbd-menubar-menu button:hover{background:var(--lbd-hover)}
 .sx .lbd-menubar-alerts{position:absolute;left:0;right:0;top:100%;margin-top:6px;padding:0 10px;display:flex;gap:2px;pointer-events:none}
 .sx .lbd-menubar-alerts>div{flex:1 1 0;min-width:0;padding:0 12px;display:flex;flex-direction:column;gap:6px}
 .sx .lbd-menubar-alerts span{display:block;height:4px;border-radius:2px}

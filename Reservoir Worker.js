@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w118";
+const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w119";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -8950,6 +8950,25 @@ async function companyDetailsTable(env) {
   ];
   for (const r of seed) await env.DB.prepare("INSERT OR IGNORE INTO company_details (key, section, section_title, section_icon, label, value, note, kind, secret, access, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(...r).run();
 }
+// The dashboard a person has set as their home on a computer, one row per person in app_settings (key home.<email>).
+async function homeDashboardRoutes(request, env, user, url) {
+  if (url.pathname !== "/api/home-dashboard") return null;
+  const email = String(user.email || "").toLowerCase();
+  if (!email) return reply(env, 403, { error: "forbidden" });
+  await settingsTable(env);
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind("home." + email).first();
+    return reply(env, 200, { ok: true, home: row && row.value || "" });
+  }
+  if (request.method !== "POST") return reply(env, 405, { error: "method not allowed" });
+  if (user.viewAs) return reply(env, 403, { error: "Viewing as someone else is read only." });
+  const body = await request.json().catch(() => null);
+  const home = String(body && body.home || "");
+  if (!/^[a-zA-Z0-9_-]{1,30}$/.test(home)) return reply(env, 400, { error: "bad home" });
+  await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, at = excluded.at").bind("home." + email, home, String(user.name || "")).run();
+  return reply(env, 200, { ok: true, home });
+}
+
 async function companyDetailsRoutes(request, env, user, url) {
   if (url.pathname !== "/api/company-details") return null;
   if (request.method !== "GET") return reply(env, 405, { error: "method not allowed" });
@@ -12650,6 +12669,8 @@ export default {
     if (partnersReply) return partnersReply;
     const companyDetailsReply = await companyDetailsRoutes(request, env, user, url);
     if (companyDetailsReply) return companyDetailsReply;
+    const homeReply = await homeDashboardRoutes(request, env, user, url);
+    if (homeReply) return homeReply;
     const myTasksReply = await myTasksRoutes(request, env, user, url);
     if (myTasksReply) return myTasksReply;
     const deptTasksReply = await deptTasksRoutes(request, env, user, url);
