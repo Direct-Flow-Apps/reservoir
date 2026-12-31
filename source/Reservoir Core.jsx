@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.31-v2
+// Reservoir-Core-2026.12.31-v3
+// log Reservoir-Core-2026.12.31-v3: Sign in logos: The Reservoir and DFP logos sit side by side with an upright line between them on every sign in screen; Unlock icon: The padlock on the tap to unlock screen is eggshell instead of DFP orange
 // log Reservoir-Core-2026.12.31-v2: Old Weir mail: all old Weir mail code moved from sinajee-Core into its own section at the bottom of Reservoir Core; Startup: cache clear and date picker moved into Reservoir Core
 // log Reservoir-Core-2026.12.31-v1: Old home screens removed: the Team Home Screen and the Personal Home file are deleted, a computer now opens the Email Box, and unused old code and the sample receipt are gone
 // log Reservoir-Core-2026.12.30-v11: Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core
@@ -562,7 +563,11 @@ function SignInCard({ words, action, lines }) {
   const bigScreen = useDesktop();
   const card = jsxs("div", { className: "sx lbd-screen-background", style: { position: "relative", flexGrow: 1, minHeight: 0, width: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }, children: [
     jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", marginTop: bigScreen ? 66 : 149, marginBottom: bigScreen ? 0 : 105, paddingBottom: (bigScreen ? 48 : 81) + 94, boxSizing: "border-box" }, children: [
-      jsx(iconLibrary("Reservoir Business Logo"), { size: 96, role: "img", "aria-label": "Reservoir", style: { display: "block", marginBottom: 40 } }),
+      jsxs("div", { className: "lbd-signin-logos", children: [
+        jsx(iconLibrary("Reservoir Business Logo"), { className: "lbd-signin-logo-res", viewBox: "2.08 2.05 19.79 19.88", role: "img", "aria-label": "Reservoir", "aria-hidden": void 0 }),
+        jsx("span", { className: "lbd-signin-rule", "aria-hidden": "true" }),
+        jsx(iconLibrary("DFP"), { className: "lbd-signin-logo-dfp", role: "img", "aria-label": "DFP", "aria-hidden": void 0 })
+      ] }),
       jsxs("div", { className: "lbd-signin-title", style: { position: "relative", lineHeight: 1, color: "#fff", textAlign: "center" }, children: [
         words,
         lines,

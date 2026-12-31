@@ -101,6 +101,7 @@
   --lbd-gift-veil: #ffffffb3;   /* the white veil over a used gift card */
   --lbd-gift-tap-near: #000000a6;   /* the shadow under TAP ME */
   --lbd-gift-tap-far: #00000073;   /* the glow under TAP ME */
+  --lbd-signin-rule: #85858d66;   /* the upright line between the two logos on the sign in screens */
   --lbd-gift-rule: #0000002e;   /* the line on the back of a gift card */
   --lbd-pdf-ink: #2b2b2b;   /* payslip PDF text */
   --lbd-pdf-rule: #d6d5d1;   /* payslip PDF lines */
@@ -1148,16 +1149,22 @@ button.lbd-row{cursor:pointer}
 .sx .lbd-hold-msg p+p{margin-top:10px}
 
 /* SIGN IN SCREENS: the words Jump into the Reservoir on the sign in screen, in the one app font. */
+/* The two logos at the top of the sign in screens: Reservoir, an upright line, DFP. The logos are 65 on the long side. */
+.lbd-signin-logos{--lbd-signin-logo:65px;display:flex;align-items:center;gap:12px;margin-bottom:40px}
+.lbd-signin-logos svg{display:block;flex:none}
+.lbd-signin-logo-res{width:calc(var(--lbd-signin-logo) * 19.79 / 19.88);height:var(--lbd-signin-logo)}
+.lbd-signin-logo-dfp{width:var(--lbd-signin-logo);height:var(--lbd-signin-logo)}
+.lbd-signin-rule{flex:none;width:1.5px;height:90px;background:var(--lbd-signin-rule)}
 /* --lbd-signin-action-gap is the space between the headline and the action button; the two lines on the notifications blocked screen are centred in it. */
 .lbd-signin-title{--lbd-signin-action-gap:88px;font-family:var(--lbd-font-family);font-size:var(--lbd-text-sign-in);font-weight:400;letter-spacing:var(--lbd-aller-spacing)}
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){.lbd-signin-title{--lbd-signin-action-gap:64px}}
 /* The action under the headline (Sign In button on the sign in, bell on the notifications screen): centred, hung below the headline. */
 .lbd-signin-action{position:absolute;display:flex;left:50%;transform:translateX(-50%);top:calc(100% + var(--lbd-signin-action-gap))}
-/* The action button on the sign in screens (Sign In, and the notifications bell): a 60px square with the icon over its word. The two icon only buttons (the unlock icon, orange, and the notifications bell) show a 30px icon with no word; the bell is filled red while notifications are off and filled green once they are on. */
+/* The action button on the sign in screens (Sign In, and the notifications bell): a 60px square with the icon over its word. The two icon only buttons (the unlock icon, eggshell, and the notifications bell) show a 30px icon with no word; the bell is filled red while notifications are off and filled green once they are on. */
 .sx.sx .abtn.lbd-signin-btn,.lbdp.lbdp .abtn.lbd-signin-btn{--lbd-signin-btn-size:60px;--lbd-signin-btn-glyph:24px;width:var(--lbd-signin-btn-size);height:var(--lbd-signin-btn-size);margin-top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
 .sx.sx .abtn.lbd-signin-btn svg,.lbdp.lbdp .abtn.lbd-signin-btn svg{width:var(--lbd-signin-btn-glyph);height:var(--lbd-signin-btn-glyph)}
 .sx.sx .abtn.lbd-signin-btn.icon-only,.lbdp.lbdp .abtn.lbd-signin-btn.icon-only{--lbd-signin-btn-glyph:30px}
-.sx.sx .abtn.lbd-signin-btn.unlock svg,.lbdp.lbdp .abtn.lbd-signin-btn.unlock svg{color:var(--lbd-dfp-orange)}
+.sx.sx .abtn.lbd-signin-btn.unlock svg,.lbdp.lbdp .abtn.lbd-signin-btn.unlock svg{color:var(--lbd-eggshell)}
 .sx.sx .abtn.lbd-signin-btn.off svg,.lbdp.lbdp .abtn.lbd-signin-btn.off svg{color:var(--lbd-critical-red);fill:var(--lbd-critical-red)}
 .sx.sx .abtn.lbd-signin-btn.on svg,.lbdp.lbdp .abtn.lbd-signin-btn.on svg{color:var(--lbd-chartreuse);fill:var(--lbd-chartreuse)}
 .lbd-signin-btn-label{font-family:var(--lbd-font-family);font-size:var(--lbd-text-small);line-height:1;letter-spacing:var(--lbd-aller-spacing);color:var(--lbd-snowball)}
