@@ -1515,6 +1515,11 @@
  ],
  "sinajee": [
   {
+   "v": "2026.12.31 v3",
+   "at": "2026-12-31T12:19",
+   "line": "Old Weir: Weir only code moved into its section; Sinajee component no longer uses the Old Weir section"
+  },
+  {
    "v": "2026.12.31 v2",
    "at": "2026-12-31T11:48",
    "line": "Sinajee Core and the old left menu deleted; computers open Operations or your chosen home dashboard; right click menu on dashboard icons; Old Weir in the Sinajee menu"

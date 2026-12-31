@@ -2,7 +2,7 @@
 // Sinajee dashboard (The Wall): its own file, built to its own JS file (Sinajee-date-vN.js) that the core loads when the Sinajee item of the hamburger menu is opened. Only the developer sees it. It holds its own top bar and its own task cards (Today's Focus and the task card), copied from the core, so nothing here changes any other dashboard and nothing in the core changes this one. The menu bar still comes from the core.
 import { useState, useEffect, useRef, Fragment } from "react";
 import SJN_CSS from "./Sinajee.css";
-import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdPaneHead, lbdIconBtn, lbdMainBtn, iconLibraryPicture, lbdDateTile, getApiToken, FLEET_API_URL, accessApi, mailApi, C, FONT, TYPE, fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./Reservoir Core.jsx";
+import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS, workerApi, profileApi, todayISO, nowStamp, parseISO, addDays, isoKeyOf, publicHolidayName, nextBusinessDay, fmtDMY, useCheckHold, useLbdUpdateWaiting, useLbdUpdatesOpen, lbdUpdSet, lbdDashVersion, LbdMenuBar, LbdUpdatesSlot, iconLibrary, iconLibraryNames, lbdSubhead, sxIcon, heading, lbdLeftColumn, lbdPage, LbdSignOutButton, lbdDialog, lbdChevron, lbdPaneHead, lbdIconBtn, lbdMainBtn, iconLibraryPicture, lbdDateTile, getApiToken, FLEET_API_URL, accessApi, C, FONT, TYPE, fmtStamp, pickFile, mxLoadImg, useXeroStaff, staffShown, viewAsTierFor, startViewAs, SmallButton } from "./Reservoir Core.jsx";
 
 
 // =====================================================================
@@ -388,7 +388,7 @@ function NeuronCard() {
   useEffect(() => {
     let live = true;
     if (PREVIEW_BYPASS_AUTH) return void 0;
-    mailApi.act("aiusage", { id: "jobs", t: Date.now() }).then((r) => { if (live && r && r.ok) setD(r); }).catch(() => {});
+    profileApi("/api/mail/aiusage", { method: "POST", body: JSON.stringify({ id: "jobs", t: Date.now() }) }).then((r) => { if (live && r && r.ok) setD(r); }).catch(() => {});
     return () => { live = false; };
   }, [tick]);
   const n = (x) => Math.round(Number(x) || 0).toLocaleString("en-AU");
@@ -460,7 +460,7 @@ function LogoMakerDialog({ onClose }) {
     if (!made || !name.trim() || busy) return;
     setBusy(true); setMsg("");
     try {
-      const r = PREVIEW_BYPASS_AUTH ? { ok: true } : await mailApi.act("avatarsave", { id: "tayler", name: name.trim(), data: made });
+      const r = PREVIEW_BYPASS_AUTH ? { ok: true } : await profileApi("/api/mail/avatarsave", { method: "POST", body: JSON.stringify({ id: "tayler", name: name.trim(), data: made }) });
       if (r && r.ok) { setMsg("Saved as " + name.trim() + ".png"); setMade(""); setName(""); } else setMsg((r && r.error) || "It did not save.");
     } catch (e) { setMsg("It did not save."); }
     setBusy(false);

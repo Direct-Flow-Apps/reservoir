@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.31-v5
+// Reservoir-Core-2026.12.31-v6
+// log Reservoir-Core-2026.12.31-v6: Old Weir: Weir only code moved into its section; Sinajee component no longer uses the Old Weir section
 // log Reservoir-Core-2026.12.31-v5: Sinajee Core and the old left menu deleted; computers open Operations or your chosen home dashboard; right click menu on dashboard icons; Old Weir in the Sinajee menu
 // log Reservoir-Core-2026.12.31-v4: Popups: every popup is DFP Orange with its action buttons spaced correctly; Screen glow: the background glow is now soft and smooth with no arc lines
 // log Reservoir-Core-2026.12.31-v3: Sign in logos: The Reservoir and DFP logos sit side by side with an upright line between them on every sign in screen; Unlock icon: The padlock on the tap to unlock screen is eggshell instead of DFP orange
@@ -243,11 +244,8 @@ function whereWasI() {
 }
 
 function resumeScreen() {
-  try {
-    const st = rsvStart();
-    if (st === "mail" && hasAccess("Access2")) return "emailbox";
-  } catch (e) {
-  }
+  const weirScreen = weirStartScreen();
+  if (weirScreen) return weirScreen;
   const w = whereWasI();
   return w ? w.sc : "menu";
 }
@@ -278,7 +276,7 @@ function useAutoUpdate() {
       sessionStorage.setItem("reservoirUpdateTry", String(Date.now()));
     } catch (e) {
     }
-    try { sessionStorage.setItem("rsvMailKeep", String(Date.now())); } catch (e) { }
+    weirKeepPlace();
     const go = () => rsvSoftGo(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`));
     try { fetch(window.location.pathname, { cache: "reload" }).then(go, go); } catch (e) { go(); }
   };
@@ -472,7 +470,7 @@ export function useDesktop() {
   return on;
 }
 
-var pushBlocked = () => (!onDesktopNow() || rsvStart() === "mail") && pushSupported() && (Notification.permission !== "granted" || PUSH_FAILED);
+var pushBlocked = () => (!onDesktopNow() || weirApp()) && pushSupported() && (Notification.permission !== "granted" || PUSH_FAILED);
 
 function onboardMark() { try { localStorage.setItem(ONBOARD_KEY, ONBOARD_VERSION); } catch (e) { /* ignore */ } }
 
@@ -513,7 +511,7 @@ function useDeviceSetup(onDone) {
     (async () => {
       const list = [];
       const fresh = !onboardDone();
-      if ((!onDesktopNow() || rsvStart() === "mail") && pushSupported() && (fresh || PUSH_FAILED || Notification.permission !== "granted")) list.push("push");
+      if ((!onDesktopNow() || weirApp()) && pushSupported() && (fresh || PUSH_FAILED || Notification.permission !== "granted")) list.push("push");
       if (!live) return;
       if (!list.length) { onboardMark(); onDone(); return; }
       setSteps(list);
@@ -708,7 +706,7 @@ function SignIn({ onSignIn, onUnlock }) {
 // other sign in message screen: anything that goes wrong comes back to the Microsoft sign in button.
 // =====================================================================================================
 function SignInScreen({ onSignIn, onUnlock }) {
-  return rsvStart() === "mail" ? jsx(WeirSignIn, { onSignIn, onUnlock }) : jsx(SignIn, { onSignIn, onUnlock });
+  return oldWeirSignIn({ onSignIn, onUnlock }) || jsx(SignIn, { onSignIn, onUnlock });
 }
 
 // The sign in screen on its own, over the whole app.
@@ -2249,13 +2247,10 @@ export var FOOTER_ITEMS = [
 ];
 // What a menu bar, top bar or More menu click opens. False means the id is not a menu item.
 export function lbdMenuPick(app, id) {
+  if (weirMenuPick(app, id)) return true;
   const item = FOOTER_ITEMS.find((f) => f.id === id);
-  if (!item && id !== "oldweir") return false;
+  if (!item) return false;
   const { setScreen, setHomeScreen, setOpenPane } = app;
-  if (id === "oldweir") {
-    setScreen("emailbox");
-    return true;
-  }
   if (id === CID.home) {
     setHomeScreen("menu");
     setScreen("menu");
@@ -4701,17 +4696,6 @@ function idleWrite(t) {
   }
 }
 
-// Weir Mail has its own start page (mail) that is saved to the dock or home screen as its own app. The page names its screen in window.RSV_START. The name is kept through the Microsoft sign in, which comes back to the main address, and is used once.
-export function rsvStart() {
-  try {
-    if (typeof window === "undefined") return "";
-    const w = typeof window !== "undefined" && window.RSV_START ? String(window.RSV_START) : "";
-    if (w === "mail") { try { sessionStorage.setItem("reservoirApp", w); } catch (e) { } return w; }
-    const k = sessionStorage.getItem("reservoirApp") || "";
-    return k === "mail" ? k : "";
-  } catch (e) { return ""; }
-}
-
 // Ends this device's session on the Worker and on the device, then returns to the sign in screen.
 async function signOut() {
   const s = sessionRead();
@@ -4721,7 +4705,7 @@ async function signOut() {
   idleWrite(0);
   try { const { app } = await loadMsal(); if (app.clearCache) await app.clearCache(); } catch (e) { /* nothing cached */ }
   let back = window.location.origin + (window.RSV_API ? "/sandbox" : "");
-  try { const st = rsvStart(); if (st === "mail") back += "/weir"; } catch (e) { }
+  back += weirSignOutPath();
   window.location.replace(back);
 }
 
@@ -5217,7 +5201,6 @@ export function useAppData(auth) {
   const desktop = useDesktop();
   const landscapeNow = useLandscape();
   const [confirmOut, setConfirmOut] = useState(false);
-  const { EmailBox } = RSV;
   const xeroBack = hasAccess("Access0") && /[?&]xero=/.test(window.location.search);
   useEffect(() => { if (auth.signedIn) loadBizHours(); }, [auth.signedIn]);
   // The holiday list is read once signed in, and again whenever the Holidays screen confirms a date. The count is the dates still waiting to be confirmed.
@@ -5239,9 +5222,6 @@ export function useAppData(auth) {
     homeDashKeep(id);
     workerApi("/api/home-dashboard", { method: "POST", body: JSON.stringify({ home: id }) }).catch((e) => console.log("home dashboard not saved", e));
   };
-  const appOnly = rsvStart();
-  const appRoot = appOnly === "mail" ? "emailbox" : "";
-  useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
   const [liveTick, setLiveTick] = useState(0);
   const [docView, setDocView] = useState(null);
   const viewerCount = useRef(0);
@@ -5286,12 +5266,6 @@ export function useAppData(auth) {
     document.head.appendChild(link);
   }, []);
   const [fileDetails, setFileDetails] = useState(fileSeed);
-  MAIL_ME.name = fileDetails.name || "";
- MAIL_ME.fullName = fileDetails.fullName || "";
- MAIL_ME.preferredName = fileDetails.preferredName || "";
- MAIL_ME.title = fileDetails.title || "";
- MAIL_ME.mobile = fileDetails.mobile || "";
- MAIL_ME.email = fileDetails.email || "";
   const tagWide = useDesktop();
   useEffect(() => { if (!tagWide) return void 0; const tag = () => document.querySelectorAll("button[aria-label]:not([title])").forEach((b) => { if (!b.textContent.trim()) b.title = b.getAttribute("aria-label"); }); tag(); const mo = new MutationObserver(tag); mo.observe(document.body, { childList: true, subtree: true }); return () => mo.disconnect(); }, [tagWide]);
   // True while the phone app has its Profile screen open. The staff record and the pay rates are fetched while it is open.
@@ -5374,12 +5348,6 @@ export function useAppData(auth) {
   // Read once at sign in so the home screen knows whether this person has leave in Xero. No leave balances in Xero, or no payroll record for this login, shows the dotted Leave tile. Until it is known, or if the read fails, the Leave tile stays.
   useEffect(() => {
     if (auth.signedIn) loadMyLeave();
-  }, [auth.signedIn]);
-  // The email signature reads name, job title and business phone from the person's Entra record.
-  useEffect(() => {
-    if (!auth.signedIn) return void 0;
-    mailApi.signature().then((r) => { if (r && r.ok) MAIL_ME.ent = { first: r.first || "", last: r.last || "", title: r.title || "", phone: r.phone || "" }; }).catch(() => {});
-    return void 0;
   }, [auth.signedIn]);
   // Read once at sign in (and again when viewing as someone else) so Timesheets knows whether this person has overtime rates. Ordinary time only means every hour is ordinary.
   const [, setOvertimeTick] = useState(0);
@@ -5495,9 +5463,7 @@ export function useAppData(auth) {
     { id: "d3", title: "Request approved", body: "Your Replacement Tools request has been approved.", createdAt: new Date(Date.now() - 3 * 3600e3).toISOString(), todo: false, read: false, link: "makerequest" },
     { id: "d4", title: "Receipt processed", body: "Your receipt from Bunnings was sent to Xero.", createdAt: new Date(Date.now() - 80 * 3600e3).toISOString(), todo: false, read: true },
   ] : []);
-  const [mailBox, setMailBox] = useState("");
-  const [mailFolder, setMailFolder] = useState("");
-  const [mailReload, setMailReload] = useState(0);
+  const weir = useOldWeir({ signedIn: auth.signedIn, fileDetails, screen, setScreen, setConfirmOut });
   const [, setOffTick] = useState(0);
   useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && accessLevelOf(r.temp.tier) && !VIEW_AS) ACCESS = accessLevelOf(r.temp.tier); setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
   const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve().then(() => setNotices((c) => [...noticesApi.simList().filter((n) => !c.some((x) => x.id === n.id)), ...c])) : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
@@ -5608,15 +5574,14 @@ export function useAppData(auth) {
   useEffect(() => { if (PREVIEW_BYPASS_AUTH) previewReceipts.splice(0, previewReceipts.length, ...requests.filter((r) => r.kind === "receipt")); }, [requests]);
   const [reportItem, setReportItem] = useState("");
   const [reportJustSubmitted, setReportJustSubmitted] = useState(false);
-  const appRootBack = useRef(() => setConfirmOut(true)).current;
-  const goHome = appRoot ? appRootBack : () => setScreen(homeScreen);
+  const goHome = weir.goHome || (() => setScreen(homeScreen));
   const goHomeRef = useRef(goHome);
   goHomeRef.current = goHome;
   useEffect(() => {
     // After a tap on the sleep screen the app returns to the Team Home Screen.
     const h = () => {
       // Weir Mail stays where it is after waking. Only Reservoir goes back to its home screen.
-      if (!appRoot) goHomeRef.current();
+      if (!weirApp()) goHomeRef.current();
     };
     window.addEventListener("reservoir-unlocked", h);
     return () => window.removeEventListener("reservoir-unlocked", h);
@@ -5863,10 +5828,7 @@ export function useAppData(auth) {
   // One place decides where a notice link goes, for a tap on the list and a tap on a push. A link that cannot be opened (no such screen, or no access) opens the notices list instead of a blank screen.
   const goNotice = (link, box) => {
     const L = String(link || "");
-    const mm = /^emailbox(?::([a-z0-9]+))?(?::([a-z]+))?$/.exec(L);
-    // On the phone a mail notice opens the Email screen.
-    if (mm && !desktop) { phonePick("email"); return; }
-    if (mm) { const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : ""); if (bx) { setMailBox(bx); setMailFolder(mm[2] || ""); setMailReload((n) => n + 1); setScreen("emailbox"); return; } openNotices(); return; }
+    if (weir.openNotice(L, box, { desktop, phonePick, openNotices })) return;
     if (L === "teamrequests" && hasAccess("Access1")) { openAt(CID.culture, "requests"); return; }
     if (L === "incentives" && hasAccess("Access1")) { openAt(CID.boardroom, "incentives"); return; }
     if (L === "profile") { phonePick("profile"); return; }
@@ -5875,7 +5837,7 @@ export function useAppData(auth) {
     const sc = L;
     const gated = { teamrequests: hasAccess("Access1"), incentives: hasAccess("Access1") };
     if (!/^[a-z]+$/.test(sc) || sc === "notices" || sc === "policies" || sc === "handbook" || (sc in gated && !gated[sc])) { openNotices(); return; }
-    setMailFolder("");
+    weir.clearFolder();
     setScreen(sc);
   };
   openPushRef.current = (where, box) => goNotice(where, box);
@@ -6048,7 +6010,7 @@ export function useAppData(auth) {
   LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending, fleet) : {};
   DEPT_ALERT = hasAccess("Access2") ? { [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
   DEPT_SINCE = hasAccess("Access2") ? { [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)), [CID.culture]: lbdEarliestStamp(lbdTeamWaiting(requests, fleet)) } : {};
-  return { phoneTile, EmailBox, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, xeroBack, holPending, setHolPending, holReload, screen, setScreen, appOnly, appRoot, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, mailBox, setMailBox, mailFolder, setMailFolder, mailReload, setMailReload, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, appRootBack, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
+  return { ...weir.app, phoneTile, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, xeroBack, holPending, setHolPending, holReload, screen, setScreen, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
 }
 
 // =====================================================================================================
@@ -6458,7 +6420,7 @@ function Reservoir() {
   return jsx(AppBoundary, { children: jsx(ReservoirApp, {}) });
 }
 
-export { HEADS, LOWEST_ACCESS, MENU_COMPONENT, OFF_TILES, Reservoir, SCREEN_FADE_MS, VIEW_AS_SET, XERO_SAMPLE_STAFF, headsSet, lbdMenuItems, mailKept, signOut, bizClock };
+export { HEADS, LOWEST_ACCESS, MENU_COMPONENT, OFF_TILES, Reservoir, SCREEN_FADE_MS, VIEW_AS_SET, XERO_SAMPLE_STAFF, headsSet, lbdMenuItems, signOut, bizClock };
 export default Reservoir;
 
 // ===== Notices, profile details, leave kinds and alerts =====
@@ -6604,6 +6566,9 @@ function vehicleDriverAlerts(fleet, staff) {
 // Preview only: every receipt added while testing, kept across View As switches so the history can be checked from the other side.
 var previewReceipts = [];
 
+// A picture loaded from its address, ready to draw.
+export function mxLoadImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+
 // =====================================================================================================
 // OLD WEIR MAIL. Everything belonging to the old Weir mail screens.
 // =====================================================================================================
@@ -6617,6 +6582,72 @@ if (typeof document !== "undefined" && !document.getElementById("rsv-hover-css")
   document.head.appendChild(st);
 }
 // ===== WEIR STYLING END =====
+
+// ----- Where the code above calls into Old Weir. -----
+
+// Weir Mail has its own start page (mail) that is saved to the dock or home screen as its own app. The page names its screen in window.RSV_START. The name is kept through the Microsoft sign in, which comes back to the main address, and is used once.
+export function rsvStart() {
+  try {
+    if (typeof window === "undefined") return "";
+    const w = typeof window !== "undefined" && window.RSV_START ? String(window.RSV_START) : "";
+    if (w === "mail") { try { sessionStorage.setItem("reservoirApp", w); } catch (e) { } return w; }
+    const k = sessionStorage.getItem("reservoirApp") || "";
+    return k === "mail" ? k : "";
+  } catch (e) { return ""; }
+}
+
+var weirApp = () => rsvStart() === "mail";
+var weirSignOutPath = () => weirApp() ? "/weir" : "";
+var oldWeirSignIn = (props) => weirApp() ? jsx(WeirSignIn, props) : null;
+var weirStartScreen = () => weirApp() && hasAccess("Access2") ? "emailbox" : "";
+
+// The mailbox and folder are put back after a reload made for a new version.
+function weirKeepPlace() {
+  try { sessionStorage.setItem("rsvMailKeep", String(Date.now())); } catch (e) { }
+}
+
+// The Old Weir row in a menu.
+function weirMenuPick(app, id) {
+  if (id !== "oldweir") return false;
+  app.setScreen("emailbox");
+  return true;
+}
+
+// Old Weir's part of the app's state: the open mailbox and folder, the signature details, Weir as its own app, and opening a mailbox from a notice.
+function useOldWeir({ signedIn, fileDetails, screen, setScreen, setConfirmOut }) {
+  const [mailBox, setMailBox] = useState("");
+  const [mailFolder, setMailFolder] = useState("");
+  const [mailReload, setMailReload] = useState(0);
+  const appRoot = weirApp() ? "emailbox" : "";
+  const appRootBack = useRef(() => setConfirmOut(true)).current;
+  useEffect(() => { if (appRoot && screen !== appRoot && screen !== "signin") setScreen(appRoot); }, [appRoot, screen]);
+  MAIL_ME.name = fileDetails.name || "";
+  MAIL_ME.fullName = fileDetails.fullName || "";
+  MAIL_ME.preferredName = fileDetails.preferredName || "";
+  MAIL_ME.title = fileDetails.title || "";
+  MAIL_ME.mobile = fileDetails.mobile || "";
+  MAIL_ME.email = fileDetails.email || "";
+  // The email signature reads name, job title and business phone from the person's Entra record.
+  useEffect(() => {
+    if (!signedIn) return void 0;
+    mailApi.signature().then((r) => { if (r && r.ok) MAIL_ME.ent = { first: r.first || "", last: r.last || "", title: r.title || "", phone: r.phone || "" }; }).catch(() => {});
+    return void 0;
+  }, [signedIn]);
+  // A mail notice: the phone opens its Email screen, a computer opens that mailbox. False means the notice is not a mail notice.
+  const openNotice = (link, box, { desktop, phonePick, openNotices }) => {
+    const mm = /^emailbox(?::([a-z0-9]+))?(?::([a-z]+))?$/.exec(link);
+    if (!mm) return false;
+    if (!desktop) { phonePick("email"); return true; }
+    const bx = mm[1] || (/^[a-z0-9]{1,20}$/.test(String(box || "")) ? box : "");
+    if (!bx) { openNotices(); return true; }
+    setMailBox(bx);
+    setMailFolder(mm[2] || "");
+    setMailReload((n) => n + 1);
+    setScreen("emailbox");
+    return true;
+  };
+  return { app: { appRoot, appRootBack, mailBox, mailFolder, mailReload }, goHome: appRoot ? appRootBack : null, openNotice, clearFolder: () => setMailFolder("") };
+}
 
 // Weir stays exactly where the person is through an update: the mailbox and folder are noted as they change, and put back after a reload made for a new version.
 function mailKept() {
@@ -6641,7 +6672,6 @@ export async function weirUpdateNow() {
 }
 
 // Logo picker: reads the pictures in an email's signature, offers the icon part and the whole logo of each, and files the chosen one in the Client Logos folder named for the sender's web address.
-export function mxLoadImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 
 export var mailPhotos = {};
 
@@ -7165,7 +7195,8 @@ function oldWeirLook(app) {
 
 // The old Weir mail screen (Email Box). APP FRAME shows it when the screen is not a Little Black Dress one.
 function oldMailView(app) {
-  const { EmailBox, screen, mailBox, mailFolder, mailReload, goHome } = app;
+  const { screen, mailBox, mailFolder, mailReload, goHome } = app;
+  const { EmailBox } = RSV;
   if (screen !== "emailbox") return null;
   return jsx(EmailBox, { key: "bizmail" + mailReload, initial: mailBox || (mailKept() || {}).id || (rsvStart() === "mail" ? "jobs" : ""), initialFolder: mailFolder || (mailKept() || {}).folder || "", onBack: goHome });
 }

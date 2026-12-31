@@ -1542,9 +1542,14 @@
   ]
  },
  "sinajee": {
-  "hash": "ad43e6f0440a267b0679d030b53f1fb64f6edb759a350290d0b94836747f6ce4",
-  "file": "Sinajee-2026.12.31-v2.js",
+  "hash": "e9a76c2bd87e68168404c96564b5088838ad623d08e9c6f86852e3d59feff8b0",
+  "file": "Sinajee-2026.12.31-v3.js",
   "history": [
+   {
+    "v": "2026.12.31 v3",
+    "at": "2026-12-31T12:19",
+    "line": "Old Weir: Weir only code moved into its section; Sinajee component no longer uses the Old Weir section"
+   },
    {
     "v": "2026.12.31 v2",
     "at": "2026-12-31T11:48",
