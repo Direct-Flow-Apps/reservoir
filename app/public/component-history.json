@@ -538,6 +538,11 @@
  ],
  "culture": [
   {
+   "v": "2027.01.01 v1",
+   "at": "2027-01-01T21:35",
+   "line": "Contract: signed date follows commencement date, drop box hidden while a contract is on file"
+  },
+  {
    "v": "2026.12.30 v4",
    "at": "2026-12-30T22:41",
    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"

@@ -869,6 +869,8 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     setDocBusy("");
   };
   const setSheet = (p) => setDocSheet((s) => s && { ...s, ...p });
+  // The signed date follows the commencement date while it is empty or still the same as it, so a date typed or read for itself is left alone.
+  const setCommenced = (v) => setDocSheet((s) => s && { ...s, commenced: v, signed: !s.signed || s.signed === s.commenced ? v : s.signed });
   const pAct = (kind, v) => !v ? null : jsx("a", { className: "lbd-info-act", href: kind === "map" ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v) : kind === "call" ? "tel:" + String(v).replace(/[^0-9+]/g, "") : "mailto:" + v, target: kind === "map" ? "_blank" : void 0, rel: "noopener noreferrer", "aria-label": kind === "map" ? "Open map" : kind === "call" ? "Call" : "Send email", children: jsx(kind === "map" ? I_MapPin : kind === "call" ? I_Phone : I_Mail, { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }) });
   const pcell = (l, v, over, kind, grow, blank) => jsxs("div", { className: "lbd-info", children: [jsxs("div", { className: "lbd-info-text", children: [jsx("span", { className: "lbd-info-label", children: l }), jsx("span", { className: "lbd-info-value" + (over ? " xover" : ""), children: v || (blank ? "\u00a0" : NOT_RECORDED) })] }), kind ? pAct(kind, v) : null] }, l);
   const pline = (k, cells) => jsx("div", { className: cells.length === 2 ? "lbd-info-row pair" : "lbd-info-row", children: cells }, k);
@@ -894,7 +896,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     pcard("contract", I_FileSignature, "Employment Contract", [
       docRow("cr", "Employment Contract", contractDoc ? isoShown(contractDoc.docDate) || "On File" : "", contractDoc),
       docProb ? jsx("div", { className: "lbd-info-row", children: lbdErr(docProb) }, "cp") : null,
-      jsx(DocDrop, { label: "Drag and drop a file here", aria: "Upload the original employment contract", onFile: dropContract, busy: docBusy }, "cd")].filter(Boolean)),
+      contractDoc ? null : jsx(DocDrop, { label: "Drag and drop a file here", aria: "Upload the original employment contract", onFile: dropContract, busy: docBusy }, "cd")].filter(Boolean)),
     pcard("extras", I_FileText, "Additional Documents", [
       ...extraDocs.map((d) => docRow(d.id, d.label || "Document", isoShown(d.docDate) || "No date", d)),
       jsx(DocDrop, { label: "Additional Documents", hint: "Drag and drop a file here", aria: "Upload an additional document", onFile: dropExtra, busy: docBusy }, "ed")])
@@ -945,7 +947,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
       pcard("employment", I_FileSignature, "Employment", [
         pline("jt", [EM.cell("Job Title", W.title, 0, 0, 1), EM.cell("Employment Basis", pp && pp.employmentType ? String(pp.employmentType).charAt(0) + String(pp.employmentType).slice(1).toLowerCase() : "", 0, 0, 1)]),
         pline("cl", [EM.cell("Classification / Award", W.classification, 0, 0, 1, 1)]),
-        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate ? (W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : jsxs("div", { className: "lbd-info-group", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), lbdMainBtn("Offboard", () => { setOffErr(""); setOffAsk(true); }, void 0, "xfinal")] }, "fd")) : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
+        pline("dc", [EM.cell("Date Commenced", pdmy(W.commenced), 0, 0, 1), W.terminationDate && W.status && W.status !== "ACTIVE" ? EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal") : W.terminationDate && W.offboardDue ? jsxs("div", { className: "lbd-info-group", children: [EM.cell("Final Day", pdmy(W.terminationDate), 0, 0, 1, 0, "xfinal"), lbdMainBtn("Offboard", () => { setOffErr(""); setOffAsk(true); }, void 0, "xfinal")] }, "fd") : EM.cell(pEnd && tdy > pEnd ? "Probation Completed" : "Probation Completes", pEnd ? pdmy(pEnd) : "", 0, 0, 1, 0, pEnd && tdy > pEnd ? "xpassed" : 0)]),
         W.commenced ? jsx("div", { className: "lbd-info-row xpflip", children: jsx(TenureTiles, { iso: W.commenced, endIso: W.terminationDate || "" }) }, "tenure") : null
       ]),
       ...docCards
@@ -1008,7 +1010,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     : !docSheet ? null
     : docSheet.kind === "contract" ? lbdDialog({ title: "Confirm Contract", icon: I_FileSignature, lines: [`Confirm this is the contract for ${docFirst}.`, docSheet.file.name], onCancel: docClose, onOk: docSheetOff ? () => {} : docSave, okOff: docSheetOff, body: [
       jsx("div", { className: "xdlg-gap", children: lbdDialogText(docSheet.scanning ? "Reading the contract" : docSheet.readable ? docSheet.nameFound ? `The name ${docFirst} was found in the contract.` : `The name ${docFirst} was not found in the contract. Check it is the right one.` : "This file could not be read, so enter the dates by hand.") }, "read"),
-      jsxs("div", { className: "xdlg-gap xdlg-pair", children: [dfield("Commencement Date", jsx("input", { type: "date", className: "xin", value: docSheet.commenced, onChange: (e) => setSheet({ commenced: e.target.value }) })), dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))] }, "dates")] })
+      jsxs("div", { className: "xdlg-gap xdlg-pair", children: [dfield("Commencement Date", jsx("input", { type: "date", className: "xin", value: docSheet.commenced, onChange: (e) => setCommenced(e.target.value) })), dfield("Contract Signed Date", jsx("input", { type: "date", className: "xin", value: docSheet.signed, onChange: (e) => setSheet({ signed: e.target.value }) }))] }, "dates")] })
     : lbdDialog({ title: "Additional Document", icon: I_FileText, lines: [`Additional document for ${docFirst}.`, docSheet.file.name], onCancel: docClose, onOk: docSheetOff ? () => {} : docSave, okOff: docSheetOff, body: [
       dfield("Document Type", jsxs("select", { className: "xin", "aria-label": "Document Type", value: docSheet.type, onChange: (e) => setSheet({ type: e.target.value }), children: [jsx("option", { value: "", children: "Select Document Type" }), ...EXTRA_DOC_TYPES.map((t) => jsx("option", { value: t[0], children: t[1] }, t[0]))] })),
       docSheet.type === "other" ? dfield("Document Name", jsx("input", { className: "xin", value: docSheet.label, onChange: (e) => setSheet({ label: e.target.value }) })) : null,

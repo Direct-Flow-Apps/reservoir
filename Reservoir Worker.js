@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w123";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w126";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1169,6 +1169,25 @@ function teamName(r) {
   const first = String(r && r.preferred_name || "").trim() || parts[0];
   return [first, ...parts.slice(1)].join(" ");
 }
+// One time: the public holiday fix of 28.12 made a second dfp_reservoir row for a person who already had one. Each such row is folded into the person's first row and removed.
+let dfpDoubleMergeDone = false;
+async function dfpMergeDoubles(env) {
+  if (dfpDoubleMergeDone) return;
+  const flag = "dfp_reservoir_doubles_20270101";
+  if (await migDone(env, flag)) { dfpDoubleMergeDone = true; return; }
+  const extras = ((await env.DB.prepare("SELECT person_key, name, email, no_public_holidays FROM dfp_reservoir WHERE source = 'no public holidays'").all()).results) || [];
+  const done = [];
+  for (const x of extras) {
+    const email = String(x.email || "").toLowerCase();
+    const keep = email ? await env.DB.prepare("SELECT person_key FROM dfp_reservoir WHERE lower(email) = ? AND person_key <> ? ORDER BY rowid LIMIT 1").bind(email, x.person_key).first() : null;
+    if (!keep) continue;
+    await env.DB.prepare("UPDATE dfp_reservoir SET name = COALESCE(NULLIF(name, ''), ?), no_public_holidays = COALESCE(?, no_public_holidays) WHERE person_key = ?").bind(x.name, x.no_public_holidays, keep.person_key).run();
+    await env.DB.prepare("DELETE FROM dfp_reservoir WHERE person_key = ?").bind(x.person_key).run();
+    done.push(`${email} merged`);
+  }
+  await migMark(env, flag, done.join("; "));
+  dfpDoubleMergeDone = true;
+}
 // A dfp_xero row with the person's own DFP details (preferred name, time of birth, emergency contact) from dfp_reservoir, joined on work email.
 const PERSON_SQL = "SELECT x.*, r.preferred_name, r.birth_time, r.em_name, r.em_relationship, r.em_mobile, r.em_email, r.em_saved_at FROM dfp_xero x LEFT JOIN dfp_reservoir r ON lower(r.email) = lower(x.email)";
 // One dfp_xero row as the app's person record (the same shape the live Xero read used to give). Emergency contact only when DFP has one saved.
@@ -1176,7 +1195,7 @@ function dfpPersonOut(r) {
   const saved = !!r.em_saved_at;
   return {
     id: r.xero_employee_id || "", status: r.status || "ACTIVE", name: r.name || "", address: r.address || "", dob: r.dob || "", mobile: r.mobile || "", email: r.email || "",
-    accountName: r.bank_account_name || "", bsb: r.bsb || "", accountNumber: r.account_number || "", commenced: r.start_date || "", terminationDate: r.termination_date || "", classification: String(r.classification || "").trim(), title: String(r.job_title || "").trim(), preferredName: String(r.preferred_name || "").trim(), birthTime: /^\d{2}:\d{2}$/.test(String(r.birth_time || "")) ? r.birth_time : "", fullName: fullNameOf(r.name, r.middle_names),
+    accountName: r.bank_account_name || "", bsb: r.bsb || "", accountNumber: r.account_number || "", commenced: r.start_date || "", terminationDate: r.termination_date || "", offboardDue: !!r.termination_date && r.offboard_due === r.termination_date, classification: String(r.classification || "").trim(), title: String(r.job_title || "").trim(), preferredName: String(r.preferred_name || "").trim(), birthTime: /^\d{2}:\d{2}$/.test(String(r.birth_time || "")) ? r.birth_time : "", fullName: fullNameOf(r.name, r.middle_names),
     emName: saved ? r.em_name || "" : "", emRelationship: saved ? r.em_relationship || "" : "", emMobile: saved ? r.em_mobile || "" : "", emEmail: saved ? r.em_email || "" : ""
   };
 }
@@ -2947,7 +2966,7 @@ async function dfpTables(env) {
   if (dfpTablesMade) return;
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS dfp_xero (email TEXT PRIMARY KEY, xero_employee_id TEXT, name TEXT, address TEXT, dob TEXT, mobile TEXT, start_date TEXT, job_title TEXT, bank_account_name TEXT, bsb TEXT, account_number TEXT, status TEXT NOT NULL DEFAULT 'ACTIVE', source TEXT, created_at TEXT DEFAULT (datetime('now')), updated_at TEXT DEFAULT (datetime('now')), updated_by TEXT)").run();
   // A dfp_xero made by an earlier build has no bank columns. Add them if they are missing.
-  for (const col of ["bank_account_name TEXT", "bsb TEXT", "account_number TEXT", "middle_names TEXT", "termination_date TEXT", "classification TEXT"]) { try { await env.DB.prepare(`ALTER TABLE dfp_xero ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
+  for (const col of ["bank_account_name TEXT", "bsb TEXT", "account_number TEXT", "middle_names TEXT", "termination_date TEXT", "classification TEXT", "offboard_due TEXT"]) { try { await env.DB.prepare(`ALTER TABLE dfp_xero ADD COLUMN ${col}`).run(); } catch (e) { /* already there */ } }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS dfp_xero_employee ON dfp_xero (xero_employee_id)").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS xero_payroll (employee_id TEXT PRIMARY KEY, email TEXT, name TEXT, status TEXT, classification TEXT, employment_basis TEXT, rate_ordinary REAL, rate_ot15 REAL, rate_ot2 REAL, has_overtime INTEGER NOT NULL DEFAULT 0, rates_note TEXT, leave_loading INTEGER, super_fund_name TEXT, super_member_number TEXT, super_usi TEXT, leave_balances TEXT, allowances TEXT, super_amount_period REAL, last_pay_run_id TEXT, synced_at TEXT, source TEXT)").run();
   // A table made by the first w31 has no allowances or super amount columns. Add them if they are missing.
@@ -9645,9 +9664,9 @@ async function tsNoHolidayFix(env) {
   const done = [];
   for (const w of people) {
     const email = String(w.email || "").toLowerCase();
-    const key = profileKey(w.name);
-    await env.DB.prepare("INSERT OR IGNORE INTO dfp_reservoir (person_key, name, email, source, updated_by) VALUES (?, ?, ?, 'no public holidays', 'no public holidays')").bind(key, w.name, email).run();
-    await env.DB.prepare("UPDATE dfp_reservoir SET no_public_holidays = '1' WHERE person_key = ? OR lower(email) = ?").bind(key, email).run();
+    const row = await reservoirRowFor(env, email, w.name, true);
+    if (!row) continue;
+    await env.DB.prepare("UPDATE dfp_reservoir SET no_public_holidays = '1' WHERE person_key = ?").bind(row.person_key).run();
     done.push(`${email} not eligible`);
   }
   done.push(await tsRewindWeek(env, week, ["andrey%"]));
@@ -11545,7 +11564,6 @@ async function xeroPullOnce(env, key, label, fn) {
   if (ok) await env.DB.prepare("UPDATE app_settings SET detail = ?, at = datetime('now') WHERE key = ?").bind(`${label} ${note}`, key).run();
   else await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(key).run();
 }
-async function tsPullFn(env) { const r = await timesheetSync(env); return r && r.ok ? { ok: true, note: `pulled ${r.saved || 0} timesheets, ${r.people || 0} people, ${JSON.stringify(r.byStatus || {})}` } : { ok: false, error: r && r.error }; }
 // Termination date and classification: read from each person's Xero employee record in one pull (termination date is blank while they are still working) and kept on their dfp_xero row next to the start date. Only these two columns are written, nothing else about the person changes.
 async function employeeRecordSync(env) {
   await dfpTables(env);
@@ -11567,11 +11585,46 @@ async function employeeRecordSync(env) {
 }
 async function employeeRecordPullFn(env) { return employeeRecordSync(env); }
 async function contactsPullFn(env) { const r = await xeroContactsSync(env); return r.ok ? { ok: true, note: `${r.saved} contacts` } : { ok: false, error: r.error }; }
-// Timesheets: Monday from 4:00pm Melbourne, and once as a one off after w158. Contacts: every weekday from 6:00pm Melbourne, and once as a one off after w163.
+// Contacts: every weekday from 6:00pm Melbourne, and once as a one off after w163.
+// THE FRIDAY OFFBOARDING CHECK. From 7am each Friday, every current person holding a finish date is looked for in that pay week's posted pay runs in Xero (paid on the Thursday).
+// Still paid: nothing happens and they are looked at again the next Friday. Not paid: Workplace Culture gets an "Offboard" task dated that Friday, and dfp_xero.offboard_due is set to the
+// finish date, which is what turns the date orange and shows the Offboard button. With no posted pay run for the week, or Xero not answering, nothing is decided and it is tried again that day.
+async function offboardFriday(env, at) {
+  const now = tsMelbourne(at || new Date());
+  if (now.dow !== 5 || now.mins < 7 * 60) return;
+  const mark = `sweep.offboard.${now.date}`;
+  if (await migDone(env, mark)) return;
+  await dfpTables(env);
+  await reservoirTables(env);
+  const due = ((await env.DB.prepare(`${PERSON_SQL} WHERE x.status = 'ACTIVE' AND COALESCE(x.termination_date, '') <> '' AND COALESCE(x.offboard_due, '') <> x.termination_date AND COALESCE(x.xero_employee_id, '') <> ''`).all()).results) || [];
+  if (!due.length) { await migMark(env, mark, "nobody to check"); return; }
+  xeroRunsKept = null;
+  const posted = await xeroPostedRuns(env);
+  if (posted.fail) return;
+  const from = tsAddDays(now.date, -6);
+  const runs = posted.runs.filter((x) => { const d = xeroDate(x.PaymentDate); return d >= from && d <= now.date; });
+  if (!runs.length) return;
+  const paid = new Set();
+  for (const run of runs) {
+    const rd = await xeroRunDetail(env, run.PayRunID);
+    if (rd.fail || !rd.run || !Array.isArray(rd.run.Payslips) || !rd.run.Payslips.length) return;
+    for (const p of rd.run.Payslips) paid.add(p.EmployeeID);
+  }
+  await taskListsTable(env);
+  let made = 0;
+  for (const p of due) {
+    if (paid.has(p.xero_employee_id)) continue;
+    const first = String(p.preferred_name || "").trim() || String(p.name || "").trim().split(/\s+/)[0];
+    const id = `offboard_${String(p.termination_date).slice(0, 10)}_${String(p.email).toLowerCase().replace(/[^a-z0-9]/g, "_")}`.slice(0, 64);
+    const stamp = new Date().toISOString();
+    await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) VALUES (?, 'culture', ?, ?, '', ?, 0, '', NULL, 0, 0, 'Reservoir', ?, ?)").bind(id, `Offboard ${first}`.slice(0, 60), "Go to Team Profiles, select the person's name, go to the Contract card and click Offboard.", now.date, now.date, stamp).run();
+    await env.DB.prepare("UPDATE dfp_xero SET offboard_due = ? WHERE email = ?").bind(p.termination_date, p.email).run();
+    made++;
+  }
+  await migMark(env, mark, `${due.length} checked, ${made} to offboard`);
+}
 async function tsXeroPullSchedule(env) {
   const now = tsMelbourne(new Date());
-  if (now.date >= "2026-10-26") await xeroPullOnce(env, "oneoff.ts_pull_20261026", "One off timesheet pull", tsPullFn);
-  if (now.dow === 1 && now.mins >= 16 * 60 && now.mins < 17 * 60) await xeroPullOnce(env, `sweep.ts_pull.${now.date}`, "Monday timesheet pull", tsPullFn);
   if (now.date >= "2026-12-17") await xeroPullOnce(env, "oneoff.employee_record_pull_20261217", "One off employee record pull", employeeRecordPullFn);
   if (now.dow >= 1 && now.dow <= 5 && now.mins >= 6 * 60 && now.mins < 7 * 60) await xeroPullOnce(env, `sweep.employee_record_pull.${now.date}`, "Weekday employee record pull", employeeRecordPullFn);
   if (now.date >= "2026-10-26") await xeroPullOnce(env, "oneoff.contacts_pull_20261026", "One off contacts pull", contactsPullFn);
@@ -12558,6 +12611,7 @@ export default {
     ctx.waitUntil(invMailCron(env).catch((e) => console.log("invoice mail cron failed", String(e && e.message || e))));
     ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e))));
     ctx.waitUntil(payrollSweep(env).catch((e) => console.log("payroll sweep failed", String(e && e.message || e))));
+    ctx.waitUntil(offboardFriday(env).catch((e) => console.log("offboard check failed", String(e && e.message || e))));
     ctx.waitUntil(siphonSweep(env).catch((e) => console.log("siphon sweep failed", String(e && e.message || e))));
     // Statuses are brought up to date first, so Quality reads them fresh.
     if (event && event.cron === "*/30 * * * *") ctx.waitUntil(siphonStatusSweep(env).catch((e) => console.log("status sweep failed", String(e && e.message || e))).then(() => qualitySweep(env, "half hour")).catch((e) => console.log("quality sweep failed", String(e && e.message || e))));
@@ -13327,6 +13381,7 @@ export default {
       if (!hasAccess(user, "Access1")) return reply(env, 403, { error: "forbidden" });
       try {
         await reservoirTables(env);
+        try { await dfpMergeDoubles(env); } catch (e) { console.log("merge doubles failed", String(e && e.message || e).slice(0, 160)); }
         const people = ((await env.DB.prepare(`${PERSON_SQL} WHERE x.name IS NOT NULL AND x.name <> ''`).all()).results) || [];
         const pes = ((await env.DB.prepare("SELECT email, personal_email FROM dfp_reservoir WHERE email IS NOT NULL AND personal_email IS NOT NULL AND personal_email <> ''").all()).results) || [];
         const peBy = new Map(pes.map((x) => [String(x.email).toLowerCase(), x.personal_email]));

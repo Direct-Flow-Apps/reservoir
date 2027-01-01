@@ -541,9 +541,14 @@
   ]
  },
  "culture": {
-  "hash": "f9d2cfb1cf3149ed0ec284f8a5a262a9bc2c99cf7985a6097941a7c16023a6ed",
-  "file": "WorkplaceCulture-2026.12.30-v4.js",
+  "hash": "4fd85c3b077bd21713b1d62b8f404c2df42951b0e2828211a9a98e35d6684d96",
+  "file": "WorkplaceCulture-2027.01.01-v1.js",
   "history": [
+   {
+    "v": "2027.01.01 v1",
+    "at": "2027-01-01T21:35",
+    "line": "Contract: signed date follows commencement date, drop box hidden while a contract is on file"
+   },
    {
     "v": "2026.12.30 v4",
     "at": "2026-12-30T22:41",
