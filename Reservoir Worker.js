@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2026.12.31-w121";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w122";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -11941,6 +11941,29 @@ async function invClearCategories(env, addr, folderId) {
   }
 }
 // The Worker's own run (a Microsoft ping or the half hourly backstop). Does up to max emails from the Weir Sweep folder.
+// One email from the Weir Sweep folder. It is stamped when it is picked up and the stamp is cleared only when the work finishes. A stamp still there at the next pickup means the last try never finished (the run was shut down, or it failed part way), so the email is not tried again: it is tagged ERROR!, moved to the inbox and given a note. One bad email can then never hold up the rest of the run.
+// Returns true when the email was worked on, false when it was only sent back.
+async function sweepEmail(env, addr, m, work) {
+  const key = "invmail.stamp." + invHash(m.internetMessageId || m.id);
+  const unstamp = () => env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(key).run();
+  if (await env.DB.prepare("SELECT key FROM app_settings WHERE key = ?").bind(key).first()) {
+    const msgUrl = `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(m.id)}`;
+    const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const tag = await graphFetch(env, msgUrl, json("PATCH", { categories: [...new Set([...(m.categories || []), "ERROR!"])] })).catch(() => null);
+    const moved = tag && tag.ok ? await graphFetch(env, msgUrl + "/move", json("POST", { destinationId: "inbox" })).catch(() => null) : null;
+    // Microsoft did not take it: the stamp stays, so the next pickup sends it back instead of trying it again.
+    if (!moved || !moved.ok) return false;
+    await sweepNote(env, "accounts", m.internetMessageId, "Reservoir could not finish processing this email, so it was moved back to the inbox. Please process it manually.");
+    await unstamp();
+    return false;
+  }
+  await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES (?, '1', '', 'Reservoir', datetime('now'))").bind(key).run();
+  try {
+    const out = await work();
+    if (!(out && out.lastErr)) await unstamp();
+  } catch (e) { console.log("sweep pickup failed", String(e && e.message || e)); }
+  return true;
+}
 async function invMailSweep(env, max) {
   if (!env.AROFLO_BILLS_EMAIL) return;
   const addr = mailAddress(env, MAILBOXES.find((x) => x.id === "accounts"));
@@ -11949,21 +11972,21 @@ async function invMailSweep(env, max) {
   const folderId = await invFolderId(env, addr);
   if (!folderId) return;
   await invClearCategories(env, addr, folderId);
-  const { hits } = await invFolderHits(env, addr, folderId);
   let n = 0;
+  const take = async (m, work) => {
+    if (!(await invClaim(env, "invmail.claim." + invHash(m.internetMessageId || m.id)))) return;
+    if (await sweepEmail(env, addr, m, work)) n++;
+  };
+  const { hits } = await invFolderHits(env, addr, folderId);
   for (const { m, rule } of hits) {
     if (n >= max) break;
-    if (!(await invClaim(env, "invmail.claim." + invHash(m.internetMessageId || m.id)))) continue;
-    n++;
-    try { await invProcessHit(env, { name: "Reservoir" }, addr, rule, m, true); } catch (e) { console.log("invoice pickup failed", String(e && e.message || e)); }
+    await take(m, () => invProcessHit(env, { name: "Reservoir" }, addr, rule, m, true));
   }
   // Remittance advices in the same folder.
   if (n >= max) return;
   for (const m of await remitFolderHits(env, addr, folderId)) {
     if (n >= max) break;
-    if (!(await invClaim(env, "invmail.claim." + invHash(m.internetMessageId || m.id)))) continue;
-    n++;
-    try { await remitAuto(env, addr, m); } catch (e) { console.log("remittance pickup failed", String(e && e.message || e)); }
+    await take(m, () => remitAuto(env, addr, m));
   }
 }
 async function invSha(s) {
