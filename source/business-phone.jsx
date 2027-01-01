@@ -11,8 +11,8 @@ function PhoneTopBar({ title, accent, bell, onHome }) {
   return jsxs("header", { className: "lbd-topbar", children: [
     jsx("div", { className: "lbd-top-art", "aria-hidden": "true", children: jsx("span", { className: "lbdp-swoosh" + (accent ? " lbdp-accent-" + accent : "") }) }),
     jsxs("div", { className: "lbd-top-group", children: [
-      jsx("button", { type: "button", className: "lbd-top-logo", onClick: onHome, "aria-label": "Home", children: jsx(iconLibrary("Reservoir Business Logo"), { className: "lbd-top-mark" }) }),
-      jsx("p", { className: "lbd-top-brand", children: "Reservoir" }),
+      jsx("button", { type: "button", className: "lbd-top-logo", onClick: onHome, "aria-label": "Home", children: jsx(iconLibrary("Reservoir Central Logo"), { className: "lbd-top-mark" }) }),
+      jsx("p", { className: "lbd-top-brand", children: "Reservoir Central" }),
       title ? jsx("h1", { className: "lbd-top-title", children: title }) : null,
       jsxs("div", { className: "lbd-top-actions", children: [
         jsx("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updateWaiting ? " wait" : ""), disabled: !updateWaiting, onClick: () => UPDATE_STATE.reload(), "aria-label": updateWaiting ? "Update waiting, tap to update" : "Up to date", children: icon("updates") }),
@@ -36,7 +36,7 @@ function PhoneTemplate({ title, bell, onHome, footer, accent, onsite, popup, fil
 // The phone footer: Dashboard, Profile, Calendar, Tasks and the Reservoir On-Site icon (it opens the On-Site screen, the new JMS) in one card, fixed to the bottom of the screen. The icon of the screen you are on has a square round it in the screen's accent colour (orange on the Dashboard). The Hub button sits in the top bar.
 function PhoneFooter({ active, accent, onPick }) {
   const item = (id, label, icon) => jsx("button", { type: "button", className: "lbdp-footer-btn" + (active === id ? " on" : ""), "aria-label": label, onClick: () => onPick(id), children: jsx(iconLibrary(icon), { className: "sx-icon" }) }, id);
-  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "User"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir On-Site", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir On-Site Logo"), { className: "sx-icon" }) })] }) });
+  return jsx("nav", { className: "lbdp-footer" + (accent ? " lbdp-accent-" + accent : ""), "aria-label": "Quick options", children: jsxs("div", { className: "lbdp-footer-card", children: [item("home", "Dashboard", "LayoutDashboard"), item("profile", "Profile", "User"), item("calendar", "Calendar", "calendar"), item("tasks", "Tasks", "Tasks"), jsx("button", { type: "button", className: "lbdp-footer-btn", "aria-label": "Reservoir Frontline", onClick: () => onPick("onsite"), children: jsx(iconLibrary("Reservoir Frontline Logo"), { className: "sx-icon" }) })] }) });
 }
 
 // RESERVOIR HOME, the phone home screen for everyone in the app. The Dashboard is loose function tiles, the Today card and the Weather card in two halves with eight loose tiles in two blocks, one beside Weather and one beside Today; the footer goes between Dashboard, Profile, Calendar, Tasks and On-Site. A function tile opens its screen, and Profile opens its own card of tiles.
@@ -1137,7 +1137,7 @@ function BusinessPhone({ onPick, onHome, counts, unread, onBell, hasLeave, profi
   let upper;
   if (view === "hub") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(LbdHub, { phone: true }) });
   else if (view === "company") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneCompany, {}) });
-  else if (view === "onsite") upper = jsxs("div", { className: "lbdp-upper lbdp-onsite", children: [jsx(iconLibrary("Reservoir On-Site Logo"), { className: "lbdp-onsite-logo" }), jsx("p", { className: "lbdp-onsite-note", children: ["Something", "new", "is", "coming."].map((w, i) => jsx("span", { className: "lbdp-onsite-word", style: { "--i": i }, children: w }, w)) })] });
+  else if (view === "onsite") upper = jsxs("div", { className: "lbdp-upper lbdp-onsite", children: [jsx(iconLibrary("Reservoir Frontline Logo"), { className: "lbdp-onsite-logo" }), jsx("p", { className: "lbdp-onsite-note", children: ["Something", "new", "is", "coming."].map((w, i) => jsx("span", { className: "lbdp-onsite-word", style: { "--i": i }, children: w }, w)) })] });
   else if (view === "profile") upper = jsx("div", { className: "lbdp-upper lbdp-upper-end", children: jsx(PhoneProfile, { p: profile, tab: profileTab, setTab: setProfileTab }) });
   else if (view === "tasks") upper = jsx("div", { className: "lbdp-upper", children: jsx(PhoneTasks, { openId: openTask, onOpened: () => setOpenTask("") }) });
   else if (view === "calendar") upper = jsx("div", { className: "lbdp-upper", children: jsx(LbdCalendar, { noHead: true, phone: true }, calKey) });

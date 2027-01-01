@@ -1,6 +1,11 @@
 {
  "finance": [
   {
+   "v": "2027.01.01 v1",
+   "at": "2027-01-01T22:25",
+   "line": "Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar"
+  },
+  {
    "v": "2026.12.30 v2",
    "at": "2026-12-30T22:41",
    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
@@ -538,6 +543,11 @@
  ],
  "culture": [
   {
+   "v": "2027.01.01 v2",
+   "at": "2027-01-01T22:25",
+   "line": "Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar"
+  },
+  {
    "v": "2027.01.01 v1",
    "at": "2027-01-01T21:35",
    "line": "Contract: signed date follows commencement date, drop box hidden while a contract is on file"
@@ -1067,6 +1077,11 @@
  ],
  "boardroom": [
   {
+   "v": "2027.01.01 v1",
+   "at": "2027-01-01T22:25",
+   "line": "Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar"
+  },
+  {
    "v": "2026.12.30 v4",
    "at": "2026-12-30T22:41",
    "line": "Components: the shared tools for Boardroom, Finance, Workplace Culture, Sinajee and Business Phone moved into the Reservoir core, so no component takes anything from Sinajee Core"
@@ -1421,6 +1436,11 @@
  ],
  "support": [
   {
+   "v": "2027.01.01 v1",
+   "at": "2027-01-01T22:25",
+   "line": "Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar"
+  },
+  {
    "v": "2026.12.30 v3",
    "at": "2026-12-30T19:18",
    "line": "Team Requests: one tile on Workplace Culture for everything the team sends the office, replacing Leave, with bank, super and profile changes moved in from the old screens; Removed: App Details, Team Bank, Team Super, Team Profile, OHS, Injuries and Injury Report screens and their code"
@@ -1519,6 +1539,11 @@
   }
  ],
  "sinajee": [
+  {
+   "v": "2027.01.01 v1",
+   "at": "2027-01-01T22:25",
+   "line": "Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar"
+  },
   {
    "v": "2026.12.31 v4",
    "at": "2026-12-31T18:57",
@@ -1741,6 +1766,11 @@
   }
  ],
  "phone": [
+  {
+   "v": "2027.01.01 v1",
+   "at": "2027-01-01T22:25",
+   "line": "Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar"
+  },
   {
    "v": "2026.12.31 v1",
    "at": "2026-12-31T19:57",

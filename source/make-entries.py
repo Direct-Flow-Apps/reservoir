@@ -9,8 +9,8 @@ apps = [
 ]
 for key, title, icon, theme, start in apps:
     h = src
-    h = h.replace("<title>Reservoir</title>", f"<title>{title}</title>")
-    h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir">', f'<meta name="apple-mobile-web-app-title" content="{title}">')
+    h = h.replace("<title>Reservoir Central</title>", f"<title>{title}</title>")
+    h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir Central">', f'<meta name="apple-mobile-web-app-title" content="{title}">')
     h = h.replace('<meta name="theme-color" content="#434343">', f'<meta name="theme-color" content="{theme}">')
     h = re.sub(r'<link rel="apple-touch-icon" href="[^"]*">', f'<link rel="apple-touch-icon" href="/{icon}-apple-180.png">', h)
     h = re.sub(r'<link rel="icon" type="image/png" href="[^"]*">', f'<link rel="icon" type="image/png" href="/{icon}-192.png"><link rel="manifest" href="/{key}.webmanifest">', h)

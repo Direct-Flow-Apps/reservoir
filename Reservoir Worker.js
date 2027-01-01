@@ -448,7 +448,7 @@ async function sendToXero(env, user, meta, given) {
   const payload = JSON.stringify({
     message: {
       subject: fileName,
-      body: { contentType: "Text", content: `Sent from Reservoir by ${user.name}.` },
+      body: { contentType: "Text", content: `Sent from Reservoir Central by ${user.name}.` },
       toRecipients: [{ emailAddress: { address: env.XERO_BILLS_EMAIL } }],
       attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name: fileName, contentType: kind ? mimeOf[kind] : ((meta.file && meta.file.mimeType) || "application/pdf"), contentBytes: toB64(sendBytes) }]
     },
@@ -476,7 +476,7 @@ async function mailAttachment(env, user, to, name, mime, b64) {
   const payload = JSON.stringify({
     message: {
       subject: name,
-      body: { contentType: "Text", content: `Sent from Reservoir by ${user.name}.` },
+      body: { contentType: "Text", content: `Sent from Reservoir Central by ${user.name}.` },
       toRecipients: [{ emailAddress: { address: to } }],
       attachments: [{ "@odata.type": "#microsoft.graph.fileAttachment", name, contentType: mime, contentBytes: b64 }]
     },
@@ -623,7 +623,7 @@ function paygPdf(o) {
   text(60, y + 16, 12, `Total Tax for Week Ending ${o.end}`, true);
   right(540, y + 16, 12, `$${o.amount}`, true);
   rect(0, 0, 595, 40, "0.16 0.17 0.19");
-  text(297.5 - wid("Prepared automatically by Reservoir", 9) * 0.9 / 2, 16, 9, "Prepared automatically by Reservoir", false, "0.80 0.82 0.85");
+  text(297.5 - wid("Prepared automatically by Reservoir Central", 9) * 0.9 / 2, 16, 9, "Prepared automatically by Reservoir Central", false, "0.80 0.82 0.85");
   const stream = ops.join("\n");
   const logo = atob(PAYG_LOGO_B64);
   const objs = [
@@ -805,7 +805,7 @@ async function reimbNotify(env, user, email, ids) {
   const rows = ((await env.DB.prepare(`SELECT amount FROM receipt_records WHERE by_email = ? AND status = 'paid' AND id IN (${list.map(() => "?").join(",")})`).bind(person.email, ...list).all()).results) || [];
   if (!rows.length) return false;
   const total = rows.reduce((t, r) => t + (Number(r.amount) || 0), 0);
-  await notify(env, { to: person.email, kind: "receipt", title: "Reimbursement request processed", body: `Your reimbursement of $${total.toFixed(2)} has been paid. Open Receipts to see it.`, link: "receipts", by: user.name || "Reservoir" });
+  await notify(env, { to: person.email, kind: "receipt", title: "Reimbursement request processed", body: `Your reimbursement of $${total.toFixed(2)} has been paid. Open Receipts to see it.`, link: "receipts", by: user.name || "Reservoir Central" });
   return true;
 }
 
@@ -897,10 +897,10 @@ async function xeroVerify(env) {
     mine.forEach((d) => { d.used = true; });
     if (state !== r.xero_state) await env.DB.prepare("UPDATE receipt_records SET xero_state = ? WHERE id = ?").bind(state, r.id).run();
     if (mine.length && r.type === "reimbursement") {
-      try { await reimbursementBillFix(env, r, mine); } catch (e) { await notify(env, { to: "tayler@directflow.com.au", kind: "receipt", title: "Xero bill not completed", body: `The bill for ${String(r.by_name || "a team member")}${r.amount ? ` $${r.amount}` : ""} arrived in Xero but its contact, dates and reference could not be set: ${String(e && e.message || e).slice(0, 120)}`, link: "receipts", by: "Reservoir" }); }
+      try { await reimbursementBillFix(env, r, mine); } catch (e) { await notify(env, { to: "tayler@directflow.com.au", kind: "receipt", title: "Xero bill not completed", body: `The bill for ${String(r.by_name || "a team member")}${r.amount ? ` $${r.amount}` : ""} arrived in Xero but its contact, dates and reference could not be set: ${String(e && e.message || e).slice(0, 120)}`, link: "receipts", by: "Reservoir Central" }); }
     }
     if (state === "ok" && r.type === "reimbursement" && r.status === "checking") await receiptSettle(env, r.id, "paid", day, "Xero");
-    if (state === "missing" && r.xero_state !== "missing") await notify(env, { to: "tayler@directflow.com.au", kind: "receipt", title: "Not seen in Xero", body: `${String(r.by_name || "A")} ${r.type === "reimbursement" ? "reimbursement" : "receipt"}${r.amount ? ` $${r.amount}` : ""} was sent to Xero but no bill has appeared. ${r.type === "reimbursement" ? "It has not been processed. " : ""}Open Receipts.`, link: "receipts", by: "Reservoir" });
+    if (state === "missing" && r.xero_state !== "missing") await notify(env, { to: "tayler@directflow.com.au", kind: "receipt", title: "Not seen in Xero", body: `${String(r.by_name || "A")} ${r.type === "reimbursement" ? "reimbursement" : "receipt"}${r.amount ? ` $${r.amount}` : ""} was sent to Xero but no bill has appeared. ${r.type === "reimbursement" ? "It has not been processed. " : ""}Open Receipts.`, link: "receipts", by: "Reservoir Central" });
   }
 }
 // The time something was processed is stored as a full Melbourne date and time with its offset, like 2026-12-19T11:31:05+11:00. The first ten characters are always the Melbourne date.
@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w128";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w129";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -1153,7 +1153,7 @@ async function reservoirOwnSet(env, email, name, patch, by) {
 }
 async function profileTables(env) { return reservoirTables(env); }
 // ---- Reading people from DFP's own tables. These replace the live Xero reads for the Details, Profile and Team Members screens. ----
-const NOT_IN_RESERVOIR = "Your details are not in Reservoir yet. Ask the office to run the one time fill.";
+const NOT_IN_RESERVOIR = "Your details are not in Reservoir Central yet. Ask the office to run the one time fill.";
 // The legal full name as Xero holds it: first name, any middle names, then the surname. The plain name stays First Last because everything else in the app matches people on that.
 function fullNameOf(name, middle) {
   const n = String(name || "").trim().replace(/\s+/g, " ");
@@ -3390,7 +3390,7 @@ async function leavePushDays(env, row) {
     const first = run[0], end = run[run.length - 1];
     const label = run.length > 1 ? `${first.date} to ${end.date}` : first.date;
     const monday = tsAddDays(first.date, -((new Date(`${first.date}T00:00:00Z`).getUTCDay() + 6) % 7));
-    const app = { EmployeeID: employeeId, LeaveTypeID: typeId, Title: LEAVE_LABELS[row.type] || "Leave", Description: "Requested in Reservoir", StartDate: `${first.date}T00:00:00`, EndDate: `${end.date}T00:00:00`, PayOutType: "DEFAULT" };
+    const app = { EmployeeID: employeeId, LeaveTypeID: typeId, Title: LEAVE_LABELS[row.type] || "Leave", Description: "Requested in Reservoir Central", StartDate: `${first.date}T00:00:00`, EndDate: `${end.date}T00:00:00`, PayOutType: "DEFAULT" };
     if (run.length === 1 && !isFull(first)) app.LeavePeriods = [{ PayPeriodStartDate: `${monday}T00:00:00`, PayPeriodEndDate: `${tsAddDays(monday, 6)}T00:00:00`, NumberOfUnits: Number(first.hours) }];
     const res = await xeroFetch(env, "payroll.xro/1.0/LeaveApplications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([app]) });
     if (!res.ok) return { fail: `${label}: ${await xeroWhy(res)}`, days };
@@ -3414,7 +3414,7 @@ async function leavePushXero(env, row, change) {
   const kind = change.type || row.type;
   const typeId = await leaveXeroTypeId(env, { ...row, type: kind });
   if (!typeId) return { fail: `Xero has no ${LEAVE_LABELS[kind] || "matching"} leave type for this person.` };
-  const app = { EmployeeID: employeeId, LeaveTypeID: typeId, Title: LEAVE_LABELS[kind] || row.type_name || "Leave", Description: "Requested in Reservoir", StartDate: `${change.from}T00:00:00`, EndDate: `${change.to}T00:00:00`, PayOutType: "DEFAULT" };
+  const app = { EmployeeID: employeeId, LeaveTypeID: typeId, Title: LEAVE_LABELS[kind] || row.type_name || "Leave", Description: "Requested in Reservoir Central", StartDate: `${change.from}T00:00:00`, EndDate: `${change.to}T00:00:00`, PayOutType: "DEFAULT" };
   const updating = !!row.xero_id;
   if (updating) app.LeaveApplicationID = row.xero_id;
   const res = await xeroFetch(env, `payroll.xro/1.0/LeaveApplications${updating ? `/${row.xero_id}` : ""}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([app]) });
@@ -5289,14 +5289,14 @@ const mailWhy = (r, write) => {
   try {
     const c = JSON.parse(atob(String(graphToken.value).split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     const mailRoles = (c.roles || []).filter((x) => /^Mail|^MailboxSettings/.test(x));
-    who = ` Reservoir signs in to Microsoft as app ${c.appid || c.azp || "unknown"}, and its token holds these mail permissions: ${mailRoles.join(", ") || "none"}.`;
+    who = ` Reservoir Central signs in to Microsoft as app ${c.appid || c.azp || "unknown"}, and its token holds these mail permissions: ${mailRoles.join(", ") || "none"}.`;
   } catch (e) { who = ""; }
   const code = r.json && r.json.error && r.json.error.code ? ` Microsoft said ${r.json.error.code}.` : "";
-  if ((r.status === 403 || r.status === 401) && write) return "Reservoir's Microsoft app is not allowed to change this mailbox yet. The Reservoir Directories app needs the Mail.ReadWrite and Mail.Send application permissions." + code + who;
-  if (r.status === 403 || r.status === 401) return "Reservoir's Microsoft app is not allowed to read this mailbox yet." + code + who;
+  if ((r.status === 403 || r.status === 401) && write) return "Reservoir Central's Microsoft app is not allowed to change this mailbox yet. The Reservoir Directories app needs the Mail.ReadWrite and Mail.Send application permissions." + code + who;
+  if (r.status === 403 || r.status === 401) return "Reservoir Central's Microsoft app is not allowed to read this mailbox yet." + code + who;
   if (r.status === 404) return "Microsoft could not find this mailbox." + code;
   const said = r.json && r.json.error && r.json.error.message ? ` It said: ${String(r.json.error.message).slice(0, 140)}` : "";
-  const busy = r.status === 429 || r.status >= 500 ? ` Reservoir made ${graphCallsMinute()} Microsoft calls in the last minute on this server.${r.retryAfter ? ` Microsoft asked it to wait ${r.retryAfter} seconds.` : ""}` : "";
+  const busy = r.status === 429 || r.status >= 500 ? ` Reservoir Central made ${graphCallsMinute()} Microsoft calls in the last minute on this server.${r.retryAfter ? ` Microsoft asked it to wait ${r.retryAfter} seconds.` : ""}` : "";
   return `Microsoft answered ${r.status}.` + code + said + busy;
 };
 // ---- Access (Access1 and above). Who has which tier, changing it in Entra, and tiles switched off per person. ----
@@ -6246,7 +6246,7 @@ async function mailLocalTellDone(env, id) {
   if (!n.folders || n.done !== n.folders) return;
   const m = await env.DB.prepare("SELECT COUNT(*) AS c FROM mail_local_messages WHERE box = ?").bind(id).first();
   const label = MAIL_LOCAL_BOXES.find((x) => x.id === id).label;
-  if (await mailTayler(env, `${label} local copy is complete`, `The first copy of the ${label} mailbox into Reservoir has finished.\n\nFolders: ${n.folders}\nEmails: ${m.c}`)) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now'))").bind(key, new Date().toISOString()).run();
+  if (await mailTayler(env, `${label} local copy is complete`, `The first copy of the ${label} mailbox into Reservoir Central has finished.\n\nFolders: ${n.folders}\nEmails: ${m.c}`)) await env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES (?, ?, 'Reservoir', datetime('now'))").bind(key, new Date().toISOString()).run();
 }
 // One run over every copied mailbox. A new mail notice passes inboxOnly; the one minute timer covers every folder. Only one run works on a mailbox at a time.
 async function mailLocalSync(env, o) {
@@ -7778,7 +7778,7 @@ async function mailWatch(env) {
             }
           }
         }
-        for (const e of to) await notify(env, { to: e, kind: "mail", title: `1300 voicemail from ${who2}, in ${b.label}`, body: "", preview: true, link: "emailbox", box: b.id, msg: m.id, by: "Reservoir" });
+        for (const e of to) await notify(env, { to: e, kind: "mail", title: `1300 voicemail from ${who2}, in ${b.label}`, body: "", preview: true, link: "emailbox", box: b.id, msg: m.id, by: "Reservoir Central" });
       } catch (e) { console.log("voicemail alert", String(e && e.message || e).slice(0, 120)); }
     }
     const brandNewAll = brandNew;
@@ -7792,7 +7792,7 @@ async function mailWatch(env) {
     alertNew = alertNew.filter((_, i) => still[i]);
     const prev = alertNew.length === 1 ? `${who(alertNew[0])}: ${String(alertNew[0].subject || "(no subject)").slice(0, 100)}` : `${alertNew.length} new emails, latest from ${who(alertNew[0])}`;
     for (const m of brandNew) { try { const fa = (m.from && m.from.emailAddress) || {}; await approvalSeen(env, b, fa.address, fa.name, m.id); } catch (e) { console.log("approval seen", String(e && e.message || e).slice(0, 120)); } }
-    if (alertNew.length) for (const e of to) await notify(env, { to: e, kind: "mail", title: `New Email - ${b.label}`, body: prev, preview: true, link: "emailbox", box: b.id, msg: alertNew[0].id, by: "Reservoir" });
+    if (alertNew.length) for (const e of to) await notify(env, { to: e, kind: "mail", title: `New Email - ${b.label}`, body: prev, preview: true, link: "emailbox", box: b.id, msg: alertNew[0].id, by: "Reservoir Central" });
     // After the alert: a new email with no category picks up the category of an earlier email with the same subject (subject alone, Re: and Fw: ignored).
     for (const m of brandNew) {
       try {
@@ -7864,7 +7864,7 @@ async function mailDraftsSweep(env) {
       const who = author ? [author] : Object.keys(tiers).filter((e) => mailAllowed(b, { email: e, tier: tiers[e] }));
       for (const e of who) warn.set(e, (warn.get(e) || 0) + 1);
     }
-    for (const [e, n] of warn) await notify(env, { to: e, kind: "mail", title: `Old drafts, ${b.label}`, body: `There ${n === 1 ? "is a draft" : "are drafts"} in the ${b.label} mailbox you started that ${n === 1 ? "is" : "are"} more than 14 days old. ${n === 1 ? "It is" : "They are"} about to be deleted. Please go in and clear ${n === 1 ? "it" : "them"}.`, link: `emailbox:${b.id}:drafts`, by: "Reservoir" });
+    for (const [e, n] of warn) await notify(env, { to: e, kind: "mail", title: `Old drafts, ${b.label}`, body: `There ${n === 1 ? "is a draft" : "are drafts"} in the ${b.label} mailbox you started that ${n === 1 ? "is" : "are"} more than 14 days old. ${n === 1 ? "It is" : "They are"} about to be deleted. Please go in and clear ${n === 1 ? "it" : "them"}.`, link: `emailbox:${b.id}:drafts`, by: "Reservoir Central" });
   }
 }
 // One call to AroFlo that never throws: the answer is returned with its status, a short text and the parsed body.
@@ -9305,7 +9305,7 @@ async function pushFlushHeld(env) {
     for (const r of rows) {
       const sub = await env.DB.prepare("SELECT * FROM push_subs WHERE endpoint = ?").bind(r.endpoint).first();
       if (sub && !pushInHours(pushModeOf(sub))) continue;
-      if (sub) await pushSendOne(env, sub, { title: "Reservoir", body: r.n === 1 ? "You have 1 notification waiting in Reservoir" : `You have ${r.n} notifications waiting in Reservoir`, tag: "held", open: "notices" });
+      if (sub) await pushSendOne(env, sub, { title: "Reservoir Central", body: r.n === 1 ? "You have 1 notification waiting in Reservoir Central" : `You have ${r.n} notifications waiting in Reservoir Central`, tag: "held", open: "notices" });
       await env.DB.prepare("DELETE FROM push_held WHERE endpoint = ?").bind(r.endpoint).run();
     }
   } catch (e) { console.log("push flush failed", String(e && e.message || e).slice(0, 160)); }
@@ -9377,7 +9377,7 @@ async function pushForNotice(env, n, id) {
     const muted = (r) => !!n.box && String(r.mail_off || "").split(",").includes(String(n.box));
     const sendTo = String(n.kind || "") === "mail" ? (hasWeir ? rows.filter((r) => r.app === "mail" && r.mail_on !== 0 && !muted(r)) : rows.filter((r) => pushTakesMail(r) && r.mail_on !== 0 && !muted(r))) : rows.filter((r) => r.app !== "mail");
     if (!sendTo.length) return;
-    const payload = { title: String(n.title || "Reservoir").slice(0, 120), body: n.kind === "request" || n.kind === "task" ? String(n.body || "Open Reservoir to read it").slice(0, 160) : n.kind === "mail" ? (n.preview ? String(n.body || "").slice(0, 160) : "") : "Open Reservoir to read it", tag: `n-${id || Date.now()}`, open: /^([a-z]+(:[a-z0-9]+){0,2}|task:[A-Za-z0-9_-]{1,35})$/.test(String(n.link || "")) ? String(n.link) : "notices", ...(n.kind === "mail" && /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? { box: String(n.box) } : null) };
+    const payload = { title: String(n.title || "Reservoir Central").slice(0, 120), body: n.kind === "request" || n.kind === "task" ? String(n.body || "Open Reservoir Central to read it").slice(0, 160) : n.kind === "mail" ? (n.preview ? String(n.body || "").slice(0, 160) : "") : "Open Reservoir Central to read it", tag: `n-${id || Date.now()}`, open: /^([a-z]+(:[a-z0-9]+){0,2}|task:[A-Za-z0-9_-]{1,35})$/.test(String(n.link || "")) ? String(n.link) : "notices", ...(n.kind === "mail" && /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? { box: String(n.box) } : null) };
     await Promise.allSettled(sendTo.map(async (r) => {
       const pl = String(n.kind || "") === "mail" ? { ...payload, ...(r.app === "mail" ? { url: /^[a-z0-9]{1,20}$/.test(String(n.box || "")) ? `/mail?open=emailbox&box=${n.box}` : "/mail", ...(n.msg ? { msg: String(n.msg) } : {}) } : {}), ...(r.mail_sound === 0 ? { silent: true } : {}) } : payload;
       if (n.anyHour || pushInHours(pushModeOf(r))) return pushSendOne(env, r, pl);
@@ -9446,7 +9446,7 @@ async function incentivesRoutes(request, env, user, url) {
     const row = await env.DB.prepare("SELECT * FROM incentives WHERE id = ?").bind(String(body.id || "")).first();
     if (!row) return reply(env, 404, { error: "not found" });
     await env.DB.prepare("UPDATE incentives SET status = 'redeemed', redeemed_at = datetime('now') WHERE id = ?").bind(row.id).run();
-    if (row.to_email) await notify(env, { to: String(row.to_email).toLowerCase(), kind: "incentive", title: "Incentive reimbursed", body: `Your ${String(row.kind || "").toLowerCase()} has been reimbursed.`, link: "myincentives", by: "Reservoir" });
+    if (row.to_email) await notify(env, { to: String(row.to_email).toLowerCase(), kind: "incentive", title: "Incentive reimbursed", body: `Your ${String(row.kind || "").toLowerCase()} has been reimbursed.`, link: "myincentives", by: "Reservoir Central" });
     return reply(env, 200, { ok: true });
   }
   if (url.pathname !== "/api/incentives") return null;
@@ -9463,7 +9463,7 @@ async function incentivesRoutes(request, env, user, url) {
   const id = crypto.randomUUID();
   const to = String(body.email || "").toLowerCase().slice(0, 120);
   await env.DB.prepare("INSERT INTO incentives (id, to_name, to_email, kind, note, by_name, design, status, amount, at) VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?, datetime('now'))").bind(id, name, to, kind, note, String(user.name || ""), design, amount).run();
-  if (to) await notify(env, { to, kind: "incentive", title: "New incentive awarded", body: `${first(user.name)} has given you a ${kind.toLowerCase()}.`, link: "myincentives", by: String(user.name || "Reservoir") });
+  if (to) await notify(env, { to, kind: "incentive", title: "New incentive awarded", body: `${first(user.name)} has given you a ${kind.toLowerCase()}.`, link: "myincentives", by: String(user.name || "Reservoir Central") });
   return reply(env, 200, { ok: true, id });
 }
 async function pushRoutes(request, env, user, url) {
@@ -9538,12 +9538,12 @@ async function pushRoutes(request, env, user, url) {
   if (url.pathname === "/api/push/test" && body.silent) {
     const row = await env.DB.prepare("SELECT * FROM push_subs WHERE endpoint = ? AND email = ?").bind(String(body.endpoint || ""), email).first();
     if (!row) return reply(env, 200, { silent: true, sent: 0, missing: true });
-    const r = await pushSendOne(env, row, { test: String(body.id || "").slice(0, 40), title: "Reservoir", body: "Checking notifications", tag: "launch-test" });
+    const r = await pushSendOne(env, row, { test: String(body.id || "").slice(0, 40), title: "Reservoir Central", body: "Checking notifications", tag: "launch-test" });
     return reply(env, 200, { silent: true, sent: r === "sent" ? 1 : 0, result: r });
   }
   if (url.pathname === "/api/push/test") {
     const rows = ((await env.DB.prepare("SELECT * FROM push_subs WHERE email = ?").bind(email).all()).results) || [];
-    const out = await Promise.all(rows.map((r) => pushSendOne(env, r, { title: "Reservoir test", body: "Push notifications are working", tag: `t-${Date.now()}`, open: "notices" })));
+    const out = await Promise.all(rows.map((r) => pushSendOne(env, r, { title: "Reservoir Central test", body: "Push notifications are working", tag: `t-${Date.now()}`, open: "notices" })));
     return reply(env, 200, { sent: out.filter((x) => x === "sent").length, devices: rows.length });
   }
   return reply(env, 404, { error: "not found" });
@@ -10158,7 +10158,7 @@ async function tsAutoRun(env) {
     const row = await env.DB.prepare("SELECT data FROM timesheet_drafts WHERE email = ? AND week_start = ?").bind(email, key).first();
     let period = null;
     try { period = row ? JSON.parse(row.data) : null; } catch (e) { period = null; }
-    if (period && period.status === "submitted") { if (isAuto) note("left alone, already submitted in Reservoir"); continue; }
+    if (period && period.status === "submitted") { if (isAuto) note("left alone, already submitted in Reservoir Central"); continue; }
     if (!isAuto) {
       const ds = period && Array.isArray(period.days) ? period.days : [];
       const system = (d) => !!d && !(Array.isArray(d.entries) && d.entries.length) && !d.breakMins && (!!d.holiday || d.type === "annual_leave" || d.type === "personal_leave" || d.type === "trade_school" || !!d.leaveNote);
@@ -10287,7 +10287,7 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
       await insert("sent", "APPROVED");
       await resubmitted();
       await tsClearReminder(env, email);
-      await notify(env, { to: sub.email, kind: "timesheet", title: "Timesheet approved", body: `Your timesheet for ${tsDmy(sub.week_start)} to ${tsDmy(sub.week_end)} has been approved.`, link: "timesheets", by: "Reservoir" });
+      await notify(env, { to: sub.email, kind: "timesheet", title: "Timesheet approved", body: `Your timesheet for ${tsDmy(sub.week_start)} to ${tsDmy(sub.week_end)} has been approved.`, link: "timesheets", by: "Reservoir Central" });
       return reply(env, 200, { ok: true, state: "sent", xeroStatus: "APPROVED", note: "This week was only public holidays and approved leave, which Xero already has, so nothing was sent.", worker: WORKER_BUILD });
     }
     // Tayler, Andrew, Mitch and Andrey are approved on the spot. The plumbers wait for Tayler.
@@ -10298,7 +10298,7 @@ async function tsSubmitRoutes(request, env, user, url, parts) {
       await insert("sent", out.xeroStatus);
       await resubmitted();
       await tsClearReminder(env, email);
-      await notify(env, { to: sub.email, kind: "timesheet", title: "Timesheet approved", body: `Your timesheet for ${tsDmy(sub.week_start)} to ${tsDmy(sub.week_end)} has been approved.`, link: "timesheets", by: "Reservoir" });
+      await notify(env, { to: sub.email, kind: "timesheet", title: "Timesheet approved", body: `Your timesheet for ${tsDmy(sub.week_start)} to ${tsDmy(sub.week_end)} has been approved.`, link: "timesheets", by: "Reservoir Central" });
       return reply(env, 200, { ok: true, state: "sent", xeroStatus: out.xeroStatus, note: out.note || "", worker: WORKER_BUILD });
     }
     await insert("pending");
@@ -10698,7 +10698,7 @@ async function leaveRoutes(request, env, user, url) {
       if (b.decision === "decline") {
         const why = String(b.note || "").trim().slice(0, 300);
         await env.DB.prepare("UPDATE xero_leave SET status = 'declined', decided_by = ?, decided_at = datetime('now'), decline_note = ? WHERE id = ? OR (split_of = ? AND status = 'pending')").bind(leaveActor(user), why, row.id, row.id).run();
-        await notify(env, { to: row.email, kind: "leavedecline", title: "Leave Request Declined", body: why || "Open Reservoir to read why.", link: "leave", data: { leaveId: row.id }, by: user.name || "Reservoir" });
+        await notify(env, { to: row.email, kind: "leavedecline", title: "Leave Request Declined", body: why || "Open Reservoir Central to read why.", link: "leave", data: { leaveId: row.id }, by: user.name || "Reservoir Central" });
         return reply(env, 200, { ok: true });
       }
       if (b.decision === "delete") {
@@ -11482,7 +11482,7 @@ async function morningCountPush(env) {
     const n = found.filter((f) => (!f.box.lowest || !r.tier || hasAccess({ tier: r.tier }, f.box.lowest)) && f.cats.some(mine)).length;
     counts.push(first + " " + n);
     if (n < 1) continue;
-    const payload = { title: `You have ${n} email${n === 1 ? "" : "s"} waiting for your attention.`, body: "Open Reservoir to read it", tag: "morning-count-" + now.date, open: "notices" };
+    const payload = { title: `You have ${n} email${n === 1 ? "" : "s"} waiting for your attention.`, body: "Open Reservoir Central to read it", tag: "morning-count-" + now.date, open: "notices" };
     sends.push([r, r.app === "mail" ? { ...payload, url: "/weir" } : payload]);
   }
   await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES (?, ?, ?, 'Reservoir', datetime('now'))").bind(key, now.date, counts.join(", ").slice(0, 400)).run();
@@ -11648,7 +11648,7 @@ const nums = [...new Set(rem.lines.map((l) => l.number))];
   });
   const sum = Math.round(rows.reduce((a, r) => a + r.pay, 0) * 100) / 100;
   // If any invoice number is not in Xero, or the invoices do not add up to the remittance total, Reservoir does not guess.
-  if (rows.some((r) => !r.id) || Math.abs(sum - rem.total) > 0.005) return fail("Reservoir could not match this remittance to Xero" + (rows.some((r) => !r.id) ? " (" + rows.filter((r) => !r.id).map((r) => r.number).join(", ") + " not found)" : " (the invoices do not add up to the total)") + ". Please process it manually.");
+  if (rows.some((r) => !r.id) || Math.abs(sum - rem.total) > 0.005) return fail("Reservoir Central could not match this remittance to Xero" + (rows.some((r) => !r.id) ? " (" + rows.filter((r) => !r.id).map((r) => r.number).join(", ") + " not found)" : " (the invoices do not add up to the total)") + ". Please process it manually.");
   let problem = rows.find((r) => r.problem) ? "Some invoices need attention." : "";
   if (!problem && Math.abs(sum - rem.total) > 0.005) problem = "The invoices add up to $" + sum.toFixed(2) + " but the remittance total is $" + rem.total.toFixed(2) + ".";
   if (!problem && new Set(rows.map((r) => r.contact)).size > 1) problem = "The invoices belong to more than one customer.";
@@ -12007,7 +12007,7 @@ async function sweepEmail(env, addr, m, work) {
     const moved = tag && tag.ok ? await graphFetch(env, msgUrl + "/move", json("POST", { destinationId: "inbox" })).catch(() => null) : null;
     // Microsoft did not take it: the stamp stays, so the next pickup sends it back instead of trying it again.
     if (!moved || !moved.ok) return false;
-    await sweepNote(env, "accounts", m.internetMessageId, "Reservoir could not finish processing this email, so it was moved back to the inbox. Please process it manually.");
+    await sweepNote(env, "accounts", m.internetMessageId, "Reservoir Central could not finish processing this email, so it was moved back to the inbox. Please process it manually.");
     await unstamp();
     return false;
   }
@@ -12034,7 +12034,7 @@ async function invMailSweep(env, max) {
   const { hits } = await invFolderHits(env, addr, folderId);
   for (const { m, rule } of hits) {
     if (n >= max) break;
-    await take(m, () => invProcessHit(env, { name: "Reservoir" }, addr, rule, m, true));
+    await take(m, () => invProcessHit(env, { name: "Reservoir Central" }, addr, rule, m, true));
   }
   // Remittance advices in the same folder.
   if (n >= max) return;
@@ -12237,7 +12237,7 @@ async function summerHoursNotice(env) {
   await migMark(env, "summer_hours_notice_v1", "sending");
   const staff = (((await env.DB.prepare("SELECT email, name FROM xero_payroll WHERE email IS NOT NULL AND email <> '' AND (status IS NULL OR status = 'ACTIVE')").all()).results) || []).filter((p) => !/andrew\s+wowk/i.test(String(p.name || "")));
   let n = 0;
-  for (const p of staff) { const id = await notify(env, { to: String(p.email).toLowerCase(), kind: "summerhours", title: "Summer hours have been approved", body: "Open Reservoir to read the start date and hours, and acknowledge.", link: "", by: "Reservoir" }); if (id) n++; }
+  for (const p of staff) { const id = await notify(env, { to: String(p.email).toLowerCase(), kind: "summerhours", title: "Summer hours have been approved", body: "Open Reservoir Central to read the start date and hours, and acknowledge.", link: "", by: "Reservoir Central" }); if (id) n++; }
   await migMark(env, "summer_hours_notice_v1", `${n} of ${staff.length} notices sent`);
 }
 async function mailTayler(env, subject, text) {
@@ -13162,7 +13162,7 @@ export default {
           await env.DB.prepare("UPDATE profile_requests SET status = 'processed', processed_by = ?, processed_at = datetime('now'), seen_at = NULL WHERE id = ?").bind(user.email || "unknown", row.id).run();
           const doneRow = await env.DB.prepare("SELECT * FROM profile_requests WHERE id = ?").bind(row.id).first();
           await profileAudit(env, "processed", doneRow, user.name || user.email || "unknown", vals.address !== undefined || vals.mobile !== undefined ? "Written to Xero and read back" : "Saved");
-          { const what = vals.address !== undefined ? "Address" : vals.mobile !== undefined ? "Mobile" : row.section === "emergency" ? "Emergency contact" : "Profile"; await notify(env, { to: row.email, kind: "request", title: `${what} change confirmed`, body: "Your profile has been updated.", link: "myfile", by: user.name || "Reservoir" }); }
+          { const what = vals.address !== undefined ? "Address" : vals.mobile !== undefined ? "Mobile" : row.section === "emergency" ? "Emergency contact" : "Profile"; await notify(env, { to: row.email, kind: "request", title: `${what} change confirmed`, body: "Your profile has been updated.", link: "myfile", by: user.name || "Reservoir Central" }); }
           return reply(env, 200, { request: profileRequestOut(doneRow), xero: vals.address !== undefined || vals.mobile !== undefined });
         }
         if (row.section === "bank" || row.section === "super") {
@@ -13191,7 +13191,7 @@ export default {
           await env.DB.prepare("UPDATE profile_requests SET status = 'processed', processed_by = ?, processed_at = datetime('now'), seen_at = NULL WHERE id = ?").bind(user.email || "unknown", row.id).run();
           const doneRow = await env.DB.prepare("SELECT * FROM profile_requests WHERE id = ?").bind(row.id).first();
           await profileAudit(env, "processed", doneRow, user.name || user.email || "unknown", row.section === "super" ? "Pulled from Xero" : "Written to Xero");
-          await notify(env, { to: row.email, kind: "request", title: `${row.section === "super" ? "Super" : "Bank details"} change confirmed`, body: "Your profile has been updated.", link: "myfile", by: user.name || "Reservoir" });
+          await notify(env, { to: row.email, kind: "request", title: `${row.section === "super" ? "Super" : "Bank details"} change confirmed`, body: "Your profile has been updated.", link: "myfile", by: user.name || "Reservoir Central" });
           return reply(env, 200, { request: profileRequestOut(doneRow), xero: true });
         }
         let values = {};
@@ -13276,7 +13276,7 @@ export default {
         const email = String(user.email || "").trim().toLowerCase();
         if (!email) return reply(env, 404, { error: "No email on your sign in" });
         const out = await payslipOneFor(env, email, xs[1]);
-        if (!out) return reply(env, 404, { error: "That pay slip is not in Reservoir yet" });
+        if (!out) return reply(env, 404, { error: "That pay slip is not in Reservoir Central yet" });
         return reply(env, 200, { payslip: out });
       } catch (e) {
         console.log("payslip error", String(e && e.message || e));
@@ -13964,7 +13964,7 @@ export default {
           try {
             const tiers = await accessTiers(env);
             const label = veh.rego || veh.name || tm[1];
-            for (const e of Object.keys(tiers).filter((k) => hasAccess({ tier: tiers[k] }, "Access1"))) await notify(env, { to: e, kind: "toolcheck", title: `${label} Tools Missing`, body: `${missing.length} missing: ${missing.map((x) => x.item).join(", ").slice(0, 300)}`, link: "", by: user.name || "Reservoir" });
+            for (const e of Object.keys(tiers).filter((k) => hasAccess({ tier: tiers[k] }, "Access1"))) await notify(env, { to: e, kind: "toolcheck", title: `${label} Tools Missing`, body: `${missing.length} missing: ${missing.map((x) => x.item).join(", ").slice(0, 300)}`, link: "", by: user.name || "Reservoir Central" });
           } catch (e) { /* the check is already saved */ }
         }
         return reply(env, 200, { last: await lastOf() });

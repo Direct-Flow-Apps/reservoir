@@ -8,8 +8,8 @@ core = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Reservoir 
 assert "window.RSV_API" in core, "Core does not read window.RSV_API yet, so this page would talk to the live Worker"
 API = "https://sandbox.directflow.workers.dev"
 h = open(os.path.join(pub, "index.html"), encoding="utf-8").read()
-h = h.replace("<title>Reservoir</title>", "<title>Sandbox</title>")
-h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir">', '<meta name="apple-mobile-web-app-title" content="Sandbox">')
+h = h.replace("<title>Reservoir Central</title>", "<title>Sandbox</title>")
+h = h.replace('<meta name="apple-mobile-web-app-title" content="Reservoir Central">', '<meta name="apple-mobile-web-app-title" content="Sandbox">')
 h = re.sub(r'<link rel="apple-touch-icon" href="[^"]*">', '<link rel="apple-touch-icon" href="/sinajee-icon-180.png">', h, count=1)
 h = re.sub(r'<link rel="icon" type="image/png" href="[^"]*">', '<link rel="icon" type="image/png" href="/sinajee-icon-512.png">', h, count=1)
 h = re.sub(r"Reservoir-\d{4}\.\d{2}\.\d{2}-v\d+", bundle, h)

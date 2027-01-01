@@ -735,7 +735,7 @@ function IncentivesPane() {
           needsValue ? lbdField("Value (Dollars)", jsx("input", { className: "xin", inputMode: "numeric", value: amount, placeholder: "How much, for example 25", onChange: (e) => { setAmount(String(e.target.value).replace(/[^0-9]/g, "").slice(0, 4)); setMsg(""); setOk(false); } })) : null,
           select("Card", design, setDesign, INC_CARDS.map((c) => [c.id, c.name])),
           lbdField("Why", jsx("textarea", { className: "xin xtxt", value: note, placeholder: "Say why you are giving it", onChange: (e) => { setNote(e.target.value); setMsg(""); setOk(false); } })),
-          jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Goes to their Reservoir notices" }),
+          jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Goes to their Reservoir Central notices" }),
           jsxs("div", { className: "xtiles", children: [lbdCancelBtn(clear, busy), lbdMainBtn(busy ? "Sending" : "Send Incentive", save, !ready)] })
         ] })
       ] }),

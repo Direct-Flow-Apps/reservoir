@@ -10,7 +10,7 @@ import { jsx, jsxs, CID, RSV, lbdTodoNextDue, PREVIEW_BYPASS_AUTH, SIGNED_IN_AS,
 // ICONS: every icon Sinajee uses lives in this one section, nothing else in this file draws or imports an icon.
 // =====================================================================
 // Library icons: asked for by name from the shared icon library.
-const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir Business Logo");
+const I_Dash = iconLibrary("LayoutDashboard"), I_Reservoir = iconLibrary("Reservoir Central Logo");
 const I_Check = iconLibrary("Check"), I_Plus = iconLibrary("Plus"), I_CalendarDays = iconLibrary("CalendarDays"), I_Archive = iconLibrary("Archive"), I_Filter = iconLibrary("Funnel"), I_PencilLine = iconLibrary("PencilLine"), I_Tasks = iconLibrary("Tasks");
 const I_SinajeeLogo = iconLibrary("Sinajee");
 const I_Close = iconLibrary("X");
@@ -34,7 +34,7 @@ const COMPONENTS_AZ = [...COMPONENTS].sort((x, y) => x.localeCompare(y, "en-AU",
 const COMPONENT_ICON = {
   "Core": iconLibrary("HeartPulse"), "Finance": iconLibrary("finance"), "Workplace Culture": iconLibrary("Users"), "The Boardroom": iconLibrary("briefcase"),
   "Operations": iconLibrary("DoubleCog"), "Support": iconLibrary("UserStar"), "Quality": iconLibrary("ShieldTick"),
-  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir Business Logo"), "Personal": iconLibrary("User")
+  "Weir": I_Weir, "Tracking": iconLibrary("GeoAlt"), "Home": iconLibrary("Reservoir Central Logo"), "Personal": iconLibrary("User")
 };
 
 
@@ -330,7 +330,7 @@ const weirIcon = (name) => {
 const ICON_SECTIONS = [
   ["Avatars", ["Andrew", "Andrey", "Chad", "Hamish", "Mark", "Mitch", "Tayler", "Tyler", "Zac"]],
   ["Safety", ["FireSafety", "FirstAid", "Hazard", "PPEBag1", "PPEBag2", "PPEBag3", "PPEBag4", "TestTag"]],
-  ["Logos", ["AroFlo", "Burnetts", "Cloudflare", "DFP", "ElevenLabs", "Geoscape", "GitHub", "Microsoft", "NAB", "OneDrive", "OpenMeteo", "Redbark", "Reece", "Reservoir Business Logo", "Reservoir On-Site Logo", "Samios", "Sinajee logo", "Teleca", "Tradelink", "Traccar", "VBA", "WorkSafe", "Xero"]]
+  ["Logos", ["AroFlo", "Burnetts", "Cloudflare", "DFP", "ElevenLabs", "Geoscape", "GitHub", "Microsoft", "NAB", "OneDrive", "OpenMeteo", "Redbark", "Reece", "Reservoir Central Logo", "Reservoir Frontline Logo", "Samios", "Sinajee logo", "Teleca", "Tradelink", "Traccar", "VBA", "WorkSafe", "Xero"]]
 ];
 
 // One card: the heading with its icon, then its lines. A line holds one or more cells side by side (a small accent label over its text, and a note under it) and, at its right end, an optional button.
@@ -388,7 +388,7 @@ function XeroCard() {
   };
   return devCard("Xero", jsx(I_Xero, { className: "sx-icon" }), [
     { cells: [["Connection", status, note]], button: { label: connected ? "Reconnect Xero" : "Connect to Xero", onClick: connect, disabled: !live || busy } },
-    live && usage ? { cells: [["Xero Calls Today", `Reservoir made ${usage.today} ${usage.today === 1 ? "call" : "calls"} today. ${typeof usage.dayRemaining === "number" ? `Xero says ${usage.dayRemaining.toLocaleString("en-AU")} left.` : "Xero's own figure shows after the next call."}`]] } : null
+    live && usage ? { cells: [["Xero Calls Today", `Reservoir Central made ${usage.today} ${usage.today === 1 ? "call" : "calls"} today. ${typeof usage.dayRemaining === "number" ? `Xero says ${usage.dayRemaining.toLocaleString("en-AU")} left.` : "Xero's own figure shows after the next call."}`]] } : null
   ]);
 }
 
@@ -865,7 +865,7 @@ function XeroView() {
 }
 
 // The sixteen function tiles: Dashboard, Icons, Components and Weir first, then the rest in their old order.
-const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir", I_Reservoir, "components"], ["Weir", I_Weir]];
+const TILES_TOP = [["Dashboard", I_Dash, "dashboard"], ["Icons", iconLibrary("grid"), "icons"], ["Reservoir Central", I_Reservoir, "components"], ["Weir", I_Weir]];
 const TILES_REST = [["Cloudflare", I_Cloudflare], ["GitHub", I_GitHub], ["Redbark", I_Redbark], ["Microsoft", I_Microsoft], ["Xero", I_Xero, "xero"], ["AroFlo", I_AroFlo], ["ElevenLabs", I_ElevenLabs], ["Geoscape", I_Geoscape], ["Open-Meteo", I_OpenMeteo], ["Traccar", I_Traccar], ["Toolbox", iconLibrary("BsTools"), "toolbox"], ["Integrations", iconLibrary("Plug"), "development"]];
 const TILES = [...TILES_TOP, ...TILES_REST];
 
@@ -890,7 +890,7 @@ function SinajeeDashboard({ nav, bell }) {
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Stuff 'n' Things", children: jsx("div", { className: "card-heading", children: heading("Stuff 'n' Things", sxIcon("calendar")) }) });
   const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": "Stuff 'n' Things" });
   const help = jsx("section", { className: "rc-help surface lbd-blank-card xf", "aria-label": "Blank card" });
-  const compHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reservoir Components", children: jsx("div", { className: "card-heading", children: heading("Reservoir Components", jsx(I_Reservoir, { className: "sx-icon" })) }) });
+  const compHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Reservoir Central Components", children: jsx("div", { className: "card-heading", children: heading("Reservoir Central Components", jsx(I_Reservoir, { className: "sx-icon" })) }) });
   const compTiles = jsx("section", { className: "shortcuts xcomp", "aria-label": "Components", children: Object.keys(COMPONENT_ICON).map((n) => jsx("button", { type: "button", className: pick === n ? "tile on" : "tile", "aria-label": n, "aria-pressed": pick === n, title: n, onClick: () => setPick(n), children: jsx("span", { className: "sjbox", children: jsx(COMPONENT_ICON[n], { strokeWidth: 1.2, absoluteStrokeWidth: true }) }) }, n)) });
   const compBody = jsx("section", { className: "rc-body surface lbd-blank-card", "aria-label": pick || "Component" });
   const compCol = jsxs("div", { className: "xcompcol", children: [compHead, compTiles, compBody] });
