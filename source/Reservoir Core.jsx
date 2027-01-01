@@ -1,4 +1,5 @@
-// Reservoir-Core-2026.12.31-v7
+// Reservoir-Core-2027.01.01-v1
+// log Reservoir-Core-2027.01.01-v1: Temporary access removed: access comes only from Entra
 // log Reservoir-Core-2026.12.31-v7: Phone app: every Weir tie removed (Email button and screen); no mail alerts to Reservoir phones (w121)
 // log Reservoir-Core-2026.12.31-v6: Old Weir: Weir only code moved into its section; Sinajee component no longer uses the Old Weir section
 // log Reservoir-Core-2026.12.31-v5: Sinajee Core and the old left menu deleted; computers open Operations or your chosen home dashboard; right click menu on dashboard icons; Old Weir in the Sinajee menu
@@ -5466,7 +5467,7 @@ export function useAppData(auth) {
   ] : []);
   const weir = useOldWeir({ signedIn: auth.signedIn, fileDetails, screen, setScreen, setConfirmOut });
   const [, setOffTick] = useState(0);
-  useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; if (r && r.temp && accessLevelOf(r.temp.tier) && !VIEW_AS) ACCESS = accessLevelOf(r.temp.tier); setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; accessApi.mine().then((r) => { if (live) { OFF_TILES = Array.isArray(r && r.off) ? r.off : []; setOffTick((n) => n + 1); } }, () => {}); return () => { live = false; }; }, []);
   const loadNotices = () => PREVIEW_BYPASS_AUTH ? Promise.resolve().then(() => setNotices((c) => [...noticesApi.simList().filter((n) => !c.some((x) => x.id === n.id)), ...c])) : noticesApi.list().then((d) => setNotices(Array.isArray(d && d.notices) ? d.notices : []), () => {});
   useEffect(() => {
     if (!auth.signedIn) return void 0;

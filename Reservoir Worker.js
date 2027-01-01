@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w126";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w127";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5301,8 +5301,6 @@ const mailWhy = (r, write) => {
 };
 // ---- Access (Access1 and above). Who has which tier, changing it in Entra, and tiles switched off per person. ----
 async function accessTable(env) {
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS temp_access (email TEXT PRIMARY KEY, tier TEXT NOT NULL, until TEXT, by_name TEXT, at TEXT DEFAULT (datetime('now')))").run();
-  await env.DB.prepare(`UPDATE temp_access SET ${RENAME_OLD_LEVELS}`).run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS tile_overrides (email TEXT NOT NULL, tile_id TEXT NOT NULL, by_name TEXT, at TEXT DEFAULT (datetime('now')), PRIMARY KEY (email, tile_id))").run();
 }
 async function accessGraph(env, path, init) {
@@ -5313,27 +5311,6 @@ async function accessGraph(env, path, init) {
   try { json = JSON.parse(text); } catch (e) { json = null; }
   return { ok: res.ok, status: res.status, json, text };
 }
-// Temporary access. A person can be lifted to a better level until 4pm Melbourne time on the end date. Past that moment the row is ignored.
-function tempAccessLive(row) {
-  if (!row || !row.tier) return false;
-  if (!row.until) return true;
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(new Date());
-  const g = (t) => (parts.find((x) => x.type === t) || {}).value;
-  const day = `${g("year")}-${g("month")}-${g("day")}`;
-  const hour = Number(g("hour")) % 24;
-  return day < row.until || (day === row.until && hour < 16);
-}
-const tempAccessCache = new Map();
-async function tempAccessFor(env, email) {
-  try {
-    const key = String(email || "").toLowerCase();
-    const hit = tempAccessCache.get(key);
-    if (hit && Date.now() - hit.at < 60000) return tempAccessLive(hit.row) ? hit.row : null;
-    const row = await env.DB.prepare("SELECT tier, until FROM temp_access WHERE email = ?").bind(key).first();
-    tempAccessCache.set(key, { at: Date.now(), row });
-    return tempAccessLive(row) ? row : null;
-  } catch (e) { return null; }
-}
 async function accessRoutes(request, env, user, url) {
   if (!url.pathname.startsWith("/api/access") && url.pathname !== "/api/mytiles") return null;
   // /api/access/tiers has its own handler further down. Without this line this function answered it with "not found" first, which is what broke Login As.
@@ -5342,10 +5319,9 @@ async function accessRoutes(request, env, user, url) {
     if (request.method !== "GET") return reply(env, 404, { error: "not found" });
     await accessTable(env);
     const rows = await env.DB.prepare("SELECT tile_id FROM tile_overrides WHERE email = ?").bind(String(user.email || "").toLowerCase()).all();
-    const tmp = await tempAccessFor(env, user.email);
-    return reply(env, 200, { off: (rows.results || []).map((r) => r.tile_id), temp: tmp ? { tier: tmp.tier, until: tmp.until || "" } : null, worker: WORKER_BUILD });
+    return reply(env, 200, { off: (rows.results || []).map((r) => r.tile_id), worker: WORKER_BUILD });
   }
-  if (user.realUser ? !hasAccess(user.realUser, "Access1") : !hasAccess(user, "Access1") || user.tempTier) return reply(env, 403, { error: "forbidden" });
+  if (!hasAccess(user.realUser || user, "Access1")) return reply(env, 403, { error: "forbidden" });
   try {
     await accessTable(env);
     const sp = (await accessGraph(env, `/servicePrincipals?$filter=appId eq '${env.CLIENT_ID}'&$select=id,appRoles`));
@@ -12741,14 +12717,6 @@ export default {
       if (request.method !== "GET" && !VIEW_AS_WRITES) return reply(env, 403, { error: "Viewing as someone else is read only." });
       console.log("view as", user.email, "->", String(v.e).toLowerCase(), v.t);
       user = { tier: v.t, name: String(v.n || ""), email: String(v.e).toLowerCase(), viewAs: true, realUser: user };
-    }
-
-    // Temporary access lifts the caller to a better level until 4pm on the end date. Not while viewing as someone else, where the app states the level.
-    if (!user.viewAs) {
-      const tmp = await tempAccessFor(env, user.email);
-      const lifted = tmp && accessLevel(tmp.tier);
-      const mine = accessLevel(user.tier);
-      if (lifted && (!mine || lifted.rank < mine.rank)) user = { ...user, tier: tmp.tier, tempTier: true };
     }
 
     // From here on every call carries the caller's access level, which is what the Xero gate reads. A level that is missing or unknown is treated as closed.
