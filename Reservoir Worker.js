@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w122";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w123";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -9133,6 +9133,7 @@ async function deptTasksRoutes(request, env, user, url) {
       return reply(env, 200, { ok: true });
     }
     await env.DB.prepare("UPDATE reservoir_task_lists SET done = ?, done_by = ?, done_on = ?, done_due = ?, updated_at = ? WHERE id = ?").bind(b.done ? 1 : 0, b.done ? me : null, b.done ? melbStamp() : null, b.done ? (cur.due || null) : null, now, id).run();
+    if (b.done) await payRunTicked(env, id).catch((e) => console.log("payroll check not started", String(e && e.message || e)));
     return reply(env, 200, { ok: true });
   }
   const title = String(b.title || "").trim().slice(0, 60);
@@ -9201,6 +9202,7 @@ async function myTasksRoutes(request, env, user, url) {
       if (b.done && !open && /^[A-Za-z0-9_-]{1,64}$/.test(String(b.nextId || ""))) await env.DB.prepare("INSERT OR IGNORE INTO reservoir_task_lists (id, component, title, note, assigned_to, due, duration, for_component, repeat, done, ord, by_name, created, updated_at) SELECT ?, component, title, note, assigned_to, ?, duration, for_component, repeat, 0, ord, ?, ?, ? FROM reservoir_task_lists WHERE id = ?").bind(b.nextId, day(b.nextDue), me, today, now, id).run();
       if (!b.done && open) await env.DB.prepare("DELETE FROM reservoir_task_lists WHERE id = ?").bind(open.id).run();
     }
+    if (b.done) await payRunTicked(env, id).catch((e) => console.log("payroll check not started", String(e && e.message || e)));
     return reply(env, 200, { ok: true });
   }
   if (cur && cur.component !== PHONE_TASKS) return reply(env, 403, { error: "A team task can not be changed here" });
@@ -10804,9 +10806,7 @@ async function leaveRoutes(request, env, user, url) {
   }
 }
 
-// ---- Payroll sweeps. Xero is the source for payroll, so Reservoir keeps checking it and does what the Payroll screen buttons do, so nobody has to remember to tap them. They run from the half hourly cron and check the Melbourne clock themselves, so the first run in a window is the first half hour mark at or after its start time. ----
-// Tuesday from 10:00 to 14:00: looks for a posted pay run and, if one is there, stores its slips exactly as Post Pay Run does (without replacing a run already stored). Stops once a run waiting to be filed exists. If nothing is posted by 14:00, sends one notice to Tayler.
-// Thursday from 7:45: keeps checking Xero and marks the run filed here only once Xero shows it as Filed.
+// ---- Payroll checks. Xero is the source for payroll. Reservoir looks at Xero only once the Finance task says the work is done there: ticking Create & Post Pay Run brings the posted run down and stores its slips, and ticking File Pay Run marks it filed. The check runs the moment the task is ticked. Only if that check does not get there (Xero refuses it, or does not show it yet) does the half hourly cron try again, until it does. Nothing is asked of Xero while no task is waiting. ----
 // The last thing each sweep did is kept in app_settings under sweep.payroll_last, so it can be checked.
 async function payrollSweepNote(env, day, text) {
   try {
@@ -10814,31 +10814,53 @@ async function payrollSweepNote(env, day, text) {
     await env.DB.prepare("INSERT INTO app_settings (key, value, detail, by_name, at) VALUES ('sweep.payroll_last', ?, ?, 'Payroll sweep', datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, detail = excluded.detail, by_name = excluded.by_name, at = excluded.at").bind(day, String(text).slice(0, 500)).run();
   } catch (e) { /* the note is best effort */ console.log("payrollSweepNote ignored", String(e && e.message || e).slice(0, 160)); }
 }
+const PAYRUN_TICK_FROM = "2027-01-01";
+const PAYRUN_TASKS = { "create & post pay run": "post", "file pay run": "file" };
+const payRunTaskKind = (task) => task && task.component === "Finance" ? PAYRUN_TASKS[String(task.title || "").trim().toLowerCase()] || "" : "";
+// Called when a task is ticked. Starts the check straight away when it is one of the two pay run tasks.
+async function payRunTicked(env, id) {
+  if (env && env.SANDBOX === "1") return;
+  const task = await env.DB.prepare("SELECT title, component FROM reservoir_task_lists WHERE id = ?").bind(id).first();
+  if (!payRunTaskKind(task)) return;
+  const job = payrollSweep(env).catch((e) => console.log("payroll check failed", String(e && e.message || e)));
+  if (MAIL_CTX) MAIL_CTX.waitUntil(job);
+  else await job;
+}
+// The ticked pay run tasks from the last seven days that have not been seen through yet. Reads the database only.
 async function payrollSweep(env) {
-  const now = tsMelbourne(new Date());
-  const tue = now.dow === 2;
-  const thu = now.dow === 4 && now.mins >= 7 * 60 + 45;
-  if (!tue && !thu) return;
+  await taskListsTable(env);
+  await settingsTable(env);
+  const since = [PAYRUN_TICK_FROM, tsAddDays(tsMelbourne(new Date()).date, -7)].sort()[1];
+  const rows = ((await env.DB.prepare("SELECT t.id, t.title, t.component, t.done_on FROM reservoir_task_lists t WHERE t.done = 1 AND t.component = 'Finance' AND t.done_on >= ? AND NOT EXISTS (SELECT 1 FROM app_settings a WHERE a.key = 'payrun.seen.' || t.id) ORDER BY t.done_on").bind(since).all()).results) || [];
+  const waiting = rows.map((t) => ({ id: t.id, day: String(t.done_on).slice(0, 10), kind: payRunTaskKind(t) })).filter((t) => t.kind).sort((a, b) => (a.kind === "post" ? 0 : 1) - (b.kind === "post" ? 0 : 1));
+  if (!waiting.length) return;
   await payslipTables(env);
-  const waitingRun = (from) => env.DB.prepare("SELECT r.run_id, r.payment_date FROM payslip_runs r WHERE r.filed = 0 AND r.rules >= ? AND r.payment_date >= ? AND EXISTS (SELECT 1 FROM payslip_store s WHERE s.run_id = r.run_id) ORDER BY r.payment_date DESC LIMIT 1").bind(PAYSLIP_RULES, from || "").first();
-  if (tue) {
-    if (await waitingRun(now.date)) return;
-    const pull = await payslipPull(env, { runs: 3 });
-    if (pull && pull.fail) { await payrollSweepNote(env, now.date, `Tuesday check failed: ${String(pull.fail.error || "").slice(0, 200)}`); return; }
-    await waitingRun(now.date);
-    return;
+  for (const task of waiting) {
+    const through = task.kind === "post" ? await payRunPosted(env, task.day) : await payRunFiled(env, task.day);
+    if (through) await env.DB.prepare("INSERT OR REPLACE INTO app_settings (key, value, detail, by_name, at) VALUES (?, ?, ?, 'Payroll check', datetime('now'))").bind(`payrun.seen.${task.id}`, task.day, task.kind).run();
   }
-  // Thursday
-  const doneToday = await env.DB.prepare("SELECT run_id FROM payslip_runs WHERE payment_date = ? AND filed = 1 AND rules >= ? LIMIT 1").bind(now.date, PAYSLIP_RULES).first();
-  if (doneToday) return;
-  let run = await waitingRun();
+}
+const payRunWaiting = (env, from) => env.DB.prepare("SELECT r.run_id, r.payment_date FROM payslip_runs r WHERE r.filed = 0 AND r.rules >= ? AND r.payment_date >= ? AND EXISTS (SELECT 1 FROM payslip_store s WHERE s.run_id = r.run_id) ORDER BY r.payment_date DESC LIMIT 1").bind(PAYSLIP_RULES, from).first();
+const payRunAlreadyFiled = (env, from) => env.DB.prepare("SELECT run_id FROM payslip_runs WHERE filed = 1 AND rules >= ? AND payment_date >= ? LIMIT 1").bind(PAYSLIP_RULES, from).first();
+// Create & Post Pay Run was ticked: store the posted run. True once Reservoir holds it.
+async function payRunPosted(env, day) {
+  const from = tsAddDays(day, -6);
+  if (await payRunWaiting(env, from)) return true;
+  const pull = await payslipPull(env, { runs: 3 });
+  if (pull && pull.fail) { await payrollSweepNote(env, day, `Pay run check failed: ${String(pull.fail.error || "").slice(0, 200)}`); return false; }
+  return !!(await payRunWaiting(env, from) || await payRunAlreadyFiled(env, from));
+}
+// File Pay Run was ticked: mark the run filed once Xero shows it. True once it is marked.
+async function payRunFiled(env, day) {
+  const from = tsAddDays(day, -6);
+  let run = await payRunWaiting(env, from);
   if (!run) {
+    if (await payRunAlreadyFiled(env, from)) return true;
     const pull = await payslipPull(env, { runs: 3 });
-    if (pull && pull.fail) { await payrollSweepNote(env, now.date, `Thursday check failed: ${String(pull.fail.error || "").slice(0, 200)}`); return; }
-    run = await waitingRun();
+    if (pull && pull.fail) { await payrollSweepNote(env, day, `Filing check failed: ${String(pull.fail.error || "").slice(0, 200)}`); return false; }
+    run = await payRunWaiting(env, from);
   }
-  if (!run) return;
-  if (String(run.payment_date) > now.date) return;
+  if (!run) return false;
   // Reservoir only follows Xero. The run is marked filed here once Xero itself shows it as Filed, and never before.
   let xeroFiled = false;
   try {
@@ -10867,14 +10889,17 @@ async function payrollSweep(env) {
       const rr = await xeroFetch(env, `payroll.xro/1.0/PayRuns/${run.run_id}`);
       const p0 = ((await rr.json()).PayRuns || [])[0] || {};
       const { Payslips, ...rest } = p0;
-      await payrollSweepNote(env, now.date, `Thursday check, Xero says: ${JSON.stringify(rest)}`);
+      await payrollSweepNote(env, day, `Filing check, Xero says: ${JSON.stringify(rest)}`);
     } catch (e) { /* diagnostic only */ console.log("payrollSweep ignored", String(e && e.message || e).slice(0, 160)); }
-    return;
+    return false;
   }
-  await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = 'Xero' WHERE run_id = ? AND filed = 0").bind(run.run_id).run();
+  const marked = await env.DB.prepare("UPDATE payslip_runs SET filed = 1, filed_at = datetime('now'), filed_by = 'Xero' WHERE run_id = ? AND filed = 0").bind(run.run_id).run();
+  // The tick and the half hourly run can meet. Only the one that marked the run does what follows.
+  if (marked.meta && marked.meta.changes === 0) return true;
   try { await timesheetSync(env); } catch (e) { /* the next timesheet read picks it up */ console.log("payrollSweep ignored", String(e && e.message || e).slice(0, 160)); }
   // Filing the pay run issues the PAYG withholding notice as an approved bill in Xero, from the start date.
   try { await paygOnFiling(env, run.run_id); } catch (e) { console.log("payg notice failed", String(e && e.message || e)); }
+  return true;
 }
 
 // ---- Support. The recycled water properties (R1, R2 and R3 inspections), kept by hand in one settings row. Seeded from Tayler's Escape Homes spreadsheet the first time it is read. Access1 and above. ----
