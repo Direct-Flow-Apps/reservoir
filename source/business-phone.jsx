@@ -12,7 +12,7 @@ function PhoneTopBar({ title, accent, bell, onHome }) {
     jsx("div", { className: "lbd-top-art", "aria-hidden": "true", children: jsx("span", { className: "lbdp-swoosh" + (accent ? " lbdp-accent-" + accent : "") }) }),
     jsxs("div", { className: "lbd-top-group", children: [
       jsx("button", { type: "button", className: "lbd-top-logo", onClick: onHome, "aria-label": "Home", children: jsx(iconLibrary("Reservoir Central Logo"), { className: "lbd-top-mark" }) }),
-      jsx("p", { className: "lbd-top-brand", children: "Reservoir Central" }),
+      jsx("p", { className: "lbd-top-brand", children: "Central" }),
       title ? jsx("h1", { className: "lbd-top-title", children: title }) : null,
       jsxs("div", { className: "lbd-top-actions", children: [
         jsx("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updateWaiting ? " wait" : ""), disabled: !updateWaiting, onClick: () => UPDATE_STATE.reload(), "aria-label": updateWaiting ? "Update waiting, tap to update" : "Up to date", children: icon("updates") }),

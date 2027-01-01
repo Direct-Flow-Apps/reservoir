@@ -1567,9 +1567,14 @@
   ]
  },
  "sinajee": {
-  "hash": "29d229d8553cfe74616da7955a1ced95d9a0730a87248389e44dbc8e8123c047",
-  "file": "Sinajee-2027.01.01-v1.js",
+  "hash": "2ab5846b49e62d38d84b2e02477833dc4a3bc5a3e2e2d8e4cd8ef93ae70f5c22",
+  "file": "Sinajee-2027.01.02-v1.js",
   "history": [
+   {
+    "v": "2027.01.02 v1",
+    "at": "2027-01-02T09:44",
+    "line": "Top bar reads Central with 1.5 character spacing"
+   },
    {
     "v": "2027.01.01 v1",
     "at": "2027-01-01T22:25",
@@ -1798,9 +1803,14 @@
   ]
  },
  "phone": {
-  "hash": "123d2fbb109ef033a6861baf2d634d705975f37cb773cc89b1cf68e5a58b71e3",
-  "file": "BusinessPhone-2027.01.01-v1.js",
+  "hash": "0ae3dca3802d0f4d8c6268bc5f2643803e0e8748b526073bd8033dcf0c38e792",
+  "file": "BusinessPhone-2027.01.02-v1.js",
   "history": [
+   {
+    "v": "2027.01.02 v1",
+    "at": "2027-01-02T09:44",
+    "line": "Top bar reads Central with 1.5 character spacing"
+   },
    {
     "v": "2027.01.01 v1",
     "at": "2027-01-01T22:25",

@@ -1,4 +1,5 @@
-// Reservoir-Core-2027.01.01-v2
+// Reservoir-Core-2027.01.02-v1
+// log Reservoir-Core-2027.01.02-v1: Top bar reads Central with 1.5 character spacing
 // log Reservoir-Core-2027.01.01-v2: Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar
 // log Reservoir-Core-2027.01.01-v1: Temporary access removed: access comes only from Entra
 // log Reservoir-Core-2026.12.31-v7: Phone app: every Weir tie removed (Email button and screen); no mail alerts to Reservoir phones (w121)
@@ -2183,7 +2184,7 @@ export function LbdTopBar({ nav, bell, onAvatar, self, onHome, extraSearch }) {
   };
   const header = jsxs("header", { className: "lbd-topbar", children: [
     jsx("button", { type: "button", className: "lbd-top-logo", onClick: () => pick(self), "aria-label": "Home", children: jsx(iconLibrary("Reservoir Central Logo"), { className: "lbd-top-mark" }) }),
-    jsx("p", { className: "lbd-top-brand", children: "Reservoir Central" }),
+    jsx("p", { className: "lbd-top-brand", children: "Central" }),
     jsxs("form", { className: "lbd-top-search", role: "search", onSubmit: onSearch, children: [icon("search"), jsx("label", { className: "sx-sr", htmlFor: "lbd-top-q", children: "Search Reservoir Central" }), jsx("input", { id: "lbd-top-q", type: "search", name: "query", placeholder: "Search People, Resources, Forms\u2026", required: true })] }),
     jsxs("div", { className: "lbd-top-actions", children: [
       LBD_DASH[dashKey] ? jsxs("button", { type: "button", className: "lbd-top-btn lbd-top-updates" + (updWaiting ? " wait" : ""), onClick: () => lbdUpdSet(true), "aria-label": updWaiting ? "Updates, update waiting" : "Updates", "aria-pressed": updOpen, children: icon("updates") }) : null,
