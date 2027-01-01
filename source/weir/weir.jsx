@@ -466,7 +466,7 @@ function sleepWrite(on) {
   kept.set(SLEEP_KEY, on ? "1" : null);
 }
 
-// Sleep. After 30 minutes without a touch the app shows the tap to unlock screen. The time is kept on the phone as a clock time, so it still counts while the app is closed or frozen in the background. A tap opens the app again where the person was.
+// Sleep. Phones and tablets only: a computer never sleeps. After 30 minutes without a touch the app shows the tap to unlock screen. The time is kept on the phone as a clock time, so it still counts while the app is closed or frozen in the background. A tap opens the app again where the person was.
 function idleRead() {
   const v = Number(kept.get(IDLE_KEY) || 0);
   return v > 0 ? v : 0;
@@ -475,6 +475,9 @@ function idleRead() {
 function idleWrite(t) {
   kept.set(IDLE_KEY, t ? String(t) : null);
 }
+
+// Whether Weir should be asleep: never on a computer; elsewhere once it has been asleep already, or left longer than the sleep time.
+var sleepDue = (last) => !onDesktopNow() && (sleepRead() || !!last && Date.now() - last > SLEEP_AFTER_MS);
 
 // The sleep clock. It only runs while the app is hidden or closed: while the app is on screen a steady tick keeps the last active time fresh. After SLEEP_AFTER_MS the tap to unlock screen shows, and after SESSION_LIFE_MS the session is gone.
 function useSleepTimer(authStatus, sessionGone, setAsleep) {
@@ -494,7 +497,7 @@ function useSleepTimer(authStatus, sessionGone, setAsleep) {
       const last = idleRead();
       if (!last) return;
       if (Date.now() - last > SESSION_LIFE_MS) { sessionGone(); return; }
-      if (Date.now() - last > SLEEP_AFTER_MS) {
+      if (sleepDue(last)) {
         sleepWrite(true);
         setAsleep(true);
       }
@@ -535,8 +538,8 @@ function useSleepTimer(authStatus, sessionGone, setAsleep) {
 // =====================================================================================================
 
 // A new version is noticed quietly in the background. The page only reloads when the person is on the home screen or taps Home, so nobody is moved while they are in the middle of something.
-// A window only checks the server while it is in front (visible and focused), and catches up the moment it comes back to the front.
-var rsvFront = () => document.visibilityState === "visible" && (typeof document.hasFocus !== "function" || document.hasFocus());
+// When Weir checks the server for new mail. On a computer: the whole time it is open, in front or not. On a phone or tablet: only while it is in front (visible and focused), catching up the moment it comes back.
+var rsvFront = () => onDesktopNow() || document.visibilityState === "visible" && (typeof document.hasFocus !== "function" || document.hasFocus());
 
 var UPDATE_STATE = { reload: null };
 
@@ -4896,7 +4899,7 @@ class AppBoundary extends React.Component {
 
 function WeirApp() {
   const [auth, setAuth] = useState({ status: "loading" });
-  const [asleep, setAsleep] = useState(() => sleepRead() && !!sessionRead());
+  const [asleep, setAsleep] = useState(() => !onDesktopNow() && sleepRead() && !!sessionRead());
   const [onboarded, setOnboarded] = useDeviceSetupDone(auth.status);
   useAutoUpdate();
   // The Worker no longer knows this device (30 days unused, or the session was removed): back to the Microsoft sign in.
@@ -4957,10 +4960,13 @@ function WeirApp() {
           if (live) setAuth({ status: "out" });
           return;
         }
-        if (!FRAMED && sleepRead() || last && Date.now() - last > SLEEP_AFTER_MS) {
+        if (!FRAMED && sleepDue(last)) {
           sleepWrite(true);
           if (live) setAsleep(true);
-        } else if (!last) idleWrite(Date.now());
+        } else {
+          sleepWrite(false);
+          if (!last || onDesktopNow()) idleWrite(Date.now());
+        }
         if (live) setAuth({ status: "in", tier: s.tier, name: s.name || "" });
       } catch (e) {
         console.error("Sign in failed", e);
