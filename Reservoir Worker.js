@@ -1018,7 +1018,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w136";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w137";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5109,21 +5109,25 @@ const MAILBOXES = [
 ];
 const mailAddress = (env, b) => String((env && env["MAILBOX_" + b.id.toUpperCase()]) || b.address).toLowerCase();
 const mailAllowed = (b, user) => b.who && !(b.who.includes(String(user.email || "").toLowerCase()) || (hasAccess(user, "Access1") && /^tayler/i.test(String(user.email || "")))) ? false : b.only ? (b.only.includes(String(user.email || "").toLowerCase()) || (b.id === "tayler" && hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || ""))))) : hasAccess(user, b.lowest);
-// The Operations Overview email card: every email still in the inbox is outstanding until it is moved out. Each one is counted once, in the age band it is in now; a band is named by the age in hours it starts at. A read that cannot reach the end of the inbox is an error, never a short count.
-const JOBS_MAIL_BANDS = [["h0", 0], ["h24", 24], ["h48", 48], ["h72", 72], ["w1", 168], ["w2", 336]];
-async function jobsMailAges(env, address, now) {
-  const counts = Object.fromEntries(JOBS_MAIL_BANDS.map(([k]) => [k, 0]));
+// A day DFP does not work: a Saturday or Sunday, a public holiday or a day of the trade break (tb, or null when none is set). Dates are yyyy-mm-dd.
+const dayOff = (d, tb) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) || !!TS_HOLIDAYS[d] || !!(tb && d >= tb.from && d <= tb.to);
+// The Operations Overview email card: every email still in the inbox is outstanding until it is moved out. Each one is counted once, by how many business days ago it arrived. An email that arrived on a day off counts as arriving on the next business day. d0 is today, d1 one business day old, d2 two, d3 three up to a week (five business days), w1 over a week. A read that cannot reach the end of the inbox is an error, never a short count.
+const jobsMailDay = (date, tb) => { let d = date; while (dayOff(d, tb)) d = tsAddDays(d, 1); return d; };
+function jobsMailBand(received, today, tb) {
+  let age = 0;
+  for (let d = jobsMailDay(received, tb); d < today && age <= 5; ) { d = tsAddDays(d, 1); if (!dayOff(d, tb)) age++; }
+  return age > 5 ? "w1" : age >= 3 ? "d3" : "d" + age;
+}
+async function jobsMailAges(env, address, now, tb) {
+  const counts = { d0: 0, d1: 0, d2: 0, d3: 0, w1: 0 };
+  const dateOf = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+  const today = jobsMailDay(dateOf(now), tb);
   let next = `/users/${encodeURIComponent(address)}/mailFolders/inbox/messages?$select=receivedDateTime&$top=500`;
   for (let page = 0; next && page < 20; page++) {
     const res = await graphFetch(env, next);
     if (!res.ok) throw new Error("graph " + res.status);
     const j = await res.json();
-    for (const m of j.value || []) {
-      const age = (now - Date.parse(m.receivedDateTime)) / 3600000;
-      let band = JOBS_MAIL_BANDS[0][0];
-      for (const [k, hours] of JOBS_MAIL_BANDS) if (age >= hours) band = k;
-      counts[band]++;
-    }
+    for (const m of j.value || []) counts[jobsMailBand(dateOf(m.receivedDateTime), today, tb)]++;
     next = j["@odata.nextLink"] || "";
   }
   if (next) throw new Error("inbox too long to count");
@@ -10943,7 +10947,7 @@ async function supportRoutes(request, env, user, url) {
     const box = MAILBOXES.find((b) => b.id === "jobs");
     if (!hasAccess(user, "Access2") || !mailAllowed(box, user)) return reply(env, 403, { error: "forbidden" });
     try {
-      return reply(env, 200, { ok: true, counts: await jobsMailAges(env, mailAddress(env, box), Date.now()), worker: WORKER_BUILD });
+      return reply(env, 200, { ok: true, counts: await jobsMailAges(env, mailAddress(env, box), Date.now(), await jobCheckBreak(env)), worker: WORKER_BUILD });
     } catch (e) {
       console.log("jobs mail count error", String(e && e.message || e));
       return reply(env, 502, { error: "Could not read the DFP Jobs inbox" });
@@ -11454,7 +11458,7 @@ const jobCheckDay = (iso) => iso && /Z|[+-]\d\d:?\d\d$/.test(iso) ? new Date(iso
 // The business day before a date: not a weekend, not a public holiday and not inside the trade break.
 const jobCheckPrevDay = (iso, tb) => {
   let d = tsAddDays(iso, -1);
-  while ([0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) || TS_HOLIDAYS[d] || (tb && d >= tb.from && d <= tb.to)) d = tsAddDays(d, -1);
+  while (dayOff(d, tb)) d = tsAddDays(d, -1);
   return d;
 };
 async function jobCheckBreak(env) {

@@ -17,9 +17,7 @@
 /* RECYCLED WATER pane: the six overview tiles in two rows of three with the label wrapping, and the R1 R2 R3 boxes on each property row (filled when the inspection is done, filled with dark text when booked). */
 
 /* DASHBOARD: DFP Jobs Emails card, coloured as the Finance Receivables card: a bar across the top, then a dot and a figure for each age. Bumblebee is the one colour Finance does not already give a class. */
-.sx.sx:where(.ops) .jm-card .marker-bumblebee,.sx.sx:where(.ops) .jm-card .value-bumblebee{color:var(--lbd-bumblebee)}
 .sx.sx:where(.ops) .jm-card .jm-chartreuse{background:var(--lbd-chartreuse)}
-.sx.sx:where(.ops) .jm-card .jm-bumblebee{background:var(--lbd-bumblebee)}
 .sx.sx:where(.ops) .jm-card .jm-dfp-orange{background:var(--lbd-dfp-orange)}
 .sx.sx:where(.ops) .jm-card .jm-critical-red{background:var(--lbd-critical-red)}
 
