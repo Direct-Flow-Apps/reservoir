@@ -1234,6 +1234,11 @@
  ],
  "operations": [
   {
+   "v": "2027.01.02 v3",
+   "at": "2027-01-02T23:40",
+   "line": "Operations menu alert line for its badges, Job Checks from 16.12.2026, trade break skipped as business days"
+  },
+  {
    "v": "2027.01.02 v2",
    "at": "2027-01-02T23:27",
    "line": "Operations Overview: DFP Jobs Emails and Jobs Not Checked cards, Job Checks tile list, badges on Job Checks and BPC Certificates tiles, Job Checks tile first"

@@ -1018,7 +1018,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w134";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w135";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -10973,7 +10973,9 @@ async function supportRoutes(request, env, user, url) {
     if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     await arofloProjectsTable(env);
     await bpcCertTable(env);
-    return reply(env, 200, { ok: true, builders: await bpcDueByBuilder(env), worker: WORKER_BUILD });
+    const builders = await bpcDueByBuilder(env);
+    const since = await bpcDueSince(env, builders.flatMap((b) => b.ids));
+    return reply(env, 200, { ok: true, builders: builders.map(({ builder, due }) => ({ builder, due })), since, worker: WORKER_BUILD });
   }
   if (url.pathname === "/api/operations/aroflo-statuses" && request.method === "GET") {
     if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
@@ -11444,15 +11446,23 @@ const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];
 // A certificate PDF is any attachment whose file name holds the BPC number on its own, with no other digit touching it. Nothing else in the name matters.
 const bpcCertHas = (name, n) => new RegExp("(^|\\D)" + n + "(\\D|$)").test(String(name || ""));
 // JOBS NOT CHECKED. Every job in the AroFlo schedule is checked by the office from the day after it was scheduled. The days before today are read from each person's AroFlo calendar into job_checks, one row per job per day, and stay there until they are ticked. Counting starts at JOB_CHECK_FROM.
-const JOB_CHECK_FROM = "2027-01-04";
+const JOB_CHECK_FROM = "2026-12-16";
 const JOB_CHECK_REREAD_DAYS = 3;
 const JOB_CHECK_EVERY_MS = 600000;
 const jobCheckDay = (iso) => iso && /Z|[+-]\d\d:?\d\d$/.test(iso) ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : String(iso || "").slice(0, 10);
-const jobCheckPrevDay = (iso) => {
+// The business day before a date: not a weekend, not a public holiday and not inside the trade break.
+const jobCheckPrevDay = (iso, tb) => {
   let d = tsAddDays(iso, -1);
-  while ([0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) || TS_HOLIDAYS[d]) d = tsAddDays(d, -1);
+  while ([0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) || TS_HOLIDAYS[d] || (tb && d >= tb.from && d <= tb.to)) d = tsAddDays(d, -1);
   return d;
 };
+async function jobCheckBreak(env) {
+  await settingsTable(env);
+  const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'business.trade_break'").first();
+  let tb = null;
+  try { tb = row ? JSON.parse(row.value) : null; } catch (e) { tb = null; }
+  return tb && tb.from && tb.to ? tb : null;
+}
 async function jobCheckTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS job_checks (day TEXT NOT NULL, task_id TEXT NOT NULL, job_number TEXT, name TEXT, who TEXT, checked_at TEXT, checked_by TEXT, PRIMARY KEY (day, task_id))").run();
 }
@@ -11497,12 +11507,13 @@ async function jobCheckSync(env, today) {
 }
 // The list: every day that still has a job to check, and the last business day onwards whether ticked or not. Each job carries its age band, which is its colour on the dashboard ring.
 async function jobCheckDays(env, today) {
-  const one = jobCheckPrevDay(today), two = jobCheckPrevDay(one);
+  const tb = await jobCheckBreak(env);
+  const one = jobCheckPrevDay(today, tb), two = jobCheckPrevDay(one, tb), three = jobCheckPrevDay(two, tb);
   const rows = (await env.DB.prepare("SELECT day, task_id, job_number, name, who, checked_at FROM job_checks WHERE day < ? AND (day >= ? OR day IN (SELECT day FROM job_checks WHERE checked_at IS NULL)) ORDER BY day DESC, CAST(job_number AS INTEGER)").bind(today, one).all()).results || [];
   const days = [];
   for (const r of rows) {
     const age = Math.round((Date.parse(today) - Date.parse(r.day)) / 86400000);
-    if (!days.length || days[days.length - 1].day !== r.day) days.push({ day: r.day, band: r.day >= one ? "d1" : r.day >= two ? "d2" : age > 14 ? "w2" : age > 7 ? "w1" : "d3", jobs: [] });
+    if (!days.length || days[days.length - 1].day !== r.day) days.push({ day: r.day, band: r.day >= one ? "d1" : r.day >= two ? "d2" : r.day >= three ? "d3" : age > 14 ? "w2" : age > 7 ? "w1" : "d3", jobs: [] });
     days[days.length - 1].jobs.push({ id: r.task_id, number: r.job_number, name: r.name, who: r.who, checked: !!r.checked_at });
   }
   return days;
@@ -11517,13 +11528,26 @@ async function bpcDueByBuilder(env) {
     const rows = (await env.DB.prepare(`SELECT id, bpc_number FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}`).bind(ptName).all()).results || [];
     const byProject = {};
     (await aroTableTasks(env, `project_id IN (SELECT id FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}) ORDER BY CAST(job_number AS INTEGER)`, ptName)).forEach((t) => { (byProject[t.projectId] = byProject[t.projectId] || []).push(t); });
-    const due = rows.filter((r) => arofloFitOffs(byProject[String(r.id)]).some((f) => f.keep) && !have.has(String(r.bpc_number || "").trim())).length;
-    out.push({ builder, due });
+    const ids = rows.filter((r) => arofloFitOffs(byProject[String(r.id)]).some((f) => f.keep) && !have.has(String(r.bpc_number || "").trim())).map((r) => String(r.id));
+    out.push({ builder, due: ids.length, ids });
   }
   return out;
 }
 async function bpcCertTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS bpc_certificates (bpc TEXT NOT NULL, version INTEGER NOT NULL, file_name TEXT, item_id TEXT, saved_at TEXT, msg_id TEXT, PRIMARY KEY (bpc, version))").run();
+}
+// How long the oldest certificate has been due: the moment each project was first seen due is kept while it stays due.
+async function bpcDueSince(env, ids) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS bpc_due (project_id TEXT PRIMARY KEY, since TEXT NOT NULL)").run();
+  const now = new Date().toISOString(), due = new Set(ids);
+  const held = (await env.DB.prepare("SELECT project_id, since FROM bpc_due").all()).results || [];
+  const writes = [
+    ...ids.filter((id) => !held.some((r) => r.project_id === id)).map((id) => env.DB.prepare("INSERT OR IGNORE INTO bpc_due (project_id, since) VALUES (?, ?)").bind(id, now)),
+    ...held.filter((r) => !due.has(r.project_id)).map((r) => env.DB.prepare("DELETE FROM bpc_due WHERE project_id = ?").bind(r.project_id))
+  ];
+  if (writes.length) await env.DB.batch(writes);
+  if (!ids.length) return "";
+  return [...held.filter((r) => due.has(r.project_id)).map((r) => r.since), now].sort()[0];
 }
 // The certificate numbers to search for: every line with a BPC number that has no certificate saved yet, whatever its Fit Off says.
 async function bpcCertWanted(env, ptName) {

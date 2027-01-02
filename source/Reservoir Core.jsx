@@ -1,4 +1,5 @@
-// Reservoir-Core-2027.01.02-v5
+// Reservoir-Core-2027.01.02-v6
+// log Reservoir-Core-2027.01.02-v6: Operations menu alert line for its badges, Job Checks from 16.12.2026, trade break skipped as business days
 // log Reservoir-Core-2027.01.02-v5: Save to OneDrive removed: the button, its screen, the OneDrive icon and the server routes behind it are gone from Weir
 // log Reservoir-Core-2027.01.02-v4: Reservoir Central reads Reservoir everywhere
 // log Reservoir-Core-2027.01.02-v3: Sign in screens read Reservoir, not Reservoir Central
@@ -2283,7 +2284,7 @@ export function lbdMenuScreen(app) {
   const dashboard = (name, exportName, props, key) => jsx(LoadedComponent, { name, exportName, props }, key);
   if (screen === CID.culture) return dashboard("culture", "CultureDashboard", { startPane: paneFor(CID.culture), requests, setRequests, fleet, setFleet, staff, onProcessDetails: processDetails, onProcessPpe: processPpe, canEdit: EDIT_ACCESS.includes(SIGNED_IN_AS), counts: LBD_TILE_BADGES[CID.culture] || {}, profilesApi: { staff }, onChanged: () => setLiveTick((n) => n + 1), onHolidays: holReload, ...top(), onAvatar: toPersonal });
   if (screen === CID.boardroom) return dashboard("boardroom", "BoardroomDashboard", { ...top(), onAvatar: toProfile, fleet, setFleet, staff, canEditFleet: EDIT_ACCESS.includes(SIGNED_IN_AS), startPane: paneFor(CID.boardroom) }, "boardroom" + openPane.n);
-  if (screen === CID.ops) return dashboard("operations", "OperationsDashboard", { ...top(), onAvatar: toPersonal });
+  if (screen === CID.ops) return dashboard("operations", "OperationsDashboard", { counts: LBD_TILE_BADGES[CID.ops], onChanged: () => setLiveTick((n) => n + 1), ...top(), onAvatar: toPersonal });
   if (screen === CID.support) return dashboard("support", "SupportDashboard", { ...top(), onAvatar: toProfile, startPane: paneFor(CID.support) }, "support" + openPane.n);
   if (screen === CID.quality) return dashboard("quality", "QualityDashboard", { ...top(), onAvatar: toPersonal });
   if (screen === CID.finance) return dashboard("finance", "FinanceDashboard", { counts: LBD_TILE_BADGES[CID.finance], onChanged: () => setLiveTick((n) => n + 1), ...top(), onAvatar: toPersonal });
@@ -2321,7 +2322,17 @@ function lbdTeamWaiting(requests, fleet) {
   ];
 }
 
-export function lbdTileBadges(requests, payDue, holidaysPending, fleet) {
+// The Operations jobs not checked and certificates due. A job starts waiting at the start of the day after it was scheduled, a certificate when it was first seen due.
+function lbdOpsWaiting(jobs, certs) {
+  const open = (jobs || []).filter((d) => d.jobs.some((j) => !j.checked));
+  const stamps = open.map((d) => { const [y, m, day] = d.day.split("-").map(Number); return new Date(y, m - 1, day + 1).toISOString(); });
+  return {
+    counts: { jobchecks: open.reduce((t, d) => t + d.jobs.filter((j) => !j.checked).length, 0), bpc: certs ? certs.builders.reduce((t, b) => t + b.due, 0) : 0 },
+    since: lbdEarliestStamp([...stamps, certs && certs.since])
+  };
+}
+
+export function lbdTileBadges(requests, payDue, holidaysPending, fleet, ops) {
   const R = requests || [];
   return {
     [CID.finance]: {
@@ -2331,7 +2342,8 @@ export function lbdTileBadges(requests, payDue, holidaysPending, fleet) {
     [CID.culture]: {
       requests: lbdTeamWaiting(R, fleet).length,
       holidays: holidaysPending || 0
-    }
+    },
+    [CID.ops]: ops || {}
   };
 }
 
@@ -5688,6 +5700,13 @@ export function useAppData(auth) {
     profileApi("/api/support/payroll").then((j) => { if (alive) setCorePay(j && j.ok ? j : { ok: false }); }, () => { if (alive) setCorePay({ ok: false }); });
     return () => { alive = false; };
   }, [auth.signedIn, liveTick]);
+  // The Operations jobs not checked and certificates due. Read on every screen, because the Operations menu line depends on them.
+  const [opsJobs, setOpsJobs] = useState(null);
+  const [opsCerts, setOpsCerts] = useState(null);
+  useLbdLive((live) => {
+    profileApi("/api/operations/job-checks").then((r) => { if (live() && r && r.ok && r.days) setOpsJobs(r.days); }).catch((e) => console.error("Job checks count failed", e));
+    profileApi("/api/operations/bpc-due").then((r) => { if (live() && r && r.ok && r.builders) setOpsCerts(r); }).catch((e) => console.error("Certificates due count failed", e));
+  }, { every: 300000, deps: [liveTick], on: !PREVIEW_BYPASS_AUTH && !!auth.signedIn && hasAccess("Access2") });
   // The receipt history, read from the server when the Receipts or Team Requests screen opens, and again on each live refresh while it stays open.
   useEffect(() => {
     if (PREVIEW_BYPASS_AUTH || !auth.signedIn || !(hasAccess("Access2") || screen === "receipts")) return void 0;
@@ -6014,9 +6033,10 @@ export function useAppData(auth) {
       if (mq && mq.removeEventListener) mq.removeEventListener("change", settle);
     };
   }, []);
-  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending, fleet) : {};
-  DEPT_ALERT = hasAccess("Access2") ? { [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]) } : {};
-  DEPT_SINCE = hasAccess("Access2") ? { [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)), [CID.culture]: lbdEarliestStamp(lbdTeamWaiting(requests, fleet)) } : {};
+  const opsWaiting = lbdOpsWaiting(opsJobs, opsCerts);
+  LBD_TILE_BADGES = hasAccess("Access2") || hasAccess("Access1") ? lbdTileBadges(requests, lbdPayDue(corePay), holPending, fleet, opsWaiting.counts) : {};
+  DEPT_ALERT = hasAccess("Access2") ? { [CID.finance]: lbdBadgeTotal(LBD_TILE_BADGES[CID.finance]), [CID.culture]: lbdBadgeTotal(LBD_TILE_BADGES[CID.culture]), [CID.ops]: lbdBadgeTotal(LBD_TILE_BADGES[CID.ops]) } : {};
+  DEPT_SINCE = hasAccess("Access2") ? { [CID.finance]: lbdFinanceOldest(requests, corePay, lbdPayDue(corePay)), [CID.culture]: lbdEarliestStamp(lbdTeamWaiting(requests, fleet)), [CID.ops]: opsWaiting.since } : {};
   return { ...weir.app, phoneTile, noticeSim, noticesApi, LEAVE_REQUEST_KINDS, EMPLOYMENT_BASIS, openExternal, PROFILE_KEYS, UPPER_KEYS, profilePick, liveSeed, fileSeed, requesterAlerts, vehicleDriverAlerts, previewReceipts, xeroBack, holPending, setHolPending, holReload, screen, setScreen, liveTick, setLiveTick, docView, setDocView, viewerCount, closeDocView, docDesk, periods, setPeriods, xeroSheets, setXeroSheets, xeroSheetSel, setXeroSheetSel, activeKey, setActiveKey, entryDraft, setEntryDraft, company, staff, setStaff, homeScreen, setHomeScreen, phoneStart, setPhoneStart, openPane, setOpenPane, openAt, paneFor, clock, setClock, fileDetails, setFileDetails, tagWide, phoneProfileOpen, setPhoneProfileOpen, staffDataWanted, xeroMe, setXeroMe, payRates, setPayRates, leaveData, setLeaveData, leaveEditing, setLeaveEditing, leaveNotice, setLeaveNotice, loadMyLeave, setOvertimeTick, viewName, casualNow, periodDirty, periodsRef, draftSaveFailed, setDraftSaveFailed, flushDrafts, setInbox, submitState, setSubmitState, loadInbox, notices, setNotices, setOffTick, loadNotices, leaveDeclined, ackLeaveDeclined, summerNotice, ackSummer, inboxUnread, submitPeriod, leaveAvailable, fleet, setFleetState, fleetRef, fleetBusy, fleetTouched, fleetQuiet, loadFleet, setFleet, requests, setRequests, reportItem, setReportItem, reportJustSubmitted, setReportJustSubmitted, goHome, goHomeRef, applyProfileValues, markProcessed, processDetails, processPpe, saveCard, submitDetails, profileScreen, requestsLive, corePay, setCorePay, reqSyncRef, loadOfficeLeave, setNamesTick, fleetAddrDone, openNotices, seenLink, openNoticesRef, openPushRef, goNotice, pickWeek, updatePeriod, updateDay, openAddTime, openEditEntry, saveEntry, pickDayType, isApprentice, profileDetails, contractDetails, saveDirectDetails, phoneProfile, phonePick, landscapeNow, desktop, confirmOut, setConfirmOut };
 }
 

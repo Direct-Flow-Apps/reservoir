@@ -262,7 +262,7 @@ function PartnersPane({ supplier }) {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head(title, null, lbdIconBtn("Plus", supplier ? "Add supplier" : "Add partner", () => setAdding({ ...PARTNER_BLANK }))), searchCard, listCard, addDlg] });
 }
 
-function OperationsDashboard({ nav, bell, onAvatar }) {
+function OperationsDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   const [supOn, setSupOn] = useState(false);
   const [calOn, setCalOn] = useState(false);
   const [bpcOn, setBpcOn] = useState(false);
@@ -272,9 +272,6 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
 
   const [jm, setJm] = useState(null);
   useLbdLive((live) => profileApi("/api/operations/jobs-mail").then((r) => { if (live()) setJm(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live()) setJm(false); }), { every: 300000 });
-
-  const [due, setDue] = useState(null);
-  useLbdLive((live) => profileApi("/api/operations/bpc-due").then((r) => { if (live()) setDue(r && r.ok && r.builders ? r.builders : false); }).catch(() => { if (live()) setDue(false); }), { every: 300000 });
 
   const [jc, setJc] = useState(null);
   const [jcError, setJcError] = useState("");
@@ -289,7 +286,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     const checked = !j.checked;
     const apply = () => setJc((list) => list.map((d) => d.day !== day ? d : { ...d, jobs: d.jobs.map((x) => x.id === j.id ? { ...x, checked } : x) }));
     if (checked) { holdJob(`${day}|${j.id}`); setTimeout(apply, CHECK_HOLD_MS); } else apply();
-    profileApi("/api/operations/job-checks", { method: "POST", body: JSON.stringify({ day, id: j.id, checked }) }).then((r) => { if (!r || !r.ok) throw new Error(); }).catch(() => setJcTick((t) => ({ n: t.n + 1 })));
+    profileApi("/api/operations/job-checks", { method: "POST", body: JSON.stringify({ day, id: j.id, checked }) }).then((r) => { if (!r || !r.ok) throw new Error(); onChanged(); }).catch(() => setJcTick((t) => ({ n: t.n + 1 })));
   };
 
   // Team availability: who is in today, from the one away list (/api/team/away) that task due dates also read. Public holidays and weekends count as in, the same as the calendar, unless the trade break is on.
@@ -305,13 +302,12 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     }).catch(() => { if (live()) setAv(false); });
   });
 
-  // The jobs not checked, one entry each, by how long ago they were scheduled, and the certificates due across the builders.
+  // The jobs not checked, one entry each, by how long ago they were scheduled.
   const open = (jc || []).flatMap((d) => d.jobs.filter((j) => !j.checked).map(() => d.band));
-  const certsDue = (due || []).reduce((t, b) => t + b.due, 0);
   const leftColumn = lbdLeftColumn({
     title: COMPONENT,
     // Job Checks and BPC Certificates carry a badge: the jobs not checked, and the certificates not yet issued.
-    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, { count: id === "jobchecks" ? open.length : id === "bpc" ? certsDue : 0 }]),
+    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, { count: counts && counts[id] || 0 }]),
     active: supOn || calOn ? null : fnPane || (bpcOn ? "bpc" : "home"),
     onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); setFnPane(["jobchecks", "order", "partners", "supplieraccounts"].includes(id) ? id : null); },
     quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setFnPane(null); setBpcOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Suppliers"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setFnPane(null); setBpcOn(false); setCalOn(!calOn); })]

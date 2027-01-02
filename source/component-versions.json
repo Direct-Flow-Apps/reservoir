@@ -1249,9 +1249,14 @@
   ]
  },
  "operations": {
-  "hash": "128be70c70c6ab8474c81ca9ed15b75ddef8c31416748f6060be9405a5418a70",
-  "file": "Operations-2027.01.02-v2.js",
+  "hash": "51f179cf3b18fc7f2c9e8935683f27e4603708224176bd4cf4185f3eede3d0ba",
+  "file": "Operations-2027.01.02-v3.js",
   "history": [
+   {
+    "v": "2027.01.02 v3",
+    "at": "2027-01-02T23:40",
+    "line": "Operations menu alert line for its badges, Job Checks from 16.12.2026, trade break skipped as business days"
+   },
    {
     "v": "2027.01.02 v2",
     "at": "2027-01-02T23:27",
