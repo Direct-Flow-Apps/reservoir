@@ -1249,9 +1249,14 @@
   ]
  },
  "operations": {
-  "hash": "729cb3f202433821805c1003adb88dd339293f746582c787811d6e526abae117",
-  "file": "Operations-2026.12.30-v4.js",
+  "hash": "6733cfc43e75d32167a4277db8d8f6d79c8788624b9091d2892bfd0087aedec1",
+  "file": "Operations-2027.01.02-v1.js",
   "history": [
+   {
+    "v": "2027.01.02 v1",
+    "at": "2027-01-02T22:46",
+    "line": "Operations Overview: four cards in two rows of two, AroFlo Statuses as five counted lines"
+   },
    {
     "v": "2026.12.30 v4",
     "at": "2026-12-30T22:25",

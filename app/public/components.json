@@ -4,7 +4,7 @@
  "core": "Reservoir-2027.01.02-v5",
  "affects": [],
  "template": "DashboardTemplate-2026.12.26-v3.js",
- "operations": "Operations-2026.12.30-v4.js",
+ "operations": "Operations-2027.01.02-v1.js",
  "support": "Support-2027.01.02-v1.js",
  "quality": "Quality-2026.12.26-v3.js",
  "boardroom": "Boardroom-2027.01.02-v1.js",

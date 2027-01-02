@@ -2,7 +2,7 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdRow, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, secretsLoad, PREVIEW_BYPASS_AUTH, arofloApi, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./Reservoir Core.jsx";
+import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdIco, lbdRow, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, secretsLoad, PREVIEW_BYPASS_AUTH, arofloApi, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./Reservoir Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
@@ -267,14 +267,15 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setFnPane(null); setBpcOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Suppliers"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setFnPane(null); setBpcOn(false); setCalOn(!calOn); })]
   });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
-  const ST_TILES = [["returnClient", "Return Trip", "Client"], ["returnDfp", "Return Trip", "DFP"], ["waitingClient", "Waiting for", "Client"], ["waitingDfp", "Waiting for", "DFP"], ["reschedule", "Reschedule", "Required"]];
-  const rightBody = jsx("section", { className: "rc-body surface lbd-blank-card vh-body st-card", "aria-label": "AroFlo Statuses", children: jsx("div", { className: "vh-scroll", children: jsxs("div", { className: "vh-sec", children: [
-    lbdSubhead(iconLibrary("ClipboardCheck"), "AroFlo Statuses"),
-    jsx("div", { className: "vh-tiles st-tiles", children: ST_TILES.map(([k, l1, l2]) => jsxs("button", { type: "button", className: "vh-tile", "aria-label": `${l1} ${l2}, ${st === null ? "loading" : st === false ? "not available" : st[k]}`, children: [
-      jsx("span", { className: "rw-n", children: st === null ? "..." : st === false ? "n/a" : st[k] }),
-      jsxs("span", { className: "vh-tile-sub rw-label", children: [l1, jsx("br"), l2] })
-    ] }, k)) })
-  ] }) }) });
+  const ST_ROWS = [["returnClient", "Return Trip Client"], ["returnDfp", "Return Trip DFP"], ["waitingClient", "Waiting for Client"], ["waitingDfp", "Waiting for DFP"], ["reschedule", "Reschedule Required"]];
+  // Four cards in two rows of two, between the header and Team Availability. The bottom left one counts the AroFlo statuses; the other three are blank.
+  const stCount = (k) => st === null ? "..." : st === false ? "n/a" : st[k];
+  const stCard = jsxs("section", { className: "surface lbd-blank-card xoc st-card", "aria-label": "AroFlo Statuses", children: [
+    jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("ClipboardCheck")), "AroFlo Statuses"] }),
+    jsx("div", { className: "xag compact-rows", children: ST_ROWS.map(([k, label]) => jsxs("div", { className: "compact-row", children: [jsx("span", { className: "finance-overview-label", children: label }), jsx("span", { className: "finance-overview-value", children: stCount(k) })] }, k)) })
+  ] });
+  const blankCard = (label) => jsx("section", { className: "surface lbd-blank-card", "aria-label": label }, label);
+  const cards = jsx("div", { className: "xovg", children: [blankCard("Top left"), blankCard("Top right"), stCard, blankCard("Bottom right")] });
   const TA_LEFT = ["Andrew", "Tayler", "Mitch", "Andrey"], TA_RIGHT = ["Hamish", "Tyler", "Mark", "Chad"];
   // Every row is muted grey. A person who is available has a white row with a DFP orange marker.
   const taRow = (n) => { const a = av ? av[n.toLowerCase()] : null, here = !!av && !a; return jsxs("div", { className: "compact-row" + (here ? " ta-in" : ""), children: [
@@ -288,7 +289,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   return lbdComponentPage({
     cls: "ops", css: OPS_CSS, nav, bell, onAvatar, self: CID.ops,
     left: leftColumn,
-    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "order" ? jsx(MaterialOrderPane, {}) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: rightBody }, "stack"), teamCard]
+    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "order" ? jsx(MaterialOrderPane, {}) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: cards }, "stack"), teamCard]
   });
 }
 

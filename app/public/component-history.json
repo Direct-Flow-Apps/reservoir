@@ -1234,6 +1234,11 @@
  ],
  "operations": [
   {
+   "v": "2027.01.02 v1",
+   "at": "2027-01-02T22:46",
+   "line": "Operations Overview: four cards in two rows of two, AroFlo Statuses as five counted lines"
+  },
+  {
    "v": "2026.12.30 v4",
    "at": "2026-12-30T22:25",
    "line": "Operations: the AroFlo connection and the business partners list moved into the Reservoir core, so Operations takes nothing from Sinajee Core"

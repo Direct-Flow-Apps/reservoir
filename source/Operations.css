@@ -16,10 +16,6 @@
 
 /* RECYCLED WATER pane: the six overview tiles in two rows of three with the label wrapping, and the R1 R2 R3 boxes on each property row (filled when the inspection is done, filled with dark text when booked). */
 
-/* DASHBOARD: the four AroFlo status tiles in the right column body card. */
-.sx.sx:where(.ops) .st-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
-.sx.sx:where(.ops) .st-tiles .vh-tile{padding:4px 2px;gap:2px}
-
 /* DASHBOARD: Team Availability card, in the third card slot of the right column (where Need Help was). Two columns of four compact rows: the marker bar, an eight pixel gap, the name, and the status in the tiny font on the right. Rows are muted grey; an available person's row is white with a DFP orange marker. */
 .sx.sx:where(.ops) .ta-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 .sx.sx:where(.ops) .ta-label{gap:8px}
@@ -27,10 +23,8 @@
 .sx.sx:where(.ops) .ta-card .compact-row>span,.sx.sx:where(.ops) .ta-card .ta-label svg{color:var(--lbd-muted-gray)}
 .sx.sx:where(.ops) .ta-card .compact-row.ta-in>span{color:var(--lbd-eggshell)}
 .sx.sx:where(.ops) .ta-card .compact-row.ta-in .ta-label svg{color:var(--lbd-dfp-orange)}
-/* DASHBOARD: the AroFlo Statuses and Team Availability cards share the body slot of the right column, one above the other, 15px apart. AroFlo is as tall as its tiles, Team Availability takes the rest. */
-.sx.sx:where(.ops) .ops-stack{display:flex;flex-direction:column;gap:15px;min-width:0;min-height:0}
-.sx.sx:where(.ops) .ops-stack>.st-card{flex:none;height:auto;min-height:0;contain:none}
-.sx.sx:where(.ops) .ops-stack>.st-card .vh-scroll{overflow:visible;flex:none;height:auto}
+/* DASHBOARD: the four cards and Team Availability share the body slot of the right column, one above the other, 15px apart. Team Availability is as tall as its rows, the four cards take the rest. */
+.sx.sx:where(.ops) .ops-stack{display:flex;flex-direction:column;min-width:0;min-height:0}
 .sx.sx:where(.ops) .ta-card .compact-row{min-height:28px;flex:none}
 .sx.sx:where(.ops) .ta-card .vh-scroll{overflow:visible}
 
