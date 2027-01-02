@@ -11,5 +11,6 @@
     { "binding": "MAILSTORE", "bucket_name": "reservoir-mail" }
   ],
   "ai": { "binding": "AI" },
+  "images": { "binding": "IMAGES" },
   "triggers": { "crons": ["*/30 * * * *", "*/5 * * * *", "* * * * *"] }
 }

@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.01-w129";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w130";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7215,7 +7215,7 @@ async function mailRoutes(request, env, user, url) {
         return done(r);
       };
       if (act === "read" && msg) return patchOne({ isRead: !!body.read }, "is_read", body.read ? 1 : 0);
-      if (act === "pullphotos" && msg) { const pr = await picCleanOne(env, addr, msg); if (pr.ok) await mailLocalRefresh(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); }
+      if (act === "pullphotos" && msg) { const release = await mailLocalLock(env, "photos"); if (!release) return reply(env, 200, { ok: false, error: "Photos are being moved now. Try again in a minute.", worker: WORKER_BUILD }); try { const pr = await picCleanOne(env, addr, msg); if (pr.ok) await mailLocalRefresh(env, addr, msg); return reply(env, 200, { ...pr, worker: WORKER_BUILD }); } finally { await release(); } }
       if (act === "archive" && msg) { await mailDo(env, addr, `/messages/${encodeURIComponent(msg)}`, "PATCH", { isRead: true }); return moveOne("archive"); }
       if (act === "movefolder" && msg) {
         const dest = mailFolderId(body.folder);
@@ -7653,55 +7653,106 @@ async function vmTag(env) {
     } catch (e) { await mark("failed " + String(e && e.message || e)); }
   }
 }
-// Moves the camera photos sitting in the body of one email out into attachments named Attachment 1, Attachment 2 and so on. It runs only when someone chooses Pull Out Photos from the right click menu on an email, and touches only the current email, never the quoted trail below it. Logos, signatures and banners stay where they are.
+// ---- Body photos. A camera photo sitting in the body of an email is made smaller and put on the email as an attachment named Attachment 1, Attachment 2 and so on. This runs by itself on email in the inbox of every copied mailbox, and from Pull Out Photos on the right click menu. It never touches the quoted trail below an email. Logos, signatures and banners stay where they are.
+const PIC_SIDE = 2048;
+const PIC_QUALITY = 80;
+const PIC_LEAST = 30000;
+const PIC_PER_RUN = 3;
+const PIC_TRIES = 5;
+const PIC_RETRY_MS = 30 * 60000;
+const picBase64 = (u) => { let t = ""; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); };
+const picBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const picCamera = (u) => jpegHasCamera(picBase64(u.subarray(0, 65535)));
+// The smaller copy of a photo, or the photo itself where it is already the smaller of the two.
+async function picShrink(env, bytes) {
+  const out = await env.IMAGES.input(new Response(bytes).body).transform({ width: PIC_SIDE, height: PIC_SIDE, fit: "scale-down" }).output({ format: "image/jpeg", quality: PIC_QUALITY });
+  const small = new Uint8Array(await out.response().arrayBuffer());
+  if (!small.length) throw new Error("the photo came back empty");
+  return small.length < bytes.length ? small : bytes;
+}
+// One email. The smaller photos are added first, then the email text is changed, and only then are the originals removed, so a failure part way never loses a photo.
 async function picCleanOne(env, addr, msgId) {
-  const full = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}?$select=body,isDraft`);
-  if (!full.ok || !full.json) return { ok: false, error: "That email could not be read." };
+  if (!env.IMAGES) return { ok: false, error: "Photo shrinking is not set up." };
+  const at = `/messages/${encodeURIComponent(msgId)}`;
+  const full = await mailGraph(env, addr, `${at}?$select=body,isDraft`);
+  if (!full.ok || !full.json) return { ok: false, error: "That email could not be read (" + full.status + ")." };
   if (full.json.isDraft) return { ok: false, error: "A draft has no photos to pull out." };
   const html = String((full.json.body && full.json.body.content) || "");
   const cut = html.search(/<div id="appendonsend"|<div id="divRplyFwdMsg"|<blockquote|<div style="border:none;border-top:solid #E1E1E1|<hr[^>]*id="stopSpelling"/i);
-  const top = cut >= 0 ? html.slice(0, cut) : html;
+  let top = cut >= 0 ? html.slice(0, cut) : html;
   const rest = cut >= 0 ? html.slice(cut) : "";
-  const imgs = top.match(/<img\b[^>]*>/gi) || [];
+  const imgs = [...new Set(top.match(/<img\b[^>]*>/gi) || [])];
   if (!imgs.length) return { ok: true, moved: 0, note: "There are no pictures in the body of this email." };
-  const al = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments?$select=id,name,size,isInline,contentType,contentId`);
-  const atts = (al.json && al.json.value) || [];
-  let n = atts.filter((a) => /^Attachment \d+/.test(String(a.name || ""))).length;
-  const jobs = [];
-  let newTop = top;
+  const al = await mailGraph(env, addr, `${at}/attachments?$select=id,name,size,isInline,contentType,microsoft.graph.fileAttachment/contentId`);
+  if (!al.ok || !al.json) return { ok: false, error: "The pictures of that email could not be read (" + al.status + ")." };
+  const atts = al.json.value || [];
+  const cidOf = (v) => String(v || "").replace(/^<|>$/g, "");
+  const jobs = new Map();
   for (const tag of imgs) {
     const src = (tag.match(/\ssrc\s*=\s*["']([^"']+)["']/i) || [])[1] || "";
+    let key = "", bytes = null, oldId = "", cid = "";
     if (/^cid:/i.test(src)) {
-      const cid = src.slice(4).replace(/^<|>$/g, "");
-      const a = atts.find((x) => String(x.contentId || "").replace(/^<|>$/g, "") === cid);
-      if (a && a.size >= 30000 && /^image\/jpe?g$/i.test(a.contentType || "")) {
-        const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments/${encodeURIComponent(a.id)}`);
-        if (g.ok && g.json && jpegHasCamera(g.json.contentBytes)) { jobs.push({ a, tag }); newTop = newTop.replace(tag, ""); }
+      cid = cidOf(src.slice(4));
+      const a = atts.find((x) => cidOf(x.contentId) === cid);
+      if (!a || a.size < PIC_LEAST || !/^image\/jpe?g$/i.test(a.contentType || "")) continue;
+      key = a.id;
+      if (!jobs.has(key)) {
+        const g = await graphFetch(env, `/users/${encodeURIComponent(addr)}${at}/attachments/${encodeURIComponent(a.id)}/$value`);
+        if (!g.ok) return { ok: false, error: "A photo could not be read (" + g.status + ")." };
+        bytes = new Uint8Array(await g.arrayBuffer());
+        oldId = a.id;
       }
-    } else if (/^data:image\//i.test(src) && src.length > 40000) {
-      const mm = src.match(/^data:(image\/[a-z+.-]+);base64,(.+)$/i);
-      if (mm && /^image\/jpe?g$/i.test(mm[1]) && jpegHasCamera(mm[2])) { jobs.push({ data: mm[2], type: mm[1], tag }); newTop = newTop.replace(tag, ""); }
+    } else if (/^data:image\/jpe?g;base64,/i.test(src) && src.length > 40000) {
+      key = src;
+      if (!jobs.has(key)) bytes = picBytes(src.slice(src.indexOf(",") + 1));
+    } else continue;
+    if (!jobs.has(key)) {
+      if (!picCamera(bytes)) continue;
+      jobs.set(key, { bytes: await picShrink(env, bytes), oldId, cid, tags: [] });
     }
+    jobs.get(key).tags.push(tag);
   }
-  if (!jobs.length) return { ok: true, moved: 0, note: "No camera photos were found in the body of this email." };
-  const patch = await mailDo(env, addr, `/messages/${encodeURIComponent(msgId)}`, "PATCH", { body: { contentType: "html", content: newTop + rest } });
-  if (!patch.ok) return { ok: false, error: "Microsoft would not change the email (" + patch.status + ")." };
-  let made = 0;
-  for (const j of jobs) {
-    let bytes = j.data, type = j.type, oldId = "";
-    if (j.a) {
-      const g = await mailGraph(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments/${encodeURIComponent(j.a.id)}`);
-      if (!g.ok || !g.json || !g.json.contentBytes) continue;
-      bytes = g.json.contentBytes; type = g.json.contentType || j.a.contentType; oldId = j.a.id;
-    }
-    const ext = (String(type).split("/")[1] || "png").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "") || "png";
+  if (!jobs.size) return { ok: true, moved: 0, note: "No camera photos were found in the body of this email." };
+  let n = atts.reduce((most, a) => Math.max(most, Number((String(a.name || "").match(/^Attachment (\d+)\./) || [])[1] || 0)), 0);
+  const added = [];
+  const undo = async () => { for (const id of added) await mailDo(env, addr, `${at}/attachments/${encodeURIComponent(id)}`, "DELETE"); };
+  for (const j of jobs.values()) {
     n++;
-    const add = await mailDo(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments`, "POST", { "@odata.type": "#microsoft.graph.fileAttachment", name: `Attachment ${n}.${ext}`, contentType: type, contentBytes: bytes, isInline: false });
-    if (!add.ok) { n--; continue; }
-    made++;
-    if (oldId) await mailDo(env, addr, `/messages/${encodeURIComponent(msgId)}/attachments/${encodeURIComponent(oldId)}`, "DELETE");
+    const add = await mailDo(env, addr, `${at}/attachments`, "POST", { "@odata.type": "#microsoft.graph.fileAttachment", name: `Attachment ${n}.jpg`, contentType: "image/jpeg", contentBytes: picBase64(j.bytes), isInline: false });
+    if (!add.ok || !add.json || !add.json.id) { await undo(); return { ok: false, error: "Microsoft would not add a photo (" + add.status + ")." }; }
+    added.push(add.json.id);
   }
+  for (const j of jobs.values()) for (const tag of j.tags) top = top.split(tag).join("");
+  const patch = await mailDo(env, addr, at, "PATCH", { body: { contentType: "html", content: top + rest } });
+  if (!patch.ok) { await undo(); return { ok: false, error: "Microsoft would not change the email (" + patch.status + ")." }; }
+  // An original still shown in the quoted trail stays on the email.
+  for (const j of jobs.values()) if (j.oldId && !(j.cid && rest.includes("cid:" + j.cid))) await mailDo(env, addr, `${at}/attachments/${encodeURIComponent(j.oldId)}`, "DELETE");
+  const made = jobs.size;
   return { ok: true, moved: made, note: `${made} photo${made === 1 ? "" : "s"} moved out of the email into attachments.` };
+}
+// Works through inbox email that has a large picture in its body and has not been looked at yet, newest first, a few each run. One run at a time.
+async function mailPhotos(env) {
+  if (!env.IMAGES || !env.MAILSTORE || !env.GRAPH_CLIENT_SECRET) return;
+  await mailLocalTables(env);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_local_photos (box TEXT NOT NULL, id TEXT NOT NULL, moved INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, error TEXT, at TEXT NOT NULL, PRIMARY KEY (box, id))").run();
+  const release = await mailLocalLock(env, "photos");
+  if (!release) return;
+  try {
+    const boxes = MAIL_LOCAL_BOXES.map((b) => b.id);
+    const due = ((await env.DB.prepare(`SELECT m.box, m.id FROM mail_local_messages m LEFT JOIN mail_local_photos p ON p.box = m.box AND p.id = m.id WHERE m.box IN (${mailLocalMarks(boxes)}) AND m.folder = 'inbox' AND m.is_draft = 0 AND m.html = 1 AND (p.id IS NULL OR (p.done = 0 AND p.tries < ? AND p.at < ?)) AND EXISTS (SELECT 1 FROM json_each(m.attachments) j WHERE json_extract(j.value, '$.inline') = 1 AND lower(json_extract(j.value, '$.type')) IN ('image/jpeg', 'image/jpg') AND json_extract(j.value, '$.size') >= ?) ORDER BY m.at DESC LIMIT ?`).bind(...boxes, PIC_TRIES, new Date(Date.now() - PIC_RETRY_MS).toISOString(), PIC_LEAST, PIC_PER_RUN).all()).results) || [];
+    for (const row of due) {
+      const addr = mailAddress(env, MAIL_LOCAL_BOXES.find((b) => b.id === row.box));
+      const note = (moved, done, error) => env.DB.prepare("INSERT INTO mail_local_photos (box, id, moved, done, tries, error, at) VALUES (?, ?, ?, ?, 1, ?, ?) ON CONFLICT (box, id) DO UPDATE SET moved = excluded.moved, done = excluded.done, tries = mail_local_photos.tries + ?, error = excluded.error, at = excluded.at").bind(row.box, row.id, moved, done, error, new Date().toISOString(), error === null ? 0 : 1);
+      // Marked before the work starts, so an email that stops a run part way is not tried without end.
+      await note(0, 0, "started").run();
+      let r;
+      try { r = await picCleanOne(env, addr, row.id); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+      await env.DB.prepare("UPDATE mail_local_photos SET moved = ?, done = ?, error = ?, at = ? WHERE box = ? AND id = ?").bind(r.ok ? r.moved : 0, r.ok ? 1 : 0, r.ok ? null : String(r.error).slice(0, 200), new Date().toISOString(), row.box, row.id).run();
+      if (r.ok && r.moved) await mailLocalRefresh(env, addr, row.id);
+    }
+  } finally {
+    await release();
+  }
 }
 // The subject with every Re: and Fw: (and Fwd:) at the front taken off, lower case, so a reply and the email it answers read the same.
 const catSubject = (v) => { let t = String(v || "").trim(); for (let i = 0; i < 8; i++) { const n = t.replace(/^\s*(re|fw|fwd)\s*:\s*/i, ""); if (n === t) break; t = n; } return t.replace(/\s+/g, " ").trim().toLowerCase(); };
@@ -12561,7 +12612,7 @@ export default {
     }
     // The one minute trigger sends the after hours emails, only in the mornings: each minute from 7:00 to 7:15am on weekdays (Melbourne), and once more at 7:28am.
     // It also keeps the local mailbox copy up to date, every minute of the day. After that, on Monday mornings, it runs the duplicate sweep.
-    if (event && event.cron === "* * * * *") { ctx.waitUntil(aroFill(env).catch((e) => console.log("aroflo fill failed", String(e && e.message || e)))); ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e))).then(() => mailLocalCheck(env)).catch((e) => console.log("count check failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalIndexOld(env).catch((e) => console.log("search words failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
+    if (event && event.cron === "* * * * *") { ctx.waitUntil(aroFill(env).catch((e) => console.log("aroflo fill failed", String(e && e.message || e)))); ctx.waitUntil(contractPastTeamTasks(env).catch((e) => console.log("contract task tidy failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalSync(env).catch((e) => console.log("local mail sync failed", String(e && e.message || e))).then(() => mailDupeSweep(env)).catch((e) => console.log("duplicate sweep failed", String(e && e.message || e))).then(() => mailLocalCheck(env)).catch((e) => console.log("count check failed", String(e && e.message || e)))); ctx.waitUntil(mailLocalIndexOld(env).catch((e) => console.log("search words failed", String(e && e.message || e)))); ctx.waitUntil(mailPhotos(env).catch((e) => console.log("body photos failed", String(e && e.message || e)))); if (afterHoursWindow()) ctx.waitUntil(mailHoldSweep(env).catch((e) => console.log("after hours send failed", String(e && e.message || e)))); return; }
     // A five minute trigger, if one is added, only looks for new mail so pings arrive quickly.
     if (event && event.cron === "*/5 * * * *") { ctx.waitUntil(mergeCopyUndo(env).catch((e) => console.log("copy undo failed", String(e && e.message || e)))); ctx.waitUntil(mergeSentCopy(env).catch((e) => console.log("sent copy failed", String(e && e.message || e)))); ctx.waitUntil(mergeAutoReply(env).catch((e) => console.log("autoreply failed", String(e && e.message || e)))); ctx.waitUntil(mergeArchiveCopy(env).catch((e) => console.log("archive copy failed", String(e && e.message || e)))); ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail watch failed", String(e && e.message || e)))); ctx.waitUntil(rcptRefresh(env, MAILBOXES, (Math.floor(Date.now() / 300000) % 6 === 0) ? "all" : "sent").catch((e) => console.log("address index failed", String(e && e.message || e)))); ctx.waitUntil(vbaSubscribe(env).then(() => vbaWatch(env)).catch((e) => console.log("vba watch failed", String(e && e.message || e)))); return; }
     await holidaysLoad(env).catch((e) => console.log("holiday load failed", String(e && e.message || e).slice(0, 160)));
@@ -12650,7 +12701,7 @@ export default {
         const want = await invClientState(env);
         const real = ((body && body.value) || []).filter((n) => n && n.clientState === want);
         if (real.length && ctx) ctx.waitUntil(mailWatch(env).catch((e) => console.log("mail ping failed", String(e && e.message || e))));
-        if (real.length && ctx) ctx.waitUntil(mailLocalSync(env, { inboxOnly: true }).catch((e) => console.log("local mail ping failed", String(e && e.message || e))));
+        if (real.length && ctx) ctx.waitUntil(mailLocalSync(env, { inboxOnly: true }).then(() => mailPhotos(env)).catch((e) => console.log("local mail ping failed", String(e && e.message || e))));
       } catch (e) { /* a bad ping is ignored */ }
       return new Response(null, { status: 202 });
     }
