@@ -1033,7 +1033,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w130";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w131";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7653,16 +7653,17 @@ async function vmTag(env) {
     } catch (e) { await mark("failed " + String(e && e.message || e)); }
   }
 }
-// ---- Body photos. A camera photo sitting in the body of an email is made smaller and put on the email as an attachment named Attachment 1, Attachment 2 and so on. This runs by itself on email in the inbox of every copied mailbox, and from Pull Out Photos on the right click menu. It never touches the quoted trail below an email. Logos, signatures and banners stay where they are.
+// ---- Body photos. A photo sitting in the body of an email (a JPEG with camera details, or any JPEG over 2 MB) is made smaller and put on the email as an attachment named Attachment 1, Attachment 2 and so on. This runs by itself on email in the inbox of every copied mailbox, and from Pull Out Photos on the right click menu. It never touches the quoted trail below an email. Logos, signatures and banners stay where they are.
 const PIC_SIDE = 2048;
 const PIC_QUALITY = 80;
 const PIC_LEAST = 30000;
+const PIC_BIG = 2000000;
 const PIC_PER_RUN = 3;
 const PIC_TRIES = 5;
 const PIC_RETRY_MS = 30 * 60000;
 const picBase64 = (u) => { let t = ""; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); };
 const picBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const picCamera = (u) => jpegHasCamera(picBase64(u.subarray(0, 65535)));
+const picIsPhoto = (u) => u.length > PIC_BIG || jpegHasCamera(picBase64(u.subarray(0, 65535)));
 // The smaller copy of a photo, or the photo itself where it is already the smaller of the two.
 async function picShrink(env, bytes) {
   const out = await env.IMAGES.input(new Response(bytes).body).transform({ width: PIC_SIDE, height: PIC_SIDE, fit: "scale-down" }).output({ format: "image/jpeg", quality: PIC_QUALITY });
@@ -7707,12 +7708,12 @@ async function picCleanOne(env, addr, msgId) {
       if (!jobs.has(key)) bytes = picBytes(src.slice(src.indexOf(",") + 1));
     } else continue;
     if (!jobs.has(key)) {
-      if (!picCamera(bytes)) continue;
+      if (!picIsPhoto(bytes)) continue;
       jobs.set(key, { bytes: await picShrink(env, bytes), oldId, cid, tags: [] });
     }
     jobs.get(key).tags.push(tag);
   }
-  if (!jobs.size) return { ok: true, moved: 0, note: "No camera photos were found in the body of this email." };
+  if (!jobs.size) return { ok: true, moved: 0, note: "No photos were found in the body of this email." };
   let n = atts.reduce((most, a) => Math.max(most, Number((String(a.name || "").match(/^Attachment (\d+)\./) || [])[1] || 0)), 0);
   const added = [];
   const undo = async () => { for (const id of added) await mailDo(env, addr, `${at}/attachments/${encodeURIComponent(id)}`, "DELETE"); };
