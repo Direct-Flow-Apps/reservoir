@@ -4422,13 +4422,21 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
     window.addEventListener("focus", load);
     return () => { clearInterval(t); clearTimeout(once); window.removeEventListener("focus", load); };
   }, [view.kind, view.id, folder, id, tick]);
-  // On desktop the list brings in new mail by itself, so there is no refresh button.
+  // The list brings in new mail by itself, so there is no refresh button: every 30 seconds, on coming back to the window, and on coming back to the list from an email or from writing one.
+  const freshList = () => {
+    if (!id || searching || asked) return;
+    quiet.current = true; setTick((n) => n + 1);
+    reloadFolders();
+  };
+  const shown = useRef(view.kind);
   useEffect(() => {
-    const run = () => {
-      if (!rsvFront() || !id || searching || asked) return;
-      quiet.current = true; setTick((n) => n + 1);
-      reloadFolders();
-    };
+    const from = shown.current;
+    shown.current = view.kind;
+    // On desktop the list never leaves the screen, so only the phone comes back to it.
+    if (!wide && from !== "list" && view.kind === "list") freshList();
+  }, [view.kind]);
+  useEffect(() => {
+    const run = () => { if (rsvFront()) freshList(); };
     const t = setInterval(run, 30000);
     window.addEventListener("focus", run);
     return () => { clearInterval(t); window.removeEventListener("focus", run); };
