@@ -13,8 +13,8 @@
     "API_ORIGIN": "https://weir-api.directflow.workers.dev",
     "MAIL_JOBS": "0"
   },
-  "d1_databases": [{ "binding": "DB", "database_name": "weir", "database_id": "3aa518b0-4648-4ed9-b86b-1b3ee1f2bea8" }],
-  "r2_buckets": [{ "binding": "MAILSTORE", "bucket_name": "weir-mail" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "weir", "database_id": "3aa518b0-4648-4ed9-b86b-1b3ee1f2bea8" }, { "binding": "OLD_DB", "database_name": "reservoir", "database_id": "9aef3882-4dcf-480e-9ff9-2c379abdcccb" }],
+  "r2_buckets": [{ "binding": "MAILSTORE", "bucket_name": "weir-mail" }, { "binding": "OLD_MAILSTORE", "bucket_name": "reservoir-mail" }],
   "ai": { "binding": "AI" },
   "images": { "binding": "IMAGES" },
   "triggers": { "crons": ["*/30 * * * *", "*/5 * * * *", "* * * * *"] }
