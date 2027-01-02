@@ -1249,9 +1249,14 @@
   ]
  },
  "operations": {
-  "hash": "6733cfc43e75d32167a4277db8d8f6d79c8788624b9091d2892bfd0087aedec1",
-  "file": "Operations-2027.01.02-v1.js",
+  "hash": "128be70c70c6ab8474c81ca9ed15b75ddef8c31416748f6060be9405a5418a70",
+  "file": "Operations-2027.01.02-v2.js",
   "history": [
+   {
+    "v": "2027.01.02 v2",
+    "at": "2027-01-02T23:27",
+    "line": "Operations Overview: DFP Jobs Emails and Jobs Not Checked cards, Job Checks tile list, badges on Job Checks and BPC Certificates tiles, Job Checks tile first"
+   },
    {
     "v": "2027.01.02 v1",
     "at": "2027-01-02T22:46",

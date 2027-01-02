@@ -2,14 +2,14 @@
 // Operations dashboard: its own file, built to its own JS file (Operations-date-vN.js) that the core loads when the Operations menu item of the Little Black Dress menu is opened, the same as Finance, Workplace Culture, Boardroom and the Dashboard Template. It is a copy of the Dashboard Template made 22.12.2026, so it starts as a flat dashboard with no sub screens and no functions. Global styles come from lbd-desktop.css; styles for Operations functions only live in Operations.css. Only Core (and React) are imported. The old Operations Home Screen of the left hand menu is a different screen and is not touched.
 import { useState } from "react";
 import OPS_CSS from "./Operations.css";
-import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdIco, lbdRow, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, secretsLoad, PREVIEW_BYPASS_AUTH, arofloApi, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./Reservoir Core.jsx";
+import { useLbdLive, jsx, jsxs, CID, RSV, LbdCalendar, sxIcon, heading, lbdLeftColumn, lbdComponentPage, lbdCalendarTile, iconLibrary, parseISO, mapsHref, todayISO, publicHolidayName, loadHolidays, profileApi, lbdSubhead, lbdIco, lbdRow, polFetch, viewDocument, lbdField, lbdDialog, lbdCancelBtn, lbdSaveBtn, lbdIconBtn, lbdAlert, secretsLoad, PREVIEW_BYPASS_AUTH, arofloApi, useCheckHold, CHECK_HOLD_MS, PARTNERS_SEED, partnersLoad, partnerSave, partnerDelete } from "./Reservoir Core.jsx";
 
 // The name of this dashboard, shown in its header bar.
 const COMPONENT = "Operations";
 
 // The first two Quick Links open the VBA360 and Teleca portals in a new browser tab. The logos are library icons (VBA, Teleca).
 const SX_QUICK = [["VBA360", "VBA", "https://adfsvba360.vba.vic.gov.au/adfs/ls?wa=wsignin1.0&wtrealm=urn%3aVBAPrdPortal%3asp2016&wctx=https%3a%2f%2fvba360.vba.vic.gov.au%2fplumbing%2fcc%2f_layouts%2f15%2fAuthenticate.aspx%3fSource%3d%252Fplumbing%252Fcc%252FPages%252Fdefault%252Easpx", "VBA360"], ["Teleca", "Teleca", "https://teleca.com.au/portal/#/?_k=w1od74", "1300"]];
-const TILES = [["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Material Order", iconLibrary("Package"), "order"], ["Business Partners", iconLibrary("briefcase"), "partners"], ["Supplier Accounts", iconLibrary("Suppliers"), "supplieraccounts"]];
+const TILES = [["Job Checks", iconLibrary("checklist"), "jobchecks"], ["BPC Certificates", iconLibrary("ClipboardCheck"), "bpc"], ["Material Order", iconLibrary("Package"), "order"], ["Business Partners", iconLibrary("briefcase"), "partners"], ["Supplier Accounts", iconLibrary("Suppliers"), "supplieraccounts"]];
 
 // SUPPLIERS: the Suppliers quick link. One tile per supplier, and under them the branches of the chosen supplier. A branch opens to its address, email and phone, each a link (map, mail, call). Branch details as shown on shop.samios.net.au and the Harris branch pages.
 const SUP_LIST = [
@@ -137,6 +137,30 @@ function BpcPane() {
   return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
 }
 
+// JOB CHECKS: every scheduled job still to be checked, under the day it was scheduled, with a checkbox on each. The dashboard holds the list, so its ring and this screen always agree.
+function JobChecksPane({ days, error, held, onTick }) {
+  const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Jobs Not Checked", children: jsx("div", { className: "card-heading", children: heading("Jobs Not Checked", jsx(iconLibrary("checklist"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
+  const today = todayISO();
+  // The day before today is Yesterday; any other day goes by its name, so on a Monday the last business day reads Friday.
+  const title = (d) => {
+    const at = parseISO(d), gap = Math.round((parseISO(today) - at) / 86400000);
+    return `${gap === 1 ? "Yesterday" : at.toLocaleDateString("en-AU", { weekday: "long" })} ${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+  };
+  const row = (day, j) => {
+    const key = `${day}|${j.id}`, on = j.checked || held.includes(key);
+    return jsxs("div", { className: "lbd-row", children: [
+      jsxs("span", { className: "lbd-row-text", children: [jsx("span", { children: j.name }), jsx("span", { children: [j.number, j.who].filter(Boolean).join(", ") })] }),
+      jsx("button", { type: "button", className: on ? "xchk on" : "xchk", role: "checkbox", "aria-checked": on, "aria-label": on ? `Mark ${j.name} not checked` : `Mark ${j.name} checked`, onClick: () => onTick(day, j), children: on ? jsx(iconLibrary("Check"), {}) : null })
+    ] }, key);
+  };
+  const hint = days === null && !error ? "..." : error || (days && !days.length ? "No jobs to check." : "");
+  const body = jsx("section", { className: "rc-body surface lbd-blank-card vh-body", "aria-label": "Scheduled jobs", children: jsxs("div", { className: "vh-scroll", children: [
+    hint ? jsx("div", { className: "vh-sec", children: jsx("span", { className: "vh-hint", children: hint }) }, "hint") : null,
+    ...(days || []).map((d) => jsxs("div", { className: "vh-sec", children: [lbdSubhead(iconLibrary("CalendarDays"), title(d.day)), jsx("div", { className: "lbd-rows", children: d.jobs.map((j) => row(d.day, j)) })] }, d.day))
+  ] }) });
+  return jsxs("div", { className: "dates xf xovw xovt vh-col", children: [head, body] });
+}
+
 // MATERIAL ORDER: the DFP Material Order Form (V2.2) is its own page, shown here inside the right hand column. When the form finishes it saves the order as a PDF.
 function MaterialOrderPane() {
   const head = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Material Order", children: jsx("div", { className: "card-heading", children: heading("Material Order", jsx(iconLibrary("Package"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true })) }) });
@@ -246,6 +270,28 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   const [st, setSt] = useState(null);
   useLbdLive((live) => profileApi("/api/operations/aroflo-statuses").then((r) => { if (live()) setSt(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live()) setSt(false); }));
 
+  const [jm, setJm] = useState(null);
+  useLbdLive((live) => profileApi("/api/operations/jobs-mail").then((r) => { if (live()) setJm(r && r.ok && r.counts ? r.counts : false); }).catch(() => { if (live()) setJm(false); }), { every: 300000 });
+
+  const [due, setDue] = useState(null);
+  useLbdLive((live) => profileApi("/api/operations/bpc-due").then((r) => { if (live()) setDue(r && r.ok && r.builders ? r.builders : false); }).catch(() => { if (live()) setDue(false); }), { every: 300000 });
+
+  const [jc, setJc] = useState(null);
+  const [jcError, setJcError] = useState("");
+  const { held: jcHold, hold: holdJob } = useCheckHold();
+  const [jcTick, setJcTick] = useState({ n: 0 });
+  useLbdLive((live) => profileApi("/api/operations/job-checks").then((r) => {
+    if (!live()) return;
+    if (r && r.ok && r.days) { setJc(r.days); setJcError(""); } else { setJcError((r && r.error) || "The list did not load."); }
+  }).catch((e) => { if (live()) setJcError(String(e && e.message || e)); }), { every: 300000, deps: [jcTick] });
+  // The box shows the new state for the checkbox hold, then the list and the ring move. A save that fails loads the list again.
+  const tickJob = (day, j) => {
+    const checked = !j.checked;
+    const apply = () => setJc((list) => list.map((d) => d.day !== day ? d : { ...d, jobs: d.jobs.map((x) => x.id === j.id ? { ...x, checked } : x) }));
+    if (checked) { holdJob(`${day}|${j.id}`); setTimeout(apply, CHECK_HOLD_MS); } else apply();
+    profileApi("/api/operations/job-checks", { method: "POST", body: JSON.stringify({ day, id: j.id, checked }) }).then((r) => { if (!r || !r.ok) throw new Error(); }).catch(() => setJcTick((t) => ({ n: t.n + 1 })));
+  };
+
   // Team availability: who is in today, from the one away list (/api/team/away) that task due dates also read. Public holidays and weekends count as in, the same as the calendar, unless the trade break is on.
   const [av, setAv] = useState(null);
   useLbdLive((live) => {
@@ -259,23 +305,49 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
     }).catch(() => { if (live()) setAv(false); });
   });
 
+  // The jobs not checked, one entry each, by how long ago they were scheduled, and the certificates due across the builders.
+  const open = (jc || []).flatMap((d) => d.jobs.filter((j) => !j.checked).map(() => d.band));
+  const certsDue = (due || []).reduce((t, b) => t + b.due, 0);
   const leftColumn = lbdLeftColumn({
     title: COMPONENT,
-    tiles: TILES,
+    // Job Checks and BPC Certificates carry a badge: the jobs not checked, and the certificates not yet issued.
+    tiles: TILES.map(([label, Icon, id]) => [label, Icon, id, { count: id === "jobchecks" ? open.length : id === "bpc" ? certsDue : 0 }]),
     active: supOn || calOn ? null : fnPane || (bpcOn ? "bpc" : "home"),
-    onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); setFnPane(["order", "partners", "supplieraccounts"].includes(id) ? id : null); },
+    onPick: (id) => { setSupOn(false); setCalOn(false); setBpcOn(id === "bpc"); setFnPane(["jobchecks", "order", "partners", "supplieraccounts"].includes(id) ? id : null); },
     quick: [...SX_QUICK.map(([l, g, url, under]) => jsx("button", { type: "button", className: "tile logo" + (g === "VBA" ? " vba" : ""), "aria-label": l, title: l, onClick: () => window.open(url, "_blank", "noopener"), children: [jsx(iconLibrary(g), { size: 45 }), under ? jsx("span", { children: under }) : null] }, l)), jsxs("button", { type: "button", className: supOn ? "tile on" : "tile", "aria-current": supOn ? "page" : void 0, "aria-label": "Suppliers", onClick: () => { setCalOn(false); setFnPane(null); setBpcOn(false); setSupOn(!supOn); }, children: [jsx(iconLibrary("Suppliers"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("span", { children: "Suppliers" })] }, "suppliers"), lbdCalendarTile(calOn, () => { setSupOn(false); setFnPane(null); setBpcOn(false); setCalOn(!calOn); })]
   });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
   const ST_ROWS = [["returnClient", "Return Trip Client"], ["returnDfp", "Return Trip DFP"], ["waitingClient", "Waiting for Client"], ["waitingDfp", "Waiting for DFP"], ["reschedule", "Reschedule Required"]];
-  // Four cards in two rows of two, between the header and Team Availability. The bottom left one counts the AroFlo statuses; the other three are blank.
+  const JM_ROWS = [["h24", "Over 24 Hours", "chartreuse"], ["h48", "Over 48 Hours", "bumblebee"], ["h72", "Over 72 Hours", "dfp-orange"], ["w1", "Over 1 Week", "critical-red"], ["w2", "Over 2 Weeks", "critical-red"]];
+  // Four cards in two rows of two, between the header and Team Availability. The top left one counts the emails still in the DFP Jobs inbox by age, the bottom left one the AroFlo statuses, the top right one the scheduled jobs not yet checked. The bottom right one is blank.
   const stCount = (k) => st === null ? "..." : st === false ? "n/a" : st[k];
   const stCard = jsxs("section", { className: "surface lbd-blank-card xoc st-card", "aria-label": "AroFlo Statuses", children: [
     jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("ClipboardCheck")), "AroFlo Statuses"] }),
     jsx("div", { className: "xag compact-rows", children: ST_ROWS.map(([k, label]) => jsxs("div", { className: "compact-row", children: [jsx("span", { className: "finance-overview-label", children: label }), jsx("span", { className: "finance-overview-value", children: stCount(k) })] }, k)) })
   ] });
-  const blankCard = (label) => jsx("section", { className: "surface lbd-blank-card", "aria-label": label }, label);
-  const cards = jsx("div", { className: "xovg", children: [blankCard("Top left"), blankCard("Top right"), stCard, blankCard("Bottom right")] });
+  // The bar shows how the outstanding emails spread across the ages: each segment is the emails in that age that are not yet in the next one.
+  const mailBar = JM_ROWS.map(([k, , colour], i) => {
+    const slice = jm ? jm[k] - (i + 1 < JM_ROWS.length ? jm[JM_ROWS[i + 1][0]] : 0) : null;
+    return jsx("i", { className: slice === null ? "status-bar-empty" : "jm-" + colour, style: { flex: (slice > 0 ? slice : 1) + " 1 0" } }, k);
+  });
+  const mailCard = jsxs("section", { className: "surface lbd-blank-card xoc jm-card", "aria-label": "DFP Jobs Emails", children: [
+    jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("Mail")), "DFP Jobs Emails"] }),
+    jsxs("div", { className: "xag compact-rows", children: [
+      jsx("div", { className: "compact-row", children: jsx("div", { className: "finance-overview-status-bar", children: mailBar }) }, "bar"),
+      ...JM_ROWS.map(([k, label, colour]) => jsxs("div", { className: "compact-row", children: [jsxs("span", { className: "finance-overview-label", children: [jsx(iconLibrary("DotMarker"), { className: "marker-" + colour }), label] }), jsx("span", { className: "finance-overview-value value-" + colour, children: jm === null ? "..." : jm === false ? "n/a" : jm[k] })] }, k))
+    ] })
+  ] });
+  // The ring is the jobs not checked, coloured by how long ago they were scheduled; grey with a zero when there are none.
+  const JC_BANDS = [["d1", "chartreuse"], ["d2", "bumblebee"], ["d3", "dfp-orange"], ["w1", "critical-red"], ["w2", "critical-red"]];
+  let at = 0;
+  const slices = JC_BANDS.map(([band, colour]) => { const n = open.filter((b) => b === band).length; if (!n) return null; const from = at; at += n / open.length * 100; return `var(--lbd-${colour}) ${from}% ${at}%`; }).filter(Boolean);
+  const jcCount = jc === null ? (jcError ? "n/a" : "...") : open.length;
+  const jcCard = jsxs("section", { className: "surface lbd-blank-card xoc jc-card", "aria-label": "Jobs Not Checked", children: [
+    jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("checklist")), "Jobs Not Checked"] }),
+    jsx("div", { className: "jc-ring", children: jsx("div", { className: "task-ring", style: { background: slices.length ? `conic-gradient(${slices.join(",")})` : "var(--lbd-grey-d13)" }, "aria-label": `${jcCount} jobs not checked`, children: jsx("div", { children: jsx("strong", { children: jcCount }) }) }) })
+  ] });
+  const blankCard = jsx("section", { className: "surface lbd-blank-card xoc", "aria-label": "Blank card" });
+  const cards = jsx("div", { className: "xovg", children: [mailCard, jcCard, stCard, blankCard] });
   const TA_LEFT = ["Andrew", "Tayler", "Mitch", "Andrey"], TA_RIGHT = ["Hamish", "Tyler", "Mark", "Chad"];
   // Every row is muted grey. A person who is available has a white row with a DFP orange marker.
   const taRow = (n) => { const a = av ? av[n.toLowerCase()] : null, here = !!av && !a; return jsxs("div", { className: "compact-row" + (here ? " ta-in" : ""), children: [
@@ -289,7 +361,7 @@ function OperationsDashboard({ nav, bell, onAvatar }) {
   return lbdComponentPage({
     cls: "ops", css: OPS_CSS, nav, bell, onAvatar, self: CID.ops,
     left: leftColumn,
-    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "order" ? jsx(MaterialOrderPane, {}) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: cards }, "stack"), teamCard]
+    right: calOn ? jsx(LbdCalendar, {}) : supOn ? jsx(SuppliersPane, {}) : fnPane === "jobchecks" ? jsx(JobChecksPane, { days: jc, error: jcError, held: jcHold, onTick: tickJob }) : fnPane === "order" ? jsx(MaterialOrderPane, {}) : fnPane === "partners" ? jsx(PartnersPane, { key: "partners" }) : fnPane === "supplieraccounts" ? jsx(PartnersPane, { key: "supplieraccounts", supplier: true }) : bpcOn ? jsx(BpcPane, {}) : [rightHead, jsx("div", { className: "ops-stack", children: cards }, "stack"), teamCard]
   });
 }
 

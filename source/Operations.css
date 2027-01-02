@@ -16,6 +16,17 @@
 
 /* RECYCLED WATER pane: the six overview tiles in two rows of three with the label wrapping, and the R1 R2 R3 boxes on each property row (filled when the inspection is done, filled with dark text when booked). */
 
+/* DASHBOARD: DFP Jobs Emails card, coloured as the Finance Receivables card: a bar across the top, then a dot and a figure for each age. Bumblebee is the one colour Finance does not already give a class. */
+.sx.sx:where(.ops) .jm-card .marker-bumblebee,.sx.sx:where(.ops) .jm-card .value-bumblebee{color:var(--lbd-bumblebee)}
+.sx.sx:where(.ops) .jm-card .jm-chartreuse{background:var(--lbd-chartreuse)}
+.sx.sx:where(.ops) .jm-card .jm-bumblebee{background:var(--lbd-bumblebee)}
+.sx.sx:where(.ops) .jm-card .jm-dfp-orange{background:var(--lbd-dfp-orange)}
+.sx.sx:where(.ops) .jm-card .jm-critical-red{background:var(--lbd-critical-red)}
+
+
+/* DASHBOARD: Jobs Not Checked card. The Today's Focus ring at its own size, centred in the space under the heading, inside the card's usual bottom gap. */
+.sx.sx:where(.ops) .jc-card .jc-ring{flex:1;display:grid;place-items:center;min-height:0;padding-top:6px}
+
 /* DASHBOARD: Team Availability card, in the third card slot of the right column (where Need Help was). Two columns of four compact rows: the marker bar, an eight pixel gap, the name, and the status in the tiny font on the right. Rows are muted grey; an available person's row is white with a DFP orange marker. */
 .sx.sx:where(.ops) .ta-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 .sx.sx:where(.ops) .ta-label{gap:8px}

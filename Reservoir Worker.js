@@ -1018,7 +1018,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w133";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w134";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5109,6 +5109,25 @@ const MAILBOXES = [
 ];
 const mailAddress = (env, b) => String((env && env["MAILBOX_" + b.id.toUpperCase()]) || b.address).toLowerCase();
 const mailAllowed = (b, user) => b.who && !(b.who.includes(String(user.email || "").toLowerCase()) || (hasAccess(user, "Access1") && /^tayler/i.test(String(user.email || "")))) ? false : b.only ? (b.only.includes(String(user.email || "").toLowerCase()) || (b.id === "tayler" && hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || ""))))) : hasAccess(user, b.lowest);
+// The Operations Overview email card: every email still in the inbox is outstanding until it is moved out. Each figure counts the emails older than that age, so an older email is in every younger figure too. A read that cannot reach the end of the inbox is an error, never a short count.
+const JOBS_MAIL_AGES = [["h24", 24], ["h48", 48], ["h72", 72], ["w1", 168], ["w2", 336]];
+async function jobsMailAges(env, address, now) {
+  const counts = Object.fromEntries(JOBS_MAIL_AGES.map(([k]) => [k, 0]));
+  const youngest = new Date(now - JOBS_MAIL_AGES[0][1] * 3600000).toISOString();
+  let next = `/users/${encodeURIComponent(address)}/mailFolders/inbox/messages?$select=receivedDateTime&$filter=${encodeURIComponent(`receivedDateTime le ${youngest}`)}&$top=500`;
+  for (let page = 0; next && page < 20; page++) {
+    const res = await graphFetch(env, next);
+    if (!res.ok) throw new Error("graph " + res.status);
+    const j = await res.json();
+    for (const m of j.value || []) {
+      const age = (now - Date.parse(m.receivedDateTime)) / 3600000;
+      for (const [k, hours] of JOBS_MAIL_AGES) if (age >= hours) counts[k]++;
+    }
+    next = j["@odata.nextLink"] || "";
+  }
+  if (next) throw new Error("inbox too long to count");
+  return counts;
+}
 const mxAddr = (a) => a ? [a.street, a.city, a.state, a.postalCode].filter(Boolean).join(", ").slice(0, 160) : "";
 // Client logos: a SharePoint folder (Reservoir site, beside Workplace Culture and Fleet Management) where each file is named for the web address it stands for, such as vestbuild.com.au.png.
 const LOGO_HOMES = [["Branding & Marketing", "Client Logos"], ["Reservoir", "Branding & Marketing", "Client Logos"]];
@@ -10919,6 +10938,43 @@ async function supportRoutes(request, env, user, url) {
     return reply(env, 200, { ok: true, location: t.address, client: t.client, worker: WORKER_BUILD });
   }
   // Operations dashboard: how many AroFlo In Progress tasks sit at each of five substatuses (Return Trip - Client, Return Trip - DFP, Waiting for Client, Waiting for DFP, Reschedule Required), counted from the tasks table. Read only. AroFlo writes substatus names with a leading dash, so the dash is ignored. The answer is kept for two minutes so opening the dashboard does not read AroFlo every time.
+  if (url.pathname === "/api/operations/jobs-mail" && request.method === "GET") {
+    const box = MAILBOXES.find((b) => b.id === "jobs");
+    if (!hasAccess(user, "Access2") || !mailAllowed(box, user)) return reply(env, 403, { error: "forbidden" });
+    try {
+      return reply(env, 200, { ok: true, counts: await jobsMailAges(env, mailAddress(env, box), Date.now()), worker: WORKER_BUILD });
+    } catch (e) {
+      console.log("jobs mail count error", String(e && e.message || e));
+      return reply(env, 502, { error: "Could not read the DFP Jobs inbox" });
+    }
+  }
+  if (url.pathname === "/api/operations/job-checks") {
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
+    await jobCheckTable(env);
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" });
+    if (request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      const done = !!b.checked;
+      const r = await env.DB.prepare("UPDATE job_checks SET checked_at = ?, checked_by = ? WHERE day = ? AND task_id = ?").bind(done ? new Date().toISOString() : null, done ? String(user.name || user.email || "") : null, String(b.day || ""), String(b.id || "")).run();
+      if (!r.meta || !r.meta.changes) return reply(env, 404, { error: "That job is not on the list" });
+      return reply(env, 200, { ok: true, worker: WORKER_BUILD });
+    }
+    if (request.method === "GET") {
+      try {
+        await jobCheckSync(env, today);
+      } catch (e) {
+        console.log("job check schedule read error", String(e && e.message || e));
+        return reply(env, 502, { error: "Could not read the AroFlo schedule: " + String(e && e.message || e).slice(0, 200) });
+      }
+      return reply(env, 200, { ok: true, days: await jobCheckDays(env, today), worker: WORKER_BUILD });
+    }
+  }
+  if (url.pathname === "/api/operations/bpc-due" && request.method === "GET") {
+    if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
+    await arofloProjectsTable(env);
+    await bpcCertTable(env);
+    return reply(env, 200, { ok: true, builders: await bpcDueByBuilder(env), worker: WORKER_BUILD });
+  }
   if (url.pathname === "/api/operations/aroflo-statuses" && request.method === "GET") {
     if (!hasAccess(user, "Access2")) return reply(env, 403, { error: "forbidden" });
     const all = await aroTableTasks(env, "status = 'IN_PROGRESS'");
@@ -11387,6 +11443,85 @@ function arofloFitOffs(tasks) {
 const BPC_CERT_SEGS = ["Operations", "BPC Certificates"];
 // A certificate PDF is any attachment whose file name holds the BPC number on its own, with no other digit touching it. Nothing else in the name matters.
 const bpcCertHas = (name, n) => new RegExp("(^|\\D)" + n + "(\\D|$)").test(String(name || ""));
+// JOBS NOT CHECKED. Every job in the AroFlo schedule is checked by the office from the day after it was scheduled. The days before today are read from each person's AroFlo calendar into job_checks, one row per job per day, and stay there until they are ticked. Counting starts at JOB_CHECK_FROM.
+const JOB_CHECK_FROM = "2027-01-04";
+const JOB_CHECK_REREAD_DAYS = 3;
+const JOB_CHECK_EVERY_MS = 600000;
+const jobCheckDay = (iso) => iso && /Z|[+-]\d\d:?\d\d$/.test(iso) ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Australia/Melbourne" }) : String(iso || "").slice(0, 10);
+const jobCheckPrevDay = (iso) => {
+  let d = tsAddDays(iso, -1);
+  while ([0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()) || TS_HOLIDAYS[d]) d = tsAddDays(d, -1);
+  return d;
+};
+async function jobCheckTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS job_checks (day TEXT NOT NULL, task_id TEXT NOT NULL, job_number TEXT, name TEXT, who TEXT, checked_at TEXT, checked_by TEXT, PRIMARY KEY (day, task_id))").run();
+}
+async function jobCheckRead(env, path) {
+  const r = await arofloCall(env, "GET", path);
+  const list = r.status === 200 && r.json ? arofloList(r.json) : null;
+  if (!list) throw new Error(`AroFlo answered ${r.status}`);
+  return list;
+}
+// Reads the schedules of the days not yet read, and the last few again in case the calendar was changed. A read that fails part way changes nothing.
+async function jobCheckSync(env, today) {
+  const last = await env.DB.prepare("SELECT value, at FROM app_settings WHERE key = 'operations.job_checks_read'").first();
+  if (last && jobCheckDay(last.at) === today && Date.now() - Date.parse(last.at) < JOB_CHECK_EVERY_MS) return;
+  let from = last ? [tsAddDays(last.value, 1), tsAddDays(today, -JOB_CHECK_REREAD_DAYS)].sort()[0] : JOB_CHECK_FROM;
+  if (from < JOB_CHECK_FROM) from = JOB_CHECK_FROM;
+  const days = [];
+  for (let d = from; d < today; d = tsAddDays(d, 1)) days.push(d);
+  if (!days.length) return;
+  const wanted = new Set(days), users = new Set(), jobs = new Map();
+  for (const org of await jobCheckRead(env, "/businessunits")) {
+    for (const u of await jobCheckRead(env, `/users?orgId=${encodeURIComponent(org.id)}`)) if (u && u.id && !u.isArchived) users.add(String(u.id));
+  }
+  for (const uid of users) {
+    for (let i = 0; i < days.length; i += 32) {
+      for (const it of await jobCheckRead(env, `/schedules?scheduleZone=USER&userId=${encodeURIComponent(uid)}&dates=${days.slice(i, i + 32).join(",")}`)) {
+        const day = jobCheckDay(it && it.startTime);
+        if (!it || it.scheduleType !== "TASK_SCHEDULE" || !it.task || !it.task.id || !wanted.has(day)) continue;
+        const key = `${day}|${it.task.id}`;
+        const job = jobs.get(key) || { day, id: String(it.task.id), number: String(it.task.jobNumber ?? ""), name: String(it.task.name || ""), who: new Set() };
+        const person = it.resource && [it.resource.givenName, String(it.resource.familyName || "").charAt(0)].filter(Boolean).join(" ");
+        if (person) job.who.add(person);
+        jobs.set(key, job);
+      }
+    }
+  }
+  const held = (await env.DB.prepare("SELECT day, task_id FROM job_checks WHERE day >= ? AND checked_at IS NULL").bind(from).all()).results || [];
+  const writes = [...jobs.values()].map((j) => env.DB.prepare("INSERT INTO job_checks (day, task_id, job_number, name, who) VALUES (?, ?, ?, ?, ?) ON CONFLICT (day, task_id) DO UPDATE SET job_number = excluded.job_number, name = excluded.name, who = excluded.who").bind(j.day, j.id, j.number, j.name, [...j.who].sort().join(", ")));
+  // A job taken off a day's schedule since it was read no longer needs checking for that day.
+  held.filter((r) => !jobs.has(`${r.day}|${r.task_id}`)).forEach((r) => writes.push(env.DB.prepare("DELETE FROM job_checks WHERE day = ? AND task_id = ? AND checked_at IS NULL").bind(r.day, r.task_id)));
+  writes.push(env.DB.prepare("INSERT INTO app_settings (key, value, by_name, at) VALUES ('operations.job_checks_read', ?, '', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at").bind(days[days.length - 1], new Date().toISOString()));
+  await env.DB.batch(writes);
+}
+// The list: every day that still has a job to check, and the last business day onwards whether ticked or not. Each job carries its age band, which is its colour on the dashboard ring.
+async function jobCheckDays(env, today) {
+  const one = jobCheckPrevDay(today), two = jobCheckPrevDay(one);
+  const rows = (await env.DB.prepare("SELECT day, task_id, job_number, name, who, checked_at FROM job_checks WHERE day < ? AND (day >= ? OR day IN (SELECT day FROM job_checks WHERE checked_at IS NULL)) ORDER BY day DESC, CAST(job_number AS INTEGER)").bind(today, one).all()).results || [];
+  const days = [];
+  for (const r of rows) {
+    const age = Math.round((Date.parse(today) - Date.parse(r.day)) / 86400000);
+    if (!days.length || days[days.length - 1].day !== r.day) days.push({ day: r.day, band: r.day >= one ? "d1" : r.day >= two ? "d2" : age > 14 ? "w2" : age > 7 ? "w1" : "d3", jobs: [] });
+    days[days.length - 1].jobs.push({ id: r.task_id, number: r.job_number, name: r.name, who: r.who, checked: !!r.checked_at });
+  }
+  return days;
+}
+// The Operations Overview BPC card. A certificate is due when a project's Fit Off is Completed or To Invoice and no certificate for its BPC number has been saved.
+const BPC_BUILDERS = ["Escape", "Vest", "Levonix"];
+async function bpcDueByBuilder(env) {
+  const have = new Set(((await env.DB.prepare("SELECT DISTINCT bpc FROM bpc_certificates").all()).results || []).map((r) => String(r.bpc)));
+  const out = [];
+  for (const builder of BPC_BUILDERS) {
+    const ptName = `new build: ${builder.toLowerCase()}`;
+    const rows = (await env.DB.prepare(`SELECT id, bpc_number FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}`).bind(ptName).all()).results || [];
+    const byProject = {};
+    (await aroTableTasks(env, `project_id IN (SELECT id FROM aroflo_projects WHERE ${AROFLO_PT_SCOPE}) ORDER BY CAST(job_number AS INTEGER)`, ptName)).forEach((t) => { (byProject[t.projectId] = byProject[t.projectId] || []).push(t); });
+    const due = rows.filter((r) => arofloFitOffs(byProject[String(r.id)]).some((f) => f.keep) && !have.has(String(r.bpc_number || "").trim())).length;
+    out.push({ builder, due });
+  }
+  return out;
+}
 async function bpcCertTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS bpc_certificates (bpc TEXT NOT NULL, version INTEGER NOT NULL, file_name TEXT, item_id TEXT, saved_at TEXT, msg_id TEXT, PRIMARY KEY (bpc, version))").run();
 }
